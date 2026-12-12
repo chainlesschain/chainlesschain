@@ -517,8 +517,13 @@ jobs:
         if: runner.os == 'Linux' && (inputs.package_set == 'latest' || inputs.package_set == 'prerelease')
         shell: bash
         run: |
-          policy=$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).nativeDeliveryRecovery ?? "")' "$NATIVE_PACKAGE_SET_FILE")
-          if [[ "$policy" =~ ^native-delivery-recovery-v[456]$ ]]; then
+          prepare_checker=$(node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            import { usesCandidateExecutionPreflight } from "./packages/cli/src/lib/native-delivery-recovery.js";
+            const manifest = JSON.parse(readFileSync(process.argv[1], "utf8"));
+            console.log(usesCandidateExecutionPreflight(manifest.nativeDeliveryRecovery));
+          ' "$NATIVE_PACKAGE_SET_FILE")
+          if [[ "$prepare_checker" == true ]]; then
             docker pull node:22.12.0-bookworm
             echo "CC_VERIFY01_PREFLIGHT_IMAGE_ID=$(docker image inspect node:22.12.0-bookworm --format '{{.Id}}')" >> "$GITHUB_ENV"
           fi

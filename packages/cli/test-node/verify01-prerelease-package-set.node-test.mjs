@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import {
   prereleasePackageBinding,
   verifyPrereleaseArtifactMetadata,
@@ -484,5 +485,79 @@ test("the actual candidate download command expands the manifest on Windows and 
       manifest,
       "PowerShell does not expand a POSIX environment reference",
     );
+  }
+});
+
+test("the Linux campaign pins the checker image for recovery policies that execute candidate tests", (t) => {
+  const { root } = fixture(t);
+  const repository = fileURLToPath(new URL("../../../", import.meta.url));
+  const workflow = fs.readFileSync(
+    path.join(
+      repository,
+      ".github/workflows/verify01-native-task-campaign.yml",
+    ),
+    "utf8",
+  );
+  const step = workflow.match(
+    /- name: Prepare isolated candidate checker when requested\r?\n[\s\S]*?        run: \|\r?\n((?: {10}.*\r?\n)+)/u,
+  );
+  assert.ok(step);
+  const run = step[1].replace(/^ {10}|\r/gmu, "");
+  const fakeDocker = `docker() {
+    if [[ "$*" == "pull node:22.12.0-bookworm" ]]; then return 0; fi
+    [[ "$1 $2 $3" == "image inspect node:22.12.0-bookworm" ]] || return 1
+    printf '%s\\n' "$TEST_CHECKER_IMAGE_ID"
+  }`;
+  const bash =
+    process.platform === "win32"
+      ? path.join(
+          process.env.ProgramFiles || "C:\\Program Files",
+          "Git/bin/bash.exe",
+        )
+      : "bash";
+  const manifest = path.join(root, "workflow-policy.json");
+  const envFile = path.join(root, "workflow.env");
+  const imageId = digest("isolated checker image");
+  for (const [policy, expected] of [
+    ["native-delivery-recovery-v3", ""],
+    [
+      "native-delivery-recovery-v6",
+      `CC_VERIFY01_PREFLIGHT_IMAGE_ID=${imageId}\n`,
+    ],
+    [
+      "native-delivery-recovery-v7",
+      `CC_VERIFY01_PREFLIGHT_IMAGE_ID=${imageId}\n`,
+    ],
+  ]) {
+    fs.writeFileSync(
+      manifest,
+      JSON.stringify({ nativeDeliveryRecovery: policy }),
+    );
+    fs.writeFileSync(envFile, "");
+    const actual = spawnSync(
+      bash,
+      [
+        "--noprofile",
+        "--norc",
+        "-eo",
+        "pipefail",
+        "-c",
+        `${fakeDocker}\n${run}`,
+      ],
+      {
+        cwd: repository,
+        env: {
+          ...process.env,
+          NATIVE_PACKAGE_SET_FILE: manifest,
+          GITHUB_ENV: envFile,
+          TEST_CHECKER_IMAGE_ID: imageId,
+        },
+        encoding: "utf8",
+        timeout: 15000,
+        windowsHide: true,
+      },
+    );
+    assert.equal(actual.status, 0, actual.stderr);
+    assert.equal(fs.readFileSync(envFile, "utf8"), expected, policy);
   }
 });
