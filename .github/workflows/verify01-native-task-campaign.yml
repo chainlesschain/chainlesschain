@@ -428,11 +428,6 @@ jobs:
         run: |
           python -X utf8 -m unittest discover -s packages/cli/test-python -p test_verify01_extract_windows_archive.py
           node --test --test-name-pattern="native extraction" packages/cli/test-node/verify01-native-task-campaign.node-test.mjs
-      - uses: actions/setup-java@v5
-        if: matrix.entry == 'jetbrains'
-        with:
-          distribution: temurin
-          java-version: "21"
       - name: Prepare exact VS Code host and local UI driver dependencies
         if: matrix.entry == 'vscode'
         working-directory: packages/vscode-extension
@@ -467,6 +462,28 @@ jobs:
             .gradle-native-tasks/caches/modules-2
             !.gradle-native-tasks/caches/modules-2/**/*.lock
           key: verify01-jetbrains-gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/jetbrains-plugin/gradle/wrapper/gradle-wrapper.properties', 'packages/jetbrains-plugin/build.gradle.kts', 'packages/jetbrains-plugin/settings.gradle.kts') }}
+      - uses: actions/setup-java@v5
+        if: matrix.entry == 'jetbrains'
+        id: native-java
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: ${{ runner.os == 'Linux' && steps.native-gradle-cache.outputs.cache-hit != 'true' && 'gradle' || '' }}
+      - name: Seed missing Linux dependencies from the IDE build cache
+        if: >-
+          runner.os == 'Linux' && matrix.entry == 'jetbrains' &&
+          steps.native-gradle-cache.outputs.cache-hit != 'true' &&
+          steps.native-java.outputs.cache-hit == 'true'
+        shell: bash
+        run: |
+          for subdirectory in wrapper/dists caches/modules-2; do
+            cached_directory="$HOME/.gradle/$subdirectory"
+            native_directory="$GRADLE_USER_HOME/$subdirectory"
+            if [ -d "$cached_directory" ]; then
+              mkdir -p "$native_directory"
+              rsync --archive --ignore-existing --exclude='*.lock' "$cached_directory/" "$native_directory/"
+            fi
+          done
       - name: Bootstrap exact Gradle
         if: matrix.entry == 'jetbrains'
         id: native-gradle-bootstrap

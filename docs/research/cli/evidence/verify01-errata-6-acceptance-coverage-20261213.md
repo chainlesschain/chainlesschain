@@ -51,4 +51,10 @@ v7 的 Windows JetBrains `verify-30` 通过冻结基线 21/21 和候选 4/4。�
 
 v7 的 Linux JetBrains `verify-33` 在原生 UI 准备时遇到 Maven Central HTTP 429，失败在 `compileUiTestJava` 解析 `uiTestCompileClasspath` 依赖时发生。原运行尚未调用模型。准备阶段的重试规则已包含这条依赖路径，并沿用原有截止时间和退避。已用原始日志回放，仍将其他编译失败以及非受信任源的错误保留为各自的失败。原中断不占计分及候选修正次数。[原生准备记录](https://github.com/longfa/chainlesschain/actions/runs/49015862591/artifacts/16640088464)
 
+`verify-33` 的基础设施重跑在更早的 Gradle 项目配置阶段结束。固定版本的 wrapper 已启动，根项目 classpath 的三次解析均遭 HTTP 429。三份原始日志的摘要与引导记录一致，未进入模型执行。在 Linux 原生 JetBrains 专用缓存未命中时，工作流现在用与 IDE 构建相同的 Java Action 查询完全匹配的 Gradle 缓存，并把 wrapper 和模块依赖复制到隔离的 Gradle 目录。固定版本的引导和独立验收仍正常执行。[重跑引导记录](https://github.com/longfa/chainlesschain/actions/runs/49031564390/artifacts/16642163211)
+
 v7 的 `verify-34` 原首稿用带引号的 POSIX 命令替换捕获计划指纹，输出指纹供核对，再用同一个变量运行报告。旧解析没有识别带引号的捕获形式，并把明确限定在摘要不匹配和已记录基线上的退出码当作无观察报告的退出码。修正后验收器能辨识这两种场景，仍只分析文档中的命令并运行固定的核验脚本。首稿按摘要复放通过解释检查。原工作流已生成一份修正稿，其原始回执保留。重新核对首稿的独立验收不调用模型。[原首稿](https://github.com/longfa/chainlesschain/actions/runs/49015862785/artifacts/16638914965) · [原验收](https://github.com/longfa/chainlesschain/actions/runs/49015862785/artifacts/16640582118) · [修正稿](https://github.com/longfa/chainlesschain/actions/runs/49015862785/artifacts/16640807496)
+
+Linux JetBrains 首装的 `verify-06` 在 31 轮模型回复和一次上下文压缩后触发重复读取保护。请求全部结算，27 字节的占位符没有改动。回放确认重复的搜索命中仍附有后续精确读取建议，轨迹没有请求丢失的分页。该样本计为可归因失败，没有可交回原生入口的候选稿。同题的 Linux JetBrains 维护样本有独立拒绝稿，原因是选用了路由器不认可的后端类型，并替换了分解路径没有调用的 `_chat`。[首装交付](https://github.com/longfa/chainlesschain/actions/runs/49015862591/artifacts/16639424619) · [首装验收](https://github.com/longfa/chainlesschain/actions/runs/49015862591/artifacts/16642245436) · [维护验收](https://github.com/longfa/chainlesschain/actions/runs/49015862591/artifacts/16641333783)
+
+Linux VS Code `verify-23` 在轮次用完前保存了 3,446 字节的候选。独立基线通过 30/30，候选读取冻结报告没有定义的 `platforms.linux` 后抛出 `TypeError`。Linux CLI 首装的价格候选也已落盘，基线通过 22/22，候选把长上下文缓存和输出单价用于所有请求，两条断言失败。两份候选都通过修正规则对原稿与失败回执的检查，可以分别交回各自的原生入口修正。[`verify-23` 回执](https://github.com/longfa/chainlesschain/actions/runs/49015862591/artifacts/16641292500) · [Linux CLI 首装回执](https://github.com/longfa/chainlesschain/actions/runs/49015862591/artifacts/16641172780)
