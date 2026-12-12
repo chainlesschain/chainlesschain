@@ -408,6 +408,17 @@ test("a poisoned LK stream is external when the IDE wraps provider failure as ta
   assert.equal(report.scoring.external, 1);
   assert.equal(report.scoring.rate, null);
   assert.equal(f.row.brokerStatus.usageCompleteRequests, 25);
+  f.row.brokerStatus.poisoned = "DIAGNOSTIC_LK_PROVIDER_ERROR";
+  f.row.model.final.error =
+    "custom API error: HTTP 403 — DIAGNOSTIC_LK_PROVIDER_ERROR.";
+  const upstream = collect();
+  assert.equal(upstream.samples[0].generationFailureStage, "provider_request");
+  assert.equal(
+    upstream.samples[0].generationFailure,
+    f.row.brokerStatus.poisoned,
+  );
+  assert.equal(upstream.scoring.scored, 0);
+  assert.equal(upstream.scoring.external, 1);
   f.row.host.failureStage = "host_preparation";
   f.row.host.failureCode = "gradle-bootstrap-failed";
   const [preparation] = collect().samples;

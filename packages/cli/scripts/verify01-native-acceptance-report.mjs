@@ -21,7 +21,11 @@ const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
 function isExternalProviderFailure(broker) {
   if (!broker) return false;
-  if (broker.poisoned === "DIAGNOSTIC_LK_INCOMPLETE_STREAM")
+  if (
+    ["DIAGNOSTIC_LK_INCOMPLETE_STREAM", "DIAGNOSTIC_LK_PROVIDER_ERROR"].includes(
+      broker.poisoned,
+    )
+  )
     return (
       broker.passed === false &&
       Number.isSafeInteger(broker.usageCompleteRequests) &&

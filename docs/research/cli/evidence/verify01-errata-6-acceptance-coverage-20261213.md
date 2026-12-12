@@ -17,3 +17,5 @@ Windows 工程回放从冻结提交提取 `packages/cli/src` 及其包清单，�
 `first-run-darwin-cli` 在 Linux CLI 上用完 60 个模型轮次。全部请求已结算，原始交付留下了一份仅有测试辅助函数的草稿。冻结源码上的 Vitest 工程回放以状态 1 退出，报告 0 个测试和原交付路径的 `No test suite found in file`。修正入口现在认定这类明确的独立拒绝可以作为修正依据，并继续核对基线、原生终端、结算、精确文件摘要及独立回执。依赖加载错误、进程中断和其他文件的失败仍不能授权修正。工程回放单独记录，正式结论以独立验收为准。[原始交付运行](https://github.com/longfa/chainlesschain/actions/runs/48998696751) · [原始交付产物](https://github.com/longfa/chainlesschain/actions/runs/48998696751/artifacts/16627753088)
 
 首次 npm 专用 CLI CI 在 Ubuntu 单测分片发现发布契约的预检清单少了新增回放。契约已同步实际执行清单。原有失败回执保留，发布门禁由修正后的精确提交重新运行。[原门禁失败日志](https://github.com/longfa/chainlesschain/actions/runs/48998123784/job/150717202034)
+
+`verify-02` 的 LK HTTP 流返回了两次 `upstream_error`。第 58 次请求和第 59 次重试都收到 HTTP 200 外层响应，但都没有成功结算，终态为 `DIAGNOSTIC_LK_PROVIDER_ERROR`。汇总器已将这种供应商流中断纳入排除规则，要求供应商阶段和未结算用量相匹配。独立重试仍使用 Windows VS Code 入口。[原生交付产物](https://github.com/longfa/chainlesschain/actions/runs/48998697662/artifacts/16629771236)
