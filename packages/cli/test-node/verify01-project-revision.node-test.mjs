@@ -499,6 +499,22 @@ test("each errata changes only its selected assignments and first runs and keeps
     ...errataSeven,
     expectedPlanDigest: errataSeven.planDigest,
   });
+  const seventhManifest = read(
+    root +
+      "/verify01-package-sets/2026-12-13-lk-release186-task-edition-2-errata-7-v7.json",
+  );
+  const seventhPackages = prereleasePackageBinding(seventhManifest);
+  assertNativeTaskEditionPair(seventhManifest, errataSeven.revisionBinding);
+  assertNativePrereleaseProject(seventhPackages, {
+    ...errataSeven,
+    provider: "lk",
+  });
+  assert.throws(() =>
+    assertNativePrereleaseProject(seventhPackages, {
+      ...errataSix,
+      provider: "lk",
+    }),
+  );
   assert.equal(
     errataSeven.revisionBinding.taskReviewDigest,
     errataSix.revisionBinding.taskReviewDigest,
