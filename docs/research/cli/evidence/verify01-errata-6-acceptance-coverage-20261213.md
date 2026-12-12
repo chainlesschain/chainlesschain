@@ -11,3 +11,5 @@
 Windows 工程回放从冻结提交提取 `packages/cli/src` 及其包清单，核验 1,632 个 Git 文件对象，复用本地依赖。冻结源码与当前工作区均通过 `node --test packages/cli/test-node/verify01-errata-six-behavior.node-test.mjs`，各为 15/15，含三个正常对照、四个既有缺陷对照、七个新增缺陷对照和外层测试。每个缺陷对照只触发对应断言。七个新增对照均满足原有断言，复现了验收缺口。该工程回放用于检查验收有效性，下一批的正式原生验收另行产生回执。[回放脚本](../../../../packages/cli/test-node/verify01-errata-six-behavior.node-test.mjs)
 
 计划摘要为 `sha256:c4439889b6b8a326f84a4ddc0feb24a1a42ec48620dbcad98ac275fbdfe63601`。独立验收规格摘要为 `sha256:df2488c94a6a660d9b6251538c5f15c1662a448033aa9f01184dc31f94136d34`。勘误五仍可生成其原有验收规格摘要 `sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7`。生成的 `verify-34` 检查嵌入各自注册的计划，检查逻辑一致。
+
+首次托管预检在读取冻结提交的 `windows-sandbox-adapter-temp-root.js` 时中断。预检工作区使用浅检出，缺少该 Git 对象。涉及真实冻结对象的验收包测试移到使用完整历史的 CLI CI，题面绑定仍在原预检验证。这次中断发生在模型调用前，计分和修正次数均为零。[预检日志](https://github.com/longfa/chainlesschain/actions/runs/48998264622/job/150708556752)

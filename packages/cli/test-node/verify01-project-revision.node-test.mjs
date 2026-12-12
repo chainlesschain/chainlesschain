@@ -31,7 +31,6 @@ import {
   reviewSpecsForTaskEdition,
   VERIFY01_REVIEW_SPECS,
 } from "../scripts/verify01-review-specs.mjs";
-import { generateReviewPack } from "../scripts/verify01-review-pack.mjs";
 import {
   applyReviewMutation,
   checkRunbookContent,
@@ -476,39 +475,6 @@ test("each errata changes only its selected assignments and first runs and keeps
     ...errataSix,
     expectedPlanDigest: errataSix.planDigest,
   });
-  const packDirectory = fixture(t).root;
-  const reviews = [errataFive, errataSix].map((project, index) => {
-    const outputDir = path.join(packDirectory, `pack-${index}`);
-    const pack = generateReviewPack({
-      outputDir,
-      planDir: path.join(repository, base),
-      projectRevisionFile: project.revisionBinding.path,
-      imageId: basePlanDigest,
-    });
-    assert.equal(pack.specsDigest, project.revisionBinding.taskReviewDigest);
-    assert.equal(pack.planDigest, project.planDigest);
-    const runbookCheck = fs.readFileSync(
-      path.join(outputDir, "verify-34-check.mjs"),
-      "utf8",
-    );
-    const [, specLine] = runbookCheck.match(/^const spec = (.+);$/mu);
-    const { frozenPlan, ...contract } = JSON.parse(specLine);
-    assert.deepEqual(frozenPlan, project.plan);
-    return {
-      tasks: JSON.parse(fs.readFileSync(path.join(outputDir, "review.json")))
-        .tasks,
-      runbook: runbookCheck.replace(specLine, JSON.stringify(contract)),
-    };
-  });
-  assert.equal(reviews[1].runbook, reviews[0].runbook);
-  assert.deepEqual(
-    reviews[1].tasks
-      .filter(
-        (task, i) => task.check.digest !== reviews[0].tasks[i].check.digest,
-      )
-      .map(({ taskId }) => taskId),
-    ["verify-05", "verify-08", "verify-11", "verify-34"],
-  );
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
