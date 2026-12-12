@@ -265,6 +265,95 @@ function fixture(t, stage, entry = "jetbrains") {
     },
   };
 }
+
+test("a settled JetBrains checkpoint qualifies when its bound candidate demonstrably missed a control", (t) => {
+  const { row, candidate } = fixture(t, "mutation");
+  const syntax = {
+    command: ["node", "--check", "/workspace/packages/cli/src/example.js"],
+    exitCode: 0,
+    signal: null,
+    error: null,
+  };
+  const execution = {
+    command: ["node", "/workspace/node_modules/vitest/vitest.mjs", "run"],
+    exitCode: 0,
+    signal: null,
+    error: null,
+    stderr: "",
+    stdout: JSON.stringify({
+      success: true,
+      numTotalTests: 1,
+      numPassedTests: 1,
+      numFailedTests: 0,
+      numPendingTests: 0,
+      testResults: [
+        {
+          name: `/workspace/${candidate.file}`,
+          status: "passed",
+          assertionResults: [{ title: "public control", status: "passed" }],
+        },
+      ],
+    }),
+  };
+  let failure;
+  assert.throws(
+    () => parseReviewTests({ ...execution, status: 0 }, { mutant: true }),
+    (error) => {
+      failure = error.diagnostics;
+      return failure.outcome === "behavior_change_survived";
+    },
+  );
+  const { file, digest, bytes } = candidate;
+  row.generationPassed = false;
+  row.generationAssessment = { recoveryVerified: true };
+  row.frozenSourceAssessment = { exact: true, contentVerified: true };
+  row.brokerStatus = { passed: true };
+  row.host = {
+    failureStage: "task_execution",
+    failureCode: "budget-exhausted-without-checkpoint",
+    candidateCheckpoint: { files: [{ file, digest, bytes }] },
+  };
+  row.candidateDelivery = {
+    passed: true,
+    files: [{ file, candidateDigest: digest, bytes }],
+  };
+  row.check.failure = failure;
+  const receipt = {
+    taskId: row.taskId,
+    stage: "check",
+    pass: false,
+    failure,
+    failedMutation: { name: "private-control", sourceSha256: "a".repeat(64) },
+    tests: ["baseline", "candidate"].map((kind) => ({
+      kind,
+      total: 1,
+      passed: 1,
+      failed: 0,
+    })),
+    executions: [syntax, execution],
+  };
+  const report = { actualGenerationHost: { entry: "jetbrains" } };
+  assert.equal(repairableCandidate(row, receipt, report), true);
+  assert.equal(
+    repairableCandidate(row, receipt, {
+      actualGenerationHost: { entry: "vscode" },
+    }),
+    false,
+  );
+  assert.equal(
+    repairableCandidate(
+      { ...row, brokerStatus: { passed: false } },
+      receipt,
+      report,
+    ),
+    false,
+  );
+  assert.equal(
+    repairableCandidate(row, { ...receipt, executions: [syntax] }, report),
+    false,
+  );
+});
+
 test("only the independently executed budget checkpoint can seed a remaining correction", (t) => {
   const { root, save, row, options, candidate, cell } = fixture(t, "candidate");
   const load = (dir, file = "summary.json") =>

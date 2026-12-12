@@ -30,15 +30,13 @@ function isBudgetCandidateFailure(failure) {
   );
 }
 
-function rejectedBudgetCheckpoint(row, receipt) {
+function rejectedBudgetCheckpoint(row, receipt, report) {
   if (
     row.host?.failureCode !== "budget-exhausted-without-checkpoint" ||
     row.host.failureStage !== "task_execution" ||
     row.brokerStatus?.passed !== true ||
     row.candidateDelivery?.passed !== true ||
-    receipt?.pass !== false ||
-    receipt.failure?.stage !== "candidate" ||
-    receipt.failure.code !== "CANDIDATE_REGRESSION"
+    receipt?.pass !== false
   )
     return false;
   const files = row.candidateDelivery.files;
@@ -65,7 +63,31 @@ function rejectedBudgetCheckpoint(row, receipt) {
     )
   )
     return false;
-  return failedCandidateExecution(receipt, files);
+  const failure = receipt.failure;
+  if (failure?.stage === "candidate" && failure.code === "CANDIDATE_REGRESSION")
+    return failedCandidateExecution(receipt, files);
+
+  if (
+    report?.actualGenerationHost?.entry !== "jetbrains" ||
+    receipt.taskId !== row.taskId ||
+    row.generationAssessment?.recoveryVerified !== true ||
+    row.frozenSourceAssessment?.exact !== true ||
+    row.frozenSourceAssessment?.contentVerified !== true ||
+    failure?.stage !== "mutation" ||
+    failure.code !== "MUTANT_NOT_REJECTED_BY_ASSERTION" ||
+    failure.outcome !== "behavior_change_survived"
+  )
+    return false;
+  const control = recordedMutationReport(receipt, failure, 0);
+  return (
+    control?.testResults?.length === files.length &&
+    files.every(({ file }) =>
+      control.testResults.some(
+        (suite) =>
+          suite.name === `/workspace/${file}` && suite.status === "passed",
+      ),
+    )
+  );
 }
 
 function failedCandidateExecution(
@@ -577,32 +599,19 @@ function hasVerifiedBudgetRejection(report, row, receipt) {
   );
 }
 
-function unassertedJournalRecovery(row, receipt) {
-  const failure = row.check?.failure;
+function recordedMutationReport(receipt, failure, exitCode, source) {
   if (
-    row.taskId !== "verify-11" ||
-    receipt?.taskId !== row.taskId ||
-    receipt.stage !== "check" ||
+    receipt?.stage !== "check" ||
     receipt.pass !== false ||
-    receipt.failedMutation?.name !== "expose-completed-records-as-pending" ||
-    !/^[a-f0-9]{64}$/u.test(receipt.failedMutation.sourceSha256) ||
-    failure?.stage !== "mutation" ||
-    failure.code !== "MUTANT_NOT_REJECTED_BY_ASSERTION" ||
-    failure.outcome !== "non_assertion_failure" ||
-    failure.fileFailures?.length !== 0 ||
-    failure.nonAssertionFailures !== 1 ||
-    failure.failedTests?.length !== 1 ||
+    !/^[a-f0-9]{64}$/u.test(receipt.failedMutation?.sourceSha256) ||
     !Array.isArray(receipt.tests) ||
-    !Array.isArray(receipt.executions) ||
-    !Array.isArray(row.candidateDelivery?.files)
+    !Array.isArray(receipt.executions)
   )
-    return false;
+    return null;
 
-  const [syntax, execution] = receipt.executions?.slice(-2) ?? [];
-  const source =
-    "/workspace/packages/cli/src/lib/background-interaction-journal.js";
+  const [syntax, execution] = receipt.executions.slice(-2);
   const passed = (kind) =>
-    receipt.tests?.some(
+    receipt.tests.some(
       (run) =>
         run.kind === kind &&
         run.total > 0 &&
@@ -612,7 +621,8 @@ function unassertedJournalRecovery(row, receipt) {
   if (
     !passed("baseline") ||
     !passed("candidate") ||
-    !isDeepStrictEqual(syntax?.command, ["node", "--check", source]) ||
+    !isDeepStrictEqual(syntax?.command?.slice(0, 2), ["node", "--check"]) ||
+    (source && syntax.command[2] !== source) ||
     syntax.exitCode !== 0 ||
     syntax.signal !== null ||
     syntax.error !== null ||
@@ -620,11 +630,11 @@ function unassertedJournalRecovery(row, receipt) {
       "node",
       "/workspace/node_modules/vitest/vitest.mjs",
     ]) ||
-    execution?.exitCode !== 1 ||
+    execution?.exitCode !== exitCode ||
     execution.signal !== null ||
     execution.error !== null
   )
-    return false;
+    return null;
 
   // Match the diagnostic against the captured runner result. This qualifies a
   // repair, while the required assertion still has to pass a fresh check.
@@ -633,10 +643,31 @@ function unassertedJournalRecovery(row, receipt) {
       { ...execution, status: execution.exitCode },
       { mutant: true },
     );
-    return false;
+    return null;
   } catch (error) {
-    if (!isDeepStrictEqual(error.diagnostics, failure)) return false;
+    if (!isDeepStrictEqual(error.diagnostics, failure)) return null;
   }
+  return JSON.parse(execution.stdout);
+}
+
+function unassertedJournalRecovery(row, receipt) {
+  const failure = row.check?.failure;
+  const source =
+    "/workspace/packages/cli/src/lib/background-interaction-journal.js";
+  if (
+    row.taskId !== "verify-11" ||
+    receipt?.taskId !== row.taskId ||
+    receipt.failedMutation?.name !== "expose-completed-records-as-pending" ||
+    failure?.stage !== "mutation" ||
+    failure.code !== "MUTANT_NOT_REJECTED_BY_ASSERTION" ||
+    failure.outcome !== "non_assertion_failure" ||
+    failure.fileFailures?.length !== 0 ||
+    failure.nonAssertionFailures !== 1 ||
+    failure.failedTests?.length !== 1 ||
+    !Array.isArray(row.candidateDelivery?.files) ||
+    !recordedMutationReport(receipt, failure, 1, source)
+  )
+    return false;
   return (
     failure.failedTests[0].messages?.some(
       (message) =>
@@ -662,7 +693,7 @@ export function repairableCandidate(row, checkReceipt, report) {
     !row.check.cleanupFailure &&
     row.passed === false &&
     (row.generationPassed === true ||
-      rejectedBudgetCheckpoint(row, checkReceipt) ||
+      rejectedBudgetCheckpoint(row, checkReceipt, report) ||
       hasVerifiedBudgetRejection(report, row, checkReceipt)) &&
     ((failure?.stage === "candidate" &&
       [
@@ -846,7 +877,9 @@ export function testedDraft({
   const needsBudgetProof =
     ["cli", "vscode"].includes(delivery.entry) && !row.generationPassed;
   const alreadyEligible =
-    receipt && !needsBudgetProof && repairableCandidate(row, receipt);
+    receipt &&
+    !needsBudgetProof &&
+    repairableCandidate(row, receipt, acceptance);
   assert.ok(
     alreadyEligible || (receipt && needsBudgetProof),
     "no attributable candidate failure",
