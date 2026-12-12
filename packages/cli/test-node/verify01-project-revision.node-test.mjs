@@ -1057,6 +1057,44 @@ test("runbook accepts concise English, Chinese and report excerpts, and attribut
   const otherCommands =
     "有效输入的脚本标准输出是一行完整指纹，格式为 sha256: 加 64 位小写十六进制字符，退出码为 0。\n已有 CLI 用例断言摘要不匹配时退出码为 1。";
   checkRunbookContent(qualified + "\n" + otherCommands, fingerprint);
+  const shellCapture = [
+    "PLAN=p.json",
+    'D="$(node packages/cli/scripts/task-outcome-report.mjs --plan "$PLAN" --fingerprint)"',
+    "printf '%s\\n' \"$D\"",
+    'node packages/cli/scripts/task-outcome-report.mjs --plan "$PLAN" --plan-digest "$D"',
+    zh,
+    "若计划摘要与 --plan-digest 不匹配，脚本将报告输入错误并以退出码 1 结束。",
+    "计划有效且报告记录为 BASELINE_RECORDED 时退出码为 0，但这同样不是生产认证。",
+  ].join("\n");
+  checkRunbookContent(shellCapture, fingerprint);
+  assert.throws(
+    () =>
+      checkRunbookContent(
+        shellCapture.replace('--plan-digest "$D"', '--plan-digest "$WRONG"'),
+        fingerprint,
+      ),
+    /same fingerprint variable/,
+  );
+  assert.throws(
+    () =>
+      checkRunbookContent(
+        shellCapture.replace(
+          '--plan "$PLAN" --fingerprint',
+          '--plan "$(printf p.json)" --fingerprint',
+        ),
+        fingerprint,
+      ),
+    /repository-root node invocation/,
+  );
+  assert.throws(
+    () =>
+      checkRunbookContent(
+        shellCapture.replace("没有观察时退出码为 2", "没有观察时退出码为 0"),
+        fingerprint,
+      ),
+    (error) =>
+      error.diagnostics?.code === "RUNBOOK_INTERPRETATION_UNRESOLVED",
+  );
   for (const ambiguous of [
     qualified.replace("仍覆盖", "不覆盖"),
     qualified.replace("全部样本", "部分样本"),

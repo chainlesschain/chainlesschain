@@ -657,11 +657,19 @@ function parseRunbookCommand(line) {
     .trim()
     .replace(/^\$\s+/u, "")
     .replace(/^\x60|\x60$/gu, "");
+  const quotedCapture =
+    /^([A-Za-z_]\w*)\s*=\s*"\$\((node(?:\.exe)?\s+.*)\)"$/iu.exec(command);
   const assignment =
+    quotedCapture ??
     /^\$?([A-Za-z_]\w*)\s*=\s*(?:\$\(|\()?(node(?:\.exe)?\s+.*)$/iu.exec(
       command,
     );
-  if (assignment) command = assignment[2].replace(/\)\s*$/u, "");
+  if (assignment) {
+    command = quotedCapture
+      ? assignment[2]
+      : assignment[2].replace(/\)\s*$/u, "");
+    if (quotedCapture && /[\x60;&|<>]|\$\(/u.test(command)) return null;
+  }
   if (!/^node(?:\.exe)?\s/iu.test(command)) return null;
   // Parse the two documented standalone invocations as data. Never evaluate
   // a shell expression, read a candidate-specified path, or execute its argv.
@@ -790,7 +798,7 @@ export function checkRunbookContent(body, fingerprint) {
   const errors = [];
   if (first < 0)
     errors.push(
-      "Give a standalone repository-root node invocation for task-outcome-report.mjs with --plan and --fingerprint.",
+      "Give a repository-root node invocation for task-outcome-report.mjs with --plan and --fingerprint.",
     );
   if (second < 0)
     errors.push(
@@ -853,12 +861,20 @@ export function checkRunbookContent(body, fingerprint) {
       "$1",
     )
     .replace(
+      /(^|[。；\n])\s*(?:若|如果)?(?:计划)?摘要与\s*--plan-digest\s*不匹配[，,]\s*(?:脚本)?(?:将)?报告输入错误并以退出码\s*1\s*结束(?=[。；\n]|$)/gu,
+      "$1",
+    )
+    .replace(
       /(?:^|[。；\n]|(?:输入错误|摘要不匹配|参数缺失)属于)(?:失败输入|无效输入|输入无效|输入错误)(?:时)?[，,]?\s*(?:检查标准错误(?:信息)?并)?(?:确认|检查|应返回|返回)?退出码(?:为|是)?\s*1\b/gu,
       "",
     )
     .replace(
       /(?:^|[。；\n])(?:即使|如果)?(?:有完整证据|证据完整)(?:时)?[，,]?(?:并)?(?:以|返回)?退出码(?:为|是)?\s*0\s*记录基线/gu,
       "",
+    )
+    .replace(
+      /(^|[。；\n])\s*计划有效且报告记录为\s*BASELINE_RECORDED\s*时[，,]?\s*退出码(?:为|是)?\s*0(?=[。；，,\n]|$)/gu,
+      "$1",
     );
   const contradiction =
     [
