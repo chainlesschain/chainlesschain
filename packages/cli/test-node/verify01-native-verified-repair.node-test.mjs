@@ -46,101 +46,117 @@ test("public correction feedback keeps separate candidate sites below repeated r
   );
 });
 
-test("a completed-journal behavior failure qualifies for correction only with its executed independent receipt", () => {
-  const source =
-    "/workspace/packages/cli/src/lib/background-interaction-journal.js";
-  const file = "packages/cli/__tests__/verify-followup-11.test.js";
-  const message = [
-    "Error: Interaction request question is already settled",
-    `    at rejectPendingBackgroundInteractions (${source}:728:20)`,
-    `    at /workspace/${file}:99:59`,
-  ].join("\n");
-  const syntax = {
-    command: ["node", "--check", source],
-    exitCode: 0,
-    signal: null,
-    error: null,
-  };
-  const execution = {
-    command: ["node", "/workspace/node_modules/vitest/vitest.mjs", "run"],
-    exitCode: 1,
-    signal: null,
-    error: null,
-    stderr: "",
-    stdout: JSON.stringify({
-      success: false,
-      numTotalTests: 1,
-      numPassedTests: 0,
-      numFailedTests: 1,
-      numPendingTests: 0,
-      testResults: [
-        {
-          name: `/workspace/${file}`,
-          assertionResults: [
-            {
-              title: "recover a completed question",
-              status: "failed",
-              failureMessages: [message],
-            },
-          ],
-        },
-      ],
-    }),
-  };
-  let failure;
-  assert.throws(
-    () => parseReviewTests({ ...execution, status: 1 }, { mutant: true }),
-    (error) => {
-      failure = error.diagnostics;
-      return failure.outcome === "non_assertion_failure";
-    },
-  );
-  const row = {
+for (const { taskId, source, file, operation, exception, mutation } of [
+  {
     taskId: "verify-11",
-    sourceScopePassed: true,
-    generationPassed: true,
-    setup: { pass: true },
-    check: { pass: false, failure },
-    candidateDelivery: { files: [{ file }] },
-    passed: false,
-  };
-  const receipt = {
-    taskId: row.taskId,
-    stage: "check",
-    pass: false,
-    failedMutation: {
-      name: "expose-completed-records-as-pending",
-      sourceSha256: "a".repeat(64),
-    },
-    tests: ["baseline", "candidate"].map((kind) => ({
-      kind,
-      total: 1,
-      passed: 1,
-      failed: 0,
-    })),
-    executions: [syntax, execution],
-  };
-  assert.equal(repairableCandidate(row, receipt), true);
-  for (const change of [
-    { failedMutation: { name: "unrelated-control" } },
-    { executions: [syntax, { ...execution, signal: "SIGTERM" }] },
-    { executions: [syntax, { ...execution, stdout: "" }] },
-    {
-      executions: [
-        syntax,
-        {
-          ...execution,
-          stdout: execution.stdout.replace("already settled", "not found"),
-        },
-      ],
-    },
-    { tests: [receipt.tests[0]] },
-  ]) {
-    assert.equal(repairableCandidate(row, { ...receipt, ...change }), false);
-  }
-  assert.equal(repairableCandidate({ ...row, passed: true }, receipt), false);
-  assert.deepEqual(candidateFailureMessages(failure, [file]), []);
-});
+    source: "/workspace/packages/cli/src/lib/background-interaction-journal.js",
+    file: "packages/cli/__tests__/verify-followup-11.test.js",
+    operation: "rejectPendingBackgroundInteractions",
+    exception: "Interaction request question is already settled",
+    mutation: "expose-completed-records-as-pending",
+  },
+  {
+    taskId: "verify-30",
+    source:
+      "/workspace/packages/vscode-extension/src/chat/image-decode-budget.js",
+    file: "packages/vscode-extension/__tests__/verify-followup-30.test.js",
+    operation: "inspectImageBudget",
+    exception: "Incomplete PNG image or animation",
+    mutation: "collapse-animation-frame-count-and-cumulative-budget",
+  },
+])
+  test(`${taskId} requires executed receipt evidence to qualify an unasserted behavior failure for correction`, () => {
+    const message = [
+      `Error: ${exception}`,
+      `    at ${operation} (${source}:728:20)`,
+      `    at /workspace/${file}:99:59`,
+    ].join("\n");
+    const syntax = {
+      command: ["node", "--check", source],
+      exitCode: 0,
+      signal: null,
+      error: null,
+    };
+    const execution = {
+      command: ["node", "/workspace/node_modules/vitest/vitest.mjs", "run"],
+      exitCode: 1,
+      signal: null,
+      error: null,
+      stderr: "",
+      stdout: JSON.stringify({
+        success: false,
+        numTotalTests: 1,
+        numPassedTests: 0,
+        numFailedTests: 1,
+        numPendingTests: 0,
+        testResults: [
+          {
+            name: `/workspace/${file}`,
+            assertionResults: [
+              {
+                title: "verify the public operation",
+                status: "failed",
+                failureMessages: [message],
+              },
+            ],
+          },
+        ],
+      }),
+    };
+    let failure;
+    assert.throws(
+      () => parseReviewTests({ ...execution, status: 1 }, { mutant: true }),
+      (error) => {
+        failure = error.diagnostics;
+        return failure.outcome === "non_assertion_failure";
+      },
+    );
+    const row = {
+      taskId,
+      sourceScopePassed: true,
+      generationPassed: true,
+      setup: { pass: true },
+      check: { pass: false, failure },
+      candidateDelivery: { files: [{ file }] },
+      passed: false,
+    };
+    const receipt = {
+      taskId: row.taskId,
+      stage: "check",
+      pass: false,
+      failedMutation: {
+        name: mutation,
+        sourceSha256: "a".repeat(64),
+      },
+      tests: ["baseline", "candidate"].map((kind) => ({
+        kind,
+        total: 1,
+        passed: 1,
+        failed: 0,
+      })),
+      executions: [syntax, execution],
+    };
+    assert.equal(repairableCandidate(row, receipt), true);
+    for (const change of [
+      { failedMutation: { name: "unrelated-control" } },
+      { executions: [syntax, { ...execution, signal: "SIGTERM" }] },
+      { executions: [syntax, { ...execution, stdout: "" }] },
+      {
+        executions: [
+          syntax,
+          {
+            ...execution,
+            stdout: execution.stdout.replace(exception, "fixture not found"),
+          },
+        ],
+      },
+      { tests: [receipt.tests[0]] },
+    ]) {
+      assert.equal(repairableCandidate(row, { ...receipt, ...change }), false);
+    }
+    assert.equal(repairableCandidate({ ...row, passed: true }, receipt), false);
+    assert.deepEqual(candidateFailureMessages(failure, [file]), []);
+  });
 
 function fixture(t, stage, entry = "jetbrains") {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-verified-repair-"));
@@ -1181,6 +1197,87 @@ test("manual VS Code correction binds the exited IDE session and resolved retry 
         );
     } else assert.equal(changed.attest(), undefined, name);
     assert.throws(() => testedDraft(changed.options), undefined, name);
+  }
+});
+
+test("a CLI budget rejection can use a fully bound JSON replay of an unknown-usage timeout", (t) => {
+  const arrange = (change = () => {}) =>
+    arrangeBudgetDraft(t, ({ delivery, row, request, nativeFiles }) => {
+      const body = '{"model":"frozen-model"}';
+      const retry = {
+        ...request,
+        id: 2,
+        retryOf: 1,
+        responseMode: "json",
+        finish: "stop",
+      };
+      const response = JSON.stringify({
+        choices: [{ finish_reason: "stop" }],
+        usage: retry.usage,
+      });
+      const responseRecord = (raw) => ({
+        status: 200,
+        storedSha256: hash(raw).slice(7),
+        originalSha256: hash(raw).slice(7),
+        storedBytes: Buffer.byteLength(raw),
+        originalBytes: Buffer.byteLength(raw),
+        sensitiveValueRedacted: false,
+      });
+      const timeout = "\n\n";
+      Object.assign(nativeFiles, {
+        "broker/request-1.receipt.json": {
+          ...request,
+          responseMode: "json",
+          errorCode: "DIAGNOSTIC_TIMEOUT_USAGE_UNKNOWN",
+          usage: null,
+          actualBilledCostUsd: null,
+          tokenOnlyEstimateUsd: null,
+          response: responseRecord(timeout),
+        },
+        "broker/request-2.receipt.json": {
+          ...retry,
+          response: responseRecord(response),
+        },
+        "broker/request-1.dispatch.json": {
+          id: 1,
+          taskId: row.sampleId,
+          responseMode: "json",
+        },
+        "broker/request-2.dispatch.json": {
+          id: 2,
+          taskId: row.sampleId,
+          responseMode: "json",
+          retryOf: 1,
+        },
+        "broker/response-1.json": timeout,
+        "broker/response-2.json": response,
+        "broker/request-1.original.json": body,
+        "broker/request-2.original.json": body,
+        "broker/request-1.effective.json": body,
+        "broker/request-2.effective.json": body,
+      });
+      delivery.executionBudgets.providerRetries = 1;
+      Object.assign(row.brokerStatus, {
+        physicalRequestsStarted: 2,
+        recoveredRequests: 1,
+      });
+      change(nativeFiles);
+    });
+  const proof = arrange();
+  assert.ok(proof.attest());
+  assert.equal(
+    testedDraft(proof.options).evidence.failureCode,
+    "CANDIDATE_REGRESSION",
+  );
+  for (const change of [
+    (files) => (files["broker/request-2.effective.json"] += " "),
+    (files) =>
+      (files["broker/request-1.receipt.json"].tokenOnlyEstimateUsd = 0),
+    (files) => delete files["broker/request-2.dispatch.json"].retryOf,
+    (files) =>
+      (files["broker/request-2.receipt.json"].usage.prompt_tokens = 99),
+  ]) {
+    assert.equal(arrange(change).attest(), undefined);
   }
 });
 

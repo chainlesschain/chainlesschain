@@ -419,6 +419,39 @@ export function verifyNativeBudgetDelivery(directory, delivery, files) {
   return terminal;
 }
 
+function readBudgetResponse(sampleFile, attempt, mode) {
+  const response = sampleFile(`broker/response-${attempt.id}.${mode}`);
+  assert.ok(
+    attempt.responseMode === mode &&
+      attempt.response?.status === 200 &&
+      attempt.response.storedSha256 === digest(response).slice(7) &&
+      attempt.response.storedBytes === response.length &&
+      attempt.response.originalSha256 === attempt.response.storedSha256 &&
+      attempt.response.originalBytes === response.length &&
+      attempt.response.sensitiveValueRedacted === false,
+    "unbound broker response",
+  );
+  return response;
+}
+
+function verifyReplayDispatch(sampleFile, taskId, id, parent, mode) {
+  const dispatch = JSON.parse(sampleFile(`broker/request-${id}.dispatch.json`));
+  assert.ok(
+    dispatch.id === id &&
+      dispatch.taskId === taskId &&
+      dispatch.retryOf === parent &&
+      dispatch.responseMode === mode,
+    "unbound replay dispatch",
+  );
+  for (const suffix of ["original", "effective"]) {
+    const body = (n) => sampleFile(`broker/request-${n}.${suffix}.json`);
+    assert.ok(
+      body(id).equals(body(parent)),
+      "replay request differs from its parent",
+    );
+  }
+}
+
 function verifyBudgetRequests(directory, delivery, sampleFile) {
   const native = delivery.samples[0],
     broker = native.brokerStatus;
@@ -440,17 +473,7 @@ function verifyBudgetRequests(directory, delivery, sampleFile) {
     assert.equal(attempt.id, id);
     assert.equal(attempt.taskId, native.sampleId);
     if (ide) {
-      const response = sampleFile("broker/response-" + id + ".sse");
-      assert.ok(
-        attempt.responseMode === "sse" &&
-          attempt.response?.status === 200 &&
-          attempt.response.storedSha256 === digest(response).slice(7) &&
-          attempt.response.storedBytes === response.length &&
-          attempt.response.originalSha256 === attempt.response.storedSha256 &&
-          attempt.response.originalBytes === response.length &&
-          attempt.response.sensitiveValueRedacted === false,
-        "unbound broker response",
-      );
+      const response = readBudgetResponse(sampleFile, attempt, "sse");
       const parseResponse = () =>
         lkDiagnosticStreamUsage(response.toString("utf8"), {
           max_tokens: delivery.executionBudgets.outputTokens,
@@ -484,28 +507,46 @@ function verifyBudgetRequests(directory, delivery, sampleFile) {
           ? recoveredParent
           : undefined;
       assert.equal(attempt.retryOf, retryOf);
-      if (retryOf !== undefined) {
-        const dispatch = sampleJson("broker/request-" + id + ".dispatch.json");
-        assert.ok(
-          dispatch.id === id &&
-            dispatch.taskId === native.sampleId &&
-            dispatch.retryOf === retryOf &&
-            dispatch.responseMode === "sse",
-          "unbound replay dispatch",
-        );
-        for (const suffix of ["original", "effective"]) {
-          const body = (n) =>
-            sampleFile("broker/request-" + n + "." + suffix + ".json");
-          assert.ok(
-            body(id).equals(body(retryOf)),
-            "replay request differs from its parent",
-          );
-        }
-      }
+      if (retryOf !== undefined)
+        verifyReplayDispatch(sampleFile, native.sampleId, id, retryOf, "sse");
       const parsed = parseResponse();
       assert.deepEqual(parsed.usage, attempt.usage);
       assert.equal(parsed.finish, attempt.finish);
       assert.ok(["tool_calls", "stop"].includes(parsed.finish));
+    } else if (attempt.errorCode) {
+      const response = readBudgetResponse(sampleFile, attempt, "json");
+      const dispatch = sampleJson("broker/request-" + id + ".dispatch.json");
+      assert.ok(
+        !recoveredParent &&
+          attempt.retryOf === undefined &&
+          delivery.executionBudgets.providerRetries === 1 &&
+          attempt.errorCode === "DIAGNOSTIC_TIMEOUT_USAGE_UNKNOWN" &&
+          attempt.usage === null &&
+          attempt.actualBilledCostUsd === null &&
+          attempt.tokenOnlyEstimateUsd === null &&
+          dispatch.id === id &&
+          dispatch.taskId === native.sampleId &&
+          dispatch.responseMode === "json" &&
+          dispatch.retryOf === undefined &&
+          /^[\r\n\t ]*$/u.test(response.toString("utf8")),
+        "unresolved provider interruption",
+      );
+      // A replay can settle the returned work but cannot recover the original
+      // request's unknown usage. Both physical requests remain in the ledger.
+      recoveredParent = id;
+      continue;
+    } else if (recoveredParent) {
+      const retryOf = id === recoveredParent + 1 ? recoveredParent : undefined;
+      assert.equal(attempt.retryOf, retryOf);
+      if (retryOf !== undefined) {
+        verifyReplayDispatch(sampleFile, native.sampleId, id, retryOf, "json");
+        const response = JSON.parse(
+          readBudgetResponse(sampleFile, attempt, "json"),
+        );
+        assert.deepEqual(response.usage, attempt.usage);
+        assert.equal(response.choices?.[0]?.finish_reason, attempt.finish);
+        assert.ok(["tool_calls", "stop"].includes(attempt.finish));
+      }
     }
     assert.ok(
       !attempt.errorCode &&
@@ -522,12 +563,14 @@ function verifyBudgetRequests(directory, delivery, sampleFile) {
     broker.usageCompleteRequests,
     broker.physicalRequestsStarted - (recoveredParent ? 1 : 0),
   );
-  if (ide) {
+  if (ide || recoveredParent) {
     assert.ok(
       !recoveredParent || recoveredParent < broker.physicalRequestsStarted,
       "missing successful replay",
     );
     assert.equal(broker.recoveredRequests ?? 0, recoveredParent ? 1 : 0);
+  }
+  if (ide) {
     assert.equal(
       broker.usageCompleteRequests,
       delivery.executionBudgets.modelTurns,
@@ -650,38 +693,57 @@ function recordedMutationReport(receipt, failure, exitCode, source) {
   return JSON.parse(execution.stdout);
 }
 
-function unassertedJournalRecovery(row, receipt) {
+const BEHAVIOR_ASSERTION_CONTROLS = {
+  "verify-11": {
+    mutation: "expose-completed-records-as-pending",
+    source: "/workspace/packages/cli/src/lib/background-interaction-journal.js",
+    operation: "rejectPendingBackgroundInteractions",
+    exception: /^Error: Interaction request [^\r\n]+ is already settled\r?\n/u,
+    guidance:
+      "Assert that recovering a completed interaction returns without throwing, then check the public result.",
+  },
+  "verify-30": {
+    mutation: "collapse-animation-frame-count-and-cumulative-budget",
+    source:
+      "/workspace/packages/vscode-extension/src/chat/image-decode-budget.js",
+    operation: "inspectImageBudget",
+    exception: /^Error: Incomplete PNG image or animation\r?\n/u,
+    guidance:
+      "Assert that each valid image fixture is accepted without throwing before checking the public result.",
+  },
+};
+
+function unassertedBehaviorGuidance(row, receipt) {
+  const control = Object.hasOwn(BEHAVIOR_ASSERTION_CONTROLS, row.taskId)
+    ? BEHAVIOR_ASSERTION_CONTROLS[row.taskId]
+    : null;
   const failure = row.check?.failure;
-  const source =
-    "/workspace/packages/cli/src/lib/background-interaction-journal.js";
   if (
-    row.taskId !== "verify-11" ||
+    !control ||
     receipt?.taskId !== row.taskId ||
-    receipt.failedMutation?.name !== "expose-completed-records-as-pending" ||
+    receipt.failedMutation?.name !== control.mutation ||
     failure?.stage !== "mutation" ||
     failure.code !== "MUTANT_NOT_REJECTED_BY_ASSERTION" ||
     failure.outcome !== "non_assertion_failure" ||
     failure.fileFailures?.length !== 0 ||
-    failure.nonAssertionFailures !== 1 ||
-    failure.failedTests?.length !== 1 ||
+    failure.nonAssertionFailures < 1 ||
+    failure.failedTests?.length !== failure.nonAssertionFailures ||
     !Array.isArray(row.candidateDelivery?.files) ||
-    !recordedMutationReport(receipt, failure, 1, source)
+    !recordedMutationReport(receipt, failure, 1, control.source)
   )
-    return false;
-  return (
-    failure.failedTests[0].messages?.some(
+    return null;
+  return failure.failedTests.every((test) =>
+    test.messages?.some(
       (message) =>
-        /^Error: Interaction request [^\r\n]+ is already settled\r?\n/u.test(
-          message,
-        ) &&
-        message.includes(
-          `at rejectPendingBackgroundInteractions (${source}:`,
-        ) &&
+        control.exception.test(message) &&
+        message.includes(`at ${control.operation} (${control.source}:`) &&
         row.candidateDelivery.files.some(({ file }) =>
           message.includes(`/workspace/${file}:`),
         ),
-    ) === true
-  );
+    ),
+  )
+    ? control.guidance
+    : null;
 }
 
 export function repairableCandidate(row, checkReceipt, report) {
@@ -705,7 +767,7 @@ export function repairableCandidate(row, checkReceipt, report) {
       (failure?.stage === "mutation" &&
         failure.outcome === "behavior_change_survived" &&
         failure.code === "MUTANT_NOT_REJECTED_BY_ASSERTION") ||
-      unassertedJournalRecovery(row, checkReceipt) ||
+      unassertedBehaviorGuidance(row, checkReceipt) !== null ||
       (row.taskId === "verify-34" &&
         failure?.stage === "document" &&
         failure.code === "RUNBOOK_REQUIREMENTS_MISSING" &&
@@ -902,10 +964,9 @@ export function testedDraft({
   const { failure } = receipt;
   // Only failures on the unchanged, public source carry test output. A hidden
   // control releases a verdict, never its name, source, or process output.
-  const messages = unassertedJournalRecovery(row, receipt)
-    ? [
-        "Assert that recovering a completed interaction returns without throwing, then check the public result.",
-      ]
+  const guidance = unassertedBehaviorGuidance(row, receipt);
+  const messages = guidance
+    ? [guidance]
     : candidateFailureMessages(
         failure,
         files.map(({ file }) => file),
