@@ -439,8 +439,22 @@ jobs:
         if: matrix.entry == 'vscode'
         timeout-minutes: 10
         working-directory: packages/vscode-extension
-        run: >-
-          node -e "require('@vscode/test-electron').downloadAndUnzipVSCode({version:'1.132.0',cachePath:require('node:path').resolve('.vscode-test')}).catch(e=>{console.error(e);process.exitCode=1})"
+        shell: bash
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const { statSync } = require('node:fs');
+          const { resolve } = require('node:path');
+          const { downloadAndUnzipVSCode } = require('@vscode/test-electron');
+          downloadAndUnzipVSCode({ version: '1.132.0', cachePath: resolve('.vscode-test') })
+            .then(executable => {
+              if (!statSync(executable).isFile()) throw new Error('Prepared VS Code executable is not a regular file');
+              // A previous download attempt can leave an open handle after installation completes.
+              process.stdout.write('Pinned VS Code host is ready.\n', () => process.exit(0));
+            })
+            .catch(error => {
+              process.stderr.write(`${error.stack ?? error}\n`, () => process.exit(1));
+            });
+          NODE
       - name: Prepare Ubuntu repository DNS
         if: runner.os == 'Linux' && matrix.entry != 'cli'
         uses: ./.github/actions/prepare-ubuntu-apt-dns
