@@ -13,3 +13,5 @@ Windows 工程回放从冻结提交提取 `packages/cli/src` 及其包清单，�
 计划摘要为 `sha256:c4439889b6b8a326f84a4ddc0feb24a1a42ec48620dbcad98ac275fbdfe63601`。独立验收规格摘要为 `sha256:df2488c94a6a660d9b6251538c5f15c1662a448033aa9f01184dc31f94136d34`。勘误五仍可生成其原有验收规格摘要 `sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7`。生成的 `verify-34` 检查嵌入各自注册的计划，检查逻辑一致。
 
 首次托管预检在读取冻结提交的 `windows-sandbox-adapter-temp-root.js` 时中断。预检工作区使用浅检出，缺少该 Git 对象。涉及真实冻结对象的验收包测试移到使用完整历史的 CLI CI，题面绑定仍在原预检验证。这次中断发生在模型调用前，计分和修正次数均为零。[预检日志](https://github.com/longfa/chainlesschain/actions/runs/48998264622/job/150708556752)
+
+`first-run-darwin-cli` 在 Linux CLI 上用完 60 个模型轮次。全部请求已结算，原始交付留下了一份仅有测试辅助函数的草稿。冻结源码上的 Vitest 工程回放以状态 1 退出，报告 0 个测试和原交付路径的 `No test suite found in file`。修正入口现在认定这类明确的独立拒绝可以作为修正依据，并继续核对基线、原生终端、结算、精确文件摘要及独立回执。依赖加载错误、进程中断和其他文件的失败仍不能授权修正。工程回放单独记录，正式结论以独立验收为准。[原始交付运行](https://github.com/longfa/chainlesschain/actions/runs/48998696751) · [原始交付产物](https://github.com/longfa/chainlesschain/actions/runs/48998696751/artifacts/16627753088)

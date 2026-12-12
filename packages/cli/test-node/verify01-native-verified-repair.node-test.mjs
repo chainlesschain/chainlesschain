@@ -776,6 +776,56 @@ for (const entry of ["cli", "vscode"]) {
   });
 }
 
+test("budget exhaustion can seed a correction when Vitest proves the delivered file registered no tests", (t) => {
+  for (const result of [
+    "no suite",
+    "import failure",
+    "other file",
+    "interrupted",
+  ]) {
+    const { options, acceptance, candidate, attest } = arrangeBudgetDraft(
+      t,
+      ({ candidate, row, receipt, execution }) => {
+        const name = `/workspace/${result === "other file" ? "other.test.js" : candidate.file}`;
+        const message =
+          result === "import failure"
+            ? "Cannot find package 'missing' imported from " + name
+            : "No test suite found in file " + name;
+        execution.stdout = JSON.stringify({
+          numTotalTests: 0,
+          testResults: [
+            { name, status: "failed", message, assertionResults: [] },
+          ],
+        });
+        if (result === "interrupted") execution.signal = "SIGTERM";
+        row.check.failure = receipt.failure = {
+          stage: "candidate",
+          code: "TEST_LOAD_FAILED",
+          total: 0,
+          failedTests: [],
+          fileFailures: [{ name, message }],
+        };
+      },
+    );
+    const eligible = () =>
+      canContinueRejectedDraft(options.acceptanceDir, acceptance, 1);
+    assert.equal(eligible(), false);
+    if (result === "no suite") {
+      // The raw, independently checked archive can seed an authorized manual
+      // resume even if the original checker did not yet attest a no-suite case.
+      assert.deepEqual(testedDraft(options).evidence.files, [
+        { file: candidate.file, digest: candidate.digest },
+      ]);
+      assert.match(attest(), /^sha256:[a-f0-9]{64}$/u);
+      assert.equal(eligible(), true);
+    } else {
+      assert.equal(attest(), undefined, result);
+      assert.equal(eligible(), false, result);
+      assert.throws(() => testedDraft(options), /attributable/, result);
+    }
+  }
+});
+
 test("manual VS Code correction binds the exited IDE session and resolved retry to the independently rejected candidate", (t) => {
   const arrange = (change) => arrangeBudgetDraft(t, change, "vscode");
   const { options, acceptance, candidate } = arrange();

@@ -22,6 +22,13 @@ const digest = (bytes) =>
 const read = (directory, file) =>
   fs.readFileSync(artifactFile(directory, file));
 
+function isBudgetCandidateFailure(failure) {
+  return (
+    failure?.stage === "candidate" &&
+    ["CANDIDATE_REGRESSION", "TEST_LOAD_FAILED"].includes(failure.code)
+  );
+}
+
 function rejectedBudgetCheckpoint(row, receipt) {
   if (
     row.host?.failureCode !== "budget-exhausted-without-checkpoint" ||
@@ -73,15 +80,35 @@ function failedCandidateExecution(
       if (run.setup || run.exitCode !== 1 || run.signal || run.error)
         return false;
       try {
-        return JSON.parse(run.stdout).testResults?.some(
-          (suite) =>
-            suite.status === "failed" &&
-            (!requireFailedTest ||
-              suite.assertionResults?.some(
-                (test) => test.status === "failed",
-              )) &&
-            files.some(({ file }) => suite.name === `/workspace/${file}`),
-        );
+        const report = JSON.parse(run.stdout);
+        return report.testResults?.some((suite) => {
+          if (
+            suite.status !== "failed" ||
+            !files.some(({ file }) => suite.name === `/workspace/${file}`)
+          )
+            return false;
+          if (receipt.failure.code === "TEST_LOAD_FAILED") {
+            // A no-suite verdict identifies an incomplete draft. Other file
+            // load errors can come from dependencies or runner preparation.
+            const message = `No test suite found in file ${suite.name}`;
+            const { fileFailures = [] } = receipt.failure;
+            return (
+              report.numTotalTests === 0 &&
+              report.testResults.length === 1 &&
+              suite.assertionResults?.length === 0 &&
+              suite.message === message &&
+              receipt.failure.total === 0 &&
+              receipt.failure.failedTests?.length === 0 &&
+              fileFailures.length === 1 &&
+              fileFailures[0].name === suite.name &&
+              fileFailures[0].message === message
+            );
+          }
+          return (
+            !requireFailedTest ||
+            suite.assertionResults?.some((test) => test.status === "failed")
+          );
+        });
       } catch {
         return false;
       }
@@ -202,8 +229,7 @@ function verifyRejectedBudgetDraft(directory, delivery, row, receipt, files) {
       row.candidateAcceptancePassed === false &&
       receipt?.pass === false &&
       receipt.isolation === "docker" &&
-      receipt.failure?.stage === "candidate" &&
-      receipt.failure.code === "CANDIDATE_REGRESSION" &&
+      isBudgetCandidateFailure(receipt.failure) &&
       receipt.tests?.some(
         (t) =>
           t.kind === "baseline" &&
@@ -524,7 +550,7 @@ export function attestBudgetRejection(
     source.samples.length !== 1 ||
     !["cli", "vscode"].includes(source.entry) ||
     row.generationPassed !== false ||
-    row.check?.failure?.code !== "CANDIDATE_REGRESSION"
+    !isBudgetCandidateFailure(row.check?.failure)
   )
     return;
   try {
@@ -545,7 +571,7 @@ function hasVerifiedBudgetRejection(report, row, receipt) {
     row.candidateAcceptancePassed === false &&
     row.brokerStatus?.passed === true &&
     receipt?.pass === false &&
-    receipt.failure?.code === "CANDIDATE_REGRESSION" &&
+    isBudgetCandidateFailure(receipt.failure) &&
     row.verifiedBudgetRejection === budgetRejectionBinding(report, row)
   );
 }
