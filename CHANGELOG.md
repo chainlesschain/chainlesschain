@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Paginate wide source searches and restore focused ranges that have left the model context.
 - Keep unsupported Ark third-party generations unpriced when their names share a Doubao tier term.
 - Show specific candidate preflight causes and source locations in both IDE chat panels.
+- Recheck newer saved test drafts near the end of an opted-in VERIFY01 run so completion uses a verdict for the current file contents.
 - Allow up to two independently checked corrections of rejected VERIFY01 candidates.
 - Pair CLI 0.166.186 with VS Code extension 0.37.222 and JetBrains plugin 0.4.236.
 

@@ -16408,8 +16408,10 @@ export async function* agentLoop(messages, options) {
         receipt?.status === "verified" &&
         (lastCandidateCorrectionTurn || earlyCandidateCorrectionTurn)
       ) {
-        const correction =
-          await nativeDeliveryRecovery.checkCorrection(receipt);
+        const correction = await nativeDeliveryRecovery.checkCorrection(
+          receipt,
+          budget.remaining(),
+        );
         throwIfAborted(signal);
         deliverySynthesisRequired =
           (lastCandidateCorrectionTurn || fileReadsStalled) &&

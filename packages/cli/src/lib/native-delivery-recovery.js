@@ -14,6 +14,8 @@ export const NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY =
   "native-delivery-recovery-v5";
 export const NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY =
   "native-delivery-recovery-v6";
+export const NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY =
+  "native-delivery-recovery-v7";
 export const NATIVE_DELIVERY_RECOVERY_ENTRIES = Object.freeze([
   "cli",
   "jetbrains",
@@ -46,7 +48,8 @@ export function usesCandidateExecutionPreflight(policy) {
   return (
     policy === NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY ||
     policy === NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY ||
-    policy === NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY
+    policy === NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY ||
+    policy === NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY
   );
 }
 
@@ -123,7 +126,10 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   const executionPreflight =
     usesCandidateExecutionPreflight(policy) &&
     Boolean(preflightDirectory && path.isAbsolute(preflightDirectory));
+  const finalDraftPreflight =
+    policy === NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY;
   const savedTestPreflight =
+    finalDraftPreflight ||
     policy === NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY;
   const earlyPreflight =
     savedTestPreflight || policy === NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY;
@@ -146,6 +152,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   let checkedCorrection = null;
   let finalCheckFiles;
   let finalCheckNumber = 0;
+  let lastFinalCheck;
   let terminalReminderIssued = false;
   let staticCheckFiles;
   const sameDraft = (files, checked) =>
@@ -166,12 +173,56 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
     before,
     options.signal,
   );
-  async function checkCorrection(receipt) {
+  const refreshRejectedDraft = () =>
+    finalDraftPreflight &&
+    checkSavedDraft &&
+    Boolean(checkedCorrection?.verdict.issue);
+
+  // Completion and the last two model requests share the operator's sequential
+  // final-N mailboxes. A stale or unavailable reply cannot authorize synthesis.
+  async function checkFinalDraft(receipt, remaining) {
+    const refresh = refreshRejectedDraft();
+    if (refresh && lastFinalCheck) {
+      if (sameDraft(receipt.files, lastFinalCheck.files))
+        return lastFinalCheck.verdict;
+      if (remaining <= 2 && lastFinalCheck.remaining === remaining) return null;
+    }
+    if (refresh)
+      lastFinalCheck = { files: receipt.files, remaining, verdict: null };
+    const { requestCandidateVerdict } =
+      await import("./native-candidate-execution-preflight.js");
+    const box = path.join(preflightDirectory, `final-${++finalCheckNumber}`);
+    const verdict = await requestCandidateVerdict(
+      box,
+      receipt.files,
+      options.signal,
+    );
+    if ((!verdict?.passed && !verdict?.issue) || options.signal?.aborted)
+      return null;
+    if (!refresh) finalCheckFiles = receipt.files;
+    if (refresh || verdict.issue) {
+      const current = await verifyDelivery(cwd, before, {
+        signal: options.signal,
+      });
+      if (
+        current.status !== "verified" ||
+        !sameDraft(current.files, receipt.files)
+      )
+        return null;
+    }
+    if (refresh) {
+      lastFinalCheck.verdict = verdict;
+      finalCheckFiles = receipt.files;
+    }
+    return verdict;
+  }
+  async function checkCorrection(receipt, remaining) {
     if (checkedCorrection) {
-      const sameFiles = receipt.files.every(
-        (file, index) => file.digest === checkedCorrection.files[index].digest,
-      );
-      return sameFiles ? checkedCorrection.verdict : null;
+      if (sameDraft(receipt.files, checkedCorrection.files))
+        return checkedCorrection.verdict;
+      if (!refreshRejectedDraft() || (remaining !== 2 && remaining !== 1))
+        return null;
+      return checkFinalDraft(receipt, remaining);
     }
     if (correctionChecked || !candidateChanged(receipt.files)) return null;
     correctionChecked = true;
@@ -205,12 +256,17 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
       });
       if (receipt.status !== "verified") return null;
       if (sameDraft(receipt.files, finalCheckFiles)) {
-        const issue = checkedCorrection?.verdict.issue;
+        const checked =
+          refreshRejectedDraft() &&
+          sameDraft(receipt.files, lastFinalCheck?.files)
+            ? lastFinalCheck
+            : checkedCorrection;
+        const issue = checked?.verdict?.issue;
         if (
           !savedTestPreflight ||
           terminalReminderIssued ||
           !issue ||
-          !sameDraft(receipt.files, checkedCorrection.files)
+          !sameDraft(receipt.files, checked.files)
         )
           return null;
         const { candidatePreflightPrompt } =
@@ -225,26 +281,10 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
           prompt: candidatePreflightPrompt(issue),
         };
       }
-      // Only a completion attempt on new bytes requests another isolated check.
-      const { requestCandidateVerdict, candidatePreflightPrompt } =
+      const verdict = await checkFinalDraft(receipt, remaining);
+      if (!verdict?.issue || options.signal?.aborted) return null;
+      const { candidatePreflightPrompt } =
         await import("./native-candidate-execution-preflight.js");
-      const box = path.join(preflightDirectory, `final-${++finalCheckNumber}`);
-      const verdict = await requestCandidateVerdict(
-        box,
-        receipt.files,
-        options.signal,
-      );
-      if (!verdict?.passed && !verdict?.issue) return null;
-      finalCheckFiles = receipt.files;
-      if (!verdict.issue || options.signal?.aborted) return null;
-      const current = await verifyDelivery(cwd, before, {
-        signal: options.signal,
-      });
-      if (
-        current.status !== "verified" ||
-        !current.files.every((f, i) => f.digest === receipt.files[i].digest)
-      )
-        return null;
       return {
         kind: "candidate-unresolved-at-completion",
         remainingModelTurns: remaining,
@@ -378,6 +418,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
       return Boolean(rejectedFiles?.length);
     },
     shouldCheckEarlyCorrection(remaining, consecutiveReadOnlyRounds) {
+      if (remaining === 2 && refreshRejectedDraft()) return true;
       return (
         earlyPreflight &&
         rejectedFiles?.length > 0 &&

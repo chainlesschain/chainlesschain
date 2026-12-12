@@ -19,3 +19,5 @@ Windows 工程回放从冻结提交提取 `packages/cli/src` 及其包清单，�
 首次 npm 专用 CLI CI 在 Ubuntu 单测分片发现发布契约的预检清单少了新增回放。契约已同步实际执行清单。原有失败回执保留，发布门禁由修正后的精确提交重新运行。[原门禁失败日志](https://github.com/longfa/chainlesschain/actions/runs/48998123784/job/150717202034)
 
 `verify-02` 的 LK HTTP 流返回了两次 `upstream_error`。第 58 次请求和第 59 次重试都收到 HTTP 200 外层响应，但都没有成功结算，终态为 `DIAGNOSTIC_LK_PROVIDER_ERROR`。汇总器已将这种供应商流中断纳入排除规则，要求供应商阶段和未结算用量相匹配。独立重试仍使用 Windows VS Code 入口。[原生交付产物](https://github.com/longfa/chainlesschain/actions/runs/48998697662/artifacts/16629771236)
+
+`verify-26` 在 Linux VS Code 替代入口的第 14 轮收到对草稿 `2797dcb8…` 的失败反馈。到第 58 轮已有新草稿 `51e93522…`，但后续预检仍沿用较早的记录。第 60 轮才保存正确的 `b5beda64…`，原生终态为 `error_max_turns`。这份最终草稿通过独立基线、候选测试和两个行为对照，原生交付仍未通过。后续候选采用新的可选恢复策略，按最新摘要在结束前进行有限复检，并保留 v6 的原始判定。[原生交付](https://github.com/longfa/chainlesschain/actions/runs/48998697463/artifacts/16628889476) · [独立验收](https://github.com/longfa/chainlesschain/actions/runs/48998697463/artifacts/16630729686)

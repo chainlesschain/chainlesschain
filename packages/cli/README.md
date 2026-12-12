@@ -4,7 +4,7 @@
 
 CLI **0.166.186** pairs with VS Code extension **0.37.222** and JetBrains plugin **0.4.236**. After npm publication, install it with `npm i -g chainlesschain@0.166.186 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`. The IDE extensions follow verified npm availability.
 
-This candidate adds paginated source search, focused source recovery, corrected Ark pricing for unsupported third-party models, and more specific preflight diagnostics in both IDEs. Opted-in VERIFY01 runs support up to two candidate corrections after independent rejection. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
+This candidate adds paginated source search, focused source recovery, corrected Ark pricing for unsupported third-party models, and more specific preflight diagnostics in both IDEs. Opted-in VERIFY01 runs recheck newer saved test drafts before completion and support up to two candidate corrections after independent rejection. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
 
 ## CLI 0.166.185 and IDE pairing
 

@@ -10,7 +10,7 @@
       "sections": [
         {
           "heading": "Fixed - cc CLI 0.166.186 and IDE pairing (candidate, 2026-12-12)",
-          "body": "- Paginate wide source searches and restore focused ranges that have left the model context.\n- Keep unsupported Ark third-party generations unpriced when their names share a Doubao tier term.\n- Show specific candidate preflight causes and source locations in both IDE chat panels.\n- Allow up to two independently checked corrections of rejected VERIFY01 candidates.\n- Pair CLI 0.166.186 with VS Code extension 0.37.222 and JetBrains plugin 0.4.236."
+          "body": "- Paginate wide source searches and restore focused ranges that have left the model context.\n- Keep unsupported Ark third-party generations unpriced when their names share a Doubao tier term.\n- Show specific candidate preflight causes and source locations in both IDE chat panels.\n- Recheck newer saved test drafts near the end of an opted-in VERIFY01 run so completion uses a verdict for the current file contents.\n- Allow up to two independently checked corrections of rejected VERIFY01 candidates.\n- Pair CLI 0.166.186 with VS Code extension 0.37.222 and JetBrains plugin 0.4.236."
         }
       ]
     },

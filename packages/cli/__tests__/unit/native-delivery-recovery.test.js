@@ -14,6 +14,7 @@ import { isFormalQualityHermeticRuntime } from "../../src/lib/formal-quality-eva
 import {
   NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY,
   NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY,
+  NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY,
   NATIVE_DELIVERY_FIRST_PASS_POLICY,
   NATIVE_DELIVERY_RECOVERY_POLICY,
   NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY,
@@ -1041,6 +1042,142 @@ it.each([
     clearInterval(timer);
   }
 });
+
+it.each([
+  "passed",
+  "same failed bytes",
+  "same passed bytes",
+  "unavailable",
+  "stale",
+  "v6",
+])(
+  "checks verify-26's last two saved drafts within the original budget (%s)",
+  async (mode) => {
+    const legacy = mode === "v6";
+    vi.stubEnv(
+      "CC_VERIFY01_RECOVERY_POLICY",
+      legacy
+        ? NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY
+        : NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY,
+    );
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", "vscode");
+    vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
+    const box = fs.mkdtempSync(path.join(workspace, "operator-"));
+    vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
+    const folders = [
+      box,
+      ...["correction", "final-1", "final-2"].map((name) =>
+        path.join(box, name),
+      ),
+    ];
+    for (const dir of folders.slice(1)) fs.mkdirSync(dir);
+    const file = "test.js";
+    const draft = 'it("field", () => expect(field.type).toBe("text"));\n';
+    const corrected = draft.replace('"text"', '"select"');
+    const drafts = [
+      "// load failure\n" + draft,
+      draft,
+      "// added enum choices\n" +
+        (mode === "same passed bytes" ? corrected : draft),
+      corrected,
+    ];
+    const seen = [];
+    const timer = setInterval(() => {
+      for (const [index, dir] of folders.entries()) {
+        const req = path.join(dir, "request.json"),
+          res = path.join(dir, "response.json");
+        if (fs.existsSync(res) || !fs.existsSync(req)) continue;
+        const { id, files } = JSON.parse(fs.readFileSync(req, "utf8"));
+        seen.push([index, requests.length, files[0].digest]);
+        if (index === 3 && mode === "stale")
+          fs.writeFileSync(path.join(workspace, file), drafts[1]);
+        const status =
+          index === 3
+            ? mode === "unavailable"
+              ? "unavailable"
+              : "passed"
+            : index === 2 && mode === "same passed bytes"
+              ? "passed"
+              : "candidate-failed";
+        fs.writeFileSync(
+          res,
+          JSON.stringify({
+            id,
+            status,
+            path: file,
+            code:
+              index === 0 ? "TEST_LOAD_FAILED" : "CANDIDATE_ASSERTION_FAILED",
+            line: [10, 30, 58][index],
+          }),
+        );
+      }
+    }, 10);
+    const read = {
+      role: "assistant",
+      tool_calls: [
+        {
+          id: "read",
+          type: "function",
+          function: { name: "read_file", arguments: '{"path":"test.js"}' },
+        },
+      ],
+    };
+    // Compress the earlier exploration into 52 consumed turns. With v6 the
+    // first valid edit can arrive on request 60, leaving no summary turn.
+    replies = [
+      write(file, drafts[0]),
+      write(file, drafts[1]),
+      read,
+      read,
+      read,
+      write(file, drafts[2]),
+      (request) =>
+        request.messages.some(
+          (m) => m.role === "system" && m.content.includes('"line":58'),
+        ) && mode !== "same failed bytes"
+          ? write(file, drafts[3])
+          : read,
+      (request) =>
+        request.tools?.length
+          ? write(file, drafts[3])
+          : {
+              role: "assistant",
+              content: "Saved. Independent acceptance pending.",
+            },
+    ];
+    try {
+      const { events } = await drive(60, 52);
+      expect(requests).toHaveLength(8);
+      const count = legacy ? 2 : mode.startsWith("same") ? 3 : 4;
+      expect(seen).toEqual(
+        drafts
+          .slice(0, count)
+          .map((text, index) => [
+            index,
+            [1, 4, 6, 7][index],
+            "sha256:" + createHash("sha256").update(text).digest("hex"),
+          ]),
+      );
+      const passed = mode === "passed" || mode === "same passed bytes";
+      expect(Boolean(requests.at(-1).tools?.length)).toBe(!passed);
+      expect(events.at(-1)).toMatchObject({
+        type: "run-ended",
+        reason: passed ? "complete" : "budget-exhausted",
+      });
+      expect(
+        events
+          .filter((e) => e.kind === "candidate-correction-failed")
+          .map((e) => [e.remainingModelTurns, e.issues[0].line]),
+      ).toEqual([
+        [4, 30],
+        ...(legacy || mode === "same passed bytes" ? [] : [[2, 58]]),
+        ...(mode === "same failed bytes" ? [[1, 58]] : []),
+      ]);
+    } finally {
+      clearInterval(timer);
+    }
+  },
+);
 
 it.each([
   ["settled revision", NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY, 1],

@@ -1570,6 +1570,7 @@ export async function runNativeCampaign(options) {
                   runtime.NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY,
                   runtime.NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY,
                   runtime.NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY,
+                  runtime.NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY,
                 ].includes(row.recoveryPolicy),
                 "selected CLI lacks the requested candidate preflight",
               );
