@@ -1231,7 +1231,10 @@ export async function runNativeCampaign(options) {
     return response;
   };
   const hostGuard = createNativeHostGuard();
-  const reviewSpecs = reviewSpecsForTaskEdition(revisionBinding?.taskEdition);
+  const reviewSpecs = reviewSpecsForTaskEdition(
+    revisionBinding?.taskEdition,
+    revisionBinding?.taskErrata,
+  );
   for (const sample of samples) {
     const task = catalog.tasks.find((t) => t.id === sample.taskId);
     assert.ok(task);
@@ -1585,6 +1588,7 @@ export async function runNativeCampaign(options) {
                 files: task.expectedFiles,
                 taskId: task.id,
                 taskEdition: task.taskEdition,
+                taskErrata: revisionBinding?.taskErrata,
                 imageId: process.env.CC_VERIFY01_PREFLIGHT_IMAGE_ID,
                 deadline,
                 checkBehavior: usesLkBehaviorPreflight(

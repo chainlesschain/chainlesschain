@@ -16,6 +16,7 @@ import {
   NATIVE_TASK_ERRATA_3,
   NATIVE_TASK_ERRATA_4,
   NATIVE_TASK_ERRATA_5,
+  NATIVE_TASK_ERRATA_6,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -30,6 +31,7 @@ import {
   reviewSpecsForTaskEdition,
   VERIFY01_REVIEW_SPECS,
 } from "../scripts/verify01-review-specs.mjs";
+import { generateReviewPack } from "../scripts/verify01-review-pack.mjs";
 import {
   applyReviewMutation,
   checkRunbookContent,
@@ -410,16 +412,107 @@ test("each errata changes only its selected assignments and first runs and keeps
     errataFour.revisionBinding.taskReviewDigest,
   );
   assert.deepEqual(
-    createLkProjectRevision(errataFour.projectCommit, plan, catalog),
+    createLkProjectRevision(
+      errataFive.projectCommit,
+      plan,
+      catalog,
+      NATIVE_TASK_EDITION_2,
+      NATIVE_TASK_ERRATA_5,
+    ),
     read(errataFive.revisionBinding.path),
   );
   validateVerify01Bundle({
     ...errataFive,
     expectedPlanDigest: errataFive.planDigest,
   });
+  const errataSix = loadNativeProjectRevision({
+    ...options,
+    revisionFile:
+      root +
+      "/verify01-project-revisions/2026-12-13-lk-task-edition-2-errata-6.json",
+  });
+  const previousSpecs = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_5,
+  );
+  const nextSpecs = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_6,
+  );
+  assert.equal(errataSix.revisionBinding.taskErrata, NATIVE_TASK_ERRATA_6);
+  assert.equal(errataSix.projectCommit, errataFive.projectCommit);
+  assert.notEqual(errataSix.planDigest, errataFive.planDigest);
+  assert.equal(
+    errataFive.revisionBinding.taskReviewDigest,
+    outcomeDigest(previousSpecs),
+  );
+  assert.equal(
+    outcomeDigest(previousSpecs),
+    "sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7",
+  );
+  assert.equal(
+    errataSix.revisionBinding.taskReviewDigest,
+    outcomeDigest(nextSpecs),
+  );
+  assert.deepEqual(
+    nextSpecs
+      .filter(
+        (spec, i) => outcomeDigest(spec) !== outcomeDigest(previousSpecs[i]),
+      )
+      .map(({ taskId }) => taskId),
+    ["verify-05", "verify-08", "verify-11"],
+  );
+  for (const [i, spec] of nextSpecs.entries()) {
+    assert.deepEqual(
+      spec.mutants.slice(0, previousSpecs[i].mutants.length),
+      previousSpecs[i].mutants,
+    );
+  }
+  assert.deepEqual(
+    createLkProjectRevision(errataSix.projectCommit, plan, catalog),
+    read(errataSix.revisionBinding.path),
+  );
+  validateVerify01Bundle({
+    ...errataSix,
+    expectedPlanDigest: errataSix.planDigest,
+  });
+  const packDirectory = fixture(t).root;
+  const reviews = [errataFive, errataSix].map((project, index) => {
+    const outputDir = path.join(packDirectory, `pack-${index}`);
+    const pack = generateReviewPack({
+      outputDir,
+      planDir: path.join(repository, base),
+      projectRevisionFile: project.revisionBinding.path,
+      imageId: basePlanDigest,
+    });
+    assert.equal(pack.specsDigest, project.revisionBinding.taskReviewDigest);
+    assert.equal(pack.planDigest, project.planDigest);
+    const runbookCheck = fs.readFileSync(
+      path.join(outputDir, "verify-34-check.mjs"),
+      "utf8",
+    );
+    const [, specLine] = runbookCheck.match(/^const spec = (.+);$/mu);
+    const { frozenPlan, ...contract } = JSON.parse(specLine);
+    assert.deepEqual(frozenPlan, project.plan);
+    return {
+      tasks: JSON.parse(fs.readFileSync(path.join(outputDir, "review.json")))
+        .tasks,
+      runbook: runbookCheck.replace(specLine, JSON.stringify(contract)),
+    };
+  });
+  assert.equal(reviews[1].runbook, reviews[0].runbook);
+  assert.deepEqual(
+    reviews[1].tasks
+      .filter(
+        (task, i) => task.check.digest !== reviews[0].tasks[i].check.digest,
+      )
+      .map(({ taskId }) => taskId),
+    ["verify-05", "verify-08", "verify-11", "verify-34"],
+  );
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
-    [errataFive, []],
+    [errataFive, ["--edition-two-errata-five"]],
+    [errataSix, []],
   ]) {
     const output = fixture(t).file;
     const generated = spawnSync(
@@ -583,6 +676,15 @@ test("each errata changes only its selected assignments and first runs and keeps
     fifth.cohort.taskErrata = NATIVE_TASK_ERRATA_5;
     fifth.cohort.projectSelection = errataFive.revisionBinding.path;
     assertNativeTaskEditionPair(fifth, errataFive.revisionBinding);
+    const sixth = structuredClone(fifth);
+    sixth.cohort.taskErrata = NATIVE_TASK_ERRATA_6;
+    sixth.cohort.projectSelection = errataSix.revisionBinding.path;
+    assert.throws(
+      () => assertNativeTaskEditionPair(sixth, errataSix.revisionBinding),
+      /review/,
+    );
+    sixth.cohort.taskReviewDigest = errataSix.revisionBinding.taskReviewDigest;
+    assertNativeTaskEditionPair(sixth, errataSix.revisionBinding);
     assert.throws(
       () => assertNativeTaskEditionPair(fourth, errataFive.revisionBinding),
       /errata/,
@@ -642,7 +744,8 @@ test("each errata changes only its selected assignments and first runs and keeps
     const changed = [],
       changedInTwo = [],
       changedInFour = [],
-      changedInFive = [];
+      changedInFive = [],
+      changedInSix = [];
     for (const sample of latest.plan.samples) {
       const selected = selectNativeSamples(
         latest.plan,
@@ -653,6 +756,7 @@ test("each errata changes only its selected assignments and first runs and keeps
         const task = bundle.catalog.tasks.find((x) => x.id === id);
         const spec = reviewSpecsForTaskEdition(
           bundle.revisionBinding.taskEdition,
+          bundle.revisionBinding.taskErrata,
         ).find((x) => x.taskId === id);
         return nativeTaskPrompt(task, spec, selected, {
           repairedSource: true,
@@ -667,6 +771,8 @@ test("each errata changes only its selected assignments and first runs and keeps
       const thirdPrompt = rendered(errataThree, third);
       const fourthPrompt = rendered(errataFour, fourth);
       const fifthPrompt = rendered(errataFive, fifth);
+      const sixthPrompt = rendered(errataSix, sixth);
+      if (sixthPrompt !== fifthPrompt) changedInSix.push(sample.id);
       if (fifthPrompt !== fourthPrompt) {
         changedInFive.push(sample.id);
         if (id === "verify-03") {
@@ -768,6 +874,13 @@ test("each errata changes only its selected assignments and first runs and keeps
         assert.match(prompt, /保持权威来源/);
       }
     }
+    assert.deepEqual(changedInSix.sort(), [
+      "first-run-darwin-vscode",
+      "first-run-linux-vscode",
+      "verify-05",
+      "verify-08",
+      "verify-11",
+    ]);
     assert.deepEqual(changedInFive.sort(), [
       "first-run-darwin-cli",
       "first-run-linux-cli",

@@ -248,6 +248,7 @@ export function startNativeCandidatePreflight({
   files,
   taskId,
   taskEdition,
+  taskErrata,
   imageId,
   deadline,
   extract,
@@ -278,7 +279,7 @@ export function startNativeCandidatePreflight({
     fs.mkdirSync(frozen);
     extract(frozen);
     const review = checkBehavior
-      ? reviewSpecsForTaskEdition(taskEdition).find(
+      ? reviewSpecsForTaskEdition(taskEdition, taskErrata).find(
           (entry) => entry.taskId === taskId,
         )
       : null;

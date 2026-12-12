@@ -101,7 +101,10 @@ export function generateReviewPack({
     ),
   );
   const taskEdition = projected.revisionBinding?.taskEdition;
-  const reviewSpecs = reviewSpecsForTaskEdition(taskEdition);
+  const reviewSpecs = reviewSpecsForTaskEdition(
+    taskEdition,
+    projected.revisionBinding?.taskErrata,
+  );
   const specs = new Map(reviewSpecs.map((spec) => [spec.taskId, spec]));
   const specsDigest = outcomeDigest(reviewSpecs);
   const editionEvidence = taskEdition ? { taskEdition, specsDigest } : {};

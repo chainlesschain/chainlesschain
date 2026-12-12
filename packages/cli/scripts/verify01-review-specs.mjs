@@ -4,6 +4,7 @@
 // sourcePath may name the behavior owner behind a catalog sourcePaths entry.
 // Such a mutation-only mapping never expands task allowedChangedPaths.
 export const NATIVE_TASK_EDITION_2 = "native-maintenance-36plus9/v2";
+export const NATIVE_TASK_ERRATA_6 = "native-maintenance-36plus9/v2-errata-6";
 
 export const VERIFY01_REVIEW_SPECS = [
   {
@@ -593,7 +594,60 @@ export const VERIFY01_REVIEW_SPECS = [
   },
 ];
 
-export function reviewSpecsForTaskEdition(edition) {
+const additionalErrata6Mutants = {
+  "verify-05": [
+    {
+      name: "reject-mixed-backend-preflight",
+      find: "if (this._backends.some((backend) => !backend.isCLI)) return;",
+      replace:
+        "if (this._backends.length && this._backends.every((backend) => !backend.isCLI)) return;",
+    },
+    {
+      name: "expose-blocked-cli-as-dispatchable",
+      find: "dispatchable: !b.isCLI,",
+      replace: "dispatchable: !b.isCLI || b.installed === true,",
+    },
+    {
+      name: "hide-dispatchable-api",
+      find: "dispatchable: !b.isCLI,",
+      replace: "dispatchable: false,",
+    },
+  ],
+  "verify-08": [
+    {
+      name: "corrupt-restored-ancestor-text",
+      find: 'const message = { role: row.role, content: state.textParts.join("") };',
+      replace:
+        'const message = { role: row.role, content: state.textParts.join("").slice(1) };',
+    },
+    {
+      name: "hide-branch-local-messages",
+      find: "      if (!active) {",
+      // Once the import ends, misclassify subsequent replies as context
+      // already displayed by the archive. Leave ordinary sessions untouched.
+      replace: `      if (active && event.type === "session_branch_complete") start = event;
+      if (!active) {
+        if (start?.type === "session_branch_complete" &&
+            ["user_message", "assistant_message"].includes(event.type))
+          return { kind: "context" };`,
+    },
+  ],
+  "verify-11": [
+    {
+      name: "lose-restored-answer",
+      find: "        settlement,\n        settlementFingerprint,",
+      replace:
+        '        settlement: status === "resolved" ? { ...settlement, answer: null } : settlement,\n        settlementFingerprint,',
+    },
+    {
+      name: "deliver-duplicate-terminal-reply",
+      find: "duplicate: duplicate.applied === false,\n    delivered: false,",
+      replace: "duplicate: duplicate.applied === false,\n    delivered: true,",
+    },
+  ],
+};
+
+export function reviewSpecsForTaskEdition(edition, errata) {
   if (edition === undefined) return VERIFY01_REVIEW_SPECS;
   if (edition !== NATIVE_TASK_EDITION_2)
     throw new Error("unknown review task edition");
@@ -636,6 +690,14 @@ export function reviewSpecsForTaskEdition(edition) {
     },
   ];
   return VERIFY01_REVIEW_SPECS.map((spec) => {
+    if (
+      errata === NATIVE_TASK_ERRATA_6 &&
+      additionalErrata6Mutants[spec.taskId]
+    )
+      return {
+        ...spec,
+        mutants: [...spec.mutants, ...additionalErrata6Mutants[spec.taskId]],
+      };
     if (spec.taskId === "verify-03")
       return {
         ...spec,

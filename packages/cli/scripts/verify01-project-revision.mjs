@@ -8,9 +8,10 @@ import { createEvalComparison } from "../src/lib/eval/evidence.js";
 import { outcomeDigest } from "../src/lib/eval/outcomes.js";
 import {
   NATIVE_TASK_EDITION_2,
+  NATIVE_TASK_ERRATA_6,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
-export { NATIVE_TASK_EDITION_2 };
+export { NATIVE_TASK_EDITION_2, NATIVE_TASK_ERRATA_6 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
 export const NATIVE_TASK_ERRATA_3 = "native-maintenance-36plus9/v2-errata-3";
@@ -154,12 +155,26 @@ const taskErrata5 = {
     "用独立构造的完整消息顺序核对双向分页。无游标时返回最新页，可能只含已有历史的一部分。沿 before 方向取回其余历史。最新页的 syncCursor 表示当时全部历史的末端。取得该游标后再追加消息，沿 after 方向读取新增内容。分别核对两个方向的相邻记录、跨页连续性和最终正文，确保无重复或遗漏。",
 };
 
+const taskErrata6 = {
+  ...taskErrata5,
+  "verify-05":
+    taskErrata5["verify-05"] +
+    "混合配置使用显式不抛错的断言，或捕获预检结果后断言成功。核对 summary() 中两种后端各自的可派发状态。",
+  "verify-08":
+    revisedRequirements["verify-08"] +
+    "分别通过公开的会话历史读取入口检查完整正文和顺序，在预期中包含有效祖先消息以及每个分支新增的消息。",
+  "verify-11":
+    revisedRequirements["verify-11"] +
+    "通过公开恢复接口核对两个已持久化的答案。对恢复后的已完成记录，传入与原回复完全一致的迟到回复，核对公开分类结果将其识别为重复且不再交付。",
+};
+
 const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_1, taskErrata1],
   [NATIVE_TASK_ERRATA_2, taskErrata2],
   [NATIVE_TASK_ERRATA_3, taskErrata3],
   [NATIVE_TASK_ERRATA_4, taskErrata4],
   [NATIVE_TASK_ERRATA_5, taskErrata5],
+  [NATIVE_TASK_ERRATA_6, taskErrata6],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
@@ -385,7 +400,9 @@ export function loadNativeProjectRevision({
     );
     assert.equal(
       revision.taskReviewDigest,
-      outcomeDigest(reviewSpecsForTaskEdition(revision.taskEdition)),
+      outcomeDigest(
+        reviewSpecsForTaskEdition(revision.taskEdition, revision.taskErrata),
+      ),
       "task edition review specification digest mismatch",
     );
   }
