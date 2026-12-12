@@ -137,6 +137,47 @@ describe("llm-pricing — lookupRate", () => {
     });
   });
 
+  it.each([
+    "claude-opus-4-80",
+    "claude-opus-4-99",
+    "claude-opus-4-10-20251001",
+    "anthropic/claude-opus-4.99",
+    "us.anthropic.claude-opus-9-0-20251001-v1:0",
+    "us.anthropic.claude-sonnet-9-0-20251001-v1:0",
+    "us.anthropic.claude-haiku-9-0-20251001-v1:0",
+    "anthropic/claude-sonnet-9-0",
+  ])("requires a price for the full Anthropic version %s", (model) => {
+    const provider = "anthropic";
+    expect(lookupRate(provider, model)).toBeNull();
+    expect(
+      estimateCost({ provider, model, inputTokens: 1000, outputTokens: 1000 }),
+    ).toMatchObject({ matched: false, free: false, rate: null });
+    const table = mergePricing({
+      anthropic: [{ match: model, exact: true, in: 2, out: 7 }],
+    });
+    expect(lookupRate(provider, model, table)).toMatchObject({ in: 2, out: 7 });
+  });
+
+  it("keeps exact Anthropic prices separate from legacy and dated aliases", () => {
+    for (const [model, pattern, input, output] of [
+      ["claude-opus-5-5", "claude-opus-5-5", 4, 20],
+      ["claude-haiku-5-5", "claude-haiku-5-5", 0.1, 0.5],
+      ["claude-haiku-4-5-20251001", "haiku", 1, 5],
+      ["claude-opus", "opus", 5, 25],
+      ["claude-opus-4-20250514", "opus", 5, 25],
+      ["us.anthropic.claude-opus-4-1-20250805-v1:0", "opus-4-1", 15, 75],
+      ["anthropic/claude-opus-4-8", "opus-4-8", 5, 25],
+      ["anthropic/claude-opus-4.8", "opus-4-8", 5, 25],
+      ["us.anthropic.claude-sonnet-4-5-20250929-v1:0", "sonnet", 3, 15],
+    ]) {
+      expect(lookupRate("anthropic", model)).toMatchObject({
+        pattern,
+        in: input,
+        out: output,
+      });
+    }
+  });
+
   it("leaves unknown Haiku 4 minors unpriced for reporting and budget lookup", () => {
     const provider = "anthropic";
     const model = "claude-haiku-4-9";

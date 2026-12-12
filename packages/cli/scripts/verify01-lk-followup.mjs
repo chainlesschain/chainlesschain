@@ -10,6 +10,7 @@ import {
   NATIVE_TASK_ERRATA_2,
   NATIVE_TASK_ERRATA_3,
   NATIVE_TASK_ERRATA_4,
+  NATIVE_TASK_ERRATA_5,
 } from "./verify01-project-revision.mjs";
 import {
   NATIVE_TASK_EDITION_2,
@@ -455,22 +456,44 @@ const guidanceErrata3 = {
   },
 };
 
+const guidanceErrata4 = {
+  ...guidanceErrata3,
+  "verify-05": {
+    deliveryFixture:
+      "Call assertDispatchAvailable() on an AgentRouter instance built with an installed external CLI alone, then with the same CLI and a supported API backend. Check the actionable rejection and the successful preflight. Verify eligibility with summary(). A normal return indicates success. If you observe a later step, use your own test callback after preflight.",
+    verifiedRepair:
+      "Use the public AgentRouter constructor to record installation. Check the actual preflight error and backend states. Configuration preflight is independent of authenticated dispatch(). No evolution ingress or model call is needed.",
+  },
+};
+
+const guidanceErrata5 = {
+  ...guidanceErrata4,
+  "verify-03": {
+    ...guidanceErrata4["verify-03"],
+    behaviorReplay:
+      "Use one model with its own exact published rate and one supported alias as separate positive controls. Check the actual pricing result shape before asserting the unsupported cases for each named provider family.",
+    verifiedRepair:
+      guidanceErrata4["verify-03"].verifiedRepair +
+      " CONTEXT_WINDOWS and LEGACY_MODEL_PROVIDERS describe context and routing. Verify the full ID's own published rates separately. Exercise Ark through the frozen volcengine provider so an unknown provider cannot explain the result.",
+  },
+  "verify-04": {
+    behaviorReplay:
+      "Compare equal request counts and equal totals for each token category. Run the public aggregator and check its buckets against the request ledger. Separately hold uncached input fixed and vary cache input across the threshold.",
+    verifiedRepair:
+      "Price each raw request independently before summing. Count each cache input once when determining the request tier. One pricing bucket can combine multiple requests in that tier.",
+  },
+  "verify-07": {
+    verifiedRepair:
+      "Include the initial latest page when reconstructing older history. Its syncCursor marks the end of the entire observed history even when the page contains only a subset. Append new messages after obtaining that cursor, then check the forward walk against the independent sequence of additions.",
+  },
+};
+
 const guidanceByErrata = new Map([
   [NATIVE_TASK_ERRATA_1, guidanceErrata1],
   [NATIVE_TASK_ERRATA_2, guidanceErrata2],
   [NATIVE_TASK_ERRATA_3, guidanceErrata3],
-  [
-    NATIVE_TASK_ERRATA_4,
-    {
-      ...guidanceErrata3,
-      "verify-05": {
-        deliveryFixture:
-          "Call assertDispatchAvailable() on an AgentRouter instance built with an installed external CLI alone, then with the same CLI and a supported API backend. Check the actionable rejection and the successful preflight. Verify eligibility with summary(). A normal return indicates success. If you observe a later step, use your own test callback after preflight.",
-        verifiedRepair:
-          "Use the public AgentRouter constructor to record installation. Check the actual preflight error and backend states. Configuration preflight is independent of authenticated dispatch(). No evolution ingress or model call is needed.",
-      },
-    },
-  ],
+  [NATIVE_TASK_ERRATA_4, guidanceErrata4],
+  [NATIVE_TASK_ERRATA_5, guidanceErrata5],
 ]);
 
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
@@ -570,7 +593,7 @@ export function createLkProjectRevision(
   plan,
   catalog,
   taskEdition = NATIVE_TASK_EDITION_2,
-  taskErrata = taskEdition ? NATIVE_TASK_ERRATA_4 : null,
+  taskErrata = taskEdition ? NATIVE_TASK_ERRATA_5 : null,
 ) {
   assert.match(projectCommit, /^[a-f0-9]{40}$/u);
   assert.notEqual(projectCommit, plan.commitSha);
@@ -634,6 +657,7 @@ if (
       "edition-two-errata-one": { type: "boolean", default: false },
       "edition-two-errata-two": { type: "boolean", default: false },
       "edition-two-errata-three": { type: "boolean", default: false },
+      "edition-two-errata-four": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -648,6 +672,7 @@ if (
       values["edition-two-errata-one"],
       values["edition-two-errata-two"],
       values["edition-two-errata-three"],
+      values["edition-two-errata-four"],
     ].filter(Boolean).length <= 1,
     "select only one historical edition",
   );
@@ -664,7 +689,9 @@ if (
           ? NATIVE_TASK_ERRATA_2
           : values["edition-two-errata-three"]
             ? NATIVE_TASK_ERRATA_3
-            : undefined,
+            : values["edition-two-errata-four"]
+              ? NATIVE_TASK_ERRATA_4
+              : undefined,
   );
   fs.mkdirSync(path.dirname(values["output-file"]), { recursive: true });
   fs.writeFileSync(

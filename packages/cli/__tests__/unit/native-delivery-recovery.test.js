@@ -16,7 +16,9 @@ import {
   NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY,
   NATIVE_DELIVERY_FIRST_PASS_POLICY,
   NATIVE_DELIVERY_RECOVERY_POLICY,
+  NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY,
   NATIVE_DELIVERY_STATIC_PREFLIGHT_POLICY,
+  createNativeDeliveryRecovery,
 } from "../../src/lib/native-delivery-recovery.js";
 import { IterationBudget } from "../../src/lib/iteration-budget.js";
 import exitCodes from "../../src/lib/exit-codes.cjs";
@@ -1040,13 +1042,15 @@ it.each([
   }
 });
 
-it.each(["settled revision", "terminal revision", "unmodified rejection"])(
-  "gives saved-draft feedback with budget remaining for %s",
-  async (mode) => {
-    vi.stubEnv(
-      "CC_VERIFY01_RECOVERY_POLICY",
-      NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY,
-    );
+it.each([
+  ["settled revision", NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY, 1],
+  ["terminal revision", NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY, 1],
+  ["unmodified rejection", NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY, 1],
+  ["settled revision", NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY, 2],
+])(
+  "gives saved-draft feedback with budget remaining for %s under %s",
+  async (mode, policy, expectedReminders) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", policy);
     vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
     const box = fs.mkdtempSync(path.join(workspace, "operator-"));
     const revised = path.join(box, "correction");
@@ -1107,7 +1111,14 @@ it.each(["settled revision", "terminal revision", "unmodified rejection"])(
           "candidate-unresolved-at-completion",
         ].includes(e.kind),
       );
-      expect(reminders).toHaveLength(1);
+      expect(reminders).toHaveLength(expectedReminders);
+      if (expectedReminders === 2) {
+        expect(reminders[1]).toMatchObject({
+          kind: "candidate-unresolved-at-completion",
+          issues: reminders[0].issues,
+        });
+        expect(requests).toHaveLength(6);
+      }
       expect(reminders[0].remainingModelTurns).toBeGreaterThan(4);
       expect(reminders[0].issues[0].line).toBe(
         mode === "unmodified rejection" ? 44 : 42,
@@ -1127,6 +1138,46 @@ it.each(["settled revision", "terminal revision", "unmodified rejection"])(
     } finally {
       clearInterval(timer);
     }
+  },
+);
+
+it.each(["cli", "jetbrains", "vscode"])(
+  "checks saved test imports early on %s without an execution mailbox",
+  async (entry) => {
+    const file = "probe.test.js";
+    const absolute = path.join(workspace, file);
+    fs.writeFileSync(absolute, "// placeholder\n");
+    const recovery = await createNativeDeliveryRecovery(
+      {
+        cwd: workspace,
+        hermeticExecution: true,
+        exactToolNames: true,
+        fileMutationScope: { allowedPaths: [file] },
+      },
+      {
+        CC_VERIFY01_RECOVERY_ENTRY: entry,
+        CC_VERIFY01_RECOVERY_POLICY:
+          NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY,
+      },
+    );
+    const broken = `import { join } from "node:path";\nit("reads", () => dirname(join("a", "b")));\n`;
+    fs.writeFileSync(absolute, broken);
+    expect(await recovery.checkpoint(41, 0, true)).toMatchObject({
+      kind: "candidate-static-preflight-checkpoint",
+      remainingModelTurns: 41,
+      files: [
+        {
+          digest: "sha256:" + createHash("sha256").update(broken).digest("hex"),
+        },
+      ],
+      issues: [
+        { path: file, code: "unbound-identifier", name: "dirname", line: 2 },
+      ],
+    });
+    expect(await recovery.checkpoint(40, 0, true)).toBeNull();
+    fs.writeFileSync(absolute, broken.replace("{ join }", "{ dirname, join }"));
+    expect(await recovery.checkpoint(39, 0, true)).toBeNull();
+    expect(await recovery.continuation(38)).toBeNull();
   },
 );
 

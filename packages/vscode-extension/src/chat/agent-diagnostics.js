@@ -134,6 +134,7 @@ function candidateCheckNotice(event) {
   if (
     ![
       "candidate-execution-preflight-continuation",
+      "candidate-static-preflight-checkpoint",
       "candidate-correction-failed",
       "candidate-unresolved-at-completion",
     ].includes(event.kind) ||
@@ -141,6 +142,9 @@ function candidateCheckNotice(event) {
   )
     return null;
   const reasons = {
+    "javascript-syntax": "JavaScript syntax issue",
+    "unbound-identifier": "Missing declaration or import",
+    "vitest-commonjs-require": "Vitest requires an import",
     CANDIDATE_ASSERTION_FAILED: "Assertion failed",
     CANDIDATE_EXECUTION_FAILED: "Test execution failed",
     CANDIDATE_BEHAVIOR_NOT_DETECTED: "Tests missed a behavior change",

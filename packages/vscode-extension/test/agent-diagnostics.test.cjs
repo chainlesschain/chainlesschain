@@ -69,6 +69,29 @@ test("the chat panel shows public preflight reasons for the matching failure typ
   }
 });
 
+test("the chat panel shows an early static diagnostic without fixture text", () => {
+  const result = mapAgentEvent(
+    {
+      type: "native_delivery_recovery",
+      kind: "candidate-static-preflight-checkpoint",
+      issues: [
+        {
+          code: "unbound-identifier",
+          name: "dirname",
+          path: "tests/shadow.test.js",
+          line: 53,
+          stdout: "private output",
+        },
+      ],
+    },
+    createTurnState(),
+  );
+  assert.equal(
+    result.text,
+    "Candidate preflight: Missing declaration or import at tests/shadow.test.js:53. Independent acceptance is pending.",
+  );
+});
+
 test("provider stream interruption explicitly preserves unknown usage and no replay", () => {
   const code = "CC_CHAT_COMPLETIONS_STREAM_FAILED";
   for (const [category, explanation] of [

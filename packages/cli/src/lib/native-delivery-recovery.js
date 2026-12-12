@@ -12,6 +12,8 @@ export const NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY =
   "native-delivery-recovery-v4";
 export const NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY =
   "native-delivery-recovery-v5";
+export const NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY =
+  "native-delivery-recovery-v6";
 export const NATIVE_DELIVERY_RECOVERY_ENTRIES = Object.freeze([
   "cli",
   "jetbrains",
@@ -43,7 +45,8 @@ export function usesCandidateStaticPreflight(policy) {
 export function usesCandidateExecutionPreflight(policy) {
   return (
     policy === NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY ||
-    policy === NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY
+    policy === NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY ||
+    policy === NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY
   );
 }
 
@@ -120,7 +123,10 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   const executionPreflight =
     usesCandidateExecutionPreflight(policy) &&
     Boolean(preflightDirectory && path.isAbsolute(preflightDirectory));
-  const earlyPreflight = policy === NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY;
+  const savedTestPreflight =
+    policy === NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY;
+  const earlyPreflight =
+    savedTestPreflight || policy === NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY;
   // New operators opt in. Historical v5 profiles keep their original checkpoints.
   const checkSavedDraft =
     earlyPreflight &&
@@ -141,6 +147,14 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   let finalCheckFiles;
   let finalCheckNumber = 0;
   let terminalReminderIssued = false;
+  let staticCheckFiles;
+  const sameDraft = (files, checked) =>
+    checked?.length === files.length &&
+    files.every(
+      (file, index) =>
+        file.path === checked[index].path &&
+        file.digest === checked[index].digest,
+    );
   const candidateChanged = (files) =>
     rejectedFiles?.some(
       (previous) =>
@@ -189,11 +203,28 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
       const receipt = await verifyDelivery(cwd, before, {
         signal: options.signal,
       });
-      if (
-        receipt.status !== "verified" ||
-        receipt.files.every((f, i) => f.digest === finalCheckFiles[i].digest)
-      )
-        return null;
+      if (receipt.status !== "verified") return null;
+      if (sameDraft(receipt.files, finalCheckFiles)) {
+        const issue = checkedCorrection?.verdict.issue;
+        if (
+          !savedTestPreflight ||
+          terminalReminderIssued ||
+          !issue ||
+          !sameDraft(receipt.files, checkedCorrection.files)
+        )
+          return null;
+        const { candidatePreflightPrompt } =
+          await import("./native-candidate-execution-preflight.js");
+        if (options.signal?.aborted) return null;
+        terminalReminderIssued = true;
+        return {
+          kind: "candidate-unresolved-at-completion",
+          remainingModelTurns: remaining,
+          files: receipt.files,
+          issues: [issue],
+          prompt: candidatePreflightPrompt(issue),
+        };
+      }
       // Only a completion attempt on new bytes requests another isolated check.
       const { requestCandidateVerdict, candidatePreflightPrompt } =
         await import("./native-candidate-execution-preflight.js");
@@ -361,6 +392,39 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
       consecutiveReadOnlyRounds,
       hasFileContentChanges = false,
     ) {
+      if (
+        savedTestPreflight &&
+        hasFileContentChanges &&
+        remaining > 1 &&
+        consecutiveReadOnlyRounds === 0
+      ) {
+        const receipt = await verifyDelivery(cwd, before, {
+          signal: options.signal,
+        });
+        if (
+          receipt.status === "verified" &&
+          !sameDraft(receipt.files, staticCheckFiles)
+        ) {
+          const { inspectNativeCandidate } =
+            await import("./native-candidate-static-preflight.js");
+          const issues = await inspectNativeCandidate(
+            cwd,
+            receipt.files,
+            options.signal,
+          );
+          if (options.signal?.aborted) return null;
+          staticCheckFiles = receipt.files;
+          if (issues.length) {
+            return {
+              kind: "candidate-static-preflight-checkpoint",
+              remainingModelTurns: remaining,
+              files: receipt.files,
+              issues,
+              prompt: `Static readback of the saved candidate found ${JSON.stringify(issues)}. Check the indicated declarations and imports in the saved files, repair confirmed issues, and read back the edit before completing this task. Tests have not run.`,
+            };
+          }
+        }
+      }
       if (
         rejectedFiles?.length > 0 &&
         (remaining === 2 || (earlyPreflight && remaining === 4)) &&

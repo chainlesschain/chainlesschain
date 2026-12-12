@@ -182,13 +182,16 @@ public final class ChatEvents {
 
     private static Map<String, Object> candidateCheckNotice(Map<String, Object> event) {
         String kind = str(event, "kind", "");
-        if (!Set.of("candidate-execution-preflight-continuation", "candidate-correction-failed",
+        if (!Set.of("candidate-execution-preflight-continuation", "candidate-static-preflight-checkpoint", "candidate-correction-failed",
                 "candidate-unresolved-at-completion").contains(kind)
                 || !(event.get("issues") instanceof List<?> issues) || issues.isEmpty()
                 || !(issues.get(0) instanceof Map<?, ?> issue)
                 || !(issue.get("path") instanceof String path) || !isWorkspaceFile(path)
                 || !(issue.get("code") instanceof String code)) return null;
         String reason = switch (code) {
+            case "javascript-syntax" -> "JavaScript syntax issue";
+            case "unbound-identifier" -> "Missing declaration or import";
+            case "vitest-commonjs-require" -> "Vitest requires an import";
             case "CANDIDATE_ASSERTION_FAILED" -> "Assertion failed";
             case "CANDIDATE_EXECUTION_FAILED" -> "Test execution failed";
             case "CANDIDATE_BEHAVIOR_NOT_DETECTED" -> "Tests missed a behavior change";

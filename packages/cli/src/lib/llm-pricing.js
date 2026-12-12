@@ -299,27 +299,35 @@ export function normalizePricingTerms(value) {
  */
 export function lookupRate(provider, model, table = PRICE_TABLE) {
   const p = String(provider || "").toLowerCase();
-  const m = String(model || "").toLowerCase();
+  const requested = String(model || "").toLowerCase();
   if (FREE_PROVIDERS.includes(p)) {
     return { in: 0, out: 0, pattern: "free" };
   }
   const entries = (table || PRICE_TABLE)[p];
   if (!entries) return null;
-  const modelId = m.slice(m.lastIndexOf("/") + 1);
+  const modelId = requested.slice(requested.lastIndexOf("/") + 1);
   const deepSeekVersioned =
     (p === "volcengine" || p === "deepseek") && /^deepseek-v\d/u.test(modelId);
   const doubaoFamily = /^(?:doubao|seed|pro|lite)(?:-|$)/u;
   const openAiMinorGeneration =
-    p === "openai" ? /gpt-5\.\d+/u.exec(m)?.[0] : undefined;
-  const haikuVersion =
-    /(?:^|[.:/])(?:claude-)?haiku-(\d+)(?:[.-](\d+))?(?=[.:-]|$)/u.exec(m);
-  const sonnet4Revision =
+    p === "openai" ? /gpt-5\.\d+/u.exec(requested)?.[0] : undefined;
+  const anthropicVersion =
     p === "anthropic"
-      ? /(?:^|[.:/])(?:claude-)?sonnet-4[.-](\d+)(?=[.:-]|$)/u.exec(m)?.[1]
-      : undefined;
+      ? /(?:^|[.:/])(?:claude-)?(opus|sonnet|haiku)-(\d+)(?:[.-](\d+))?(?=[.:-]|$)/u.exec(
+          requested,
+        )
+      : null;
+  const [, family, major, revision] = anthropicVersion || [];
+  const datedSnapshot = /^\d{8}$/u.test(revision);
+  // Normalize the version separator only for built-in alias matching.
+  const alias =
+    family === "opus" && major === "4"
+      ? requested.replace("opus-4.", "opus-4-")
+      : requested;
   // Longest pattern first so specific beats generic regardless of table order.
   const sorted = [...entries].sort((a, b) => b.match.length - a.match.length);
   for (const e of sorted) {
+    const m = e.exact || e.explicitOverride ? requested : alias;
     if (e.exact ? m === e.match : m.includes(e.match)) {
       // An unrecognized new generation must not inherit an older family price.
       // Explicit operator overrides remain authoritative.
@@ -353,31 +361,27 @@ export function lookupRate(provider, model, table = PRICE_TABLE) {
           !(m.endsWith(e.match) || m.includes(e.match + "-")))
       )
         continue;
-      if (
-        e.match === "haiku" &&
-        haikuVersion &&
-        // The legacy rate covers Haiku 4.5 and its dated IDs. Other
-        // versioned minors and later majors need their own price.
-        (Number(haikuVersion[1]) >= 5 ||
-          (haikuVersion[1] === "4" &&
-            haikuVersion[2] !== undefined &&
-            haikuVersion[2] !== "5")) &&
-        !e.explicitOverride
-      )
-        continue;
-      if (
-        e.match === "sonnet" &&
-        sonnet4Revision &&
-        // An eight-digit suffix on Sonnet 4 identifies a dated snapshot.
-        !/^\d{8}$/u.test(sonnet4Revision) &&
-        !["0", "5", "6"].includes(sonnet4Revision) &&
-        !e.explicitOverride
-      )
-        continue;
+      if (major === "4" && revision && !e.explicitOverride && !e.exact) {
+        if (family === "haiku" && e.match === "haiku" && revision !== "5")
+          continue;
+        if (
+          family === "sonnet" &&
+          e.match === "sonnet" &&
+          !datedSnapshot &&
+          !["0", "5", "6"].includes(revision)
+        )
+          continue;
+        // A numeric Opus minor must match its entire billing key. In
+        // particular, 4-80 cannot use either 4-8 or the bare family price.
+        if (family === "opus" && e.match.startsWith("opus")) {
+          const key =
+            datedSnapshot || revision === "0" ? "opus" : `opus-4-${revision}`;
+          if (e.match !== key) continue;
+        }
+      }
       if (
         ["opus", "sonnet", "haiku"].includes(e.match) &&
-        Number(/^claude-(?:opus|sonnet|haiku)-(\d+)(?:[.-]|$)/u.exec(m)?.[1]) >=
-          5 &&
+        Number(major) >= 5 &&
         !e.explicitOverride
       )
         continue;

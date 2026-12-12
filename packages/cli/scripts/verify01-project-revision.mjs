@@ -15,6 +15,7 @@ export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
 export const NATIVE_TASK_ERRATA_3 = "native-maintenance-36plus9/v2-errata-3";
 export const NATIVE_TASK_ERRATA_4 = "native-maintenance-36plus9/v2-errata-4";
+export const NATIVE_TASK_ERRATA_5 = "native-maintenance-36plus9/v2-errata-5";
 
 export function isEditionTwoRunbook(task) {
   return task?.id === "verify-34" && task.taskEdition === NATIVE_TASK_EDITION_2;
@@ -136,18 +137,29 @@ const taskErrata3 = {
     "通过 image-attachments.js 导出的 checkImageEnvelope 验证逐项追加图片时的累计字节预算。使用单项大小均合法、按实际字节正确编码的图片数据。先验证首项可用，保持首项不变，分别验证追加后总量恰好为 20 MiB 时通过、仅多 1 字节时拒绝。核对错误指出超额项在批次中的准确位置及总量超限原因，并在拒绝后重新校验原先成功的附件。这里检查主机批量校验接口，超额输入在界面中可提前被拦截，无需模拟界面或发送消息。",
 };
 
+const taskErrata4 = {
+  ...taskErrata3,
+  "verify-05":
+    "通过 AgentRouter 的公开构造参数配置一个已安装但未经认证的外部 CLI 后端。仅配置该后端时，调用 assertDispatchAvailable() 应抛出可指导用户下一步操作的准入错误，核对错误码、操作建议和后端状态。保留同一 CLI 配置并加入一个受支持的原生 API 后端后，预检应正常返回。通过 summary() 确认 CLI 仍被阻止，API 可供文本调度。这里验证配置预检，实际 dispatch() 另需运行认证，无需调用、构造认证凭据或访问模型。",
+};
+
+const taskErrata5 = {
+  ...taskErrata4,
+  "verify-03":
+    taskErrata4["verify-03"] +
+    "CONTEXT_WINDOWS 和 LEGACY_MODEL_PROVIDERS 分别登记上下文窗口和供应商。Ark 转发场景请使用查价实现中承载该路由的 volcengine，避免因供应商本身未知而得到无价格结果。",
+  "verify-04":
+    "使用冻结快照内含长上下文阶梯的同一模型，对比两组请求。保持请求数、未缓存输入总量、缓存读取总量、缓存写入总量和输出总量分别相等，保持其他计价条件一致。改变各次请求的用量分布，使两组跨阶梯的情况不同。按公开费率独立计算每条原始请求的费用再求和，与实际聚合计价结果比较。同一计价分组可以合并多次请求。另设单次请求对照，保持未缓存输入不变，验证加入缓存输入使其越过阶梯边界。判断阶梯时每部分输入只计一次。",
+  "verify-07":
+    "用独立构造的完整消息顺序核对双向分页。无游标时返回最新页，可能只含已有历史的一部分。沿 before 方向取回其余历史。最新页的 syncCursor 表示当时全部历史的末端。取得该游标后再追加消息，沿 after 方向读取新增内容。分别核对两个方向的相邻记录、跨页连续性和最终正文，确保无重复或遗漏。",
+};
+
 const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_1, taskErrata1],
   [NATIVE_TASK_ERRATA_2, taskErrata2],
   [NATIVE_TASK_ERRATA_3, taskErrata3],
-  [
-    NATIVE_TASK_ERRATA_4,
-    {
-      ...taskErrata3,
-      "verify-05":
-        "通过 AgentRouter 的公开构造参数配置一个已安装但未经认证的外部 CLI 后端。仅配置该后端时，调用 assertDispatchAvailable() 应抛出可指导用户下一步操作的准入错误，核对错误码、操作建议和后端状态。保留同一 CLI 配置并加入一个受支持的原生 API 后端后，预检应正常返回。通过 summary() 确认 CLI 仍被阻止，API 可供文本调度。这里验证配置预检，实际 dispatch() 另需运行认证，无需调用、构造认证凭据或访问模型。",
-    },
-  ],
+  [NATIVE_TASK_ERRATA_4, taskErrata4],
+  [NATIVE_TASK_ERRATA_5, taskErrata5],
 ]);
 
 function applyNativeTaskEdition(task, errata) {

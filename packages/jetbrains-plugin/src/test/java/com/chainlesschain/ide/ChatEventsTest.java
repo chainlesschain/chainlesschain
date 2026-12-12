@@ -56,6 +56,16 @@ class ChatEventsTest {
     }
 
     @Test
+    void earlyStaticPreflightReportsTheCandidateLocationWithoutFixtureText() {
+        var issue = Map.of("code", "unbound-identifier", "name", "dirname", "path", "tests/shadow.test.js", "line", 53,
+                "stdout", "private output");
+        var notice = ChatEvents.mapAgentEvent(Map.of("type", "native_delivery_recovery", "kind",
+                "candidate-static-preflight-checkpoint", "issues", List.of(issue)), new ChatEvents.TurnState());
+        assertEquals("Candidate preflight: Missing declaration or import at tests/shadow.test.js:53. Independent acceptance is pending.",
+                notice.get("text"));
+    }
+
+    @Test
     void failedBackgroundTestsAndToolDenialsCarryTheirDiagnostics() {
         var failed = ChatEvents.mapAgentEvent(Map.of("type", "tool_result", "tool", "check_shell", "is_error", false,
                 "result", Map.of("status", "failed", "exitCode", 3, "stdout", "x".repeat(800) + " failed assertion", "stderr", "test error")), new ChatEvents.TurnState());

@@ -14,6 +14,8 @@ import {
   NATIVE_TASK_ERRATA_1,
   NATIVE_TASK_ERRATA_2,
   NATIVE_TASK_ERRATA_3,
+  NATIVE_TASK_ERRATA_4,
+  NATIVE_TASK_ERRATA_5,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -396,6 +398,48 @@ test("each errata changes only its selected assignments and first runs and keeps
     ...options,
     revisionFile: rev + "-errata-4.json",
   });
+  const errataFive = loadNativeProjectRevision({
+    ...options,
+    revisionFile: rev + "-errata-5.json",
+  });
+  assert.equal(errataFive.revisionBinding.taskErrata, NATIVE_TASK_ERRATA_5);
+  assert.equal(errataFive.projectCommit, errataFour.projectCommit);
+  assert.notEqual(errataFive.planDigest, errataFour.planDigest);
+  assert.equal(
+    errataFive.revisionBinding.taskReviewDigest,
+    errataFour.revisionBinding.taskReviewDigest,
+  );
+  assert.deepEqual(
+    createLkProjectRevision(errataFour.projectCommit, plan, catalog),
+    read(errataFive.revisionBinding.path),
+  );
+  validateVerify01Bundle({
+    ...errataFive,
+    expectedPlanDigest: errataFive.planDigest,
+  });
+  for (const [target, flags] of [
+    [errataFour, ["--edition-two-errata-four"]],
+    [errataFive, []],
+  ]) {
+    const output = fixture(t).file;
+    const generated = spawnSync(
+      process.execPath,
+      [
+        "packages/cli/scripts/verify01-lk-followup.mjs",
+        "--project-commit",
+        target.projectCommit,
+        "--output-file",
+        output,
+        ...flags,
+      ],
+      { cwd: repository, encoding: "utf8" },
+    );
+    assert.equal(generated.status, 0, generated.stderr);
+    assert.deepEqual(
+      JSON.parse(fs.readFileSync(output)),
+      read(target.revisionBinding.path),
+    );
+  }
   const auditFour = read(
     root + "/evidence/verify01-task-edition-2-errata-4-20261212/audit.json",
   );
@@ -413,7 +457,13 @@ test("each errata changes only its selected assignments and first runs and keeps
   );
   assert.equal(auditFour.registeredProject, errataFour.revisionBinding.path);
   assert.deepEqual(
-    createLkProjectRevision(errataThree.projectCommit, plan, catalog),
+    createLkProjectRevision(
+      errataThree.projectCommit,
+      plan,
+      catalog,
+      NATIVE_TASK_EDITION_2,
+      NATIVE_TASK_ERRATA_4,
+    ),
     read(auditFour.registeredProject),
   );
   validateVerify01Bundle({
@@ -529,6 +579,14 @@ test("each errata changes only its selected assignments and first runs and keeps
     const fourth = structuredClone(third);
     fourth.cohort.taskErrata = auditFour.errata;
     fourth.cohort.projectSelection = auditFour.registeredProject;
+    const fifth = structuredClone(fourth);
+    fifth.cohort.taskErrata = NATIVE_TASK_ERRATA_5;
+    fifth.cohort.projectSelection = errataFive.revisionBinding.path;
+    assertNativeTaskEditionPair(fifth, errataFive.revisionBinding);
+    assert.throws(
+      () => assertNativeTaskEditionPair(fourth, errataFive.revisionBinding),
+      /errata/,
+    );
     assertNativeTaskEditionPair(fourth, errataFour.revisionBinding);
     assert.throws(
       () => assertNativeTaskEditionPair(third, errataFour.revisionBinding),
@@ -583,7 +641,8 @@ test("each errata changes only its selected assignments and first runs and keeps
     assert.deepEqual(current, allowedChanges);
     const changed = [],
       changedInTwo = [],
-      changedInFour = [];
+      changedInFour = [],
+      changedInFive = [];
     for (const sample of latest.plan.samples) {
       const selected = selectNativeSamples(
         latest.plan,
@@ -607,6 +666,39 @@ test("each errata changes only its selected assignments and first runs and keeps
       const nextPrompt = rendered(errataTwo, next);
       const thirdPrompt = rendered(errataThree, third);
       const fourthPrompt = rendered(errataFour, fourth);
+      const fifthPrompt = rendered(errataFive, fifth);
+      if (fifthPrompt !== fourthPrompt) {
+        changedInFive.push(sample.id);
+        if (id === "verify-03") {
+          assert.match(
+            fifthPrompt,
+            /CONTEXT_WINDOWS 和 LEGACY_MODEL_PROVIDERS/,
+          );
+          assert.match(fifthPrompt, /complete ID differs from its billing key/);
+          assert.match(
+            fifthPrompt,
+            /Ark through the frozen volcengine provider/,
+          );
+        } else if (id === "verify-04") {
+          assert.match(fifthPrompt, /每条原始请求的费用再求和/);
+          assert.match(
+            fifthPrompt,
+            /equal request counts and equal totals for each token category/,
+          );
+          assert.match(fifthPrompt, /Count each cache input once/);
+          assert.match(fifthPrompt, /combine multiple requests/);
+        } else {
+          assert.equal(id, "verify-07");
+          assert.match(
+            fifthPrompt,
+            /最新页的 syncCursor 表示当时全部历史的末端/,
+          );
+          assert.match(
+            fifthPrompt,
+            /Append new messages after obtaining that cursor/,
+          );
+        }
+      }
       const receipt = auditFour.samples.find(
         (row) => row.sampleId === sample.id,
       );
@@ -676,6 +768,14 @@ test("each errata changes only its selected assignments and first runs and keeps
         assert.match(prompt, /保持权威来源/);
       }
     }
+    assert.deepEqual(changedInFive.sort(), [
+      "first-run-darwin-cli",
+      "first-run-linux-cli",
+      "first-run-win32-jetbrains",
+      "verify-03",
+      "verify-04",
+      "verify-07",
+    ]);
     assert.deepEqual(changedInFour.sort(), [
       "first-run-linux-vscode",
       "verify-05",
