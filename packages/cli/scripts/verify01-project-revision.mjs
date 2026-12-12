@@ -9,9 +9,10 @@ import { outcomeDigest } from "../src/lib/eval/outcomes.js";
 import {
   NATIVE_TASK_EDITION_2,
   NATIVE_TASK_ERRATA_6,
+  NATIVE_TASK_ERRATA_7,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
-export { NATIVE_TASK_EDITION_2, NATIVE_TASK_ERRATA_6 };
+export { NATIVE_TASK_EDITION_2, NATIVE_TASK_ERRATA_6, NATIVE_TASK_ERRATA_7 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
 export const NATIVE_TASK_ERRATA_3 = "native-maintenance-36plus9/v2-errata-3";
@@ -168,6 +169,14 @@ const taskErrata6 = {
     "通过公开恢复接口核对两个已持久化的答案。对恢复后的已完成记录，传入与原回复完全一致的迟到回复，核对公开分类结果将其识别为重复且不再交付。",
 };
 
+const taskErrata7 = {
+  ...taskErrata6,
+  "verify-06":
+    "通过 Orchestrator.addTask 验证准入先于任务分解和开始通知。使用两个独立配置，分别验证只含受支持原生 API 后端和只含受支持外部 CLI 后端的情况。按 agent-router.js 中已注册的类型配置，在 Orchestrator 实际分解调用点注入离线模型依赖，保留真实的准入与任务分解。通过构造参数注入可观察的通知替身，或用 NotificationManager.add 注册已配置的离线通知渠道；管理器的 isConfigured 是只读 getter。合法正例确实进入分解并发出开始通知。CLI-only 配置的 addTask Promise 应以准入错误拒绝，分解和开始通知均未调用。已准入后执行出错时，Promise 可能正常返回 failed 任务记录，仅看这一状态无法判断准入。错误码和状态取自公开实现。",
+  "verify-09":
+    "从同一会话有可信来源的历史和有效回放开始，检查匹配记录可以恢复到预期位置。调用 messagesToContextItems 及对应的消息投影时传入真实、相同的 sessionId。用独立回放隔离反例：保持权威历史、消息内容、会话与原序号不变，只让待核对记录的来源证据与权威历史不一致。更改来源证据后，通过公开归一化接口重新计算外层记录的完整性摘要。先确认两组记录都可还原为相同的消息，再核对只有失配项无法取得原来的可信来源。若另取匹配对照，应从另一份实际权威历史重新生成匹配记录。仅让两个投影对象的来源摘要相同，不能建立新的权威来源。",
+};
+
 const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_1, taskErrata1],
   [NATIVE_TASK_ERRATA_2, taskErrata2],
@@ -175,12 +184,15 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_4, taskErrata4],
   [NATIVE_TASK_ERRATA_5, taskErrata5],
   [NATIVE_TASK_ERRATA_6, taskErrata6],
+  [NATIVE_TASK_ERRATA_7, taskErrata7],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
   task.taskEdition = NATIVE_TASK_EDITION_2;
   if (additionalSourcePaths[task.id])
     task.sourcePaths.push(...additionalSourcePaths[task.id]);
+  if (errata === NATIVE_TASK_ERRATA_7 && task.id === "verify-06")
+    task.sourcePaths.push("packages/cli/src/lib/agent-router.js");
   if (task.id === "verify-34") {
     task.acceptance = [
       "交付仓库运维 Markdown。列出从仓库根目录调用实际脚本的两条独立 node 命令：第一条用 --plan 与 --fingerprint 读取计划指纹；第二条对同一份计划用 --plan 与 --plan-digest 指定人工核对过的指纹，不传观察记录。可以使用命名变量或已核对的完整摘要。",

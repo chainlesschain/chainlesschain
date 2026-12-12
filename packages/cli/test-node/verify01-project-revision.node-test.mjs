@@ -17,6 +17,7 @@ import {
   NATIVE_TASK_ERRATA_4,
   NATIVE_TASK_ERRATA_5,
   NATIVE_TASK_ERRATA_6,
+  NATIVE_TASK_ERRATA_7,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -475,10 +476,79 @@ test("each errata changes only its selected assignments and first runs and keeps
     ...errataSix,
     expectedPlanDigest: errataSix.planDigest,
   });
+  const errataSeven = loadNativeProjectRevision({
+    ...options,
+    revisionFile:
+      root +
+      "/verify01-project-revisions/2026-12-13-lk-task-edition-2-errata-7.json",
+  });
+  assert.equal(errataSeven.revisionBinding.taskErrata, NATIVE_TASK_ERRATA_7);
+  assert.equal(errataSeven.projectCommit, errataSix.projectCommit);
+  assert.notEqual(errataSeven.planDigest, errataSix.planDigest);
+  const allocation = ({ plan: { samples } }) =>
+    samples.map(({ id, kind, taskId, stratum, costBudget, timeBudgetMs }) => ({
+      id,
+      kind,
+      taskId,
+      stratum,
+      costBudget,
+      timeBudgetMs,
+    }));
+  assert.deepEqual(allocation(errataSeven), allocation(errataSix));
+  validateVerify01Bundle({
+    ...errataSeven,
+    expectedPlanDigest: errataSeven.planDigest,
+  });
+  assert.equal(
+    errataSeven.revisionBinding.taskReviewDigest,
+    errataSix.revisionBinding.taskReviewDigest,
+  );
+  assert.deepEqual(
+    errataSeven.catalog.tasks
+      .filter(
+        (task, i) =>
+          outcomeDigest(task) !== outcomeDigest(errataSix.catalog.tasks[i]),
+      )
+      .map(({ id }) => id),
+    ["verify-06", "verify-09"],
+  );
+  const routingTask = errataSeven.catalog.tasks.find(
+    ({ id }) => id === "verify-06",
+  );
+  const routingSpec = nextSpecs.find(({ taskId }) => taskId === routingTask.id);
+  for (const id of ["verify-06", "first-run-linux-jetbrains"]) {
+    const sample = errataSeven.plan.samples.find(
+      ({ id: sampleId }) => sampleId === id,
+    );
+    assert.equal(sample.taskId, routingTask.id);
+    const prompt = nativeTaskPrompt(routingTask, routingSpec, sample);
+    assert.match(prompt, /使用两个独立配置/u);
+    assert.match(prompt, /按 agent-router\.js 中已注册的类型/u);
+    assert.match(prompt, /packages\/cli\/src\/lib\/agent-router\.js/u);
+  }
+  const authorityTask = errataSeven.catalog.tasks.find(
+    ({ id }) => id === "verify-09",
+  );
+  const authoritySpec = nextSpecs.find(
+    ({ taskId }) => taskId === authorityTask.id,
+  );
+  for (const id of ["verify-09", "first-run-darwin-jetbrains"]) {
+    const sample = errataSeven.plan.samples.find(
+      ({ id: sampleId }) => sampleId === id,
+    );
+    assert.equal(sample.taskId, authorityTask.id);
+    const prompt = nativeTaskPrompt(authorityTask, authoritySpec, sample);
+    assert.match(prompt, /从另一份实际权威历史重新生成匹配记录/u);
+    assert.match(
+      prompt,
+      /仅让两个投影对象的来源摘要相同，不能建立新的权威来源/u,
+    );
+  }
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
     [errataSix, []],
+    [errataSeven, ["--edition-two-errata-seven"]],
   ]) {
     const output = fixture(t).file;
     const generated = spawnSync(
@@ -1092,8 +1162,7 @@ test("runbook accepts concise English, Chinese and report excerpts, and attribut
         shellCapture.replace("没有观察时退出码为 2", "没有观察时退出码为 0"),
         fingerprint,
       ),
-    (error) =>
-      error.diagnostics?.code === "RUNBOOK_INTERPRETATION_UNRESOLVED",
+    (error) => error.diagnostics?.code === "RUNBOOK_INTERPRETATION_UNRESOLVED",
   );
   for (const ambiguous of [
     qualified.replace("仍覆盖", "不覆盖"),

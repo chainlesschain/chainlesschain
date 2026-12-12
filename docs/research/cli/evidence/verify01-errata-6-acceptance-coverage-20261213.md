@@ -55,6 +55,12 @@ v7 的 Linux JetBrains `verify-33` 在原生 UI 准备时遇到 Maven Central HT
 
 v7 的 `verify-34` 原首稿用带引号的 POSIX 命令替换捕获计划指纹，输出指纹供核对，再用同一个变量运行报告。旧解析没有识别带引号的捕获形式，并把明确限定在摘要不匹配和已记录基线上的退出码当作无观察报告的退出码。修正后验收器能辨识这两种场景，仍只分析文档中的命令并运行固定的核验脚本。首稿按摘要复放通过解释检查。原工作流已生成一份修正稿，其原始回执保留。重新核对首稿的独立验收不调用模型。[原首稿](https://github.com/longfa/chainlesschain/actions/runs/49015862785/artifacts/16638914965) · [原验收](https://github.com/longfa/chainlesschain/actions/runs/49015862785/artifacts/16640582118) · [修正稿](https://github.com/longfa/chainlesschain/actions/runs/49015862785/artifacts/16640807496)
 
+`verify-34` 的独立复验通过，复验和原始错误回执绑定同一原生交付摘要 `sha256:2f02108d5c3ed8943fd5d88c6d3d72d9efe1954b809b7efc8c2899ad98d28e79`。更新后的本轮统计以原稿复验为准。先前按错误拒绝生成的修正稿及其回执仍可查询。[独立复验](https://github.com/longfa/chainlesschain/actions/runs/49032427226/artifacts/16642122455)
+
 Linux JetBrains 首装的 `verify-06` 在 31 轮模型回复和一次上下文压缩后触发重复读取保护。请求全部结算，27 字节的占位符没有改动。回放确认重复的搜索命中仍附有后续精确读取建议，轨迹没有请求丢失的分页。该样本计为可归因失败，没有可交回原生入口的候选稿。同题的 Linux JetBrains 维护样本有独立拒绝稿，原因是选用了路由器不认可的后端类型，并替换了分解路径没有调用的 `_chat`。[首装交付](https://github.com/longfa/chainlesschain/actions/runs/49015862591/artifacts/16639424619) · [首装验收](https://github.com/longfa/chainlesschain/actions/runs/49015862591/artifacts/16642245436) · [维护验收](https://github.com/longfa/chainlesschain/actions/runs/49015862591/artifacts/16641333783)
 
+下一轮 `verify-06` 和对应首装的题面列出实际路由实现，明确用两个独立配置验证类别，并把离线依赖绑定到分解实际执行的调用点。既有准入顺序、通知断言和独立验收规格保持原合同。[注册勘误](../verify01-project-revisions/2026-12-13-lk-task-edition-2-errata-7.json)
+
 Linux VS Code `verify-23` 在轮次用完前保存了 3,446 字节的候选。独立基线通过 30/30，候选读取冻结报告没有定义的 `platforms.linux` 后抛出 `TypeError`。Linux CLI 首装的价格候选也已落盘，基线通过 22/22，候选把长上下文缓存和输出单价用于所有请求，两条断言失败。两份候选都通过修正规则对原稿与失败回执的检查，可以分别交回各自的原生入口修正。[`verify-23` 回执](https://github.com/longfa/chainlesschain/actions/runs/49015862591/artifacts/16641292500) · [Linux CLI 首装回执](https://github.com/longfa/chainlesschain/actions/runs/49015862591/artifacts/16641172780)
+
+`verify-09` 首装的原稿和第一次修正都把两份投影改成相同来源摘要，然后期待回放成功。冻结实现从实际权威历史推导摘要。调用公开接口复放时，原历史的匹配记录可恢复至位置 2，仅修改一个或两个投影对象均返回 `null`，使用实际变更后的历史重新生成匹配记录可再次恢复至位置 2。维护样本第一次修正还在更改来源后沿用了旧外层摘要，归一化按合同拒绝。第七版勘误把权威历史和投影对象写清楚，并明确要重新计算修改后的记录摘要。两处入口使用同一修订，保留原验收规格、原回执及原分数。[首装首轮回执](https://github.com/longfa/chainlesschain/actions/runs/49014272339/artifacts/16637719459) · [首装第一次修正回执](https://github.com/longfa/chainlesschain/actions/runs/49014272339/artifacts/16642163313) · [维护回执](https://github.com/longfa/chainlesschain/actions/runs/49014272339/artifacts/16641469949) · [注册勘误](../verify01-project-revisions/2026-12-13-lk-task-edition-2-errata-7.json)

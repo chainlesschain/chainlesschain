@@ -12,6 +12,7 @@ import {
   NATIVE_TASK_ERRATA_4,
   NATIVE_TASK_ERRATA_5,
   NATIVE_TASK_ERRATA_6,
+  NATIVE_TASK_ERRATA_7,
 } from "./verify01-project-revision.mjs";
 import {
   NATIVE_TASK_EDITION_2,
@@ -496,6 +497,7 @@ const guidanceByErrata = new Map([
   [NATIVE_TASK_ERRATA_4, guidanceErrata4],
   [NATIVE_TASK_ERRATA_5, guidanceErrata5],
   [NATIVE_TASK_ERRATA_6, guidanceErrata5],
+  [NATIVE_TASK_ERRATA_7, guidanceErrata5],
 ]);
 
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
@@ -661,6 +663,7 @@ if (
       "edition-two-errata-three": { type: "boolean", default: false },
       "edition-two-errata-four": { type: "boolean", default: false },
       "edition-two-errata-five": { type: "boolean", default: false },
+      "edition-two-errata-seven": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -668,7 +671,7 @@ if (
     import.meta.url,
   );
   const read = (name) => JSON.parse(fs.readFileSync(new URL(name, base)));
-  const historicalErrata = {
+  const editionFlags = {
     "legacy-task-edition": null,
     "original-edition-two": null,
     "edition-two-errata-one": NATIVE_TASK_ERRATA_1,
@@ -676,15 +679,16 @@ if (
     "edition-two-errata-three": NATIVE_TASK_ERRATA_3,
     "edition-two-errata-four": NATIVE_TASK_ERRATA_4,
     "edition-two-errata-five": NATIVE_TASK_ERRATA_5,
+    "edition-two-errata-seven": NATIVE_TASK_ERRATA_7,
   };
-  const selected = Object.keys(historicalErrata).filter((flag) => values[flag]);
-  assert.ok(selected.length <= 1, "select only one historical edition");
+  const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
+  assert.ok(selected.length <= 1, "select only one edition");
   const revision = createLkProjectRevision(
     values["project-commit"],
     read("plan.json"),
     read("tasks.json"),
     values["legacy-task-edition"] ? null : NATIVE_TASK_EDITION_2,
-    historicalErrata[selected[0]],
+    editionFlags[selected[0]],
   );
   fs.mkdirSync(path.dirname(values["output-file"]), { recursive: true });
   fs.writeFileSync(
