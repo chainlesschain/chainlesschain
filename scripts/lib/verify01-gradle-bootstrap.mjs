@@ -53,7 +53,7 @@ export function isDistributionNetworkFailure(log, distributionUrl) {
 
 export function isGradlePreparationRateLimit(
   log,
-  { includeKotlinCompiler = false } = {},
+  { includeKotlinCompiler = false, includeUiTestClasspath = false } = {},
 ) {
   const rootClasspath =
     log.includes("A problem occurred configuring root project") &&
@@ -72,8 +72,15 @@ export function isGradlePreparationRateLimit(
     !/^> Task (?!:(?:compileKotlin|warmVerify01KotlinCompiler) )\S+ FAILED\s*$/mu.test(
       log,
     );
+  const uiTestClasspath =
+    includeUiTestClasspath &&
+    log.includes("Execution failed for task ':compileUiTestJava'.") &&
+    log.includes(
+      "Could not resolve all files for configuration ':uiTestCompileClasspath'.",
+    ) &&
+    !/^> Task (?!:compileUiTestJava )\S+ FAILED\s*$/mu.test(log);
   if (
-    (!rootClasspath && !kotlinCompilerClasspath) ||
+    (!rootClasspath && !kotlinCompilerClasspath && !uiTestClasspath) ||
     /Could not find |PKIX|certificate|checksum|verification failed|compilation (?:failed|error)|^e: /imu.test(
       log,
     )

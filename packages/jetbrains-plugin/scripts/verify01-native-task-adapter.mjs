@@ -68,6 +68,7 @@ export async function prepareNativeUi({
           512 * 1024 ||
         !isGradlePreparationRateLimit(fs.readFileSync(log, "utf8"), {
           includeKotlinCompiler: true,
+          includeUiTestClasspath: true,
         })
       )
         throw error;

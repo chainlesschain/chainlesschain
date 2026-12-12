@@ -48,3 +48,5 @@ v7 的 Windows JetBrains 首装在第 59 轮首次保存候选，第 60 轮回�
 v7 的 `first-run-darwin-cli` 在 Linux CLI 用完 60 个模型轮次。第 12 条物理请求超时且用量未知，第 13 条请求对完全相同的原始和实际请求体完成重试。两条均留在 62 条物理请求记录中，另有一条语义压缩用量。独立回执指出候选误要求相邻分页互相重复边界消息。修正规则现在核对 JSON 超时响应、紧随其后的原请求重试以及响应和用量记录，再验证相同候选确实被独立拒绝。超时费用仍记为未知，模型轮次上限保持 60。[原生交付](https://github.com/longfa/chainlesschain/actions/runs/49015862785/artifacts/16638944957) · [独立回执](https://github.com/longfa/chainlesschain/actions/runs/49015862785/artifacts/16639424800)
 
 v7 的 Windows JetBrains `verify-30` 通过冻结基线 21/21 和候选 4/4。运行缺陷对照时，四个候选用例均在公开图像检查调用处抛出业务异常，候选未显式断言该调用可以成功。执行记录和候选位置均已核对，可以用原始拒绝回执交回同一入口。修正仍必须通过独立测试和缺陷对照。两个新增条件及前两次修正规则共通过 38 项相关测试，并用四组原始归档重新核对修正资格。[原生交付](https://github.com/longfa/chainlesschain/actions/runs/49014271477/artifacts/16638518274) · [独立回执](https://github.com/longfa/chainlesschain/actions/runs/49014271477/artifacts/16640371305)
+
+v7 的 Linux JetBrains `verify-33` 在原生 UI 准备时遇到 Maven Central HTTP 429，失败在 `compileUiTestJava` 解析 `uiTestCompileClasspath` 依赖时发生。原运行尚未调用模型。准备阶段的重试规则已包含这条依赖路径，并沿用原有截止时间和退避。已用原始日志回放，仍将其他编译失败以及非受信任源的错误保留为各自的失败。原中断不占计分及候选修正次数。[原生准备记录](https://github.com/longfa/chainlesschain/actions/runs/49015862591/artifacts/16640088464)

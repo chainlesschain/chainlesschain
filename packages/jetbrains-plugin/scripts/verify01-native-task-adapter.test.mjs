@@ -30,6 +30,12 @@ test("native preparation backs off only for classpath 429s within the original d
       "kotlin-compiler-embeddable",
       "kotlin-scripting-compiler-embeddable",
     );
+  const uiTestRateLimit = [
+    "> Task :compileUiTestJava FAILED",
+    "Execution failed for task ':compileUiTestJava'.",
+    "> Could not resolve all files for configuration ':uiTestCompileClasspath'.",
+    "   > Could not GET 'https://repo.maven.apache.org/maven2/org/junit/jupiter/junit-jupiter/5.10.2/junit-jupiter-5.10.2.pom'. Received status code 429 from server: Too Many Requests",
+  ].join("\n");
   for (const [logs, budget, expectedDelays, passes] of [
     [[rateLimit, rateLimit, ""], 120000, [30000, 60000], true],
     [[rateLimit, rateLimit, rateLimit], 120000, [30000, 60000], false],
@@ -39,12 +45,16 @@ test("native preparation backs off only for classpath 429s within the original d
     [[kotlinRateLimit, ""], 120000, [30000], true],
     [[pluginRateLimit, ""], 120000, [30000], true],
     [[pluginRateLimit], 20000, [], false],
+    [[uiTestRateLimit, ""], 120000, [30000], true],
+    [[uiTestRateLimit], 20000, [], false],
     ...[
       pluginRateLimit.replace("repo.maven.apache.org", "untrusted.example"),
       pluginRateLimit.replaceAll(":compileKotlin", ":compileTestKotlin"),
       pluginRateLimit.replace("ClasspathMain", "ClasspathTest"),
       pluginRateLimit + "\nCompilation error. See log for more details",
       pluginRateLimit + "\n> Task :compileJava FAILED",
+      uiTestRateLimit.replaceAll(":compileUiTestJava", ":test"),
+      uiTestRateLimit.replace("status code 429", "status code 403"),
     ].map((log) => [[log], 120000, [], false]),
     [
       [kotlinRateLimit.replace("status code 429", "status code 403")],
@@ -78,7 +88,9 @@ test("native preparation backs off only for classpath 429s within the original d
       },
     });
     if (passes) await runPreparation;
-    else if ([rateLimit, pluginRateLimit].includes(logs.at(-1))) {
+    else if (
+      [rateLimit, pluginRateLimit, uiTestRateLimit].includes(logs.at(-1))
+    ) {
       await assert.rejects(runPreparation, (error) => {
         assert.equal(error.code, "gradle-classpath-http-429");
         assert.match(error.cause.message, /exited 1\/null/);
