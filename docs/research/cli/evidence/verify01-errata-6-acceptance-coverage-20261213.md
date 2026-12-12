@@ -15,3 +15,5 @@ Windows 工程回放从冻结提交提取 `packages/cli/src` 及其包清单，�
 首次托管预检在读取冻结提交的 `windows-sandbox-adapter-temp-root.js` 时中断。预检工作区使用浅检出，缺少该 Git 对象。涉及真实冻结对象的验收包测试移到使用完整历史的 CLI CI，题面绑定仍在原预检验证。这次中断发生在模型调用前，计分和修正次数均为零。[预检日志](https://github.com/longfa/chainlesschain/actions/runs/48998264622/job/150708556752)
 
 `first-run-darwin-cli` 在 Linux CLI 上用完 60 个模型轮次。全部请求已结算，原始交付留下了一份仅有测试辅助函数的草稿。冻结源码上的 Vitest 工程回放以状态 1 退出，报告 0 个测试和原交付路径的 `No test suite found in file`。修正入口现在认定这类明确的独立拒绝可以作为修正依据，并继续核对基线、原生终端、结算、精确文件摘要及独立回执。依赖加载错误、进程中断和其他文件的失败仍不能授权修正。工程回放单独记录，正式结论以独立验收为准。[原始交付运行](https://github.com/longfa/chainlesschain/actions/runs/48998696751) · [原始交付产物](https://github.com/longfa/chainlesschain/actions/runs/48998696751/artifacts/16627753088)
+
+首次 npm 专用 CLI CI 在 Ubuntu 单测分片发现发布契约的预检清单少了新增回放。契约已同步实际执行清单。原有失败回执保留，发布门禁由修正后的精确提交重新运行。[原门禁失败日志](https://github.com/longfa/chainlesschain/actions/runs/48998123784/job/150717202034)
