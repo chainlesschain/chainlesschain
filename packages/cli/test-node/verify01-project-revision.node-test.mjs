@@ -1053,6 +1053,10 @@ test("runbook accepts concise English, Chinese and report excerpts, and attribut
     "JSON 输入错误属于失败输入，检查标准错误信息并确认退出码 \x601\x60。即使有完整证据并以退出码 \x600\x60 记录基线，也不代表生产认证。";
   const qualified = commands + zh.replace("分母固定", population) + exits;
   checkRunbookContent(qualified, fingerprint);
+  // verify-34 correction, run 49000708764, acceptance 16631599787.
+  const otherCommands =
+    "有效输入的脚本标准输出是一行完整指纹，格式为 sha256: 加 64 位小写十六进制字符，退出码为 0。\n已有 CLI 用例断言摘要不匹配时退出码为 1。";
+  checkRunbookContent(qualified + "\n" + otherCommands, fingerprint);
   for (const ambiguous of [
     qualified.replace("仍覆盖", "不覆盖"),
     qualified.replace("全部样本", "部分样本"),
@@ -1061,6 +1065,13 @@ test("runbook accepts concise English, Chinese and report excerpts, and attribut
     qualified.replace("有完整证据", "没有完整证据"),
     qualified + "没有观察时退出码为 1。",
     qualified + "退出码为 0。",
+    qualified + "\n" + otherCommands.replace("摘要不匹配", "没有观测"),
+    qualified +
+      "\n" +
+      otherCommands.replace(
+        "有效输入的脚本标准输出是一行完整指纹",
+        "无观测报告输出摘要",
+      ),
   ])
     assert.throws(
       () => checkRunbookContent(ambiguous, fingerprint),
@@ -1099,6 +1110,17 @@ test("runbook accepts concise English, Chinese and report excerpts, and attribut
         error.diagnostics?.code === "RUNBOOK_REQUIREMENTS_MISSING" &&
         !!error.diagnostics.messages[0],
     );
+  const fixtureTable =
+    "\n| 核对项 | 预期值 |\n| --- | --- |\n| `task.planned` | `1` |\n| `firstRun.planned` | `1` |\n";
+  const fixtureScope =
+    "\n数值示例沿用已有用例。\n对于上述一个任务样本、一个首次运行样本的有效计划，应核对以下字段。\n";
+  const example = qualified + fixtureScope + fixtureTable;
+  checkRunbookContent(example, fingerprint);
+  rejected(
+    example.replace("`firstRun.planned` | `1`", "`firstRun.planned` | `2`"),
+  );
+  rejected(qualified + fixtureTable);
+  rejected(example + "\n" + fixtureTable);
   rejected("");
   rejected(first + "\n" + zh);
   rejected(first + "\n" + second.replace("p.json", "other.json") + "\n" + zh);

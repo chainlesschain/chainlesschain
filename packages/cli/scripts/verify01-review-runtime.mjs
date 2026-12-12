@@ -696,6 +696,27 @@ function parseRunbookCommand(line) {
   }
 }
 
+function runbookExampleCounts(line) {
+  const chinese = line.match(
+    /^(?:对于上述|若示例计划包含)([零一二两三四五六七八九十]|\d+)\s*个任务样本[、，,]\s*([零一二两三四五六七八九十]|\d+)\s*个首次运行样本(?:的有效计划)?[，,]/u,
+  );
+  const english = line.match(
+    /^For (?:the|this) (?:example|illustrative) plan with (\d+) task samples? and (\d+) first-run samples?[,.:]/iu,
+  );
+  const counts = chinese ?? english;
+  if (!counts) return null;
+  const normalize = (count) => {
+    const digit = "零一二三四五六七八九十".indexOf(
+      count === "两" ? "二" : count,
+    );
+    return digit >= 0 ? String(digit) : count;
+  };
+  return {
+    "task.planned": normalize(counts[1]),
+    "firstrun.planned": normalize(counts[2]),
+  };
+}
+
 function runbookFacts(body) {
   // A report excerpt or Markdown field/value table is an alternative to prose.
   const fields = new Map();
@@ -730,13 +751,26 @@ function runbookFacts(body) {
       /* prose or another example can still establish the outcome */
     }
   }
+  const hasExample = /数值示例|示例计划|(?:example|illustrative) plan/iu.test(
+    body,
+  );
+  let exampleCounts = null;
+  let inTable = false;
   for (const line of body.split(/\r?\n/u)) {
-    const pair = line
-      .replace(/[\x60*]/gu, "")
-      .match(
-        /^\s*(?:[-*]|\|)?\s*(exitCode|status|task\.planned|firstRun\.planned|task\.totalCost|improvementVerdict|productionAttested)\s*(?:\||[:=：])\s*["']?([\w.-]+)["']?\s*\|?\s*$/iu,
-      );
-    if (pair) add(pair[1], pair[2]);
+    const text = line.replace(/[\x60*]/gu, "").trim();
+    const tableRow = text.startsWith("|");
+    if (!tableRow && (text || inTable))
+      exampleCounts = hasExample ? runbookExampleCounts(text) : null;
+    inTable = tableRow;
+    const pair = text.match(
+      /^\s*(?:[-*]|\|)?\s*(exitCode|status|task\.planned|firstRun\.planned|task\.totalCost|improvementVerdict|productionAttested)\s*(?:\||[:=：])\s*["']?([\w.-]+)["']?\s*\|?\s*$/iu,
+    );
+    if (!pair) continue;
+    const [, key, value] = pair;
+    // An explicitly scoped fixture table can illustrate its own population.
+    // All other facts and tables still use the ordinary report checks.
+    if (tableRow && exampleCounts?.[key.toLowerCase()] === value) continue;
+    add(key, value);
   }
   return fields;
 }
@@ -807,9 +841,17 @@ export function checkRunbookContent(body, fingerprint) {
       "",
     )
     .replace(/(?:不能|不可以|无法|并未)(?:证明|表明|作为)/gu, "");
-  // The report also documents exits for invalid input and a complete baseline.
+  // The runbook may document fingerprint, invalid-input and baseline exits.
   // Exclude only those locally qualified codes from the empty-report check.
   const emptyReportExits = prose
+    .replace(
+      /(^|[。；\n])\s*(?:有效输入的脚本标准输出是一行完整指纹|指纹命令(?:成功)?输出(?:完整)?指纹)(?:[，,]\s*格式为[^。；\n]{1,80})?[，,]\s*退出码(?:为|是)?\s*0(?=[。；\n]|$)/gu,
+      "$1",
+    )
+    .replace(
+      /(^|[。；\n])\s*(?:已有\s+CLI\s+用例断言)?(?:计划)?摘要不匹配时[，,]?\s*(?:脚本)?退出码(?:为|是)?\s*1(?=[。；\n]|$)/giu,
+      "$1",
+    )
     .replace(
       /(?:^|[。；\n]|(?:输入错误|摘要不匹配|参数缺失)属于)(?:失败输入|无效输入|输入无效|输入错误)(?:时)?[，,]?\s*(?:检查标准错误(?:信息)?并)?(?:确认|检查|应返回|返回)?退出码(?:为|是)?\s*1\b/gu,
       "",
@@ -831,7 +873,7 @@ export function checkRunbookContent(body, fingerprint) {
       /(?:fixed|full|original|unchanged|all)\s+(?:(?:planned|45)\s+)*(?:denominator|samples)|denominator.{0,40}(?:fixed|unchanged|45)|(?:分母|计划样本).{0,24}(?:固定|不变|完整|保留|45)|(?:固定|保留|完整).{0,12}(?:分母|计划样本)|36.{0,12}(?:\+|and|及|和).{0,6}9/iu,
     ) ||
     recognizes(
-      /(?:^|[。\n，,；;]|核对|确认|检查)(?:报告中(?:的)?)?(?:计划)?分母(?:仍|始终)?(?:覆盖|包含)(?:冻结)?计划(?:内|中)的?(?:全部|所有)样本/u,
+      /(?:^|[。\n，,；;]|核对|确认|检查)(?:报告中(?:的)?)?(?:计划)?分母(?:仍|始终)?(?:覆盖|包含)(?:冻结)?计划(?:内|中)的?(?:全部|所有)样本|保留冻结计划中(?:相应|各)(?:种类|类别)的(?:全部|所有)样本/u,
     );
   const requirements = [
     [
