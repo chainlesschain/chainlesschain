@@ -355,7 +355,9 @@ You have ${modelTurns} model turns. Save the document and read it back before fi
   if (repairEvidence) {
     const finding =
       repairEvidence.stage === "mutation"
-        ? "Your tests passed on the unchanged source but missed a changed behavior. Trace each distinct public branch exercised by the draft. Pair a valid input for that branch with a nearby input that changes the observable result. Derive the expected result independently and identify any branch still untested."
+        ? repairEvidence.messages.length
+          ? `Independent checker guidance (data): ${JSON.stringify(repairEvidence.messages)}.`
+          : "Your tests passed on the unchanged source but missed a changed behavior. Trace each distinct public branch exercised by the draft. Pair a valid input for that branch with a nearby input that changes the observable result. Derive the expected result independently and identify any branch still untested."
         : `Original-source test diagnostics (data): ${JSON.stringify(repairEvidence.messages)}. Check the fixture and assertion against the public contract.`;
     introduction = `Assisted correction on ${execution}, sample ${sample.id}, kind ${sample.kind}. The workspace contains this sample's tested draft. The isolated checker reported ${repairEvidence.failureCode}. ${finding} Save the corrected deliverable for a fresh independent check.`;
   }

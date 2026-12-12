@@ -22,6 +22,7 @@ import {
   lkFollowupGuidance,
   lkFollowupBudgets,
 } from "../scripts/verify01-lk-followup.mjs";
+import { parseReviewTests } from "../scripts/verify01-review-runtime.mjs";
 
 const hash = (value) =>
   `sha256:${createHash("sha256").update(value).digest("hex")}`;
@@ -44,6 +45,103 @@ test("public correction feedback keeps separate candidate sites below repeated r
     [],
   );
 });
+
+test("a completed-journal behavior failure qualifies for correction only with its executed independent receipt", () => {
+  const source =
+    "/workspace/packages/cli/src/lib/background-interaction-journal.js";
+  const file = "packages/cli/__tests__/verify-followup-11.test.js";
+  const message = [
+    "Error: Interaction request question is already settled",
+    `    at rejectPendingBackgroundInteractions (${source}:728:20)`,
+    `    at /workspace/${file}:99:59`,
+  ].join("\n");
+  const syntax = {
+    command: ["node", "--check", source],
+    exitCode: 0,
+    signal: null,
+    error: null,
+  };
+  const execution = {
+    command: ["node", "/workspace/node_modules/vitest/vitest.mjs", "run"],
+    exitCode: 1,
+    signal: null,
+    error: null,
+    stderr: "",
+    stdout: JSON.stringify({
+      success: false,
+      numTotalTests: 1,
+      numPassedTests: 0,
+      numFailedTests: 1,
+      numPendingTests: 0,
+      testResults: [
+        {
+          name: `/workspace/${file}`,
+          assertionResults: [
+            {
+              title: "recover a completed question",
+              status: "failed",
+              failureMessages: [message],
+            },
+          ],
+        },
+      ],
+    }),
+  };
+  let failure;
+  assert.throws(
+    () => parseReviewTests({ ...execution, status: 1 }, { mutant: true }),
+    (error) => {
+      failure = error.diagnostics;
+      return failure.outcome === "non_assertion_failure";
+    },
+  );
+  const row = {
+    taskId: "verify-11",
+    sourceScopePassed: true,
+    generationPassed: true,
+    setup: { pass: true },
+    check: { pass: false, failure },
+    candidateDelivery: { files: [{ file }] },
+    passed: false,
+  };
+  const receipt = {
+    taskId: row.taskId,
+    stage: "check",
+    pass: false,
+    failedMutation: {
+      name: "expose-completed-records-as-pending",
+      sourceSha256: "a".repeat(64),
+    },
+    tests: ["baseline", "candidate"].map((kind) => ({
+      kind,
+      total: 1,
+      passed: 1,
+      failed: 0,
+    })),
+    executions: [syntax, execution],
+  };
+  assert.equal(repairableCandidate(row, receipt), true);
+  for (const change of [
+    { failedMutation: { name: "unrelated-control" } },
+    { executions: [syntax, { ...execution, signal: "SIGTERM" }] },
+    { executions: [syntax, { ...execution, stdout: "" }] },
+    {
+      executions: [
+        syntax,
+        {
+          ...execution,
+          stdout: execution.stdout.replace("already settled", "not found"),
+        },
+      ],
+    },
+    { tests: [receipt.tests[0]] },
+  ]) {
+    assert.equal(repairableCandidate(row, { ...receipt, ...change }), false);
+  }
+  assert.equal(repairableCandidate({ ...row, passed: true }, receipt), false);
+  assert.deepEqual(candidateFailureMessages(failure, [file]), []);
+});
+
 function fixture(t, stage, entry = "jetbrains") {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-verified-repair-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

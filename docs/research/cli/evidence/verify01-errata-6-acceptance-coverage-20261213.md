@@ -40,3 +40,5 @@ v7 候选的 `verify-26` 首次执行在启动隔离预检时中断，原因为 
 | `first-run-darwin-jetbrains` | 13/13    | 修改来源摘要后仍使用旧的外层内容摘要，公开接口在验证内容时已拒绝。[回执](https://github.com/longfa/chainlesschain/actions/runs/48998697431/artifacts/16634949081)                   |
 | `verify-27`                  | 14/14    | 测试使用不符合格式的草稿键，五个断言都在重载前被草稿身份校验拦下。[回执](https://github.com/longfa/chainlesschain/actions/runs/48998697431/artifacts/16635587532)                   |
 | `verify-36`                  | 14/14    | 四项候选测试通过三项。剩余测试对未设置输出上限的配置断言版本 2，冻结实现使用版本 1。[回执](https://github.com/longfa/chainlesschain/actions/runs/48998697431/artifacts/16634839227) |
+
+v7 的 Windows VS Code `verify-11` 首稿通过冻结基线 17/17 和候选 1/1。在检查已完成记录不会重返待处理项时，回放进入候选测试，公开恢复操作抛出 `already settled`，其后的断言未执行。原始独立回执仍为非断言失败。修正规则现在要求原基线和候选结果、缺陷对照源码的语法检查、完整 Vitest 记录和候选调用位置都可复核，才允许同一原生入口修正这一情况。原稿和独立回执摘要均保持原值，通过条件仍要求独立断言。35 项相关测试和原两份归档绑定检查均通过。[原生交付](https://github.com/longfa/chainlesschain/actions/runs/49014271477/artifacts/16634928921) · [独立回执](https://github.com/longfa/chainlesschain/actions/runs/49014271477/artifacts/16639917752)

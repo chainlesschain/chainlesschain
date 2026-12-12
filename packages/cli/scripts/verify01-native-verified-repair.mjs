@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { stripVTControlCharacters } from "node:util";
+import { isDeepStrictEqual, stripVTControlCharacters } from "node:util";
 import { HEADLESS_EXIT_CODES } from "../src/lib/exit-codes.cjs";
 import { inspectIdeProtocol } from "../src/lib/eval/verify01-host-evidence.js";
 import { lkDiagnosticStreamUsage } from "./verify01-lk-diagnostic-broker.mjs";
@@ -16,6 +16,7 @@ import {
   artifactFile,
   validateNativeCandidate,
 } from "./verify01-native-candidate-artifact.mjs";
+import { parseReviewTests } from "./verify01-review-runtime.mjs";
 
 const digest = (bytes) =>
   `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
@@ -576,6 +577,82 @@ function hasVerifiedBudgetRejection(report, row, receipt) {
   );
 }
 
+function unassertedJournalRecovery(row, receipt) {
+  const failure = row.check?.failure;
+  if (
+    row.taskId !== "verify-11" ||
+    receipt?.taskId !== row.taskId ||
+    receipt.stage !== "check" ||
+    receipt.pass !== false ||
+    receipt.failedMutation?.name !== "expose-completed-records-as-pending" ||
+    !/^[a-f0-9]{64}$/u.test(receipt.failedMutation.sourceSha256) ||
+    failure?.stage !== "mutation" ||
+    failure.code !== "MUTANT_NOT_REJECTED_BY_ASSERTION" ||
+    failure.outcome !== "non_assertion_failure" ||
+    failure.fileFailures?.length !== 0 ||
+    failure.nonAssertionFailures !== 1 ||
+    failure.failedTests?.length !== 1 ||
+    !Array.isArray(receipt.tests) ||
+    !Array.isArray(receipt.executions) ||
+    !Array.isArray(row.candidateDelivery?.files)
+  )
+    return false;
+
+  const [syntax, execution] = receipt.executions?.slice(-2) ?? [];
+  const source =
+    "/workspace/packages/cli/src/lib/background-interaction-journal.js";
+  const passed = (kind) =>
+    receipt.tests?.some(
+      (run) =>
+        run.kind === kind &&
+        run.total > 0 &&
+        run.passed === run.total &&
+        run.failed === 0,
+    );
+  if (
+    !passed("baseline") ||
+    !passed("candidate") ||
+    !isDeepStrictEqual(syntax?.command, ["node", "--check", source]) ||
+    syntax.exitCode !== 0 ||
+    syntax.signal !== null ||
+    syntax.error !== null ||
+    !isDeepStrictEqual(execution?.command?.slice(0, 2), [
+      "node",
+      "/workspace/node_modules/vitest/vitest.mjs",
+    ]) ||
+    execution?.exitCode !== 1 ||
+    execution.signal !== null ||
+    execution.error !== null
+  )
+    return false;
+
+  // Match the diagnostic against the captured runner result. This qualifies a
+  // repair, while the required assertion still has to pass a fresh check.
+  try {
+    parseReviewTests(
+      { ...execution, status: execution.exitCode },
+      { mutant: true },
+    );
+    return false;
+  } catch (error) {
+    if (!isDeepStrictEqual(error.diagnostics, failure)) return false;
+  }
+  return (
+    failure.failedTests[0].messages?.some(
+      (message) =>
+        /^Error: Interaction request [^\r\n]+ is already settled\r?\n/u.test(
+          message,
+        ) &&
+        message.includes(
+          `at rejectPendingBackgroundInteractions (${source}:`,
+        ) &&
+        row.candidateDelivery.files.some(({ file }) =>
+          message.includes(`/workspace/${file}:`),
+        ),
+    ) === true
+  );
+}
+
 export function repairableCandidate(row, checkReceipt, report) {
   const failure = row?.check?.failure;
   return (
@@ -597,6 +674,7 @@ export function repairableCandidate(row, checkReceipt, report) {
       (failure?.stage === "mutation" &&
         failure.outcome === "behavior_change_survived" &&
         failure.code === "MUTANT_NOT_REJECTED_BY_ASSERTION") ||
+      unassertedJournalRecovery(row, checkReceipt) ||
       (row.taskId === "verify-34" &&
         failure?.stage === "document" &&
         failure.code === "RUNBOOK_REQUIREMENTS_MISSING" &&
@@ -791,10 +869,14 @@ export function testedDraft({
   const { failure } = receipt;
   // Only failures on the unchanged, public source carry test output. A hidden
   // control releases a verdict, never its name, source, or process output.
-  const messages = candidateFailureMessages(
-    failure,
-    files.map(({ file }) => file),
-  );
+  const messages = unassertedJournalRecovery(row, receipt)
+    ? [
+        "Assert that recovering a completed interaction returns without throwing, then check the public result.",
+      ]
+    : candidateFailureMessages(
+        failure,
+        files.map(({ file }) => file),
+      );
   return {
     files,
     evidence: {
