@@ -31,3 +31,12 @@ Windows 工程回放从冻结提交提取 `packages/cli/src` 及其包清单，�
 `verify-11` 首稿的第二个测试先在内存中添加记录，再把已修改的快照传给从当前持久化状态开始的更新函数。独立验收因此收到 `INTERACTION_JOURNAL_STALE`。冻结实现的会话绑定和过期快照保护符合题意。当前 Windows 基线的 17 个交互日志测试均通过。该首稿失败归于候选测试的初始化，后续修正仍由原生入口提交并接受独立验收。[首稿](https://github.com/longfa/chainlesschain/actions/runs/48998697662/artifacts/16629288112) · [验收](https://github.com/longfa/chainlesschain/actions/runs/48998697662/artifacts/16633409125)
 
 v7 候选的 `verify-26` 首次执行在启动隔离预检时中断，原因为 `pin the candidate preflight checker image`。工作流原先只为 v4 至 v6 导出镜像 ID。提交 `88e25400a212b2842a3699b9ccbda2e0533ee68b` 改用运行时的同一策略判断，新增的测试直接执行工作流步骤，并核对 v3、v6、v7 的镜像选择。原触发没有模型请求或候选修正。新执行使用相同候选包、问题、计划和原生入口，Linux 批次重试各计划样本只计一次。[中断产物](https://github.com/longfa/chainlesschain/actions/runs/49014006002/artifacts/16634172179) · [修复后的执行](https://github.com/longfa/chainlesschain/actions/runs/49015862617)
+
+旧候选的 macOS JetBrains 样本在 Windows 原生入口完成第一次修正交付。下表四份回执的候选摘要均与原生保存记录一致，冻结基线均通过，候选在基线源码上失败。第二次修正仍由原生入口执行。
+
+| 样本                         | 冻结基线 | 第一次修正的失败原因                                                                                                                                                                |
+| ---------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify-09`                  | 13/13    | 测试把原地更新的 `compact()` 当成返回历史对象的操作，在读取 `entries` 时出错。[回执](https://github.com/longfa/chainlesschain/actions/runs/48998697431/artifacts/16635180869)       |
+| `first-run-darwin-jetbrains` | 13/13    | 修改来源摘要后仍使用旧的外层内容摘要，公开接口在验证内容时已拒绝。[回执](https://github.com/longfa/chainlesschain/actions/runs/48998697431/artifacts/16634949081)                   |
+| `verify-27`                  | 14/14    | 测试使用不符合格式的草稿键，五个断言都在重载前被草稿身份校验拦下。[回执](https://github.com/longfa/chainlesschain/actions/runs/48998697431/artifacts/16635587532)                   |
+| `verify-36`                  | 14/14    | 四项候选测试通过三项。剩余测试对未设置输出上限的配置断言版本 2，冻结实现使用版本 1。[回执](https://github.com/longfa/chainlesschain/actions/runs/48998697431/artifacts/16634839227) |
