@@ -1,0 +1,41 @@
+{
+  "schema": "chainlesschain.cli-ide-publication/v1",
+  "repository": "longfa/chainlesschain",
+  "sourceCommit": "3589e8ecd7ffbb7725c7e7911dd26a4a669125a1",
+  "cli": {
+    "version": "0.166.186",
+    "status": "verified",
+    "tag": "v-npm-0-166-186",
+    "publishRunId": 49059305885,
+    "independentReadbackRunId": 49061123177,
+    "independentReadbackArtifactId": 16653494073,
+    "gateArtifactId": 16652478430,
+    "verifiedAt": "2026-12-13T03:23:24.356Z",
+    "sha256": "662cb2539f80c9ad61fd8f70c2b4e2d7110fd9bd63d0585f157243ab5004f5df",
+    "sha512": "423ce8188814f4fe0158b874942e4a1411ea86cd360a8dfebd6bc4b7d8d575949d47736332c2a85a34eb3b69c502eb2d181c38b0c606796d4483c690c66152bc",
+    "registryUrl": "https://www.npmjs.com/package/chainlesschain/v/0.166.186"
+  },
+  "vscode": {
+    "version": "0.37.222",
+    "status": "workflow_started",
+    "store": "Open VSX",
+    "tag": "ide-vscode-v0.37.222",
+    "workflowRunId": 49061342940
+  },
+  "jetbrains": {
+    "version": "0.4.236",
+    "status": "workflow_started",
+    "store": "JetBrains Marketplace",
+    "tag": "ide-jetbrains-v0.4.236",
+    "workflowRunId": 49061343420
+  },
+  "verify01": {
+    "planned": 45,
+    "scored": 44,
+    "passed": 38,
+    "failed": 6,
+    "external": 1,
+    "diagnosticOnly": true,
+    "disposition": "verify01-disposition.md"
+  }
+}

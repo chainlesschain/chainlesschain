@@ -1,8 +1,8 @@
 # CLI Runtime 当前架构与实现
 
-## 2026-12-10 当前公开运行时
+## 2026-12-13 当前 CLI 与 IDE 配套运行时
 
-CLI **0.166.185**、Open VSX **0.37.221** 和 JetBrains **0.4.235** 已公开并完成下载核验。CLI 报告后台命令的退出状态与分页输出，两个 IDE 显示命令失败信息。VERIFY01 支持将验收过的失败草稿交回原入口修正并独立复验。 [运行时设计](./release-runtime-update-2026-12-12-185) · [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-12-185.html)
+CLI **0.166.186** 配对 Open VSX **0.37.222** 和 JetBrains **0.4.236**。源码搜索可分页，VERIFY01 会核对最近修改的草稿并独立验收修正版。[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-13-186.html) · [验收与缺陷回放](../research/cli/evidence/release186-public/verify01-disposition.md)
 
 ## 2026-12-09 历史公开运行时
 

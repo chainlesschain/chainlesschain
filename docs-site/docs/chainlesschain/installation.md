@@ -1,6 +1,6 @@
 # ChainlessChain 安装部署
 
-> CLI **0.166.185** 已在 npm 公开并完成下载核验。配套插件为 Open VSX **0.37.221** 和 JetBrains **0.4.235**。客户端 **v5.0.3.145** 的旧安装包下载源暂不可用。 [IDE 配对与商店状态](./cli-ide-update-2026-12-12-185)
+> CLI **0.166.186** 配对 Open VSX **0.37.222** 和 JetBrains **0.4.236**。客户端 **v5.0.3.145** 的旧安装包下载源暂不可用。 [IDE 配对与商店状态](./cli-ide-update-2026-12-13-186)
 
 > **2026-11-09 历史核对**：当时公开组合为 CLI **0.166.145**、Open VSX **0.37.181**、JetBrains **0.4.198**，两款 IDE 推荐 CLI .145；产品 **v5.0.3.145** 独立发行。以下 .145 文件名、系统要求与旧门禁记录保留历史范围，不证明当前旧下载源仍可用。
 
@@ -49,11 +49,11 @@ Android / iOS 要求按历史产品 .145 的发行源码核对，不能从源码
 ```bash
 node --version
 npm --version
-npm i -g chainlesschain@0.166.185 --registry https://registry.npmjs.org
+npm i -g chainlesschain@0.166.186 --registry https://registry.npmjs.org
 cc --version
 ```
 
-安装后应显示 `0.166.185`。若 `cc` 指向系统 C 编译器或另一个工具，使用完整命令 `chainlesschain --version`，并核对 npm 全局可执行目录是否在当前终端的 PATH 中。
+安装后应显示 `0.166.186`。若 `cc` 指向系统 C 编译器或另一个工具，使用完整命令 `chainlesschain --version`，并核对 npm 全局可执行目录是否在当前终端的 PATH 中。
 
 ### 2. 初始化 CLI
 
@@ -114,7 +114,7 @@ sudo apt install ./chainlesschain-desktop-vue_5.0.3-alpha.145_amd64.deb
 | VS Code 兼容编辑器 | Open VSX **0.37.219** | [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.219)         |
 | JetBrains          | **0.4.233**           | [JetBrains 公开下载](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1234995) |
 
-Open VSX **0.37.221** 和 JetBrains **0.4.235** 的推荐 CLI 版本均为 **0.166.185**。 [IDE 指南](./ide-plugin) · [商店状态](./cli-ide-update-2026-12-12-185)
+Open VSX **0.37.222** 和 JetBrains **0.4.236** 的推荐 CLI 版本均为 **0.166.186**。 [IDE 指南](./ide-plugin) · [商店状态](./cli-ide-update-2026-12-13-186)
 
 ## 移动端安装
 

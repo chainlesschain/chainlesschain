@@ -2,11 +2,11 @@
 
 ## Current CLI / IDE release
 
-CLI **0.166.185**, Open VSX **0.37.221**, and JetBrains **0.4.235** are public and their downloads have been verified. Install with `npm i -g chainlesschain@0.166.185 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`. The CLI reports background command failures, and both IDE plugins display exit information and key output. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.185) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.221) · [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1235884) · [Upgrade guide](docs-site/docs/chainlesschain/cli-ide-update-2026-12-12-185.md) · [Runtime design](docs/design/release-runtime-update-2026-12-12-185.md)
+CLI **0.166.186** is available on npm and pairs with Open VSX **0.37.222** and JetBrains **0.4.236**. Install with `npm i -g chainlesschain@0.166.186 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`. This release supports paginated source search and more specific delivery preflight diagnostics in both IDEs. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.186) · [Upgrade and marketplace status](docs-site/docs/chainlesschain/cli-ide-update-2026-12-13-186.md)
 
-CLI Agent can try a compatible LK model from the same family when the selected model is unavailable. For example, it can try `gpt-6.1-sol` when `gpt-6.2-sol` is unavailable. CLI CI and Strict Sandbox passed on Linux and Windows for the exact release commit. The npm gate records the macOS capacity deferral. Release status is **NOT_PAID_READY / NOT_ADMITTED / HOLD**. [npm readback](https://github.com/longfa/chainlesschain/actions/runs/48895043949)
+CLI CI and Strict Sandbox passed on Linux and Windows for the exact release commit. The npm gate records the macOS capacity deferral. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**. [Release workflow](https://github.com/longfa/chainlesschain/actions/runs/49059305885)
 
-The last complete VERIFY01 run used CLI **0.166.184** and passed **28/45** under strict acceptance, including **25/36** maintenance tasks and **3/9** independent first runs. The full CLI **0.166.185** run is pending. [Sample results](docs/research/cli/verify01-lk-public184-20261211/README.md) · [Failure replay](docs/research/cli/verify01-lk-public184-20261211/repair-20261212.md)
+VERIFY01 passed **38/44 scored samples (86.4%)** across 45 planned slots. Six failed and one was interrupted by Maven rate limiting. [Acceptance and attribution](docs/research/cli/evidence/release186-public/verify01-disposition.md)
 
 ## CLI 0.166.170 public pairing
 
