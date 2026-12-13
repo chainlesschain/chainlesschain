@@ -5976,9 +5976,12 @@ async function runAgentHeadlessStreamInWorkspace(
     // while the conversation/process stays alive for the next message.
     const turn = new AbortController();
     currentAbort = turn;
-    const turnSignal = options.signal
-      ? AbortSignal.any([options.signal, turn.signal])
-      : turn.signal;
+    const hostTurnSignal = deps.getTurnSignal?.();
+    const turnSignals = [turn.signal, options.signal, hostTurnSignal].filter(
+      Boolean,
+    );
+    const turnSignal =
+      turnSignals.length === 1 ? turn.signal : AbortSignal.any(turnSignals);
 
     // Capture the resumed pairs once, then normalize those same pairs only in
     // every provider request. The live authority array retains separate turns.
@@ -6067,13 +6070,14 @@ async function runAgentHeadlessStreamInWorkspace(
           // their sequential request/response behavior.
           shouldYieldToUser: () =>
             interactiveInput &&
-            queue.some(
-              ({ parsed: event }, position) =>
-                event.worklog === true ||
-                (isUserPrompt(event) &&
-                  (event.delivery === undefined ||
-                    (event.delivery === "steer" && position === 0))),
-            ),
+            (deps.shouldYieldToUser?.() === true ||
+              queue.some(
+                ({ parsed: event }, position) =>
+                  event.worklog === true ||
+                  (isUserPrompt(event) &&
+                    (event.delivery === undefined ||
+                      (event.delivery === "steer" && position === 0))),
+              )),
           projectProviderMessages,
         },
         {
@@ -6097,7 +6101,8 @@ async function runAgentHeadlessStreamInWorkspace(
         },
       );
     } catch (err) {
-      const turnWasAborted = currentAbort?.signal.aborted === true;
+      const turnWasAborted =
+        turn.signal.aborted || hostTurnSignal?.aborted === true;
       currentAbort = null;
       if (sessionHostLease?.signal?.aborted) {
         // Keep the established interrupted-tool repair. A fenced persistence

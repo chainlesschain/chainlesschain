@@ -7,6 +7,7 @@ import {
 } from "../agent-sandbox.js";
 
 const PERMISSION_MODES = new Set(["default", "manual", "dontAsk", "plan"]);
+const MAX_PENDING_STEERING = 16;
 
 function adapterError(code, message) {
   const error = new Error(message);
@@ -99,6 +100,7 @@ export class CliAgentKernelAdapter {
     this.sessionOptions = { ...sessionOptions };
     this.dependencies = dependencies;
     this.sessions = new Map();
+    this.activeTurns = new Map();
   }
 
   async _createSession(threadId, turnOptions = {}) {
@@ -145,11 +147,31 @@ export class CliAgentKernelAdapter {
     };
     const queueEvent = (event) => {
       const current = session.current;
+      // Keep steering outside the input stream until tool and model settlement.
+      // An interrupt at this boundary can then discard prompts still waiting here.
+      let steering;
+      if (current && event.type === "result") {
+        if (
+          !current.controller.signal.aborted &&
+          event.is_error !== true &&
+          (event.subtype === "success" || event.reason === "user-input-pending")
+        ) {
+          steering = current.pendingSteering.shift();
+        }
+        if (!steering) current.acceptingSteering = false;
+      }
       if (!current && event.type === "result" && event.is_error === true) {
         session.startupResult = event;
       }
       session.eventChain = session.eventChain.then(async () => {
         if (!current) return;
+        if (steering && !current.controller.signal.aborted) {
+          await current.dispatchSteering(steering, event);
+          if (!current.controller.signal.aborted) {
+            writeLine(input, { type: "user", text: steering.text });
+            return;
+          }
+        }
         await current.emit(event);
         if (event.type === "approval_request") {
           let decision = {
@@ -243,6 +265,10 @@ export class CliAgentKernelAdapter {
       {
         ...this.dependencies,
         input,
+        getTurnSignal: () => session.current?.controller.signal,
+        shouldYieldToUser: () =>
+          session.current?.pendingSteering.length > 0 &&
+          !session.current.controller.signal.aborted,
         writeOut: collector.writeOut,
         writeErr: collector.writeErr,
       },
@@ -291,13 +317,9 @@ export class CliAgentKernelAdapter {
     emit,
     requestApproval,
     requestQuestion,
+    dispatchSteering,
   }) {
-    const session = await this._session(threadId, options);
-    if (session.startupResult) {
-      await emit(session.startupResult);
-      return session.startupResult;
-    }
-    if (session.current) {
+    if (this.activeTurns.has(threadId)) {
       throw adapterError(
         "CC_APP_SERVER_TURN_ACTIVE",
         `thread already has an active turn: ${threadId}`,
@@ -310,31 +332,65 @@ export class CliAgentKernelAdapter {
         "turn input must contain non-empty text",
       );
     }
-    const terminal = new Promise((resolve, reject) => {
-      session.current = {
-        turnId,
-        emit,
-        requestApproval,
-        requestQuestion:
-          typeof requestQuestion === "function"
-            ? requestQuestion
-            : async () => null,
-        resolve,
-        reject,
-      };
-    });
-    writeLine(session.input, {
-      type: "user",
-      text: prompt,
-      images: Array.isArray(options.images) ? options.images : undefined,
-    });
-    return terminal;
+    const current = {
+      turnId,
+      controller: new AbortController(),
+      acceptingSteering: typeof dispatchSteering === "function",
+      pendingSteering: [],
+      dispatchSteering,
+      emit,
+      requestApproval,
+      requestQuestion:
+        typeof requestQuestion === "function"
+          ? requestQuestion
+          : async () => null,
+    };
+    this.activeTurns.set(threadId, current);
+    let session;
+    try {
+      session = await this._session(threadId, options);
+      if (session.startupResult) {
+        await emit(session.startupResult);
+        return session.startupResult;
+      }
+      if (current.controller.signal.aborted) {
+        return { type: "result", subtype: "interrupted", is_error: false };
+      }
+      session.current = current;
+      return await new Promise((resolve, reject) => {
+        current.resolve = resolve;
+        current.reject = reject;
+        writeLine(session.input, {
+          type: "user",
+          text: prompt,
+          images: Array.isArray(options.images) ? options.images : undefined,
+        });
+      });
+    } finally {
+      if (session?.current === current) session.current = null;
+      this.activeTurns.delete(threadId);
+    }
+  }
+
+  steerTurn(threadId, turnId, steering) {
+    const current = this.activeTurns.get(threadId);
+    if (!current?.acceptingSteering || current.turnId !== turnId) {
+      return "inactive";
+    }
+    if (current.pendingSteering.length >= MAX_PENDING_STEERING) return "full";
+    current.pendingSteering.push(steering);
+    return "queued";
   }
 
   async interruptTurn(threadId, turnId) {
+    const current = this.activeTurns.get(threadId);
+    if (!current || current.turnId !== turnId) return false;
+    current.acceptingSteering = false;
+    current.pendingSteering.length = 0;
+    current.controller.abort();
     const session = this.sessions.get(threadId);
-    if (!session?.current || session.current.turnId !== turnId) return false;
-    writeLine(session.input, { type: "interrupt" });
+    if (session?.current === current)
+      writeLine(session.input, { type: "interrupt" });
     return true;
   }
 

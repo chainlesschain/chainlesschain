@@ -85,6 +85,10 @@
         "title": "%cmd.appServerPilot.startTurn.title%"
       },
       {
+        "command": "chainlesschain.appServerPilot.steerTurn",
+        "title": "%cmd.appServerPilot.steerTurn.title%"
+      },
+      {
         "command": "chainlesschain.appServerPilot.interrupt",
         "title": "%cmd.appServerPilot.interrupt.title%"
       },

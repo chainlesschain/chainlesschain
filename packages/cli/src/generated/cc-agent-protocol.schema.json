@@ -19,6 +19,7 @@
       "agent_stream_payloads",
       "unified_policy_decision",
       "deferred_questions",
+      "turn_steering",
       "context_memory_kernel"
     ],
     "contextMemory": {
@@ -3720,6 +3721,7 @@
                     "thread/list",
                     "thread/archive",
                     "turn/start",
+                    "turn/steer",
                     "turn/interrupt",
                     "graph/compile",
                     "graph/run",

@@ -1503,6 +1503,7 @@ The base IDE/Doctor contract requires `cc >= 0.162.190`; feature-specific sectio
 - `chainlesschain.appServerPilot.status`
 - `chainlesschain.appServerPilot.startThread`
 - `chainlesschain.appServerPilot.startTurn`
+- `chainlesschain.appServerPilot.steerTurn`
 - `chainlesschain.appServerPilot.interrupt`
 - `chainlesschain.usage.show`
 - `chainlesschain.plugins.manage`

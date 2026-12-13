@@ -3,7 +3,7 @@ package com.chainlesschain.agent.protocol.generated
 
 const val CC_AGENT_PROTOCOL_VERSION: Int = 1
 const val CC_AGENT_PROTOCOL_MIN_VERSION: Int = 1
-const val CC_AGENT_PROTOCOL_SCHEMA_DIGEST: String = "sha256:13fdae9baac062cde437e58fdb058ebb15fc9eaf88de281a3fca175418d16b1b"
+const val CC_AGENT_PROTOCOL_SCHEMA_DIGEST: String = "sha256:73a95094f599d6c32edace57ffd583c381449c19d73dcf77095fa22118265578"
 typealias JSONValue = Any?
 
 enum class AgentStreamEventType(val wireValue: String) {

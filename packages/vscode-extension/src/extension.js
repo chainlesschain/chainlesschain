@@ -474,6 +474,47 @@ async function activate(context) {
       },
     ),
     vscode.commands.registerCommand(
+      "chainlesschain.appServerPilot.steerTurn",
+      async () => {
+        try {
+          const pilot = await ensureAppServerPilot();
+          const { capabilities, lastThreadId, lastTurnId } = pilot.status;
+          if (!capabilities?.features?.includes("turn_steering")) {
+            return vscode.window.showWarningMessage(
+              "The connected CC App Server does not support turn steering.",
+            );
+          }
+          if (!lastThreadId || !lastTurnId) {
+            return vscode.window.showWarningMessage(
+              "CC App Server pilot has no turn to steer.",
+            );
+          }
+          const input = await vscode.window.showInputBox({
+            title: "CC App Server Pilot: Steer Turn",
+            prompt: "Instruction for the next model request in this turn",
+            validateInput: (value) =>
+              value.trim() && !value.trimStart().startsWith("/")
+                ? null
+                : "A non-command instruction is required",
+          });
+          if (!input?.trim()) return undefined;
+          const result = await pilot.turnSteer({
+            threadId: lastThreadId,
+            turnId: lastTurnId,
+            input: input.trim(),
+          });
+          await vscode.window.showInformationMessage(
+            "CC App Server steering input queued.",
+          );
+          return result;
+        } catch (error) {
+          return vscode.window.showErrorMessage(
+            `CC App Server steering failed: ${error?.message || error}`,
+          );
+        }
+      },
+    ),
+    vscode.commands.registerCommand(
       "chainlesschain.appServerPilot.interrupt",
       async () => {
         try {

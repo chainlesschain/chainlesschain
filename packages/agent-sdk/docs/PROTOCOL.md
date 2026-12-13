@@ -306,6 +306,23 @@ Source of truth: `packages/cli/src/lib/capability-negotiation.js`
 
 ### 1.3 SDK contracts built on this
 
+#### App Server turn steering
+
+An App Server that negotiates `turn_steering` accepts `turn/steer` with
+`{ threadId, turnId, input, idempotencyKey? }`. `input` is non-command text of
+at most 16 KiB. The turn must belong to the addressed thread and be active.
+
+`{ turnId, itemId, status: "queued" }` acknowledges a pending instruction.
+Retry the same payload with the same `idempotencyKey` to receive its existing
+acknowledgement on that connection. The server retains at most 16 pending
+instructions per active turn. When the runtime reaches a safe boundary, the
+server records the instruction as a `user_message` item under the same turn
+and continues from the saved context. Completed tool results are preserved.
+`turn/interrupt` still stops the active turn and discards pending steering.
+The terminal `turn/completed` notification describes the whole turn, including
+any continuation. Check for the `user_message` item to verify delivery and
+the terminal notification for the final turn status.
+
 - **Approval callback**: supplying an approval handler implies
   `--interactive-approvals`; each `approval_request` is answered with a
   canonical `ApprovalDecision` plus the unchanged request `binding`. Boolean

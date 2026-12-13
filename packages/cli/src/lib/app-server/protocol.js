@@ -116,7 +116,10 @@ export function rpcNotification(method, params) {
   return { jsonrpc: "2.0", method, params: params ?? null };
 }
 
-export function negotiateProtocol(params = {}) {
+export function negotiateProtocol(
+  params = {},
+  availableFeatures = APP_SERVER_FEATURES,
+) {
   const clientMax = Number(params.protocolVersion);
   const clientMin = Number(params.minimumProtocolVersion);
   if (
@@ -148,14 +151,14 @@ export function negotiateProtocol(params = {}) {
     ? new Set(params.features.map(String))
     : null;
   const features = requested
-    ? APP_SERVER_FEATURES.filter((feature) => requested.has(feature))
-    : [...APP_SERVER_FEATURES];
+    ? availableFeatures.filter((feature) => requested.has(feature))
+    : [...availableFeatures];
   return Object.freeze({
     protocolVersion: maximum,
     minimumProtocolVersion: APP_SERVER_MIN_PROTOCOL_VERSION,
     features: Object.freeze(features),
     downgraded:
       maximum !== APP_SERVER_PROTOCOL_VERSION ||
-      features.length !== APP_SERVER_FEATURES.length,
+      features.length !== availableFeatures.length,
   });
 }

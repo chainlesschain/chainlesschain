@@ -104,6 +104,9 @@ class AppServerPilotClient extends node_events_1.EventEmitter {
     turnStart(params) {
         return this.call("turn/start", params);
     }
+    turnSteer(params) {
+        return this.call("turn/steer", params);
+    }
     turnInterrupt(params) {
         return this.call("turn/interrupt", params);
     }

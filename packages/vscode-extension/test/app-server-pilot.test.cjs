@@ -41,6 +41,10 @@ class FakeClient extends EventEmitter {
     return { turn: { id: "turn-1", threadId: params.threadId } };
   }
 
+  async turnSteer(params) {
+    return { params, status: "queued" };
+  }
+
   async turnInterrupt(params) {
     return { interrupted: params.turnId };
   }
@@ -232,6 +236,15 @@ test("VS Code pilot uses the shared fixed-capability client lazily", async () =>
   );
   assert.equal(pilot.status.lastThreadId, "thread-1");
   assert.equal(pilot.status.lastTurnId, "turn-1");
+  const steering = {
+    threadId: "thread-1",
+    turnId: "turn-1",
+    input: "Inspect only",
+  };
+  assert.deepEqual(await pilot.turnSteer(steering), {
+    params: steering,
+    status: "queued",
+  });
   assert.equal(
     (await pilot.contextPlan({ memoryRevision: 2 })).memoryRevision,
     2,
