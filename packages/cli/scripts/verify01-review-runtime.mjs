@@ -852,6 +852,33 @@ export function checkRunbookContent(body, fingerprint) {
   // The runbook may document fingerprint, invalid-input and baseline exits.
   // Exclude only those locally qualified codes from the empty-report check.
   const emptyReportExits = prose
+    // A help legend describes several branches. Require all three mappings.
+    .replace(
+      /(^|[.\n])\s*Exit 0:\s*baseline recorded;\s*2:\s*insufficient evidence;\s*1:\s*invalid input(?=[.\n]|$)/giu,
+      "$1",
+    )
+    .replace(
+      /(^|[。；\n])\s*(?:脚本)?帮助(?:声明|说明|列出)[：:]?\s*退出(?:码)?\s*0\s*对应基线已记录[，,]\s*退出(?:码)?\s*2\s*对应证据不足[，,]\s*退出(?:码)?\s*1\s*对应无效输入(?=[。；\n]|$)/gu,
+      "$1",
+    )
+    .replace(
+      /(^|[。；\n])\s*(?:指纹(?:模式|命令)成功(?:时|也)?|(?:已有)?完整证据(?:用例)?(?:得到|返回)\s*BASELINE_RECORDED\s*(?:和|[，,]))\s*退出(?:码)?(?:为|是)?\s*0(?=[。；，,\n]|$)/gu,
+      "$1",
+    )
+    .replace(
+      /(^|[。；\n])\s*有效计划的标准输出是一行(?:形如)?\s*sha256:\s*加\s*64\s*位小写十六进制字符的摘要[，,]\s*(?:进程)?退出(?:码)?(?:为|是)?\s*0(?=[。；，,\n]|$)/gu,
+      "$1",
+    )
+    .replace(
+      /(^|[。；\n])\s*计划(?:内容)?与冻结(?:指纹|摘要)不匹配(?:时|也会)?[，,]?\s*退出(?:码)?(?:为|是)?\s*1(?=[。；，,\n]|$)/gu,
+      "$1",
+    )
+    // Only a bounded script diagnostic can intervene between a failed input
+    // and its exit. Do not consume another exit or a no-observation clause.
+    .replace(
+      /(^|[。；\n])\s*(?:缺失或格式错误|(?:读取、)?JSON\s*解析或计划校验失败)(?:会|同样)?(?:在标准错误|经脚本错误处理路径)?输出\s*Outcome report failed:\s*(?:(?!exit)[\w .:;-]){1,100}并退出(?:码)?(?:为|是)?\s*1(?=[。；，,\n]|$)/giu,
+      "$1",
+    )
     .replace(
       /(^|[。；\n])\s*(?:有效输入的脚本标准输出是一行完整指纹|指纹命令(?:成功)?输出(?:完整)?指纹)(?:[，,]\s*格式为[^。；\n]{1,80})?[，,]\s*退出码(?:为|是)?\s*0(?=[。；\n]|$)/gu,
       "$1",
@@ -895,7 +922,9 @@ export function checkRunbookContent(body, fingerprint) {
     [
       "exitCode",
       "2",
-      /(?:exit(?:s|ed)?(?:\s+(?:with|code|status|of))*|退出(?:码|状态|代码)?(?:为|是)?)\s*[:=：]?\s*2\b/iu,
+      /(?:exit(?:s|ed)?(?:\s+(?:with|code|status|of))*|退出(?:码|状态|代码)?(?:为|是)?)\s*[:=：]?\s*2\b/iu.test(
+        emptyReportExits,
+      ),
     ],
     ["status", "INSUFFICIENT_EVIDENCE", /\bINSUFFICIENT_EVIDENCE\b/u],
     ["task.planned", "36", planned],
