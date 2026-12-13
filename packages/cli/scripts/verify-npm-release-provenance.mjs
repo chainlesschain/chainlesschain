@@ -21,6 +21,10 @@ const SIGSTORE_BUNDLE = "application/vnd.dev.sigstore.bundle.v0.3+json";
 const MAX_AUDIT_BYTES = 64 * 1024 * 1024;
 const MAX_PAYLOAD_BYTES = 4 * 1024 * 1024;
 const IMMUTABLE_NPM_TAG = /^refs\/tags\/v-npm-\d+-\d+-\d+$/u;
+const TRUSTED_REUSE_WORKFLOWS = new Set([
+  NPM_RELEASE_AUTHORITY.workflow,
+  ".github/workflows/workspace-npm-publish.yml",
+]);
 
 function requiredString(value, label) {
   if (!value || typeof value !== "string") {
@@ -112,7 +116,8 @@ export function verifyNpmReleaseProvenance(audit, expected) {
     : requiredString(expected?.ref, "ref");
   const sha512 = requiredString(expected?.sha512, "sha512").toLowerCase();
   const repository = expected?.repository || NPM_RELEASE_AUTHORITY.repository;
-  const workflow = expected?.workflow || NPM_RELEASE_AUTHORITY.workflow;
+  const requestedWorkflow = expected?.workflow;
+  const workflow = requestedWorkflow || NPM_RELEASE_AUTHORITY.workflow;
 
   if (expectedCommit !== null && !/^[0-9a-f]{40}$/u.test(expectedCommit)) {
     throw new Error("commit must be a full 40-character Git SHA");
@@ -200,7 +205,15 @@ export function verifyNpmReleaseProvenance(audit, expected) {
     "SLSA workflow authority",
   );
   assertExact(workflowAuthority.repository, repository, "workflow repository");
-  assertExact(workflowAuthority.path, workflow, "workflow path");
+  if (allowTrustedReleaseAnchor && !requestedWorkflow) {
+    if (!TRUSTED_REUSE_WORKFLOWS.has(workflowAuthority.path)) {
+      throw new Error(
+        `workflow path is not an authorized trusted reuse workflow: ${workflowAuthority.path}`,
+      );
+    }
+  } else {
+    assertExact(workflowAuthority.path, workflow, "workflow path");
+  }
   const ref = requiredString(workflowAuthority.ref, "workflow ref");
   if (!IMMUTABLE_NPM_TAG.test(ref)) {
     throw new Error("workflow ref must be an immutable v-npm tag ref");
@@ -265,7 +278,7 @@ export function verifyNpmReleaseProvenance(audit, expected) {
     version,
     sha512,
     repository,
-    workflow,
+    workflow: workflowAuthority.path,
     ref,
     commit,
     builder: NPM_RELEASE_AUTHORITY.builder,

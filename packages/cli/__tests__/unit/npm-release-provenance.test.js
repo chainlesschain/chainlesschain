@@ -257,6 +257,23 @@ describe("verified npm release provenance", () => {
     });
   });
 
+  it("accepts the workspace publish workflow as a trusted reuse anchor", () => {
+    const payload = statement();
+    payload.predicate.buildDefinition.externalParameters.workflow.path =
+      ".github/workflows/workspace-npm-publish.yml";
+
+    expect(
+      verifyNpmReleaseProvenance(audit(payload), {
+        version: VERSION,
+        sha512: SHA512,
+        allowTrustedReleaseAnchor: true,
+      }),
+    ).toMatchObject({
+      anchorMode: "trusted-reuse",
+      workflow: ".github/workflows/workspace-npm-publish.yml",
+    });
+  });
+
   it("rejects a mutable branch as a reused package provenance anchor", () => {
     const payload = statement();
     const branch = "refs/heads/main";
