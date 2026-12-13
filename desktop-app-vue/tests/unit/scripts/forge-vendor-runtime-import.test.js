@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -130,6 +131,16 @@ describe("Forge vendored CLI runtime", () => {
     ).toBe(true);
     expect(stats.cliPackage.files).toBe(1);
     expect(stats.cliNodeModules.files).toBeGreaterThan(0);
+    expect(fs.existsSync(path.join(cliRoot, "bin", "chainlesschain.js"))).toBe(
+      true,
+    );
+    const require = createRequire(
+      path.join(resourcesRoot, "app.asar", "index.js"),
+    );
+    const {
+      compileElicitationSchema,
+    } = require("../packages/elicitation-schema");
+    expect(typeof compileElicitationSchema).toBe("function");
 
     const probe = probeVendoredRuntime(resourcesRoot);
     expect(probe.status, probe.stderr).toBe(0);

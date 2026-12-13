@@ -1,21 +1,46 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import { parseArgs } from "node:util";
 import { _electron as electron } from "playwright";
 
 const repo = fileURLToPath(new URL("../../", import.meta.url));
 const require = createRequire(import.meta.url);
+const { values } = parseArgs({ options: { executable: { type: "string" } } });
+const packagedExecutable = values.executable
+  ? realpathSync(values.executable)
+  : null;
+const ownedWorkspace = packagedExecutable
+  ? join(dirname(packagedExecutable), "resources")
+  : repo;
+if (packagedExecutable) {
+  assert.ok(
+    statSync(
+      join(ownedWorkspace, "packages/cli/bin/chainlesschain.js"),
+    ).isFile(),
+    "The packaged executable must have its bundled CLI in resources",
+  );
+}
 const fixture = mkdtempSync(join(tmpdir(), "cc-desktop-task-journey-"));
 const profile = join(fixture, "profile");
 const unrelatedWorkspace = join(fixture, "foreign");
+const launchDirectory = join(fixture, "launch");
 const bootLog = join(fixture, "desktop-boot.log");
 mkdirSync(profile);
 mkdirSync(unrelatedWorkspace);
+mkdirSync(launchDirectory);
 
 process.env.CHAINLESSCHAIN_HOME = join(fixture, "cli-home");
 process.env.CHAINLESSCHAIN_SECURITY_ANCHOR_HOME = join(fixture, "anchors");
@@ -100,26 +125,30 @@ async function seedTask(cwd, sessionId, toolName) {
   }
 }
 
-await seedTask(repo, "fixture-ui-owned", "owned-task");
+await seedTask(ownedWorkspace, "fixture-ui-owned", "owned-task");
 await seedTask(unrelatedWorkspace, "fixture-ui-foreign", "foreign-task");
 
 const env = {
   ...process.env,
   NODE_ENV: "test",
   CHAINLESSCHAIN_WEB_SHELL: "0",
+  CC_RELAY_URL: "ws://127.0.0.1:1",
   CHAINLESSCHAIN_ENABLE_DB_ENCRYPTION: "0",
   CHAINLESSCHAIN_DISABLE_NATIVE_DB: "1",
   CHAINLESSCHAIN_DISABLE_DB_PERSISTENCE: "1",
   SKIP_SLOW_INIT: "true",
   MOCK_HARDWARE: "true",
-  MOCK_LLM: "true",
+  MOCK_LLM: packagedExecutable ? "false" : "true",
 };
 delete env.ELECTRON_RUN_AS_NODE;
 const app = await electron.launch({
-  executablePath: require("electron"),
+  executablePath: packagedExecutable || require("electron"),
+  ...(packagedExecutable ? { cwd: launchDirectory } : {}),
   env,
   args: [
-    join(repo, "desktop-app-vue/dist/main/index.js"),
+    ...(packagedExecutable
+      ? []
+      : [join(repo, "desktop-app-vue/dist/main/index.js")]),
     "--no-web-shell",
     "--disable-gpu",
     `--user-data-dir=${profile}`,
@@ -129,8 +158,19 @@ const app = await electron.launch({
 for (const output of [app.process().stdout, app.process().stderr])
   output?.on("data", (chunk) => appendFileSync(bootLog, chunk));
 try {
+  if (packagedExecutable) {
+    const runtime = await app.evaluate(({ app }) => ({
+      isPackaged: app.isPackaged,
+      resourcesPath: process.resourcesPath,
+    }));
+    assert.equal(runtime.isPackaged, true);
+    assert.equal(
+      realpathSync(runtime.resourcesPath),
+      realpathSync(ownedWorkspace),
+    );
+  }
   let page;
-  const deadline = Date.now() + 120_000;
+  const deadline = Date.now() + 240_000;
   while (!page && Date.now() < deadline) {
     for (const candidate of app.windows()) {
       const ready = await candidate
@@ -156,7 +196,7 @@ try {
     .click({ timeout: 45_000 });
   await page
     .getByText("fixture-mcp/owned-task", { exact: true })
-    .waitFor({ timeout: 40_000 });
+    .waitFor({ timeout: 70_000 });
   assert.equal(
     await page.getByText("fixture-mcp/foreign-task", { exact: true }).count(),
     0,
@@ -183,6 +223,7 @@ try {
       route: "/cowork/tasks",
       messages: 21,
       foreignTaskVisible: false,
+      packaged: Boolean(packagedExecutable),
     }),
   );
 } catch (error) {

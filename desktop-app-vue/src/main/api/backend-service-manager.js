@@ -99,6 +99,10 @@ class BackendServiceManager {
    * 若调用方需要确认服务就绪，可 await this.servicesReady。
    */
   async startServices() {
+    if (process.env.NODE_ENV === "test") {
+      return;
+    }
+
     // 开发环境下不启动后端服务（假设使用 Docker）
     if (!this.isProduction) {
       logger.info(
@@ -240,6 +244,10 @@ class BackendServiceManager {
    * 停止所有后端服务
    */
   async stopServices() {
+    if (process.env.NODE_ENV === "test") {
+      return;
+    }
+
     if (!this.isProduction) {
       logger.info(
         "[Backend Services] Running in development mode, skipping service shutdown",

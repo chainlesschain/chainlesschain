@@ -88,9 +88,15 @@ const { pathToFileURL } = require("url");
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const CLI_ROOT = path.join(REPO_ROOT, "packages", "cli");
 const CLI_SRC = path.join(REPO_ROOT, "packages", "cli", "src");
+const CLI_BIN = path.join(CLI_ROOT, "bin");
 const CLI_PACKAGE_JSON = path.join(CLI_ROOT, "package.json");
 const CLI_NODE_MODULES = path.join(CLI_ROOT, "node_modules");
 const WEB_PANEL_DIST = path.join(REPO_ROOT, "packages", "web-panel", "dist");
+const ELICITATION_SCHEMA = path.join(
+  REPO_ROOT,
+  "packages",
+  "elicitation-schema",
+);
 
 /** Names ignored at every directory level during the cli/src copy. */
 const CLI_SRC_EXCLUDES = new Set([
@@ -235,8 +241,10 @@ function copyFileWithStats(src, dst, { dryRun = false } = {}) {
  * }} [options]
  * @returns {{
  *   cli: CopyStats,
+ *   cliBin: CopyStats,
  *   cliPackage: CopyStats,
  *   cliNodeModules: CopyStats,
+ *   elicitationSchema: CopyStats,
  *   webPanel: CopyStats,
  *   totalFiles: number,
  *   totalBytes: number,
@@ -274,12 +282,19 @@ function vendorWebShellInto(buildPath, options = {}) {
 
   const cliRootDst = path.join(buildPath, "packages", "cli");
   const cliDst = path.join(cliRootDst, "src");
+  const cliBinDst = path.join(cliRootDst, "bin");
   const cliPackageDst = path.join(cliRootDst, "package.json");
   const cliNodeModulesDst = path.join(cliRootDst, "node_modules");
+  const elicitationSchemaDst = path.join(
+    buildPath,
+    "packages",
+    "elicitation-schema",
+  );
   const webPanelDst = path.join(buildPath, "packages", "web-panel", "dist");
 
   log(`[vendor] ${dryRun ? "(dry-run) " : ""}cli  : ${CLI_SRC} -> ${cliDst}`);
   const cli = copyTree(CLI_SRC, cliDst, { dryRun });
+  const cliBin = copyTree(CLI_BIN, cliBinDst, { dryRun });
   log(
     `[vendor] ${dryRun ? "(dry-run) " : ""}cli  : ${cli.files} files, ${formatBytes(cli.bytes)}, skipped ${cli.skipped}`,
   );
@@ -289,6 +304,10 @@ function vendorWebShellInto(buildPath, options = {}) {
   );
   const cliPackage = copyFileWithStats(CLI_PACKAGE_JSON, cliPackageDst, {
     dryRun,
+  });
+  const elicitationSchema = copyTree(ELICITATION_SCHEMA, elicitationSchemaDst, {
+    dryRun,
+    excludeEntry: (entry) => !["index.js", "package.json"].includes(entry.name),
   });
 
   let cliNodeModules = { files: 0, bytes: 0, skipped: 0 };
@@ -318,17 +337,29 @@ function vendorWebShellInto(buildPath, options = {}) {
   );
 
   const totalFiles =
-    cli.files + cliPackage.files + cliNodeModules.files + webPanel.files;
+    cli.files +
+    cliBin.files +
+    cliPackage.files +
+    cliNodeModules.files +
+    elicitationSchema.files +
+    webPanel.files;
   const totalBytes =
-    cli.bytes + cliPackage.bytes + cliNodeModules.bytes + webPanel.bytes;
+    cli.bytes +
+    cliBin.bytes +
+    cliPackage.bytes +
+    cliNodeModules.bytes +
+    elicitationSchema.bytes +
+    webPanel.bytes;
   log(
     `[vendor] ${dryRun ? "(dry-run) " : ""}TOTAL: ${totalFiles} files, ${formatBytes(totalBytes)}`,
   );
 
   return {
     cli,
+    cliBin,
     cliPackage,
     cliNodeModules,
+    elicitationSchema,
     webPanel,
     totalFiles,
     totalBytes,
