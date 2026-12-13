@@ -219,3 +219,7 @@ App Server 通过 `turn_steering` 能力协商开放 `turn/steer`。请求绑定
 同提交的跨平台检查由 GitHub Actions 执行。桌面签名验收要求受保护的 `main` 及签名环境，当前仓库的 `main` 未启用保护。[CLI CI](https://github.com/longfa/chainlesschain/actions/runs/49062180328) · [严格沙箱](https://github.com/longfa/chainlesschain/actions/runs/49062180324) · [双 IDE](https://github.com/longfa/chainlesschain/actions/runs/49062180297) · [签名验收流程](../../../../.github/workflows/desktop-signed-skill-platform.yml)
 
 三份制品的字节、SHA-256 和 SHA-512 已按 Actions 制品 16656235792 核验。[候选包清单](../../cli/verify01-package-sets/2026-12-13-lk-candidate187-codex-claude-gap-errata-7.json)
+
+同一 CLI 制品已在 Windows 和 Debian Bookworm x64 的独立目录安装。两端均读回 `0.166.187`，在空工作区执行 `cc tasks --workspace-only --json` 均返回 `status: complete`、`scope: workspace` 和零条任务。Debian 容器直连 npm registry 超时，随后使用 Windows 安装生成的锁文件及已缓存依赖执行离线安装，回读通过。
+
+完整 36+9 以 `aa859f9ee7ef1b6aab5218f13d18ec7b8181815d` 登记批次清单并启动，前置校验已通过。严格沙箱使用同一候选源码提交，在 Linux x64、Linux ARM64、Windows 和 macOS 均通过检查。独立样本结论随批次回执归档。[36+9 批次](https://github.com/longfa/chainlesschain/actions/runs/49065931210) · [严格沙箱作业](https://github.com/longfa/chainlesschain/actions/runs/49062180324)
