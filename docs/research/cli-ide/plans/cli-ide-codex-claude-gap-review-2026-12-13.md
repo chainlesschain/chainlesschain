@@ -176,6 +176,10 @@ JetBrains 宿主重放发现，工作线程在预览期间写入另一文件时�
 
 桌面主进程、完整渲染器构建和 84 项 IPC、桥接与会话测试通过。补齐本机依赖后，Vite 完成了 8,021 个模块的转换。Electron 39.8.10 在实际任务监控页显示本工作区的任务并排除外部工作区。打开原会话后，两页共读回 21 条消息，已有消息没有重复。完整应用与定向窗口均通过重放。[原生旅程脚本](../../../../desktop-app-vue/scripts/test-workspace-task-journey.mjs) · [Windows 回读证据](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
 
+从 Windows x64 的 NSIS 候选包提取并启动应用时，复现了主窗口初始化因缺少 `elicitation-schema` 中断的问题。Electron Builder 和 Forge 现将共享实现带入 `resources/packages`，Forge 同时补齐了编码 Agent 启动的 CLI 入口。主机并行打包时，另一次重放测得 CLI 约 19 秒才监听，而桌面桥接只等待约 15 秒。将重试等待预算延长到 45 秒后，桥接、会话和 Forge 制品布局的 89 项定向测试通过。[Windows 回读证据](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
+
+修复后重新构建本地未签名 Windows x64 候选包 `5.0.3-alpha.146`。安装包、差量更新旁挂文件和 `latest.yml` 均通过检查，清单中的安装包字节数及 SHA-512 与实物一致。将 NSIS 的应用文件解到临时目录后，直接运行其中的 Electron 程序。内置 CLI 在编码 Agent 的默认工作区显示本工作区任务，原会话按 20 + 1 条读回，无重复。另一工作区任务未显示。[Windows 回读证据](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
+
 已安装的 `cc ui` 加载重新构建的 Web 面板。修复任务列表项的组件注册后，浏览器重放看到本工作区任务名称，点击可打开原聊天并读到原始输入，另一工作区的任务未显示。[Windows 回读证据](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
 
 ### 运行中输入的验证
@@ -192,4 +196,4 @@ App Server 通过 `turn_steering` 能力协商开放 `turn/steer`。请求绑定
 
 首个回读 tarball 的两次 Linux 容器安装停在依赖阶段。重建后的 tarball 在 Debian Bookworm x64 和 Node.js 22.12.0 上用锁文件完成安装。最初从容器根目录运行探针触发 `CONFIG_HOME_UNSAFE`，改用独立工作目录后重放通过，同一工作区读回 20 + 2 条消息，跨工作区查询被拒绝。独立发布矩阵仍待执行。[候选包回读证据](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
 
-三对历史失败题、全量 36+9、Linux/macOS 完整安装矩阵以及桌面发布安装包仍待独立验收。对照批次需要固定新候选包的来源提交与三个制品散列，并沿用同一冻结项目、题面、模型和 checker。已结束的 Actions 作业属于旧候选，其 Linux 替代样本验收单列。[GitHub Actions 作业](https://github.com/longfa/chainlesschain/actions/runs/49039644154)
+三对历史失败题、全量 36+9、跨平台安装矩阵以及桌面签名发布包的安装流程仍待独立验收。对照批次需要固定新候选包的来源提交与三个制品散列，并沿用同一冻结项目、题面、模型和 checker。已结束的 Actions 作业属于旧候选，其 Linux 替代样本验收单列。[GitHub Actions 作业](https://github.com/longfa/chainlesschain/actions/runs/49039644154)
