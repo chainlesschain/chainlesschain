@@ -5124,8 +5124,9 @@ async function startAgentReplInWorkspaceOwned(
     refreshCompactionHostContext(_projectContextRefresher, messages);
 
   let _startupResumeCommitted = false;
-  // Load resumed session messages
-  if (options.sessionId && sessionId) {
+  // A supplied ID may have been absent and just created. Only the canonical
+  // startup admission can identify an existing JSONL session to replay.
+  if (options.sessionId && sessionId && (!useJsonl || _startupJsonlResume)) {
     try {
       if (useJsonl) {
         const prepared = _startupJsonlResume;

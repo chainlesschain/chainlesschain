@@ -108,6 +108,7 @@ it("lets steering follow a completed tool and keeps queued terminal input", asyn
     const expectOutput = (text) =>
       vi.waitFor(() => expect(output).toContain(text), { timeout: 25_000 });
     await expectOutput("> ");
+    expect(output).not.toContain("MCP ledger recovery failed closed");
     child.stdin.write("original task\n");
     await vi.waitFor(() => expect(requests).toHaveLength(1), {
       timeout: 25_000,
