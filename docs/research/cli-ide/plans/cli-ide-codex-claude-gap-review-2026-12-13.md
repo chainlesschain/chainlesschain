@@ -214,7 +214,7 @@ App Server 通过 `turn_steering` 能力协商开放 `turn/steer`。请求绑定
 
 新候选为 CLI `0.166.187`、VS Code `0.37.223` 和 JetBrains `0.4.237`，共同来源是 `1ff28b9dc6f975e015255cfb60413e176c411c56`。版本配对、锁文件和宿主元数据已通过本地检查，使用该提交重跑了 291 项批次前置测试和 106 项打包前置测试。Windows runner 构建的 JetBrains ZIP 已读回插件版本，Linux x64 与 ARM64 辅助程序构建完成。[候选包 Actions 作业](https://github.com/longfa/chainlesschain/actions/runs/49062182965)
 
-完整批次使用 LK GPT‑6.2 Sol、服务商上下文上限、已登记的勘误七和冻结项目 `880aa659c923a313bf682a87a854adaa36b76866`。每项交付单独验收，按首轮和最多两轮纠正记录结果。三对重点题在同一批次内单列。历史 `34/45` 对应勘误三，保留其原验收口径。[勘误七任务清单](../../cli/verify01-project-revisions/2026-12-13-lk-task-edition-2-errata-7.json) · [历史结果](../../cli/evidence/verify01-release186-campaign-20261212.json)
+完整批次使用 LK GPT‑6.2 Sol、服务商上下文上限、已登记的勘误七和冻结项目 `880aa659c923a313bf682a87a854adaa36b76866`。每项交付单独验收，按首轮和最多两轮纠正记录结果。三对重点题在同一批次内单列。勘误七较勘误三更新了 8 道题的题面和验收要求，45 项的宿主及入口分配一致。历史 `34/45` 保留勘误三的验收口径，新批次独立计分。[勘误七任务清单](../../cli/verify01-project-revisions/2026-12-13-lk-task-edition-2-errata-7.json) · [历史结果](../../cli/evidence/verify01-release186-campaign-20261212.json)
 
 同提交的跨平台检查由 GitHub Actions 执行。桌面签名验收要求受保护的 `main` 及签名环境，当前仓库的 `main` 未启用保护。[CLI CI](https://github.com/longfa/chainlesschain/actions/runs/49062180328) · [严格沙箱](https://github.com/longfa/chainlesschain/actions/runs/49062180324) · [双 IDE](https://github.com/longfa/chainlesschain/actions/runs/49062180297) · [签名验收流程](../../../../.github/workflows/desktop-signed-skill-platform.yml)
 
@@ -223,3 +223,11 @@ App Server 通过 `turn_steering` 能力协商开放 `turn/steer`。请求绑定
 同一 CLI 制品已在 Windows 和 Debian Bookworm x64 的独立目录安装。两端均读回 `0.166.187`，在空工作区执行 `cc tasks --workspace-only --json` 均返回 `status: complete`、`scope: workspace` 和零条任务。Debian 容器直连 npm registry 超时，随后使用 Windows 安装生成的锁文件及已缓存依赖执行离线安装，回读通过。
 
 完整 36+9 以 `aa859f9ee7ef1b6aab5218f13d18ec7b8181815d` 登记批次清单并启动，前置校验已通过。严格沙箱使用同一候选源码提交，在 Linux x64、Linux ARM64、Windows 和 macOS 均通过检查。独立样本结论随批次回执归档。[36+9 批次](https://github.com/longfa/chainlesschain/actions/runs/49065931210) · [严格沙箱作业](https://github.com/longfa/chainlesschain/actions/runs/49062180324)
+
+Linux CLI 首装样本 `first-run-linux-cli` 对应 `verify-04`，首轮生成保存了一份测试草稿。剩余 54 轮时，草稿自检首次报告 `CANDIDATE_ASSERTION_FAILED`，后续自检仍报告断言失败。生成共发出 60 次请求，60 次均有用量回执，读取和搜索共 95 次，最终达到迭代上限。独立验收以保存的草稿为输入。[首轮生成作业](https://github.com/longfa/chainlesschain/actions/runs/49065931210/job/150936387446) · [交付制品](https://github.com/longfa/chainlesschain/actions/runs/49065931210/artifacts/16657029063)
+
+Linux CLI 的 `verify-04` 常规样本同样保存了草稿并用完 60 轮，60 次请求均结算了用量。该样本在剩余 21 轮时收到首条断言失败，读取和搜索共 115 次。这对样本的首轮生成都能给出自检反馈，候选在剩余预算内仍未解决断言问题。[常规样本生成作业](https://github.com/longfa/chainlesschain/actions/runs/49065931210/job/150938822304)
+
+Windows JetBrains 的 `verify-03` 常规和首装样本都在交付前耗尽 60 轮。两端分别执行了 194 和 231 次读取及搜索，60 次请求均结算了用量。两个样本的用量回执都记录 `contextWindow: 32768` 和 `windowSource: generic-default`，分别出现 37 次和 46 次普通压缩，以及 1 次和 2 次降级压缩。批次沿用服务商上下文策略，LK 经自定义网关接入时运行时仍采用通用估计值。LK 网关对该模型的实际窗口待核验，压缩频率与交付失败的关系需要单独回放。[常规样本生成作业](https://github.com/longfa/chainlesschain/actions/runs/49065931210/job/150932689742) · [首装样本生成作业](https://github.com/longfa/chainlesschain/actions/runs/49065931210/job/150931919565)
+
+运行中已查到 `verify-12`、`verify-21`、`verify-23` 和 `verify-32` 在模型请求阶段收到 LK 上游 HTTP 402。代理回执保留了上游状态，其中 `verify-21` 的第一次请求即中断。按外部中断记录这些尝试，补跑沿用同一宿主、入口和样本身份。[36+9 批次](https://github.com/longfa/chainlesschain/actions/runs/49065931210)
