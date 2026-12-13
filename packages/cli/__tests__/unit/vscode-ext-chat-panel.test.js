@@ -756,10 +756,15 @@ describe("panel slash commands (P1)", async () => {
     const { buildChatHtml: htmlS } =
       await import("../../../vscode-extension/src/chat/chat-html.js");
     const page = htmlS({ cspSource: "x:", nonce: "N" });
-    const sendStart = page.indexOf("function send()");
+    const sendStart = page.indexOf("function send(");
+    expect(sendStart).toBeGreaterThanOrEqual(0);
     const sendEnd = page.indexOf(
-      'document.getElementById("send").addEventListener',
+      'const sendButton = document.getElementById("send");',
       sendStart,
+    );
+    expect(sendEnd).toBeGreaterThan(sendStart);
+    expect(page.slice(sendEnd)).toContain(
+      'sendButton.addEventListener("click", () => send());',
     );
     const sendBody = page.slice(sendStart, sendEnd);
 

@@ -221,15 +221,19 @@ describe("IdeMcpServer ↔ CLI MCPClient interop", () => {
     });
   });
 
-  it("surfaces a tool error as an isError result, not a transport failure", async () => {
+  it("surfaces a server-side tool error as an isError result", async () => {
     await client.connect("ide", {
       url: server.url(),
       transport: "http",
       headers: { Authorization: `Bearer ${TOKEN}` },
     });
-    const res = await client.callTool("ide", "openDiff", { path: "/x" }); // missing modifiedText
+    const res = await client.callTool("ide", "openDiff", {
+      path: "/x",
+      modifiedText: "new",
+      operation: "rename",
+    });
     expect(res.isError).toBe(true);
-    expect(res.content[0].text).toMatch(/requires/);
+    expect(res.content[0].text).toMatch(/rename requires `targetPath`/);
   });
 
   it("rejects a connection with the wrong bearer token", async () => {
@@ -276,7 +280,11 @@ describe("IdeMcpServer onActivity hook (UI feed)", () => {
       headers: { Authorization: `Bearer ${TOKEN}` },
     });
     await client.callTool("ide", "getSelection", {});
-    await client.callTool("ide", "openDiff", { path: "/p" }); // missing modifiedText → tool error
+    await client.callTool("ide", "openDiff", {
+      path: "/p",
+      modifiedText: "new",
+      operation: "rename",
+    });
 
     expect(events.some((e) => e.type === "connect")).toBe(true);
     const tools = events.filter((e) => e.type === "tool");
