@@ -208,7 +208,11 @@ App Server 通过 `turn_steering` 能力协商开放 `turn/steer`。请求绑定
 
 三对历史失败题、全量 36+9、跨平台安装矩阵以及桌面签名发布包的安装流程仍待独立验收。对照批次需要固定新候选包的来源提交与三个制品散列，并沿用同一冻结项目、题面、模型和 checker。已结束的 Actions 作业属于旧候选，其 Linux 替代样本验收单列。[GitHub Actions 作业](https://github.com/longfa/chainlesschain/actions/runs/49039644154)
 
-### 合并后的 VERIFY01 候选
+### 合并后的 VERIFY01 验收
+
+后续 CLI 验收默认沿用已登记的 `0.166.187` 制品，直接执行生成、自检、验收及既定的纠正轮次。常规执行与可恢复的失败由批次自行处理，结束时汇总交付物、验收结果和实际阻塞。确认仅用于缺少授权、不可逆操作，或缺少会改变交付结果的必要信息。
+
+发现题面或 checker 有缺陷时，同步修订对应题目的要求和验收规则，验证修订后的断言，再用同一 CLI 制品补跑受影响的样本。已完成的结果继续按原题目修订归档。
 
 合并提交 `8529084255` 纳入了搜索结果交付与验收脚本两条分支。循环恢复只计入实际交给模型的搜索结果，运行手册验收按对应分支核对退出码。随后补齐了两个 VS Code 命令和一个 JetBrains 动作的能力清单登记。[合并提交](https://github.com/longfa/chainlesschain/commit/8529084255e431f2af99b06445899422df460d97) · [能力清单修复](https://github.com/longfa/chainlesschain/commit/8f534412464c027584fd6f284fbe7f73e701b44e)
 
@@ -231,3 +235,5 @@ Linux CLI 的 `verify-04` 常规样本同样保存了草稿并用完 60 轮，60
 Windows JetBrains 的 `verify-03` 常规和首装样本都在交付前耗尽 60 轮。两端分别执行了 194 和 231 次读取及搜索，60 次请求均结算了用量。两个样本的用量回执都记录 `contextWindow: 32768` 和 `windowSource: generic-default`，分别出现 37 次和 46 次普通压缩，以及 1 次和 2 次降级压缩。批次沿用服务商上下文策略，LK 经自定义网关接入时运行时仍采用通用估计值。LK 网关对该模型的实际窗口待核验，压缩频率与交付失败的关系需要单独回放。[常规样本生成作业](https://github.com/longfa/chainlesschain/actions/runs/49065931210/job/150932689742) · [首装样本生成作业](https://github.com/longfa/chainlesschain/actions/runs/49065931210/job/150931919565)
 
 运行中已查到 `verify-12`、`verify-21`、`verify-23` 和 `verify-32` 在模型请求阶段收到 LK 上游 HTTP 402。代理回执保留了上游状态，其中 `verify-21` 的第一次请求即中断。按外部中断记录这些尝试，补跑沿用同一宿主、入口和样本身份。[36+9 批次](https://github.com/longfa/chainlesschain/actions/runs/49065931210)
+
+候选提交的 CLI CI 在 Linux 单测分片中复现了 VS Code 会话切换断言失败。切换会话增加了 `userDelivery` 事件，发送按钮也改用支持投递模式的处理器。修订后的测试核对会话状态、消息读回与斜杠建议的执行顺序。MCP 桥接测试使用结构合法的重命名请求，验证服务端缺少目标路径时的错误回传及活动事件。相关 117 个测试文件共 1,475 项通过，修复涉及测试与记录，批次继续使用原候选包。[原作业](https://github.com/longfa/chainlesschain/actions/runs/49062180328/job/150937141308) · [测试修正](https://github.com/longfa/chainlesschain/commit/2e9ce1c46696de473b45b907bb7009ecd36a6e23) · [后续 CLI CI](https://github.com/longfa/chainlesschain/actions/runs/49073222767)
