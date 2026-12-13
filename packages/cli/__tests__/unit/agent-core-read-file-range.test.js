@@ -157,6 +157,63 @@ describe("read_file offset/limit line ranges", () => {
     }
   });
 
+  it("waits for a visible search before pausing repeated delivery searches", async () => {
+    const paused = [];
+    for await (const _event of agentLoop(
+      [{ role: "user", content: "Find line8 in f.txt for the edit." }],
+      {
+        cwd: dir,
+        autoCompact: false,
+        contextMemorySkipPlanning: true,
+        enabledToolNames: ["search_files", "read_file", "write_file"],
+        exactToolNames: true,
+        hermeticExecution: true,
+        fileMutationScope: {
+          exact: true,
+          worktreeRoot: dir,
+          allowedPaths: ["f.txt"],
+        },
+        projectProviderMessages: (messages) =>
+          messages.filter(
+            (message) =>
+              message.tool_call_id !== "search-1" &&
+              message.tool_calls?.[0]?.id !== "search-1",
+          ),
+        chatFn: async (messages, options) => {
+          paused.push(options.disabledTools?.includes("search_files") ?? false);
+          if (paused.length === 3) {
+            const retry = messages.find((m) => m.tool_call_id === "search-2");
+            expect(JSON.parse(retry.content).matches[0].line).toBe(8);
+          }
+          if (paused.length === 5)
+            return { message: { role: "assistant", content: "Found line8." } };
+          return {
+            message: {
+              role: "assistant",
+              tool_calls: [
+                {
+                  id: `search-${paused.length}`,
+                  type: "function",
+                  function: {
+                    name: "search_files",
+                    arguments: JSON.stringify({
+                      path: "f.txt",
+                      pattern: "line8",
+                    }),
+                  },
+                },
+              ],
+            },
+          };
+        },
+      },
+    )) {
+      // Exercise the real file tool and both model-request boundaries.
+    }
+    // First search omitted, second delivered, then two repeated batches.
+    expect(paused).toEqual([false, false, false, false, true]);
+  });
+
   it("restores only a bounded source range after the selected context loses a full read", async () => {
     const source = Array.from(
       { length: 160 },

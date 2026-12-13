@@ -135,6 +135,7 @@ export class ReadFileLoopGuard {
     this.batch = null;
     this.largeOutputs = new Set();
     this.deliverySearches = new Set();
+    this.pendingSearches = new Map();
     this.searchReadCursors = new Map();
     this.editRecoveryReads = new Map();
     this.visiblePages = null;
@@ -191,12 +192,20 @@ export class ReadFileLoopGuard {
         continue;
       }
       retain(value);
+      const pending = this.pendingSearches.get(message.tool_call_id);
+      if (pending) {
+        // Compaction may omit a whole tool batch or shorten a page. Only
+        // confirm original observations still present under this call ID.
+        const visible = deliverySearchObservations(pending.args, value);
+        this.confirmSearches(visible.filter((key) => pending.keys.has(key)));
+      }
       for (const context of Array.isArray(value?.retainedReadContext)
         ? value.retainedReadContext
         : []) {
         retainContext(context);
       }
     }
+    this.pendingSearches.clear();
     for (const entry of this.progress.values()) {
       let delivered = false;
       let undelivered = 0;
@@ -718,7 +727,19 @@ export class ReadFileLoopGuard {
     return { ...page, readProgress: { newContent } };
   }
 
-  record(tool, result, actionable = true, deliverySearchArgs = null) {
+  confirmSearches(keys) {
+    for (const key of keys) this.deliverySearches.add(key);
+    while (this.deliverySearches.size > MAX_DELIVERY_SEARCH_OBSERVATIONS)
+      this.deliverySearches.delete(this.deliverySearches.values().next().value);
+  }
+
+  record(
+    tool,
+    result,
+    actionable = true,
+    deliverySearchArgs = null,
+    callId = null,
+  ) {
     // The runtime denied this call before execution. Counting its own denial
     // as another duplicate would immediately schedule another "one-turn"
     // pause and prevent read_file from ever becoming available again.
@@ -748,11 +769,14 @@ export class ReadFileLoopGuard {
           this.searchReadCursors.delete(
             this.searchReadCursors.keys().next().value,
           );
-        for (const key of unseen) this.deliverySearches.add(key);
-        while (this.deliverySearches.size > MAX_DELIVERY_SEARCH_OBSERVATIONS)
-          this.deliverySearches.delete(
-            this.deliverySearches.values().next().value,
-          );
+        if (this.visiblePages === null) {
+          this.confirmSearches(unseen);
+        } else if (callId) {
+          this.pendingSearches.set(callId, {
+            args: deliverySearchArgs,
+            keys: new Set(unseen.slice(-MAX_DELIVERY_SEARCH_OBSERVATIONS)),
+          });
+        }
       }
       return;
     }
@@ -841,6 +865,7 @@ export class ReadFileLoopGuard {
       if (this.batch.substantive) {
         this.largeOutputs.clear();
         this.deliverySearches.clear();
+        this.pendingSearches.clear();
         for (const entry of this.progress.values()) entry.rereads.clear();
       }
     } else {
