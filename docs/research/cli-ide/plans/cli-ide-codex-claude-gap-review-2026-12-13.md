@@ -207,3 +207,15 @@ App Server 通过 `turn_steering` 能力协商开放 `turn/steer`。请求绑定
 本地源码 `259a9b9d6f` 通过候选包流程的 106 项离线诊断与验收器测试，以及 92 项恢复与工作区证据测试。CLI 命令清单、帮助和补全与生成结果一致。VS Code 的 SDK 与表单 schema 与源码一致，JetBrains 版本配对检查通过。本轮未发模型请求，独立原生样本仍待计分。[Windows 回读证据](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
 
 三对历史失败题、全量 36+9、跨平台安装矩阵以及桌面签名发布包的安装流程仍待独立验收。对照批次需要固定新候选包的来源提交与三个制品散列，并沿用同一冻结项目、题面、模型和 checker。已结束的 Actions 作业属于旧候选，其 Linux 替代样本验收单列。[GitHub Actions 作业](https://github.com/longfa/chainlesschain/actions/runs/49039644154)
+
+### 合并后的 VERIFY01 候选
+
+合并提交 `8529084255` 纳入了搜索结果交付与验收脚本两条分支。循环恢复只计入实际交给模型的搜索结果，运行手册验收按对应分支核对退出码。随后补齐了两个 VS Code 命令和一个 JetBrains 动作的能力清单登记。[合并提交](https://github.com/longfa/chainlesschain/commit/8529084255e431f2af99b06445899422df460d97) · [能力清单修复](https://github.com/longfa/chainlesschain/commit/8f534412464c027584fd6f284fbe7f73e701b44e)
+
+新候选为 CLI `0.166.187`、VS Code `0.37.223` 和 JetBrains `0.4.237`，共同来源是 `1ff28b9dc6f975e015255cfb60413e176c411c56`。版本配对、锁文件和宿主元数据已通过本地检查，使用该提交重跑了 291 项批次前置测试和 106 项打包前置测试。Windows runner 构建的 JetBrains ZIP 已读回插件版本，Linux x64 与 ARM64 辅助程序构建完成。[候选包 Actions 作业](https://github.com/longfa/chainlesschain/actions/runs/49062182965)
+
+完整批次使用 LK GPT‑6.2 Sol、服务商上下文上限、已登记的勘误七和冻结项目 `880aa659c923a313bf682a87a854adaa36b76866`。每项交付单独验收，按首轮和最多两轮纠正记录结果。三对重点题在同一批次内单列。历史 `34/45` 对应勘误三，保留其原验收口径。[勘误七任务清单](../../cli/verify01-project-revisions/2026-12-13-lk-task-edition-2-errata-7.json) · [历史结果](../../cli/evidence/verify01-release186-campaign-20261212.json)
+
+同提交的跨平台检查由 GitHub Actions 执行。桌面签名验收要求受保护的 `main` 及签名环境，当前仓库的 `main` 未启用保护。[CLI CI](https://github.com/longfa/chainlesschain/actions/runs/49062180328) · [严格沙箱](https://github.com/longfa/chainlesschain/actions/runs/49062180324) · [双 IDE](https://github.com/longfa/chainlesschain/actions/runs/49062180297) · [签名验收流程](../../../../.github/workflows/desktop-signed-skill-platform.yml)
+
+三份制品的字节、SHA-256 和 SHA-512 已按 Actions 制品 16656235792 核验。[候选包清单](../../cli/verify01-package-sets/2026-12-13-lk-candidate187-codex-claude-gap-errata-7.json)
