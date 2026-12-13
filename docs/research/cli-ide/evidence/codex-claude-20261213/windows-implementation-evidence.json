@@ -105,6 +105,17 @@
     "siblingWithSimilarPathDoesNotBlock": true,
     "targetedTestsPassed": 36
   },
+  "offlineCandidatePreflight": {
+    "sourceCommit": "259a9b9d6f531c9f6e8f5a73a16ce83082fb1168",
+    "workflowReference": ".github/workflows/verify01-prerelease-packages.yml",
+    "offlineDiagnosticsAndCheckerTestsPassed": 106,
+    "recoveryAndWorkspaceEvidenceTestsPassed": 92,
+    "cliGeneratedCommandsHelpAndCompletions": "passed",
+    "ideAgentSdkAndElicitationCopies": "passed",
+    "jetBrainsVersionPairing": "passed",
+    "liveModelRequests": 0,
+    "nativeSampleVerdictsProduced": 0
+  },
   "modelRetryTrace": {
     "transportAttempts": 2,
     "usageSettlements": 1,

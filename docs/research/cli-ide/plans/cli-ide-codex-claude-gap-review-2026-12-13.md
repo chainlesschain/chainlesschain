@@ -200,4 +200,6 @@ App Server 通过 `turn_steering` 能力协商开放 `turn/steer`。请求绑定
 
 首个回读 tarball 的两次 Linux 容器安装停在依赖阶段。重建后的 tarball 在 Debian Bookworm x64 和 Node.js 22.12.0 上用锁文件完成安装。最初从容器根目录运行探针触发 `CONFIG_HOME_UNSAFE`，改用独立工作目录后重放通过，同一工作区读回 20 + 2 条消息，跨工作区查询被拒绝。独立发布矩阵仍待执行。[候选包回读证据](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
 
+本地源码 `259a9b9d6f` 通过候选包流程的 106 项离线诊断与验收器测试，以及 92 项恢复与工作区证据测试。CLI 命令清单、帮助和补全与生成结果一致。VS Code 的 SDK 与表单 schema 与源码一致，JetBrains 版本配对检查通过。本轮未发模型请求，独立原生样本仍待计分。[Windows 回读证据](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
+
 三对历史失败题、全量 36+9、跨平台安装矩阵以及桌面签名发布包的安装流程仍待独立验收。对照批次需要固定新候选包的来源提交与三个制品散列，并沿用同一冻结项目、题面、模型和 checker。已结束的 Actions 作业属于旧候选，其 Linux 替代样本验收单列。[GitHub Actions 作业](https://github.com/longfa/chainlesschain/actions/runs/49039644154)
