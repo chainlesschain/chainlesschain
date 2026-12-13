@@ -18758,6 +18758,7 @@ export async function* agentLoop(messages, options) {
             !effectiveToolOptions.externalToolExecutors?.[call.function.name]
             ? toolArgs
             : null,
+          call.id,
         );
         const failed = emitToolHookLifecycle({
           tool: call.function.name,
@@ -19358,6 +19359,7 @@ export async function* agentLoop(messages, options) {
             !effectiveToolOptions.externalToolExecutors?.[toolName]
             ? toolArgs
             : null,
+          call.id,
         );
         const toolContent = warningMsg
           ? `${resultStr}\n\n${warningMsg}`

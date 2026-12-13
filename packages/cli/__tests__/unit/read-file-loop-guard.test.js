@@ -131,6 +131,92 @@ describe("ReadFileLoopGuard recovery", () => {
     expect(guard.repeatCount).toBe(0);
   });
 
+  it("does not count a compacted search page as delivered before its first visible retry", () => {
+    const guard = new ReadFileLoopGuard();
+    const path = "/work/session-usage.test.js";
+    const hit = (offset, line) => ({
+      offset,
+      line,
+      column: 19,
+      text: "aggregateUsage([",
+    });
+    const first = hit(2239, 85);
+    const second = hit(3552, 137);
+    const search = (id, matches, nextOffset) => {
+      const result = { path, matches, nextOffset };
+      guard.startBatch();
+      guard.record(
+        "search_files",
+        result,
+        false,
+        {
+          pattern: first.text,
+          maxMatches: matches.length,
+        },
+        id,
+      );
+      guard.finishBatch();
+      return {
+        role: "tool",
+        tool_call_id: id,
+        content: JSON.stringify(result),
+      };
+    };
+
+    guard.observeVisibleMessages([]);
+    const omitted = search("batch-21", [first, second], 3568);
+    // A summary or the same JSON under another call is not this tool result.
+    guard.observeVisibleMessages([
+      { ...omitted, role: "assistant" },
+      { ...omitted, tool_call_id: "unrelated" },
+    ]);
+    const retry = search("batch-22", [first], 2255);
+    expect(guard.repeatCount).toBe(0);
+    guard.observeVisibleMessages([
+      {
+        ...retry,
+        content: retry.content + "\n\n[Budget Warning] 4 iterations remaining.",
+      },
+    ]);
+    for (let i = 1; i <= 6; i++) {
+      const repeated = search(`repeat-${i}`, [first], 2255);
+      expect(guard.stalled).toBe(i === 6);
+      guard.observeVisibleMessages([repeated]);
+    }
+  });
+
+  it("confirms only search hits included in the provider's selected page", () => {
+    const guard = new ReadFileLoopGuard();
+    const path = "/work/view.js";
+    const first = { offset: 10, line: 2, column: 1, text: "test" };
+    const second = { offset: 20, line: 3, column: 1, text: "test" };
+    const record = (id, matches) => {
+      guard.startBatch();
+      guard.record(
+        "search_files",
+        { path, matches },
+        false,
+        { pattern: "test" },
+        id,
+      );
+      guard.finishBatch();
+    };
+    guard.observeVisibleMessages([]);
+    record("original", [first, second]);
+    guard.observeVisibleMessages([
+      {
+        role: "tool",
+        tool_call_id: "original",
+        content: JSON.stringify({ path, matches: [first] }),
+      },
+    ]);
+    record("seen", [first]);
+    expect(guard.repeatCount).toBe(1);
+    guard.observeVisibleMessages([]);
+    record("unseen", [second]);
+    expect(guard.repeatCount).toBe(0);
+  });
+
   it("recognizes repeated bad search options across terms while preserving new evidence and corrected searches", () => {
     const guard = new ReadFileLoopGuard();
     const search = (pattern, contextChars, matches) => {
