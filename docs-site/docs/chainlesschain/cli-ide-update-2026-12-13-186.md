@@ -14,9 +14,9 @@ cc doctor
 
 ## 运行时变化
 
-CLI 支持分页搜索源码并恢复局部文件内容。两个 IDE 插件会显示更具体的交付预检错误。VERIFY01 会在结束前复查更新后的草稿，并可将独立拒绝的稿件交回同一入口修正，最多两次。
+CLI 支持分页搜索源码并恢复局部文件内容。上下文移除源文件片段后，读取保护会提示可恢复的范围。授权搜索还可在恢复提示中继续使用已有分页游标。两个 IDE 插件会显示更具体的交付预检错误。VERIFY01 会在结束前复查更新后的草稿，并可将独立拒绝的稿件交回同一入口修正，最多两次。
 
-有一项 Linux CLI 首装回放发现，被压缩掉的搜索结果可能在送达模型前被计入重复记录。针对这一问题的 CLI 修复在后续分支验证。自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。[复现与修复](https://github.com/longfa/chainlesschain/commit/04676c05d7bb11895fe7ff2fb075902ca2f9eeef)
+有一项 Linux CLI 首装回放发现，被压缩掉的搜索结果可能在送达模型前被计入重复记录。针对这一问题的 CLI 修复已进入 0.166.187 候选。自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。[复现与修复](https://github.com/longfa/chainlesschain/commit/04676c05d7bb11895fe7ff2fb075902ca2f9eeef)
 
 ## 验收
 
