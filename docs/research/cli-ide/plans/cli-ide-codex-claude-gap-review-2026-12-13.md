@@ -141,7 +141,7 @@
 | 模型目录     | 更新 GPT‑6.2 Sol 与 GPT‑6.3 Astra 的官方直连记录和周检快照。两个 IDE 的实时用量界面展示窗口来源                                                                      | 校验官方窗口、输出上限、缓存和长上下文费率，覆盖同名网关、显式限制和未知后缀。真实账户、时变 Ultrafast 费率与渠道权限待验证                   |
 | 保存后检查   | `--check-saved-tests` 启用静态检查。`--saved-test-command` 额外执行用户指定的命令，沿用会话的 shell 权限和沙箱。回执记录命令、文件摘要、执行数、加载失败和首条诊断。 | 单次 JSON 和双向 NDJSON 分别在真实 CLI 入口验证。命令被拒绝、执行数未知、零测试或检查期间文件修改均有独立状态。三对历史失败题仍等待独立验收。 |
 | 任务列表     | `cc tasks --json` 报告查询状态与续查游标。`--workspace-only` 按工作区过滤，双 IDE、Web 与桌面共享工作区查询。                                                        | CLI 夹具覆盖 101 个会话、读取失败、等待审批和后台失败。安装后的 CLI、Web 面板与完整桌面应用已重放工作区隔离及原会话读取。                     |
-| 工作树与 MCP | 显式删除后台记录时检查同一工作树的其他持久会话引用，可用 `--keep-worktree` 保留工作树。终端支持 `/mcp --refresh <server>`                                            | 本地夹具覆盖共享引用和无通知的工具更新。双 IDE 中手工编辑、子任务完成与终端确认并发的宿主验收待执行                                           |
+| 工作树与 MCP | 显式删除后台记录时检查同一工作树的其他持久会话引用，可用 `--keep-worktree` 保留工作树。终端支持 `/mcp --refresh <server>`                                            | 本地夹具覆盖共享引用和无通知的工具更新。Windows 双 IDE 已联合重放并发编辑与断线后的终端确认。                                                 |
 
 本地验证在 Windows 完成。CLI 相关套件共通过 542 项。WebSocket 与后台 Agent 的整组测试最初因 PATH 中存在失效目录触发 Windows 沙箱错误，在测试进程内过滤失效目录后通过 198 项，22 项按条件跳过。VS Code 标准单测通过 366 项，JetBrains 会话事件、交付流程、差异应用和审批结算通过 67 项。Web 任务存储通过 8 项，独立目录安装锁定依赖后完成生产构建。
 
@@ -169,6 +169,10 @@
 本轮定向回归通过 CLI 审批、VS Code 差异保护、保存后检查、双向流中断与会话投影 92 项，以及桌面 IPC 与原会话分页 49 项。原会话抽屉及任务监控页均通过 Vue 单文件组件编译。VS Code 宿主重放复现了 Windows 路径大小写导致未保存编辑漏检的问题。改用平台路径语义比对后，使用新制品重放通过。[Windows 回读证据](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
 
 JetBrains 宿主重放发现，工作线程在预览期间写入另一文件时，IDE 的虚拟文件缓存有时滞后，导致旧实现报告接受但磁盘仍是旧内容。审批前刷新目标文件，保存后回读实际文本。IntelliJ IDEA 2024.2 的新包重放通过，包括 IDE 保存时补齐换行的情况。[原生测试](../../../../packages/jetbrains-plugin/src/uiTest/java/com/chainlesschain/ide/uitest/BoundDiffNativeJourneyTest.java)
+
+Windows 上用 VS Code 1.132.0 和 IntelliJ IDEA 2024.2 的本地安装包联合重放了 CLI 终端审批。回环模型提出编辑后，两个宿主均显示原预览。操作期间保留了用户未保存的编辑。VS Code 同时批准另一文件的独立预览，JetBrains 在模态对话框仍打开时保留了另一任务夹具写入的文件。断开原审批的回环连接后，CLI 显示终端确认。在确认等待期间保存用户编辑，再回答同意，两次重放均核对到 CLI 回传 `CC_IDE_DIFF_STALE`。磁盘内容保持用户保存的版本，新预览使用该版本。VS Code 关闭差异时出现宿主渲染警告，本次断言全部通过。[Windows 原生回执](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
+
+联合重放另发现两处启动阻塞。CLI 在 `--session` 给出的 ID 不存在时创建会话，随后却按恢复旧会话处理，导致 IDE 审批不可用。现在只恢复已通过启动校验的现有会话。JetBrains 的 `goToDefinition` 和 `findReferences` 用伪 JSON 描述返回形状，CLI 在请求模型前拒绝这些说明。将说明改为等义文字后，安装态桥接公告的 19 个工具定义均通过检查。CLI 的 194 项定向测试、1 项具名终端会话回放和 JetBrains 的 31 项语义工具测试通过。[Windows 原生回执](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
 
 单次 JSON 和双向 NDJSON 使用同一条 `node --test --test-reporter=tap new.test.cjs` 命令，均在两次模拟模型请求之间执行一项实际测试。授权来自会话 Shell 规则。定向夹具还验证了加载失败的文件计入加载错误、执行数为零，权限拒绝返回 `denied`。Node TAP 和 Jest/Vitest JSON 报告可提供执行数，缺少完整可识别摘要时返回未知。复现时使用 `cc agent -p <prompt> --expect-deliverable new.test.cjs --saved-test-command "node --test --test-reporter=tap new.test.cjs"`，并按会话的正常权限规则授权同一命令。
 

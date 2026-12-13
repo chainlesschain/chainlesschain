@@ -9,10 +9,16 @@ import com.intellij.remoterobot.search.locators.Locators;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -66,6 +72,98 @@ final class BoundDiffNativeJourneyTest {
         assertEquals("accepted proposal", saved.stripTrailing());
         assertEquals(saved, approval.get("finalText").getAsString());
         assertEquals(userEdit, frame.callJs(documentScript(original) + "document.getText();"));
+    }
+
+    @Test
+    void checksTheSavedEditAgainAfterTerminalConfirmation() throws Exception {
+        RemoteRobot robot = new RemoteRobot(
+                System.getProperty("ui.robot.url", "http://127.0.0.1:8082"));
+        ComponentFixture frame = robot.find(ComponentFixture.class,
+                Locators.byXpath("//div[@class='IdeFrameImpl']"), WAIT);
+        Path workspace = Path.of(frame.<String>callJs("component.getProject().getBasePath();"));
+        Path home = Path.of(frame.<String>callJs("java.lang.System.getProperty('user.home');"));
+        Path original = workspace.resolve("terminal-review.txt");
+        Path sibling = workspace.resolve("terminal-review-sibling.txt");
+        String baseline = "terminal review baseline";
+        String userEdit = "edit saved while terminal approval is pending";
+        Files.writeString(original, baseline);
+        JsonObject lock = awaitBridge(home, workspace);
+
+        try (TerminalDiffDriver terminal = new TerminalDiffDriver(workspace, home, lock, original)) {
+            terminal.awaitStage("preview-dispatched");
+            ComponentFixture oldPreview = acceptButton(robot);
+            editDocument(oldPreview, original, userEdit);
+            Files.writeString(sibling, "independent task completed");
+            assertEquals(baseline, Files.readString(original));
+
+            terminal.send("disconnect");
+            terminal.awaitStage("terminal-prompt");
+            oldPreview.runJs(documentScript(original) + "manager.saveDocument(document);", true);
+            String saved = Files.readString(original);
+            assertEquals(userEdit, saved.stripTrailing());
+            terminal.send("approve");
+            assertTrue(terminal.awaitStage("stale-terminal-approval").get("savedEditPreserved").getAsBoolean());
+            terminal.assertExited();
+            oldPreview.runJs("component.doClick();", true);
+            assertEquals(saved, Files.readString(original));
+            assertEquals("independent task completed", Files.readString(sibling));
+
+            CompletableFuture<JsonObject> fresh = review(HttpClient.newHttpClient(), lock,
+                    original, saved, saved, "terminal-fresh");
+            acceptButton(robot).runJs("component.doClick();", true);
+            JsonObject verdict = fresh.get(20, TimeUnit.SECONDS);
+            assertEquals("accepted", verdict.get("outcome").getAsString());
+            assertBinding(verdict, "terminal-fresh");
+            assertEquals(saved, verdict.get("finalText").getAsString());
+            assertEquals(saved, Files.readString(original));
+        }
+    }
+
+    private static final class TerminalDiffDriver implements AutoCloseable {
+        private final Process child;
+        private final Writer input;
+        private final BufferedReader output;
+
+        TerminalDiffDriver(Path workspace, Path home, JsonObject lock, Path file) throws IOException {
+            Path script = Path.of("..", "..", "tests", "fixtures", "ide-roadmap", "native-diff-terminal.mjs")
+                    .toAbsolutePath().normalize();
+            child = new ProcessBuilder("node", script.toString(), workspace.toString(), home.toString(),
+                    lock.get("port").getAsString(), file.getFileName().toString())
+                    .redirectError(ProcessBuilder.Redirect.INHERIT).start();
+            input = new OutputStreamWriter(child.getOutputStream(), StandardCharsets.UTF_8);
+            output = new BufferedReader(new InputStreamReader(child.getInputStream(), StandardCharsets.UTF_8));
+        }
+
+        void send(String command) throws IOException {
+            input.write(command + "\n");
+            input.flush();
+        }
+
+        JsonObject awaitStage(String expected) throws Exception {
+            String line = CompletableFuture.supplyAsync(() -> {
+                try {
+                    return output.readLine();
+                } catch (IOException error) {
+                    throw new java.io.UncheckedIOException(error);
+                }
+            }).get(60, TimeUnit.SECONDS);
+            assertTrue(line != null, "Terminal diff driver exited before " + expected);
+            JsonObject event = JsonParser.parseString(line).getAsJsonObject();
+            assertEquals(expected, event.get("stage").getAsString());
+            return event;
+        }
+
+        void assertExited() throws InterruptedException {
+            assertTrue(child.waitFor(10, TimeUnit.SECONDS));
+            assertEquals(0, child.exitValue());
+        }
+
+        @Override
+        public void close() throws Exception {
+            input.close();
+            if (!child.waitFor(5, TimeUnit.SECONDS)) child.destroyForcibly();
+            output.close();
+        }
     }
 
     private static ComponentFixture acceptButton(RemoteRobot robot) {

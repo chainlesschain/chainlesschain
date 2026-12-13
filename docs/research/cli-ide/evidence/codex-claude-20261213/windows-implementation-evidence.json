@@ -59,6 +59,46 @@
       "acceptedFinalTextMatchesDisk": true
     }
   },
+  "nativeTerminalDiff": {
+    "cliSourceCommit": "59d93fe2ebaf84061a117e5b14c0ec73150cd727",
+    "entry": "real terminal cc agent and an installed IDE bridge with test-controlled connection loss",
+    "cliEntry": "local source CLI bin",
+    "model": "loopback Ollama fixture",
+    "newNamedSessionRegression": "a fresh --session ID entered resume-only recovery and lost the IDE review route",
+    "cliTargetedTestsPassed": 194,
+    "cliNamedSessionE2ePassed": 1,
+    "vscode": {
+      "hostVersion": "1.132.0",
+      "extensionVersion": "0.37.222",
+      "vsixSha256": "3e80abe44f408fa9097f3f64f6351762b0ebf96fd9d86c0dd1497a52fc761ebe",
+      "hostTraceSha256": "ffaee11604523499d2d53b467a96fe406a671d5be7c66003ca09f2c9bb2014de",
+      "driver": "packages/vscode-extension/test/extension-host/driver/smoke.cjs",
+      "reviewBindingVerified": true,
+      "siblingReviewApproved": true,
+      "staleTerminalApprovalBlocked": true,
+      "userEditPreserved": true,
+      "refreshedPreviewUsesCurrentText": true,
+      "rendererWarning": "TextModel got disposed before DiffEditorWidget model got reset",
+      "result": "passed"
+    },
+    "jetbrains": {
+      "hostVersion": "2024.2",
+      "extensionVersion": "0.4.236",
+      "pluginSourceCommit": "9c84dbda5c508a3d967e44baeeb71a7ffb5e472f",
+      "zipSha256": "e44645540f1da27037fc5081bfdc43e1646bf97b05c39f78036f86fade78b38e",
+      "junitReceiptSha256": "bf28ec17a4e1a0d1d2ff518c5513174608f5430f886923ddf6b3b2d442084f23",
+      "driver": "packages/jetbrains-plugin/src/uiTest/java/com/chainlesschain/ide/uitest/BoundDiffNativeJourneyTest.java",
+      "toolDescriptionRegression": ["goToDefinition", "findReferences"],
+      "installedToolDefinitionsChecked": 19,
+      "semanticToolsTestsPassed": 31,
+      "siblingFixtureOutputPreserved": true,
+      "staleTerminalApprovalBlocked": true,
+      "savedUserEditPreserved": true,
+      "freshNativeReviewAcceptedWithCurrentText": true,
+      "freshReviewBindingVerified": true,
+      "result": "passed"
+    }
+  },
   "savedTestExecution": {
     "model": "loopback fixture",
     "command": "node --test --test-reporter=tap new.test.cjs",
