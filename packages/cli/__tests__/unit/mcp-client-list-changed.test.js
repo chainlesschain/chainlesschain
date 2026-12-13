@@ -109,6 +109,25 @@ describe("MCPClient list_changed refresh", () => {
     mod._deps.spawn = () => proc;
   });
 
+  it("explicitly refreshes tools when the connected server sends no notification", async () => {
+    const client = new MCPClient();
+    await client.connect("srv", { command: "fake-mcp" });
+    try {
+      state.tools = [{ name: "beta", inputSchema: { type: "object" } }];
+      expect(client.listTools("srv").map((tool) => tool.name)).toEqual([
+        "alpha",
+      ]);
+      const count = state.toolsListCalls;
+      expect(await client.refreshTools("srv")).toBe(true);
+      expect(state.toolsListCalls).toBe(count + 1);
+      expect(client.listTools("srv").map((tool) => tool.name)).toEqual([
+        "beta",
+      ]);
+    } finally {
+      await client.disconnectAll();
+    }
+  });
+
   it("rejects malformed replacement schemas while retaining the admitted inventory", async () => {
     const client = new MCPClient();
     await client.connect("srv", { command: "fake-mcp" });

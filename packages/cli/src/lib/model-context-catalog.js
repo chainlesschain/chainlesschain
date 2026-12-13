@@ -85,6 +85,42 @@ export const LEGACY_MODEL_PROVIDERS = Object.freeze({
 // Official pages reviewed on each entry's review date. These describe the
 // named models, not endpoint access, account entitlement, or a live CLI run.
 export const DOCUMENTED_OPENAI_MODELS = Object.freeze({
+  ...Object.fromEntries(
+    [
+      ["gpt-6.2-sol", 2, 10],
+      ["gpt-6.3-astra", 8, 40],
+    ].map(([model, input, output]) => [
+      model,
+      Object.freeze({
+        catalogVersion: "2026-12-13",
+        reviewedAt: "2026-12-13",
+        contextWindowTokens: 1050000,
+        advertisedMaxInputTokens: 922000,
+        advertisedMaxOutputTokens: 128000,
+        requiresResponsesForTools: true,
+        reasoningEfforts: Object.freeze([
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+        ]),
+        serviceTiers: Object.freeze(["standard", "default", "auto", "fast"]),
+        serviceMultipliers: Object.freeze({
+          standard: 1,
+          default: 1,
+          auto: 1,
+          batch: 0.5,
+          fast: 2,
+        }),
+        pricing: Object.freeze({ in: input, out: output }),
+        cacheReadMultiplier: 0.05,
+        sources: Object.freeze([
+          `https://developers.openai.com/api/docs/models/${model}`,
+        ]),
+      }),
+    ]),
+  ),
   "gpt-6.1-terra": Object.freeze({
     reviewedAt: "2026-10-29",
     serviceTiers: Object.freeze([

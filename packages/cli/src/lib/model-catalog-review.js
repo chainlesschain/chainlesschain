@@ -62,6 +62,7 @@ export function reviewModelCatalog(review, snapshots = {}) {
     const actual = resolveModelCapabilityProfile(expected);
     const rate = lookupRate(expected.provider, expected.model);
     for (const field of [
+      "catalogVersion",
       "runtimeProtocol",
       "contextWindowTokens",
       "advertisedMaxOutputTokens",

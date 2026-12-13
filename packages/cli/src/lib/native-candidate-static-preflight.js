@@ -111,7 +111,7 @@ function inspectSource(source, file) {
 }
 
 /** Inspect only exact changed JS tests after a fenced, bounded workspace read. */
-export async function inspectNativeCandidate(cwd, files, signal) {
+export async function inspectNativeCandidate(cwd, files, signal, inspected) {
   const issues = [];
   for (const file of files) {
     if (signal?.aborted || issues.length >= MAX_ISSUES) break;
@@ -135,6 +135,7 @@ export async function inspectNativeCandidate(cwd, files, signal) {
         snapshot.artifactBytes,
       );
       const found = inspectSource(source, file.path);
+      inspected?.push({ path: file.path, digest: file.digest });
       issues.push(...found.map((issue) => ({ path: file.path, ...issue })));
     } catch {
       // An unsupported or unstable file is left for independent acceptance.

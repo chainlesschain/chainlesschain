@@ -3326,6 +3326,7 @@ export function appendLlmRetryCompact(
     durationMs,
     provider,
     model,
+    callId,
     reason,
     retryDelayMs,
     retryTarget,
@@ -3354,6 +3355,7 @@ export function appendLlmRetryCompact(
   const cleanReason = allowedReasons.has(reason) ? reason : "unknown";
   const cleanProvider = cleanLabel(provider, 64);
   const cleanModel = cleanLabel(model, 128);
+  const cleanCallId = cleanLabel(callId, 128);
   const safeFailure = projectProviderFailure(failure);
   appendEvent(sessionId, "llm_retry", {
     attempt: attemptNumber,
@@ -3361,6 +3363,7 @@ export function appendLlmRetryCompact(
     reason: cleanReason,
     ...(cleanProvider ? { provider: cleanProvider } : {}),
     ...(cleanModel ? { model: cleanModel } : {}),
+    ...(cleanCallId ? { call_id: cleanCallId } : {}),
     ...(retryTarget === "lk_backup" ? { retry_target: retryTarget } : {}),
     ...(Number.isSafeInteger(retryDelayMs) &&
     retryDelayMs >= 0 &&

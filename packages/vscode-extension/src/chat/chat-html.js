@@ -338,6 +338,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
               placeholder="Ask the agent… (Enter to send, Shift+Enter for newline)"></textarea>
     <div id="composer-actions" role="group" aria-label="Chat controls">
       <button id="send">Send</button>
+      <button id="steer" class="secondary" title="Apply this input at the next safe boundary" hidden>Steer current turn</button>
       <button id="plan-toggle" class="secondary" title="Plan first: write tools blocked until you approve">Plan</button>
       <button id="stop" class="secondary" title="Interrupt the current turn (conversation keeps going; Esc works too)">Stop</button>
       <button id="new" class="secondary" title="Start a fresh conversation (kills the agent process)">New</button>
@@ -1074,7 +1075,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
       if (f.type && f.type.indexOf("image/") === 0) addImageBlob(f);
     }
   });
-  function send() {
+  function send(delivery = "queue") {
     if (composerDraft().reads) { add("info", "Wait for the images to finish loading before sending."); return; }
     if (pendingImages.length && composerDraft().previewState?.status !== "ready") { add("error", composerDraft().previewState?.error || "Wait for image validation before sending."); return; }
     if (composerDraft().pendingSend || composerDraft().missingImages) { add("info", "Wait for the saved input or resolve missing attachments before sending."); return; }
@@ -1130,7 +1131,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
       const id = crypto.randomUUID();
       draft.pendingSend = { id, text, images, revision: draft.revision };
       rememberComposer(activeTabId, draft);
-      vscode.postMessage({ type: "send", convId: activeTabId, draftKey: draft.key, clientMessageId: id, text, images });
+      vscode.postMessage({ type: "send", convId: activeTabId, draftKey: draft.key, clientMessageId: id, text, images, delivery });
       updateStatus("saving input…");
       return;
     }
@@ -1144,7 +1145,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
     streamEl = null;
     log.setAttribute("aria-busy", "true");
     vscode.postMessage(
-      { type: "send", text, images, clientMessageId },
+      { type: "send", text, images, clientMessageId, delivery },
     );
     input.value = "";
     saveComposer();
@@ -1162,8 +1163,15 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
       );
     }, 30000);
   }
-  document.getElementById("send").addEventListener("click", send);
-  document.getElementById("stop").addEventListener("click", () => {
+  const sendButton = document.getElementById("send");
+  const steerButton = document.getElementById("steer");
+  const stopButton = document.getElementById("stop");
+  sendButton.textContent = CC_L10N.send || "Send";
+  steerButton.textContent = CC_L10N.steerTurn || "Steer current turn";
+  stopButton.textContent = CC_L10N.stopTurn || "Stop";
+  sendButton.addEventListener("click", () => send());
+  steerButton.addEventListener("click", () => send("steer"));
+  stopButton.addEventListener("click", () => {
     vscode.postMessage({ type: "interrupt" });
   });
   // Track IME composition so Esc dismissing a CJK candidate window does NOT
@@ -1213,7 +1221,9 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
     const wait = {
       id: message.clientMessageId,
       label: message.queuedBehindTurn
-        ? "Input queued behind an earlier turn"
+        ? message.delivery === "steer"
+          ? "Steering input waiting for a safe boundary"
+          : "Input queued behind an earlier turn"
         : "waiting for durable acceptance…",
       timer: null,
     };
@@ -1552,6 +1562,13 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
           if (!draft.imagesVerified) addImageError(m.text || "Image validation failed.");
           renderAttach();
         }
+        break;
+      }
+      case "userDelivery": {
+        steerButton.hidden = !(m.supported && m.active);
+        sendButton.textContent = m.supported && m.active
+          ? (CC_L10N.queueMessage || "Queue message")
+          : (CC_L10N.send || "Send");
         break;
       }
       case "draftSaved":
@@ -2022,6 +2039,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         ctxbar.title = m.source === "estimate"
           ? "Estimated from stored messages; tool schemas may be excluded."
           : "Last model request: uncached input + cache read + cache write + output. Not cumulative spend.";
+        if (m.windowSource) ctxbar.title += " Window source: " + m.windowSource + ".";
         break;
       }
       case "error":

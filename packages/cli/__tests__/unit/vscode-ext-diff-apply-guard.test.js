@@ -227,6 +227,40 @@ const tmpFile = (name, content) => {
 };
 
 describe("openDiff Accept: optimistic-concurrency drift gate (wiring)", () => {
+  it.each(["saved", "unsaved", "removed"])(
+    "invalidates bound approvals for %s changes without offering an overwrite",
+    async (change) => {
+      const file = tmpFile(`bound-${change}.txt`, "baseline");
+      try {
+        const fx = fakeVscode();
+        const facade = createVscodeEditorFacade(fx.vscode);
+        const pending = facade.openDiff({
+          path: file,
+          originalText: "baseline",
+          modifiedText: "old proposal",
+          requireFreshBaseline: true,
+        });
+        await tick();
+        if (change === "saved") fs.writeFileSync(file, "user edit", "utf8");
+        if (change === "unsaved") fx.openBuffer(file, "user edit");
+        if (change === "removed") fs.rmSync(file);
+        fx.decide("Accept");
+        expect(await pending).toMatchObject({
+          outcome: "rejected",
+          reason: REASON_DISK_DRIFTED,
+        });
+        expect(fx.warnings).toHaveLength(0);
+        if (change === "removed") expect(fs.existsSync(file)).toBe(false);
+        else
+          expect(fs.readFileSync(file, "utf8")).toBe(
+            change === "saved" ? "user edit" : "baseline",
+          );
+      } finally {
+        fs.rmSync(file, { force: true });
+      }
+    },
+  );
+
   it("drifted disk + cancel → rejected(disk-drifted), disk untouched", async () => {
     const file = tmpFile("cancel.txt", "baseline");
     try {

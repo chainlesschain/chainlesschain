@@ -22,6 +22,7 @@
   "cmd.usage.show.title": "ChainlessChain: Show Token Usage",
   "cmd.plugins.manage.title": "ChainlessChain: Manage Plugins & MCP",
   "cmd.worktree.tasks.title": "ChainlessChain: Worktree Tasks",
+  "cmd.tasks.status.title": "ChainlessChain: Task Status",
   "cmd.sessions.fork.title": "ChainlessChain: Fork Session",
   "cmd.workflows.map.title": "ChainlessChain: Workflow Map",
   "config.chat.contextUsageThreshold.description": "Only show the context indicator at or above this percentage.",

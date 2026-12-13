@@ -27,8 +27,10 @@ const { createMcpCallLedger, summarizeMcpPayload } =
   await import("../../src/lib/mcp-call-ledger.js");
 const { createSessionMcpLedgerSink, loadMcpLedgerRecovery } =
   await import("../../src/lib/mcp-call-ledger-store.js");
-const { appendMcpTaskJournalEvent, readMcpTaskJournal } =
+const { appendMcpTaskJournalEvent, readMcpTaskJournal, listMcpTaskRecords } =
   await import("../../src/lib/mcp-task-journal.js");
+const { captureSessionExecutionScope } =
+  await import("../../src/lib/session-execution-scope.js");
 const { deliverMcpTaskResult } =
   await import("../../src/lib/mcp-task-delivery.js");
 const { beginMcpTaskContinuation, settleMcpTaskContinuation } =
@@ -44,6 +46,29 @@ const { readSessionTranscriptHistory } =
 
 const { readSessionTranscriptPage } =
   await import("../../src/lib/session-transcript-page.js");
+
+it("exposes task status only to a matching verified workspace scope", async () => {
+  const workspaceScope = captureSessionExecutionScope({ cwd: root });
+  const otherScope = captureSessionExecutionScope({ cwd: tmpdir() });
+  const matched = await fixture({ sessionExecutionScope: workspaceScope });
+  const unrelated = await fixture({ sessionExecutionScope: otherScope });
+  const legacy = await fixture();
+  const rows = listMcpTaskRecords(matched.sessionId, { workspaceScope });
+  expect(rows).toMatchObject([
+    {
+      sessionId: matched.sessionId,
+      taskId: `${matched.sessionId}:${matched.localId}`,
+      state: "completed",
+    },
+  ]);
+  expect(JSON.stringify(rows)).not.toContain(EVIDENCE);
+  expect(listMcpTaskRecords(unrelated.sessionId, { workspaceScope })).toEqual(
+    [],
+  );
+  expect(() =>
+    listMcpTaskRecords(legacy.sessionId, { workspaceScope }),
+  ).toThrow(/workspace scope unavailable/i);
+});
 
 it("keeps recovery snapshots immutable while accepting later incidents", async () => {
   const { createMcpLedgerEventReducer } =
@@ -87,9 +112,13 @@ const deliveries = (sessionId) =>
     (event) => event.type === MCP_TASK_DELIVERY_EVENT,
   );
 
-function session({ user = true } = {}) {
+function session({ user = true, sessionExecutionScope } = {}) {
   const sessionId = "delivery-" + randomUUID();
-  startSession(sessionId, { provider: "fixture", model: "fixture" });
+  startSession(sessionId, {
+    provider: "fixture",
+    model: "fixture",
+    sessionExecutionScope,
+  });
   if (user) appendUserMessage(sessionId, USER);
   const lease = acquireSessionHostLease(sessionId, {
     hostKind: "mcp-task-delivery-test",
@@ -102,8 +131,9 @@ async function fixture({
   settle = true,
   settlementResult = null,
   user = true,
+  sessionExecutionScope,
 } = {}) {
-  const base = session({ user });
+  const base = session({ user, sessionExecutionScope });
   const { sessionId } = base;
   const ledger = createMcpCallLedger({
     sink: createSessionMcpLedgerSink(sessionId),

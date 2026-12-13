@@ -39,6 +39,7 @@ const REQUIRED_COMMANDS = [
   "chainlesschain.automation.center",
   "chainlesschain.session.prStatus",
   "chainlesschain.background.agents",
+  "chainlesschain.tasks.status",
   "chainlesschain.remote.control",
   "chainlesschain.remote.doctor",
   CHAT_VIEW_FOCUS_COMMAND,
@@ -317,6 +318,116 @@ function assertPortListening(port) {
       reject(error);
     });
   });
+}
+
+async function verifyConcurrentDiffReview(lock, workspaceDir) {
+  const firstPath = path.join(workspaceDir, "bound-review-first.txt");
+  const secondPath = path.join(workspaceDir, "bound-review-second.txt");
+  const baseline = "baseline";
+  const userEdit = "user edit during review";
+  fs.writeFileSync(firstPath, baseline);
+  fs.writeFileSync(secondPath, baseline);
+
+  async function requestReview(file, id) {
+    const reviewContext = {
+      sessionId: `smoke-session-${id}`,
+      turnId: `smoke-turn-${id}`,
+      toolUseId: `smoke-tool-${id}`,
+    };
+    const response = await fetch(`http://127.0.0.1:${lock.port}/mcp`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${lock.token}`,
+        "content-type": "application/json",
+      },
+      signal: AbortSignal.timeout(12_000),
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id,
+        method: "tools/call",
+        params: {
+          name: "openDiff",
+          arguments: {
+            path: file,
+            originalText: baseline,
+            modifiedText: `proposal-${id}`,
+            title: `Bound review ${id}`,
+            reviewContext,
+          },
+        },
+      }),
+    });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.id, id);
+    assert.ok(data.result?.content?.[0]?.text, "expected a diff verdict");
+    const verdict = JSON.parse(data.result.content[0].text);
+    for (const [key, value] of Object.entries(reviewContext)) {
+      assert.equal(verdict.audit[key], value);
+    }
+    return verdict;
+  }
+
+  async function waitForReviewTab(id) {
+    const deadline = Date.now() + 5_000;
+    while (Date.now() < deadline) {
+      const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
+      if (tab?.label === `Bound review ${id}` && tab.input?.modified)
+        return tab;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    throw new Error(`Bound review tab ${id} did not open`);
+  }
+
+  async function acceptReviewTab(id) {
+    const deadline = Date.now() + 5_000;
+    while (Date.now() < deadline) {
+      await waitForReviewTab(id);
+      if (await vscode.commands.executeCommand("chainlesschain.diff.accept"))
+        return;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    throw new Error(`Bound review ${id} was not ready for confirmation`);
+  }
+
+  const first = requestReview(firstPath, 1);
+  first.catch(() => {});
+  const firstTab = await waitForReviewTab(1);
+  const original = await vscode.workspace.openTextDocument(firstPath);
+  await vscode.window.showTextDocument(original, { preview: false });
+  const edit = new vscode.WorkspaceEdit();
+  edit.replace(
+    original.uri,
+    new vscode.Range(0, 0, 0, baseline.length),
+    userEdit,
+  );
+  assert.equal(await vscode.workspace.applyEdit(edit), true);
+  assert.equal(original.isDirty, true);
+  assert.equal(
+    await vscode.commands.executeCommand("chainlesschain.diff.accept"),
+    false,
+  );
+
+  const second = requestReview(secondPath, 2);
+  second.catch(() => {});
+  await acceptReviewTab(2);
+  assert.equal((await second).outcome, "accepted");
+  assert.equal(fs.readFileSync(secondPath, "utf8"), "proposal-2");
+
+  await vscode.commands.executeCommand(
+    "vscode.diff",
+    firstTab.input.original,
+    firstTab.input.modified,
+    firstTab.label,
+    { preview: false },
+  );
+  await acceptReviewTab(1);
+  const rejected = await first;
+  assert.equal(rejected.outcome, "rejected");
+  assert.equal(rejected.reason, "disk-drifted");
+  assert.equal(original.getText(), userEdit);
+  assert.equal(await original.save(), true);
+  assert.equal(fs.readFileSync(firstPath, "utf8"), userEdit);
 }
 
 async function resumeFixtureSessionAfterHostRestart() {
@@ -706,6 +817,18 @@ async function runJourney() {
   console.log(`[extension-host-smoke] ${journeyPhase}: bridge verified`);
   if (journeyMode !== "dom") {
     appendHostTrace(traceFile, journeyPhase, "bridge-verified");
+  }
+  if (
+    journeyPhase === "initial" &&
+    journeyMode === "host-api" &&
+    process.env.CHAINLESSCHAIN_SMOKE_CONCURRENT_DIFF === "1"
+  ) {
+    await verifyConcurrentDiffReview(lock, workspaceDir);
+    appendHostTrace(traceFile, journeyPhase, "concurrent-diff-verified", {
+      accepted: 1,
+      stale: 1,
+      userEditPreserved: true,
+    });
   }
 
   if (journeyPhase === "initial" && multiWindowRequired) {

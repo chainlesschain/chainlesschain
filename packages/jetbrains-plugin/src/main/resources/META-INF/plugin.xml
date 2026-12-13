@@ -349,6 +349,10 @@
                 class="com.chainlesschain.ide.intellij.WorktreeTasksAction">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
+        <action id="chainlesschain.tasks.Status"
+                class="com.chainlesschain.ide.intellij.TaskStatusAction">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
         <action id="chainlesschain.chrome.Connector"
                 class="com.chainlesschain.ide.intellij.ChromeConnectorAction">
             <add-to-group group-id="ToolsMenu" anchor="last"/>

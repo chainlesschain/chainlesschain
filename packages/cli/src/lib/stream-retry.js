@@ -556,6 +556,7 @@ export function streamRetryObservation(attempt, error, telemetry, defaults) {
     durationMs: telemetry.durationMs,
     provider: telemetry.provider || defaults.provider,
     model: telemetry.model || defaults.model,
+    ...(telemetry.callId ? { callId: telemetry.callId } : {}),
     reason: classifyStreamRetryReason(error),
     ...(lkBackup === true ? { retryTarget: "lk_backup" } : {}),
     ...(retryDelayMs != null

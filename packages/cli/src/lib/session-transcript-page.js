@@ -8,6 +8,10 @@ import {
   readVerifiedProjection,
   projectWsTurnMessages,
 } from "../harness/jsonl-session-store.js";
+import {
+  matchesSessionWorkspace,
+  normalizeSessionExecutionScope,
+} from "./session-execution-scope.js";
 
 const MAX_PAGE_BYTES = 1024 * 1024;
 const MAX_TEXT_CHARS = 200000;
@@ -58,7 +62,12 @@ export function boundTranscriptRow(row) {
 
 export function createSessionTranscriptPageProjection(
   sessionId,
-  { limit = 50, cursor = null } = {},
+  {
+    limit = 50,
+    cursor = null,
+    workspaceScope = null,
+    includeTools = true,
+  } = {},
 ) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100)
     throw new TypeError("transcript page limit must be 1–100");
@@ -74,6 +83,7 @@ export function createSessionTranscriptPageProjection(
     const value = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
     if (
       value.sessionId !== sessionId ||
+      (value.userAssistantOnly === true) !== !includeTools ||
       !Number.isSafeInteger(value.before) ||
       value.before < 0 ||
       !/^[a-f0-9]{64}$/u.test(value.generation)
@@ -83,6 +93,7 @@ export function createSessionTranscriptPageProjection(
     expectedGeneration = value.generation;
   }
   let generation = null;
+  let recordedScope = null;
   let count = 0;
   let bytes = 0;
   let rows = [];
@@ -92,6 +103,7 @@ export function createSessionTranscriptPageProjection(
       : createHash("sha256").update(JSON.stringify(event)).digest("hex");
   function append(message) {
     if (!["user", "assistant", "tool"].includes(message?.role)) return;
+    if (!includeTools && message.role === "tool") return;
     const ordinal = count++;
     if (ordinal >= before) return;
     const content = displayTranscriptText(message.content);
@@ -109,6 +121,11 @@ export function createSessionTranscriptPageProjection(
   return {
     accept(event) {
       if (!generation) generation = identity(event);
+      if (workspaceScope && event.type === "session_start") {
+        recordedScope = normalizeSessionExecutionScope(
+          event.data?.sessionExecutionScope,
+        );
+      }
       if (
         (event.type === "compact" ||
           event.type === "checkpoint_timeline_commit") &&
@@ -138,6 +155,16 @@ export function createSessionTranscriptPageProjection(
       }
     },
     finish(authority) {
+      if (
+        workspaceScope &&
+        !matchesSessionWorkspace(recordedScope, workspaceScope)
+      ) {
+        const error = new Error(
+          "Session history is unavailable in this workspace",
+        );
+        error.code = "SESSION_TRANSCRIPT_WORKSPACE_MISMATCH";
+        throw error;
+      }
       if (expectedGeneration && generation !== expectedGeneration) {
         const error = new Error(
           "Transcript generation changed; reload the latest page",
@@ -157,7 +184,12 @@ export function createSessionTranscriptPageProjection(
         nextCursor:
           first > 0
             ? Buffer.from(
-                JSON.stringify({ sessionId, generation, before: first }),
+                JSON.stringify({
+                  sessionId,
+                  generation,
+                  before: first,
+                  ...(includeTools ? {} : { userAssistantOnly: true }),
+                }),
               ).toString("base64url")
             : null,
         contextOnly: true,

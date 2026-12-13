@@ -119,6 +119,11 @@
         "icon": "$(type-hierarchy-sub)"
       },
       {
+        "command": "chainlesschain.tasks.status",
+        "title": "%cmd.tasks.status.title%",
+        "icon": "$(tasklist)"
+      },
+      {
         "command": "chainlesschain.evolution.workbench",
         "title": "%cmd.evolution.workbench.title%",
         "icon": "$(history)"

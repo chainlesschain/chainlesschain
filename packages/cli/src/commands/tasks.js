@@ -1,83 +1,4 @@
-import { collectTaskRecords, taskCounts } from "../lib/task-record.js";
-import { listPersistedBackgroundShellTasks } from "../harness/background-task-manager.js";
-
-async function readTaskSources({ session, cwd }) {
-  const { listJsonlSessions, resolveSessionAuthority } =
-    await import("../harness/jsonl-session-store.js");
-  const { listMcpTaskRecords } = await import("../lib/mcp-task-journal.js");
-  const { hasValidBackgroundAgentStopCleanupProof, listBackgroundAgents } =
-    await import("../lib/background-agent-supervisor.js");
-  const { listDynamicWorkflowWorkbenchStates } =
-    await import("../lib/dynamic-workflow-runtime.js");
-
-  let mcp;
-  if (session !== undefined) {
-    const authority = resolveSessionAuthority(session);
-    if (!authority?.readable)
-      throw new Error("A readable canonical session is required for --session");
-    mcp = listMcpTaskRecords(authority.id);
-  } else {
-    mcp = listJsonlSessions({ limit: 100 }).flatMap(({ id }) => {
-      try {
-        return listMcpTaskRecords(id);
-      } catch {
-        // A conflicting or unreadable session cannot provide task status.
-        return [];
-      }
-    });
-  }
-  return {
-    mcp,
-    agent: listBackgroundAgents({ all: true }).map((agent) => {
-      const stopRequestedAt = Number(agent.stopRequestedAt);
-      const stopEvents = [];
-      if (Number.isFinite(stopRequestedAt) && stopRequestedAt > 0) {
-        stopEvents.push({ type: "stop_requested", at: stopRequestedAt });
-      }
-      const stopConfirmed = hasValidBackgroundAgentStopCleanupProof(agent);
-      if (stopConfirmed) {
-        stopEvents.push({
-          type: "stop_confirmed",
-          at: Number(agent.stopCleanupConfirmedAt),
-        });
-      }
-      const orphanRisk = !stopConfirmed && agent.stopPending === true;
-      const waitingOn = agent.pendingQuestion
-        ? "user-input"
-        : agent.lifecycleState === "waitingApproval"
-          ? "approval"
-          : null;
-      return {
-        id: agent.id,
-        parentTaskId: agent.sessionId,
-        status:
-          agent.status === "running" && waitingOn
-            ? waitingOn === "approval"
-              ? "waiting"
-              : "input_required"
-            : agent.status,
-        waitingOn: agent.status === "running" ? waitingOn : null,
-        lastEventAt: agent.endedAt ?? agent.heartbeatAt ?? agent.startedAt,
-        startedAt: agent.startedAt,
-        label: agent.title,
-        stopPath:
-          agent.status === "running" || orphanRisk
-            ? `cc agents stop ${agent.id}`
-            : null,
-        stopEvents,
-        orphanRisk,
-      };
-    }),
-    cowork: listDynamicWorkflowWorkbenchStates(cwd ?? process.cwd()).runs.map(
-      (run) => ({
-        ...run,
-        id: run.runId,
-        parentTaskId: run.executionAuthoritySessionId,
-        label: run.workflowId,
-      }),
-    ),
-  };
-}
+import { queryTaskStatus } from "../lib/task-status-query.js";
 
 export function registerTasksCommand(program) {
   const tasks = program
@@ -89,14 +10,19 @@ export function registerTasksCommand(program) {
     .option("--json", "Output the canonical TaskRecord projection as JSON")
     .option("--active-only", "Hide terminal tasks")
     .option("--session <id>", "Read MCP tasks from one canonical session")
+    .option(
+      "--workspace-only",
+      "Limit discovery to tasks with a matching workspace",
+    )
+    .option(
+      "--after-session <id>",
+      "Continue MCP task discovery after a session cursor",
+    )
     .option("--cwd <path>", "Project root for Cowork workflows")
     .action(async (options) => {
-      let records;
+      let result;
       try {
-        records = collectTaskRecords({
-          backgroundTasks: listPersistedBackgroundShellTasks(),
-          sources: await readTaskSources(options),
-        });
+        result = await queryTaskStatus(options);
       } catch {
         const message =
           options.session === undefined
@@ -107,24 +33,44 @@ export function registerTasksCommand(program) {
         process.exitCode = 1;
         return;
       }
-      const visible = options.activeOnly
-        ? records.filter((task) => !task.terminal)
-        : records;
+      const {
+        tasks: visible,
+        status,
+        failedSessionReads,
+        nextSessionCursor,
+        failedSources,
+      } = result;
       if (options.json) {
-        console.log(
-          JSON.stringify({ ...taskCounts(records), tasks: visible }, null, 2),
-        );
+        console.log(JSON.stringify(result, null, 2));
         return;
       }
+      if (failedSources.length)
+        console.warn(`Task sources unavailable: ${failedSources.join(", ")}`);
+      if (failedSessionReads > 0)
+        console.warn(
+          `MCP task status unavailable for ${failedSessionReads} session(s).`,
+        );
+      if (nextSessionCursor !== null)
+        console.log(
+          `More MCP sessions are available with --after-session. Cursor: ${JSON.stringify(nextSessionCursor)}`,
+        );
       if (!visible.length) {
-        console.log("No tasks.");
+        console.log(
+          status === "partial"
+            ? "No tasks in the available results."
+            : "No tasks.",
+        );
         return;
       }
       for (const task of visible) {
         const waiting = task.waitingOn ? ` waiting on ${task.waitingOn}` : "";
         const ends = task.endsAt ? ` ends ${task.endsAt}` : "";
+        const session =
+          task.parentTaskId && ["mcp", "agent"].includes(task.source)
+            ? ` session ${JSON.stringify(task.parentTaskId)}`
+            : "";
         console.log(
-          `${task.taskId} [${task.source}] ${task.state}${waiting}${ends}`,
+          `${task.taskId} [${task.source}] ${task.state}${waiting}${ends}${session}`,
         );
       }
     });

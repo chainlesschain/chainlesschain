@@ -85,9 +85,11 @@ function readQueueSnapshots() {
   return latest;
 }
 
-export function listPersistedBackgroundShellTasks() {
+export function listPersistedBackgroundShellTasks({
+  include = () => true,
+} = {}) {
   return [...readQueueSnapshots().values()]
-    .filter((task) => task.type === "shell")
+    .filter((task) => task.type === "shell" && include(task))
     .map((task) => ({
       id: task.id,
       state: task.stopContract?.confirmed ? "cancelled" : task.status,

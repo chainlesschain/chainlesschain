@@ -2213,6 +2213,51 @@ describe("background agent supervisor", () => {
     });
   });
 
+  it.each([
+    { state: "running", changed: false, pendingQuestion: null },
+    { state: "running", changed: true, pendingQuestion: { id: "pending" } },
+    { state: "failed", changed: true, pendingQuestion: null },
+  ])(
+    "keeps a worktree referenced by a $state peer with edits $changed",
+    ({ state, changed, pendingQuestion }) => {
+      const worktreePath = join(dir, "shared-worktree");
+      mkdirSync(worktreePath);
+      if (changed)
+        writeFileSync(join(worktreePath, "user.txt"), "keep user input");
+      const worktree = {
+        repoRoot: dir,
+        worktreePath,
+        baseSha: "a".repeat(40),
+        branch: "cc-agent-shared",
+      };
+      writeBackgroundAgentState({
+        id: "bg-shared-peer",
+        sessionId: "peer",
+        cwd: worktreePath,
+        status: state,
+        pendingQuestion,
+      });
+      const first = { ...worktree, id: "bg-shared-first", status: "stopped" };
+      expect(() => cleanupBackgroundAgentWorktree(first)).toThrow(
+        expect.objectContaining({ code: "BACKGROUND_AGENT_WORKTREE_SHARED" }),
+      );
+      expect(
+        cleanupBackgroundAgentWorktree(first, { keepWorktree: true }),
+      ).toMatchObject({
+        kept: true,
+      });
+      expect(existsSync(worktreePath)).toBe(true);
+      if (changed)
+        expect(readFileSync(join(worktreePath, "user.txt"), "utf8")).toBe(
+          "keep user input",
+        );
+      expect(readBackgroundAgentState("bg-shared-peer")).toMatchObject({
+        status: state,
+        sessionId: "peer",
+      });
+    },
+  );
+
   it("refuses worktree cleanup while launch ownership is uncertain", () => {
     const worktreePath = join(dir, "uncertain-worktree");
     mkdirSync(worktreePath);

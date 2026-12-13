@@ -105,7 +105,7 @@
       "testId": "rejects raw Git blob or object approval input before contacting the IDE",
       "producer": {
         "path": "packages/cli/__tests__/unit/ide-diff-approval.test.js",
-        "sha256": "sha256:7b34f2483e9a1f849c5bcd34035676e0fa39f2340417d9b527c497dbbc07044d"
+        "sha256": "sha256:7d484d262feefc0f525c63456276ed32efc212d6a50fe9d1fc1b2ede0fa6ae19"
       },
       "gates": ["CLI CI", "CLI Strict Sandbox", "IDE Roadmap Safety Matrix"],
       "operatingSystems": ["linux", "macos", "windows"]
@@ -369,7 +369,7 @@
       "testId": "falls back to terminal confirm when the IDE dies mid-review",
       "producer": {
         "path": "packages/cli/__tests__/unit/ide-diff-approval.test.js",
-        "sha256": "sha256:7b34f2483e9a1f849c5bcd34035676e0fa39f2340417d9b527c497dbbc07044d"
+        "sha256": "sha256:7d484d262feefc0f525c63456276ed32efc212d6a50fe9d1fc1b2ede0fa6ae19"
       },
       "gates": ["CLI CI", "CLI Strict Sandbox", "IDE Roadmap Safety Matrix"],
       "operatingSystems": ["linux", "macos", "windows"]

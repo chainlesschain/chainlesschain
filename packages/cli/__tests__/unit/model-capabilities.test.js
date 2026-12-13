@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canonicalDigest } from "@chainlesschain/context-memory-kernel";
+import { lookupRate, estimateCost } from "../../src/lib/llm-pricing.js";
 import {
   resolveAgentOutputBudget,
   resolveModelCapabilityProfile,
@@ -15,6 +16,61 @@ import {
 } from "../../src/lib/model-context-window.js";
 
 describe("versioned model capability profiles", () => {
+  it.each([
+    ["gpt-6.2-sol", 2, 10],
+    ["gpt-6.3-astra", 8, 40],
+  ])(
+    "uses confirmed limits and prices for %s on the official route",
+    (model, input, output) => {
+      const profile = (options = {}) =>
+        resolveModelCapabilityProfile({
+          provider: "openai",
+          model,
+          baseUrl: "https://api.openai.com/v1",
+          ...options,
+        });
+      expect(profile()).toMatchObject({
+        catalogVersion: "2026-12-13",
+        windowSource: "official-model-docs",
+        contextWindowTokens: 1050000,
+        advertisedMaxInputTokens: 922000,
+        advertisedMaxOutputTokens: 128000,
+        runtimeProtocol: "openai-responses",
+      });
+      expect(profile({ baseUrl: "https://gateway.example/v1" })).toMatchObject({
+        windowSource: "provider-default",
+        runtimeProtocol: "chat-completions",
+      });
+      expect(profile({ contextMemoryModelWindowTokens: 64000 })).toMatchObject({
+        windowSource: "explicit-override",
+        contextWindowTokens: 64000,
+      });
+      expect(profile({ model: `${model}-unknown` }).windowAssumed).toBe(true);
+      expect(lookupRate("openai", `${model}-unknown`)).toBeNull();
+      expect(lookupRate("openai", model)).toMatchObject({
+        in: input,
+        out: output,
+      });
+      const units = {
+        provider: "openai",
+        model,
+        inputTokens: 100000,
+        cacheReadTokens: 100000,
+        outputTokens: 100000,
+      };
+      const short = estimateCost({ ...units, requestInputTokens: 272000 });
+      const long = estimateCost({ ...units, requestInputTokens: 272001 });
+      expect(short).toMatchObject({
+        matched: true,
+        totalCost: expect.closeTo((input * 1.05 + output) / 10),
+      });
+      expect(long).toMatchObject({
+        matched: true,
+        totalCost: expect.closeTo((input * 2.1 + output * 1.5) / 10),
+      });
+    },
+  );
+
   it("reports the documented official model window without claiming live verification", () => {
     const profile = resolveModelCapabilityProfile({
       provider: "openai",

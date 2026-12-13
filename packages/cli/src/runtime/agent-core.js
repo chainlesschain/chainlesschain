@@ -257,6 +257,7 @@ import {
   resolveStreamRetryMax,
   captureStreamRetryMetadata,
   attachStreamRetryMetadata,
+  classifyStreamRetryReason,
   resolveStreamRetryDelay,
   waitForStreamRetry,
 } from "../lib/stream-retry.js";
@@ -2320,9 +2321,9 @@ export function computeProposedEdit(name, args = {}, cwd = process.cwd()) {
  *   { outcome:"accepted", result }  — the IDE wrote the file; the caller MUST
  *                                     return `result` and skip execution
  *   { outcome:"rejected", result }  — deny with `result`, file untouched
- *   null                            — not applicable (non-edit tool, headless,
- *                                     no IDE, disabled, no proposal, IDE died)
- *                                     → caller falls back to its own confirm.
+ *   { outcome:"terminal-fallback", proposal }
+ *                                   — terminal confirmation uses the same base.
+ *   null                            — no applicable IDE proposal.
  */
 async function tryIdeDiffApprovalForEdit(
   name,
@@ -2392,10 +2393,12 @@ async function tryIdeDiffApprovalForEdit(
       return {
         outcome: "rejected",
         result: attachDiffReviewAudit(
-          {
-            error: `[Permission] "${name}" was rejected in the IDE diff review (${source}: ${rule}).`,
-            policy: { decision: "deny", rule, via: "ide-diff" },
-          },
+          verdict.stale
+            ? staleEditReviewResult()
+            : {
+                error: `[Permission] "${name}" was rejected in the IDE diff review (${source}: ${rule}).`,
+                policy: { decision: "deny", rule, via: "ide-diff" },
+              },
           verdict.audit,
         ),
       };
@@ -2422,10 +2425,29 @@ async function tryIdeDiffApprovalForEdit(
         ),
       };
     }
+    return { outcome: "terminal-fallback", proposal };
   } catch (_err) {
     // diff-approval routing is best-effort — fall back to the normal confirm
   }
   return null;
+}
+
+function reviewProposalIsCurrent(proposal, name, args, cwd) {
+  if (!proposal) return true;
+  const current = computeProposedEdit(name, args, cwd);
+  return (
+    current &&
+    Object.entries(proposal).every(([key, value]) => current[key] === value)
+  );
+}
+
+function staleEditReviewResult() {
+  return {
+    error:
+      "The file changed during review. Read the current content and request a fresh review before editing.",
+    code: "CC_IDE_DIFF_STALE",
+    policy: { decision: "blocked", via: "ide-diff-review" },
+  };
 }
 
 /**
@@ -3528,6 +3550,7 @@ export async function executeTool(name, args, context = {}) {
 
   // 3 + 4. settings ask / allow (only reached when neither layer denied)
   let ruleAllowed = false;
+  let terminalEditProposal;
   if (settingsVerdict.decision === "ask") {
     // IDE-native diff approval (Claude-Code parity): for file edits in an
     // interactive session with an IDE bridge connected, review the edit in
@@ -3539,7 +3562,10 @@ export async function executeTool(name, args, context = {}) {
       rule: settingsVerdict.rule,
       source: "settings rule",
     });
-    if (ide) return ide.result;
+    if (ide?.result) return ide.result;
+    terminalEditProposal = ide?.proposal;
+    if (!reviewProposalIsCurrent(terminalEditProposal, name, args, cwd))
+      return staleEditReviewResult();
     const ok = await requestInteractivePermission(name, args, context, cwd, {
       tool: name,
       args,
@@ -4070,6 +4096,9 @@ export async function executeTool(name, args, context = {}) {
       if (ide?.outcome === "rejected" || ide?.outcome === "changes-requested") {
         return ide.result;
       }
+      terminalEditProposal ??= ide?.proposal;
+      if (!reviewProposalIsCurrent(terminalEditProposal, name, args, cwd))
+        return staleEditReviewResult();
       const approved = await requestInteractivePermission(
         name,
         args,
@@ -4113,6 +4142,8 @@ export async function executeTool(name, args, context = {}) {
       },
     };
   }
+  if (!reviewProposalIsCurrent(terminalEditProposal, name, args, cwd))
+    return staleEditReviewResult();
   let sessionBudgetTool = null;
   if (typeof context.sessionBudget?.beginTool === "function") {
     const toolBinding = JSON.stringify({
@@ -15345,7 +15376,7 @@ async function _withSpan(recorder, name, attrs, fn, onResult, errCategory) {
   if (!recorder || typeof recorder.startSpan !== "function") return fn();
   const span = recorder.startSpan(name, attrs);
   try {
-    const r = await fn();
+    const r = await fn(span);
     if (onResult) {
       try {
         onResult(span, r);
@@ -15357,7 +15388,10 @@ async function _withSpan(recorder, name, attrs, fn, onResult, errCategory) {
     return r;
   } catch (err) {
     try {
-      span.recordException(err, errCategory || "error");
+      span.recordException(
+        name === "agent.model" ? { message: "Provider request failed" } : err,
+        errCategory || "error",
+      );
       span.end();
     } catch {
       /* span teardown is best-effort */
@@ -15635,6 +15669,7 @@ export async function* agentLoop(messages, options) {
   const pendingSubtreeMutations = new Map();
   let subtreeMutationReprompted = false;
   let hasFileContentChanges = false;
+  let savedTestChangesPending = false;
   // Headless outer turns share this object; a new user turn gets a fresh one.
   const changeReviewState = options._changeReviewState || { requested: false };
   let independentReviewContext = null;
@@ -15696,7 +15731,10 @@ export async function* agentLoop(messages, options) {
       result.mutationPerformed !== false
     ) {
       pendingSubtreeMutations.delete(key);
-      if (effect === "file-content") hasFileContentChanges = true;
+      if (effect === "file-content") {
+        hasFileContentChanges = true;
+        savedTestChangesPending = options.checkSavedTests === true;
+      }
     }
   };
   const signal = options.signal || null;
@@ -16272,7 +16310,105 @@ export async function* agentLoop(messages, options) {
   };
 
   let consecutiveDeliveryReadRounds = 0;
+  let lastInspectedTestVersions;
   while (budget.hasRemaining()) {
+    if (
+      options.checkSavedTests &&
+      !hermeticExecution &&
+      savedTestChangesPending &&
+      deliveryBefore &&
+      !independentReviewContext?.active
+    ) {
+      savedTestChangesPending = false;
+      const cwd = options.cwd || process.cwd();
+      const declaredTests = deliveryBefore.filter(({ path }) =>
+        /\.(?:test|spec)\.[cm]?js$/u.test(path),
+      );
+      const receipt = await verifyDelivery(
+        cwd,
+        declaredTests.length ? declaredTests : null,
+        { signal },
+      );
+      throwIfAborted(signal);
+      const files =
+        receipt?.files.filter(({ status }) => status === "changed") || [];
+      const versions = JSON.stringify(files);
+      if (files.length && versions !== lastInspectedTestVersions) {
+        lastInspectedTestVersions = versions;
+        const { inspectNativeCandidate } =
+          await import("../lib/native-candidate-static-preflight.js");
+        const inspected = [];
+        const issues = await inspectNativeCandidate(
+          cwd,
+          files,
+          signal,
+          inspected,
+        );
+        throwIfAborted(signal);
+        const checkedPaths = new Set(inspected.map(({ path }) => path));
+        const unverified = files.filter(({ path }) => !checkedPaths.has(path));
+        let execution;
+        const command = options.savedTestCommand;
+        if (command && options.shouldYieldToUser?.() !== true) {
+          const { summarizeSavedTestExecution } =
+            await import("../lib/saved-test-execution.js");
+          const canRunShell =
+            toolContext.effectiveAllowedToolNames.includes("run_shell");
+          const result = canRunShell
+            ? await executeTool(
+                "run_shell",
+                { command },
+                {
+                  ...toolContext,
+                  toolCallId: `saved-test-${randomUUID()}`,
+                  nonBlockingShell: true,
+                },
+              )
+            : null;
+          throwIfAborted(signal);
+          execution = summarizeSavedTestExecution(command, result);
+          const after = await verifyDelivery(cwd, declaredTests, { signal });
+          throwIfAborted(signal);
+          const current = after.files.filter(
+            ({ status }) => status === "changed",
+          );
+          if (JSON.stringify(current) !== versions) {
+            execution.status = "workspace-changed";
+          }
+        }
+        yield {
+          type: "saved-test-check",
+          check: "javascript-static",
+          inspected,
+          unverified,
+          testExecution: execution?.status || "not-run",
+          ...(execution
+            ? {
+                execution: { ...execution, files },
+              }
+            : {}),
+          firstIssue: issues[0] || null,
+        };
+        if (issues.length) {
+          const { path, line, code, name } = issues[0];
+          const message = `Saved test static check: ${path}:${line} ${code}${name ? ` (${name})` : ""}. Tests have not run.`;
+          appendMessages(
+            markRuntimeOnlySessionMessage({
+              role: "user",
+              content: message,
+            }),
+          );
+          yield { type: "iteration-warning", message };
+        } else if (execution?.status === "failed") {
+          appendMessages(
+            markRuntimeOnlySessionMessage({
+              role: "user",
+              content: `Saved test validation failed. Diagnostic from the test process: ${JSON.stringify(execution.firstError)}`,
+            }),
+          );
+        }
+      }
+    }
     const checkpoint = await deliveryCheckpoint?.(
       budget.remaining(),
       consecutiveDeliveryReadRounds,
@@ -17608,6 +17744,19 @@ export async function* agentLoop(messages, options) {
       }
     }
 
+    // Input can arrive while compaction or provider context preparation awaits.
+    // Finish their settlement, then hand off before opening a paid call.
+    throwIfAborted(signal);
+    if (options.shouldYieldToUser?.() === true) {
+      await _awaitBackgroundUsageSettlement(
+        backgroundSubAgents,
+        backgroundUsageFailureState,
+      );
+      yield* _drainSubAgentUsage(subAgentUsageSink);
+      yield { type: "run-ended", runId, reason: "user-input-pending" };
+      return;
+    }
+
     const modelIdAttrs = recorder
       ? buildTelemetryAttributes({
           turnId: `${runId}:t${budget.consumed}`,
@@ -17700,14 +17849,14 @@ export async function* agentLoop(messages, options) {
     providerCallOptions[MODEL_INPUT_USAGE_CALL] = modelUsageCall.callId;
     // Resolve before dispatch, including compatibility/skip-planning runs.
     // The panel and persisted transcript use this same request configuration.
-    const requestContextWindow =
-      canonicalProviderContext?.modelCapabilities?.contextWindowTokens ??
+    const requestModelProfile =
+      canonicalProviderContext?.modelCapabilities ??
       resolveModelCapabilityProfile({
         provider: options.provider || "ollama",
         model: options.model,
         baseUrl: options.baseUrl,
         contextMemoryModelWindowTokens: options.contextMemoryModelWindowTokens,
-      }).contextWindowTokens;
+      });
     // The consumer receives this boundary before `.next()` resumes into the
     // provider call, so a durable append failure can prevent spend.
     yield modelUsageCall;
@@ -17741,10 +17890,32 @@ export async function* agentLoop(messages, options) {
           "gen_ai.system": options.provider || "ollama",
           "gen_ai.request.model": options.model || "unknown",
           "agent.iteration": budget.consumed,
+          "agent.model.call_id": modelUsageCall.callId,
           ...(modelIdAttrs || {}),
         },
-        () =>
-          canonicalProviderContext?.admissionEnabled === true
+        (span) => {
+          const onRetry = providerCallOptions.onStreamRetry;
+          if (
+            typeof onRetry === "function" ||
+            (span && providerCallOptions.strictUsageTelemetry !== true)
+          ) {
+            providerCallOptions.onStreamRetry = (attempt, error, info = {}) => {
+              try {
+                span?.addEvent("provider.retry", {
+                  "agent.model.call_id": modelUsageCall.callId,
+                  "retry.attempt": attempt,
+                  "retry.reason": classifyStreamRetryReason(error),
+                });
+              } catch {
+                // Observation must not change the retry or persistence decision.
+              }
+              return onRetry?.(attempt, error, {
+                ...info,
+                callId: modelUsageCall.callId,
+              });
+            };
+          }
+          return canonicalProviderContext?.admissionEnabled === true
             ? withProviderRequestAdmission(
                 {
                   validate: canonicalProviderContext.assertCurrent,
@@ -17754,8 +17925,22 @@ export async function* agentLoop(messages, options) {
                 },
                 () => llmCall(callMessages, providerCallOptions),
               )
-            : llmCall(callMessages, providerCallOptions),
+            : llmCall(callMessages, providerCallOptions);
+        },
         (span, r) => {
+          if (r?.streamFailure) {
+            const failure = snapshotProviderFailure(
+              r.streamFailure,
+              providerStreamErrorDetails(r.streamFailure),
+            );
+            const category =
+              failure?.stream_category || "provider_stream_failure";
+            span.recordException(
+              { message: "Provider stream failed" },
+              category,
+            );
+            span.setAttribute("error.type", category);
+          }
           const t = _usageTokens(r?.usage);
           if (t) {
             if (t.input != null)
@@ -17907,7 +18092,8 @@ export async function* agentLoop(messages, options) {
         provider: modelUsageCall.provider,
         model: modelUsageCall.model,
         usage: result.usage,
-        contextWindow: requestContextWindow,
+        contextWindow: requestModelProfile.contextWindowTokens,
+        windowSource: requestModelProfile.windowSource,
       };
       inputObservation?.settle(result);
     } else {

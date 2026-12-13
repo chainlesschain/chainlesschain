@@ -6,11 +6,13 @@
 
 根目录保留分类索引；跨 CLI / IDE 的计划、实施、验收和发布记录统一收录于 [CLI / IDE 联合实施与验证](./cli-ide/README.md)。
 
-最新对照：[2026-09-27 CLI 分析](./cli/cli-claude-code-codex-gap-analysis-2026-09-27.md) · [2026-09-27 IDE 分析](./ide/ide-claude-code-codex-gap-analysis-2026-09-27.md)。两份报告依据当前源码复核，并保留已完成事项与待验收边界。
+最新对照见 [2026-12-13 Codex 与 Claude Code 差距及优化建议](./cli-ide/plans/cli-ide-codex-claude-gap-review-2026-12-13.md)。报告复算了 45 个原生验收样本，并附[模型配置、追加输入、错误追踪和 Web 任务列表的离线复核](./cli-ide/evidence/codex-claude-20261213/README.md)。
+
+历史分项分析见 [2026-09-27 CLI 分析](./cli/cli-claude-code-codex-gap-analysis-2026-09-27.md) 和 [2026-09-27 IDE 分析](./ide/ide-claude-code-codex-gap-analysis-2026-09-27.md)。
 
 后续进度：[CLI / IDE 共享实施状态](./cli-ide/plans/cli-ide-gap-implementation-2026-09-27.md)，逐项区分局部实现、本地验证与真实环境验收。
 
-当前实施：[10 月 15 日计划](./cli-ide/plans/cli-ide-codex-claude-implementation-plan-2026-10-15.md) · [10 月 26 日保存输入删除与恢复续做](./cli-ide/implementation/cli-ide-recovery-progress-2026-10-26.md) · [10 月 23 日 CLI / 双 IDE 输入交付与草稿恢复](./cli-ide/implementation/cli-ide-recovery-progress-2026-10-23.md)。
+10 月实施记录见 [10 月 15 日计划](./cli-ide/plans/cli-ide-codex-claude-implementation-plan-2026-10-15.md) · [10 月 26 日保存输入删除与恢复续做](./cli-ide/implementation/cli-ide-recovery-progress-2026-10-26.md) · [10 月 23 日 CLI / 双 IDE 输入交付与草稿恢复](./cli-ide/implementation/cli-ide-recovery-progress-2026-10-23.md)。
 
 | 分类                                                                      | 内容                                               |
 | ------------------------------------------------------------------------- | -------------------------------------------------- |

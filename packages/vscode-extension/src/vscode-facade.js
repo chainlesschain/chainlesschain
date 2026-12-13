@@ -323,8 +323,8 @@ function createVscodeEditorFacade(vscode, opts = {}) {
   // The diff reviews currently blocking openDiff/openMultiDiff, so a
   // keybinding-driven command (Accept / Reject) can settle one without
   // reaching for a notification button. A stack, not a single slot: two chat
-  // tabs can each block on a review at once — the keys prefer the review whose
-  // diff tab is focused, falling back to the most recent, and the
+  // tabs can each block on a review at once. Bound requests require their
+  // own tab to be focused. Unbound reviews can use the most recent entry. The
   // `chainlesschainDiffActive` context key stays on while ANY review is open.
   const activeReviews = [];
   const removeReview = (review) => {
@@ -342,9 +342,10 @@ function createVscodeEditorFacade(vscode, opts = {}) {
         }
       }
     } catch {
-      /* fall back to most recent */
+      /* An unbound review can still be selected on older hosts. */
     }
-    return activeReviews[activeReviews.length - 1];
+    const latest = activeReviews[activeReviews.length - 1];
+    return latest.requiresFocusedTab ? null : latest;
   };
   const setDiffContext = (on) => {
     try {
@@ -496,6 +497,7 @@ function createVscodeEditorFacade(vscode, opts = {}) {
       title,
       operation = "modify",
       targetPath = null,
+      requireFreshBaseline = false,
     }) {
       const lifecycleOperation =
         operation === "delete" || operation === "rename";
@@ -540,6 +542,15 @@ function createVscodeEditorFacade(vscode, opts = {}) {
         typeof originalText === "string"
           ? originalText
           : currentTextForDrift(vscode, path);
+      const mayApplyReview = () =>
+        requireFreshBaseline
+          ? singleDiffBaselineIsCurrent(
+              vscode,
+              path,
+              auditBaselineText,
+              operation,
+            )
+          : confirmDriftOverwrite(vscode, path, originalText);
       const withAuditBaseline = (decision) => ({
         ...decision,
         operation,
@@ -547,6 +558,15 @@ function createVscodeEditorFacade(vscode, opts = {}) {
         _auditBaselineText: auditBaselineText,
       });
       const fileUri = vscode.Uri.file(path);
+      const applyReviewedText = (text) =>
+        applyTextToFile(
+          vscode,
+          fileUri,
+          text,
+          requireFreshBaseline
+            ? { baseline: auditBaselineText, operation }
+            : null,
+        );
       let leftUri;
       if (typeof originalText === "string") {
         const leftDoc = await vscode.workspace.openTextDocument({
@@ -595,6 +615,7 @@ function createVscodeEditorFacade(vscode, opts = {}) {
           settle,
           accept: "Accept",
           reject: "Reject",
+          requiresFocusedTab: requireFreshBaseline,
           matchesTab: (tab) => tab?.input?.modified?.toString() === rightKey,
         };
         activeReviews.push(review);
@@ -674,7 +695,7 @@ function createVscodeEditorFacade(vscode, opts = {}) {
           const finalText = rightDoc.getText(); // includes any user edits
           // Optimistic-concurrency gate: the review was decided against
           // `originalText` — if the disk moved meanwhile, don't blind-write.
-          if (!(await confirmDriftOverwrite(vscode, path, originalText))) {
+          if (!(await mayApplyReview())) {
             return withAuditBaseline({
               outcome: "rejected",
               path,
@@ -701,13 +722,20 @@ function createVscodeEditorFacade(vscode, opts = {}) {
                 finalText,
               });
             }
-            await applyTextToFile(vscode, fileUri, finalText);
-            return withAuditBaseline({ outcome: "accepted", path, finalText });
+            const saved = await applyReviewedText(finalText);
+            return withAuditBaseline({
+              outcome: "accepted",
+              path,
+              finalText: saved,
+            });
           } catch (error) {
             return withAuditBaseline({
               outcome: "rejected",
               path,
-              reason: `apply failed: ${String(error?.message || error).slice(0, 240)}`,
+              reason:
+                error?.code === REASON_DISK_DRIFTED
+                  ? REASON_DISK_DRIFTED
+                  : `apply failed: ${String(error?.message || error).slice(0, 240)}`,
             });
           }
         }
@@ -754,22 +782,33 @@ function createVscodeEditorFacade(vscode, opts = {}) {
           );
           // Same drift gate as Accept: hunks were computed against the agent's
           // baseline, so a moved disk would be clobbered by this write too.
-          if (!(await confirmDriftOverwrite(vscode, path, originalText))) {
+          if (!(await mayApplyReview())) {
             return withAuditBaseline({
               outcome: "rejected",
               path,
               reason: REASON_DISK_DRIFTED,
             });
           }
-          await applyTextToFile(vscode, fileUri, finalText);
-          return withAuditBaseline({
-            outcome: "accepted",
-            path,
-            finalText,
-            appliedHunks: picks.length,
-            totalHunks: hunks.length,
-            selectedHunks: picks.map((pick) => pick.hunk.index),
-          });
+          try {
+            const saved = await applyReviewedText(finalText);
+            return withAuditBaseline({
+              outcome: "accepted",
+              path,
+              finalText: saved,
+              appliedHunks: picks.length,
+              totalHunks: hunks.length,
+              selectedHunks: picks.map((pick) => pick.hunk.index),
+            });
+          } catch (error) {
+            return withAuditBaseline({
+              outcome: "rejected",
+              path,
+              reason:
+                error?.code === REASON_DISK_DRIFTED
+                  ? REASON_DISK_DRIFTED
+                  : `apply failed: ${String(error?.message || error).slice(0, 240)}`,
+            });
+          }
         }
         return withAuditBaseline({ outcome: "rejected", path });
       } finally {
@@ -2014,19 +2053,50 @@ function safeReadFileProbe(path) {
  * reads the in-memory Document; this brings VS Code to parity. null = the file
  * is neither open nor readable → nothing to clobber.
  */
-function currentTextForDrift(vscode, path) {
+function getOpenFileDocument(vscode, path) {
   try {
     const docs = (vscode.workspace && vscode.workspace.textDocuments) || [];
     for (const d of docs) {
       const uri = d && d.uri;
-      if (uri && uri.scheme === "file" && uri.fsPath === path) {
-        return d.getText();
+      if (
+        uri?.scheme === "file" &&
+        nodePath.relative(uri.fsPath, path) === ""
+      ) {
+        return d;
       }
     }
   } catch {
     /* no open-document API / read failed — fall back to disk */
   }
-  return safeReadFileOrNull(path);
+  return null;
+}
+
+function currentTextForDrift(vscode, path) {
+  return (
+    getOpenFileDocument(vscode, path)?.getText() ?? safeReadFileOrNull(path)
+  );
+}
+
+function singleDiffBaselineIsCurrent(vscode, path, baseline, operation) {
+  const document = getOpenFileDocument(vscode, path);
+  try {
+    const stat = fs.statSync(path);
+    if (
+      operation === "create" ||
+      !stat.isFile() ||
+      typeof baseline !== "string" ||
+      stat.size > MAX_REVIEW_FILE_BYTES
+    )
+      return false;
+    return (
+      (!document ||
+        document.isDirty === false ||
+        document.getText() === baseline) &&
+      safeReadFileOrNull(path) === baseline
+    );
+  } catch (error) {
+    return operation === "create" && error.code === "ENOENT" && !document;
+  }
 }
 
 /**
@@ -2069,9 +2139,31 @@ async function confirmDriftOverwrite(vscode, path, baselineText) {
  * (keeps VS Code's undo history); falls back to a direct write for files VS
  * Code can't open as a text document (e.g. a brand-new path).
  */
-async function applyTextToFile(vscode, fileUri, text) {
+async function applyTextToFile(vscode, fileUri, text, review = null) {
+  if (review?.operation === "create") {
+    try {
+      fs.writeFileSync(fileUri.fsPath, text, { encoding: "utf8", flag: "wx" });
+      return text;
+    } catch (error) {
+      if (error.code === "EEXIST") error.code = REASON_DISK_DRIFTED;
+      throw error;
+    }
+  }
   try {
     const doc = await vscode.workspace.openTextDocument(fileUri);
+    if (
+      review &&
+      !singleDiffBaselineIsCurrent(
+        vscode,
+        fileUri.fsPath,
+        review.baseline,
+        review.operation,
+      )
+    ) {
+      throw Object.assign(new Error("The review baseline changed"), {
+        code: REASON_DISK_DRIFTED,
+      });
+    }
     const edit = new vscode.WorkspaceEdit();
     const fullRange = new vscode.Range(
       doc.positionAt(0),
@@ -2083,10 +2175,21 @@ async function applyTextToFile(vscode, fileUri, text) {
     // the disk never changed, so force the fs fallback instead.
     const applied = await vscode.workspace.applyEdit(edit);
     if (!applied) throw new Error("applyEdit rejected");
-    await doc.save();
-  } catch {
+    const saved = await doc.save();
+    if (review) {
+      const disk =
+        saved && !doc.isDirty ? safeReadFileOrNull(fileUri.fsPath) : null;
+      if (disk === null)
+        throw new Error("The IDE could not save the reviewed file");
+      if (disk.replace(/^\uFEFF/u, "") !== doc.getText())
+        throw new Error("The saved file differs from the IDE document");
+      return disk;
+    }
+  } catch (error) {
+    if (review) throw error;
     fs.writeFileSync(fileUri.fsPath, text, "utf8");
   }
+  return text;
 }
 
 module.exports = { createVscodeEditorFacade };

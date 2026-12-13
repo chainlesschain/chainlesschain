@@ -139,10 +139,12 @@ final class ConversationView {
     private final QuestionDraftRegistry questions;
     private final Map<QuestionDraftRegistry.Entry, QuestionFormView> questionCards = new LinkedHashMap<>();
     private volatile java.util.concurrent.CompletableFuture<Boolean> receiptSupport;
+    private volatile boolean userDeliverySupported;
     // `/` and `@` completion popups — see ChatMentionPopups (needs `project`; ctor-assigned).
     private final ChatMentionPopups popups;
     private final JButton sendBtn = new JButton("Send");
-    private final JButton stopBtn = new JButton("Stop");
+    private final JButton steerBtn = new JButton(CcBundle.message("chat.btn.steer"));
+    private final JButton stopBtn = new JButton(CcBundle.message("chat.btn.stop"));
     private final JLabel contextLabel = new JLabel(" "); // §6 context-window indicator
     private final JLabel modeLabel = new JLabel(" ");
     private final JPanel cardsPanel = new JPanel();       // §5 interactive approval/plan cards
@@ -198,6 +200,7 @@ final class ConversationView {
     // `cc context --json` probe → per-turn indicator with no CLI spawn.
     // usage is EDT-only; the window cache is cleared on LLM reconfigure.
     private Map<String, Object> lastCallUsage;
+    private String lastCallWindowSource;
     private volatile long cachedContextWindow;
     private volatile String appliedModelOverride = "";
     private volatile String[] sessionLlm = {"", "", "", ""};
@@ -318,6 +321,8 @@ final class ConversationView {
         JButton clearImagesBtn = new JButton("Clear attachments");
         clearImagesBtn.addActionListener(event -> drafts.discardAttachments()); buttons.add(clearImagesBtn);
         buttons.add(sendBtn);
+        steerBtn.setVisible(false);
+        buttons.add(steerBtn);
         buttons.add(stopBtn);
         JPanel buttonRow = new JPanel(new BorderLayout());
         buttonRow.add(images.indicatorLabel(), BorderLayout.WEST); // 📷 attached-image indicator
@@ -355,6 +360,8 @@ final class ConversationView {
         root.add(southWrap, BorderLayout.SOUTH);
 
         sendBtn.addActionListener(e -> sendCurrentInput());
+        steerBtn.setToolTipText(CcBundle.message("chat.btn.steer.tooltip"));
+        steerBtn.addActionListener(e -> sendCurrentInput("steer"));
         stopBtn.setToolTipText(CcBundle.message("chat.btn.stop.tooltip"));
         stopBtn.addActionListener(e -> stopCurrentInput());
         // §5 @-mention completion: typing '@' (at start or after space) pops a chooser.
@@ -760,6 +767,16 @@ final class ConversationView {
     }
 
     private void sendCurrentInput() {
+        sendCurrentInput("queue");
+    }
+
+    private void refreshUserDeliveryControls() {
+        boolean active = userDeliverySupported && turnActive;
+        sendBtn.setText(active ? CcBundle.message("chat.btn.queue") : CcBundle.message("chat.btn.send"));
+        steerBtn.setVisible(active);
+    }
+
+    private void sendCurrentInput(String delivery) {
         if (sendInFlight) return;
         if (!drafts.ready()) { append("ℹ Resolve the saved input status before sending.\n"); return; }
         if (images.isPreparing()) {
@@ -814,6 +831,7 @@ final class ConversationView {
                     throw new IOException("Input saved; agent changed before delivery");
                 Map<String, Object> event = AgentChatSession.userEvent(text, prepared.paths());
                 if (supported) event.put("client_message_id", prepared.submission().id());
+                if (userDeliverySupported) event.put("delivery", delivery);
                 if (history != null) event.put("worklog_session_id", history);
                 final String clientId = prepared.submission().id();
                 final String sid = conv.sessionId;
@@ -866,6 +884,7 @@ final class ConversationView {
                     } else if (ok) {
                         AgentChatSession session = liveSession();
                         turnActive = session != null && session.hasPendingTurns();
+                        refreshUserDeliveryControls();
                         if (!text.isEmpty()) lastSentPrompt = text; // for /retry
                         // Preserve the legacy turn FIFO; store snapshots remain
                         // owned by saved submissions until confirmed idle/discard.
@@ -2027,6 +2046,7 @@ final class ConversationView {
             SwingUtilities.invokeLater(() -> {
                 if (!disposed && conv.modeState.current(revision) && liveSession() == null) {
                     turnActive = false;
+                    refreshUserDeliveryControls();
                     history.idle();
                 }
             });
@@ -2109,6 +2129,7 @@ final class ConversationView {
         sessionGeneration = generation;
         final java.util.concurrent.CompletableFuture<Boolean> capabilities = new java.util.concurrent.CompletableFuture<>();
         receiptSupport = capabilities;
+        userDeliverySupported = false;
         worklogSupported = false;
         worklogSourceSent = false;
         if (reload || !java.util.Objects.equals(modelOverride, appliedModelOverride)) {
@@ -2118,6 +2139,7 @@ final class ConversationView {
                 if (disposed || sessionGeneration != generation) return;
                 invalidateApprovalCards();
                 lastCallUsage = null;
+                lastCallWindowSource = null;
                 append(CcBundle.message("chat.llmUpdated") + "\n");
             });
         }
@@ -2251,9 +2273,15 @@ final class ConversationView {
                 if (event.get("session_id") != null
                         && !java.util.Objects.equals(conv.sessionId, event.get("session_id"))) return;
                 Object rawReceipts = event.get("input_receipts");
+                Object rawDelivery = event.get("user_delivery");
+                userDeliverySupported = rawDelivery instanceof Map<?, ?> delivery
+                        && delivery.get("version") instanceof Number version && version.doubleValue() == 1;
                 capabilities.complete(rawReceipts instanceof Map<?, ?> receipts
                         && receipts.get("version") instanceof Number version && version.doubleValue() == 1
                         && java.util.Objects.equals(conv.sessionId, event.get("session_id")));
+                SwingUtilities.invokeLater(() -> {
+                    if (!disposed && sessionGeneration == generation) refreshUserDeliveryControls();
+                });
                 conv.modeState.acknowledge(generation, event);
                 refreshModeStatus();
                 Object worklog = event.get("task_worklog");
@@ -2399,6 +2427,7 @@ final class ConversationView {
                 append("\n── agent exited (" + code + ") — next message restarts ──\n");
                 transcript.announce("Status", "stopped", "status:stopped:" + code);
                 turnActive = false;
+                refreshUserDeliveryControls();
                 history.stopped();
             });
         };
@@ -2480,12 +2509,20 @@ final class ConversationView {
             turnTokens.add(callUsage);
             // The LAST call's usage is the live context size — feeds the local
             // (spawn-free) context indicator after the turn (VS Code parity).
-            if (callUsage != null) lastCallUsage = callUsage;
+            if (callUsage != null && ui.get("attribution") == null
+                    && (ui.get("source") == null || "model".equals(ui.get("source")))) {
+                lastCallUsage = callUsage;
+                lastCallWindowSource = ui.get("windowSource") instanceof String source ? source : null;
+                if (ui.get("contextWindow") instanceof Number window
+                        && window.longValue() >= 1024 && window.longValue() <= 16777216)
+                    cachedContextWindow = window.longValue();
+            }
             contextLabel.setText(" " + turnTokens.statusLine());
             contextLabel.setForeground(com.intellij.ui.JBColor.GRAY);
         } else if ("turn_end".equals(kind)) {
             AgentChatSession session = liveSession();
             turnActive = session != null && session.hasPendingTurns();
+            refreshUserDeliveryControls();
             questions.turnEnded();
             invalidateApprovalCards();
             indexConversation(Boolean.TRUE.equals(ui.get("isError")) ? "errored" : "completed");
@@ -3351,6 +3388,8 @@ final class ConversationView {
         IntrospectArgs.ContextStatus local =
                 ContextStatus.fromUsage(lastCallUsage, cachedContextWindow);
         if (local != null) {
+            contextLabel.setToolTipText(lastCallWindowSource == null
+                    ? null : "Window source: " + lastCallWindowSource);
             paintContextStatus(local);
             return;
         }
@@ -3367,6 +3406,7 @@ final class ConversationView {
                 SwingUtilities.invokeLater(() -> {
                     if (disposed || sessionGeneration != generation) return;
                     cachedContextWindow = st.window;
+                    contextLabel.setToolTipText(null);
                     paintContextStatus(st);
                 });
             } catch (Throwable ignored) {

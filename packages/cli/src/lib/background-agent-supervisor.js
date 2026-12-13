@@ -4407,6 +4407,29 @@ export function cleanupBackgroundAgentWorktree(state, options = {}) {
     );
   }
 
+  const worktreePath = canonicalPath(worktree.worktreePath);
+  const shared = readdirSync(backgroundAgentsDir())
+    .filter((name) => name.endsWith(".json") && !name.includes(".job."))
+    .map((name) => name.slice(0, -5))
+    .filter((id) => id !== state.id)
+    .some((id) => {
+      const { state: peer, error } = readBackgroundAgentStateResult(id);
+      if (error) throw error;
+      return [peer?.worktreePath, peer?.cwd].some(
+        (directory) =>
+          typeof directory === "string" &&
+          directory &&
+          canonicalPath(directory) === worktreePath,
+      );
+    });
+  if (shared) {
+    const error = new Error(
+      "Another background session still references this worktree. Use --keep-worktree to remove only this record.",
+    );
+    error.code = "BACKGROUND_AGENT_WORKTREE_SHARED";
+    throw error;
+  }
+
   if (!existsSync(worktree.worktreePath)) {
     return {
       removed: false,

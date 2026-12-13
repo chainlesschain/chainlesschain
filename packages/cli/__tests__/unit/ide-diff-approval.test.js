@@ -494,6 +494,87 @@ describe("executeTool — IDE diff approval wiring (settings ask)", () => {
     expect(mcp.calls[0].args.title).toContain("write_file");
   });
 
+  it("keeps user edits made while the IDE preview was awaiting a response", async () => {
+    const file = path.join(tmp, "review.js");
+    fs.writeFileSync(file, "original\n");
+    const mcp = fakeDiffMcp({
+      async callTool() {
+        fs.writeFileSync(file, "user edit during preview\n");
+        throw new Error("IDE connection closed after the review was presented");
+      },
+    });
+    const context = ctx(mcp);
+    const result = await executeTool(
+      "write_file",
+      { path: "review.js", content: "agent\n" },
+      context,
+    );
+    expect(result).toMatchObject({
+      code: "CC_IDE_DIFF_STALE",
+      policy: { decision: "blocked" },
+    });
+    expect(context.permissionConfirm).not.toHaveBeenCalled();
+    expect(fs.readFileSync(file, "utf8")).toBe("user edit during preview\n");
+  });
+
+  it("reports a stale IDE rejection with its original review audit", async () => {
+    const mcp = fakeDiffMcp({
+      async callTool(_server, _tool, args) {
+        return txt({
+          outcome: "rejected",
+          reason: "disk-drifted",
+          audit: audit({ outcome: "rejected", ...args.reviewContext }),
+        });
+      },
+    });
+    const context = ctx(mcp, {
+      sessionId: "sess-stale",
+      turnId: "turn-stale",
+      toolCallId: "call-stale",
+    });
+    fs.writeFileSync(path.join(tmp, "review.js"), "current text");
+    const result = await executeTool(
+      "write_file",
+      { path: "review.js", content: "stale proposal" },
+      context,
+    );
+    expect(result).toMatchObject({ code: "CC_IDE_DIFF_STALE" });
+    expect(result._diffReviewAudit).toMatchObject({
+      outcome: "rejected",
+      sessionId: "sess-stale",
+      turnId: "turn-stale",
+      toolUseId: "call-stale",
+    });
+    expect(context.permissionConfirm).not.toHaveBeenCalled();
+    expect(fs.readFileSync(path.join(tmp, "review.js"), "utf8")).toBe(
+      "current text",
+    );
+  });
+
+  it("checks the same file snapshot again after terminal confirmation", async () => {
+    const file = path.join(tmp, "review.js");
+    fs.writeFileSync(file, "original\n");
+    const mcp = fakeDiffMcp({
+      async callTool() {
+        return txt(null);
+      },
+    });
+    const confirm = vi.fn(async () => {
+      fs.writeFileSync(file, "user edit before terminal confirmation\n");
+      return true;
+    });
+    const result = await executeTool(
+      "write_file",
+      { path: "review.js", content: "agent\n" },
+      ctx(mcp, { permissionConfirm: confirm }),
+    );
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(result).toMatchObject({ code: "CC_IDE_DIFF_STALE" });
+    expect(fs.readFileSync(file, "utf8")).toBe(
+      "user edit before terminal confirmation\n",
+    );
+  });
+
   it("routes delete and rename as explicit IDE lifecycle reviews", async () => {
     const source = path.join(tmp, "lifecycle.js");
     fs.writeFileSync(source, "x", "utf8");

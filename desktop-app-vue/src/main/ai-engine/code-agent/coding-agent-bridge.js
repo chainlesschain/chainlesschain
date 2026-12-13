@@ -112,6 +112,7 @@ class CodingAgentBridge extends EventEmitter {
         cwd: this.cwd,
         env: {
           ...process.env,
+          ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: "1" } : {}),
           FORCE_COLOR: "0",
           CC_WS_APPROVAL_GATE:
             process.env.CC_WS_APPROVAL_GATE === "0" ? "0" : "1",
@@ -373,6 +374,22 @@ class CodingAgentBridge extends EventEmitter {
       "session.list",
       "session-list-result",
     ]);
+  }
+
+  async listTaskStatus(afterSession) {
+    return this.request(
+      "task-status-list",
+      afterSession === undefined ? {} : { afterSession },
+      ["task-status-list"],
+    );
+  }
+
+  async readTaskSession(sessionId, cursor) {
+    return this.request(
+      "task-session-read",
+      { sessionId, ...(cursor === undefined ? {} : { cursor }) },
+      ["task-session-read"],
+    );
   }
 
   async getPermissionRules() {

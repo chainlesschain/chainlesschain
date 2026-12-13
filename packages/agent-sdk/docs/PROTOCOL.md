@@ -71,6 +71,16 @@ before displaying it as effective. Missing/invalid acknowledgement is unconfirme
 a requested mode is never proof of tightened execution. A replacement child must
 wait for old-process termination confirmation, independently of this display ACK.
 
+#### Interactive user delivery (optional v1 addition)
+
+`system/init` advertises `user_delivery:{version:1}` when the CLI understands
+`delivery` on `type:"user"`. In interactive streams, `"queue"` waits for the
+active turn to finish. `"steer"` can move ahead of explicitly queued prompts and
+hand off at a safe model or tool boundary. Earlier ordered controls and legacy
+input keep their place. When idle, either mode starts a turn. Noninteractive
+streams process both in arrival order. Omit `delivery` for legacy behavior.
+The `type:"interrupt"` event still aborts only the current turn.
+
 #### Durable input receipts (optional v1 addition)
 
 An explicit canonical session advertises `input_receipts:{version:1}` on
@@ -98,8 +108,9 @@ model dispatch, the CLI emits:
 }
 ```
 
-`inputDigest` binds the original parsed text, image paths, LLM hint and worklog
-session, before file/command/image expansion. It is an opaque value to clients.
+`inputDigest` binds the original parsed text, image paths, LLM hint, worklog
+session and explicit delivery mode, before file/command/image expansion. It is
+an opaque value to clients.
 `eventHash` identifies the committed user event. Neither proves that execution
 started, finished, or succeeded. A crash between append and dispatch can leave
 an accepted input without model output; clients MUST NOT automatically replay it.

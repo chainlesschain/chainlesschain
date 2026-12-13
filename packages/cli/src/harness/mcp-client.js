@@ -23,6 +23,7 @@ import {
   readMcpStdioCwd,
 } from "../lib/mcp-sandbox-policy.js";
 import { EventRuntimeProducer } from "../lib/event-runtime-producer.js";
+import { snapshotMcpJsonRpcInput } from "../lib/mcp-call-ledger.js";
 import { currentHostHooksV2WorkspaceBinding } from "../lib/hooks-v2-workspace-context.js";
 import {
   admitMcpToolList,
@@ -890,6 +891,37 @@ function mcpTransportError(code, message, details = {}) {
     error.outcomeUnknown = details.outcomeUnknown === true;
   }
   return error;
+}
+
+/** Check the advertised argument envelope without running server-provided patterns. */
+function matchesMcpArgumentShape(args, schema) {
+  if (!schema) return true;
+  if (args === null || typeof args !== "object" || Array.isArray(args))
+    return false;
+  if (schema.required?.some((name) => !Object.hasOwn(args, name))) return false;
+  const properties = schema.properties || {};
+  const closed =
+    schema.additionalProperties === false &&
+    !Object.keys(schema.patternProperties || {}).length;
+  for (const [name, value] of Object.entries(args)) {
+    if (!Object.hasOwn(properties, name)) {
+      if (closed) return false;
+      continue;
+    }
+    const property = properties[name];
+    if (property === false) return false;
+    const expected = property?.type;
+    if (!expected) continue;
+    const type =
+      value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
+    const types = Array.isArray(expected) ? expected : [expected];
+    if (
+      !types.includes(type) &&
+      !(types.includes("integer") && Number.isInteger(value))
+    )
+      return false;
+  }
+  return true;
 }
 
 function pendingToolFailure(error, entry, method, dispatched) {
@@ -4363,13 +4395,19 @@ export class MCPClient extends EventEmitter {
         { transport: entry.transportKind, dispatched: false },
       );
     }
-    if (
-      entry._toolInventoryReady &&
-      !entry.tools.some((tool) => tool.name === toolName)
-    ) {
+    const advertisedTool = entry.tools?.find((tool) => tool.name === toolName);
+    if (entry._toolInventoryReady && !advertisedTool) {
       throw mcpTransportError(
         "CC_MCP_TOOL_NOT_ADVERTISED",
         `MCP tool "${toolName}" is not advertised by server "${serverName}"`,
+        { transport: entry.transportKind, dispatched: false },
+      );
+    }
+    const wireArguments = snapshotMcpJsonRpcInput(args);
+    if (!matchesMcpArgumentShape(wireArguments, advertisedTool?.inputSchema)) {
+      throw mcpTransportError(
+        "CC_MCP_TOOL_ARGUMENT_SCHEMA_MISMATCH",
+        `Arguments for MCP tool "${toolName}" do not match its current schema. Read the current schema and correct the arguments before calling it.`,
         { transport: entry.transportKind, dispatched: false },
       );
     }
@@ -4409,7 +4447,7 @@ export class MCPClient extends EventEmitter {
         "tools/call",
         {
           name: toolName,
-          arguments: args,
+          arguments: wireArguments,
           ...(task === undefined || entry.statelessHttp ? {} : { task }),
           _meta: { progressToken },
         },
@@ -6169,6 +6207,16 @@ export class MCPClient extends EventEmitter {
         }
       }
     }
+    return refreshed && this.servers.get(serverName) === entry;
+  }
+
+  /** Refresh discovery for an existing connection, without restarting it. */
+  async refreshTools(serverName) {
+    const entry = this.servers.get(serverName);
+    if (!entry || entry._listRefresh?.toolsRunning) return false;
+    if (entry._discoveryCacheKey)
+      this._discoveryCache.delete(entry._discoveryCacheKey);
+    return this._refreshServerList(serverName, "tools");
   }
 
   /**

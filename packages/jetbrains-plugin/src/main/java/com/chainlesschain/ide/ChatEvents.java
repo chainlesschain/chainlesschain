@@ -631,6 +631,14 @@ public final class ChatEvents {
             if (usage == null) return null;
             Map<String, Object> m = ui("usage");
             m.put("usage", usage);
+            if (evt.get("contextWindow") instanceof Number window)
+                m.put("contextWindow", window);
+            if (evt.get("windowSource") instanceof String source)
+                m.put("windowSource", source);
+            if (evt.get("source") instanceof String source)
+                m.put("source", source);
+            if (evt.get("attribution") != null)
+                m.put("attribution", evt.get("attribution"));
             return m;
         }
         if (type == AgentStreamEventType.ITERATION_WARNING) {

@@ -575,6 +575,43 @@ export interface CodingAgentAPI {
   createSession(options?: any): Promise<any>;
   startSession(options?: any): Promise<any>;
   resumeSession(sessionId: string): Promise<any>;
+  listTaskStatus(afterSession?: string): Promise<{
+    status: "complete" | "partial" | "unavailable";
+    scope?: "workspace";
+    observedAt?: string;
+    nextSessionCursor?: string | null;
+    failedSessionReads?: number;
+    failedSources?: string[];
+    tasks?: Array<{
+      source: string;
+      taskId: string;
+      sessionId?: string;
+      label?: string;
+      state: string;
+      waitingOn?: string;
+    }>;
+  }>;
+  readTaskSession(
+    sessionId: string,
+    cursor?: string,
+  ): Promise<{
+    status: "complete" | "unavailable";
+    error?: { code: string };
+    page?: {
+      schema: "chainlesschain.session-transcript-page/v1";
+      contextOnly: true;
+      sessionId: string;
+      generation: string;
+      messages: Array<{
+        id: string;
+        ordinal: number;
+        role: "user" | "assistant";
+        text: string;
+        truncated: boolean;
+      }>;
+      nextCursor: string | null;
+    };
+  }>;
   listSessions(): Promise<any>;
   getPermissionRules(): Promise<any>;
   setPermissionRule(payload: {

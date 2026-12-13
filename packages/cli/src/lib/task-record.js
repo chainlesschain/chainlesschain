@@ -152,6 +152,9 @@ export function toTaskRecord(value, source = "unknown", options = {}) {
     // consumers use the explicit canonical names below.
     id: taskId,
     parentTaskId: first(input.parentTaskId ?? input.parentId, null),
+    ...(typeof input.sessionId === "string"
+      ? { sessionId: input.sessionId }
+      : {}),
     permissionProfileDigest: first(input.permissionProfileDigest, null),
     modelDecision: first(input.modelDecision, null),
     source: normalizedSource,
@@ -241,17 +244,19 @@ export function collectTaskRecords(options = {}) {
   const agentTasks = options.agentTasks ?? sourceRows.agent;
   const agents = agentTasks ?? read("agent", undefined);
   const registry = SubAgentRegistry.getInstance();
-  const subAgents = [...registry.getActive(), ...registry.getHistory()].map(
-    (agent) => ({
-      id: agent.id,
-      parentTaskId: agent.parentId,
-      status: agent.status,
-      createdAt: agent.createdAt,
-      endedAt: agent.completedAt,
-      modelDecision: agent.modelDecision,
-      label: agent.role,
-    }),
-  );
+  const subAgents = (
+    options.includeSubAgents === false
+      ? []
+      : [...registry.getActive(), ...registry.getHistory()]
+  ).map((agent) => ({
+    id: agent.id,
+    parentTaskId: agent.parentId,
+    status: agent.status,
+    createdAt: agent.createdAt,
+    endedAt: agent.completedAt,
+    modelDecision: agent.modelDecision,
+    label: agent.role,
+  }));
   const rows = [
     ...mapList(background, "background-shell", options),
     ...mapList(read("mcp", options.mcpTasks ?? sourceRows.mcp), "mcp", options),

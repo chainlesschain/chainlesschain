@@ -2074,6 +2074,10 @@ contextBridge.exposeInMainWorld("electronAPI", {
     resumeSession: (sessionId) =>
       ipcRenderer.invoke("coding-agent:resume-session", sessionId),
     listSessions: () => ipcRenderer.invoke("coding-agent:list-sessions"),
+    listTaskStatus: (afterSession) =>
+      ipcRenderer.invoke("coding-agent:task-status-list", afterSession),
+    readTaskSession: (sessionId, cursor) =>
+      ipcRenderer.invoke("coding-agent:task-session-read", sessionId, cursor),
     getPermissionRules: () =>
       ipcRenderer.invoke("coding-agent:get-permission-rules"),
     setPermissionRule: (payload) =>

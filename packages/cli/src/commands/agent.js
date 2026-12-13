@@ -566,6 +566,14 @@ export function registerAgentCommand(program, dependencies = {}) {
       "Headless: review write/edit tool changes once within remaining budgets; final text only (no partial deltas)",
     )
     .option(
+      "--check-saved-tests",
+      "Headless: statically inspect changed JavaScript tests declared with --expect-deliverable after save",
+    )
+    .option(
+      "--saved-test-command <command>",
+      "Run this user-supplied test command after those saves through the session's shell permissions",
+    )
+    .option(
       "--json-schema <file>",
       "Headless structured output: final reply must be JSON validating against this schema (invalid replies retried)",
     )
@@ -805,6 +813,29 @@ export function registerAgentCommand(program, dependencies = {}) {
         process.exitCode = 1;
         return;
       }
+      if (
+        (options.checkSavedTests || options.savedTestCommand !== undefined) &&
+        (!options.expectDeliverable || formalQualityHermetic)
+      ) {
+        process.stderr.write(
+          "Error: Save-after test checks require explicit --expect-deliverable paths in a regular session.\n",
+        );
+        process.exitCode = 1;
+        return;
+      }
+      if (
+        options.savedTestCommand !== undefined &&
+        (!options.savedTestCommand.trim() ||
+          options.savedTestCommand.length > 4096 ||
+          /[\0\r\n]/u.test(options.savedTestCommand))
+      ) {
+        process.stderr.write(
+          "Error: --saved-test-command requires one non-empty command of up to 4096 characters.\n",
+        );
+        process.exitCode = 1;
+        return;
+      }
+      options.checkSavedTests ||= options.savedTestCommand !== undefined;
       if (formalQualityHermetic) {
         const provider = formalQualityProvider(process.env);
         if (!provider) {
@@ -1832,6 +1863,8 @@ export function registerAgentCommand(program, dependencies = {}) {
               ? parseInt(options.maxTurns, 10)
               : undefined,
             reviewChanges: options.reviewChanges === true,
+            checkSavedTests: options.checkSavedTests === true,
+            savedTestCommand: options.savedTestCommand,
             expandFileRefs: options.fileRefs !== false,
             slashMacros: options.slashMacros !== false,
             systemPrompt: resolvePromptText(options.systemPrompt, { cwd }),
@@ -2168,6 +2201,8 @@ export function registerAgentCommand(program, dependencies = {}) {
             : undefined,
           maxTurns,
           reviewChanges: options.reviewChanges === true,
+          checkSavedTests: options.checkSavedTests === true,
+          savedTestCommand: options.savedTestCommand,
           // commander maps --no-file-refs 鈫?options.fileRefs === false
           expandFileRefs: options.fileRefs !== false,
           slashMacros: options.slashMacros !== false,
@@ -2361,6 +2396,14 @@ export function registerAgentCommand(program, dependencies = {}) {
       if (options.reviewChanges === true) {
         process.stderr.write(
           "--review-changes requires a headless prompt or --input-format stream-json.\n",
+        );
+        await _finishWorktree();
+        process.exitCode = 1;
+        return;
+      }
+      if (options.checkSavedTests === true) {
+        process.stderr.write(
+          "Save-after test checks require a headless prompt or --input-format stream-json.\n",
         );
         await _finishWorktree();
         process.exitCode = 1;

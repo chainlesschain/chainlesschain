@@ -816,10 +816,15 @@ export function parseInputEvent(line) {
   const llm = sanitizeLlmHint(
     obj && typeof obj === "object" ? obj.llm || msg.llm : null,
   );
+  const delivery = obj?.type === "user" ? obj.delivery : undefined;
+  if (delivery !== undefined && delivery !== "queue" && delivery !== "steer") {
+    return { error: 'Invalid user delivery. Use "queue" or "steer".' };
+  }
   if (typeof content !== "string" || !content.trim()) {
     // An image-only turn is valid — give the model something to act on.
     if (images.length) {
       const r = { text: "Please look at the attached image(s).", images };
+      if (delivery) r.delivery = delivery;
       if (clientMessageId) r.clientMessageId = clientMessageId;
       if (obj.worklog_session_id !== undefined)
         r.worklogSessionId = obj.worklog_session_id;
@@ -829,6 +834,7 @@ export function parseInputEvent(line) {
     return null;
   }
   const result = images.length ? { text: content, images } : { text: content };
+  if (delivery) result.delivery = delivery;
   if (clientMessageId) result.clientMessageId = clientMessageId;
   if (obj.worklog_session_id !== undefined)
     result.worklogSessionId = obj.worklog_session_id;
@@ -1237,6 +1243,7 @@ async function runTurn(
           ...(event.contextWindow
             ? { contextWindow: event.contextWindow }
             : {}),
+          ...(event.windowSource ? { windowSource: event.windowSource } : {}),
           ...(event.attribution ? { attribution: event.attribution } : {}),
           ...(event.source ? { source: event.source } : {}),
         });
@@ -1299,6 +1306,9 @@ async function runTurn(
         emit({ ...event, type: "model_response_summary" });
         break;
       }
+      case "saved-test-check":
+        emit({ ...event, type: "saved_test_check" });
+        break;
       case "iteration-warning":
         emit({ type: "iteration_warning", message: event.message });
         break;
@@ -3563,6 +3573,7 @@ async function runAgentHeadlessStreamInWorkspace(
     session_id: sessionId,
     session_persistence: persist,
     ...(resumedSessionState ? { session_state: resumedSessionState } : {}),
+    user_delivery: { version: 1 },
     input_receipts: {
       version:
         persist && store.appendInputWithReceipt && store.readInputReceipt
@@ -4140,6 +4151,8 @@ async function runAgentHeadlessStreamInWorkspace(
     contextMemoryModelWindowTokens: options.contextMemoryModelWindowTokens,
     ...(evolutionIngress === null ? {} : { evolutionIngress }),
     reviewChanges: options.reviewChanges === true,
+    checkSavedTests: options.checkSavedTests === true,
+    savedTestCommand: options.savedTestCommand,
     model,
     provider,
     // Extended thinking (Anthropic; opt-in via --think/--ultrathink).
@@ -4258,6 +4271,7 @@ async function runAgentHeadlessStreamInWorkspace(
       emit({
         type: "stream_retry",
         attempt,
+        ...(telemetry.callId ? { call_id: telemetry.callId } : {}),
         message:
           formatLkRetryNotice(telemetry.retryDelayMs, telemetry.lkBackup) ||
           "API connection dropped — retrying",
@@ -4449,6 +4463,13 @@ async function runAgentHeadlessStreamInWorkspace(
   let inputBacklogFailure = false;
   let slashRequestSeq = 0;
   const inputLines = readJsonLines(input);
+  const interactiveInput =
+    options.interactiveApprovals === true ||
+    options.interactiveQuestions === true;
+  const isUserPrompt = (event) =>
+    typeof event.text === "string" &&
+    event.text.trim().length > 0 &&
+    !event.text.trimStart().startsWith("/");
   const releaseQueuedInputEvents = () => {
     while (queue.length > 0) {
       const queued = queue.shift();
@@ -4579,7 +4600,24 @@ async function runAgentHeadlessStreamInWorkspace(
               "host resource budget event admission is invalid",
             );
           }
-          queue.push({ parsed, lease });
+          let position = queue.length;
+          if (
+            interactiveInput &&
+            currentAbort &&
+            !currentAbort.signal.aborted &&
+            parsed.delivery === "steer" &&
+            isUserPrompt(parsed)
+          ) {
+            // A steering prompt may move ahead of messages explicitly queued
+            // for later turns. Ordered controls and legacy input keep their place.
+            while (position > 0) {
+              const previous = queue[position - 1].parsed;
+              if (previous.delivery !== "queue" || !isUserPrompt(previous))
+                break;
+              position--;
+            }
+          }
+          queue.splice(position, 0, { parsed, lease });
         } catch {
           // Refuse the whole input stream rather than dropping one unbounded
           // event and then accepting more. The externally-visible error below
@@ -4762,6 +4800,7 @@ async function runAgentHeadlessStreamInWorkspace(
           images: parsed.images || [],
           llm: parsed.llm || null,
           worklogSessionId: parsed.worklogSessionId || null,
+          ...(parsed.delivery ? { delivery: parsed.delivery } : {}),
         }
       : null;
     const acknowledgeInput = (receipt) => {
@@ -6027,14 +6066,13 @@ async function runAgentHeadlessStreamInWorkspace(
           // without aborting in-flight writes. Noninteractive streams retain
           // their sequential request/response behavior.
           shouldYieldToUser: () =>
-            (options.interactiveApprovals === true ||
-              options.interactiveQuestions === true) &&
+            interactiveInput &&
             queue.some(
-              ({ parsed: event }) =>
+              ({ parsed: event }, position) =>
                 event.worklog === true ||
-                (typeof event.text === "string" &&
-                  event.text.trim().length > 0 &&
-                  !event.text.trimStart().startsWith("/")),
+                (isUserPrompt(event) &&
+                  (event.delivery === undefined ||
+                    (event.delivery === "steer" && position === 0))),
             ),
           projectProviderMessages,
         },

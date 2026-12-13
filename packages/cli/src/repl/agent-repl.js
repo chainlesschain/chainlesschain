@@ -1116,6 +1116,11 @@ export async function agentLoop(messages, options) {
     } else if (event.type === "response-complete") {
       await waitForOutput?.();
       return { content: event.content, usageEvents, thinking: event.thinking };
+    } else if (
+      event.type === "run-ended" &&
+      event.reason === "user-input-pending"
+    ) {
+      return { content: "", usageEvents, steeringPending: true };
     }
     await waitForOutput?.();
   }
@@ -5443,6 +5448,7 @@ async function startAgentReplInWorkspaceOwned(
           "/ide",
           "/init",
           "/interrupt",
+          "/steer",
           "/mcp",
           "/mcp-watch",
           "/memory",
@@ -5924,7 +5930,8 @@ async function startAgentReplInWorkspaceOwned(
           _pendingLines.length
         ) {
           _consumeReadlineKeypress(key);
-          rl.line = _pendingLines.pop();
+          const pending = _pendingLines.pop();
+          rl.line = pending.steer ? `/steer ${pending.line}` : pending.line;
           rl.cursor = rl.line.length;
           terminalWindow.schedule();
           return;
@@ -6279,7 +6286,7 @@ async function startAgentReplInWorkspaceOwned(
           !_runtimeLedgerTerminalLatch.isTripped()
         ) {
           const next = _pendingLines.shift();
-          await handleLine(next);
+          await handleLine(next.line);
           if (!(await _waitForReplOutput())) return;
         }
       } finally {
@@ -6451,6 +6458,13 @@ async function startAgentReplInWorkspaceOwned(
       prompt();
       return;
     }
+    if (trimmed === "/steer") {
+      logger.info(
+        "Use /steer <message> to adjust the current task at a safe boundary.",
+      );
+      prompt();
+      return;
+    }
 
     // The interaction commands are registered through the shared registry,
     // while the mature REPL handlers below remain on their existing direct
@@ -6469,6 +6483,9 @@ async function startAgentReplInWorkspaceOwned(
       logger.log(chalk.bold("\nCommands:"));
       logger.log(
         `  ${chalk.cyan("/interrupt")}  Stop the current turn without closing the session`,
+      );
+      logger.log(
+        `  ${chalk.cyan("/steer <message>")}  Adjust the task at the next safe boundary. Plain messages wait for the next turn`,
       );
       logger.log(
         `  ${chalk.cyan("! <cmd>")}     Run a shell command directly (output joins context)`,
@@ -9470,13 +9487,28 @@ async function startAgentReplInWorkspaceOwned(
     }
     if (trimmed === "/mcp" || trimmed.startsWith("/mcp ")) {
       const hostMcp = _getReplHostMcp();
-      const server = readSlashArgument(trimmed.slice(4));
+      const argument = trimmed.slice(4).trim();
+      const refresh =
+        argument === "--refresh" || argument.startsWith("--refresh ");
+      const server = readSlashArgument(refresh ? argument.slice(9) : argument);
+      if (refresh && !server) {
+        logger.log("Usage: /mcp --refresh <server>");
+        prompt();
+        return;
+      }
       const deferred = hostMcp?.listDeferredMcpServers?.() || [];
       if (server && deferred.some(({ name }) => name === server)) {
         if (!(await hostMcp.activateDeferredMcpServer(server))) {
           prompt();
           return;
         }
+      }
+      if (refresh && !(await hostMcp?.mcpClient?.refreshTools(server))) {
+        logger.log(
+          "MCP tool refresh did not complete. Check the connection and retry.",
+        );
+        prompt();
+        return;
       }
       logger.log(renderMcpSurface(hostMcp?.mcpClient, server));
       if (!server && deferred.length) {
@@ -10541,6 +10573,7 @@ async function startAgentReplInWorkspaceOwned(
         content: response,
         usageEvents,
         thinking: reasoning,
+        steeringPending,
       } = await agentLoop(messages, {
         contextMemoryRecall: recallMemory,
         contextMemoryModelWindowTokens: options.contextMemoryModelWindowTokens,
@@ -10597,6 +10630,7 @@ async function startAgentReplInWorkspaceOwned(
         // chat/ask); config.llm.streamStallTimeoutMs tunes or disables (0).
         streamStallTimeoutMs: _streamStallTimeoutMs,
         signal: turnSignal,
+        shouldYieldToUser: () => _pendingLines[0]?.steer === true,
         ...(process.stdin.isTTY
           ? {
               interaction: {
@@ -10729,7 +10763,7 @@ async function startAgentReplInWorkspaceOwned(
       // session model as an independent judge. Interactive → REPORT only, never
       // auto re-drive (that autonomous loop is headless-only). Best-effort — an
       // eval failure never disturbs the turn.
-      if (_sessionGoal && !_sessionGoal.done) {
+      if (!steeringPending && _sessionGoal && !_sessionGoal.done) {
         try {
           const rg = await import("../lib/repl-goal.js");
           const fsMod = await import("node:fs");
@@ -10799,16 +10833,14 @@ async function startAgentReplInWorkspaceOwned(
       }
 
       // Fire AssistantResponse hook with rewrite/suppress support
-      const responseDirective = await fireAssistantResponse(
-        _hookDb,
-        response || "",
-        {
-          sessionId,
-          messageCount: messages.length,
-          provider,
-          model: activeModel,
-        },
-      );
+      const responseDirective = steeringPending
+        ? { response: "", suppress: false }
+        : await fireAssistantResponse(_hookDb, response || "", {
+            sessionId,
+            messageCount: messages.length,
+            provider,
+            model: activeModel,
+          });
 
       let effectiveResponse = response;
       if (responseDirective.suppress) {
@@ -10851,7 +10883,7 @@ async function startAgentReplInWorkspaceOwned(
           process.stdout.write("\n\n");
           messages.push({ role: "assistant", content: streamResult.text });
         }
-      } else if (!responseDirective.suppress) {
+      } else if (!responseDirective.suppress && !steeringPending) {
         // Claude-Code 2.1.183 parity: a turn that completes with no answer text
         // (model produced only extended-thinking blocks, or an empty response)
         // otherwise returned to the prompt silently — looking like a no-op/hang.
@@ -10869,11 +10901,13 @@ async function startAgentReplInWorkspaceOwned(
       // for their bounded local generation before reopening readline: writing
       // and refreshing suggestions after rl.prompt() breaks Windows IME
       // composition and can make subsequent Chinese input unusable.
-      const suggestionRun = _promptInteractions.scheduleSuggestions({
-        messages: messages.slice(),
-        lastAssistantText: effectiveResponse || "",
-      });
-      await suggestionRun.promise;
+      if (!steeringPending) {
+        const suggestionRun = _promptInteractions.scheduleSuggestions({
+          messages: messages.slice(),
+          lastAssistantText: effectiveResponse || "",
+        });
+        await suggestionRun.promise;
+      }
 
       // Auto-save session
       if (sessionId) {
@@ -10947,6 +10981,7 @@ async function startAgentReplInWorkspaceOwned(
       _turnBindingProducer?.persistIfDirty();
       // Auto-compact when context grows too large
       if (
+        _pendingLines[0]?.steer !== true &&
         (feature("PROMPT_COMPRESSOR") || contextMemoryCutover.canonical) &&
         _compressor &&
         !_compactionUsageBlock &&
@@ -11039,7 +11074,7 @@ async function startAgentReplInWorkspaceOwned(
       // (the canonical "run the test suite after the turn" trigger) with their
       // results/rewakes drained into the NEXT turn's context (see the async-hook
       // drain above). Best-effort — never break turn completion.
-      if (_settingsHooks) {
+      if (!steeringPending && _settingsHooks) {
         try {
           const { runObserveHooks, dispatchAsyncHooks } =
             await import("../lib/settings-hook-events.js");
@@ -11124,6 +11159,29 @@ async function startAgentReplInWorkspaceOwned(
       }
       return;
     }
+    const steering = !_slashCommandsDisabled && /^\/steer\s+/u.test(submitted);
+    if (steering) {
+      const text = submitted.replace(/^\/steer\s+/u, "");
+      if (/^[/!#]/u.test(text)) {
+        logger.info("Use /steer with a task message.");
+        return;
+      }
+      input = text;
+      if (_processingLine) {
+        let position = _pendingLines.length;
+        while (position > 0) {
+          const previous = _pendingLines[position - 1];
+          if (previous.steer || /^[/!#]/u.test(previous.line.trimStart()))
+            break;
+          position--;
+        }
+        _pendingLines.splice(position, 0, { line: input, steer: true });
+        logger.log(
+          chalk.gray("Steering input will apply at the next safe boundary."),
+        );
+        return;
+      }
+    }
     if (_processingLine) {
       const concurrentBtw = _slashCommandsDisabled
         ? null
@@ -11150,7 +11208,7 @@ async function startAgentReplInWorkspaceOwned(
         return;
       }
       if (submitted) {
-        _pendingLines.push(input);
+        _pendingLines.push({ line: input });
         logger.log(
           chalk.gray(
             `⏸ queued (${_pendingLines.length}) — runs after the current turn`,
@@ -11173,8 +11231,8 @@ async function startAgentReplInWorkspaceOwned(
         !_runtimeLedgerTerminalLatch.isTripped()
       ) {
         const next = _pendingLines.shift();
-        logger.log(chalk.cyan(`▶ running queued input: ${next}`));
-        await handleLine(next);
+        logger.log(chalk.cyan(`▶ running queued input: ${next.line}`));
+        await handleLine(next.line);
         if (!(await _waitForReplOutput())) return;
       }
     } finally {

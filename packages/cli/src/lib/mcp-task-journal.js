@@ -9,6 +9,10 @@ import {
   transitionMcpTaskJournalRecord,
   createMcpTaskJournalProjection,
 } from "./mcp-task-journal-projection.js";
+import {
+  matchesSessionWorkspace,
+  normalizeSessionExecutionScope,
+} from "./session-execution-scope.js";
 
 export { MCP_TASK_JOURNAL_EVENT } from "./mcp-task-journal-projection.js";
 
@@ -28,33 +32,54 @@ export function readMcpTaskJournal(sessionId, options) {
 }
 
 /** Read task status without retaining result bodies from the transcript. */
-export function listMcpTaskRecords(sessionId) {
-  return readMcpTaskJournal(sessionId, { retainResults: false }).records.map(
-    (record) => {
-      const task = record.task;
-      const terminal = ["completed", "failed", "cancelled"].includes(
-        task?.status,
-      );
-      const settled = record.phase === "result_saved";
-      return {
-        taskId: `${sessionId}:${record.localId}`,
-        parentTaskId: sessionId,
-        state:
-          settled && !terminal ? "completed" : (task?.status ?? record.phase),
-        createdAt: task?.createdAt ?? record.at,
-        lastEventAt: record.updatedAt ?? record.at,
-        endsAt:
-          task?.ttl == null ? null : Date.parse(task.createdAt) + task.ttl,
-        waitingOn:
-          !settled && task?.status === "input_required" ? "mcp-input" : null,
-        stopPath:
-          task && !terminal && !settled
-            ? `cc mcp tasks cancel ${record.localId} --session ${sessionId}`
-            : null,
-        label: `${record.serverName}/${record.toolName}`,
-      };
-    },
-  );
+export function listMcpTaskRecords(sessionId, { workspaceScope } = {}) {
+  const records = workspaceScope
+    ? readVerifiedProjection(sessionId, () => {
+        const journal = createMcpTaskJournalProjection(sessionId, {
+          retainResults: false,
+        });
+        let scope;
+        return {
+          accept(event) {
+            if (event.type === "session_start") {
+              scope = normalizeSessionExecutionScope(
+                event.data?.sessionExecutionScope,
+              );
+            }
+            journal.accept(event);
+          },
+          finish(summary) {
+            if (!scope) fail("workspace scope unavailable");
+            if (!matchesSessionWorkspace(scope, workspaceScope)) return [];
+            return journal.finish(summary).records;
+          },
+        };
+      })
+    : readMcpTaskJournal(sessionId, { retainResults: false }).records;
+  return records.map((record) => {
+    const task = record.task;
+    const terminal = ["completed", "failed", "cancelled"].includes(
+      task?.status,
+    );
+    const settled = record.phase === "result_saved";
+    return {
+      taskId: `${sessionId}:${record.localId}`,
+      parentTaskId: sessionId,
+      sessionId,
+      state:
+        settled && !terminal ? "completed" : (task?.status ?? record.phase),
+      createdAt: task?.createdAt ?? record.at,
+      lastEventAt: record.updatedAt ?? record.at,
+      endsAt: task?.ttl == null ? null : Date.parse(task.createdAt) + task.ttl,
+      waitingOn:
+        !settled && task?.status === "input_required" ? "mcp-input" : null,
+      stopPath:
+        task && !terminal && !settled
+          ? `cc mcp tasks cancel ${record.localId} --session ${sessionId}`
+          : null,
+      label: `${record.serverName}/${record.toolName}`,
+    };
+  });
 }
 
 /** Validate and append under the canonical writer lock, then verify readback. */

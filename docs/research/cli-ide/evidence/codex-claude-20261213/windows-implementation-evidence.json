@@ -1,0 +1,163 @@
+{
+  "date": "2026-12-13",
+  "platform": "win32",
+  "source": {
+    "baseCommit": "bcc9463e0077162946c76c06c3f44e4bd27825bc",
+    "localChanges": true
+  },
+  "vscode": {
+    "hostVersion": "1.132.0",
+    "extensionVersion": "0.37.222",
+    "vsixSha256": "04482d851dc2de51447f78c7a0e181f853b8ebcfd987826887ae6d3c757862b8",
+    "journeyEvidenceFileSha256": "9eea0509b3a721ef37a5ee5d120b67a7e261253fc85ce671f6c392f8c75a367f",
+    "driver": "packages/vscode-extension/test/extension-host/driver/smoke.cjs",
+    "initialHostTrace": {
+      "phase": "initial",
+      "stage": "concurrent-diff-verified",
+      "at": "2026-12-13T00:15:53.978Z",
+      "accepted": 1,
+      "stale": 1,
+      "userEditPreserved": true
+    },
+    "restartActivation": "passed"
+  },
+  "localCli": {
+    "version": "0.166.186",
+    "tarballSha256": "fad0acf5c316c83225f64e4c3ba9b41786e9ad427dc5a440046a2fa27912d163",
+    "transport": "loopback WebSocket",
+    "taskStatus": "complete",
+    "scope": "workspace",
+    "transcriptPageSizes": [20, 2],
+    "transcriptEventCount": 23,
+    "contextOnly": true,
+    "foreignWorkspaceError": "CC_TASK_SESSION_UNAVAILABLE"
+  },
+  "rebuiltLocalCli": {
+    "version": "0.166.186",
+    "tarballSha256": "6301e2fc0e2d58b5f2a8acbea707f2469739ecd736c279fb30c81b086a474666",
+    "bundledWebPanel": true,
+    "windowsFreshInstall": "passed",
+    "installScripts": false,
+    "transcriptPageSizes": [20, 2],
+    "transcriptEventCount": 23,
+    "contextOnly": true,
+    "foreignWorkspaceError": "CC_TASK_SESSION_UNAVAILABLE"
+  },
+  "jetbrains": {
+    "extensionVersion": "0.4.236",
+    "jdk": "21",
+    "zipSha256": "82d6456d29367bfda9fa4be81fa4721842188570c652ee99acb2f11a2180e6f2",
+    "passedJUnitTests": 34,
+    "skippedJUnitTests": 1,
+    "nativeConcurrentReview": {
+      "hostVersion": "2024.2",
+      "driver": "packages/jetbrains-plugin/src/uiTest/java/com/chainlesschain/ide/uitest/BoundDiffNativeJourneyTest.java",
+      "passed": 1,
+      "accepted": 1,
+      "stale": 1,
+      "userEditPreserved": true,
+      "acceptedFinalTextMatchesDisk": true
+    }
+  },
+  "savedTestExecution": {
+    "model": "loopback fixture",
+    "command": "node --test --test-reporter=tap new.test.cjs",
+    "headlessJson": {
+      "modelRequests": 2,
+      "testsExecuted": 1,
+      "receipt": "passed"
+    },
+    "interactiveNdjson": {
+      "modelRequests": 2,
+      "testsExecuted": 1,
+      "receipt": "passed"
+    }
+  },
+  "mcpRefreshRecovery": {
+    "transport": "loopback HTTP",
+    "notifications": false,
+    "toolNameChanged": false,
+    "oldArgumentsDispatched": 0,
+    "invalidTypeDispatched": 0,
+    "unknownOutcomeReplays": 0,
+    "targetedTestsPassed": 83
+  },
+  "modelRetryTrace": {
+    "transportAttempts": 2,
+    "usageSettlements": 1,
+    "retryAndSettlementShareCallId": true,
+    "privateProviderErrorExported": false,
+    "targetedTestsPassed": 119
+  },
+  "interactiveDelivery": {
+    "terminal": {
+      "entry": "cc agent with the readline REPL and a loopback model",
+      "driver": "packages/cli/__tests__/e2e/repl-steering.test.js",
+      "providerRequestOrder": ["original task", "revised task", "later task"],
+      "completedToolResultsInSteeringRequest": 1,
+      "steeringPromptOccurrencesInSteeringRequest": 1,
+      "result": "passed"
+    },
+    "cliTargetedTestsPassed": 180,
+    "headlessStreamRetestPassed": 129,
+    "vscodeTargetedTestsPassed": 105,
+    "vscodeRenderer": {
+      "entry": "production Webview HTML in Electron with a fixture Extension Host transport",
+      "actions": ["queue", "steer", "interrupt"],
+      "result": "passed"
+    },
+    "jetbrainsTargetedTestsPassed": 59,
+    "jetbrainsPluginBuild": "passed",
+    "agentSdkProtocolCheck": "passed",
+    "rebuiltIdeArchives": {
+      "vscodeSha256": "2092478704e33d98b566db376161a8df0ab3b4e07ced2bae7f740f68890af700",
+      "jetbrainsSha256": "5a9986aff0440e0fab04008301723893d9349523b9d2538e13e23c1a1cabb31b",
+      "vscodeRepeatHostReceipt": "fresh VSIX installed; one attempt timed out waiting for the bridge lockfile",
+      "steeringControlsReplayedInNativeHosts": false
+    }
+  },
+  "webPanel": {
+    "entry": "fresh-installed cc ui --ui-mode full using bundled assets",
+    "tarballSha256": "6301e2fc0e2d58b5f2a8acbea707f2469739ecd736c279fb30c81b086a474666",
+    "browserHost": "Electron 39.8.10",
+    "workspaceTasks": 1,
+    "taskTitleVisible": true,
+    "foreignTaskVisible": false,
+    "opensOriginalChat": true
+  },
+  "desktop": {
+    "electronVersion": "39.8.10",
+    "scope": "focused native BrowserWindow, production IPC handlers and process broker",
+    "transcriptPageSizes": [20, 1],
+    "foreignWorkspaceDenied": true,
+    "mainBuild": "passed",
+    "rendererBuild": {
+      "status": "passed",
+      "modulesTransformed": 8021
+    },
+    "workspaceTaskView": {
+      "scope": "production WorkspaceTaskStatus.vue mounted in a real BrowserWindow",
+      "taskShown": true,
+      "foreignWorkspaceTaskHidden": true,
+      "visibleMessagesAfterPaging": 21,
+      "duplicates": 0
+    },
+    "fullTaskMonitor": {
+      "entry": "production desktop main and renderer builds",
+      "driver": "desktop-app-vue/scripts/test-workspace-task-journey.mjs",
+      "route": "/cowork/tasks",
+      "messages": 21,
+      "foreignTaskVisible": false,
+      "result": "passed"
+    }
+  },
+  "linuxCliInstallAttempt": {
+    "tarballSha256": "fad0acf5c316c83225f64e4c3ba9b41786e9ad427dc5a440046a2fa27912d163",
+    "platform": "linux/x64 Docker Desktop",
+    "nodeVersions": ["22.20.0", "22.12.0"],
+    "verifiedStage": "archive hash and Node startup",
+    "interruptedStage": "npm install dependency resolution",
+    "entrySmokeReached": false
+  },
+  "verify01": { "scoredSamples": 0, "scope": "local engineering replay" }
+}

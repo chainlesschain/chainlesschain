@@ -22,6 +22,7 @@
   "cmd.usage.show.title": "ChainlessChain：查看 Token 用量",
   "cmd.plugins.manage.title": "ChainlessChain：管理插件与 MCP",
   "cmd.worktree.tasks.title": "ChainlessChain：Worktree 并行任务",
+  "cmd.tasks.status.title": "ChainlessChain：任务状态",
   "cmd.sessions.fork.title": "ChainlessChain：分叉会话",
   "cmd.workflows.map.title": "ChainlessChain：工作流地图",
   "config.chat.contextUsageThreshold.description": "仅在上下文占用达到此百分比时显示指示器。",

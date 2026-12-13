@@ -1,4 +1,4 @@
-import "../helpers/test-model-egress.js";
+import { agentLoop as runRealAgentLoop } from "../helpers/test-model-egress.js";
 /**
  * Stream-mode turn interrupt (chat-panel Stop / Claude-Code Esc parity) —
  * stdin is pumped CONCURRENTLY with turn execution, so
@@ -15,6 +15,189 @@ import {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 describe("queued user steering", () => {
+  it.each([true, false])(
+    "keeps explicit queue input separate from steering (interactive: %s)",
+    async (interactive) => {
+      let startInput;
+      const started = new Promise((resolve) => {
+        startInput = resolve;
+      });
+      let finishQueue;
+      const queueReceived = new Promise((resolve) => {
+        finishQueue = resolve;
+      });
+      let allowSteer;
+      const readyToSteer = new Promise((resolve) => {
+        allowSteer = resolve;
+      });
+      let finishSteer;
+      const steerReceived = new Promise((resolve) => {
+        finishSteer = resolve;
+      });
+      const prompts = [];
+      const events = [];
+      async function* input() {
+        yield '{"type":"user","text":"original"}\n';
+        await started;
+        yield '{"type":"user","text":"later","delivery":"queue"}\n';
+        finishQueue();
+        await readyToSteer;
+        yield '{"type":"user","text":"adjust now","delivery":"steer"}\n';
+        finishSteer();
+      }
+      const agentLoop = async function* (messages, opts) {
+        const prompt = messages.at(-1).content;
+        prompts.push(prompt);
+        if (prompt === "original") {
+          startInput();
+          await queueReceived;
+          const queueYields = opts.shouldYieldToUser();
+          allowSteer();
+          await steerReceived;
+          expect(queueYields).toBe(false);
+          expect(opts.shouldYieldToUser()).toBe(interactive);
+          expect(opts.signal.aborted).toBe(false);
+          if (interactive) {
+            yield { type: "run-ended", reason: "user-input-pending" };
+            return;
+          }
+        }
+        if (prompt === "adjust now") {
+          expect(
+            messages.filter(({ content }) => content === prompt),
+          ).toHaveLength(1);
+        }
+        yield { type: "response-complete", content: `done: ${prompt}` };
+        yield { type: "run-ended", reason: "complete" };
+      };
+      const result = await runAgentHeadlessStream(
+        { expandFileRefs: false, interactiveApprovals: interactive },
+        {
+          bootstrap: async () => ({ db: null }),
+          getApprovalGate: async () => null,
+          writeOut: (line) => events.push(JSON.parse(line)),
+          writeErr: () => {},
+          agentLoop,
+          input: input(),
+        },
+      );
+      expect(result.exitCode).toBe(0);
+      expect(events[0].user_delivery).toEqual({ version: 1 });
+      expect(prompts).toEqual(
+        interactive
+          ? ["original", "adjust now", "later"]
+          : ["original", "later", "adjust now"],
+      );
+      expect(
+        events
+          .filter(({ type }) => type === "result")
+          .map(({ subtype }) => subtype),
+      ).toEqual([
+        interactive ? "interrupted" : "success",
+        "success",
+        "success",
+      ]);
+    },
+  );
+
+  it("sends text queued during compaction on the very next request", async () => {
+    let announceCompaction;
+    const compactionStarted = new Promise((resolve) => {
+      announceCompaction = resolve;
+    });
+    const lines = [];
+    const modelInputs = [];
+    async function* input() {
+      yield JSON.stringify({ type: "user", text: "Prepare release" }) + "\n";
+      await compactionStarted;
+      yield JSON.stringify({
+        type: "user",
+        text: "Inspect only. Do not write.",
+      }) + "\n";
+    }
+    const agentLoop = (messages, opts) => {
+      if (
+        !modelInputs.length &&
+        !messages.some(
+          ({ content }) => content === "Inspect only. Do not write.",
+        )
+      ) {
+        messages.splice(
+          -1,
+          0,
+          { role: "user", content: "earlier question" },
+          { role: "assistant", content: "earlier answer" },
+          { role: "user", content: "another question" },
+          { role: "assistant", content: "another answer" },
+        );
+      }
+      return runRealAgentLoop(messages, {
+        ...opts,
+        autoCompact: true,
+        autoMicroCompact: false,
+        _autoCompactor: {
+          shouldAutoCompact: (rows) =>
+            rows.some(({ content }) => content === "earlier question"),
+          compress: async (rows) => {
+            announceCompaction();
+            for (
+              let attempt = 0;
+              attempt < 100 && !opts.shouldYieldToUser();
+              attempt++
+            ) {
+              await sleep(5);
+            }
+            expect(opts.shouldYieldToUser()).toBe(true);
+            return {
+              messages: [
+                rows[0],
+                { role: "assistant", content: "summary" },
+                rows.at(-1),
+              ],
+              stats: {
+                saved: 0,
+                canonicalAlreadySettled: true,
+                canonicalReceipt: { status: "committed" },
+              },
+            };
+          },
+        },
+        chatFn: async (request) => {
+          modelInputs.push(request.map(({ content }) => content));
+          return {
+            message: { role: "assistant", content: "Inspected." },
+            usage: { prompt_tokens: 1, completion_tokens: 1 },
+          };
+        },
+      });
+    };
+    await runAgentHeadlessStream(
+      { expandFileRefs: false, interactiveApprovals: true },
+      {
+        bootstrap: async () => ({ db: null }),
+        getApprovalGate: async () => null,
+        writeOut: (line) => lines.push(line),
+        writeErr: () => {},
+        agentLoop,
+        input: input(),
+      },
+    );
+    expect(modelInputs).toHaveLength(1);
+    expect(
+      modelInputs[0].filter((text) => text === "Inspect only. Do not write."),
+    ).toHaveLength(1);
+    const results = lines
+      .join("")
+      .trim()
+      .split("\n")
+      .map(JSON.parse)
+      .filter(({ type }) => type === "result");
+    expect(results.map(({ subtype }) => subtype)).toEqual([
+      "interrupted",
+      "success",
+    ]);
+  }, 20000);
+
   it("hands off at a tool boundary without aborting the running tool or losing context", async () => {
     const lines = [];
     let announceStarted;
@@ -86,6 +269,16 @@ describe("queued user steering", () => {
 });
 
 describe("parseInputEvent — interrupt", () => {
+  it("accepts explicit delivery for typed user input and rejects unknown modes", () => {
+    expect(
+      parseInputEvent('{"type":"user","text":"hello","delivery":"queue"}'),
+    ).toEqual({ text: "hello", delivery: "queue" });
+    expect(
+      parseInputEvent('{"type":"user","text":"hello","delivery":"invalid"}'),
+    ).toHaveProperty("error");
+    expect(parseInputEvent('{"prompt":"hello"}')).toEqual({ text: "hello" });
+  });
+
   it("parses the interrupt control", () => {
     expect(parseInputEvent('{"type":"interrupt"}')).toEqual({
       interrupt: true,

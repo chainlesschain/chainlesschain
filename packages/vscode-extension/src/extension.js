@@ -1125,6 +1125,23 @@ async function activate(context) {
         );
       },
     ),
+    vscode.commands.registerCommand("chainlesschain.tasks.status", async () => {
+      const folders = vscode.workspace.workspaceFolders || [];
+      if (!vscode.workspace.isTrusted || !folders.length) {
+        vscode.window.showInformationMessage(
+          "Open a trusted workspace to view its tasks.",
+        );
+        return;
+      }
+      // Chat restores within the primary folder's execution scope.
+      const folder = folders[0];
+      const { showTaskStatus } = require("./ui/task-status-picker.js");
+      return showTaskStatus(vscode, {
+        cwd: folder.uri.fsPath,
+        command: chatProvider._cliCommand(),
+        resume: (id) => chatProvider.resumeSessionId(id),
+      });
+    }),
     vscode.commands.registerCommand(
       "chainlesschain.workflows.map",
       async () => {

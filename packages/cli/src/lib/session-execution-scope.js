@@ -71,6 +71,16 @@ export function normalizeSessionExecutionScope(scope) {
   });
 }
 
+/** Match the trusted host and workspace identity recorded in a session header. */
+export function matchesSessionWorkspace(storedScope, currentScope) {
+  return (
+    storedScope != null &&
+    currentScope != null &&
+    storedScope.host === currentScope.host &&
+    storedScope.workspace === currentScope.workspace
+  );
+}
+
 export function checkSessionExecutionScope(
   previous,
   current,

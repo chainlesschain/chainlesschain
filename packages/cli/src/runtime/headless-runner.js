@@ -3118,6 +3118,8 @@ async function runAgentHeadlessInWorkspace(
     fileMutationScope,
     hermeticExecution,
     reviewChanges: options.reviewChanges === true,
+    checkSavedTests: options.checkSavedTests === true,
+    savedTestCommand: options.savedTestCommand,
     _changeReviewState: { requested: false },
     iterationBudget: budget,
     toolAdmission: hermeticExecution ? null : options.toolAdmission || null,
@@ -3378,6 +3380,7 @@ async function runAgentHeadlessInWorkspace(
     cache_creation_input_tokens: 0,
   };
   let finalText = "";
+  let latestSavedTestCheck;
   let endReason = "complete";
   let destructiveShellDenied = false;
   let stopForCost = false;
@@ -3530,6 +3533,7 @@ async function runAgentHeadlessInWorkspace(
       model: event.model,
       usage: event.usage,
       ...(event.contextWindow ? { contextWindow: event.contextWindow } : {}),
+      ...(event.windowSource ? { windowSource: event.windowSource } : {}),
       ...(event.attribution ? { attribution: event.attribution } : {}),
       ...(event.source ? { source: event.source } : {}),
     });
@@ -4230,6 +4234,22 @@ async function runAgentHeadlessInWorkspace(
           }
           case "model-response-summary": {
             emitStream({ ...event, type: "model_response_summary" });
+            break;
+          }
+          case "saved-test-check": {
+            latestSavedTestCheck = { ...event, type: "saved_test_check" };
+            if (isText && event.execution) {
+              const { command, executed, firstError, status } = event.execution;
+              writeErr(
+                `  Saved test command ${command} · ${status} · ${executed ?? "unknown"} tests executed\n`,
+              );
+              if (firstError) writeErr(`  ${firstError}\n`);
+            } else if (isText) {
+              writeErr(
+                `  Saved test check inspected ${event.inspected.length} version(s), with ${event.unverified.length} unavailable. Tests have not run.\n`,
+              );
+            }
+            emitStream(latestSavedTestCheck);
             break;
           }
           case "iteration-warning": {
@@ -5067,6 +5087,9 @@ async function runAgentHeadlessInWorkspace(
           compactionDegradations,
           persistence: persistenceFailure,
         }),
+        ...(latestSavedTestCheck
+          ? { saved_test_check: latestSavedTestCheck }
+          : {}),
         ...(resultCode ? { code: resultCode } : {}),
         ...deliveryFields,
       }) + "\n",

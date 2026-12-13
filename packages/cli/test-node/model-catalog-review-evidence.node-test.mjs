@@ -14,7 +14,7 @@ const script = path.join(
 );
 const reviewPath = path.join(
   repository,
-  "packages/cli/__tests__/fixtures/model-catalog-review-2026-10-29.json",
+  "packages/cli/__tests__/fixtures/model-catalog-review-2026-12-13.json",
 );
 const sha = execFileSync("git", ["-C", repository, "rev-parse", "HEAD"], {
   encoding: "utf8",

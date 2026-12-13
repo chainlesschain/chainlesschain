@@ -14,6 +14,14 @@ import {
 import WebSocket from "ws";
 
 const mockTaskManagerFactory = vi.fn();
+const { mockTaskStatus, mockTaskSession } = vi.hoisted(() => ({
+  mockTaskStatus: vi.fn(),
+  mockTaskSession: vi.fn(),
+}));
+vi.mock("../../src/lib/task-status-query.js", () => ({
+  queryWorkspaceTaskStatus: mockTaskStatus,
+  queryWorkspaceTaskSession: mockTaskSession,
+}));
 const mockCompressionSummary = vi.fn(() => ({
   samples: 3,
   hitRate: 0.66,
@@ -1097,6 +1105,88 @@ describe("ChainlessChainWSServer", () => {
   });
 
   describe("background task protocol", () => {
+    it("reads the exact task session in the server workspace without resuming it", async () => {
+      const page = {
+        schema: "chainlesschain.session-transcript-page/v1",
+        contextOnly: true,
+        sessionId: "owned",
+        messages: [],
+        nextCursor: null,
+      };
+      mockTaskSession.mockResolvedValueOnce(page);
+      const projectRoot = process.cwd();
+      port = nextPort();
+      server = new ChainlessChainWSServer({ port, projectRoot });
+      const resume = vi.spyOn(server, "_handleSessionResume");
+      await server.start();
+      const ws = await connect(port);
+      const result = await rpc(ws, {
+        id: "task-session",
+        type: "task-session-read",
+        sessionId: "owned",
+        cursor: "previous_page",
+        cwd: "another-root",
+      });
+      expect(mockTaskSession).toHaveBeenLastCalledWith({
+        cwd: projectRoot,
+        sessionId: "owned",
+        cursor: "previous_page",
+      });
+      expect(result).toMatchObject({ status: "complete", page });
+      expect(resume).not.toHaveBeenCalled();
+      ws.close();
+    });
+
+    it("binds workspace task status to the server workspace and projects read-only fields", async () => {
+      mockTaskStatus.mockResolvedValueOnce({
+        status: "partial",
+        scope: "workspace",
+        nextSessionCursor: "b".repeat(64),
+        tasks: [
+          {
+            taskId: "waiting",
+            source: "agent",
+            state: "waiting",
+            sessionId: "owned",
+            waitingOn: "approval",
+            stopPath: "local command",
+            modelDecision: { private: "omit" },
+          },
+        ],
+      });
+      const projectRoot = process.cwd();
+      const afterSession = "a".repeat(64);
+      port = nextPort();
+      server = new ChainlessChainWSServer({ port, projectRoot });
+      await server.start();
+      const ws = await connect(port);
+      const page = await rpc(ws, {
+        id: "workspace-task",
+        type: "task-status-list",
+        afterSession,
+        cwd: "cannot-select-another-root",
+        workspaceOnly: false,
+      });
+      expect(mockTaskStatus).toHaveBeenLastCalledWith({
+        cwd: projectRoot,
+        afterSession,
+      });
+      expect(page).toMatchObject({
+        status: "partial",
+        tasks: [
+          {
+            taskId: "waiting",
+            state: "waiting",
+            waitingOn: "approval",
+            sessionId: "owned",
+          },
+        ],
+      });
+      expect(page.tasks[0]).not.toHaveProperty("stopPath");
+      expect(page.tasks[0]).not.toHaveProperty("modelDecision");
+      ws.close();
+    });
+
     it("returns task list from the background task manager", async () => {
       const list = vi.fn(() => [{ id: "task-1", status: "running" }]);
       const on = vi.fn();
@@ -1116,13 +1206,41 @@ describe("ChainlessChainWSServer", () => {
       expect(resp).toEqual({
         id: "tasks-1",
         type: "tasks-list",
+        status: "complete",
         tasks: [{ id: "task-1", status: "running" }],
+        taskRecords: [
+          expect.objectContaining({
+            taskId: "task-1",
+            source: "background-shell",
+            state: "running",
+          }),
+        ],
       });
       expect(list).toHaveBeenCalled();
       expect(mockTaskManagerFactory).toHaveBeenCalledWith({
         recoverOnStart: true,
         policyCwd: projectRoot,
         resolveSandboxPolicy: expect.any(Function),
+      });
+      ws.close();
+    });
+
+    it("returns an explicit unavailable status when the task manager fails", async () => {
+      mockTaskManagerFactory.mockReturnValueOnce({
+        list: () => {
+          throw new Error("fixture failure");
+        },
+        on: vi.fn(),
+      });
+      port = nextPort();
+      server = new ChainlessChainWSServer({ port });
+      await server.start();
+      const ws = await connect(port);
+      expect(await rpc(ws, { id: "task-error", type: "tasks-list" })).toEqual({
+        id: "task-error",
+        type: "tasks-list",
+        status: "unavailable",
+        error: { code: "CC_TASK_LIST_UNAVAILABLE" },
       });
       ws.close();
     });

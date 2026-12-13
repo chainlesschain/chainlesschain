@@ -824,6 +824,38 @@ test("doctor observes the active child and discards stale generation capabilitie
   assert.deepEqual(writes, []);
 });
 
+test("interactive delivery follows the current child capability and retains durable input IDs", async () => {
+  for (const supported of [true, false]) {
+    const { conv, onEvent, posts, provider, writes } = makeSubmission();
+    onEvent({
+      type: "system",
+      subtype: "init",
+      input_receipts: { version: 1 },
+      ...(supported ? { user_delivery: { version: 1 } } : {}),
+    });
+    await provider._sendDurableMessage(
+      { text: "later", clientMessageId: "later", delivery: "queue" },
+      conv,
+    );
+    await provider._sendDurableMessage(
+      { text: "adjust", clientMessageId: "adjust", delivery: "steer" },
+      conv,
+    );
+    assert.deepEqual(
+      writes.map(({ client_message_id }) => client_message_id),
+      ["later", "adjust"],
+    );
+    assert.deepEqual(
+      writes.map(({ delivery }) => delivery),
+      supported ? ["queue", "steer"] : [undefined, undefined],
+    );
+    assert.equal(
+      posts.findLast(({ kind }) => kind === "userDelivery").supported,
+      supported,
+    );
+  }
+});
+
 test("a cold agent can initialize after the former 15-second limit and dispatch once", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const { conv, onEvent, send, settlements, writes } = makeSubmission();

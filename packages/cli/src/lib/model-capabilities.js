@@ -262,7 +262,8 @@ export function resolveModelCapabilityProfile({
   );
   const profile = {
     schema: PROFILE_SCHEMA,
-    catalogVersion: MODEL_CAPABILITY_CATALOG_VERSION,
+    catalogVersion:
+      documented?.catalogVersion ?? MODEL_CAPABILITY_CATALOG_VERSION,
     reviewedAt: documented ? documented.reviewedAt || "2026-10-05" : null,
     supportedServiceTiers: documented?.serviceTiers
       ? [...documented.serviceTiers]

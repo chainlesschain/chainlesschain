@@ -46,6 +46,8 @@ const CODING_AGENT_IPC_CHANNELS = [
   "coding-agent:start-session",
   "coding-agent:resume-session",
   "coding-agent:list-sessions",
+  "coding-agent:task-status-list",
+  "coding-agent:task-session-read",
   "coding-agent:get-permission-rules",
   "coding-agent:set-permission-rule",
   "coding-agent:create-remote-session",
@@ -324,6 +326,47 @@ function registerCodingAgentIPCV3(options = {}) {
       return { success: false, error: error.message };
     }
   });
+
+  ipc.handle("coding-agent:task-status-list", async (_event, afterSession) => {
+    const unavailable = { status: "unavailable" };
+    if (
+      afterSession !== undefined &&
+      (typeof afterSession !== "string" ||
+        !/^[A-Za-z0-9_.:-]{1,200}$/u.test(afterSession))
+    ) {
+      return unavailable;
+    }
+    try {
+      await service.ensureReady();
+      return await service.bridge.listTaskStatus(afterSession);
+    } catch {
+      return unavailable;
+    }
+  });
+
+  ipc.handle(
+    "coding-agent:task-session-read",
+    async (_event, sessionId, cursor) => {
+      const unavailable = {
+        status: "unavailable",
+        error: { code: "CC_TASK_SESSION_UNAVAILABLE" },
+      };
+      if (
+        typeof sessionId !== "string" ||
+        !/^[A-Za-z0-9_.:-]{1,200}$/u.test(sessionId) ||
+        (cursor !== undefined &&
+          (typeof cursor !== "string" || !/^[\w-]{1,1024}$/u.test(cursor)))
+      ) {
+        return unavailable;
+      }
+      try {
+        await service.ensureReady();
+        return await service.bridge.readTaskSession(sessionId, cursor);
+      } catch {
+        return unavailable;
+      }
+    },
+  );
 
   ipc.handle("coding-agent:get-artifact-workbench", async () => {
     try {

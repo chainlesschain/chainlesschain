@@ -15,9 +15,45 @@ const { startSession, appendUserMessage, appendAssistantMessage } =
   await import("../../src/harness/jsonl-session-store.js");
 const { readSessionTranscriptPage } =
   await import("../../src/lib/session-transcript-page.js");
+const { captureSessionExecutionScope } =
+  await import("../../src/lib/session-execution-scope.js");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe("canonical transcript page reader", () => {
+  it("binds workspace history to the verified session header and cursor projection", () => {
+    const id = "workspace-page";
+    const ownScope = captureSessionExecutionScope({ cwd: root });
+    const otherScope = captureSessionExecutionScope({ cwd: tmpdir() });
+    startSession(id, { sessionExecutionScope: ownScope });
+    appendUserMessage(id, "workspace question");
+    appendAssistantMessage(id, "workspace answer");
+    const options = { limit: 1, workspaceScope: ownScope, includeTools: false };
+    const last = readSessionTranscriptPage(id, options);
+    expect(last.messages.map((row) => row.text)).toEqual(["workspace answer"]);
+    expect(
+      readSessionTranscriptPage(id, { ...options, cursor: last.nextCursor })
+        .messages[0].text,
+    ).toBe("workspace question");
+    expect(() =>
+      readSessionTranscriptPage(id, { cursor: last.nextCursor }),
+    ).toThrow(/invalid transcript cursor/i);
+    expect(() =>
+      readSessionTranscriptPage(id, { ...options, workspaceScope: otherScope }),
+    ).toThrow(
+      expect.objectContaining({
+        code: "SESSION_TRANSCRIPT_WORKSPACE_MISMATCH",
+      }),
+    );
+    startSession("workspace-unbound", { provider: "legacy" });
+    expect(() =>
+      readSessionTranscriptPage("workspace-unbound", options),
+    ).toThrow(
+      expect.objectContaining({
+        code: "SESSION_TRANSCRIPT_WORKSPACE_MISMATCH",
+      }),
+    );
+  });
+
   it("uses the verified store and fails on tampered history", () => {
     const id = "page-session";
     startSession(id, { provider: "test", model: "test" });

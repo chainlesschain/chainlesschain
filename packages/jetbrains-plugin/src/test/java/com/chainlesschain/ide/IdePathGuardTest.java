@@ -163,6 +163,7 @@ final class IdePathGuardTest {
         String diffPath;
         String diffOperation;
         String diffTargetPath;
+        boolean requireFreshBaseline;
         String diagPath = "UNSET";
         final List<String> multiPaths = new ArrayList<>();
         final List<MultiDiff.FileChange> multiChanges = new ArrayList<>();
@@ -190,7 +191,9 @@ final class IdePathGuardTest {
                 String originalText,
                 String title,
                 String operation,
-                String targetPath) {
+                String targetPath,
+                boolean requireFreshBaseline) {
+            this.requireFreshBaseline = requireFreshBaseline;
             diffOperation = operation;
             diffTargetPath = targetPath;
             Map<String, Object> out =
@@ -258,6 +261,7 @@ final class IdePathGuardTest {
                         "toolUseId", "call-7")));
         assertEquals(proj.toAbsolutePath().normalize().resolve("src").resolve("App.java").toString(),
                 facade.diffPath);
+        assertTrue(facade.requireFreshBaseline);
         assertTrue(result instanceof Map);
         Object auditValue = ((Map<?, ?>) result).get("audit");
         assertTrue(auditValue instanceof Map);

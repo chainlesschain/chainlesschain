@@ -784,7 +784,7 @@ class ChatViewProvider {
       nonce,
       hostDomToken: this._hostDomToken,
       // Localized in the host (the webview can't call vscode.l10n.t) and
-      // injected as CC_L10N for the setup card.
+      // injected as CC_L10N.
       l10n: {
         setupFailed: this.vscode.l10n.t(
           "LLM connection failed: {0} — configure the model first",
@@ -793,6 +793,10 @@ class ChatViewProvider {
           "No model configured yet — a one-minute guide gets you chatting (written to config.json, shared by the CLI and the panel)",
         ),
         configureLlmBtn: this.vscode.l10n.t("Configure LLM"),
+        send: this.vscode.l10n.t("Send"),
+        queueMessage: this.vscode.l10n.t("Queue message"),
+        steerTurn: this.vscode.l10n.t("Steer current turn"),
+        stopTurn: this.vscode.l10n.t("Stop"),
       },
     });
   }
@@ -1311,6 +1315,7 @@ class ChatViewProvider {
     for (const waiter of conv.inputInitWaiters || [])
       waiter.reject(new Error("Agent stopped; input was not dispatched"));
     conv.inputReceiptVersion = undefined;
+    conv.userDeliverySupported = false;
     conv.inputInitError = null;
     conv.inputInitErrorReported = false;
     if (conv.worklogHandoff) {
@@ -1429,7 +1434,17 @@ class ChatViewProvider {
       activeId: this._convs.activeId(),
     });
     this._updateModeStatus(); // the active tab (hence its mode) may have changed
+    this._postUserDelivery(this._activeConv());
     this._persistTabs(); // every tab mutation flows through here
+  }
+
+  _postUserDelivery(conv) {
+    if (!conv || this._convs.activeId() !== conv.id) return;
+    this._post({
+      kind: "userDelivery",
+      supported: conv.userDeliverySupported === true,
+      active: conv.turnActive === true,
+    });
   }
 
   /** Event handler bound to one conversation: routes to ITS reducer state and
@@ -1472,6 +1487,9 @@ class ChatViewProvider {
       }
       if (evt?.type === "system" && evt.subtype === "init") {
         conv.inputReceiptVersion = evt.input_receipts?.version === 1 ? 1 : 0;
+        conv.userDeliverySupported =
+          Boolean(this._draftStore) && evt.user_delivery?.version === 1;
+        this._postUserDelivery(conv);
         for (const waiter of conv.inputInitWaiters || [])
           waiter.resolve(conv.inputReceiptVersion);
       }
@@ -1539,7 +1557,9 @@ class ChatViewProvider {
       // Turn flags can drift after plan acknowledgements or rejected sends.
       // Actual activity from the current process is stronger evidence.
       if (["stream_event", "tool_use"].includes(evt?.type)) {
+        const wasActive = conv.turnActive;
         conv.turnActive = true;
+        if (!wasActive) this._postUserDelivery(conv);
       }
       if (evt?.type === "system" && evt.subtype === "init") {
         acceptModeAcknowledgement(conv, evt);
@@ -1641,6 +1661,7 @@ class ChatViewProvider {
         this._lastCallUsage.set(convId, {
           ...evt.usage,
           contextWindow: evt.contextWindow,
+          windowSource: evt.windowSource,
         });
       }
       if (
@@ -1794,6 +1815,7 @@ class ChatViewProvider {
         const consumedImages = imageTurns?.shift() || [];
         this._cleanupImageTemps(convId, consumedImages);
         if (imageTurns?.length === 0) this._imgTurns.delete(convId);
+        this._postUserDelivery(conv);
         // Refresh the persistent context-window indicator for the active tab
         // (best-effort; reuses the CLI's authoritative window math).
         if (this._convs.activeId() === convId)
@@ -2446,6 +2468,7 @@ class ChatViewProvider {
     const sessionToken = {};
     conv._sessionToken = sessionToken;
     conv.inputReceiptVersion = undefined;
+    conv.userDeliverySupported = false;
     conv.inputInitError = null;
     conv.inputInitErrorReported = false;
     conv.modeRequestId = crypto.randomUUID();
@@ -2572,11 +2595,13 @@ class ChatViewProvider {
           for (const waiter of current.inputInitWaiters || [])
             waiter.reject(new Error("Agent exited; input was not dispatched"));
           current.inputReceiptVersion = undefined;
+          current.userDeliverySupported = false;
           current.inputInitError = null;
           current._sessionToken = null;
           current.sessionSlashCommands = null;
           current.unconfirmedSessionSlashCommands = [];
           current.turnActive = false;
+          this._postUserDelivery(current);
           current.effectiveMode = null;
           current.policyRevision = null;
           current.modeStatus = code === 0 ? "pending" : "failed";
@@ -3209,8 +3234,14 @@ class ChatViewProvider {
         ? sendingConv.worklogSource
         : null;
     const queuedBehindTurn = sendingConv.turnActive;
+    const delivery =
+      dispatch &&
+      sendingConv.userDeliverySupported &&
+      ["queue", "steer"].includes(m.delivery)
+        ? m.delivery
+        : null;
     const ok =
-      images.length || history || dispatch
+      images.length || history || dispatch || delivery
         ? session.sendEvent({
             type: "user",
             text: String(m.text || ""),
@@ -3219,6 +3250,7 @@ class ChatViewProvider {
               ? { client_message_id: dispatch.id }
               : {}),
             ...(history ? { worklog_session_id: history } : {}),
+            ...(delivery ? { delivery } : {}),
           })
         : session.send(m.text);
     if (ok === true) {
@@ -3240,9 +3272,11 @@ class ChatViewProvider {
           clientMessageId: dispatch.id,
           receiptSupported: dispatch.version === 1,
           queuedBehindTurn,
+          delivery,
         });
       if (history) sendingConv.worklogSourceSent = true;
       sendingConv.turnActive = true;
+      this._postUserDelivery(sendingConv);
       if (!this._imgTurns) this._imgTurns = new Map();
       const turns = this._imgTurns.get(id) || [];
       turns.push(dispatch ? [] : images);
@@ -3903,7 +3937,12 @@ class ChatViewProvider {
     if (visible(requestStatus)) {
       this._postFrom(
         convId,
-        { kind: "ctxStatus", ...requestStatus, source: "provider" },
+        {
+          kind: "ctxStatus",
+          ...requestStatus,
+          source: "provider",
+          windowSource: usage.windowSource,
+        },
         asyncToken,
       );
       return;

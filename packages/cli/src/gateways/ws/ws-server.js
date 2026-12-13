@@ -396,9 +396,8 @@ export class ChainlessChainWSServer extends EventEmitter {
       options.resolveEvolutionCompositionFactory === undefined
     ) {
       this.prepareUiModelTurn = async (context) => {
-        const { prepareConfiguredUiModelTurn } = await import(
-          "../../lib/evolution/optional-ui-model-turn.js"
-        );
+        const { prepareConfiguredUiModelTurn } =
+          await import("../../lib/evolution/optional-ui-model-turn.js");
         return prepareConfiguredUiModelTurn(context, {
           cwd: this.projectRoot,
         });
@@ -683,6 +682,9 @@ export class ChainlessChainWSServer extends EventEmitter {
       authenticated: !this.token, // If no token required, auto-authenticated
       connectedAt: Date.now(),
       ip: clientIp,
+      loopback: ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
+        req.socket.remoteAddress,
+      ),
       alive: true,
       authTimer: null,
       membershipConnectionNonce: randomBytes(32).toString("base64url"),
@@ -853,9 +855,8 @@ export class ChainlessChainWSServer extends EventEmitter {
   /** Read the same static + scoped authority used by the Agent Core. */
   async _handlePermissionRulesGet(id, ws) {
     try {
-      const { loadPermissionAuthority } = await import(
-        "../../lib/permission-authority.js"
-      );
+      const { loadPermissionAuthority } =
+        await import("../../lib/permission-authority.js");
       const loaded = loadPermissionAuthority({ cwd: this.projectRoot });
       this._send(ws, {
         id,
@@ -974,9 +975,113 @@ export class ChainlessChainWSServer extends EventEmitter {
     try {
       await this._ensureTaskManager();
       const tasks = this._taskManager.list();
-      this._send(ws, { id, type: "tasks-list", tasks });
+      const { toTaskRecord } = await import("../../lib/task-record.js");
+      const taskRecords = tasks.map((task) =>
+        toTaskRecord(task, "background-shell"),
+      );
+      this._send(ws, {
+        id,
+        type: "tasks-list",
+        status: "complete",
+        tasks,
+        taskRecords,
+      });
     } catch (err) {
-      this._send(ws, { id, type: "tasks-list", tasks: [] });
+      this._send(ws, {
+        id,
+        type: "tasks-list",
+        status: "unavailable",
+        error: { code: "CC_TASK_LIST_UNAVAILABLE" },
+      });
+    }
+  }
+
+  async _readWorkspaceTasks(query) {
+    if (this._workspaceTaskStatusPending)
+      throw new Error("Task status query is already running");
+    const pending = query();
+    this._workspaceTaskStatusPending = pending;
+    try {
+      return await pending;
+    } finally {
+      this._workspaceTaskStatusPending = null;
+    }
+  }
+
+  async _handleTaskStatusList(id, ws, afterSession) {
+    try {
+      const client = this._clientsBySocket.get(ws);
+      if (!client || (!this.token && !client.loopback))
+        throw new Error(
+          "Task status requires a local or authenticated connection",
+        );
+      if (
+        afterSession !== undefined &&
+        (typeof afterSession !== "string" ||
+          !/^[A-Za-z0-9_.:-]{1,200}$/u.test(afterSession))
+      )
+        throw new Error("Invalid task cursor");
+      const { queryWorkspaceTaskStatus } =
+        await import("../../lib/task-status-query.js");
+      const page = await this._readWorkspaceTasks(() =>
+        queryWorkspaceTaskStatus({ cwd: this.projectRoot, afterSession }),
+      );
+      const tasks = page.tasks.map(
+        ({ source, taskId, sessionId, label, state, waitingOn, terminal }) => ({
+          source,
+          taskId,
+          sessionId,
+          label,
+          state,
+          waitingOn,
+          terminal,
+        }),
+      );
+      this._send(ws, { ...page, id, type: "task-status-list", tasks });
+    } catch {
+      this._send(ws, {
+        id,
+        type: "task-status-list",
+        status: "unavailable",
+        error: { code: "CC_TASK_STATUS_UNAVAILABLE" },
+      });
+    }
+  }
+
+  async _handleTaskSessionRead(id, ws, sessionId, cursor) {
+    try {
+      if (!this._clientsBySocket.get(ws)?.loopback)
+        throw new Error("Local session history requires a loopback connection");
+      if (
+        typeof sessionId !== "string" ||
+        !/^[A-Za-z0-9_.:-]{1,200}$/u.test(sessionId) ||
+        (cursor !== undefined &&
+          (typeof cursor !== "string" || !/^[\w-]{1,1024}$/u.test(cursor)))
+      )
+        throw new TypeError("Invalid session history request");
+      const { queryWorkspaceTaskSession } =
+        await import("../../lib/task-status-query.js");
+      const page = await this._readWorkspaceTasks(() =>
+        queryWorkspaceTaskSession({ cwd: this.projectRoot, sessionId, cursor }),
+      );
+      this._send(ws, {
+        id,
+        type: "task-session-read",
+        status: "complete",
+        page,
+      });
+    } catch (error) {
+      this._send(ws, {
+        id,
+        type: "task-session-read",
+        status: "unavailable",
+        error: {
+          code:
+            error?.code === "SESSION_TRANSCRIPT_CURSOR_STALE"
+              ? error.code
+              : "CC_TASK_SESSION_UNAVAILABLE",
+        },
+      });
     }
   }
 
@@ -1615,9 +1720,8 @@ export class ChainlessChainWSServer extends EventEmitter {
   /** @private — ping/pong heartbeat to detect dead connections */
   async _ensureTaskManager() {
     if (this._taskManager) return this._taskManager;
-    const { BackgroundTaskManager } = await import(
-      "../../harness/background-task-manager.js"
-    );
+    const { BackgroundTaskManager } =
+      await import("../../harness/background-task-manager.js");
     this._taskManager = new BackgroundTaskManager({
       recoverOnStart: true,
       policyCwd: this.projectRoot,
