@@ -29,6 +29,7 @@ import {
 } from "./agent-worktree.js";
 import { rejectPendingBackgroundInteractions } from "./background-interaction-journal.js";
 import executionBroker from "./process-execution-broker/index.js";
+import { isPathInside } from "./process-execution-broker/workspace-transaction.js";
 import {
   agentPrintArgument,
   assertBackgroundArgvDurable,
@@ -4419,7 +4420,7 @@ export function cleanupBackgroundAgentWorktree(state, options = {}) {
         (directory) =>
           typeof directory === "string" &&
           directory &&
-          canonicalPath(directory) === worktreePath,
+          isPathInside(worktreePath, canonicalPath(directory)),
       );
     });
   if (shared) {

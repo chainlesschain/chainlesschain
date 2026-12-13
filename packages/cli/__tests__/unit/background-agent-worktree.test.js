@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -267,6 +268,11 @@ describe("background agent worktree lifecycle", () => {
   it("explicit record cleanup removes only a verified clean worktree", () => {
     const worktree = setupAgentWorktree({ cwd: repo });
     writeBackgroundAgentState(terminalState("bg-wt-clean", worktree));
+    writeBackgroundAgentState({
+      id: "bg-wt-neighbor",
+      status: "completed",
+      cwd: `${worktree.path}-neighbor`,
+    });
 
     const removed = removeBackgroundAgent("bg-wt-clean");
     expect(removed.worktree).toMatchObject({
@@ -277,6 +283,32 @@ describe("background agent worktree lifecycle", () => {
     expect(existsSync(worktree.path)).toBe(false);
     expect(git(["branch", "--list", worktree.branch], repo)).toBe("");
     expect(existsSync(statePath("bg-wt-clean"))).toBe(false);
+  });
+
+  it("keeps a clean worktree when another agent uses a nested working directory", () => {
+    mkdirSync(join(repo, "packages", "example"), { recursive: true });
+    git(["mv", "README.md", "packages/example/README.md"], repo);
+    git(["commit", "-m", "track nested workspace", "--no-verify"], repo);
+    const worktree = setupAgentWorktree({ cwd: repo });
+    const nested = join(worktree.path, "packages", "example");
+    const trackedFile = join(nested, "README.md");
+    const original = readFileSync(trackedFile);
+    writeBackgroundAgentState(terminalState("bg-wt-owner", worktree));
+    writeBackgroundAgentState({
+      id: "bg-wt-nested",
+      status: "completed",
+      cwd: nested,
+    });
+
+    expect(() => removeBackgroundAgent("bg-wt-owner")).toThrow(
+      expect.objectContaining({ code: "BACKGROUND_AGENT_WORKTREE_SHARED" }),
+    );
+    expect(readFileSync(trackedFile)).toEqual(original);
+    expect(existsSync(statePath("bg-wt-owner"))).toBe(true);
+    expect(readBackgroundAgentState("bg-wt-nested").cwd).toBe(nested);
+
+    removeBackgroundAgent("bg-wt-nested");
+    expect(removeBackgroundAgent("bg-wt-owner").worktree.removed).toBe(true);
   });
 
   it("cleanup blocks active processes and uncertain side effects", () => {

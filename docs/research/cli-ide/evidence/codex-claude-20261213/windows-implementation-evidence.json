@@ -82,6 +82,18 @@
     "unknownOutcomeReplays": 0,
     "targetedTestsPassed": 83
   },
+  "sharedWorktreeCleanup": {
+    "entry": "cc daemon rm",
+    "peerWorkingDirectory": "packages/entry inside a clean linked Git worktree",
+    "reproducedBeforeFix": "cleanup removed the clean worktree while a peer record still referenced its subdirectory",
+    "blockedCleanupExitCode": 1,
+    "blockedCleanupReason": "BACKGROUND_AGENT_WORKTREE_SHARED",
+    "bothRecordsRetained": true,
+    "worktreeAndTrackedFileRetained": true,
+    "removedAfterPeerRelease": true,
+    "siblingWithSimilarPathDoesNotBlock": true,
+    "targetedTestsPassed": 36
+  },
   "modelRetryTrace": {
     "transportAttempts": 2,
     "usageSettlements": 1,
