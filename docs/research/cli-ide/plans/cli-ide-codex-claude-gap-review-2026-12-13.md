@@ -186,6 +186,6 @@ JetBrains 宿主重放发现，工作线程在预览期间写入另一文件时�
 
 加入输入投递与 Web 修复后重新打包三份制品，散列单独记录。新 CLI tarball 在 Windows 用 `npm install --ignore-scripts` 完成新目录安装，实际读回两页会话且拒绝跨工作区查询。包内 Web 面板经浏览器重放打开了原会话。[候选包散列与回读证据](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
 
-Linux x64 容器两次验证了候选包 SHA-256 和 Node 启动。安装依赖阶段在限定时间内未完成，未进入 CLI 入口验证。记录对应首个回读 tarball，独立发布矩阵仍待执行。[Windows 回读证据](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
+首个回读 tarball 的两次 Linux 容器安装停在依赖阶段。重建后的 tarball 在 Debian Bookworm x64 和 Node.js 22.12.0 上用锁文件完成安装。最初从容器根目录运行探针触发 `CONFIG_HOME_UNSAFE`，改用独立工作目录后重放通过，同一工作区读回 20 + 2 条消息，跨工作区查询被拒绝。独立发布矩阵仍待执行。[候选包回读证据](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
 
 三对历史失败题、全量 36+9、Linux/macOS 完整安装矩阵以及桌面发布安装包仍待独立验收。对照批次需要固定新候选包的来源提交与三个制品散列，并沿用同一冻结项目、题面、模型和 checker。已结束的 Actions 作业属于旧候选，其 Linux 替代样本验收单列。[GitHub Actions 作业](https://github.com/longfa/chainlesschain/actions/runs/49039644154)

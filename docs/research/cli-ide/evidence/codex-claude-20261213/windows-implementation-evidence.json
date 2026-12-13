@@ -113,6 +113,7 @@
       "vscodeSha256": "2092478704e33d98b566db376161a8df0ab3b4e07ced2bae7f740f68890af700",
       "jetbrainsSha256": "5a9986aff0440e0fab04008301723893d9349523b9d2538e13e23c1a1cabb31b",
       "vscodeRepeatHostReceipt": "fresh VSIX installed; one attempt timed out waiting for the bridge lockfile",
+      "vscodeRepeatHostEvidenceSha256": "356417f5b069bd1fc5be447ed61a9310bfd7996e22e1706a72be57a5a0bfff03",
       "steeringControlsReplayedInNativeHosts": false
     }
   },
@@ -158,6 +159,21 @@
     "verifiedStage": "archive hash and Node startup",
     "interruptedStage": "npm install dependency resolution",
     "entrySmokeReached": false
+  },
+  "rebuiltLinuxCli": {
+    "platform": "linux/x64 Docker Desktop, Debian Bookworm",
+    "nodeVersion": "22.12.0",
+    "tarballSha256": "6301e2fc0e2d58b5f2a8acbea707f2469739ecd736c279fb30c81b086a474666",
+    "lockedNpmCi": "passed",
+    "installScripts": false,
+    "reportedCliVersion": "0.166.186",
+    "initialProbeError": "CONFIG_HOME_UNSAFE when the probe started at /",
+    "replayWorkingDirectory": "/fixture-workspace",
+    "transcriptPageSizes": [20, 2],
+    "transcriptEventCount": 23,
+    "contextOnly": true,
+    "foreignWorkspaceError": "CC_TASK_SESSION_UNAVAILABLE",
+    "result": "passed"
   },
   "verify01": { "scoredSamples": 0, "scope": "local engineering replay" }
 }
