@@ -32,7 +32,31 @@
         "attempt": 2,
         "startedAt": "2026-12-13T04:25:23Z"
       }
-    ]
+    ],
+    "hostedJobs": {
+      "runId": 49061342940,
+      "attempt": 2,
+      "checkedAt": "2026-12-13T05:06:11.9273499+00:00",
+      "passedJobs": 2,
+      "pendingJobs": [
+        {
+          "name": "VS Code extension (immutable candidate)",
+          "status": "queued",
+          "runnerAssigned": false
+        },
+        {
+          "name": "Browser evidence (linux)",
+          "status": "queued",
+          "runnerAssigned": false
+        },
+        {
+          "name": "Browser evidence (macos)",
+          "status": "queued",
+          "runnerAssigned": false
+        }
+      ],
+      "failedJobs": 0
+    }
   },
   "jetbrains": {
     "version": "0.4.236",
@@ -40,7 +64,26 @@
     "store": "JetBrains Marketplace",
     "tag": "ide-jetbrains-v0.4.236",
     "workflowRunId": 49061343420,
-    "workflowAttempt": 1
+    "workflowAttempt": 1,
+    "hostedJobs": {
+      "runId": 49061343420,
+      "attempt": 1,
+      "checkedAt": "2026-12-13T05:06:12.3952793+00:00",
+      "passedJobs": 9,
+      "pendingJobs": [
+        {
+          "name": "JetBrains real host (macos-15-intel, 2024.2)",
+          "status": "queued",
+          "runnerAssigned": false
+        },
+        {
+          "name": "Browser evidence (three-OS required aggregate)",
+          "status": "queued",
+          "runnerAssigned": false
+        }
+      ],
+      "failedJobs": 0
+    }
   },
   "verify01": {
     "planned": 45,
