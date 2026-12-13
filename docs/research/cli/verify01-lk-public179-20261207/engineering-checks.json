@@ -1,0 +1,1233 @@
+{
+  "failures": [
+    {
+      "sampleId": "verify-01",
+      "actualGroup": "win32-cli",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16028103555,
+          "digest": "sha256:46de2a3fc5e4179e27c01a8c4e7997169ac3e2a0cb72d19ce0896d11df40b58c"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-01",
+          "cell": "win32-cli-verify-01",
+          "artifact": 16028103555,
+          "request": 3,
+          "inputTokens": 49631,
+          "outputTokens": 258,
+          "totalTokens": 49889
+        }
+      },
+      "reason": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-02",
+      "actualGroup": "win32-vscode",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16029315811,
+          "digest": "sha256:49922e5948106b209e2629b9411dc2fcde1ccb7a084cf2fe4bf2459dfe0ec923"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-02",
+          "cell": "win32-vscode-verify-02",
+          "artifact": 16029315811,
+          "request": 3,
+          "inputTokens": 44191,
+          "outputTokens": 436,
+          "totalTokens": 44627
+        }
+      },
+      "reason": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-03",
+      "actualGroup": "win32-jetbrains",
+      "stage": "acceptance",
+      "category": "independent-acceptance",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16028994110,
+          "digest": "sha256:7a072cc6ae5b7a0d553efa89e7cbf98c0cd6fbe0acd5a424181ba246e2e2facb"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": null
+      },
+      "reason": "candidate or baseline regression failed",
+      "confirmedCause": "The Seed 1.6 positive control expected the Seed 2.0 rate. Three Claude 5.5 model identifiers assumed to be unknown were explicitly priced by the frozen catalog.",
+      "engineeringReplay": {
+        "project": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+        "candidateArtifact": 16028994110,
+        "artifactDigest": "sha256:7a072cc6ae5b7a0d553efa89e7cbf98c0cd6fbe0acd5a424181ba246e2e2facb",
+        "candidateDigest": "sha256:655a35b7e14c9751f082bbf68752e48193efaab81f93c29748faec78dcb70e99",
+        "stages": [
+          {
+            "phase": "recorded-candidate",
+            "status": 1,
+            "passed": 0,
+            "failed": 4,
+            "failedAssertions": [
+              "does not let an unknown Volcengine Seed generation inherit a Seed rate",
+              "keeps the known opus model priced but not its unknown next generation",
+              "keeps the known sonnet model priced but not its unknown next generation",
+              "keeps the known haiku model priced but not its unknown next generation"
+            ]
+          },
+          {
+            "phase": "corrected-catalog-fixture",
+            "status": 0,
+            "passed": 4,
+            "failed": 0,
+            "failedAssertions": []
+          },
+          {
+            "phase": "corrected-fixture-behavioral-control",
+            "status": 1,
+            "passed": 3,
+            "failed": 1,
+            "failedAssertions": [
+              "keeps the known opus model priced but not its unknown next generation"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sampleId": "verify-04",
+      "actualGroup": "linux-cli",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16028839985,
+          "digest": "sha256:24b524f98c10c972ceaf961a0de8252665f480a3316ed4952778380d64964418"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-04",
+          "cell": "linux-cli-verify-04",
+          "artifact": 16028839985,
+          "request": 4,
+          "inputTokens": 55310,
+          "outputTokens": 394,
+          "totalTokens": 55704
+        }
+      },
+      "reason": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-05",
+      "actualGroup": "linux-vscode",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16030041620,
+          "digest": "sha256:3ef421a695699016cc056710941c3754ee76cb97ad694ac61a6965d8252da829"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-05",
+          "cell": "linux-vscode-verify-05",
+          "artifact": 16030041620,
+          "request": 8,
+          "inputTokens": 48330,
+          "outputTokens": 275,
+          "totalTokens": 48605
+        }
+      },
+      "reason": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-06",
+      "actualGroup": "linux-jetbrains",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16030467391,
+          "digest": "sha256:7e6915622619a3a1190145b39bd1ae6f969518dd9ea1cef93ee9a338956a39ad"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-06",
+          "cell": "linux-jetbrains-verify-06",
+          "artifact": 16030467391,
+          "request": 17,
+          "inputTokens": 47179,
+          "outputTokens": 458,
+          "totalTokens": 47637
+        }
+      },
+      "reason": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-07",
+      "actualGroup": "win32-cli",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47753586958,
+          "artifact": 16031329153,
+          "digest": "sha256:b649a59bfcfdc31fe57ab8b782ec663678cf74726cc0e9183022fa9574dd4e0f"
+        },
+        "acceptance": {
+          "workflow": 47753586958,
+          "artifact": 16032043527,
+          "digest": "sha256:be87d501b369962e173e99785a66ccfe17d4dffc3ed7625e5f2bc05bafd94ebb"
+        },
+        "settledUsage": {
+          "sampleId": "verify-07",
+          "cell": "win32-cli-for-darwin-verify-07",
+          "artifact": 16031329153,
+          "request": 9,
+          "inputTokens": 53962,
+          "outputTokens": 362,
+          "totalTokens": 54324
+        }
+      },
+      "reason": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-08",
+      "actualGroup": "win32-vscode",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47753588301,
+          "artifact": 16032131554,
+          "digest": "sha256:2965ed2e2a9c65ef43520c3f8b7eb939ab9b4135f127b85b362d3e2f1184fdbf"
+        },
+        "acceptance": {
+          "workflow": 47753588301,
+          "artifact": 16031893762,
+          "digest": "sha256:8e5b094f87c96fda1a5c5e9ca2174f236363820143d2dc447f9374df0c8836e5"
+        },
+        "settledUsage": {
+          "sampleId": "verify-08",
+          "cell": "win32-vscode-for-darwin-verify-08",
+          "artifact": 16032131554,
+          "request": 15,
+          "inputTokens": 41962,
+          "outputTokens": 341,
+          "totalTokens": 42303
+        }
+      },
+      "reason": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-09",
+      "actualGroup": "win32-jetbrains",
+      "stage": "acceptance",
+      "category": "independent-acceptance",
+      "evidence": {
+        "delivery": {
+          "workflow": 47753587373,
+          "artifact": 16031669269,
+          "digest": "sha256:dc733951912afa686882fb8c3bf8d3bbceebac33ece3c401e6d1ed2a8a89936a"
+        },
+        "acceptance": {
+          "workflow": 47753587373,
+          "artifact": 16031359662,
+          "digest": "sha256:86547fa0a02d5e1510b8ddd034b5f36e1aad4b7b780bc8b8d77fc81d5f91bc18"
+        },
+        "settledUsage": null
+      },
+      "reason": "candidate or baseline regression failed",
+      "confirmedCause": "The original positive fixture retained one of three messages. Its next message was an assistant turn, so the source correctly declined the history prefix. Using the public builder with a two-message prefix yields the expected cutoff of 2.",
+      "engineeringReplay": {
+        "candidatePrefixLength": 1,
+        "candidateCutoff": null,
+        "correctedPrefixLength": 2,
+        "correctedCutoff": 2
+      }
+    },
+    {
+      "sampleId": "verify-10",
+      "actualGroup": "win32-cli",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16028194823,
+          "digest": "sha256:7910ff8b06efe23c76d3f41578bde6cd8e44f40262a48d94cd1d627b232e2cc2"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-10",
+          "cell": "win32-cli-verify-10",
+          "artifact": 16028194823,
+          "request": 14,
+          "inputTokens": 43951,
+          "outputTokens": 188,
+          "totalTokens": 44139
+        }
+      },
+      "reason": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-11",
+      "actualGroup": "win32-vscode",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16028014871,
+          "digest": "sha256:9f2d7773ba94a3ebf71d14c9caa699f592c1c19c6de621d3474ec0c65276d3fd"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-11",
+          "cell": "win32-vscode-verify-11",
+          "artifact": 16028014871,
+          "request": 6,
+          "inputTokens": 48658,
+          "outputTokens": 236,
+          "totalTokens": 48894
+        }
+      },
+      "reason": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-12",
+      "actualGroup": "win32-jetbrains",
+      "stage": "acceptance",
+      "category": "independent-acceptance",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16029144824,
+          "digest": "sha256:e0fda0d318543b1ad1f4d78c1e55e2de4896b02380f54671673d5157379e830d"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": null
+      },
+      "reason": "candidate or baseline regression failed",
+      "confirmedCause": "The candidate used several literals after a single non-variadic option and expected the first-turn operands to survive as option values.",
+      "engineeringReplay": {
+        "project": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+        "candidateArtifact": 16029144824,
+        "artifactDigest": "sha256:e0fda0d318543b1ad1f4d78c1e55e2de4896b02380f54671673d5157379e830d",
+        "candidateDigest": "sha256:41e3770de2c13b3de7b12747bfb8f053c7b9a55a0712b385e6b4a39842740f6d",
+        "stages": [
+          {
+            "phase": "recorded-candidate",
+            "status": 1,
+            "passed": 3,
+            "failed": 1,
+            "failedAssertions": [
+              "keeps empty, spaced, quoted, and shell syntax values as individual argv tokens"
+            ]
+          },
+          {
+            "phase": "corrected-option-fixture",
+            "status": 0,
+            "passed": 4,
+            "failed": 0,
+            "failedAssertions": []
+          },
+          {
+            "phase": "corrected-fixture-behavioral-control",
+            "status": 1,
+            "passed": 1,
+            "failed": 3,
+            "failedAssertions": [
+              "keeps empty, spaced, quoted, and shell syntax values as individual argv tokens",
+              "replaces parent options without changing directory or literal-tail token boundaries",
+              "canonicalizes session flags while preserving exact option values and literal tail"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sampleId": "verify-13",
+      "actualGroup": "linux-cli",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16029267989,
+          "digest": "sha256:c7f4794824c6a3eb4b73dcb4fbe694f5767d49dd22ec887f95e6b15eea6f1908"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-13",
+          "cell": "linux-cli-verify-13",
+          "artifact": 16029267989,
+          "request": 8,
+          "inputTokens": 46535,
+          "outputTokens": 1204,
+          "totalTokens": 47739
+        }
+      },
+      "reason": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-15",
+      "actualGroup": "linux-jetbrains",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16030940037,
+          "digest": "sha256:7624053b9f81e75ad739965e8752d21c46585212e38048616366fd39ad3e9afb"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-15",
+          "cell": "linux-jetbrains-verify-15",
+          "artifact": 16030940037,
+          "request": 5,
+          "inputTokens": 50554,
+          "outputTokens": 1314,
+          "totalTokens": 51868
+        }
+      },
+      "reason": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-16",
+      "actualGroup": "win32-cli",
+      "stage": "acceptance",
+      "category": "independent-acceptance",
+      "evidence": {
+        "delivery": {
+          "workflow": 47753586958,
+          "artifact": 16032056089,
+          "digest": "sha256:0d7ad67b49bc7a0e912bf928a4b7476398385147b0f5eb3bc4f0d1cd632f5eab"
+        },
+        "acceptance": {
+          "workflow": 47753586958,
+          "artifact": 16032471089,
+          "digest": "sha256:4e494b3a5f07aeced30accf76c13e3cc5460bbff1649cf5efea15fef55084ba9"
+        },
+        "settledUsage": null
+      },
+      "reason": "candidate tests did not reject the behavioral mutant",
+      "confirmedCause": "The candidate passed its three assertions and the frozen behavioral control survived. The test checked existence, the digest, and identity, without asserting the dependent source-verification decision.",
+      "engineeringReplay": {
+        "hostedCandidateAssertionsPassed": 3,
+        "hostedBehavioralControlRejected": false
+      }
+    },
+    {
+      "sampleId": "verify-17",
+      "actualGroup": "win32-vscode",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47753588301,
+          "artifact": 16031644917,
+          "digest": "sha256:e1d75e22d6b5de7eaed3987ab97af12adb2c88fe62def467fdb3816af070471b"
+        },
+        "acceptance": {
+          "workflow": 47753588301,
+          "artifact": 16032234263,
+          "digest": "sha256:8b033a0f2b48f661b02cb9f0fed04b90a12d93ff2b3d9ea3ae2fde70ac9b9a77"
+        },
+        "settledUsage": {
+          "sampleId": "verify-17",
+          "cell": "win32-vscode-for-darwin-verify-17",
+          "artifact": 16031644917,
+          "request": 2,
+          "inputTokens": 40934,
+          "outputTokens": 241,
+          "totalTokens": 41175
+        }
+      },
+      "reason": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-18",
+      "actualGroup": "win32-jetbrains",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47753587373,
+          "artifact": 16032570549,
+          "digest": "sha256:c9a53e6a5face1c8ddb5edbf9db185c38645d481cfb4c927a1c19bf9b987b716"
+        },
+        "acceptance": {
+          "workflow": 47753587373,
+          "artifact": 16032356845,
+          "digest": "sha256:942a1e2e3c8eabe8a9765742a11745a97d874c88bd23df935be2673eebfa9a8b"
+        },
+        "settledUsage": {
+          "sampleId": "verify-18",
+          "cell": "win32-jetbrains-for-darwin-verify-18",
+          "artifact": 16032570549,
+          "request": 17,
+          "inputTokens": 49937,
+          "outputTokens": 49,
+          "totalTokens": 49986
+        }
+      },
+      "reason": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-19",
+      "actualGroup": "win32-cli",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16028981857,
+          "digest": "sha256:276bc4cbf352995eb83161eee71fe5a5c9df5df1a57f1fcb006992b58f2bfd9e"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-19",
+          "cell": "win32-cli-verify-19",
+          "artifact": 16028981857,
+          "request": 4,
+          "inputTokens": 41930,
+          "outputTokens": 185,
+          "totalTokens": 42115
+        }
+      },
+      "reason": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-20",
+      "actualGroup": "win32-vscode",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16029401191,
+          "digest": "sha256:8166c06ea6e80070dce41b5f313b6a2fc335f36223e20a5f7342857193c3fd55"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-20",
+          "cell": "win32-vscode-verify-20",
+          "artifact": 16029401191,
+          "request": 5,
+          "inputTokens": 45977,
+          "outputTokens": 1051,
+          "totalTokens": 47028
+        }
+      },
+      "reason": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-21",
+      "actualGroup": "win32-jetbrains",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16029762667,
+          "digest": "sha256:8f2054f73e8fe1b30bf12f9806614287f1dc2adc35596b62e721f3b5680c66ec"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-21",
+          "cell": "win32-jetbrains-verify-21",
+          "artifact": 16029762667,
+          "request": 7,
+          "inputTokens": 44802,
+          "outputTokens": 361,
+          "totalTokens": 45163
+        }
+      },
+      "reason": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-22",
+      "actualGroup": "linux-cli",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16029926827,
+          "digest": "sha256:641229e049f94d0f915c499b1d8bb4f696f0620f556fa8352c93fb6668504141"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-22",
+          "cell": "linux-cli-verify-22",
+          "artifact": 16029926827,
+          "request": 20,
+          "inputTokens": 53410,
+          "outputTokens": 221,
+          "totalTokens": 53631
+        }
+      },
+      "reason": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-23",
+      "actualGroup": "linux-vscode",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16029014062,
+          "digest": "sha256:2fb310de327e6d0a1477315f4b3edc76d7ea49bbe7f69a9fac237eb0c37101a0"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-23",
+          "cell": "linux-vscode-verify-23",
+          "artifact": 16029014062,
+          "request": 5,
+          "inputTokens": 45094,
+          "outputTokens": 192,
+          "totalTokens": 45286
+        }
+      },
+      "reason": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-25",
+      "actualGroup": "win32-cli",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47753586958,
+          "artifact": 16031248492,
+          "digest": "sha256:73cba9964b41b7f4a684fac2e2c6545fc114eb57093ac57a136ead75f524a9ac"
+        },
+        "acceptance": {
+          "workflow": 47753586958,
+          "artifact": 16032620032,
+          "digest": "sha256:ea5c31f43b07ddb1080eff90a9e39a03f49dd4a093d9c6b6a06c97ffd1f51544"
+        },
+        "settledUsage": {
+          "sampleId": "verify-25",
+          "cell": "win32-cli-for-darwin-verify-25",
+          "artifact": 16031248492,
+          "request": 8,
+          "inputTokens": 50563,
+          "outputTokens": 190,
+          "totalTokens": 50753
+        }
+      },
+      "reason": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-26",
+      "actualGroup": "win32-vscode",
+      "stage": "acceptance",
+      "category": "independent-acceptance",
+      "evidence": {
+        "delivery": {
+          "workflow": 47753588301,
+          "artifact": 16032785466,
+          "digest": "sha256:e872d4cbc9cb61f41fd759a6da9db41886b8ff08a74e870f61563a6490a22ba0"
+        },
+        "acceptance": {
+          "workflow": 47753588301,
+          "artifact": 16032581390,
+          "digest": "sha256:a54a55b62772d1ffce20b2feff33a236f4b28292e0582a3fc07b6e59ecb8cc0f"
+        },
+        "settledUsage": null
+      },
+      "reason": "candidate or baseline regression failed",
+      "confirmedCause": "The first fixture combined a supported write-only field with a password format rejected by the compiler. The second used an ignored annotation and expected an unsupported-schema fallback.",
+      "engineeringReplay": {
+        "supportedFieldKinds": ["text", "password"],
+        "unsupportedFallbackKind": "password",
+        "unsupportedFallbackPersisted": false
+      }
+    },
+    {
+      "sampleId": "verify-27",
+      "actualGroup": "win32-jetbrains",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47753587373,
+          "artifact": 16032262180,
+          "digest": "sha256:a07910b9389c392d2d86cb900e6c8b7baceef413ad563d5f7b36b4e9d9c4046a"
+        },
+        "acceptance": {
+          "workflow": 47753587373,
+          "artifact": 16031954491,
+          "digest": "sha256:ab16ec9ad087566a30b863b315068434c2cd4f86f746f09a3a3df557b02f25c0"
+        },
+        "settledUsage": {
+          "sampleId": "verify-27",
+          "cell": "win32-jetbrains-for-darwin-verify-27",
+          "artifact": 16032262180,
+          "request": 6,
+          "inputTokens": 49309,
+          "outputTokens": 216,
+          "totalTokens": 49525
+        }
+      },
+      "reason": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-28",
+      "actualGroup": "win32-cli",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16029255206,
+          "digest": "sha256:3405c96a658e7abb9ebc43bd7d7881de1c9ce1da5150f49f414d5e944c6827fd"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-28",
+          "cell": "win32-cli-verify-28",
+          "artifact": 16029255206,
+          "request": 9,
+          "inputTokens": 46814,
+          "outputTokens": 66,
+          "totalTokens": 46880
+        }
+      },
+      "reason": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-29",
+      "actualGroup": "win32-vscode",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16028829344,
+          "digest": "sha256:6293102388de84c8c792797e4ba8d20a43b00b0fc00fc4315c7d5a81a2cdec72"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-29",
+          "cell": "win32-vscode-verify-29",
+          "artifact": 16028829344,
+          "request": 4,
+          "inputTokens": 44126,
+          "outputTokens": 43,
+          "totalTokens": 44169
+        }
+      },
+      "reason": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-30",
+      "actualGroup": "win32-jetbrains",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16029428488,
+          "digest": "sha256:48513b0dff1c632247d20927830d600549d92eb12c6a12d46fd35252a6289586"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-30",
+          "cell": "win32-jetbrains-verify-30",
+          "artifact": 16029428488,
+          "request": 3,
+          "inputTokens": 44256,
+          "outputTokens": 196,
+          "totalTokens": 44452
+        }
+      },
+      "reason": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-31",
+      "actualGroup": "linux-cli",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16030210241,
+          "digest": "sha256:39b08c71c42461778e85644dd0fbc53c4562ee2ee1f843f72a5a75232818f3bd"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-31",
+          "cell": "linux-cli-verify-31",
+          "artifact": 16030210241,
+          "request": 7,
+          "inputTokens": 43451,
+          "outputTokens": 325,
+          "totalTokens": 43776
+        }
+      },
+      "reason": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-32",
+      "actualGroup": "linux-vscode",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16029788454,
+          "digest": "sha256:e9df12e155834e1ea1ba8c6ad353b77f76eba272f9327a306ba2638d690bee61"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-32",
+          "cell": "linux-vscode-verify-32",
+          "artifact": 16029788454,
+          "request": 9,
+          "inputTokens": 45780,
+          "outputTokens": 43,
+          "totalTokens": 45823
+        }
+      },
+      "reason": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-33",
+      "actualGroup": "linux-jetbrains",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16030840957,
+          "digest": "sha256:89f2070527b81d4c63f36a7950b42d4683b492e6b1b39bcb0dd744b5998e7adf"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "verify-33",
+          "cell": "linux-jetbrains-verify-33",
+          "artifact": 16030840957,
+          "request": 10,
+          "inputTokens": 50126,
+          "outputTokens": 205,
+          "totalTokens": 50331
+        }
+      },
+      "reason": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-34",
+      "actualGroup": "win32-cli",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47753586958,
+          "artifact": 16031882833,
+          "digest": "sha256:430d31dbca8b4408cc384695cad18840ae221fffbea9f930e21f6e2dbca86132"
+        },
+        "acceptance": {
+          "workflow": 47753586958,
+          "artifact": 16032166161,
+          "digest": "sha256:00027174385ae93f79167b297269e905eb973b416fa9116f35a305fe67e73f13"
+        },
+        "settledUsage": {
+          "sampleId": "verify-34",
+          "cell": "win32-cli-for-darwin-verify-34",
+          "artifact": 16031882833,
+          "request": 5,
+          "inputTokens": 41804,
+          "outputTokens": 227,
+          "totalTokens": 42031
+        }
+      },
+      "reason": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "verify-35",
+      "actualGroup": "win32-vscode",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47753588301,
+          "artifact": 16031579733,
+          "digest": "sha256:a95677d4711fa53743638df0100806bdbbd0c605125e8078cf18a2ddf0bee27e"
+        },
+        "acceptance": {
+          "workflow": 47753588301,
+          "artifact": 16033225103,
+          "digest": "sha256:43d9f2fec656e1b37295231eb6dc878e8a0770994bc2135a30248d18516d499b"
+        },
+        "settledUsage": {
+          "sampleId": "verify-35",
+          "cell": "win32-vscode-for-darwin-verify-35",
+          "artifact": 16031579733,
+          "request": 5,
+          "inputTokens": 41280,
+          "outputTokens": 284,
+          "totalTokens": 41564
+        }
+      },
+      "reason": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "first-run-win32-cli",
+      "actualGroup": "win32-cli",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16027659626,
+          "digest": "sha256:b8465a6e3624111aee04a1809f899907a66c765e1605bdd4a487a30ccaeabc9d"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "first-run-win32-cli",
+          "cell": "win32-cli-first-run-win32-cli",
+          "artifact": 16027659626,
+          "request": 5,
+          "inputTokens": 48035,
+          "outputTokens": 223,
+          "totalTokens": 48258
+        }
+      },
+      "reason": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16029776702,
+          "digest": "sha256:8b96fd5205b2990ccdf75e00dd146247dfb1a53bd728324baece380748be4d2b"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "first-run-win32-jetbrains",
+          "cell": "win32-jetbrains-first-run-win32-jetbrains",
+          "artifact": 16029776702,
+          "request": 5,
+          "inputTokens": 47330,
+          "outputTokens": 68,
+          "totalTokens": 47398
+        }
+      },
+      "reason": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "actualGroup": "linux-cli",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16029395557,
+          "digest": "sha256:42ceb98ae4b672d621ffb60a873f15a23570874f04f5510a8b3467e084e5d6a6"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "first-run-linux-cli",
+          "cell": "linux-cli-first-run-linux-cli",
+          "artifact": 16029395557,
+          "request": 12,
+          "inputTokens": 43224,
+          "outputTokens": 391,
+          "totalTokens": 43615
+        }
+      },
+      "reason": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "first-run-linux-vscode",
+      "actualGroup": "linux-vscode",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16029652156,
+          "digest": "sha256:90392b45084c4cc412ba94197a4c5559edd1c2388152c09cb3096b36180eb63d"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "first-run-linux-vscode",
+          "cell": "linux-vscode-first-run-linux-vscode",
+          "artifact": 16029652156,
+          "request": 17,
+          "inputTokens": 47392,
+          "outputTokens": 41,
+          "totalTokens": 47433
+        }
+      },
+      "reason": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16030214010,
+          "digest": "sha256:f1050f9358d60ac77ccc6dfa8a1d854156a9b0457b25ffeef36cfaa83298e812"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "first-run-linux-jetbrains",
+          "cell": "linux-jetbrains-first-run-linux-jetbrains",
+          "artifact": 16030214010,
+          "request": 3,
+          "inputTokens": 40883,
+          "outputTokens": 340,
+          "totalTokens": 41223
+        }
+      },
+      "reason": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "first-run-darwin-cli",
+      "actualGroup": "darwin-cli",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47747085986,
+          "artifact": 16030219396,
+          "digest": "sha256:ae36477210a2d4b17b1491762b9a08c43ac646167d1f90e0cb34a3ca6dc227d7"
+        },
+        "acceptance": {
+          "workflow": 47747085986,
+          "report": 16032815381,
+          "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+        },
+        "settledUsage": {
+          "sampleId": "first-run-darwin-cli",
+          "cell": "darwin-cli-first-run-darwin-cli",
+          "artifact": 16030219396,
+          "request": 14,
+          "inputTokens": 51428,
+          "outputTokens": 347,
+          "totalTokens": 51775
+        }
+      },
+      "reason": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "first-run-darwin-vscode",
+      "actualGroup": "win32-vscode",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47753588301,
+          "artifact": 16031314284,
+          "digest": "sha256:5989592c0e404b74ff3c8fb97dfd0954d3e3b10e3fc6e72ac325d5faf05678c5"
+        },
+        "acceptance": {
+          "workflow": 47753588301,
+          "artifact": 16032194781,
+          "digest": "sha256:7f2c47d7b3b4ba49a590dc428bac323a982c1250b8b2eeddaa7e693c893f144d"
+        },
+        "settledUsage": {
+          "sampleId": "first-run-darwin-vscode",
+          "cell": "win32-vscode-for-darwin-first-run-darwin-vscode",
+          "artifact": 16031314284,
+          "request": 7,
+          "inputTokens": 49517,
+          "outputTokens": 376,
+          "totalTokens": 49893
+        }
+      },
+      "reason": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    },
+    {
+      "sampleId": "first-run-darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "stage": "generation",
+      "category": "LK_CONTEXT_LIMIT_EXCEEDED",
+      "evidence": {
+        "delivery": {
+          "workflow": 47753587373,
+          "artifact": 16032322233,
+          "digest": "sha256:f38fc56e20ca5db6f1fd8f7ba502d8e87cbdb0d73bb351ad843ae7481d5577ef"
+        },
+        "acceptance": {
+          "workflow": 47753587373,
+          "artifact": 16031969329,
+          "digest": "sha256:615f1b2a4f89ffeec0b6ac01b634da0302a6e28e35874ab8a8ec05d57b5180e3"
+        },
+        "settledUsage": {
+          "sampleId": "first-run-darwin-jetbrains",
+          "cell": "win32-jetbrains-for-darwin-first-run-darwin-jetbrains",
+          "artifact": 16032322233,
+          "request": 9,
+          "inputTokens": 48480,
+          "outputTokens": 52,
+          "totalTokens": 48532
+        }
+      },
+      "reason": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error"
+    }
+  ],
+  "observedContextFailures": {
+    "samples": 36,
+    "native": 26,
+    "windowsSubstitutes": 10,
+    "peakTokensPerRequest": 55704
+  },
+  "relatedChanges": [
+    {
+      "commit": "d274dc78ac19a6d2656628be74aca627f8d09a97",
+      "behavior": "Project duplicate read-only tool evidence out of provider requests while preserving the local transcript.",
+      "replayReductionBytes": [1950, 2754, 1980],
+      "examples": ["verify-01", "verify-19", "first-run-win32-cli"]
+    },
+    {
+      "commit": "a2b0b5bd747332cac9f2679eb9e94379b88b1505",
+      "behavior": "Add the explicit 65536-token context profile for CLI, VS Code and JetBrains.",
+      "contextTokensPerRequest": 65536,
+      "outputTokensPerRequest": 10240,
+      "logicalTurns": 40,
+      "physicalRequests": 48
+    },
+    {
+      "commit": "677c2b9d18b3ac66075ed0e6cb1750657a128ef3",
+      "behavior": "Add opt-in source-verified pricing and argv fixtures to the 65536-token follow-up prompt policy."
+    },
+    {
+      "commit": "1012a82a5db5ee8fbf9eae72fb3a488993c04a5f",
+      "behavior": "Add source-verification guidance for history, settings and draft persistence fixtures."
+    }
+  ]
+}

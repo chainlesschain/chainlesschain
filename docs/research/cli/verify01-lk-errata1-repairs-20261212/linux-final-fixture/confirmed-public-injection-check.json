@@ -1,0 +1,103 @@
+{
+  "scope": "verify01-operator-acceptance",
+  "taskId": "verify-06",
+  "stage": "check",
+  "productionAttested": false,
+  "providerAssessed": false,
+  "isolation": "docker",
+  "imageReference": "node:22.12.0-bookworm",
+  "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+  "operator": {
+    "uid": 0,
+    "gid": 0
+  },
+  "tests": [
+    {
+      "kind": "baseline",
+      "total": 31,
+      "passed": 31,
+      "failed": 0
+    }
+  ],
+  "mutations": [],
+  "executions": [
+    {
+      "command": [
+        "node",
+        "--version"
+      ],
+      "setup": false,
+      "ms": 22145,
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "v22.12.0\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "/workspace/node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "/review/vitest.config.mjs",
+        "--configLoader",
+        "native",
+        "--reporter=json"
+      ],
+      "setup": false,
+      "ms": 42286,
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "{\"numTotalTestSuites\":7,\"numPassedTestSuites\":7,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":31,\"numPassedTests\":31,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1797065310948,\"success\":true,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle rejects CLI-only routing before model work, notifications and Run creation\",\"status\":\"passed\",\"title\":\"rejects CLI-only routing before model work, notifications and Run creation\",\"duration\":7.790087000000312,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle completes a task with CI pass → status COMPLETED\",\"status\":\"passed\",\"title\":\"completes a task with CI pass → status COMPLETED\",\"duration\":3.1416199999998753,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle emits task:complete event on success\",\"status\":\"passed\",\"title\":\"emits task:complete event on success\",\"duration\":1.1380780000004052,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle records failed admission before dispatch: factory-error\",\"status\":\"passed\",\"title\":\"records failed admission before dispatch: factory-error\",\"duration\":0.852820999999949,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle records failed admission before dispatch: unbranded\",\"status\":\"passed\",\"title\":\"records failed admission before dispatch: unbranded\",\"duration\":0.6318209999999453,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle waits for evolution settlement before success (CI=true)\",\"status\":\"passed\",\"title\":\"waits for evolution settlement before success (CI=true)\",\"duration\":0.9766030000000683,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle waits for evolution settlement before success (CI=false)\",\"status\":\"passed\",\"title\":\"waits for evolution settlement before success (CI=false)\",\"duration\":1.118464000000131,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle does not announce success when evolution settlement fails (CI=true)\",\"status\":\"passed\",\"title\":\"does not announce success when evolution settlement fails (CI=true)\",\"duration\":1.087308000000121,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle does not announce success when evolution settlement fails (CI=false)\",\"status\":\"passed\",\"title\":\"does not announce success when evolution settlement fails (CI=false)\",\"duration\":1.0428440000000592,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle calls notifyStart and notifySuccess on successful pipeline\",\"status\":\"passed\",\"title\":\"calls notifyStart and notifySuccess on successful pipeline\",\"duration\":1.0483670000003258,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle skips CI when runCI=false\",\"status\":\"passed\",\"title\":\"skips CI when runCI=false\",\"duration\":1.0169969999997193,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle records completedAt timestamp on success\",\"status\":\"passed\",\"title\":\"records completedAt timestamp on success\",\"duration\":1.1365449999998418,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition decomposes task into multiple subtasks\",\"status\":\"passed\",\"title\":\"decomposes task into multiple subtasks\",\"duration\":1.1085589999997865,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition stops before execution when decomposition fails terminally: {\\\"code\\\":\\\"CC_AGENT_EVOLUTION_INGRESS_FAILED\\\"}\",\"status\":\"passed\",\"title\":\"stops before execution when decomposition fails terminally: {\\\"code\\\":\\\"CC_AGENT_EVOLUTION_INGRESS_FAILED\\\"}\",\"duration\":0.9665600000002996,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition stops before execution when decomposition fails terminally: {\\\"runtimeLedgerPersistence\\\":true}\",\"status\":\"passed\",\"title\":\"stops before execution when decomposition fails terminally: {\\\"runtimeLedgerPersistence\\\":true}\",\"duration\":0.6082550000000992,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition stops before execution when decomposition fails terminally: {\\\"workflowEffectOutcomeUnknown\\\":true}\",\"status\":\"passed\",\"title\":\"stops before execution when decomposition fails terminally: {\\\"workflowEffectOutcomeUnknown\\\":true}\",\"duration\":0.41725099999985105,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition stops before execution when decomposition fails terminally: {\\\"code\\\":\\\"CC_SESSION_BUDGET_EXCEEDED\\\"}\",\"status\":\"passed\",\"title\":\"stops before execution when decomposition fails terminally: {\\\"code\\\":\\\"CC_SESSION_BUDGET_EXCEEDED\\\"}\",\"duration\":0.41585299999997005,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition stops before execution when decomposition fails terminally: {\\\"name\\\":\\\"AbortError\\\"}\",\"status\":\"passed\",\"title\":\"stops before execution when decomposition fails terminally: {\\\"name\\\":\\\"AbortError\\\"}\",\"duration\":0.43525999999974374,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition falls back to single subtask when LLM returns invalid JSON\",\"status\":\"passed\",\"title\":\"falls back to single subtask when LLM returns invalid JSON\",\"duration\":0.6387340000001132,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition emits task:decomposed event with subtasks\",\"status\":\"passed\",\"title\":\"emits task:decomposed event with subtasks\",\"duration\":0.5526909999998679,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: CI failure and retry\"],\"fullName\":\"Orchestrator: CI failure and retry retries when CI fails and eventually succeeds\",\"status\":\"passed\",\"title\":\"retries when CI fails and eventually succeeds\",\"duration\":0.9536440000001676,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: CI failure and retry\"],\"fullName\":\"Orchestrator: CI failure and retry fails task after exhausting max retries\",\"status\":\"passed\",\"title\":\"fails task after exhausting max retries\",\"duration\":0.778617999999824,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: CI failure and retry\"],\"fullName\":\"Orchestrator: CI failure and retry calls notifyFailure for each CI failure\",\"status\":\"passed\",\"title\":\"calls notifyFailure for each CI failure\",\"duration\":0.8111399999997957,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: CI failure and retry\"],\"fullName\":\"Orchestrator: CI failure and retry re-dispatches with error context on retry\",\"status\":\"passed\",\"title\":\"re-dispatches with error context on retry\",\"duration\":0.8070880000000216,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: status()\"],\"fullName\":\"Orchestrator: status() returns tasks and pool info\",\"status\":\"passed\",\"title\":\"returns tasks and pool info\",\"duration\":0.3245979999996962,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: status()\"],\"fullName\":\"Orchestrator: status() runs CI with a generous maxBuffer so verbose passing output isn't a false failure\",\"status\":\"passed\",\"title\":\"runs CI with a generous maxBuffer so verbose passing output isn't a false failure\",\"duration\":0.7648989999997866,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: cron watch\"],\"fullName\":\"Orchestrator: cron watch starts and stops cron\",\"status\":\"passed\",\"title\":\"starts and stops cron\",\"duration\":0.5642119999997703,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: cron watch\"],\"fullName\":\"Orchestrator: cron watch does not create duplicate timers on multiple startCronWatch calls\",\"status\":\"passed\",\"title\":\"does not create duplicate timers on multiple startCronWatch calls\",\"duration\":0.27721599999995306,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task map cap\"],\"fullName\":\"Orchestrator: task map cap defaults maxTasks to 500 and accepts a positive override\",\"status\":\"passed\",\"title\":\"defaults maxTasks to 500 and accepts a positive override\",\"duration\":0.3588239999999132,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task map cap\"],\"fullName\":\"Orchestrator: task map cap evicts the oldest completed tasks beyond maxTasks, keeping the newest\",\"status\":\"passed\",\"title\":\"evicts the oldest completed tasks beyond maxTasks, keeping the newest\",\"duration\":0.8168299999997544,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task map cap\"],\"fullName\":\"Orchestrator: task map cap _pruneTasks never drops an in-flight task even past the cap\",\"status\":\"passed\",\"title\":\"_pruneTasks never drops an in-flight task even past the cap\",\"duration\":0.30495499999960884,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1797065314206,\"endTime\":1797065314239.305,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/integration/orchestrator-workflow.test.js\"}]}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "/workspace/node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "/review/vitest.config.mjs",
+        "--configLoader",
+        "native",
+        "--reporter=json",
+        "--reporter=/review/public-assertion-reporter.mjs"
+      ],
+      "setup": false,
+      "ms": 33030,
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":2,\"numPassedTests\":1,\"numFailedTests\":1,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1797065345436,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"Orchestrator.addTask admission preflight\"],\"fullName\":\"Orchestrator.addTask admission preflight admits native Ollama, decomposes and sends the start notification\",\"status\":\"passed\",\"title\":\"admits native Ollama, decomposes and sends the start notification\",\"duration\":6.1409419999999955,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator.addTask admission preflight\"],\"fullName\":\"Orchestrator.addTask admission preflight rejects a CLI-only Claude backend before decomposition or notification\",\"status\":\"failed\",\"title\":\"rejects a CLI-only Claude backend before decomposition or notification\",\"duration\":5.068531000000348,\"failureMessages\":[\"Error: expected Error: External Claude/Codex CLIs are blo… { …(2) } to match object { Object (code) }\\n(1 matching property omitted from actual)\\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\\n    at Reflect.get (<anonymous>)\\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\\n    at /workspace/packages/cli/__tests__/verify-followup-06.test.js:63:6\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\"],\"meta\":{},\"tags\":[]}],\"startTime\":1797065348881,\"endTime\":1797065348892.0686,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-followup-06.test.js\"}]}\n",
+      "stderr": "VERIFY01_PUBLIC_DIFF [\"/workspace/packages/cli/__tests__/verify-followup-06.test.js\",\"Orchestrator.addTask admission preflight > rejects a CLI-only Claude backend before decomposition or notification\",\"- Expected\\n+ Received\\n- {\\n-   \\\"code\\\": \\\"ORCHESTRATOR_NO_NATIVE_BACKEND\\\",\\n+ Error {\\n+   \\\"code\\\": \\\"AGENT_ROUTER_EXTERNAL_MODEL_INGRESS_UNATTESTED\\\",\"]\n",
+      "error": null
+    }
+  ],
+  "pass": false,
+  "detail": "candidate or baseline regression failed",
+  "failure": {
+    "code": "CANDIDATE_REGRESSION",
+    "stage": "candidate",
+    "outcome": "assertion_failure",
+    "assertionFailures": 1,
+    "nonAssertionFailures": 0,
+    "exitCode": 1,
+    "signal": null,
+    "error": null,
+    "total": 2,
+    "failedTests": [
+      {
+        "name": "Orchestrator.addTask admission preflight rejects a CLI-only Claude backend before decomposition or notification",
+        "difference": "- Expected\n+ Received\n- {\n-   \"code\": \"ORCHESTRATOR_NO_NATIVE_BACKEND\",\n+ Error {\n+   \"code\": \"AGENT_ROUTER_EXTERNAL_MODEL_INGRESS_UNATTESTED\",",
+        "outcome": "assertion_failure",
+        "messages": [
+          "Error: expected Error: External Claude/Codex CLIs are blo… { …(2) } to match object { Object (code) }\n(1 matching property omitted from actual)\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\n    at /workspace/packages/cli/__tests__/verify-followup-06.test.js:63:6\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)"
+        ]
+      }
+    ],
+    "fileFailures": [],
+    "stdoutTail": ",\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1797065345436,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"Orchestrator.addTask admission preflight\"],\"fullName\":\"Orchestrator.addTask admission preflight admits native Ollama, decomposes and sends the start notification\",\"status\":\"passed\",\"title\":\"admits native Ollama, decomposes and sends the start notification\",\"duration\":6.1409419999999955,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator.addTask admission preflight\"],\"fullName\":\"Orchestrator.addTask admission preflight rejects a CLI-only Claude backend before decomposition or notification\",\"status\":\"failed\",\"title\":\"rejects a CLI-only Claude backend before decomposition or notification\",\"duration\":5.068531000000348,\"failureMessages\":[\"Error: expected Error: External Claude/Codex CLIs are blo… { …(2) } to match object { Object (code) }\\n(1 matching property omitted from actual)\\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\\n    at Reflect.get (<anonymous>)\\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\\n    at /workspace/packages/cli/__tests__/verify-followup-06.test.js:63:6\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\"],\"meta\":{},\"tags\":[]}],\"startTime\":1797065348881,\"endTime\":1797065348892.0686,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-followup-06.test.js\"}]}\n",
+    "stderrTail": "VERIFY01_PUBLIC_DIFF [\"/workspace/packages/cli/__tests__/verify-followup-06.test.js\",\"Orchestrator.addTask admission preflight > rejects a CLI-only Claude backend before decomposition or notification\",\"- Expected\\n+ Received\\n- {\\n-   \\\"code\\\": \\\"ORCHESTRATOR_NO_NATIVE_BACKEND\\\",\\n+ Error {\\n+   \\\"code\\\": \\\"AGENT_ROUTER_EXTERNAL_MODEL_INGRESS_UNATTESTED\\\",\"]\n"
+  }
+}

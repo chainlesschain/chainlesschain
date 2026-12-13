@@ -1,0 +1,66 @@
+{
+  "schema": "chainlesschain.native-package-set/v1",
+  "resolvedAt": "2026-12-02T14:13:28.853Z",
+  "versions": {
+    "cli": "0.166.170",
+    "vscode": "0.37.206",
+    "jetbrains": "0.4.218",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "nativeDeliveryRecovery": "native-delivery-recovery-v1",
+  "releaseSourceCommits": {
+    "cli": "ecd3014052f2d52f2898eae395ddb372438760d6",
+    "openVsx": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+    "jetbrains": "a4ad6c7274bcb2e52260e0808785e1ea71c616af"
+  },
+  "cohort": {
+    "id": "lk-sol62-36plus9-recovery-20261130",
+    "provider": "lk",
+    "model": "gpt-6.2-sol",
+    "endpoint": "https://api.vv666.ai/v1/chat/completions",
+    "executionId": "lk-sol62-public170-full45-20261202",
+    "projectCommit": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+    "parentProjectCommit": "b2aa3aba082873570e85dce39b00754e5504ff37",
+    "projectSelection": "docs/research/cli/verify01-project-revisions/2026-12-02-lk-public170.json",
+    "samples": 45,
+    "ordinaryTasks": 36,
+    "independentFirstRuns": 9,
+    "historicalScoresUnchanged": true,
+    "formalObservation": false
+  },
+  "lkFollowup": {
+    "id": "lk-sol62-36plus9-recovery-20261130",
+    "baselineRunId": 46228995428,
+    "baselineSource": "f23fe0c07e06866d93b1f9f89c92987c0f27040f",
+    "promptPolicy": "source-verified-behavioral-controls-v1",
+    "budgets": {
+      "modelTurns": 40,
+      "physicalRequests": 48,
+      "outputTokens": 8192,
+      "ordinaryDeadlineMs": 2400000,
+      "firstRunDeadlineMs": 3600000
+    }
+  },
+  "publicReadbackEvidence": [
+    {
+      "path": "docs/research/cli/evidence/release170-public/publication.json",
+      "sha256": "b67ee04e56f6f12a1b6d645517f42e52c519d79f2fa69aecebebf6fa43e15240"
+    }
+  ],
+  "expectedPublicArtifacts": {
+    "cli": {
+      "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.170.tgz",
+      "integrity": "sha512-kY0UPYOYpPEdPTwudzC9LtrcMs2xjyLh9OAN7g1g9S/zc82QMoVPNwWDc7/uCiT5noMUp3JGVxhjro44ksr3gg=="
+    },
+    "vscode": {
+      "sha256": "90947ed7ba0e633928c3513c3728c6c41f139dc43693bd10592e8edd90a1cad8",
+      "recommendedCli": "0.166.170"
+    },
+    "jetbrains": {
+      "updateId": 1231274,
+      "sha256": "fd9249f43eafeb479e74ba7768dac80b696440025cd3256c43e578955188a8f7",
+      "recommendedCli": "0.166.170"
+    }
+  }
+}

@@ -38,6 +38,7 @@ import { JsonlSessionContextPort } from "../src/lib/context-memory-kernel/jsonl-
 import { CliLegacyMemoryPrivacyPurgePort } from "../src/lib/context-memory-kernel/privacy-purge-port.js";
 import { compactLiveMessagesCanonical } from "../src/lib/context-memory-kernel/live-compaction.js";
 import { prepareCanonicalProviderContext } from "../src/lib/context-memory-kernel/provider-context.js";
+import { collectFileReadProgress } from "../src/lib/read-file-page.js";
 import { addMemory as addLegacyMemory } from "../src/lib/memory-manager.js";
 import { storeMemory as storeLegacyHierarchicalMemory } from "../src/lib/hierarchical-memory.js";
 import { CLIPermanentMemory } from "../src/lib/permanent-memory.js";
@@ -59,6 +60,7 @@ import {
   readVerifiedMessages,
   startSession,
 } from "../src/harness/jsonl-session-store.js";
+import { PromptCompressor } from "../src/harness/prompt-compressor.js";
 
 const AT = "2026-08-29T00:00:00.000Z";
 const CLOCK = () => Date.parse(AT);
@@ -1341,6 +1343,161 @@ test("canonical live compaction owns selection and commits through its compatibi
       "finish the pending recovery check",
     );
     assert.ok(result.messages.length < messages.length);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("canonical live compaction keeps a recent multi-read round that fits the input budget", async () => {
+  const directory = mkdtempSync(join(TEMPORARY_ROOT, "cc-context-tool-round-"));
+  const task = { role: "user", content: "Use the newly read source." };
+  const readRound = (prefix, pages) => {
+    const toolCalls = pages.map((_, index) => ({
+      id: `${prefix}-${index}`,
+      type: "function",
+      function: { name: "read_file", arguments: '{"path":"source.js"}' },
+    }));
+    return [
+      { role: "assistant", content: "", tool_calls: toolCalls },
+      ...pages.map((content, index) => ({
+        role: "tool",
+        tool_call_id: toolCalls[index].id,
+        content,
+      })),
+    ];
+  };
+  const olderRead = readRound("old", ["older source"]);
+  const oversizedRead = readRound("oversized", ["old content ".repeat(1000)]);
+  const latestRead = readRound("latest", [
+    "latest first page ".repeat(90),
+    "latest second page ".repeat(90),
+  ]);
+  let committedMessages;
+  try {
+    const result = await compactLiveMessagesCanonical(
+      [task, ...olderRead, ...oversizedRead, ...latestRead],
+      {
+        compressor: {
+          maxTokens: 2048,
+          async compress() {
+            return {
+              messages: [
+                { role: "assistant", content: "Older source summary" },
+              ],
+              stats: { saved: 100 },
+            };
+          },
+        },
+        provider: "provider.local",
+        env: { CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default" },
+        memoryFilePath: join(directory, "memory.json"),
+        clock: CLOCK,
+        persist: false,
+        requiredUserBindings: [{ original: task, message: { ...task } }],
+        commit: async (_, output) => {
+          committedMessages = output;
+          return { ok: true };
+        },
+      },
+    );
+    assert.equal(result.receipt.status, "committed");
+    for (const output of [committedMessages, result.messages]) {
+      const roundIndex = output.findIndex(
+        (message) => message.tool_calls?.[0]?.id === "latest-0",
+      );
+      assert.ok(roundIndex >= 0, "the newest multi-read round was omitted");
+      assert.deepEqual(
+        output.slice(roundIndex, roundIndex + latestRead.length),
+        latestRead,
+      );
+    }
+    assert.ok(
+      result.messages.some((message) => message.content === task.content),
+    );
+    assert.ok(
+      !result.messages.some(
+        (message) => message.tool_call_id === "oversized-0",
+      ),
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("canonical live compaction bounds an oversized local handoff", async () => {
+  const directory = mkdtempSync(
+    join(TEMPORARY_ROOT, "cc-context-local-handoff-"),
+  );
+  const task = { role: "user", content: "Finish the pending recovery check." };
+  const cursor = {
+    path: "example.js",
+    range: { startLine: 1, endLine: 20, totalLines: 50 },
+    nextRead: { startLine: 21 },
+    readAt: 0,
+  };
+  const messages = [
+    { role: "user", content: `Old request. ${"x".repeat(1200)}` },
+    {
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id: "read-1",
+          type: "function",
+          function: { name: "read_file", arguments: '{"path":"example.js"}' },
+        },
+      ],
+    },
+    {
+      role: "tool",
+      tool_call_id: "read-1",
+      content: JSON.stringify({
+        ...cursor,
+        content: "file content ".repeat(100),
+      }),
+    },
+    ...["a", "b", "c", "d", "e", "f"].map((text) => ({
+      role: "assistant",
+      content: text.repeat(1200),
+    })),
+    task,
+  ];
+  const compressor = new PromptCompressor({ maxTokens: 512, maxMessages: 4 });
+  let summaries = 0;
+  let settledOutput;
+  const compress = compressor.compress.bind(compressor);
+  compressor.compress = async (...args) => {
+    summaries += 1;
+    return compress(...args);
+  };
+  try {
+    const result = await compactLiveMessagesCanonical(messages, {
+      compressor,
+      provider: "provider.local",
+      model: "model-1",
+      env: { CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default" },
+      memoryFilePath: join(directory, "memory.json"),
+      clock: CLOCK,
+      persist: false,
+      requiredUserBindings: [{ original: task, message: { ...task } }],
+      commit: async ({ canonical }) => {
+        settledOutput = canonical.outputItems;
+        return { ok: true };
+      },
+    });
+    assert.equal(summaries, 1);
+    assert.equal(result.receipt.status, "degraded");
+    assert.equal(result.stats.summaryMode, "extractive-fallback");
+    assert.equal(
+      result.messages.filter((message) => message === task).length,
+      1,
+    );
+    assert.deepEqual(collectFileReadProgress(result.messages), [cursor]);
+    const handoff = settledOutput.find(
+      (item) => item.sourceRef.store === "cli-context-summary",
+    );
+    assert.ok(handoff.provenance.parentDigests.length > 0);
+    assert.ok(handoff.tokenEstimate < 512);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

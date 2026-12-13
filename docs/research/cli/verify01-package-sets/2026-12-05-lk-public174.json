@@ -1,0 +1,66 @@
+{
+  "schema": "chainlesschain.native-package-set/v1",
+  "resolvedAt": "2026-12-04T23:04:26.581Z",
+  "versions": {
+    "cli": "0.166.174",
+    "vscode": "0.37.210",
+    "jetbrains": "0.4.222",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "nativeDeliveryRecovery": "native-delivery-recovery-v2",
+  "releaseSourceCommits": {
+    "cli": "d066d5656400f0d45563eb1eec8f52d7c6886c26",
+    "openVsx": "d066d5656400f0d45563eb1eec8f52d7c6886c26",
+    "jetbrains": "d066d5656400f0d45563eb1eec8f52d7c6886c26"
+  },
+  "cohort": {
+    "id": "lk-sol62-36plus9-recovery-20261130",
+    "provider": "lk",
+    "model": "gpt-6.2-sol",
+    "endpoint": "https://api.vv666.ai/v1/chat/completions",
+    "executionId": "lk-sol62-public174-full45-20261205",
+    "projectCommit": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+    "parentProjectCommit": "b2aa3aba082873570e85dce39b00754e5504ff37",
+    "projectSelection": "docs/research/cli/verify01-project-revisions/2026-12-02-lk-public170.json",
+    "samples": 45,
+    "ordinaryTasks": 36,
+    "independentFirstRuns": 9,
+    "historicalScoresUnchanged": true,
+    "formalObservation": false
+  },
+  "lkFollowup": {
+    "id": "lk-sol62-36plus9-recovery-20261130",
+    "baselineRunId": 46228995428,
+    "baselineSource": "f23fe0c07e06866d93b1f9f89c92987c0f27040f",
+    "promptPolicy": "source-verified-behavioral-controls-v1",
+    "budgets": {
+      "modelTurns": 40,
+      "physicalRequests": 48,
+      "outputTokens": 8192,
+      "ordinaryDeadlineMs": 2400000,
+      "firstRunDeadlineMs": 3600000
+    }
+  },
+  "publicReadbackEvidence": [
+    {
+      "path": "docs/research/cli/evidence/release174-public/publication.json",
+      "sha256": "339f08d79802664b4cd2636adfe633e5f93d89ffdee12dbbf5c4d0ff8b1c609c"
+    }
+  ],
+  "expectedPublicArtifacts": {
+    "cli": {
+      "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.174.tgz",
+      "integrity": "sha512-Cu+C5VldbtNuK36jR1P54jcbGqLjLSbR4iVoJxN1sXreNSdZznONfMgNGFwoAl/W+BdpLgiWSEuNuYLwanNUzg=="
+    },
+    "vscode": {
+      "sha256": "b2d03f7ffa78fc25d3ae628ede8e647905f67d249526aa3dc531474ba029dcee",
+      "recommendedCli": "0.166.174"
+    },
+    "jetbrains": {
+      "updateId": 1232330,
+      "sha256": "e32c92d54dff80adfd16a84d985d0e5bd656e626c5f487bd49dba4c594e723eb",
+      "recommendedCli": "0.166.174"
+    }
+  }
+}

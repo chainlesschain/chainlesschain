@@ -1,6 +1,7 @@
 package com.chainlesschain.ide;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -51,5 +52,23 @@ class StatusBarTextTest {
         String tipOff = StatusBarText.tooltip(-1, "default");
         assertTrue(tipOff.contains("stopped"), tipOff);
         assertTrue(tipOff.contains("confirm each step"), tipOff);
+    }
+
+    @Test
+    void tooltipDescribesTheConfirmedPolicySeparatelyFromTheRequest() {
+        var state = new PermissionModeState.Snapshot(
+                "acceptEdits", "dontAsk", "effective", "a".repeat(16), "", 1);
+        String tip = StatusBarText.tooltipForState(63412, state);
+        assertTrue(tip.contains("requested acceptEdits · effective dontAsk"), tip);
+        assertTrue(tip.contains("denied without prompting"), tip);
+        assertTrue(tip.contains("Policy revision: " + "a".repeat(16)), tip);
+        assertFalse(tip.contains("auto-accept edits"), tip);
+
+        var pending = new PermissionModeState.Snapshot(
+                "acceptEdits", "dontAsk", "pending", null, "Waiting for confirmation", 2);
+        String pendingTip = StatusBarText.tooltipForState(63412, pending);
+        assertTrue(pendingTip.contains("last confirmed dontAsk"), pendingTip);
+        assertTrue(pendingTip.contains("Waiting for confirmation"), pendingTip);
+        assertFalse(pendingTip.contains("denied without prompting"), pendingTip);
     }
 }

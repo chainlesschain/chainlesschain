@@ -31,6 +31,7 @@ import { logger } from "../lib/logger.js";
 import { BUILT_IN_PROVIDERS } from "../lib/llm-providers.js";
 import { normalizeOllamaBaseUrl } from "../lib/ollama-base-url.js";
 import {
+  providerEnvironmentKey,
   geminiGenerateContentUrl,
   geminiRequestBody,
   geminiResponseText,
@@ -164,9 +165,8 @@ export async function queryLLM(
   // under vitest so it never pollutes spawned-bin test stderr.
   if (!process.env.VITEST && !process.env.VITEST_WORKER_ID) {
     try {
-      const { maybeWarnDeprecatedModel } = await import(
-        "../lib/model-deprecation.js"
-      );
+      const { maybeWarnDeprecatedModel } =
+        await import("../lib/model-deprecation.js");
       maybeWarnDeprecatedModel({ model });
     } catch {
       /* fail-open: a deprecation notice must never affect the query */
@@ -210,8 +210,7 @@ export async function queryLLM(
   }
 
   const apiKey =
-    options.apiKey ||
-    (providerDef.apiKeyEnv ? process.env[providerDef.apiKeyEnv] : null);
+    options.apiKey || providerEnvironmentKey(providerDef, options.baseUrl);
   if (!apiKey) {
     throw new Error(
       `API key required for ${provider} (--api-key or ${providerDef.apiKeyEnv})`,

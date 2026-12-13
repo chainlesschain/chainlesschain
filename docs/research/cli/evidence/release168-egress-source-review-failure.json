@@ -1,0 +1,78 @@
+{
+  "schema": "chainlesschain.release-preparation-confirmed-issue/v1",
+  "cliVersion": "0.166.168",
+  "sourceCommit": "f85983da701ddf8f117c5e9604ef999c9462b8e1",
+  "workflowRunId": 46441014864,
+  "jobId": 141939223816,
+  "stage": "Audit exact runtime and diagnostic source identities",
+  "trigger": "node packages/cli/scripts/implementation-plan-budget-egress.mjs --check --include-scripts",
+  "beforeFix": {
+    "exitCode": 1,
+    "categories": 8,
+    "candidateFiles": 88,
+    "unclassifiedFiles": 3,
+    "sourceReviewPassed": false,
+    "parseErrors": 0,
+    "issues": [
+      {
+        "path": "packages/cli/src/runtime/agent-core.js",
+        "status": "STALE"
+      },
+      {
+        "path": "packages/cli/scripts/verify01-native-task-campaign.mjs",
+        "status": "STALE"
+      },
+      {
+        "path": "packages/cli/scripts/verify01-volcengine-diagnostic-broker.mjs",
+        "status": "STALE"
+      }
+    ]
+  },
+  "cause": "Native recovery, response diagnostics and physical-cap checkpoint changes were committed without refreshing their three source-bound egress review entries.",
+  "review": [
+    {
+      "path": "packages/cli/src/runtime/agent-core.js",
+      "baselineCommit": "564ed3c3b494bc141ea1d8a2d852b7b99c08a869",
+      "reviewedDigest": "sha256:9b627def778ef46cc9026f8fbfacba356a8638859436f87a20c8047088f694b4",
+      "currentDigest": "sha256:426231e20d6c8c5bc0a487617f1aff07c9af090d51560db2ed2fd54dcdda2b68",
+      "category": "MODEL_REQUEST",
+      "review": "2026-11-30 delta review from source564ed3c3b4: explicitly opted-in hermetic native delivery recovery can append at most one unchanged-file continuation in the existing agent loop and one closing prompt near its existing turn cap. Each actual model attempt still traverses existing provider admission, iteration consumption, retry and settlement paths; no separate loop, endpoint, credential source or budget reset is added. Provider-boundary summaries expose only text/tool-argument sizes and counts, not contents. Native diagnostic recovery does not establish formal budget or paid admission."
+    },
+    {
+      "path": "packages/cli/scripts/verify01-native-task-campaign.mjs",
+      "baselineCommit": "f21defe563b467cf71b92ff85e9b6a4e1ccaa808",
+      "reviewedDigest": "sha256:89048fd0d05e8ef090ca76770fa1b116895bacbc9500308a1ba31cf6d0854dfd",
+      "currentDigest": "sha256:7c1a1e001fcf4c59ec1cd6a0f164638b647174ac8bc1cc6a438151a20f6fad27",
+      "category": "MODEL_REQUEST",
+      "review": "2026-11-30 delta review from sourcef21defe563: source/fixture guidance and an explicit LK repaired-source cohort remain bound to package, execution and frozen-project identities. New first-run version/help probes run before broker creation and consume no model requests. Opted-in CLI/JetBrains recovery requires the installed module and runtime handshake; the physical-cap closing hint uses the same broker request slot. The configured LK40turn/48physical follow-up and historical/default20/24 profiles retain their separately bound limits; recovery increases neither. Narrow revision-directory validation, provider matching, six file tools, source scopes, terminal verification, capability-only child credentials and independent acceptance remain. Formal-scope refusal stays first at entry. No new provider endpoint or financial/native admission is introduced."
+    },
+    {
+      "path": "packages/cli/scripts/verify01-volcengine-diagnostic-broker.mjs",
+      "baselineCommit": "6215c894488048ff6ed030c20b45d1c35bf809e4",
+      "reviewedDigest": "sha256:313e6691ced59ef344a302fb6904fa12a791655fef0a1370a616681bd500fceb",
+      "currentDigest": "sha256:ae641b96df1e86064b58966ac07cc8de75c4341c72f0d7c65396f03993e941b5",
+      "category": "MODEL_REQUEST",
+      "review": "2026-11-30 delta review from source6215c89448: an explicit budgetCheckpoint option can add one profile-provided closing prompt near the existing physical request cap. The effective body is still reserved against the same token ledger before dispatch; physical-slot increment, durable dispatch receipt, credential isolation, endpoint/authentication, request limits, retries and usage settlement remain on their existing paths. The receipt records the original/effective body and remaining quota; this adds no allowance or new outbound route and grants no paid or formal admission."
+    }
+  ],
+  "fix": "Review each delta against the exact previously reviewed source bytes, retain MODEL_REQUEST categories, and refresh only these three hashes and rationales. No scanner exclusions, source requirements, formal refusal, budget or admission changes.",
+  "afterFix": {
+    "triggerExitCode": 0,
+    "categories": 8,
+    "candidateFiles": 88,
+    "unclassifiedFiles": 0,
+    "sourceReviewPassed": true,
+    "reviewIssues": [],
+    "parseErrors": 0,
+    "paidReady": false,
+    "runtimeCoverageVerified": false,
+    "regressionCommand": "node --test packages/cli/test-node/budget-egress-inventory.node-test.mjs",
+    "regression": {
+      "passed": 20,
+      "failed": 0
+    },
+    "authoritativeActionsMatrices": "Pending on the new exact release commit; do not reuse the failedR3 or any older source gates."
+  },
+  "nativeRuntime": "No executable runtime or native campaign code changed in this audit-catalogue correction. Existing runtime-v3 candidate and in-flight native verify19 keep their original immutable source and execution identities.",
+  "publication": "No target version has been published."
+}

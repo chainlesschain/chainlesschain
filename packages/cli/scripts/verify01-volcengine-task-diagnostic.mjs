@@ -14,7 +14,10 @@ import { parseArgs } from "node:util";
 import { generateReviewPack } from "./verify01-review-pack.mjs";
 import { reviewEnvironment, REVIEW_IMAGE } from "./verify01-review-runtime.mjs";
 import { VERIFY01_REVIEW_SPECS } from "./verify01-review-specs.mjs";
-import { verifyAgentTerminal } from "../src/lib/eval/stream-terminal.js";
+import {
+  parseAgentStream,
+  verifyAgentTerminal,
+} from "../src/lib/eval/stream-terminal.js";
 import {
   BROKER,
   createVolcengineDiagnosticBroker,
@@ -165,21 +168,7 @@ export function inspectModelTrace(
   const expectedProvider =
     terminalOptions?.expectedProvider ?? DIAGNOSTIC.provider;
   const expectedModel = terminalOptions?.expectedModel ?? DIAGNOSTIC.model;
-  let events;
-  try {
-    events = stdout
-      .split(/\r?\n/u)
-      .filter((line) => line.trim())
-      .map(JSON.parse);
-  } catch {
-    return {
-      pass: false,
-      terminal,
-      parseError: true,
-      estimatedCostUSD: null,
-      actualBilledCostUSD: null,
-    };
-  }
+  const { events } = parseAgentStream(stdout);
   const init = events.find(
     (event) => event.type === "system" && event.subtype === "init",
   );
@@ -327,6 +316,38 @@ export function inspectModelTrace(
     delivered,
     init,
     tools: uses,
+    recovery: events.filter(
+      (event) => event.type === "native_delivery_recovery",
+    ),
+    toolCallCounts: Object.fromEntries(
+      [...new Set(uses.map((use) => use.tool))].map((tool) => [
+        tool,
+        uses.filter((use) => use.tool === tool).length,
+      ]),
+    ),
+    lastRoundOutput: (() => {
+      const last = events
+        .filter((event) => event.type === "model_response_summary")
+        .at(-1);
+      return {
+        source: last ? "model_response_summary" : null,
+        round: last?.round ?? null,
+        characters: last?.characters ?? null,
+        bytes: last?.bytes ?? null,
+        toolCallCount: last?.toolCallCount ?? null,
+        toolArgumentBytes: last?.toolArgumentBytes ?? null,
+        finishReason: last?.finishReason ?? null,
+      };
+    })(),
+    finalResultOutput: (() => {
+      const final = events.filter((event) => event.type === "result").at(-1);
+      const text = typeof final?.result === "string" ? final.result : null;
+      return {
+        source: "result.result",
+        characters: text === null ? null : [...text].length,
+        bytes: text === null ? null : Buffer.byteLength(text),
+      };
+    })(),
     toolResults: results,
     usageEvents,
     unknownUsageEvents,
@@ -339,7 +360,7 @@ export function inspectModelTrace(
           ? "provider-fetch-failed"
           : "agent-error"
       : !terminal.terminalVerified
-        ? "missing-terminal"
+        ? terminal.failureCode
         : !settled
           ? "tool-settlement-unverified"
           : !scoped

@@ -35,6 +35,20 @@
 - Coverage targets (from docs): unit 80%+, integration 60%+, E2E on critical flows.
 - Naming: `*.test.ts` / `*.spec.ts` and tests under `tests/`.
 
+The primary purpose of the VERIFY01 36+9 campaign is to find reproducible problems and improve ChainlessChain. For each confirmed issue, record the triggering sample and evidence, fix the cause, and rerun the trigger. When infrastructure or a provider blocks a sample, record the failing stage and error.
+
+When a VERIFY01 question is ambiguous or contradicts the frozen public behavior, correct the registered question directly and align any affected checker. Apply the revision to the corresponding first-install sample. Keep prior task text, acceptance receipts and scores reproducible under their original identity.
+
+Fix reproduced CLI and IDE defects in the component that owns the behavior. Replay the triggering input through each affected entry. Record engineering replays alongside the independent native verdict for the original delivery.
+
+For each round, calculate the pass rate from attributable outcomes. Report external interruptions (for example, Maven HTTP 429 while downloading the Kotlin compiler) separately and exclude them from both numerator and denominator. An interrupted attempt uses no candidate correction. Preserve any earlier independently checked result. A comparable replacement task may fill an externally blocked slot. Record the original and replacement sample IDs, platform, native entry, reason and receipts, and count the slot only once. Report pending samples and the actual number scored alongside the rate.
+
+For CLI and IDE tasks, let a demonstrated need use an already authorized capability. If the task needs additional access, request the specific capability through the normal approval flow. For large reads and searches, support paging and continuation within the authorized scope.
+
+For new VERIFY01 36+9 campaigns, use the provider's context limit. Omit the separate diagnostic context-token ceiling, and retain per-request token usage and provider errors in the evidence. Keep historical profiles reproducible.
+
+For new VERIFY01 36+9 campaigns, allow up to two candidate corrections per sample. Each correction requires an attributable failure from independent acceptance of the immediately preceding delivery. Give the same native entry that verified draft and its bound checker feedback, then independently check the corrected delivery. Stop correcting a sample when it passes. Preserve the first-pass score and report each correction round separately. Record and retry infrastructure or provider interruptions independently of the candidate correction.
+
 ## npm Release Validation
 
 - Use GitHub Actions OIDC Trusted Publishing for npm releases. This is the established release method; do not switch to npm tokens or local publishing when troubleshooting or retrying a failed release.
@@ -42,8 +56,9 @@
 - Update `packages/cli/README.md` when publishing a new CLI npm version: current public version, IDE pairing, installation command, and release limits must match the published package. Update the root READMEs and public documentation in the same release follow-up.
 - Treat GitHub Actions as the authoritative npm release gate; local tests are supplementary.
 - Before publishing an npm package, verify the exact release commit with the relevant Linux, Windows, and macOS workflow matrix.
-- For CLI releases, require both `CLI CI` and `CLI Strict Sandbox` to pass on all configured operating systems.
-- Do not publish from a local-only result, a partial matrix, a timed-out suite, or checks attached to an older commit.
+- For CLI npm releases, require both `CLI CI` and `CLI Strict Sandbox` on the exact release commit. When macOS hosted capacity is unavailable, the release operator can dispatch both workflows with `defer_macos=true`. All configured Linux and Windows checks must pass. An executed failure or timeout in the selected workflows blocks publication.
+- Record the macOS deferral in the npm gate artifact. Ordinary CI runs and other publication workflows require the full matrix.
+- The npm gate can reuse immutable GitHub Actions attempts from a tested ancestor when the release commit changes only allowlisted publishing policy files. Verify the exact product tree, package version and hosted job results. Record the release commit, tested commit and every deferred check in the npm gate artifact.
 
 ## Commit & Pull Request Guidelines
 
@@ -52,7 +67,8 @@
   - `fix(p2p): resolve connection timeout`
   - `docs(readme): update installation guide`
 - Typical types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `perf`.
-- PRs: create a feature branch (`feature/*`), open a PR on GitHub, fill the PR template, and include test results relevant to changes.
+- Before editing, switch to `main` and fast-forward it from the GitHub remote. Make changes on `main`.
+- When a pull request is needed, fill in the GitHub PR template and include the relevant test results.
 
 ## Security & Configuration Tips
 

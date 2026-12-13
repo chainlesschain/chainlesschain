@@ -1,4 +1,7 @@
-import { providerFetch } from "./formal-budget-provider-scope.js";
+import {
+  hasFormalBudgetProviderScope,
+  providerFetch,
+} from "./formal-budget-provider-scope.js";
 /**
  * Chat Core — transport-independent streaming chat logic
  *
@@ -15,7 +18,9 @@ import {
   resolveProviderDefinition,
 } from "./llm-providers.js";
 import { normalizeOllamaBaseUrl } from "./ollama-base-url.js";
+import { resolveLkBackupConnection } from "./llm-channel-presets.js";
 import {
+  providerEnvironmentKey,
   assertCustomProviderConnection,
   geminiGenerateContentUrl,
   geminiRequestBody,
@@ -24,7 +29,17 @@ import {
 } from "./provider-protocol.js";
 import { appendTokenUsage } from "../harness/jsonl-session-store.js";
 import {
+  CHAT_COMPLETIONS_STREAM_FAILED,
+  cancelProviderStreamReader,
+  chatCompletionsFrameError,
+  chatCompletionsFrameHasResponseEvidence,
+  createChatCompletionsStreamError,
+  createModelResponseTimeout,
+  isLkUnsettledResponseFailure,
   isRetryableStreamError,
+  resolveLkOutageRetryDelay,
+  resolveLkOutageRetryInterval,
+  resolveLkOutageRetryLimit,
   STREAM_RETRY_BASE_MS,
   resolveStreamRetryMax,
   captureStreamRetryMetadata,
@@ -32,6 +47,10 @@ import {
   resolveStreamRetryDelay,
   waitForStreamRetry,
 } from "./stream-retry.js";
+import {
+  markProviderConnectFailure,
+  providerRequestWasNotSent,
+} from "./transport-error-details.js";
 import { throwIfAborted } from "./abort-utils.js";
 import { isFormalBudgetError } from "./formal-budget-errors.js";
 
@@ -48,6 +67,12 @@ export const STREAM_STALL_MS = Number(process.env.CC_CHAT_STALL_MS) || 180000;
 // abort threshold.
 export const STREAM_STALL_HINT_MS =
   Number(process.env.CC_CHAT_STALL_HINT_MS) || 20000;
+
+function chatTimeout(message, lkRetryEnabled) {
+  return lkRetryEnabled
+    ? createModelResponseTimeout(message)
+    : new Error(message);
+}
 
 function makeStallGuard(
   stallMs = STREAM_STALL_MS,
@@ -267,6 +292,9 @@ export async function streamOpenAI(
       `${normalizeProviderBaseUrl(baseUrl)}/chat/completions`,
       {
         method: "POST",
+        ...(options.requirePreDispatch || options.lkOutageIntervalMs
+          ? { redirect: "error" }
+          : {}),
         headers: {
           "Content-Type": "application/json",
           ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
@@ -287,14 +315,18 @@ export async function streamOpenAI(
   } catch (e) {
     guard.stop();
     throw guard.stalled() && !isFormalBudgetError(e)
-      ? new Error(
+      ? chatTimeout(
           `API request stalled (no response in ${STREAM_STALL_MS / 1000}s)`,
+          options.lkOutageIntervalMs,
         )
-      : e;
+      : options.requirePreDispatch || options.lkOutageIntervalMs
+        ? markProviderConnectFailure(e)
+        : e;
   }
 
   if (!response.ok) {
     guard.stop();
+    if (options.lkOutageIntervalMs) cancelProviderStreamReader(response.body);
     throw attachStreamRetryMetadata(
       new Error(`API error: ${response.status} ${response.statusText}`),
       captureStreamRetryMetadata(response),
@@ -307,6 +339,7 @@ export async function streamOpenAI(
   const decoder = new TextDecoder();
   let fullResponse = "";
   let completed = false;
+  let replayBoundaryReached = false;
   // Buffer incomplete lines across reads: an SSE `data:` line can be split
   // across two stream chunks, so parsing each chunk in isolation would drop the
   // split line (both halves fail JSON.parse) — losing content and usage. Keep
@@ -316,24 +349,29 @@ export async function streamOpenAI(
   try {
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
-      guard.bump();
-
-      buf += decoder.decode(value, { stream: true });
+      if (!done) guard.bump();
+      buf += done ? decoder.decode() : decoder.decode(value, { stream: true });
       const lines = buf.split("\n");
-      buf = lines.pop() || "";
+      if (!done) buf = lines.pop() || "";
 
       for (const line of lines) {
-        if (line.startsWith("data: ")) {
-          const data = line.slice(6);
+        if (line.startsWith("data:")) {
+          const data = line.slice(5).trim();
           if (data === "[DONE]") {
             completed = true;
             continue;
           }
           try {
             const json = JSON.parse(data);
-            if (options.requireCompletion && json.error)
-              throw new Error("OpenAI stream returned an error");
+            replayBoundaryReached ||=
+              chatCompletionsFrameHasResponseEvidence(json);
+            const providerError = chatCompletionsFrameError(json);
+            if (providerError)
+              throw createChatCompletionsStreamError(
+                providerError,
+                Boolean(fullResponse),
+                !completed && !replayBoundaryReached,
+              );
             const content = json.choices?.[0]?.delta?.content;
             if (content) {
               fullResponse += content;
@@ -353,6 +391,7 @@ export async function streamOpenAI(
           } catch (error) {
             if (
               options.requireCompletion ||
+              error?.code === CHAT_COMPLETIONS_STREAM_FAILED ||
               error?.isOutputBackpressureFailure === true
             )
               throw error;
@@ -360,12 +399,18 @@ export async function streamOpenAI(
           }
         }
       }
+      if (done) break;
     }
   } catch (e) {
+    if (e?.code === CHAT_COMPLETIONS_STREAM_FAILED)
+      cancelProviderStreamReader(reader);
     throw attachStreamRetryMetadata(
-      guard.stalled() && !isFormalBudgetError(e)
-        ? new Error(
+      guard.stalled() &&
+        !isFormalBudgetError(e) &&
+        e?.code !== CHAT_COMPLETIONS_STREAM_FAILED
+        ? chatTimeout(
             `API stream stalled (no data in ${STREAM_STALL_MS / 1000}s)`,
+            options.lkOutageIntervalMs && !completed && !replayBoundaryReached,
           )
         : e,
       retryMetadata,
@@ -415,6 +460,7 @@ export async function streamAnthropic(
       `${normalizeProviderBaseUrl(baseUrl)}/messages`,
       {
         method: "POST",
+        ...(options.lkOutageIntervalMs ? { redirect: "error" } : {}),
         headers: {
           "Content-Type": "application/json",
           "x-api-key": apiKey,
@@ -435,14 +481,18 @@ export async function streamAnthropic(
   } catch (e) {
     guard.stop();
     throw guard.stalled() && !isFormalBudgetError(e)
-      ? new Error(
+      ? chatTimeout(
           `Anthropic request stalled (no response in ${STREAM_STALL_MS / 1000}s)`,
+          options.lkOutageIntervalMs,
         )
-      : e;
+      : options.lkOutageIntervalMs
+        ? markProviderConnectFailure(e)
+        : e;
   }
 
   if (!response.ok) {
     guard.stop();
+    if (options.lkOutageIntervalMs) cancelProviderStreamReader(response.body);
     throw attachStreamRetryMetadata(
       new Error(`Anthropic error: ${response.status} ${response.statusText}`),
       captureStreamRetryMetadata(response),
@@ -509,8 +559,9 @@ export async function streamAnthropic(
   } catch (e) {
     throw attachStreamRetryMetadata(
       guard.stalled() && !isFormalBudgetError(e)
-        ? new Error(
+        ? chatTimeout(
             `Anthropic stream stalled (no data in ${STREAM_STALL_MS / 1000}s)`,
+            options.lkOutageIntervalMs && !completed,
           )
         : e,
       retryMetadata,
@@ -556,6 +607,7 @@ export async function streamGemini(
       geminiGenerateContentUrl(baseUrl, model, { stream: true }),
       {
         method: "POST",
+        ...(options.lkOutageIntervalMs ? { redirect: "error" } : {}),
         headers: {
           "Content-Type": "application/json",
           "x-goog-api-key": apiKey,
@@ -569,14 +621,18 @@ export async function streamGemini(
   } catch (error) {
     guard.stop();
     throw guard.stalled() && !isFormalBudgetError(error)
-      ? new Error(
+      ? chatTimeout(
           `Gemini request stalled (no response in ${STREAM_STALL_MS / 1000}s)`,
+          options.lkOutageIntervalMs,
         )
-      : error;
+      : options.lkOutageIntervalMs
+        ? markProviderConnectFailure(error)
+        : error;
   }
 
   if (!response.ok || !response.body) {
     guard.stop();
+    if (options.lkOutageIntervalMs) cancelProviderStreamReader(response.body);
     throw attachStreamRetryMetadata(
       new Error(`Gemini error: ${response.status} ${response.statusText}`),
       captureStreamRetryMetadata(response),
@@ -642,8 +698,9 @@ export async function streamGemini(
   } catch (error) {
     throw attachStreamRetryMetadata(
       guard.stalled() && !isFormalBudgetError(error)
-        ? new Error(
+        ? chatTimeout(
             `Gemini stream stalled (no data in ${STREAM_STALL_MS / 1000}s)`,
+            options.lkOutageIntervalMs && !completed && !latestUsage,
           )
         : error,
       retryMetadata,
@@ -672,6 +729,14 @@ export async function streamGemini(
 export async function* chatStream(messages, options) {
   assertCustomProviderConnection(options.provider, options);
   const { provider, model, baseUrl, apiKey, sessionId } = options;
+  const lkOutageIntervalMs =
+    provider === "ollama" || hasFormalBudgetProviderScope()
+      ? null
+      : resolveLkOutageRetryInterval(baseUrl);
+  const lkBackup = lkOutageIntervalMs
+    ? resolveLkBackupConnection(baseUrl)
+    : null;
+  const requestOptions = { ...options, lkOutageIntervalMs };
 
   // Token queue + waiter promise. onToken (called synchronously by each
   // streamX impl per delta) pushes onto the queue and wakes the generator
@@ -724,24 +789,22 @@ export async function* chatStream(messages, options) {
     const url = normalizeProviderBaseUrl(
       baseUrl || providerDef?.baseUrl || "https://api.anthropic.com/v1",
     );
-    const key =
-      apiKey ||
-      (providerDef?.apiKeyEnv ? process.env[providerDef.apiKeyEnv] : null);
+    const key = apiKey || providerEnvironmentKey(providerDef, url);
     if (!key) {
       throw new Error(
         `API key required for anthropic (set ${providerDef?.apiKeyEnv || "ANTHROPIC_API_KEY"})`,
       );
     }
-    providerCall = () =>
+    providerCall = (backup) =>
       streamAnthropic(
         messages,
         model,
-        url,
-        key,
+        backup?.baseUrl || url,
+        backup?.apiKey || key,
         onToken,
         onUsage,
         options.onStall,
-        options,
+        requestOptions,
       );
   } else if (provider === "gemini") {
     const providerDef = BUILT_IN_PROVIDERS.gemini;
@@ -750,48 +813,44 @@ export async function* chatStream(messages, options) {
         providerDef?.baseUrl ||
         "https://generativelanguage.googleapis.com/v1beta",
     );
-    const key =
-      apiKey ||
-      (providerDef?.apiKeyEnv ? process.env[providerDef.apiKeyEnv] : null);
+    const key = apiKey || providerEnvironmentKey(providerDef, url);
     if (!key) {
       throw new Error(
         `API key required for gemini (set ${providerDef?.apiKeyEnv || "GEMINI_API_KEY"})`,
       );
     }
-    providerCall = () =>
+    providerCall = (backup) =>
       streamGemini(
         messages,
         model,
-        url,
-        key,
+        backup?.baseUrl || url,
+        backup?.apiKey || key,
         onToken,
         onUsage,
         options.onStall,
-        options,
+        requestOptions,
       );
   } else {
     const providerDef = resolveProviderDefinition(provider);
     const url = normalizeProviderBaseUrl(
       baseUrl || providerDef?.baseUrl || "https://api.openai.com/v1",
     );
-    const key =
-      apiKey ||
-      (providerDef?.apiKeyEnv ? process.env[providerDef.apiKeyEnv] : null);
+    const key = apiKey || providerEnvironmentKey(providerDef, url);
     if (!key && provider !== "custom") {
       throw new Error(
         `API key required for ${provider} (set ${providerDef?.apiKeyEnv || "API key"})`,
       );
     }
-    providerCall = () =>
+    providerCall = (backup) =>
       streamOpenAI(
         messages,
         model,
-        url,
-        key,
+        backup?.baseUrl || url,
+        backup?.apiKey || key,
         onToken,
         onUsage,
         options.onStall,
-        options,
+        { ...requestOptions, requirePreDispatch: provider === "custom" },
       );
   }
 
@@ -802,29 +861,38 @@ export async function* chatStream(messages, options) {
     try {
       // Budget honors CC_MAX_RETRIES / CLAUDE_CODE_MAX_RETRIES (capped 15),
       // same as the agent path.
-      const maxRetries = resolveStreamRetryMax();
+      const maxRetries = lkOutageIntervalMs
+        ? resolveLkOutageRetryLimit()
+        : resolveStreamRetryMax();
       let attempt = 0;
+      let unsettledResponseRetried = false;
       for (;;) {
         throwIfAborted(options.signal);
         try {
-          return await providerCall();
+          return await providerCall(attempt % 2 === 1 ? lkBackup : null);
         } catch (err) {
-          // Retry ONLY a transient connection drop that hit before any token
-          // reached the user (tokensEmitted === 0) — otherwise the re-issue
-          // would duplicate the visible answer. Mirrors agent-core's
-          // zero-output retry safety (cc agent parity). Stall aborts (180s) and
-          // HTTP/auth errors are not retryable and surface immediately.
-          if (
-            attempt >= maxRetries ||
-            tokensEmitted > 0 ||
-            !isRetryableStreamError(err, options.signal)
+          // Reissuing a request after any visible token duplicates output.
+          // LK extends recovery to explicit service-unavailable responses.
+          if (attempt >= maxRetries || tokensEmitted > 0) throw err;
+          let delayMs;
+          if (lkOutageIntervalMs) {
+            delayMs = resolveLkOutageRetryDelay(
+              err,
+              lkOutageIntervalMs,
+              options.signal,
+              undefined,
+              unsettledResponseRetried,
+            );
+          } else if (
+            (provider !== "custom" || providerRequestWasNotSent(err)) &&
+            isRetryableStreamError(err, options.signal)
           ) {
-            throw err;
+            delayMs = resolveStreamRetryDelay(err, attempt + 1, {
+              baseDelayMs: STREAM_RETRY_BASE_MS,
+            });
           }
-          const delayMs = resolveStreamRetryDelay(err, attempt + 1, {
-            baseDelayMs: STREAM_RETRY_BASE_MS,
-          });
-          if (delayMs === null) throw err;
+          if (delayMs == null) throw err;
+          unsettledResponseRetried ||= isLkUnsettledResponseFailure(err);
           attempt++;
           if (typeof options.onStreamRetry === "function") {
             try {

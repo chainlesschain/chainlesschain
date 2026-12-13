@@ -1,0 +1,76 @@
+{
+  "observedAt": "2026-12-12T00:14:11.853624Z",
+  "cli": {
+    "status": "verified-public",
+    "version": "0.166.185",
+    "source": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+    "publishRun": 48873483765,
+    "publishAttempt": 1,
+    "independentReadbackRun": 48895043949,
+    "readbackArtifactId": 16579349458,
+    "gateArtifactId": 16577926199,
+    "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.185.tgz",
+    "integrity": "sha512-qL4N4HYtPcFXkFSoiG7VZBpl9O+iwAAm6+LhXXlEcVQyNy12bIey3/TC6ZeMpSqGBWOwtZmjkzoHIwlJQlA0dw==",
+    "archiveSha256": "9b80838ab79dd928c638c5c60b7008a78bc7294e51514c04bc648a1601c78d4f",
+    "archiveBytes": 9753511
+  },
+  "ide": {
+    "vscode": {
+      "status": "verified-public",
+      "channel": "open-vsx",
+      "version": "0.37.221",
+      "source": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+      "recommendedCli": "0.166.185",
+      "publishRun": 48895167715,
+      "artifactId": 16580286258,
+      "public": {
+        "downloadUrl": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.221/file/chainlesschain.chainlesschain-ide-0.37.221.vsix",
+        "archiveSha256": "3bc9e87b42eab74b155f4704673e653ff1742ceba9b284a2e45fb32b056286fd",
+        "bytes": 789981,
+        "officialArchiveByteIdentical": true
+      }
+    },
+    "jetbrains": {
+      "status": "verified-public",
+      "channel": "jetbrains",
+      "version": "0.4.235",
+      "source": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+      "recommendedCli": "0.166.185",
+      "publishRun": 48895170069,
+      "publishAttempt": 2,
+      "artifactId": 16585205530,
+      "archiveSha256": "65e08466f8837e6f7c6ad0718cf5075504e2f6e08d2ce8e85ed63b91ef3110d7",
+      "archiveBytes": 1634939,
+      "marketplaceVerificationJob": 150402360828,
+      "public": {
+        "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1235884",
+        "updateId": 1235884,
+        "approved": true,
+        "listed": true,
+        "archiveSha256": "f4e6f7dadcb7b348217cc9772323a1fc732c3340d7ad2afc57339a654bbc5a99",
+        "bytes": 1640599,
+        "officialArchiveSha256": "65e08466f8837e6f7c6ad0718cf5075504e2f6e08d2ce8e85ed63b91ef3110d7",
+        "matchingOfficialFiles": 2,
+        "addedMarketplaceFiles": []
+      },
+      "macosVisibilitySlaMs": 2000,
+      "macosVisibilityChecks": [
+        {
+          "ideVersion": "2024.2",
+          "firstP95Ms": 2437,
+          "firstJob": 150371997826,
+          "rerunP95Ms": 1568,
+          "rerunArtifactId": 16584423361
+        },
+        {
+          "ideVersion": "2025.2",
+          "firstP95Ms": 2120,
+          "firstJob": 150371997739,
+          "rerunP95Ms": 1512,
+          "rerunArtifactId": 16583194538
+        }
+      ]
+    }
+  },
+  "jetbrainsMarketplaceCheckedAt": "2026-12-12T00:50:03.852489Z"
+}

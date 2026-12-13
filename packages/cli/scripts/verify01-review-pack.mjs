@@ -13,12 +13,16 @@ import {
   validateVerify01Bundle,
   validateVerify01Review,
 } from "../src/lib/eval/verify01-contracts.js";
-import { VERIFY01_REVIEW_SPECS } from "./verify01-review-specs.mjs";
+import { reviewSpecsForTaskEdition } from "./verify01-review-specs.mjs";
 import {
   assertNativeReviewReady,
   readNativeReviewBundle,
 } from "./verify01-native-review-admission.mjs";
-import { loadNativeProjectRevision } from "./verify01-project-revision.mjs";
+import {
+  loadNativeProjectRevision,
+  NATIVE_TASK_EDITION_2,
+} from "./verify01-project-revision.mjs";
+import { reviewTestSupport } from "./verify01-review-runtime.mjs";
 
 const defaultPlan = fileURLToPath(
   new URL(
@@ -89,30 +93,24 @@ export function generateReviewPack({
     validateVerify01Bundle(bundle);
   }
   const repository = fileURLToPath(new URL("../../../", import.meta.url));
-  const testSupport = [
-    [
-      "globalSetup",
-      "packages/cli/test/global-setup/windows-sandbox-adapter-temp-root.js",
-    ],
-    ["setup", "packages/cli/test/setup/windows-sandbox-adapter-cleanup.js"],
-    ["setup", "packages/cli/test/setup/agent-evolution-test-boundary.js"],
-  ].map(([kind, file]) => ({
-    kind,
-    path: file,
-    digest: evalDigest(
-      execFileSync(
-        "git",
-        ["-C", repository, "show", `${bundle.catalog.projectCommit}:${file}`],
-        { windowsHide: true, maxBuffer: 1024 * 1024 },
-      ),
+  const testSupport = reviewTestSupport((file) =>
+    execFileSync(
+      "git",
+      ["-C", repository, "show", `${bundle.catalog.projectCommit}:${file}`],
+      { windowsHide: true, maxBuffer: 1024 * 1024 },
     ),
-  }));
-  const specs = new Map(
-    VERIFY01_REVIEW_SPECS.map((spec) => [spec.taskId, spec]),
   );
+  const taskEdition = projected.revisionBinding?.taskEdition;
+  const reviewSpecs = reviewSpecsForTaskEdition(
+    taskEdition,
+    projected.revisionBinding?.taskErrata,
+  );
+  const specs = new Map(reviewSpecs.map((spec) => [spec.taskId, spec]));
+  const specsDigest = outcomeDigest(reviewSpecs);
+  const editionEvidence = taskEdition ? { taskEdition, specsDigest } : {};
   if (
     specs.size !== 36 ||
-    VERIFY01_REVIEW_SPECS.length !== 36 ||
+    reviewSpecs.length !== 36 ||
     bundle.catalog.tasks.some((task) => !specs.has(task.id))
   )
     throw new Error(
@@ -120,6 +118,7 @@ export function generateReviewPack({
     );
   const files = new Map();
   const review = {
+    ...editionEvidence,
     planDigest: bundle.expectedPlanDigest,
     catalogDigest: outcomeDigest(bundle.catalog),
     projectCommit: bundle.catalog.projectCommit,
@@ -143,7 +142,10 @@ export function generateReviewPack({
       throw new Error(`${task.id} has an incomplete behavioral specification`);
     const entry = {
       taskId: task.id,
-      allowedChangedPaths: [...task.expectedFiles, ...task.sourcePaths],
+      allowedChangedPaths:
+        task.taskEdition === NATIVE_TASK_EDITION_2
+          ? [...task.expectedFiles]
+          : [...task.expectedFiles, ...task.sourcePaths],
     };
     for (const stage of ["setup", "check"]) {
       const relative = `${task.id}-${stage}.mjs`;
@@ -190,7 +192,8 @@ export function generateReviewPack({
     generatedArtifacts: files.size,
     reviewDigest,
     runtimeDigest: evalDigest(Buffer.from(runtime)),
-    specsDigest: outcomeDigest(VERIFY01_REVIEW_SPECS),
+    specsDigest,
+    ...editionEvidence,
     planDigest: review.planDigest,
     executionStatus: "NOT_RUN",
     independentHumanReview: false,

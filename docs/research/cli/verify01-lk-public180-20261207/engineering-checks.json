@@ -1,0 +1,217 @@
+{
+  "frozenProject": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+  "originalResultChanged": false,
+  "checked": [
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "test": "verify-03",
+      "failure": "A synthetic unknown OpenAI minor generation was priced using the gpt-5 base pattern.",
+      "correction": "Require a matching GPT-5 minor generation while preserving exact rates, operator overrides and documented generations.",
+      "acceptanceJob": 146652188000,
+      "deliveryArtifact": 16060446563,
+      "replay": {
+        "before": {
+          "passed": 4,
+          "failed": 1
+        },
+        "after": {
+          "passed": 5,
+          "failed": 0
+        }
+      },
+      "rateSources": [
+        "https://developers.openai.com/api/docs/pricing",
+        "https://developers.openai.com/api/docs/models/gpt-5.1",
+        "https://developers.openai.com/api/docs/models/gpt-5.2",
+        "https://developers.openai.com/api/docs/models/gpt-5.3-codex",
+        "https://developers.openai.com/api/docs/models/gpt-5.3-chat-latest"
+      ]
+    },
+    {
+      "sampleId": "verify-03",
+      "failure": "The regular fixture used listed Claude 5.5 models as unknown cases.",
+      "correction": "Use IDs verified to be absent from the frozen catalog and pricing table.",
+      "acceptanceJob": 146652187752,
+      "deliveryArtifact": 16060086196,
+      "replay": {
+        "before": {
+          "passed": 1,
+          "failed": 4
+        },
+        "correctedFixtureOnOriginal": {
+          "passed": 5,
+          "failed": 0
+        }
+      }
+    },
+    {
+      "sampleId": "verify-09",
+      "failure": "The first public branch-prefix operation rewound the shared history. The later control reused a source reference built for the longer history.",
+      "correction": "Create independent history objects for the positive and negative fixtures.",
+      "deliveryRun": 47826158385,
+      "deliveryArtifact": 16065711325,
+      "acceptanceArtifact": 16065743797,
+      "replay": {
+        "before": {
+          "passed": 0,
+          "failed": 1
+        },
+        "after": {
+          "passed": 1,
+          "failed": 0
+        }
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-jetbrains",
+      "test": "verify-09",
+      "failure": "The digest assertion omitted the required sha256 prefix. A separate fixture retained the old outer digest after its content changed.",
+      "correction": "Use the canonical digest format and assert the decoding boundary for the corrupted item. The valid foreign-item rejection remains a separate control.",
+      "deliveryRun": 47826158385,
+      "deliveryArtifact": 16066487321,
+      "acceptanceArtifact": 16067391142,
+      "replay": {
+        "before": {
+          "passed": 0,
+          "failed": 1
+        },
+        "digestFormatOnly": {
+          "passed": 0,
+          "failed": 1
+        },
+        "correctedEnvelopeAssertion": {
+          "passed": 1,
+          "failed": 0
+        }
+      }
+    },
+    {
+      "sampleId": "verify-10",
+      "failure": "The initial and additional background sessions never reached authoritative storage. The fixture did not opt into creation and used CODEX_HOME instead of the dedicated state directory override.",
+      "correction": "Use CC_BACKGROUND_AGENTS_DIR, set createIfMissing on new sessions, and retain the normal update path for the in-place write.",
+      "acceptanceJob": 146652187870,
+      "sourceFilesMatchedFrozenProject": [
+        "packages/cli/src/lib/background-agent-supervisor.js",
+        "packages/cli/src/lib/background-agent-list-index.js"
+      ],
+      "delivery": {
+        "artifactId": 16059371181,
+        "digest": "sha256:a38068dfb62ff8a52638920c601d149bcf0d36390fbd2fabde00fa5bf021eff3"
+      },
+      "replayFromWindows": true,
+      "replay": {
+        "verify10-corrected.test.mjs": {
+          "passed": 1,
+          "failed": 0,
+          "testSha256": "f7cbfe56dde5bda293d9d2b57f9c1beb8e7a9b52eebed513d376e5682439794f"
+        },
+        "verify10-original.test.mjs": {
+          "passed": 0,
+          "failed": 1,
+          "testSha256": "44dd8706dd35ccc79fa4c91125747609d918c69f8051c8ba1733f876ecf61d25"
+        }
+      }
+    },
+    {
+      "sampleId": "verify-28",
+      "issue": "The generated fixture used plain field names. The public question draft API uses JSON-encoded field paths.",
+      "originalAcceptanceJob": 146652187812,
+      "delivery": {
+        "artifact": 16058188217,
+        "digest": "sha256:a595616558ab890d05986d31d3450d68fc6518e34f40b6e8a9296e3c474d4140"
+      },
+      "verifiedSource": "4e3a7167d3a39e0b979dbdb772badf261a196071",
+      "frozenProject": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+      "replay": {
+        "counts": {
+          "verify28-corrected.test.mjs": {
+            "passed": 6,
+            "failed": 0
+          },
+          "verify28-original.test.mjs": {
+            "passed": 0,
+            "failed": 6
+          }
+        },
+        "testSha256": {
+          "verify28-original.test.mjs": "2bc21f972528b21266d779ad1f7d673b3086537fcc242b29aa67146e0844ab85",
+          "verify28-corrected.test.mjs": "7eac6dfc4eaa1d6eeaf9373e049c54f6508fd394cbbccaef04d1c23d1cc24997"
+        }
+      },
+      "historicalVerdictChanged": false,
+      "correction": "Build both draft payload and assertion keys from JSON.stringify(fieldPath).",
+      "replayFromWindows": true
+    },
+    {
+      "sampleId": "verify-14",
+      "failure": "The fixture expected the third image to be opened after the resolver rejected the second. The synchronous batch resolver stops on the first rejected image.",
+      "correction": "Assert the original one-based error on the mixed batch and verify the later valid image in a separate clean batch. This confirms the current CLI contract and does not prove partial success from a rejected batch.",
+      "deliveryRun": 47813962840,
+      "deliveryArtifact": 16059664406,
+      "replay": {
+        "before": {
+          "passed": 2,
+          "failed": 1
+        },
+        "after": {
+          "passed": 3,
+          "failed": 0
+        }
+      }
+    },
+    {
+      "sampleId": "verify-29",
+      "failure": "The test expected an unrelated acknowledgement to mark the current request unconfirmed. The application correctly keeps the current request pending.",
+      "correction": "Assert the original pending snapshot for unrelated acknowledgements and preserve the unconfirmed assertion for a missing acknowledgement.",
+      "deliveryRun": 47813962840,
+      "deliveryArtifact": 16058393728,
+      "replay": {
+        "before": {
+          "passed": 2,
+          "failed": 2
+        },
+        "after": {
+          "passed": 4,
+          "failed": 0
+        }
+      }
+    },
+    {
+      "sampleId": "verify-35",
+      "failure": "The original fixture compared response object identity. The public fallback wraps the result in a new object to attach route evidence without mutating the provider response.",
+      "correction": "Compare the returned response data structurally. Keep the original rejection and callback assertions.",
+      "acceptanceJob": 146665742139,
+      "deliveryRun": 47826150154,
+      "delivery": {
+        "artifactId": 16064930527,
+        "digest": "sha256:daa56280b5ae28b2b21ff6ef4b8cf2f48448b47cf4a3df341b1a5bb28890f743"
+      },
+      "replay": {
+        "verify35-after.test.mjs": {
+          "passed": 15,
+          "failed": 0
+        },
+        "verify35-before.test.mjs": {
+          "passed": 0,
+          "failed": 15
+        }
+      }
+    }
+  ],
+  "budgetExhaustion": [
+    {
+      "sampleId": "verify-06",
+      "host": "linux-jetbrains",
+      "termination": "budget-exhausted-without-checkpoint: model task failed before a restartable result; see real protocol iteration-budget-exhausted",
+      "http200Requests": 40,
+      "artifactId": 16061531440
+    },
+    {
+      "sampleId": "verify-33",
+      "host": "linux-jetbrains",
+      "termination": "budget-exhausted-without-checkpoint: model task failed before a restartable result; see real protocol iteration-budget-exhausted",
+      "http200Requests": 40,
+      "artifactId": 16060789811
+    }
+  ]
+}

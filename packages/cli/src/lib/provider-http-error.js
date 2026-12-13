@@ -8,6 +8,12 @@ import {
   captureStreamRetryMetadata,
 } from "./stream-retry.js";
 
+const unavailableModels = new WeakSet();
+
+export function isProviderModelUnavailable(error) {
+  return unavailableModels.has(error);
+}
+
 function safePart(value, secrets = []) {
   if (value == null) return "";
   let text = String(value);
@@ -93,11 +99,7 @@ export function formatProviderHttpError(
   return detailSentence ? `${base} — ${detailSentence}` : base;
 }
 
-export async function formatProviderResponseError(
-  provider,
-  response,
-  { secrets = [] } = {},
-) {
+async function readProviderErrorPayload(response) {
   let payload = null;
   try {
     const text = await response.text();
@@ -111,18 +113,45 @@ export async function formatProviderResponseError(
   } catch {
     // A broken/empty body still retains the HTTP status diagnosis.
   }
-  return formatProviderHttpError(provider, response.status, payload, {
-    secrets,
-  });
+  return payload;
+}
+
+export async function formatProviderResponseError(provider, response, options) {
+  return formatProviderHttpError(
+    provider,
+    response.status,
+    await readProviderErrorPayload(response),
+    options,
+  );
 }
 
 /** Keep response status authoritative even if reading its error body fails. */
 export async function createProviderResponseError(provider, response, options) {
   const metadata = captureStreamRetryMetadata(response);
-  let message = await formatProviderResponseError(provider, response, options);
+  const payload = await readProviderErrorPayload(response);
+  let message = formatProviderHttpError(
+    provider,
+    response.status,
+    payload,
+    options,
+  );
   const remaining = metadata.retryAfterAt - Date.now();
   if (Number.isFinite(remaining) && remaining > 0) {
     message += ` Retry-After: wait at least ${Math.ceil(remaining / 1000)}s before an explicit retry.`;
   }
-  return attachStreamRetryMetadata(new Error(message), metadata);
+  const error = attachStreamRetryMetadata(new Error(message), metadata);
+  const details = payload?.error ?? payload;
+  const code = details?.code || details?.type;
+  if (
+    ([400, 404, 422, 503, 529].includes(response.status) &&
+      ["model_not_found", "model_unavailable", "model_not_available"].includes(
+        code,
+      )) ||
+    ([503, 529].includes(response.status) &&
+      details?.type === "new_api_error" &&
+      code === "upstream_unavailable")
+  ) {
+    unavailableModels.add(error);
+  }
+  return error;
 }

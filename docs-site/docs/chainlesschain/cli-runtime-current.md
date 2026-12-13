@@ -1,5 +1,22 @@
 # CLI Runtime 当前公开实现与历史记录
 
+## 当前公开版本与源码核对（2026-12-10）
+
+CLI **0.166.186** 配对 Open VSX **0.37.222** 和 JetBrains **0.4.236**。CLI Agent 可在所选 LK 模型不可用时自动尝试同系列的候补模型，并在文件交付停滞时暂停重复读取和搜索。 [安装与恢复](./cli-ide-update-2026-12-13-186)
+
+公开 CLI 对应 `b8922b06be1f1aedc864b2da8bba55b0a74f3164`。任务日志已去除重复的子进程诊断，保留不同的失败证据。 [任务记录](./ide-task-worklog) · [npm 回读](https://github.com/longfa/chainlesschain/actions/runs/48459369548)
+
+## 历史版本与源码核对（2026-11-19）
+
+已验证公开 **CLI 0.166.159 / Open VSX 0.37.194 / JetBrains 0.4.208**，两款 IDE 推荐 CLI .156；JetBrains 已审核公开，公开安装包已与正式候选核对。安装 `npm i -g chainlesschain@0.166.159 --registry https://registry.npmjs.org`，重启宿主后运行 `cc --version`、`cc doctor`。
+JetBrains **0.4.209** 已上传并等待 Marketplace 审批/上架；公开列表仍为 **0.4.208**。
+
+LK 使用 `https://api.vv666.ai` 主地址和 `https://api.lk666.ai` 手动备用地址；OpenAI 兼容连接为 `/v1`、默认 `gpt-6.1-sol`。目录为 **202 项 / 86 项对话模型**，聊天下拉按协议筛选；余额、动态分组价格与实际 API 账单通过已保存的 LK 连接读取，金额单位为算力，与本地 Token 统计分开。
+
+文档核对源码 `fc49fd24e9d544352205b6785f37f560b834c574`；不可变发行来源 `2aa00100a73f9b170b719c7f79e986470643485f`。Git 标题中的“1.5.6”不代表可安装版本号，CLI 包的真实版本为 **0.166.159**。本轮不新增模型任务验收，**NOT_PAID_READY / NOT_ADMITTED / HOLD** 保留。最后已核验历史客户端为 **v5.0.3.145**，旧安装包源目前返回 404，不能视为当前可下载；本轮不发布 PC/mobile 安装包。
+
+[本轮安装与故障排查](./cli-ide-update-2026-11-21-159) · [设计与发行边界](https://design.chainlesschain.com/release-runtime-update-2026-11-21-159.html)。后续带日期记录保留各自历史范围。
+
 CLI **0.166.146**、Protocol **0.1.13**、Agent SDK **0.2.18** 和 Memory Kernel **0.1.12** 已通过 [GitHub Actions OIDC 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/42758119265)，公开 npm 版本已核验。发行源码为 `daafda2cf7790580467dae8ce006ceaa1285d3b4`；官方工作流已完成准确源码门禁、公开字节与来源验证、仅 registry 的子包依赖安装。Session Core 保持 **0.3.27**。
 
 配套 Open VSX **0.37.185** 与 JetBrains **0.4.199** 均已公开核验，两端推荐 CLI **0.166.146**。VS Code 兼容编辑器可通过 Open VSX 或版本化 VSIX 安装；Microsoft Marketplace 仍未发布。PC/mobile **v5.0.3.146** 尚未完整发行，公开客户端仍为 **v5.0.3.145**；Android 内置 CLI 版本对齐和全部产品资产核验完成前，不推荐 .146 客户端下载。IDE 发布、其他平台构建成功或 Android bundle 刷新任务启动，都不等于客户端已公开。
@@ -18,7 +35,7 @@ CLI **0.166.146**、Protocol **0.1.13**、Agent SDK **0.2.18** 和 Memory Kernel
 
 `.130` 将模型 Goal 复查纳入原预算、取消和输出限制，并以当前工作区字节绑定完成证据。公开 `.130` 固定使用 `@chainlesschain/context-memory-kernel@0.1.10`；主分支后续的 kernel `0.1.11`、独立 `verify:` Goal checker、Memory 磁盘取消 / 缓存和 Terra 能力 / 计费改动尚未发布，需另行完成子包发布与精确源码门禁。
 
-## 2026-10-29 当前增量
+## 历史：2026-10-29 当前增量
 
 公开 `.129` 加强交付复查上下文隔离，并统一实验性 Codex App Server 兼容清单；`--review-changes` 和实验路由默认关闭。主分支后续的独立 Goal checker、Memory 磁盘 / 缓存修复及 Terra 能力 / 计费尚未发布。
 
@@ -46,7 +63,7 @@ CLI **0.166.146**、Protocol **0.1.13**、Agent SDK **0.2.18** 和 Memory Kernel
 
 > 2026-10-13 历史快照：CLI **0.166.100** 与 Open VSX **0.37.144** 已公开，发行源码 `6a8db627c8`，文档当时核对主线 `283634169a`。JetBrains **0.4.162** 当时已上传，公开上架与下载待核验；已核验公开 **0.4.161** 推荐 CLI `.99`。Session Core **0.3.19**、Kernel **0.1.9**、SDK **0.2.14**、PDH **0.4.64** 与产品 **v5.0.3.140** 保持独立版本。参见[历史升级与诊断](./cli-ide-update-2026-10-13)。
 
-> 历史快照：2026-09-14。完整门禁的生产推荐版与 npm `latest` 均为 Agent Platform `0.166.48`，以不可变 tag `v-npm-0-166-48` 的精确 SHA [`43c6bba51a`](https://github.com/chainlesschain/chainlesschain/commit/43c6bba51a643c1a0d6e5a05da5cb97177fe1f86) 为准。该提交的 Linux/Windows/macOS CLI CI、Strict Sandbox、OIDC 发布与公共安装回读均已闭环。TypeScript/Python Agent SDK 为 `0.2.10/0.2.8`、Agent Protocol 为 `0.1.10`、Context Memory Kernel 为 `0.1.3`、Session Core 为 `0.3.12`、Open VSX 为 `0.37.98`、JetBrains Marketplace 为 `0.4.123`。
+> 历史快照：2026-09-14。完整门禁的生产推荐版与 npm `latest` 均为 Agent Platform `0.166.48`，以不可变 tag `v-npm-0-166-48` 的精确 SHA [`43c6bba51a`](https://github.com/longfa/chainlesschain/commit/43c6bba51a643c1a0d6e5a05da5cb97177fe1f86) 为准。该提交的 Linux/Windows/macOS CLI CI、Strict Sandbox、OIDC 发布与公共安装回读均已闭环。TypeScript/Python Agent SDK 为 `0.2.10/0.2.8`、Agent Protocol 为 `0.1.10`、Context Memory Kernel 为 `0.1.3`、Session Core 为 `0.3.12`、Open VSX 为 `0.37.98`、JetBrains Marketplace 为 `0.4.123`。
 
 ## 2026-10-07 增量：进程清理恢复与评测准入
 
@@ -554,7 +571,7 @@ npm run test:integration
 npm run test:e2e
 ```
 
-`0.166.9` 的权威发布提交为 [`222396f6a8429d4b862292a2572067a5cacb1003`](https://github.com/chainlesschain/chainlesschain/commit/222396f6a8429d4b862292a2572067a5cacb1003)。同一提交的 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/33228796205)、[CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/33232869268)、[npm release/readback](https://github.com/chainlesschain/chainlesschain/actions/runs/33232869286)、[IDE release](https://github.com/chainlesschain/chainlesschain/actions/runs/33230594120)、[Record Replay](https://github.com/chainlesschain/chainlesschain/actions/runs/33228796228)、[Codex compatibility](https://github.com/chainlesschain/chainlesschain/actions/runs/33228796157) 与 [Desktop signed Skill qualification](https://github.com/chainlesschain/chainlesschain/actions/runs/33232869336) 均成功；registry tarball、不可变 workflow artifact 与 provenance 身份已交叉核对。
+`0.166.9` 的权威发布提交为 [`222396f6a8429d4b862292a2572067a5cacb1003`](https://github.com/longfa/chainlesschain/commit/222396f6a8429d4b862292a2572067a5cacb1003)。同一提交的 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/33228796205)、[CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/33232869268)、[npm release/readback](https://github.com/chainlesschain/chainlesschain/actions/runs/33232869286)、[IDE release](https://github.com/chainlesschain/chainlesschain/actions/runs/33230594120)、[Record Replay](https://github.com/chainlesschain/chainlesschain/actions/runs/33228796228)、[Codex compatibility](https://github.com/chainlesschain/chainlesschain/actions/runs/33228796157) 与 [Desktop signed Skill qualification](https://github.com/chainlesschain/chainlesschain/actions/runs/33232869336) 均成功；registry tarball、不可变 workflow artifact 与 provenance 身份已交叉核对。
 
 更晚的远端主线 `5ae6fe2451` 增加真实协作评估与 IDE ARM64 retry 等源码改动，但不继承 `0.166.9@222396f6a8` 的 npm 发布身份。签名 Desktop Skill qualification 证明该 exact SHA 的资格路径，不等同于公共 native 安装包已经发行。
 

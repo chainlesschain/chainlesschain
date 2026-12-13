@@ -6,6 +6,7 @@ import { runAgentHeadless } from "../helpers/test-model-egress.js";
 import { PromptCompressor } from "../../src/harness/prompt-compressor.js";
 import {
   startSession,
+  appendAssistantMessage,
   appendUserMessage,
   readVerifiedEvents,
   readVerifiedMessages,
@@ -90,8 +91,15 @@ async function run(chatFn, options = {}, extraDeps = {}) {
 it.each([true, false])(
   "persists actual runner rounds with auto compaction=%s and resumes once",
   async (automatic) => {
-    // Only force the scheduling decision. JSONL, lease, canonical compaction,
-    // model accounting, the agent loop and read_file execution are production.
+    const sessionId = "runner-rounds";
+    startSession(sessionId, { cwd: workspace });
+    appendUserMessage(sessionId, "Summarize the previous inspection.");
+    appendAssistantMessage(sessionId, "Previous observation. ".repeat(2500));
+    // The earlier turn exceeds the budget. The three current tool rounds fit.
+    vi.spyOn(
+      PromptCompressor.prototype,
+      "getCompactionTokenBudget",
+    ).mockReturnValue(8192);
     const compact = vi
       .spyOn(PromptCompressor.prototype, "shouldAutoCompact")
       .mockImplementation(
@@ -104,7 +112,7 @@ it.each([true, false])(
         ? read(["first", "second", "third"][calls - 1])
         : reply("All three files checked."),
     );
-    const { outcome, events } = await run(chatFn);
+    const { outcome, events } = await run(chatFn, { resume: sessionId });
     expect(outcome, JSON.stringify(events)).toMatchObject({
       exitCode: 0,
       isError: false,
@@ -122,7 +130,8 @@ it.each([true, false])(
     const compactions = readVerifiedEvents("runner-rounds").filter(
       (event) => event.type === "compact",
     );
-    expect(compactions.length).toBe(automatic ? 2 : 0);
+    expect(compactions).toHaveLength(automatic ? 1 : 0);
+    if (automatic) expect(compactions[0].data.saved).toBeGreaterThan(0);
     compact.mockReturnValue(false);
     const resumedChat = vi.fn(async (messages) => {
       expect(

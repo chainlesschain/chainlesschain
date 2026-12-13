@@ -25,7 +25,19 @@ import { createPersistedModelInputObserver } from "../lib/session-model-input-di
 
 import { randomUUID } from "node:crypto";
 import { isProxy } from "node:util/types";
-import { transportErrorDetails } from "../lib/transport-error-details.js";
+import {
+  describeProviderFailure,
+  transportErrorDetails,
+} from "../lib/transport-error-details.js";
+import { providerStreamErrorDetails } from "../lib/stream-retry.js";
+import {
+  DELIVERY_UNVERIFIED,
+  DELIVERY_UNVERIFIED_MESSAGE,
+  captureBudgetRecovery,
+  snapshotDelivery,
+  trackWorkspaceWrites,
+  verifyDelivery,
+} from "../lib/workspace-delivery-receipt.js";
 import { captureAgentExecutionPolicy } from "../lib/agent-execution-policy.js";
 import { resolveLlmConnection } from "../lib/llm-connection-resolution.js";
 import { HERMETIC_CODING_SYSTEM_PROMPT } from "../lib/coding-task-guidance.js";
@@ -80,7 +92,10 @@ import {
   markRuntimeOnlySessionMessage,
   projectCanonicalResumeMessages,
 } from "../lib/session-message-provenance.js";
-import { classifyStreamRetryReason } from "../lib/stream-retry.js";
+import {
+  formatLkRetryNotice,
+  streamRetryObservation,
+} from "../lib/stream-retry.js";
 import {
   SideEffectLedger,
   reconcileSideEffects,
@@ -135,6 +150,11 @@ import {
 } from "../lib/exit-codes.cjs";
 import { isolationLevel } from "../lib/agent-sandbox.js";
 import { captureAmbientExecutionLocation } from "../lib/execution-location-runtime.js";
+import {
+  captureSessionExecutionScope,
+  checkSessionExecutionScope,
+  describeSessionExecutionScopeChange,
+} from "../lib/session-execution-scope.js";
 import { createBackgroundPhaseReporter } from "../lib/background-phase-reporter.js";
 import { createBackgroundInteractionClient } from "../lib/background-interaction-resolver.js";
 import { withQuietStdout } from "./quiet-stdout.js";
@@ -149,6 +169,8 @@ import {
   classifyDenial,
   recordDenial,
   formatDenials,
+  DESTRUCTIVE_SHELL_DENIAL_CODE,
+  isDestructiveShellDenial,
 } from "../lib/repl-denials.js";
 import executionBroker from "../lib/process-execution-broker/index.js";
 import { extractPluginUsageAttribution } from "../lib/plugin-usage-attribution.js";
@@ -176,6 +198,7 @@ export const RUNTIME_LEDGER_PERSISTENCE_FAILURE_MESSAGE =
   "CC_RUNTIME_USAGE_LEDGER_FAILED: runtime usage telemetry was not durably persisted";
 
 export const GOAL_CHECKPOINT_FAILURE_CODE = "CC_GOAL_CHECKPOINT_FAILED";
+export const REPEATED_FILE_READ_CODE = "CC_AGENT_REPEATED_FILE_READ";
 export const GOAL_CHECKPOINT_FAILURE_MESSAGE =
   `${GOAL_CHECKPOINT_FAILURE_CODE}: goal state could not be safely saved or restored; ` +
   "verify prior effects and usage before continuing; for an interrupted goal, " +
@@ -640,6 +663,7 @@ async function withHeadlessSessionHostLease(options, deps, task) {
   let budgetRoot = null;
   let scopedOptions = options;
   let preflightAdmission;
+  let taskStarted = false;
   try {
     // Session authority/lease/budget setup can lazily initialize AppConfig and
     // DatabaseManager. Those legacy diagnostics use console.info (stdout), and
@@ -805,12 +829,50 @@ async function withHeadlessSessionHostLease(options, deps, task) {
         scopedOptions = { ...scopedOptions, ...budgetRoot.options };
       }
     });
+    taskStarted = true;
     return await task(scopedOptions, {
       ...deps,
       [HEADLESS_SESSION_RESOLUTION]: resolution,
       [HEADLESS_SESSION_HOST_LEASE]: lease,
       [HEADLESS_CANONICAL_ADMISSION]: preflightAdmission,
     });
+  } catch (error) {
+    if (taskStarted) throw error;
+    const sessionId =
+      resolution?.resumeId || resolution?.sessionId || options.sessionId;
+    const persistence = projectSessionPersistenceFailure(
+      createSessionPersistenceFailure(error, {
+        sessionId,
+        operation: "session-start",
+      }),
+      { phase: "before-model" },
+    );
+    if (!persistence) throw error;
+    try {
+      deps.onPersistenceFailure?.(persistence);
+    } catch {
+      // Observability cannot change persistence semantics.
+    }
+    const result = `${persistence.code}: canonical session admission was refused (${persistence.fs_code}; ${persistence.commit_state})`;
+    if (outputFormat !== "text") {
+      deps.writeOut(
+        JSON.stringify(
+          buildResultEnvelope({
+            subtype: "error_persistence",
+            isError: true,
+            result,
+            sessionId,
+            toolCalls: [],
+            usage: {},
+            numTurns: 0,
+            durationMs: 0,
+            persistence,
+          }),
+        ) + "\n",
+      );
+    }
+    deps.writeErr(`${result}\n`);
+    return { exitCode: 1, result, isError: true, persistence };
   } finally {
     // Cleanup can touch the same lazy stores. Keep late diagnostics out of a
     // completed JSON/NDJSON payload while preserving release-on-close failure.
@@ -1105,7 +1167,7 @@ async function runAgentHeadlessInWorkspace(
     });
   }
 
-  const emitHeadlessError = (resultMsg) => {
+  const emitHeadlessError = (resultMsg, code) => {
     if (isStream) {
       writeOut(
         JSON.stringify({
@@ -1113,12 +1175,13 @@ async function runAgentHeadlessInWorkspace(
           subtype: "error",
           is_error: true,
           error: resultMsg,
+          ...(code ? { code } : {}),
         }) + "\n",
       );
     } else if (isJson) {
       writeOut(
-        JSON.stringify(
-          buildResultEnvelope({
+        JSON.stringify({
+          ...buildResultEnvelope({
             subtype: "error",
             isError: true,
             result: resultMsg,
@@ -1128,7 +1191,8 @@ async function runAgentHeadlessInWorkspace(
             numTurns: 0,
             durationMs: 0,
           }),
-        ) + "\n",
+          ...(code ? { code } : {}),
+        }) + "\n",
       );
     }
   };
@@ -1172,6 +1236,35 @@ async function runAgentHeadlessInWorkspace(
   // but it does not opt into replaying the target's prior conversation.
   const canonicalResume = resumeId ? canonicalAdmission : null;
 
+  const cwd = options.cwd || process.cwd();
+  const formalQualityHermetic = isFormalQualityHermeticRuntime(process.env);
+  const hermeticExecution =
+    options.hermeticExecution === true || formalQualityHermetic;
+  const additionalDirectories =
+    !hermeticExecution && Array.isArray(options.additionalDirectories)
+      ? options.additionalDirectories.filter(Boolean)
+      : [];
+  const sessionExecutionScope =
+    persist || canonicalAdmission
+      ? captureSessionExecutionScope({
+          cwd,
+          additionalDirectories,
+          sandbox: options.sandbox,
+        })
+      : null;
+  const scopeResolution = checkSessionExecutionScope(
+    canonicalAdmission?.sessionExecutionScope,
+    sessionExecutionScope,
+    options.allowSessionScopeChange === true,
+  );
+  const scopeNotice = describeSessionExecutionScopeChange(scopeResolution);
+  if (scopeNotice) writeErr(`${scopeNotice}\n`);
+  if (scopeResolution.status === "refused") {
+    emitHeadlessError(scopeNotice, "CC_SESSION_EXECUTION_SCOPE_CHANGED");
+    disposePendingHookEvents();
+    return { exitCode: 1, result: scopeNotice, isError: true };
+  }
+
   if (options.observabilityScope != null && canonicalAdmission) {
     const message =
       "CC_OBSERVABILITY_SCOPE_IMMUTABLE: an existing session scope cannot be overwritten; create a new scoped session";
@@ -1199,10 +1292,11 @@ async function runAgentHeadlessInWorkspace(
   });
   let model = connection.model;
   const { provider, baseUrl, apiKey } = connection;
-  const cwd = options.cwd || process.cwd();
-  const formalQualityHermetic = isFormalQualityHermeticRuntime(process.env);
-  const hermeticExecution =
-    options.hermeticExecution === true || formalQualityHermetic;
+  const deliveryBefore = await snapshotDelivery(
+    cwd,
+    options.deliveryPaths,
+    options.signal,
+  );
   if (
     options.fileMutationScope != null &&
     (options.exactToolNames !== true || !hermeticExecution)
@@ -1215,13 +1309,6 @@ async function runAgentHeadlessInWorkspace(
     options.fileMutationScope,
     { cwd },
   );
-  // Extra workspace roots (--add-dir). Resolved/validated by the caller; we
-  // just normalize to a clean string[] here.
-  const additionalDirectories = hermeticExecution
-    ? []
-    : Array.isArray(options.additionalDirectories)
-      ? options.additionalDirectories.filter(Boolean)
-      : [];
 
   // .claude/settings.json permission rules (deny > ask > allow). A `deny` hard-
   // blocks, an `allow` pre-authorizes (so a safe op isn't fail-closed headless),
@@ -1586,6 +1673,28 @@ async function runAgentHeadlessInWorkspace(
   }
 
   // ── Permission + tool resolution ──────────────────────────────────────
+  let planManager = null;
+  if (persist && !hasInjectedSessionStore && !hermeticExecution) {
+    try {
+      const { openSessionPlan } =
+        await import("../lib/session-plan-approval.js");
+      const plan = openSessionPlan(sessionId, options.permissionMode, {
+        // A resumed worker replays the original launch profile. A verified
+        // session approval takes precedence over that historical default.
+        permissionModeIsFallback:
+          Boolean(process.env.CC_BACKGROUND_AGENT_ID) &&
+          process.env.CC_BACKGROUND_RESTORE_PLAN_PERMISSION === "1",
+      });
+      planManager = plan.manager;
+      options = { ...options, permissionMode: plan.permissionMode };
+    } catch {
+      const message =
+        "Cannot verify the approved plan and permission mode for this session.";
+      emitHeadlessError(message);
+      disposePendingHookEvents();
+      return { exitCode: 1, result: message, isError: true };
+    }
+  }
   if (managedSettings) {
     const { assertManagedPermissionMode } =
       await import("../lib/settings-loader.cjs");
@@ -2249,6 +2358,7 @@ async function runAgentHeadlessInWorkspace(
             provider,
             model,
           }),
+          sessionExecutionScope,
         });
       }
       // Persist the expanded content so a resumed session faithfully replays
@@ -2935,6 +3045,7 @@ async function runAgentHeadlessInWorkspace(
       })
     : options.onModelInputDiagnostic;
   const loopOptions = {
+    deliveryCheckpointSnapshot: deliveryBefore,
     onModelInputDiagnostic,
     contextMemoryModelWindowTokens: options.contextMemoryModelWindowTokens,
     ...(evolutionIngress === null ? {} : { evolutionIngress }),
@@ -2985,6 +3096,10 @@ async function runAgentHeadlessInWorkspace(
     managedCheckpointStateDir: options.managedCheckpointStateDir || null,
     managedCheckpointExclusions: options.managedCheckpointExclusions || [],
     hookDb: hermeticExecution ? null : db,
+    planManager,
+    onModelDecision: persist
+      ? (event) => store.appendEvent(sessionId, "model_decision", event)
+      : undefined,
     approvalGate: hermeticExecution ? null : approvalGate,
     permissionRules: hermeticExecution ? null : permissionRules,
     permissionRulesProvider: hermeticExecution ? null : permissionRulesProvider,
@@ -3003,6 +3118,8 @@ async function runAgentHeadlessInWorkspace(
     fileMutationScope,
     hermeticExecution,
     reviewChanges: options.reviewChanges === true,
+    checkSavedTests: options.checkSavedTests === true,
+    savedTestCommand: options.savedTestCommand,
     _changeReviewState: { requested: false },
     iterationBudget: budget,
     toolAdmission: hermeticExecution ? null : options.toolAdmission || null,
@@ -3086,16 +3203,19 @@ async function runAgentHeadlessInWorkspace(
     // and, when a hard inactivity timeout is set, when it will auto-retry. Plain
     // text (no chalk) since headless stderr is frequently piped/non-TTY.
     onStreamRetry: (attempt, error, telemetry = {}) => {
-      writeErr(`  ⟳ connection dropped — retrying (attempt ${attempt})…\n`);
+      const notice =
+        formatLkRetryNotice(telemetry.retryDelayMs, telemetry.lkBackup) ||
+        "connection dropped — retrying";
+      writeErr(`  ⟳ ${notice} (attempt ${attempt})…\n`);
       if (persist) {
         persistRuntimeLedgerWrite(() =>
-          store.appendLlmRetryCompact(sessionId, {
-            attempt,
-            durationMs: telemetry.durationMs,
-            provider: telemetry.provider || provider,
-            model: telemetry.model || model,
-            reason: classifyStreamRetryReason(error),
-          }),
+          store.appendLlmRetryCompact(
+            sessionId,
+            streamRetryObservation(attempt, error, telemetry, {
+              provider,
+              model,
+            }),
+          ),
         );
       }
     },
@@ -3183,6 +3303,8 @@ async function runAgentHeadlessInWorkspace(
             info.message || `provider switched from ${info.from} to ${info.to}`,
           from: info.from,
           to: info.to,
+          from_model: info.fromModel,
+          to_model: info.toModel,
           reason: info.reason,
           session_id: sessionId,
         });
@@ -3258,7 +3380,9 @@ async function runAgentHeadlessInWorkspace(
     cache_creation_input_tokens: 0,
   };
   let finalText = "";
+  let latestSavedTestCheck;
   let endReason = "complete";
+  let destructiveShellDenied = false;
   let stopForCost = false;
   let stopForCompactionUsageUnknown = false;
 
@@ -3409,6 +3533,7 @@ async function runAgentHeadlessInWorkspace(
       model: event.model,
       usage: event.usage,
       ...(event.contextWindow ? { contextWindow: event.contextWindow } : {}),
+      ...(event.windowSource ? { windowSource: event.windowSource } : {}),
       ...(event.attribution ? { attribution: event.attribution } : {}),
       ...(event.source ? { source: event.source } : {}),
     });
@@ -3739,6 +3864,8 @@ async function runAgentHeadlessInWorkspace(
 
   let loopFailureOutcome = null;
   let cleanupFailure = null;
+  const workspaceWrites = trackWorkspaceWrites(cwd, loopOptions.signal);
+  const activePlanItems = new Map();
   try {
     if (goalSetupFailure) throw goalSetupFailure;
     while (true) {
@@ -3755,6 +3882,7 @@ async function runAgentHeadlessInWorkspace(
         });
       }
       for await (const event of runLoop(messages, loopOptions)) {
+        await workspaceWrites.observe(event);
         if (evolutionIngress !== null) {
           await evolutionIngress.ingestAgentEvent(event);
         }
@@ -3793,6 +3921,11 @@ async function runAgentHeadlessInWorkspace(
           }
           case "tool-executing": {
             const telemetryToolId = runtimeToolCallId(event.tool_use_id);
+            const planItem = planManager?.startPlanItemForTool(event.tool, {
+              toolUseId: telemetryToolId,
+            });
+            if (planItem?.error) throw new Error(planItem.error);
+            if (planItem?.id) activePlanItems.set(telemetryToolId, planItem.id);
             const line = `  [${event.tool}] ${formatToolArgs(event.tool, event.args)}`;
             if (isText) writeErr(line + "\n");
             emitStream({
@@ -3866,6 +3999,7 @@ async function runAgentHeadlessInWorkspace(
           }
           case "tool-result": {
             const err = event.error || event.result?.error || null;
+            if (isDestructiveShellDenial(event)) destructiveShellDenied = true;
             // A denied request has no invocation to settle. Explicit provider
             // IDs must never fall back to a different pending invocation.
             const settledCall =
@@ -3935,6 +4069,15 @@ async function runAgentHeadlessInWorkspace(
               if (policyEvent) emitStream(policyEvent);
             }
             if (settledCall) {
+              const planItem = activePlanItems.get(settledCall.id);
+              if (planItem) {
+                const settlement = planManager.settlePlanItem(planItem, {
+                  success: !err,
+                  error: err ? "Tool execution failed" : null,
+                });
+                if (settlement?.error) throw new Error(settlement.error);
+                activePlanItems.delete(settledCall.id);
+              }
               await goalEvidence?.settled(
                 settledCall,
                 event.result,
@@ -4083,6 +4226,30 @@ async function runAgentHeadlessInWorkspace(
               "headless usage settlement",
             );
             recordRunUsage(event);
+            break;
+          }
+          case "native-delivery-recovery": {
+            emitStream({ ...event, type: "native_delivery_recovery" });
+            break;
+          }
+          case "model-response-summary": {
+            emitStream({ ...event, type: "model_response_summary" });
+            break;
+          }
+          case "saved-test-check": {
+            latestSavedTestCheck = { ...event, type: "saved_test_check" };
+            if (isText && event.execution) {
+              const { command, executed, firstError, status } = event.execution;
+              writeErr(
+                `  Saved test command ${command} · ${status} · ${executed ?? "unknown"} tests executed\n`,
+              );
+              if (firstError) writeErr(`  ${firstError}\n`);
+            } else if (isText) {
+              writeErr(
+                `  Saved test check inspected ${event.inspected.length} version(s), with ${event.unverified.length} unavailable. Tests have not run.\n`,
+              );
+            }
+            emitStream(latestSavedTestCheck);
             break;
           }
           case "iteration-warning": {
@@ -4397,19 +4564,30 @@ async function runAgentHeadlessInWorkspace(
         : err?.goalModelFailure || err?.goalVerificationFailure
           ? err.subtype
           : "error";
+    const providerDetails =
+      errorSubtype === "error" ? providerStreamErrorDetails(err) : undefined;
     const transportDetails =
       errorSubtype === "error" ? transportErrorDetails(err) : undefined;
-    const diagnosticFields = transportDetails
-      ? { error_details: transportDetails }
-      : {
-          ...((persistenceFailed || err?.goalVerificationFailure) && err.code
-            ? { code: err.code }
-            : {}),
-          ...(err?.goalVerificationFailure && err.verification
-            ? { verification: err.verification }
-            : {}),
-          ...(persistence ? { persistence } : {}),
-        };
+    const failure =
+      errorSubtype === "error"
+        ? describeProviderFailure(err, providerDetails)
+        : null;
+    const diagnosticFields = providerDetails
+      ? { code: providerDetails.code, error_details: providerDetails }
+      : transportDetails
+        ? { error_details: transportDetails }
+        : {
+            ...((persistenceFailed ||
+              err?.goalVerificationFailure ||
+              err?.code === REPEATED_FILE_READ_CODE) &&
+            err.code
+              ? { code: err.code }
+              : {}),
+            ...(err?.goalVerificationFailure && err.verification
+              ? { verification: err.verification }
+              : {}),
+            ...(persistence ? { persistence } : {}),
+          };
     if (isStream) {
       emitStream({
         type: "result",
@@ -4424,6 +4602,7 @@ async function runAgentHeadlessInWorkspace(
             }
           : {}),
         ...diagnosticFields,
+        ...(failure ? { failure } : {}),
       });
     } else if (isJson) {
       writeOut(
@@ -4442,10 +4621,15 @@ async function runAgentHeadlessInWorkspace(
             compactionDegradations,
           }),
           ...diagnosticFields,
+          ...(failure ? { failure } : {}),
         }) + "\n",
       );
     } else {
       writeErr(`Error: ${message}\n`);
+      if (failure?.request_state === "unknown")
+        writeErr(
+          "Provider request outcome could not be confirmed. Review the session and provider usage before retrying.\n",
+        );
     }
     // Provider/transport failures get their own exit code (5) so CI can tell
     // "the model call failed" from "the run itself errored" (1).
@@ -4453,9 +4637,11 @@ async function runAgentHeadlessInWorkspace(
       exitCode:
         persistenceFailed || sessionBudgetFailed
           ? 1
-          : err?.goalModelFailure || err?.goalVerificationFailure
-            ? exitCodeForEndReason(err.endReason, true)
-            : classifyLoopError(err),
+          : providerDetails
+            ? HEADLESS_EXIT_CODES.MODEL_ERROR
+            : err?.goalModelFailure || err?.goalVerificationFailure
+              ? exitCodeForEndReason(err.endReason, true)
+              : classifyLoopError(err),
       result: message,
       isError: true,
       ...(persistence ? { persistence } : {}),
@@ -4466,6 +4652,9 @@ async function runAgentHeadlessInWorkspace(
           }
         : {}),
       ...(persistenceFailed && err.code ? { code: err.code } : {}),
+      ...(providerDetails
+        ? { code: providerDetails.code, error_details: providerDetails }
+        : {}),
     };
   } finally {
     // Capture body-cache hits/misses caused by list_skills/run_skill during the
@@ -4635,10 +4824,15 @@ async function runAgentHeadlessInWorkspace(
     endReason === "budget-exhausted" || endReason === "max_turns";
   const costStopped = endReason === "cost-budget-exhausted";
   const goalExhausted = endReason === "goal-exhausted";
+  // A final answer can follow a hard shell refusal. Keep the refusal in the
+  // process result so automation cannot treat the destructive request as done.
+  const deniedDestructiveRequest =
+    endReason === "complete" && destructiveShellDenied;
   let isError =
     exhausted ||
     costStopped ||
     goalExhausted ||
+    deniedDestructiveRequest ||
     endReason === "no-response" ||
     endReason === "deferred-mutation-unresolved";
   let subtype = exhausted
@@ -4650,6 +4844,22 @@ async function runAgentHeadlessInWorkspace(
         : isError
           ? "error"
           : "success";
+  const delivery =
+    !isError && deliveryBefore
+      ? await verifyDelivery(cwd, deliveryBefore, {
+          sessionId,
+          turnId: options.turnId || randomUUID(),
+          signal: options.signal,
+        })
+      : null;
+  const deliveryUnverified = delivery?.status === "unverified";
+  if (deliveryUnverified) {
+    isError = true;
+    subtype = "error_deliverable_unverified";
+    if (isText) writeErr(DELIVERY_UNVERIFIED_MESSAGE + "\n");
+  } else if (isText && delivery) {
+    writeErr("Delivery files verified. Checks are unverified.\n");
+  }
   const durationMs = (deps.now ? deps.now() : Date.now()) - startedAt;
   let persistenceFailure = null;
   let sessionPersistenceCode = null;
@@ -4812,6 +5022,36 @@ async function runAgentHeadlessInWorkspace(
     }
   }
 
+  const resultCode =
+    sessionPersistenceCode ||
+    (subtype === "error_deliverable_unverified" ? DELIVERY_UNVERIFIED : null) ||
+    (deniedDestructiveRequest ? DESTRUCTIVE_SHELL_DENIAL_CODE : null);
+  const budgetRecovery =
+    subtype === "error_max_turns"
+      ? await captureBudgetRecovery(
+          cwd,
+          workspaceWrites.before(deliveryBefore),
+          {
+            sessionId: persist ? sessionId : null,
+            signal: options.signal,
+          },
+        )
+      : null;
+  if (isText && budgetRecovery?.saved_files.length) {
+    writeErr(
+      `Saved deliverables: ${budgetRecovery.saved_files.map(({ path }) => path).join(", ")}\n`,
+    );
+  }
+  const deliveryFields = delivery
+    ? {
+        delivery,
+        ...(resultCode === DELIVERY_UNVERIFIED
+          ? { error: DELIVERY_UNVERIFIED_MESSAGE }
+          : {}),
+      }
+    : budgetRecovery
+      ? { budget_recovery: budgetRecovery }
+      : {};
   if (isStream) {
     emitStream({
       type: "result",
@@ -4827,7 +5067,8 @@ async function runAgentHeadlessInWorkspace(
         ? { compaction_degradations: compactionDegradations }
         : {}),
       ...(persistenceFailure ? { persistence: persistenceFailure } : {}),
-      ...(sessionPersistenceCode ? { code: sessionPersistenceCode } : {}),
+      ...(resultCode ? { code: resultCode } : {}),
+      ...deliveryFields,
     });
   } else if (isJson) {
     writeOut(
@@ -4846,7 +5087,11 @@ async function runAgentHeadlessInWorkspace(
           compactionDegradations,
           persistence: persistenceFailure,
         }),
-        ...(sessionPersistenceCode ? { code: sessionPersistenceCode } : {}),
+        ...(latestSavedTestCheck
+          ? { saved_test_check: latestSavedTestCheck }
+          : {}),
+        ...(resultCode ? { code: resultCode } : {}),
+        ...deliveryFields,
       }) + "\n",
     );
   } else {
@@ -4894,7 +5139,8 @@ async function runAgentHeadlessInWorkspace(
     result: finalText,
     isError,
     ...(persistenceFailure ? { persistence: persistenceFailure } : {}),
-    ...(sessionPersistenceCode ? { code: sessionPersistenceCode } : {}),
+    ...(resultCode ? { code: resultCode } : {}),
+    ...deliveryFields,
   };
 }
 

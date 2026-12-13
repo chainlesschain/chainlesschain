@@ -37,9 +37,12 @@ final class Verify01HostJourney {
     }
 
     static void validateDeadline(long deadline, long now, String modelTurns) {
-        assertTrue(modelTurns.equals("20") || modelTurns.equals("40"),
-                "only default 20 or explicitly expanded 40 model turns are supported");
-        long maximum = modelTurns.equals("40") ? 2400000L : 1200000L;
+        long maximum = switch (modelTurns) {
+            case "20" -> 1200000L;
+            case "40" -> 2400000L;
+            case "60" -> 5400000L;
+            default -> throw new AssertionError("unsupported VERIFY01 model-turn budget");
+        };
         long remaining = deadline - now;
         assertTrue(remaining > 0 && remaining <= maximum,
                 "explicit task-wide epoch deadline must fit the declared model-turn budget");
@@ -276,7 +279,14 @@ final class Verify01HostJourney {
             Thread thread = new Thread(task, "verify01-failure-snapshot");
             thread.setDaemon(true); return thread;
         });
-        Future<JsonObject> pending = worker.submit(capture);
+        try {
+            return failureSnapshotFrom(worker.submit(capture), budgetMs);
+        } finally {
+            worker.shutdownNow();
+        }
+    }
+
+    static JsonObject failureSnapshotFrom(Future<JsonObject> pending, long budgetMs) {
         JsonObject result = new JsonObject();
         result.addProperty("at", Instant.now().toString());
         result.addProperty("diagnosticOnly", true);
@@ -284,7 +294,7 @@ final class Verify01HostJourney {
         catch (Exception error) {
             if (error instanceof InterruptedException) Thread.currentThread().interrupt();
             result.addProperty("captureError", error.toString());
-        } finally { pending.cancel(true); worker.shutdownNow(); }
+        } finally { pending.cancel(true); }
         return result;
     }
 

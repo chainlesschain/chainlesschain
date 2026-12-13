@@ -18,7 +18,8 @@ const fixture = fileURLToPath(
   new URL("../fixtures/dmm-goal-graph-process.mjs", import.meta.url),
 );
 describe("native/Graph/scheduler exact-result recovery across real process exits", () => {
-  let root, db, engine, goal, workers;
+  let root, db, engine, goal, workers, now;
+  const clock = () => now;
   const file = (name) => path.join(root, name);
   const counts = () => ({
     checks: db.prepare("SELECT COUNT(*) AS n FROM cc_project_goal_checks").get()
@@ -28,7 +29,7 @@ describe("native/Graph/scheduler exact-result recovery across real process exits
       .get().n,
   });
   function launch(phase) {
-    const child = fork(fixture, [root, phase, goal.id], {
+    const child = fork(fixture, [root, phase, goal.id, String(now)], {
       stdio: ["ignore", "pipe", "pipe", "ipc"],
       execArgv: [],
       windowsHide: true,
@@ -69,32 +70,32 @@ describe("native/Graph/scheduler exact-result recovery across real process exits
     await worker.done;
   }
   async function recover(mode = "canonical") {
-    // Wait for the actual persisted owner lease, not a guessed child lifetime.
+    // Let the real worker reach its checkpoint before advancing the lease
+    // clock past the persisted deadline.
     const inspector = openSchedulerStore({
       file: file("scheduler.db"),
       Database,
-      clock: Date.now,
+      clock,
       protectStorage: () => true,
     });
-    const rows = inspector.db
+    const { expiresAt } = inspector.db
       .prepare(
-        "SELECT lease_expires_at FROM occurrences WHERE status='running'",
+        "SELECT MAX(lease_expires_at) AS expiresAt FROM occurrences WHERE status='running'",
       )
-      .all();
+      .get();
     inspector.close();
-    for (const row of rows) {
-      const remaining = Number(row.lease_expires_at) - Date.now() + 20;
-      if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
-    }
+    expect(expiresAt).toBeGreaterThan(now);
+    now = expiresAt + 1;
     const store = openSchedulerStore({
       file: file("scheduler.db"),
       Database,
-      clock: Date.now,
+      clock,
       protectStorage: () => true,
     });
     engine = new ProjectGoalMonitoringEngine({
       db,
       store,
+      clock,
       getActor: () => "did:chainless:owner",
       leaseMs: 1000,
       graphAuthorityFactory: ({ readCommittedResult, clock }) =>
@@ -115,6 +116,7 @@ describe("native/Graph/scheduler exact-result recovery across real process exits
     return result;
   }
   beforeEach(async () => {
+    now = Date.now();
     root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-native-graph-process-"));
     workers = [];
     engine = null;
@@ -126,13 +128,14 @@ describe("native/Graph/scheduler exact-result recovery across real process exits
       "p1",
       "did:chainless:owner",
       "active",
-      Date.now(),
+      now,
     );
     const {
       PersonalProjectGoalService,
     } = require("@chainlesschain/session-core/project-goal-service");
     goal = new PersonalProjectGoalService({
       db,
+      now: () => new Date(now).toISOString(),
       getActor: () => "did:chainless:owner",
     }).create({
       projectId: "p1",

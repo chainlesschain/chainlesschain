@@ -11,6 +11,7 @@ import {
   writeFileSync,
   readFileSync,
   statSync,
+  utimesSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -73,6 +74,32 @@ describe("edit_file idempotent replay", () => {
     // No write occurred — mtime unchanged, content untouched.
     expect(statSync(fp).mtimeMs).toBe(before);
     expect(readFileSync(fp, "utf8")).toBe("const a = 2;\n");
+  });
+
+  it("reports an identical replacement without rewriting the file (verify-23)", async () => {
+    const fp = join(tempDir, "f.js");
+    const anchor =
+      "function fixture({ firstCost = 0.125, observationCount = 2 } = {}) {";
+    writeFileSync(fp, anchor + "\n}\n", "utf8");
+    const timestamp = new Date("2020-01-01T00:00:00Z");
+    utimesSync(fp, timestamp, timestamp);
+    const before = statSync(fp).mtimeMs;
+
+    const res = await executeTool(
+      "edit_file",
+      { path: "f.js", old_string: anchor, new_string: anchor },
+      { cwd: tempDir },
+    );
+
+    expect(res).toMatchObject({
+      success: true,
+      changed: false,
+      mutationPerformed: false,
+      replaced: 0,
+    });
+    expect(res.validation?.persisted).toBeUndefined();
+    expect(statSync(fp).mtimeMs).toBe(before);
+    expect(readFileSync(fp, "utf8")).toBe(anchor + "\n}\n");
   });
 
   it("still errors when neither old nor new is present (genuine mismatch)", async () => {

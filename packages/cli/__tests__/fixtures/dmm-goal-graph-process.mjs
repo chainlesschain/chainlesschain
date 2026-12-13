@@ -10,15 +10,17 @@ const {
 const {
   ProjectGoalMonitoringEngine,
 } = require("@chainlesschain/session-core/project-goal-monitoring");
-const [root, phase, goalId] = process.argv.slice(2),
-  file = (name) => path.join(root, name);
+const [root, phase, goalId, timestamp] = process.argv.slice(2);
+const file = (name) => path.join(root, name);
+const now = Number(timestamp);
+const clock = () => now;
 function barrier() {
   fs.writeFileSync(
     file(`barrier-${process.pid}`),
     JSON.stringify({ phase, pid: process.pid }),
   );
-  // Poll only the fixture's explicit resume flag while the real scheduler lease
-  // expires. The parent verifies independent DB state before kill/takeover.
+  // The parent controls lease expiry and verifies the persisted state before
+  // killing this process or granting a replacement lease.
   while (!fs.existsSync(file(`resume-${process.pid}`)))
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
 }
@@ -28,12 +30,13 @@ try {
   const store = openSchedulerStore({
     file: file("scheduler.db"),
     Database,
-    clock: Date.now,
+    clock,
     protectStorage: () => true,
   });
   engine = new ProjectGoalMonitoringEngine({
     db,
     store,
+    clock,
     getActor: () => "did:chainless:owner",
     leaseMs: 1000,
     graphAuthorityFactory: ({ readCommittedResult, clock }) =>

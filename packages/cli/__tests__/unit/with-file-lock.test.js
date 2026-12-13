@@ -1073,6 +1073,7 @@ describe("withFileLock", () => {
       const lockDir = "/critical.json.lock";
       const pendingPath = "/state.pending-transaction";
       const ownerToken = "early-release-owner-token-001";
+      const probeCompletedOwner = vi.fn(() => true);
       let blockedContender;
       let completedContender;
 
@@ -1119,7 +1120,7 @@ describe("withFileLock", () => {
                 return () => now++;
               })(),
               _sleep: () => {},
-              _isProcessAlive: () => true,
+              _isProcessAlive: probeCompletedOwner,
               _ownerToken: () => "completed-contender-token-01",
               failIfUnavailable: true,
             },
@@ -1138,6 +1139,7 @@ describe("withFileLock", () => {
         code: "STATE_LOCK_UNAVAILABLE",
       });
       expect(completedContender).toBe("after-commit");
+      expect(probeCompletedOwner).not.toHaveBeenCalled();
       expect(committed).toBe("committed");
       expect(_fs.dirs.has(lockDir)).toBe(false);
     },

@@ -19,7 +19,10 @@
 const { spawn } = require("child_process");
 const { randomUUID } = require("node:crypto");
 const { hardenedEnv } = require("../hardened-env");
-const { stopAgentProcess } = require("./stop-agent-process");
+const {
+  requestAgentProcessStop,
+  waitForAgentProcessStop,
+} = require("./stop-agent-process");
 const { boundedErrorCode } = require("./agent-diagnostics");
 // Vendored @chainlesschain/agent-sdk (scripts/sync-agent-sdk.mjs): the
 // protocol argv + NDJSON framing are SDK contracts now, not hand-rolled.
@@ -51,6 +54,8 @@ class AgentChatSession {
     this._stderrBufBytes = 0;
     this._stderrDecoder = null;
     this._stderrDiscarding = false;
+    this._stopConfirmation = null;
+    this._stopFailed = false;
     this._stopPromise = null;
     this._exited = false;
     this._inputFailed = false;
@@ -62,14 +67,20 @@ class AgentChatSession {
     return (
       !!this.child &&
       !this._exited &&
-      !this._stopPromise &&
+      !this._stopConfirmation &&
       this.child.exitCode == null &&
       !this.child.killed
     );
   }
 
+  get stopConfirmation() {
+    return this._stopConfirmation;
+  }
+
   start() {
     if (this.child) return this;
+    this._stopConfirmation = null;
+    this._stopFailed = false;
     this._stopPromise = null;
     this._exited = false;
     this._inputFailed = false;
@@ -299,16 +310,31 @@ class AgentChatSession {
   }
 
   stopAndWait() {
-    // A failed kill may leave the owned child alive. An explicit retry can
-    // signal that same handle again; never retry an old numeric PID after close.
-    if (this._stopFailed && this.child) this._stopPromise = null;
-    if (!this._stopPromise) {
+    // A failed stop request can be retried while its owned child is live.
+    // A wait deadline leaves the same stop request running until it confirms.
+    if (this._stopFailed && this.child && !this._exited) {
+      this._stopConfirmation = null;
+      this._stopPromise = null;
+    }
+    if (!this._stopConfirmation) {
       this._stopFailed = false;
-      this._stopPromise = stopAgentProcess(this.child, {
+      const confirmation = requestAgentProcessStop(this.child, {
         spawn: this._deps.spawn,
-        timeoutMs: this.opts.stopTimeoutMs || 5000,
-      }).catch((error) => {
-        this._stopFailed = true;
+        platform: this._deps.platform,
+        confirmWindowsExit: true,
+      });
+      this._stopConfirmation = confirmation;
+      confirmation.catch(() => {
+        if (this._stopConfirmation === confirmation) this._stopFailed = true;
+      });
+    }
+    if (!this._stopPromise) {
+      const confirmation = this._stopConfirmation;
+      this._stopPromise = waitForAgentProcessStop(
+        confirmation,
+        this.opts.stopTimeoutMs || 5000,
+      ).catch((error) => {
+        if (this._stopConfirmation === confirmation) this._stopPromise = null;
         throw error;
       });
     }

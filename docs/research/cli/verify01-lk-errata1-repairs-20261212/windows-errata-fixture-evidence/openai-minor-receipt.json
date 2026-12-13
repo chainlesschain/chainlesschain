@@ -1,0 +1,379 @@
+{
+  "scope": "verify01-operator-acceptance",
+  "taskId": "verify-03",
+  "stage": "check",
+  "productionAttested": false,
+  "providerAssessed": false,
+  "isolation": "docker",
+  "imageReference": "node:22.12.0-bookworm",
+  "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+  "operator": {
+    "uid": 0,
+    "gid": 0
+  },
+  "tests": [
+    {
+      "kind": "baseline",
+      "total": 38,
+      "passed": 38,
+      "failed": 0
+    },
+    {
+      "kind": "candidate",
+      "total": 9,
+      "passed": 9,
+      "failed": 0
+    }
+  ],
+  "mutations": [
+    {
+      "name": "unknown-opus-inherits-legacy-price",
+      "sourceSha256": "69e27963e050924c25f04c0fc03ffe4d5df35aad48cdc21aa141aa8e50093a24",
+      "total": 9,
+      "passed": 8,
+      "failed": 1
+    },
+    {
+      "name": "unknown-sonnet-inherits-legacy-price",
+      "sourceSha256": "8b4ebf5770bfb68a12177c81f38f70d97096353cf7ac762ee86d5ea1a7045cd9",
+      "total": 9,
+      "passed": 8,
+      "failed": 1
+    },
+    {
+      "name": "unknown-haiku-inherits-legacy-price",
+      "sourceSha256": "2e30c0a7c4eed72d10b1ebc0c3d47914b803575e719aa618397460fd2d7159cd",
+      "total": 9,
+      "passed": 8,
+      "failed": 1
+    },
+    {
+      "name": "unlisted-openai-minor-inherits-shorter-pattern",
+      "sourceSha256": "dc6ff1bca81c2b45182a5f9ecee082359e4b87ad097c4874e242e288a62c19bd",
+      "total": 9,
+      "passed": 8,
+      "failed": 1
+    },
+    {
+      "name": "unlisted-seed-version-inherits-shorter-pattern",
+      "sourceSha256": "3934709b1ba501685f681dbd11c0f3a468b3288ab5328f123482b6ed2be9ee84",
+      "total": 9,
+      "passed": 8,
+      "failed": 1
+    },
+    {
+      "name": "unlisted-ark-third-party-inherits-doubao-price",
+      "sourceSha256": "433a2991ef9d3db56052a42cc4c8a0c3c85c5e9f9ce234bcac95643e0dced4e1",
+      "total": 9,
+      "passed": 8,
+      "failed": 1
+    }
+  ],
+  "executions": [
+    {
+      "command": [
+        "node",
+        "--version"
+      ],
+      "setup": false,
+      "ms": 4949,
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "v22.12.0\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "/workspace/node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "/review/vitest.config.mjs",
+        "--configLoader",
+        "native",
+        "--reporter=json"
+      ],
+      "setup": false,
+      "ms": 4698,
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "{\"numTotalTestSuites\":8,\"numPassedTestSuites\":8,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":38,\"numPassedTests\":38,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1797063969624,\"success\":true,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"llm-pricing — pricing term validation\"],\"fullName\":\"llm-pricing — pricing term validation accepts every built-in model's request pricing terms\",\"status\":\"passed\",\"title\":\"accepts every built-in model's request pricing terms\",\"duration\":1.5792900000000145,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — pricing term validation\"],\"fullName\":\"llm-pricing — pricing term validation still rejects unknown tiers and invalid paid-tier multipliers\",\"status\":\"passed\",\"title\":\"still rejects unknown tiers and invalid paid-tier multipliers\",\"duration\":0.630707000000001,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — lookupRate\"],\"fullName\":\"llm-pricing — lookupRate treats local providers as free\",\"status\":\"passed\",\"title\":\"treats local providers as free\",\"duration\":0.2860629999999844,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — lookupRate\"],\"fullName\":\"llm-pricing — lookupRate matches the most specific pattern first (gpt-4o-mini before gpt-4o)\",\"status\":\"passed\",\"title\":\"matches the most specific pattern first (gpt-4o-mini before gpt-4o)\",\"duration\":0.3979699999999866,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — lookupRate\"],\"fullName\":\"llm-pricing — lookupRate is case-insensitive on provider and model\",\"status\":\"passed\",\"title\":\"is case-insensitive on provider and model\",\"duration\":0.24641100000002325,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — lookupRate\"],\"fullName\":\"llm-pricing — lookupRate resolves the GPT-5 family without shadowing (5.5 not caught by 5)\",\"status\":\"passed\",\"title\":\"resolves the GPT-5 family without shadowing (5.5 not caught by 5)\",\"duration\":0.48611200000001986,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — lookupRate\"],\"fullName\":\"llm-pricing — lookupRate does not apply an older GPT-5 price to an unknown minor generation\",\"status\":\"passed\",\"title\":\"does not apply an older GPT-5 price to an unknown minor generation\",\"duration\":0.34335199999998167,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — lookupRate\"],\"fullName\":\"llm-pricing — lookupRate uses current Opus pricing ($5/$25) and prices Fable 5 / Opus 4.x snapshots\",\"status\":\"passed\",\"title\":\"uses current Opus pricing ($5/$25) and prices Fable 5 / Opus 4.x snapshots\",\"duration\":0.3530619999999942,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — lookupRate\"],\"fullName\":\"llm-pricing — lookupRate leaves unknown Haiku 4 minors unpriced for reporting and budget lookup\",\"status\":\"passed\",\"title\":\"leaves unknown Haiku 4 minors unpriced for reporting and budget lookup\",\"duration\":0.4997690000000148,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — lookupRate\"],\"fullName\":\"llm-pricing — lookupRate does not charge the legacy Sonnet rate for an unlisted 4.x minor\",\"status\":\"passed\",\"title\":\"does not charge the legacy Sonnet rate for an unlisted 4.x minor\",\"duration\":0.37176799999997456,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — lookupRate\"],\"fullName\":\"llm-pricing — lookupRate prices Doubao Seed 2.0 above the generic seed fallback\",\"status\":\"passed\",\"title\":\"prices Doubao Seed 2.0 above the generic seed fallback\",\"duration\":0.2837279999999964,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — lookupRate\"],\"fullName\":\"llm-pricing — lookupRate leaves unknown Seed generations unpriced while honoring explicit overrides\",\"status\":\"passed\",\"title\":\"leaves unknown Seed generations unpriced while honoring explicit overrides\",\"duration\":0.803135999999995,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — lookupRate\"],\"fullName\":\"llm-pricing — lookupRate prices the DeepSeek V4 models used by protected quality evals\",\"status\":\"passed\",\"title\":\"prices the DeepSeek V4 models used by protected quality evals\",\"duration\":1.3692810000000009,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — lookupRate\"],\"fullName\":\"llm-pricing — lookupRate keeps Ark third-party IDs out of built-in Doubao rates\",\"status\":\"passed\",\"title\":\"keeps Ark third-party IDs out of built-in Doubao rates\",\"duration\":1.606946999999991,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — lookupRate\"],\"fullName\":\"llm-pricing — lookupRate returns null for an unknown provider or model\",\"status\":\"passed\",\"title\":\"returns null for an unknown provider or model\",\"duration\":1.1072860000000162,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — estimateCost\"],\"fullName\":\"llm-pricing — estimateCost computes input/output cost from MTok rates\",\"status\":\"passed\",\"title\":\"computes input/output cost from MTok rates\",\"duration\":1.082886000000002,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — estimateCost\"],\"fullName\":\"llm-pricing — estimateCost preserves sub-microdollar charges for hard budget decisions\",\"status\":\"passed\",\"title\":\"preserves sub-microdollar charges for hard budget decisions\",\"duration\":0.8785379999999918,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — estimateCost\"],\"fullName\":\"llm-pricing — estimateCost local model costs nothing but is matched+free\",\"status\":\"passed\",\"title\":\"local model costs nothing but is matched+free\",\"duration\":0.16636400000001572,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — estimateCost\"],\"fullName\":\"llm-pricing — estimateCost unknown model → unmatched, zero cost (never guessed)\",\"status\":\"passed\",\"title\":\"unknown model → unmatched, zero cost (never guessed)\",\"duration\":0.17710800000000404,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — priceRollup\"],\"fullName\":\"llm-pricing — priceRollup sums priced rows and lists unpriced ones separately\",\"status\":\"passed\",\"title\":\"sums priced rows and lists unpriced ones separately\",\"duration\":0.3744410000000187,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — priceRollup\"],\"fullName\":\"llm-pricing — priceRollup handles an empty aggregate\",\"status\":\"passed\",\"title\":\"handles an empty aggregate\",\"duration\":0.10253400000001989,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — priceRollup\"],\"fullName\":\"llm-pricing — priceRollup threads a custom table through priceRollup\",\"status\":\"passed\",\"title\":\"threads a custom table through priceRollup\",\"duration\":0.13644800000000146,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — mergePricing (config overrides)\"],\"fullName\":\"llm-pricing — mergePricing (config overrides) adds a brand-new provider rate usable by lookupRate\",\"status\":\"passed\",\"title\":\"adds a brand-new provider rate usable by lookupRate\",\"duration\":0.10634300000000962,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — mergePricing (config overrides)\"],\"fullName\":\"llm-pricing — mergePricing (config overrides) normalizes a mixed-case provider key so the override applies\",\"status\":\"passed\",\"title\":\"normalizes a mixed-case provider key so the override applies\",\"duration\":0.28912800000000516,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — mergePricing (config overrides)\"],\"fullName\":\"llm-pricing — mergePricing (config overrides) a user entry replaces a built-in pattern of the same match\",\"status\":\"passed\",\"title\":\"a user entry replaces a built-in pattern of the same match\",\"duration\":1.2769219999999848,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — mergePricing (config overrides)\"],\"fullName\":\"llm-pricing — mergePricing (config overrides) skips malformed override entries without throwing\",\"status\":\"passed\",\"title\":\"skips malformed override entries without throwing\",\"duration\":0.12554000000000087,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — mergePricing (config overrides)\"],\"fullName\":\"llm-pricing — mergePricing (config overrides) rejects negative and Infinity rates (a price can't be < 0 or unbounded)\",\"status\":\"passed\",\"title\":\"rejects negative and Infinity rates (a price can't be < 0 or unbounded)\",\"duration\":0.18342699999999468,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"llm-pricing — mergePricing (config overrides)\"],\"fullName\":\"llm-pricing — mergePricing (config overrides) returns the base table untouched when overrides are absent/invalid\",\"status\":\"passed\",\"title\":\"returns the base table untouched when overrides are absent/invalid\",\"duration\":0.07856099999997923,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1797063969801,\"endTime\":1797063969817.1833,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/unit/llm-pricing.test.js\"},{\"assertionResults\":[{\"ancestorTitles\":[\"September model release contracts\"],\"fullName\":\"September model release contracts preserves request pricing through durable projection, budget and Eval\",\"status\":\"passed\",\"title\":\"preserves request pricing through durable projection, budget and Eval\",\"duration\":8.120102999999972,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"September model release contracts\"],\"fullName\":\"September model release contracts preserves pricing conditions in crash-recovery settlements\",\"status\":\"passed\",\"title\":\"preserves pricing conditions in crash-recovery settlements\",\"duration\":2.142789999999991,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"September model release contracts\"],\"fullName\":\"September model release contracts resolves gpt-6-astra only at the official endpoint\",\"status\":\"passed\",\"title\":\"resolves gpt-6-astra only at the official endpoint\",\"duration\":1.8406769999999142,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"September model release contracts\"],\"fullName\":\"September model release contracts resolves gpt-6-sol only at the official endpoint\",\"status\":\"passed\",\"title\":\"resolves gpt-6-sol only at the official endpoint\",\"duration\":0.5332499999999527,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"September model release contracts\"],\"fullName\":\"September model release contracts resolves gpt-6-luna only at the official endpoint\",\"status\":\"passed\",\"title\":\"resolves gpt-6-luna only at the official endpoint\",\"duration\":0.5421790000000328,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"September model release contracts\"],\"fullName\":\"September model release contracts resolves Opus 5.5 without changing a custom gateway's assumptions\",\"status\":\"passed\",\"title\":\"resolves Opus 5.5 without changing a custom gateway's assumptions\",\"duration\":1.5272920000001022,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"September model release contracts\"],\"fullName\":\"September model release contracts prices cached tokens and long prompts at the request boundary\",\"status\":\"passed\",\"title\":\"prices cached tokens and long prompts at the request boundary\",\"duration\":0.38714600000002974,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"September model release contracts\"],\"fullName\":\"September model release contracts keeps separate request tiers when aggregating one or many sessions\",\"status\":\"passed\",\"title\":\"keeps separate request tiers when aggregating one or many sessions\",\"duration\":1.8710289999999077,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"September model release contracts\"],\"fullName\":\"September model release contracts preserves response service tier for budget settlement\",\"status\":\"passed\",\"title\":\"preserves response service tier for budget settlement\",\"duration\":0.5000339999999142,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"September model release contracts\"],\"fullName\":\"September model release contracts uses the same prices in the legacy database, preserving unknown as NULL\",\"status\":\"passed\",\"title\":\"uses the same prices in the legacy database, preserving unknown as NULL\",\"duration\":2.340182000000027,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1797063970469,\"endTime\":1797063970488.34,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/unit/model-release-contract.test.js\"}]}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "/workspace/node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "/review/vitest.config.mjs",
+        "--configLoader",
+        "native",
+        "--reporter=json",
+        "--reporter=/review/public-assertion-reporter.mjs"
+      ],
+      "setup": false,
+      "ms": 5184,
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":2,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":9,\"numPassedTests\":9,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1797063974864,\"success\":true,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing prices an exact registered generation and a documented pricing alias\",\"status\":\"passed\",\"title\":\"prices an exact registered generation and a documented pricing alias\",\"duration\":2.2874100000000226,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"duration\":0.448662000000013,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"duration\":0.15034599999998477,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"duration\":0.20444899999998256,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-9.9 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-9.9 unpriced\",\"duration\":0.17447400000000357,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-5.59 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-5.59 unpriced\",\"duration\":0.1373519999999928,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"duration\":0.16313199999999028,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"duration\":0.10301699999999414,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing recognizes released catalog generations as priced exact models\",\"status\":\"passed\",\"title\":\"recognizes released catalog generations as priced exact models\",\"duration\":0.5290329999999983,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1797063975119,\"endTime\":1797063975123.529,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-followup-03.test.js\"}]}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "/workspace/packages/cli/src/lib/llm-pricing.js"
+      ],
+      "setup": false,
+      "ms": 5236,
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "/workspace/node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "/review/vitest.config.mjs",
+        "--configLoader",
+        "native",
+        "--reporter=json"
+      ],
+      "setup": false,
+      "ms": 5487,
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":9,\"numPassedTests\":8,\"numFailedTests\":1,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1797063985661,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing prices an exact registered generation and a documented pricing alias\",\"status\":\"passed\",\"title\":\"prices an exact registered generation and a documented pricing alias\",\"duration\":2.4249260000000277,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"status\":\"failed\",\"title\":\"leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"duration\":3.551341000000008,\"failureMessages\":[\"AssertionError: expected { in: 5, out: 25, pattern: 'opus' } to be null\\n    at /workspace/packages/cli/__tests__/verify-followup-03.test.js:59:41\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2025:60\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\\n    at new Promise (<anonymous>)\\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"duration\":0.3486389999999915,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"duration\":0.2324130000000082,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-9.9 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-9.9 unpriced\",\"duration\":0.15471299999998678,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-5.59 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-5.59 unpriced\",\"duration\":0.13871000000000322,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"duration\":0.1244090000000142,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"duration\":0.14768699999999058,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing recognizes released catalog generations as priced exact models\",\"status\":\"passed\",\"title\":\"recognizes released catalog generations as priced exact models\",\"duration\":0.4745980000000145,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1797063985823,\"endTime\":1797063985830.4746,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-followup-03.test.js\"}]}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "/workspace/packages/cli/src/lib/llm-pricing.js"
+      ],
+      "setup": false,
+      "ms": 4471,
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "/workspace/node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "/review/vitest.config.mjs",
+        "--configLoader",
+        "native",
+        "--reporter=json"
+      ],
+      "setup": false,
+      "ms": 3787,
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":9,\"numPassedTests\":8,\"numFailedTests\":1,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1797063994433,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing prices an exact registered generation and a documented pricing alias\",\"status\":\"passed\",\"title\":\"prices an exact registered generation and a documented pricing alias\",\"duration\":2.1071179999999856,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"duration\":0.4327949999999987,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"status\":\"failed\",\"title\":\"leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"duration\":3.6728239999999914,\"failureMessages\":[\"AssertionError: expected { in: 3, out: 15, pattern: 'sonnet' } to be null\\n    at /workspace/packages/cli/__tests__/verify-followup-03.test.js:59:41\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2025:60\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\\n    at new Promise (<anonymous>)\\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"duration\":1.950681000000003,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-9.9 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-9.9 unpriced\",\"duration\":0.561868000000004,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-5.59 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-5.59 unpriced\",\"duration\":0.8878880000000038,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"duration\":0.5231339999999989,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"duration\":0.3105199999999968,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing recognizes released catalog generations as priced exact models\",\"status\":\"passed\",\"title\":\"recognizes released catalog generations as priced exact models\",\"duration\":1.0391019999999855,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1797063994668,\"endTime\":1797063994680.039,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-followup-03.test.js\"}]}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "/workspace/packages/cli/src/lib/llm-pricing.js"
+      ],
+      "setup": false,
+      "ms": 4418,
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "/workspace/node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "/review/vitest.config.mjs",
+        "--configLoader",
+        "native",
+        "--reporter=json"
+      ],
+      "setup": false,
+      "ms": 4913,
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":9,\"numPassedTests\":8,\"numFailedTests\":1,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1797064003345,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing prices an exact registered generation and a documented pricing alias\",\"status\":\"passed\",\"title\":\"prices an exact registered generation and a documented pricing alias\",\"duration\":2.312345999999991,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"duration\":1.871438000000012,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"duration\":0.3462570000000085,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"status\":\"failed\",\"title\":\"leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"duration\":5.012826000000018,\"failureMessages\":[\"AssertionError: expected { in: 1, out: 5, pattern: 'haiku' } to be null\\n    at /workspace/packages/cli/__tests__/verify-followup-03.test.js:59:41\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2025:60\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\\n    at new Promise (<anonymous>)\\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-9.9 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-9.9 unpriced\",\"duration\":0.2389479999999935,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-5.59 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-5.59 unpriced\",\"duration\":0.3189140000000066,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"duration\":0.14923799999999687,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"duration\":0.174160999999998,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing recognizes released catalog generations as priced exact models\",\"status\":\"passed\",\"title\":\"recognizes released catalog generations as priced exact models\",\"duration\":0.4705499999999745,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1797064003505,\"endTime\":1797064003515.4705,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-followup-03.test.js\"}]}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "/workspace/packages/cli/src/lib/llm-pricing.js"
+      ],
+      "setup": false,
+      "ms": 6169,
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "/workspace/node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "/review/vitest.config.mjs",
+        "--configLoader",
+        "native",
+        "--reporter=json"
+      ],
+      "setup": false,
+      "ms": 4480,
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":9,\"numPassedTests\":8,\"numFailedTests\":1,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1797064014800,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing prices an exact registered generation and a documented pricing alias\",\"status\":\"passed\",\"title\":\"prices an exact registered generation and a documented pricing alias\",\"duration\":2.3631929999999954,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"duration\":0.44224199999999314,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"duration\":0.13989700000001903,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"duration\":0.18501399999999535,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-9.9 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-9.9 unpriced\",\"duration\":0.14601400000000808,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-5.59 unpriced\",\"status\":\"failed\",\"title\":\"leaves unregistered openai model gpt-5.59 unpriced\",\"duration\":3.341193000000004,\"failureMessages\":[\"AssertionError: expected { in: 5, out: 30, pattern: 'gpt-5.5' } to be null\\n    at /workspace/packages/cli/__tests__/verify-followup-03.test.js:59:41\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2025:60\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\\n    at new Promise (<anonymous>)\\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"duration\":0.18074599999999919,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"duration\":0.2856350000000134,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing recognizes released catalog generations as priced exact models\",\"status\":\"passed\",\"title\":\"recognizes released catalog generations as priced exact models\",\"duration\":0.6004430000000127,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1797064015024,\"endTime\":1797064015031.6003,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-followup-03.test.js\"}]}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "/workspace/packages/cli/src/lib/llm-pricing.js"
+      ],
+      "setup": false,
+      "ms": 4273,
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "/workspace/node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "/review/vitest.config.mjs",
+        "--configLoader",
+        "native",
+        "--reporter=json"
+      ],
+      "setup": false,
+      "ms": 6115,
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":9,\"numPassedTests\":8,\"numFailedTests\":1,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1797064024331,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing prices an exact registered generation and a documented pricing alias\",\"status\":\"passed\",\"title\":\"prices an exact registered generation and a documented pricing alias\",\"duration\":2.204506000000009,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"duration\":0.45904100000001336,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"duration\":0.19283599999999979,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"duration\":0.18824600000000657,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-9.9 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-9.9 unpriced\",\"duration\":0.14218600000000947,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-5.59 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-5.59 unpriced\",\"duration\":0.12058399999999381,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"status\":\"failed\",\"title\":\"leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"duration\":3.07491499999999,\"failureMessages\":[\"AssertionError: expected { in: 0.11, out: 0.28, …(1) } to be null\\n    at /workspace/packages/cli/__tests__/verify-followup-03.test.js:59:41\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2025:60\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\\n    at new Promise (<anonymous>)\\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"duration\":0.25628800000001206,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing recognizes released catalog generations as priced exact models\",\"status\":\"passed\",\"title\":\"recognizes released catalog generations as priced exact models\",\"duration\":0.5238999999999976,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1797064024491,\"endTime\":1797064024498.524,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-followup-03.test.js\"}]}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "/workspace/packages/cli/src/lib/llm-pricing.js"
+      ],
+      "setup": false,
+      "ms": 5032,
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "/workspace/node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "/review/vitest.config.mjs",
+        "--configLoader",
+        "native",
+        "--reporter=json"
+      ],
+      "setup": false,
+      "ms": 5113,
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":9,\"numPassedTests\":8,\"numFailedTests\":1,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1797064035303,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing prices an exact registered generation and a documented pricing alias\",\"status\":\"passed\",\"title\":\"prices an exact registered generation and a documented pricing alias\",\"duration\":2.4081189999999992,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"duration\":0.4884020000000078,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"duration\":0.1675960000000032,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"duration\":0.1776089999999897,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-9.9 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-9.9 unpriced\",\"duration\":0.1562240000000088,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-5.59 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-5.59 unpriced\",\"duration\":0.14469599999998195,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"duration\":0.1634920000000193,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"status\":\"failed\",\"title\":\"leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"duration\":3.198523999999992,\"failureMessages\":[\"AssertionError: expected { in: 0.11, out: 0.28, …(1) } to be null\\n    at /workspace/packages/cli/__tests__/verify-followup-03.test.js:59:41\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2025:60\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\\n    at new Promise (<anonymous>)\\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing recognizes released catalog generations as priced exact models\",\"status\":\"passed\",\"title\":\"recognizes released catalog generations as priced exact models\",\"duration\":0.5404539999999827,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1797064035489,\"endTime\":1797064035496.5405,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-followup-03.test.js\"}]}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "/workspace/packages/cli/src/lib/llm-pricing.js"
+      ],
+      "setup": false,
+      "ms": 4572,
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "/workspace/node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "/review/vitest.config.mjs",
+        "--configLoader",
+        "native",
+        "--reporter=json"
+      ],
+      "setup": false,
+      "ms": 5857,
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":2,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":9,\"numPassedTests\":9,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1797064045595,\"success\":true,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing prices an exact registered generation and a documented pricing alias\",\"status\":\"passed\",\"title\":\"prices an exact registered generation and a documented pricing alias\",\"duration\":2.244747000000018,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-opus-9-0 unpriced\",\"duration\":0.4498410000000206,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-sonnet-9-0 unpriced\",\"duration\":0.17850000000001387,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"duration\":0.2145179999999982,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-9.9 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-9.9 unpriced\",\"duration\":0.17121000000000208,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-5.59 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-5.59 unpriced\",\"duration\":0.14295999999998799,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"duration\":0.19511399999998957,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"duration\":0.09829899999999725,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing recognizes released catalog generations as priced exact models\",\"status\":\"passed\",\"title\":\"recognizes released catalog generations as priced exact models\",\"duration\":0.5028210000000115,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1797064045759,\"endTime\":1797064045763.503,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-followup-03.test.js\"}]}\n",
+      "stderr": "",
+      "error": null
+    }
+  ],
+  "failedMutation": {
+    "name": "published-exact-price-has-wrong-input-rate",
+    "sourceSha256": "4eb243520314eb7f469ea15f205fbda18c1398869da11d583ea61ddaf13eb363",
+    "failure": "candidate tests did not reject the behavioral mutant"
+  },
+  "pass": false,
+  "detail": "candidate tests did not reject the behavioral mutant",
+  "failure": {
+    "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+    "stage": "mutation",
+    "outcome": "behavior_change_survived",
+    "assertionFailures": 0,
+    "nonAssertionFailures": 0,
+    "exitCode": 0,
+    "signal": null,
+    "error": null,
+    "total": 9,
+    "failedTests": [],
+    "fileFailures": [],
+    "stdoutTail": "ily pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered anthropic model claude-haiku-9-0 unpriced\",\"duration\":0.2145179999999982,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-9.9 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-9.9 unpriced\",\"duration\":0.17121000000000208,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered openai model gpt-5.59 unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered openai model gpt-5.59 unpriced\",\"duration\":0.14295999999998799,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model doubao-seed-9-0-pro unpriced\",\"duration\":0.19511399999998957,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"status\":\"passed\",\"title\":\"leaves unregistered volcengine model ark-doubao-premium-third-party unpriced\",\"duration\":0.09829899999999725,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"unknown new-family pricing\"],\"fullName\":\"unknown new-family pricing recognizes released catalog generations as priced exact models\",\"status\":\"passed\",\"title\":\"recognizes released catalog generations as priced exact models\",\"duration\":0.5028210000000115,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1797064045759,\"endTime\":1797064045763.503,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-followup-03.test.js\"}]}\n",
+    "stderrTail": ""
+  }
+}

@@ -1,6 +1,6 @@
 "use strict";
 
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 
 const fs = require("node:fs");
 const os = require("node:os");
@@ -30,7 +30,9 @@ afterEach(() => {
   if (vault) {
     try {
       vault.close();
-    } catch (_e) {}
+    } catch {
+      // Continue cleaning up the temporary workspace if close fails.
+    }
     vault = null;
   }
   if (tmpDir && fs.existsSync(tmpDir)) {
@@ -192,27 +194,25 @@ describe("AdapterRegistry.syncAdapter", () => {
   it("refuses concurrent sync of two adapters in one registry", async () => {
     freshVault();
     const reg = new AdapterRegistry({ vault });
-    // Use 500 events (not 5000) — still big enough to be mid-flight when
-    // the second syncAdapter() lands, but fits comfortably in 10s.
-    reg.register(new MockAdapter({ name: "a", count: 500 }));
-    reg.register(new MockAdapter({ name: "b", count: 5 }));
+    const first = new MockAdapter({ name: "a", count: 1 });
+    const second = new MockAdapter({ name: "b", count: 1 });
+    const healthCheck = Promise.withResolvers();
+    first.healthCheck = () => healthCheck.promise;
+    reg.register(first);
+    reg.register(second);
 
-    const p1 = reg.syncAdapter("a");
-    // Should reject during the brief async window where a is mid-sync.
-    let racedReject = null;
+    const firstSync = reg.syncAdapter("a");
     try {
-      await reg.syncAdapter("b");
-    } catch (e) {
-      racedReject = e;
+      await expect(reg.syncAdapter("b")).rejects.toThrow(/already syncing "a"/);
+      expect(second.syncCount).toBe(0);
+    } finally {
+      healthCheck.resolve({ ok: true });
+      await firstSync;
     }
-    await p1;
-    // Depending on event-loop timing this might race the other way; we just
-    // assert no double-sync corruption. The active-sync invariant is
-    // additionally enforced by the activeSync flag.
-    expect(
-      racedReject == null || /already syncing/.test(racedReject.message),
-    ).toBe(true);
-  }, 30_000);
+
+    expect((await firstSync).status).toBe("ok");
+    expect((await reg.syncAdapter("b")).status).toBe("ok");
+  });
 });
 
 // ─── KG + RAG sinks ──────────────────────────────────────────────────────

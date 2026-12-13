@@ -632,3 +632,87 @@ it("retains an excluded source when selected entries exceed the detail limit", a
   expect(events[0].planning.sourceCount).toBe(513);
   expect(events[0].planning.sourcesTruncated).toBe(true);
 });
+
+it("shrinks the next canonical input only after two matched custom-provider settlements", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "cc-window-observations-"));
+  const bodies = [];
+  const budgets = [];
+  const { agentLoop } = await import("../helpers/test-model-egress.js");
+  vi.stubGlobal("fetch", async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    const round = bodies.length;
+    const toolCall = {
+      id: `read-${round}`,
+      type: "function",
+      function: {
+        name: "read_file",
+        arguments: JSON.stringify({ path: `fixture-${round}.txt` }),
+      },
+    };
+    const message =
+      round <= 2
+        ? { role: "assistant", content: null, tool_calls: [toolCall] }
+        : { role: "assistant", content: "done" };
+    return new Response(
+      JSON.stringify({
+        choices: [
+          { message, finish_reason: round <= 2 ? "tool_calls" : "stop" },
+        ],
+        usage: {
+          prompt_tokens: 16000,
+          completion_tokens: 8,
+          total_tokens: 16008,
+        },
+      }),
+      { headers: { "Content-Type": "application/json" } },
+    );
+  });
+  try {
+    for (const file of ["fixture-1.txt", "fixture-2.txt"])
+      writeFileSync(join(directory, file), "fixture");
+    for await (const event of agentLoop(
+      [{ role: "user", content: "Read the fixture files." }],
+      {
+        provider: "custom",
+        model: "fixture",
+        apiKey: "synthetic",
+        baseUrl: "https://fixture.invalid/v1",
+        cwd: directory,
+        contextMemoryEnv: {
+          CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default",
+        },
+        contextMemoryFilePath: join(directory, "memory.json"),
+        contextMemoryRecall: false,
+        contextMemoryModelWindowTokens: 32768,
+        enabledToolNames: ["read_file"],
+        autoCompact: false,
+        runnableProviderFallback: false,
+      },
+    ))
+      if (event.type === "context.plan.created")
+        budgets.push(event.plan.inputBudget);
+    expect(bodies).toHaveLength(3);
+    expect(budgets).toHaveLength(3);
+    expect(budgets[1]).toBe(budgets[0]);
+    expect(budgets[2]).toBeLessThan(budgets[1]);
+    expect(bodies.map((body) => body.max_tokens)).toEqual(
+      Array(3).fill(bodies[0].max_tokens),
+    );
+    const ids = bodies[2].messages
+      .filter((m) => m.role === "assistant")
+      .flatMap((m) => m.tool_calls?.map((t) => t.id) || []);
+    const results = bodies[2].messages
+      .filter((m) => m.role === "tool")
+      .map((m) => m.tool_call_id);
+    expect(ids).toEqual(["read-1", "read-2"]);
+    expect(results).toEqual(ids);
+    expect(
+      bodies[2].messages.some(
+        (m) =>
+          m.role === "user" && m.content.includes("Read the fixture files."),
+      ),
+    ).toBe(true);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

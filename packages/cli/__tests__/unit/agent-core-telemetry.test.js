@@ -10,6 +10,7 @@ import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { agentLoop } from "../helpers/test-model-egress.js";
+import { _retryStreamingChat } from "../../src/runtime/agent-core.js";
 import { TelemetryRecorder } from "../../src/lib/telemetry/span-recorder.js";
 
 let tmp;
@@ -37,6 +38,136 @@ async function drain(gen) {
 }
 
 describe("agent-core telemetry spans", () => {
+  it("links a successful model retry, its telemetry, and its one usage settlement", async () => {
+    const recorder = new TelemetryRecorder();
+    const observed = [];
+    const privateDetail = "connection reset; fixture diagnostic content";
+    let attempts = 0;
+    const events = await drain(
+      agentLoop([{ role: "user", content: "hello" }], {
+        provider: "ollama",
+        model: "test-model",
+        cwd: tmp,
+        recorder,
+        strictUsageTelemetry: true,
+        onStreamRetry: (_attempt, _error, info) => observed.push(info),
+        async chatFn(_messages, { onStreamRetry }) {
+          return _retryStreamingChat(
+            async () => {
+              if (++attempts === 1)
+                throw Object.assign(new Error(privateDetail), {
+                  code: "ECONNRESET",
+                });
+              return {
+                message: { role: "assistant", content: "done" },
+                usage: { prompt_tokens: 2, completion_tokens: 1 },
+              };
+            },
+            { retries: 1, onRetry: onStreamRetry, sleep: async () => {} },
+          );
+        },
+      }),
+    );
+    const start = events.find(({ type }) => type === "model-usage-started");
+    expect(attempts).toBe(2);
+    expect(observed).toEqual([
+      expect.objectContaining({ callId: start.callId }),
+    ]);
+    const usage = events.filter(({ type }) =>
+      ["token-usage", "model-usage-unknown"].includes(type),
+    );
+    expect(usage).toEqual([
+      expect.objectContaining({ type: "token-usage", callId: start.callId }),
+    ]);
+    const spans = recorder.spans().filter(({ name }) => name === "agent.model");
+    expect(spans).toHaveLength(1);
+    expect(spans[0]).toMatchObject({
+      status: "ok",
+      events: [
+        expect.objectContaining({
+          name: "provider.retry",
+          attributes: {
+            "agent.model.call_id": start.callId,
+            "retry.attempt": 1,
+            "retry.reason": "connection_reset",
+          },
+        }),
+      ],
+    });
+    expect(JSON.stringify(spans)).not.toContain(privateDetail);
+  });
+
+  it("keeps thrown provider error text out of the model span", async () => {
+    const recorder = new TelemetryRecorder();
+    const failure = new Error("fixture provider error with private text");
+    await expect(
+      drain(
+        agentLoop([{ role: "user", content: "hello" }], {
+          provider: "ollama",
+          model: "test-model",
+          cwd: tmp,
+          recorder,
+          runnableProviderFallback: false,
+          async chatFn() {
+            throw failure;
+          },
+        }),
+      ),
+    ).rejects.toBe(failure);
+    const span = recorder.spans().find(({ name }) => name === "agent.model");
+    expect(span).toMatchObject({ status: "error" });
+    expect(JSON.stringify(span)).not.toContain(failure.message);
+  });
+
+  it.each([undefined, { prompt_tokens: 2, completion_tokens: 1 }])(
+    "marks partial stream failure before closing the span with usage %j",
+    async (usage) => {
+      const recorder = new TelemetryRecorder();
+      const failure = new Error("private upstream error");
+      const events = [];
+      const run = async () => {
+        for await (const event of agentLoop(
+          [{ role: "user", content: "hello" }],
+          {
+            provider: "custom",
+            model: "test-model",
+            baseUrl: "http://localhost:11434/v1",
+            cwd: tmp,
+            recorder,
+            chatFn: async () => ({
+              message: { role: "assistant", content: "partial" },
+              streamFailure: failure,
+              usage,
+            }),
+          },
+        ))
+          events.push(event);
+      };
+      await expect(run()).rejects.toBe(failure);
+      const call = events.find(({ type }) => type === "model-usage-started");
+      const settlements = events.filter(
+        ({ type, callId }) =>
+          callId === call.callId &&
+          ["token-usage", "model-usage-unknown"].includes(type),
+      );
+      expect(settlements.map(({ type }) => type)).toEqual([
+        usage ? "token-usage" : "model-usage-unknown",
+      ]);
+      const spans = recorder
+        .spans()
+        .filter(({ name }) => name === "agent.model");
+      expect(spans).toHaveLength(1);
+      expect(spans[0]).toMatchObject({
+        status: "error",
+        attributes: {
+          "agent.model.call_id": call.callId,
+          "error.type": "provider_stream_failure",
+        },
+      });
+      expect(JSON.stringify(spans)).not.toContain(failure.message);
+    },
+  );
+
   it("emits model + tool spans with usage/token attributes and counters", async () => {
     fs.writeFileSync(path.join(tmp, "a.txt"), "AAA", "utf-8");
     let n = 0;

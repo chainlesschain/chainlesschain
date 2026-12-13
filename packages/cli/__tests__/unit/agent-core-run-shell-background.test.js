@@ -1,4 +1,5 @@
 import "../helpers/test-model-egress.js";
+import broker from "../../src/lib/process-execution-broker/index.js";
 import { describe, it, expect, afterAll, afterEach, vi } from "vitest";
 import {
   executeTool as executeToolWithoutGate,
@@ -253,6 +254,35 @@ describe("agent-core run_shell background + check_shell", () => {
     expect(result.stderr_diagnostics).toContain("worker.js:42:1");
   });
 
+  it.each([
+    ["ENOENT", undefined],
+    ["ERR_PROCESS_SANDBOX_BOUNDARY_UNSATISFIED", "deny"],
+  ])(
+    "reports the policy decision for %s after shell approval",
+    async (code, decision) => {
+      const failure = Object.assign(
+        new Error("Executable could not be launched"),
+        { code },
+      );
+      const exec = vi.spyOn(broker, "execSync").mockImplementation(() => {
+        throw failure;
+      });
+      const spawn = vi.spyOn(broker, "spawnSync").mockImplementation(() => {
+        throw failure;
+      });
+      try {
+        const result = await executeTool("run_shell", {
+          command: `${NODE} --version`,
+        });
+        expect(result).toMatchObject({ code, error: failure.message });
+        expect(result.policy?.decision).toBe(decision);
+      } finally {
+        exec.mockRestore();
+        spawn.mockRestore();
+      }
+    },
+  );
+
   it("check_shell streams stdout and reports exit code 0 on completion", async () => {
     const start = await executeTool(
       "run_shell",
@@ -281,6 +311,7 @@ describe("agent-core run_shell background + check_shell", () => {
     const done = await pollUntilDone(start.task_id);
     expect(done.status).toBe("failed");
     expect(done.exitCode).toBe(3);
+    expect(done.error).toBe("Background command exited with code 3");
   });
 
   it("check_shell incremental reads do not re-return consumed output", async () => {

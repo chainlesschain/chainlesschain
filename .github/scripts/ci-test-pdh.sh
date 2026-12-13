@@ -22,6 +22,9 @@ git archive HEAD \
   scripts/android/pdh-sqlite-leaf-salvage.js docs/internal/pdh-app-data-catalog.json \
   .github/scripts/ci-install-cli-production-deps.sh .github/scripts/ci-npm-retry.sh \
   | tar -x -C "$PDH_SCRATCH"
+# npm still resolves devDependencies with --omit=dev. Use only the CLI
+# runtime manifest in this scratch copy for the PDH integration tests.
+npm pkg delete devDependencies --prefix "$PDH_SCRATCH/packages/cli" --workspaces=false
 # This existing installer validates exact child versions, supplies every internal
 # dependency from this checkout, and rejects symlinks back into the source tree.
 GITHUB_WORKSPACE="$PDH_SCRATCH" bash "$PDH_SCRATCH/.github/scripts/ci-install-cli-production-deps.sh"

@@ -139,10 +139,12 @@ final class ConversationView {
     private final QuestionDraftRegistry questions;
     private final Map<QuestionDraftRegistry.Entry, QuestionFormView> questionCards = new LinkedHashMap<>();
     private volatile java.util.concurrent.CompletableFuture<Boolean> receiptSupport;
+    private volatile boolean userDeliverySupported;
     // `/` and `@` completion popups — see ChatMentionPopups (needs `project`; ctor-assigned).
     private final ChatMentionPopups popups;
     private final JButton sendBtn = new JButton("Send");
-    private final JButton stopBtn = new JButton("Stop");
+    private final JButton steerBtn = new JButton(CcBundle.message("chat.btn.steer"));
+    private final JButton stopBtn = new JButton(CcBundle.message("chat.btn.stop"));
     private final JLabel contextLabel = new JLabel(" "); // §6 context-window indicator
     private final JLabel modeLabel = new JLabel(" ");
     private final JPanel cardsPanel = new JPanel();       // §5 interactive approval/plan cards
@@ -181,6 +183,7 @@ final class ConversationView {
     // view — checked at the top of ensureSession and every queued task body.
     private volatile boolean disposed = false;
     private volatile Object sessionGeneration;
+    private JButton budgetContinuation;
     // One shared worker funnels ALL session-index writes off the EDT:
     // indexConversation used to read+parse+rewrite the 200-record index file
     // synchronously on the EDT several times per turn. Application-level (not
@@ -197,6 +200,7 @@ final class ConversationView {
     // `cc context --json` probe → per-turn indicator with no CLI spawn.
     // usage is EDT-only; the window cache is cleared on LLM reconfigure.
     private Map<String, Object> lastCallUsage;
+    private String lastCallWindowSource;
     private volatile long cachedContextWindow;
     private volatile String appliedModelOverride = "";
     private volatile String[] sessionLlm = {"", "", "", ""};
@@ -250,6 +254,8 @@ final class ConversationView {
         this.history.ownerSource(() -> sessionGeneration);
         this.drafts = new ChatComposerDrafts(project, conv, draftStore, input, images,
                 () -> sendInFlight, this::liveSession, this::append);
+        drafts.onError(text -> transcript.announce("Draft error", text, "draft:" + drafts.revision() + ":" + text));
+        images.onError(text -> transcript.announce("Attachment error", text, "attachment:" + transcript.currentTurnNumber() + ":" + text));
         this.questions = new QuestionDraftRegistry(draftStore, conv.draftKey);
         questions.onChange(() -> SwingUtilities.invokeLater(this::refreshQuestions));
         this.popups = new ChatMentionPopups(project, input);
@@ -315,6 +321,8 @@ final class ConversationView {
         JButton clearImagesBtn = new JButton("Clear attachments");
         clearImagesBtn.addActionListener(event -> drafts.discardAttachments()); buttons.add(clearImagesBtn);
         buttons.add(sendBtn);
+        steerBtn.setVisible(false);
+        buttons.add(steerBtn);
         buttons.add(stopBtn);
         JPanel buttonRow = new JPanel(new BorderLayout());
         buttonRow.add(images.indicatorLabel(), BorderLayout.WEST); // 📷 attached-image indicator
@@ -352,6 +360,8 @@ final class ConversationView {
         root.add(southWrap, BorderLayout.SOUTH);
 
         sendBtn.addActionListener(e -> sendCurrentInput());
+        steerBtn.setToolTipText(CcBundle.message("chat.btn.steer.tooltip"));
+        steerBtn.addActionListener(e -> sendCurrentInput("steer"));
         stopBtn.setToolTipText(CcBundle.message("chat.btn.stop.tooltip"));
         stopBtn.addActionListener(e -> stopCurrentInput());
         // §5 @-mention completion: typing '@' (at start or after space) pops a chooser.
@@ -611,6 +621,7 @@ final class ConversationView {
         // "plan" isn't a spawn-time approval flag here; map it to default so a
         // deep link never silently arms auto-approval.
         conv.mode = "acceptEdits".equals(mode) ? "acceptEdits" : "default";
+        conv.explicitMode = true;
         restartForModeChange();
         BridgeStatusBarWidgetFactory.refresh(project);
         append("ℹ approval mode → " + conv.mode + " (deep link) — next message applies\n");
@@ -756,6 +767,16 @@ final class ConversationView {
     }
 
     private void sendCurrentInput() {
+        sendCurrentInput("queue");
+    }
+
+    private void refreshUserDeliveryControls() {
+        boolean active = userDeliverySupported && turnActive;
+        sendBtn.setText(active ? CcBundle.message("chat.btn.queue") : CcBundle.message("chat.btn.send"));
+        steerBtn.setVisible(active);
+    }
+
+    private void sendCurrentInput(String delivery) {
         if (sendInFlight) return;
         if (!drafts.ready()) { append("ℹ Resolve the saved input status before sending.\n"); return; }
         if (images.isPreparing()) {
@@ -810,6 +831,7 @@ final class ConversationView {
                     throw new IOException("Input saved; agent changed before delivery");
                 Map<String, Object> event = AgentChatSession.userEvent(text, prepared.paths());
                 if (supported) event.put("client_message_id", prepared.submission().id());
+                if (userDeliverySupported) event.put("delivery", delivery);
                 if (history != null) event.put("worklog_session_id", history);
                 final String clientId = prepared.submission().id();
                 final String sid = conv.sessionId;
@@ -862,6 +884,7 @@ final class ConversationView {
                     } else if (ok) {
                         AgentChatSession session = liveSession();
                         turnActive = session != null && session.hasPendingTurns();
+                        refreshUserDeliveryControls();
                         if (!text.isEmpty()) lastSentPrompt = text; // for /retry
                         // Preserve the legacy turn FIFO; store snapshots remain
                         // owned by saved submissions until confirmed idle/discard.
@@ -941,18 +964,21 @@ final class ConversationView {
             }
             case "/auto":
                 conv.mode = "acceptEdits";
+                conv.explicitMode = true;
                 restartForModeChange();
                 BridgeStatusBarWidgetFactory.refresh(project);
                 append("ℹ approval mode → auto (accept edits) — next message applies\n");
                 return;
             case "/bypass":
                 conv.mode = "bypassPermissions";
+                conv.explicitMode = true;
                 restartForModeChange();
                 BridgeStatusBarWidgetFactory.refresh(project);
                 append("ℹ approval mode → bypass (skip all approvals) — next message applies\n");
                 return;
             case "/normal":
                 conv.mode = "default";
+                conv.explicitMode = true;
                 restartForModeChange();
                 BridgeStatusBarWidgetFactory.refresh(project);
                 append("ℹ approval mode → normal — next message applies\n");
@@ -2020,6 +2046,7 @@ final class ConversationView {
             SwingUtilities.invokeLater(() -> {
                 if (!disposed && conv.modeState.current(revision) && liveSession() == null) {
                     turnActive = false;
+                    refreshUserDeliveryControls();
                     history.idle();
                 }
             });
@@ -2102,6 +2129,7 @@ final class ConversationView {
         sessionGeneration = generation;
         final java.util.concurrent.CompletableFuture<Boolean> capabilities = new java.util.concurrent.CompletableFuture<>();
         receiptSupport = capabilities;
+        userDeliverySupported = false;
         worklogSupported = false;
         worklogSourceSent = false;
         if (reload || !java.util.Objects.equals(modelOverride, appliedModelOverride)) {
@@ -2111,6 +2139,7 @@ final class ConversationView {
                 if (disposed || sessionGeneration != generation) return;
                 invalidateApprovalCards();
                 lastCallUsage = null;
+                lastCallWindowSource = null;
                 append(CcBundle.message("chat.llmUpdated") + "\n");
             });
         }
@@ -2155,6 +2184,7 @@ final class ConversationView {
         o.canDispatch = () -> !disposed && sessionGeneration == generation && conv.modeState.current(modeRevision);
         o.extraEnv.put("CC_IDE_MODE_REQUEST_ID", modeRequestId);
         o.extraEnv.put("CC_IDE_REQUESTED_MODE", requestedMode);
+        o.extraEnv.put("CC_IDE_DEFAULT_PERMISSION_MODE", conv.explicitMode ? "" : "1");
         refreshModeStatus();
         SwingUtilities.invokeLater(() -> {
             if (disposed || sessionGeneration != generation) return;
@@ -2243,9 +2273,15 @@ final class ConversationView {
                 if (event.get("session_id") != null
                         && !java.util.Objects.equals(conv.sessionId, event.get("session_id"))) return;
                 Object rawReceipts = event.get("input_receipts");
+                Object rawDelivery = event.get("user_delivery");
+                userDeliverySupported = rawDelivery instanceof Map<?, ?> delivery
+                        && delivery.get("version") instanceof Number version && version.doubleValue() == 1;
                 capabilities.complete(rawReceipts instanceof Map<?, ?> receipts
                         && receipts.get("version") instanceof Number version && version.doubleValue() == 1
                         && java.util.Objects.equals(conv.sessionId, event.get("session_id")));
+                SwingUtilities.invokeLater(() -> {
+                    if (!disposed && sessionGeneration == generation) refreshUserDeliveryControls();
+                });
                 conv.modeState.acknowledge(generation, event);
                 refreshModeStatus();
                 Object worklog = event.get("task_worklog");
@@ -2291,7 +2327,13 @@ final class ConversationView {
                     }
                 }
                 Object resumed = event.get("resumed_messages");
-                if (resumed instanceof Number && ((Number) resumed).intValue() > 0) {
+                Object state = event.get("session_state");
+                if (state instanceof Map<?, ?> sessionState
+                        && sessionState.get("version") instanceof Number version && version.intValue() == 1
+                        && "verified-transcript".equals(sessionState.get("source"))
+                        && sessionState.get("summary") instanceof String summary && !summary.isEmpty() && summary.length() <= 500) {
+                    SwingUtilities.invokeLater(() -> append("ℹ " + summary + "\n"));
+                } else if (resumed instanceof Number && ((Number) resumed).intValue() > 0) {
                     final String note = "ℹ resumed previous conversation ("
                             + ((Number) resumed).intValue() + " messages)\n";
                     SwingUtilities.invokeLater(() -> append(note));
@@ -2348,12 +2390,11 @@ final class ConversationView {
                 com.chainlesschain.ide.TranscriptReferences refs = com.chainlesschain.ide.TranscriptReferences.result(event, conv.sessionId);
                 if (refs != null && event.get("result") instanceof String finalText) {
                     ui.put("transcriptReferences", refs); ui.put("finalText", finalText); ui.put("transcriptOwner", generation);
-                    String subtype = String.valueOf(event.get("subtype"));
-                    String diagnostic = "error_max_turns".equals(subtype) ? "⏹ stopped: turn budget exhausted"
-                            : "error_max_budget".equals(subtype) ? "⏹ stopped: cost budget exhausted"
-                            : Boolean.TRUE.equals(ui.get("interrupted")) ? "⏹ interrupted"
-                            : Boolean.TRUE.equals(ui.get("isError")) ? "⚠ " + (event.get("error") == null ? "turn failed" : event.get("error")) : null;
-                    ui.put("terminalDiagnostic", diagnostic);
+                    if (Boolean.TRUE.equals(ui.get("interrupted"))) {
+                        ui.putIfAbsent("terminalDiagnostic", "⏹ interrupted");
+                    } else if (Boolean.TRUE.equals(ui.get("isError"))) {
+                        ui.putIfAbsent("terminalDiagnostic", "⚠ " + (event.get("error") == null ? "turn failed" : event.get("error")));
+                    }
                 }
                 render(ui);
                 UiEventDiagnostics.record(Stage.RENDER_RETURNED, ui, generation, conv.sessionId, null);
@@ -2386,6 +2427,7 @@ final class ConversationView {
                 append("\n── agent exited (" + code + ") — next message restarts ──\n");
                 transcript.announce("Status", "stopped", "status:stopped:" + code);
                 turnActive = false;
+                refreshUserDeliveryControls();
                 history.stopped();
             });
         };
@@ -2425,11 +2467,20 @@ final class ConversationView {
             append("\n→ " + ui.get("tool") + (summary.isEmpty() ? "" : " " + summary) + "\n");
         } else if ("tool_done".equals(kind)) {
             boolean toolError = Boolean.TRUE.equals(ui.get("isError"));
-            append((toolError ? "✗ " : "✓ ") + ui.get("tool") + "\n");
+            String toolLabel = String.valueOf(ui.get("tool"));
             if (toolError) {
-                transcript.announce("Tool error", ui.get("tool") + " failed",
-                        "tool-error:" + transcript.currentTurnNumber() + ":"
-                                + ui.get("tool"));
+                String code = (String) ui.getOrDefault("errorCode", "");
+                String error = (String) ui.getOrDefault("error", "");
+                String detail = toolLabel + " failed" + (code.isEmpty() ? "" : " [" + code + "]")
+                        + (error.isEmpty() ? "" : ": " + error);
+                append("✗ " + detail + "\n");
+                for (String field : new String[]{"commandOutput", "hint"}) {
+                    if (ui.get(field) instanceof String) appendThinking(ui.get(field) + "\n");
+                }
+                transcript.announce("Tool error", detail,
+                        "tool-error:" + transcript.currentTurnNumber() + ":" + toolLabel);
+            } else {
+                append("✓ " + toolLabel + "\n");
             }
             Object note = ui.get("note");
             if (note instanceof String && !((String) note).isEmpty()) {
@@ -2458,15 +2509,23 @@ final class ConversationView {
             turnTokens.add(callUsage);
             // The LAST call's usage is the live context size — feeds the local
             // (spawn-free) context indicator after the turn (VS Code parity).
-            if (callUsage != null) lastCallUsage = callUsage;
+            if (callUsage != null && ui.get("attribution") == null
+                    && (ui.get("source") == null || "model".equals(ui.get("source")))) {
+                lastCallUsage = callUsage;
+                lastCallWindowSource = ui.get("windowSource") instanceof String source ? source : null;
+                if (ui.get("contextWindow") instanceof Number window
+                        && window.longValue() >= 1024 && window.longValue() <= 16777216)
+                    cachedContextWindow = window.longValue();
+            }
             contextLabel.setText(" " + turnTokens.statusLine());
             contextLabel.setForeground(com.intellij.ui.JBColor.GRAY);
         } else if ("turn_end".equals(kind)) {
             AgentChatSession session = liveSession();
             turnActive = session != null && session.hasPendingTurns();
+            refreshUserDeliveryControls();
             questions.turnEnded();
             invalidateApprovalCards();
-            indexConversation("completed");
+            indexConversation(Boolean.TRUE.equals(ui.get("isError")) ? "errored" : "completed");
             Object text = ui.get("text");
             // The final result text only arrives here when nothing streamed; run
             // it through the same markdown path. (When deltas streamed, text is
@@ -2483,18 +2542,26 @@ final class ConversationView {
             transcript.collapseCompletedReasoning();
             transcript.announce("Assistant response", transcript.lastAssistantText(),
                     "turn-end:" + transcript.currentTurnNumber());
-            transcript.announce("Status", "ready",
-                    "status:ready:" + transcript.currentTurnNumber());
+            String status = (String) ui.getOrDefault("budgetStatus", ui.getOrDefault("deliveryStatus", "ready"));
+            transcript.announce("Status", status, "status:" + status + ":" + transcript.currentTurnNumber());
             append("\n");
             if (ui.get("terminalDiagnostic") instanceof String diagnostic) append(diagnostic + "\n");
+            if (ui.get("failureNotice") instanceof String notice) {
+                append(notice + "\n");
+                transcript.announce("Request error", notice, "request-error:" + transcript.currentTurnNumber());
+            }
+            showBudgetContinuation(ui);
             // Authoritative turn total replaces the live tally until the async
             // context probe repaints the ⊟ indicator.
             turnTokens = null;
             interruptRequested = null; // turn is over — next Stop starts fresh
             Map<String, Object> usage = asMapOrNull(ui.get("usage"));
             if (usage != null) {
-                contextLabel.setText(" " + ChatEvents.readyLine(usage));
+                String detail = ChatEvents.readyLine(usage).replaceFirst("^ready", status);
+                contextLabel.setText(" " + detail);
                 contextLabel.setForeground(com.intellij.ui.JBColor.GRAY);
+            } else if (ui.containsKey("deliveryStatus")) {
+                contextLabel.setText(" " + status);
             }
             deleteOldestSentImageBatch(); // THIS turn's images — CLI consumed them at its start
             refreshContextIndicator(); // §6: after each turn
@@ -2537,6 +2604,36 @@ final class ConversationView {
 
     // ---- §5 interactive cards ------------------------------------------
 
+    private void showBudgetContinuation(Map<String, Object> ui) {
+        if (budgetContinuation != null) {
+            cardsPanel.remove(budgetContinuation);
+            budgetContinuation = null;
+            ChatCardsLayout.refresh(cardsPanel);
+        }
+        if (!(ui.get("savedDeliverables") instanceof List<?> files)) return;
+        String notice = files.isEmpty() ? "Review the workspace for work saved before the stop."
+                : "Saved deliverables: " + String.join(", ", files.stream().map(String::valueOf).toList());
+        append(notice + "\n");
+        transcript.announce("Stopped task", notice, "budget-stop:" + transcript.currentTurnNumber());
+        if (!Boolean.TRUE.equals(ui.get("canPrepareContinuation"))) return;
+        Object owner = sessionGeneration;
+        int turn = transcript.currentTurnNumber();
+        JButton button = new JButton("Prepare continuation");
+        button.addActionListener(event -> {
+            if (disposed || owner != sessionGeneration || turn != transcript.currentTurnNumber()) return;
+            if (turnActive || sendInFlight || !drafts.ready() || !input.getText().isEmpty() || !images.isEmpty() || images.isPreparing()) {
+                append("Finish or clear the current draft before preparing a continuation.\n");
+                return;
+            }
+            input.setText("Review the current workspace and continue the unfinished task.");
+            input.requestFocusInWindow();
+            button.setEnabled(false);
+        });
+        budgetContinuation = button;
+        cardsPanel.add(button);
+        ChatCardsLayout.refresh(cardsPanel);
+    }
+
     // Theme-aware amber: darker for light UIs, brighter for Darcula.
     private static final Color WARN = new com.intellij.ui.JBColor(
             new Color(0xCC, 0x88, 0x00), new Color(0xE0, 0xA5, 0x2E));
@@ -2551,7 +2648,7 @@ final class ConversationView {
                     () -> {
                         QuestionFormView dismissed = questionCards.remove(entry);
                         if (dismissed != null) { dismissed.dispose(); cardsPanel.remove(dismissed.component()); ChatCardsLayout.refresh(cardsPanel); }
-                    });
+                    }, text -> transcript.announce("Question draft error", text, "question-draft:" + ui.get("id") + ":" + text));
             questionCards.put(entry, form); cardsPanel.add(form.component());
             ChatCardsLayout.refresh(cardsPanel);
             transcript.announce("Agent question", String.valueOf(ui.get("question")), "question:" + ui.get("id"));
@@ -3291,6 +3388,8 @@ final class ConversationView {
         IntrospectArgs.ContextStatus local =
                 ContextStatus.fromUsage(lastCallUsage, cachedContextWindow);
         if (local != null) {
+            contextLabel.setToolTipText(lastCallWindowSource == null
+                    ? null : "Window source: " + lastCallWindowSource);
             paintContextStatus(local);
             return;
         }
@@ -3307,6 +3406,7 @@ final class ConversationView {
                 SwingUtilities.invokeLater(() -> {
                     if (disposed || sessionGeneration != generation) return;
                     cachedContextWindow = st.window;
+                    contextLabel.setToolTipText(null);
                     paintContextStatus(st);
                 });
             } catch (Throwable ignored) {

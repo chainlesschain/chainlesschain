@@ -1,5 +1,9 @@
 name: CLI CI
 
+# Release-candidate metadata changes must execute the complete exact-source
+# CLI matrix together with CLI Strict Sandbox before publication.
+# Keep this workflow in the final release commit so the exact SHA is rechecked.
+
 on:
   push:
     branches: [main]
@@ -127,6 +131,11 @@ on:
       - ".github/workflows/_cli-linux-subreaper.yml"
       - ".github/actions/setup-node-deps/action.yml"
   workflow_dispatch:
+    inputs:
+      defer_macos:
+        description: Defer macOS for CLI npm publishing when hosted capacity is unavailable
+        type: boolean
+        default: false
 
 # Cancel superseded branch and PR matrices before they consume the 60+ job
 # fan-out. Release tags reuse the exact-SHA branch result; manual dispatches use
@@ -137,12 +146,13 @@ concurrency:
 
 jobs:
   docs-scope:
-    name: Scoped documentation check
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.defer_macos && 'Scoped documentation check (macOS deferred for npm)' || 'Scoped documentation check' }}
     uses: ./.github/workflows/_scoped-docs-check.yml
     permissions:
       contents: read
     with:
       target_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+      use_windows_runner: true
 
   source-review-preflight:
     name: Build and audit reviewed runtime sources before test fan-out
@@ -180,12 +190,15 @@ jobs:
   # the large CLI test fan-out, so late host-tool failures do not waste that run.
   native-campaign-preflight:
     name: Native campaign preflight (${{ matrix.os }})
-    needs: [docs-scope]
-    if: ${{ needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' }}
+    # Let PDH consume the hosted macOS slot first. The macOS preflight is
+    # embedded in the macOS PDH job below; this matrix covers Linux/Windows
+    # while preserving the complete three-OS preflight gate.
+    needs: [docs-scope, pdh-native-tests]
+    if: ${{ needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' && needs.pdh-native-tests.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Enable Windows long paths before checkout
@@ -226,16 +239,21 @@ jobs:
           packages/cli/test-node/verify01-native-task-campaign.node-test.mjs
           packages/cli/test-node/verify01-release-candidate-replay.node-test.mjs
           packages/cli/test-node/verify01-project-revision.node-test.mjs
+          packages/cli/test-node/verify01-errata-six-behavior.node-test.mjs
           packages/cli/test-node/verify01-prerelease-package-set.node-test.mjs
           packages/cli/test-node/verify01-native-subset.node-test.mjs
           packages/cli/test-node/verify01-native-retest-plan.node-test.mjs
           packages/cli/test-node/verify01-native-retest-round.node-test.mjs
           packages/cli/test-node/verify01-native-retest-supersession.node-test.mjs
           packages/cli/test-node/verify01-native-task-checker.node-test.mjs
+          packages/cli/test-node/verify01-lk-followup.node-test.mjs
+          packages/cli/test-node/verify01-failure-diagnostics.node-test.mjs
+          packages/cli/test-node/verify01-native-acceptance-report.node-test.mjs
           packages/cli/test-node/verify01-fetch-diagnostics.node-test.mjs
           packages/cli/test-node/verify01-legacy-windows-tar.node-test.mjs
           packages/cli/test-node/verify01-vscode-composer.node-test.mjs
           packages/cli/test-node/verify01-ide-terminal.node-test.mjs
+          packages/cli/test-node/verify01-cli-ide-improvements.node-test.mjs
           packages/cli/test-node/verify01-volcengine-diagnostic-broker.node-test.mjs
           packages/cli/test-node/verify01-volcengine-output-limits.node-test.mjs
           packages/cli/test-node/verify01-volcengine-generation-recovery.node-test.mjs
@@ -252,7 +270,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15]
+        exclude:
+          - os: ${{ github.event_name == 'workflow_dispatch' && inputs.defer_macos && 'macos-15' || '' }}
     env:
       PDH_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -298,6 +318,50 @@ jobs:
         if: ${{ needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' }}
         with:
           python-version: "3.12"
+      - uses: actions/setup-java@v5
+        if: ${{ matrix.os == 'macos-15' && needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' }}
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Verify macOS native campaign preflight on the PDH runner
+        if: ${{ matrix.os == 'macos-15' && needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' }}
+        shell: bash
+        run: >-
+          node --test
+          desktop-app-vue/scripts/__tests__/install-electron.test.mjs
+          desktop-app-vue/scripts/__tests__/permanent-memory-startup.test.mjs
+          desktop-app-vue/scripts/__tests__/goal-journey-observation.test.mjs
+          packages/cli/test-node/lk-channel.node-test.mjs
+      - name: Install dependencies for macOS native campaign preflight
+        if: ${{ matrix.os == 'macos-15' && needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' }}
+        uses: ./.github/actions/setup-node-deps
+      - name: Verify macOS native campaign dispatch and acceptance preflight
+        if: ${{ matrix.os == 'macos-15' && needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' }}
+        run: >-
+          node --test
+          packages/cli/test-node/verify01-native-task-campaign.node-test.mjs
+          packages/cli/test-node/verify01-release-candidate-replay.node-test.mjs
+          packages/cli/test-node/verify01-project-revision.node-test.mjs
+          packages/cli/test-node/verify01-prerelease-package-set.node-test.mjs
+          packages/cli/test-node/verify01-native-subset.node-test.mjs
+          packages/cli/test-node/verify01-native-retest-plan.node-test.mjs
+          packages/cli/test-node/verify01-native-retest-round.node-test.mjs
+          packages/cli/test-node/verify01-native-retest-supersession.node-test.mjs
+          packages/cli/test-node/verify01-native-task-checker.node-test.mjs
+          packages/cli/test-node/verify01-fetch-diagnostics.node-test.mjs
+          packages/cli/test-node/verify01-lk-followup.node-test.mjs
+          packages/cli/test-node/verify01-failure-diagnostics.node-test.mjs
+          packages/cli/test-node/verify01-native-acceptance-report.node-test.mjs
+          packages/cli/test-node/verify01-legacy-windows-tar.node-test.mjs
+          packages/cli/test-node/verify01-vscode-composer.node-test.mjs
+          packages/cli/test-node/verify01-ide-terminal.node-test.mjs
+          packages/cli/test-node/verify01-cli-ide-improvements.node-test.mjs
+          packages/cli/test-node/verify01-volcengine-diagnostic-broker.node-test.mjs
+          packages/cli/test-node/verify01-volcengine-output-limits.node-test.mjs
+          packages/cli/test-node/verify01-volcengine-generation-recovery.node-test.mjs
+          packages/cli/test-node/verify01-sol-relative-token-budget.node-test.mjs
+          packages/jetbrains-plugin/scripts/verify01-native-task-adapter.test.mjs
+          scripts/__tests__/verify01-gradle-bootstrap.test.mjs
       - name: Test complete PDH suite with host-native drivers
         if: ${{ needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' }}
         shell: bash
@@ -341,19 +405,21 @@ jobs:
 
   test-macos:
     needs: [docs-scope, source-review-preflight, native-campaign-preflight]
-    if: ${{ needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' && needs.source-review-preflight.result == 'success' && needs.native-campaign-preflight.result == 'success' }}
+    if: ${{ needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' && needs.source-review-preflight.result == 'success' && needs.native-campaign-preflight.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.defer_macos) }}
     uses: ./.github/workflows/_cli-test.yml
     with:
       commit_sha: ${{ github.event.pull_request.head.sha || github.sha }}
-      runs-on: macos-latest
+      runs-on: macos-15
 
   verify-cli:
     needs: [docs-scope, test-ubuntu, test-windows, test-macos]
-    if: ${{ needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' }}
+    if: ${{ !cancelled() && needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' && needs.test-ubuntu.result == 'success' && needs.test-windows.result == 'success' && (needs.test-macos.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.defer_macos)) }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15]
+        exclude:
+          - os: ${{ github.event_name == 'workflow_dispatch' && inputs.defer_macos && 'macos-15' || '' }}
     runs-on: ${{ matrix.os }}
     steps:
       - name: Enable Windows long paths before checkout
@@ -488,6 +554,20 @@ jobs:
       - name: Test Session Core release payload source
         working-directory: packages/session-core
         run: npm test -- --maxWorkers=1
+      - name: Run DMM-09 independent business acceptance drill
+        working-directory: packages/cli
+        shell: bash
+        run: >-
+          node scripts/dmm-business-acceptance-drill.mjs
+          --output "${RUNNER_TEMP}/dmm-business-acceptance-${RUNNER_OS}.json"
+      - name: Upload DMM-09 business acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: dmm-business-acceptance-${{ matrix.os }}-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/dmm-business-acceptance-${{ runner.os }}.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Verify packed scheduler host boundary
         run: node --test packages/session-core/__tests__/scheduler-host-boundary.node.cjs packages/session-core/__tests__/project-goal-graph-packed.node.cjs
       - name: Test Agent SDK release payload source
@@ -620,7 +700,7 @@ jobs:
 
   pm-exploration-recovery-aggregate:
     needs: [docs-scope, verify-cli]
-    if: ${{ needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' && (always() && (github.event_name == 'workflow_dispatch' || !cancelled())) }}
+    if: ${{ needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' && (always() && (github.event_name == 'workflow_dispatch' || !cancelled())) && !(github.event_name == 'workflow_dispatch' && inputs.defer_macos) }}
     name: Test-only PM exploration recovery three-OS aggregate
     runs-on: ubuntu-latest
     timeout-minutes: 15

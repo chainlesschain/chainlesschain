@@ -13,6 +13,7 @@ const { execFile } = require("child_process");
 const { hardenedEnv } = require("../hardened-env");
 const { escapeCmdArgs } = require("../win-shell");
 const {
+  backgroundResumeFailure,
   listBackgroundSessions,
   summarizeSessions,
   formatElapsed,
@@ -56,9 +57,11 @@ function runCliJson(vscode, args, { timeoutMs = 15000 } = {}) {
         if (error) {
           resolve({
             ok: false,
-            error: String(stderr || error.message || "")
-              .trim()
-              .slice(0, 400),
+            error:
+              backgroundResumeFailure(args, stdout) ||
+              String(stderr || error.message || "")
+                .trim()
+                .slice(0, 400),
           });
           return;
         }

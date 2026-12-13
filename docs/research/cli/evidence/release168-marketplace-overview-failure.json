@@ -1,0 +1,25 @@
+{
+  "schema": "chainlesschain.release-preparation-confirmed-issue/v1",
+  "sourceCommit": "30642b066a56ffb4bc70bf69ab493b1673150a83",
+  "workflowRunId": 46432935764,
+  "jobId": 141898932908,
+  "stage": "VS Code immutable candidate: Unit tests",
+  "error": "README must contain a Current release heading",
+  "cause": "Release preparation renamed the mandatory current-public-release heading while adding the new candidate pairing.",
+  "fix": "Restore Current release above the unchanged verified Open VSX203/CLI167 public status; keep source204/168 pairing separate. No verifier relaxation.",
+  "validation": {
+    "command": "node --test test/marketplace-overview.test.cjs",
+    "passed": 19,
+    "failed": 0,
+    "authoritativeActionsRerun": {
+      "sourceCommit": "f85983da701ddf8f117c5e9604ef999c9462b8e1",
+      "workflowRunId": 46441014266,
+      "jobId": 141930117372,
+      "jobConclusion": "success",
+      "unitTests": "success",
+      "completedAt": "2026-11-30T14:53:18Z",
+      "scope": "The complete VS Code immutable candidate job passed, including original unit tests and packaging. The overall IDE workflow and remaining platform gates are still pending."
+    }
+  },
+  "publication": "New pairing is still unpublished."
+}

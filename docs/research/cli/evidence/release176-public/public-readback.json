@@ -1,0 +1,583 @@
+{
+  "observedOn": "2026-12-06",
+  "cli": {
+    "version": "0.166.176",
+    "sourceCommit": "e8d73d54d98e7d77b46ba70e6332f370d7657f33",
+    "tag": "v-npm-0-166-176",
+    "publishRun": 47615983497,
+    "independentReadbackRun": 47617510558,
+    "archiveBytes": 9733971,
+    "archiveSha256": "ce728198b77f7f1fb638bdf09cf9d7cb2635d5338b37eeeff6576d2fef5bd733",
+    "integrity": "sha512-MxJq17FeOe1YqIR9cauVUfIOthKECsyBsaDK79tcclsGfGnzB3tHizIc5mcpgf9k4WWrvKVbHumn6hqOWSdPUw==",
+    "directChildPinsVerified": 10,
+    "childPackagesDownloaded": 13,
+    "gateArtifact": {
+      "id": 15973910486,
+      "name": "cli-release-gate-e8d73d54d98e7d77b46ba70e6332f370d7657f33",
+      "digest": "sha256:96d6029052f43d168a1e0d0feaab31b46ea0dab5ec53a488857417326fbed32a"
+    },
+    "independentReadbackArtifact": {
+      "id": 15973958299,
+      "name": "cli-npm-public-readback-e8d73d54d98e7d77b46ba70e6332f370d7657f33",
+      "digest": "sha256:77de413ca9429b0d45f51e00206cf386f00c4c3b654ad9fc5be2a31f23ee7c24"
+    },
+    "gates": [
+      {
+        "workflow": "cli-ci.yml",
+        "name": "CLI CI",
+        "sha": "e8d73d54d98e7d77b46ba70e6332f370d7657f33",
+        "runId": 47595623942,
+        "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/47595623942",
+        "conclusion": "success",
+        "platforms": ["linux", "windows"],
+        "deferredPlatforms": ["macos"],
+        "deferredJobs": [
+          "test-macos",
+          "Test-only PM exploration recovery three-OS aggregate"
+        ]
+      },
+      {
+        "workflow": "cli-strict-sandbox.yml",
+        "name": "CLI Strict Sandbox",
+        "sha": "e8d73d54d98e7d77b46ba70e6332f370d7657f33",
+        "runId": 47595628352,
+        "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/47595628352",
+        "conclusion": "success",
+        "platforms": ["linux", "windows"],
+        "deferredPlatforms": ["macos"],
+        "deferredJobs": ["macOS native capability (macos-15)"]
+      }
+    ]
+  },
+  "sdk": {
+    "name": "@chainlesschain/agent-sdk",
+    "version": "0.2.18",
+    "bytes": 90570,
+    "integrity": "sha512-VqTqzKFtHLLVPaGzyrJ8E5253HHOBc98aSJs7oXmxHbCkgvsmLGfZcVOd5xaQgRyfs4MJVf6/I/p2BguE6T4yw==",
+    "verifiedDependencyVersions": 0
+  },
+  "openVsx": {
+    "channel": "open-vsx",
+    "version": "0.37.212",
+    "recommendedCli": "0.166.176",
+    "source": "e8d73d54d98e7d77b46ba70e6332f370d7657f33",
+    "workflow": "https://github.com/longfa/chainlesschain/actions/runs/47617724935",
+    "artifactId": 15974082815,
+    "artifactDigest": "sha256:0660309b7f12cce33e914bab0d70a07420ef5f093f2c93a8721a8b4713f2943a",
+    "public": {
+      "channel": "open-vsx",
+      "endpoint": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide",
+      "status": "ready",
+      "version": "0.37.212",
+      "latest": "0.37.212",
+      "downloadable": true,
+      "listed": true,
+      "registryArchiveSha256": "b2e86a3ec8bf1619c9358bb70e1880164fcfead9e8d62a0f412642617d766c17",
+      "localArchiveSha256": "b2e86a3ec8bf1619c9358bb70e1880164fcfead9e8d62a0f412642617d766c17",
+      "contentSha256": "a39769aa4803343d6d349eb4abd3f91928cd2bb48d69431fd83a2bf871c0f97f"
+    },
+    "publishRun": 47617724935,
+    "sourceCommit": "e8d73d54d98e7d77b46ba70e6332f370d7657f33"
+  },
+  "jetBrains": {
+    "channel": "jetbrains",
+    "version": "0.4.224",
+    "recommendedCli": "0.166.176",
+    "source": "6a66f1afd814ac54b0232342a722f818587ba052",
+    "workflow": "https://github.com/longfa/chainlesschain/actions/runs/47617823564",
+    "artifactId": 15975575539,
+    "artifactDigest": "sha256:e0a408686ad9c645e5a9a2f996cd3baf6d456a730be2eeace39d42fedba49645",
+    "upload": {
+      "completedAt": "2026-12-06T06:56:23Z",
+      "officialArchiveSha256": "65249df59423643ef25c3cd41436a8eff983495381951463944ae076829a579e"
+    },
+    "public": {
+      "updateId": 1233021,
+      "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1233021",
+      "approved": true,
+      "listed": true,
+      "matchedEntries": 636,
+      "officialArchiveSha256": "65249df59423643ef25c3cd41436a8eff983495381951463944ae076829a579e",
+      "publicArchiveSha256": "7941c61abc8aaa3493e867b50153c150acc1a87d576d62cc201416b84528f1ee"
+    },
+    "publishRun": 47617823564,
+    "sourceCommit": "6a66f1afd814ac54b0232342a722f818587ba052"
+  },
+  "jetBrainsColdStart": {
+    "sourceCommit": "6a66f1afd814ac54b0232342a722f818587ba052",
+    "workflow": "https://github.com/longfa/chainlesschain/actions/runs/47605883845",
+    "artifactId": 15970835310,
+    "noAclTimeoutOrBridgeFailure": true,
+    "initialAndRestartCleanupConfirmed": true,
+    "windows2025HostJourney": "https://github.com/longfa/chainlesschain/actions/runs/47603388929/job/145948337685",
+    "macos2024PrereleaseFailure": {
+      "failedStage": "Gradle Remote Robot dependency resolution before IDE assertions",
+      "dependency": "com.intellij.remoterobot:robot-server-plugin:0.11.23",
+      "error": "UnknownHostException resolving Maven Central and JetBrains repositories",
+      "artifactUploadError": "ENOTFOUND",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47603388929/job/145948337713",
+      "successfulRetry": "https://github.com/longfa/chainlesschain/actions/runs/47617823564/job/145982039661"
+    }
+  },
+  "providerBlockedSample": {
+    "sample": "verify-27",
+    "entry": "macOS JetBrains",
+    "runId": 47594339156,
+    "deliveryJobId": 145909899451,
+    "artifactId": 15970425955,
+    "failureStage": "provider_request",
+    "failureCode": "DIAGNOSTIC_TIMEOUT_USAGE_UNKNOWN",
+    "physicalRequests": 8,
+    "requestsWithCompleteUsage": 7,
+    "projectCommit": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+    "priorOfflineReplay": {
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 14,
+          "passed": 14,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 3,
+          "passed": 3,
+          "failed": 0
+        }
+      ],
+      "controls": [
+        {
+          "name": "restore-mismatched-question-identity",
+          "sourceSha256": "b89f9b26e5deb245c1fedb8f07f55a2b72be880d965c78eaaa2fe0e6c52e2ddb",
+          "total": 3,
+          "passed": 1,
+          "failed": 2
+        }
+      ]
+    }
+  },
+  "dependencyMaintenance": {
+    "observedCliVersion": "0.166.176",
+    "source": "Public npm resolution with installation scripts disabled",
+    "items": [
+      {
+        "package": "prebuild-install@7.1.3",
+        "chains": [
+          "CLI → better-sqlite3",
+          "core-db → better-sqlite3 and better-sqlite3-multiple-ciphers",
+          "personal-data-hub → better-sqlite3-multiple-ciphers"
+        ],
+        "nextVersionReview": "Review maintained SQLite native builds and verify regular and encrypted database installation and reopen on Linux, Windows and macOS."
+      },
+      {
+        "package": "node-domexception@1.0.0",
+        "chains": ["CLI → webdav@5.12.0 → node-fetch@3.3.2 → fetch-blob@3.2.0"],
+        "nextVersionReview": "Review a maintained WebDAV dependency chain with native DOMException and verify authentication, uploads, downloads and interruption."
+      },
+      {
+        "package": "@chainsafe/libp2p-yamux@8.0.1",
+        "chains": ["CLI → core-mtc@0.2.3"],
+        "nextVersionReview": "Check @libp2p/yamux compatibility with the pinned libp2p stack and verify mixed-version peers and stream multiplexing."
+      },
+      {
+        "package": "@chainsafe/libp2p-gossipsub@14.1.2",
+        "chains": ["CLI → core-mtc@0.2.3"],
+        "nextVersionReview": "Check @libp2p/gossipsub compatibility with the pinned libp2p stack and verify mixed-version peers and message delivery."
+      }
+    ]
+  },
+  "verify01": {
+    "prereleaseSource": "abc6dcd7edd60c5ff22bbfa5eefbeab5fc56978f",
+    "evaluationManifest": "https://github.com/longfa/chainlesschain/blob/8a0b019c3b73ac6a127f191454d625ffbe0f3545/docs/research/cli/verify01-package-sets/2026-12-06-lk-prerelease176.json",
+    "total": 45,
+    "completed": 45,
+    "strictAccepted": 28,
+    "firstRunsCompleted": 9,
+    "firstRunsStrictAccepted": 3,
+    "outcomes": [
+      {
+        "sample": "verify-03",
+        "entry": "windows-jetbrains",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594307202/job/145918548747"
+      },
+      {
+        "sample": "verify-30",
+        "entry": "windows-jetbrains",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594307202/job/145918548775"
+      },
+      {
+        "sample": "verify-21",
+        "entry": "windows-jetbrains",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594307202/job/145918548790"
+      },
+      {
+        "sample": "verify-12",
+        "entry": "windows-jetbrains",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594307202/job/145918548827"
+      },
+      {
+        "sample": "first-run-win32-jetbrains",
+        "entry": "windows-jetbrains",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594307202/job/145918548836"
+      },
+      {
+        "sample": "first-run-linux-cli",
+        "entry": "linux-cli",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594310884/job/145916240212",
+        "generationPassed": true,
+        "failureStage": "candidate",
+        "diagnostic": "assertion_failure"
+      },
+      {
+        "sample": "verify-13",
+        "entry": "linux-cli",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594310884/job/145916240238"
+      },
+      {
+        "sample": "verify-31",
+        "entry": "linux-cli",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594310884/job/145916240244"
+      },
+      {
+        "sample": "verify-22",
+        "entry": "linux-cli",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594310884/job/145916240246"
+      },
+      {
+        "sample": "verify-04",
+        "entry": "linux-cli",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594310884/job/145916240290",
+        "generationPassed": true,
+        "failureStage": "candidate",
+        "diagnostic": "assertion_failure"
+      },
+      {
+        "sample": "verify-32",
+        "entry": "linux-vscode",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594314736/job/145919857983"
+      },
+      {
+        "sample": "first-run-linux-vscode",
+        "entry": "linux-vscode",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594314736/job/145919858006",
+        "generationPassed": true,
+        "failureStage": "mutation",
+        "diagnostic": "behavior_change_survived"
+      },
+      {
+        "sample": "verify-14",
+        "entry": "linux-vscode",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594314736/job/145919858009"
+      },
+      {
+        "sample": "verify-05",
+        "entry": "linux-vscode",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594314736/job/145919858019",
+        "generationPassed": true,
+        "failureStage": "candidate",
+        "diagnostic": "assertion_failure"
+      },
+      {
+        "sample": "verify-23",
+        "entry": "linux-vscode",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594314736/job/145919858028"
+      },
+      {
+        "sample": "verify-33",
+        "entry": "linux-jetbrains",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594317482/job/145917951980",
+        "generationPassed": true,
+        "failureStage": "mutation",
+        "diagnostic": "behavior_change_survived"
+      },
+      {
+        "sample": "first-run-linux-jetbrains",
+        "entry": "linux-jetbrains",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594317482/job/145917951981",
+        "generationPassed": true,
+        "failureStage": "candidate",
+        "diagnostic": "non_assertion_failure"
+      },
+      {
+        "sample": "verify-24",
+        "entry": "linux-jetbrains",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594317482/job/145917951987",
+        "generationPassed": false
+      },
+      {
+        "sample": "verify-06",
+        "entry": "linux-jetbrains",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594317482/job/145917951988"
+      },
+      {
+        "sample": "verify-15",
+        "entry": "linux-jetbrains",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594317482/job/145917952031"
+      },
+      {
+        "sample": "verify-28",
+        "entry": "windows-cli",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594321089/job/145923942423"
+      },
+      {
+        "sample": "verify-10",
+        "entry": "windows-cli",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594321089/job/145923942428",
+        "generationPassed": true,
+        "failureStage": "candidate",
+        "diagnostic": "assertion_failure"
+      },
+      {
+        "sample": "verify-01",
+        "entry": "windows-cli",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594321089/job/145923942440"
+      },
+      {
+        "sample": "first-run-win32-cli",
+        "entry": "windows-cli",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594321089/job/145923942484"
+      },
+      {
+        "sample": "verify-19",
+        "entry": "windows-cli",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594321089/job/145923942487",
+        "generationPassed": true,
+        "failureStage": "candidate",
+        "diagnostic": "assertion_failure"
+      },
+      {
+        "sample": "verify-02",
+        "entry": "windows-vscode",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594326223/job/145929203630"
+      },
+      {
+        "sample": "verify-11",
+        "entry": "windows-vscode",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594326223/job/145929203634",
+        "generationPassed": true,
+        "failureStage": "mutation",
+        "diagnostic": "behavior_change_survived"
+      },
+      {
+        "sample": "verify-20",
+        "entry": "windows-vscode",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594326223/job/145929203650"
+      },
+      {
+        "sample": "first-run-win32-vscode",
+        "entry": "windows-vscode",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594326223/job/145929203654"
+      },
+      {
+        "sample": "verify-29",
+        "entry": "windows-vscode",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594326223/job/145929203738"
+      },
+      {
+        "sample": "verify-16",
+        "entry": "macos-cli",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594331485/job/145923470209",
+        "generationPassed": true,
+        "failureStage": "mutation",
+        "diagnostic": "behavior_change_survived"
+      },
+      {
+        "sample": "first-run-darwin-cli",
+        "entry": "macos-cli",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594331485/job/145923470220",
+        "generationPassed": true,
+        "failureStage": "candidate",
+        "diagnostic": "assertion_failure"
+      },
+      {
+        "sample": "verify-34",
+        "entry": "macos-cli",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594331485/job/145923470221"
+      },
+      {
+        "sample": "verify-25",
+        "entry": "macos-cli",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594331485/job/145923470249"
+      },
+      {
+        "sample": "verify-07",
+        "entry": "macos-cli",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594331485/job/145923470259",
+        "generationPassed": true,
+        "failureStage": "candidate",
+        "diagnostic": "assertion_failure"
+      },
+      {
+        "sample": "first-run-darwin-vscode",
+        "entry": "macos-vscode",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594335028/job/145928618688",
+        "generationPassed": true,
+        "failureStage": "mutation",
+        "diagnostic": "behavior_change_survived"
+      },
+      {
+        "sample": "verify-26",
+        "entry": "macos-vscode",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594335028/job/145928618697"
+      },
+      {
+        "sample": "verify-35",
+        "entry": "macos-vscode",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594335028/job/145928618716"
+      },
+      {
+        "sample": "verify-08",
+        "entry": "macos-vscode",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594335028/job/145928618718",
+        "generationPassed": true,
+        "failureStage": "mutation",
+        "diagnostic": "behavior_change_survived"
+      },
+      {
+        "sample": "verify-17",
+        "entry": "macos-vscode",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594335028/job/145928618758"
+      },
+      {
+        "sample": "verify-18",
+        "entry": "macos-jetbrains",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594339156/job/145963229675"
+      },
+      {
+        "sample": "verify-27",
+        "entry": "macos-jetbrains",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594339156/job/145963229679",
+        "generationPassed": false
+      },
+      {
+        "sample": "first-run-darwin-jetbrains",
+        "entry": "macos-jetbrains",
+        "status": "completed",
+        "conclusion": "failure",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594339156/job/145963229685",
+        "generationPassed": true,
+        "failureStage": "candidate",
+        "diagnostic": "assertion_failure"
+      },
+      {
+        "sample": "verify-09",
+        "entry": "macos-jetbrains",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594339156/job/145963229686"
+      },
+      {
+        "sample": "verify-36",
+        "entry": "macos-jetbrains",
+        "status": "completed",
+        "conclusion": "success",
+        "job": "https://github.com/longfa/chainlesschain/actions/runs/47594339156/job/145963229696"
+      }
+    ],
+    "linuxJetBrainsVerify24InfrastructureRetry": "https://github.com/longfa/chainlesschain/actions/runs/47599719869",
+    "macosJetBrainsFirstRunFixture": {
+      "sample": "first-run-darwin-jetbrains",
+      "task": "verify-09",
+      "trigger": "Generated expectations used null for a cursor lookup that returns numeric zero",
+      "priorOfflineReplay": [
+        {
+          "kind": "baseline",
+          "total": 12,
+          "passed": 12,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 1,
+          "passed": 1,
+          "failed": 0
+        }
+      ],
+      "nativeSameTaskAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47594339156/job/145963229686"
+    }
+  }
+}

@@ -20,6 +20,9 @@ const worker = fileURLToPath(
 );
 const instant = 1791244800000;
 const leaseMs = 60_000;
+// Opening both native stores can include separate SQLite busy waits. Keep
+// startup time separate from the shorter deadlines for the actual test steps.
+const workerReadyTimeoutMs = 45_000;
 const roots = [];
 const workers = new Set();
 
@@ -35,6 +38,7 @@ function launch(root, options = {}) {
   );
   const messages = [];
   const pending = new Set();
+  let startupPhase = "spawning Node";
   let output = "",
     exited = false;
   const record = (data) => {
@@ -43,6 +47,7 @@ function launch(root, options = {}) {
   child.stdout.on("data", record);
   child.stderr.on("data", record);
   child.on("message", (message) => {
+    if (message.type === "startup") startupPhase = message.phase;
     messages.push(message);
     for (const check of [...pending]) check();
   });
@@ -61,7 +66,7 @@ function launch(root, options = {}) {
   const control = {
     child,
     closed,
-    waitFor(type, timeout = 20_000) {
+    waitFor(type, timeout = type === "ready" ? workerReadyTimeoutMs : 20_000) {
       return new Promise((accept, reject) => {
         let timer;
         const complete = (error, result) => {
@@ -77,7 +82,7 @@ function launch(root, options = {}) {
           else if (fatal || processError || exited)
             complete(
               new Error(
-                `Worker ${child.pid} ended before ${type}: ${JSON.stringify(fatal ?? processError)} ${output}`,
+                `Worker ${child.pid} ended before ${type} (${startupPhase}): ${JSON.stringify(fatal ?? processError)} ${output}`,
               ),
             );
         };
@@ -85,7 +90,9 @@ function launch(root, options = {}) {
         timer = setTimeout(
           () =>
             complete(
-              new Error(`Worker ${child.pid} timed out at ${type}: ${output}`),
+              new Error(
+                `Worker ${child.pid} timed out at ${type} after ${timeout} ms (${startupPhase}): ${output}`,
+              ),
             ),
           timeout,
         );

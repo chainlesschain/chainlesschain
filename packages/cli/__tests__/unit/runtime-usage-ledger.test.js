@@ -134,6 +134,43 @@ describe("runtime usage ledger projection", () => {
     });
   });
 
+  it("retains only allowlisted provider failure evidence on unknown usage", () => {
+    const event = {
+      callId: "call-failed",
+      code: "provider_call_failed",
+      failure: {
+        stage: "provider_request",
+        request_state: "response_received",
+        http_status: 503,
+        stream_category: "upstream_failure",
+        output_received: false,
+        message: "private upstream response",
+        url: "private endpoint",
+      },
+    };
+    expect(projectRuntimeUsageBoundary(event, "unknown").failure).toEqual({
+      stage: "provider_request",
+      request_state: "response_received",
+      http_status: 503,
+      stream_category: "upstream_failure",
+      output_received: false,
+    });
+    expect(projectRuntimeUsageBoundary(event, "started")).not.toHaveProperty(
+      "failure",
+    );
+    const proxy = new Proxy(
+      {},
+      {
+        getOwnPropertyDescriptor() {
+          throw new Error("must not inspect a proxy");
+        },
+      },
+    );
+    expect(
+      projectRuntimeUsageBoundary({ ...event, failure: proxy }, "unknown"),
+    ).not.toHaveProperty("failure");
+  });
+
   it("preserves a bounded compaction operation identity", () => {
     expect(
       projectRuntimeUsageBoundary(

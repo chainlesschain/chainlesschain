@@ -138,7 +138,12 @@ class ProtocolFixturesTest {
                 break;
             case "turn_end":
                 p.put("isError", truthy(ui.get("isError")));
-                p.put("text", ui.get("text"));
+                Object text = ui.get("text");
+                // The shared projection records visible budget-stop text in order.
+                if (ui.get("budgetStatus") != null && ui.get("terminalDiagnostic") instanceof String diagnostic) {
+                    text = text == null ? diagnostic : text + "\n" + diagnostic;
+                }
+                p.put("text", text);
                 p.put("hasUsage", ui.get("usage") != null);
                 break;
             case "approval":

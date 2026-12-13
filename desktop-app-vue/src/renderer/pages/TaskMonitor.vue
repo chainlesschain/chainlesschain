@@ -11,6 +11,9 @@
       </div>
       <div class="header-right">
         <a-space>
+          <a-button @click="showCodingTasks = !showCodingTasks">
+            编码任务
+          </a-button>
           <a-button :loading="isLoading" @click="handleRefresh">
             <ReloadOutlined />
             刷新
@@ -22,6 +25,8 @@
         </a-space>
       </div>
     </div>
+
+    <WorkspaceTaskStatus v-if="showCodingTasks" />
 
     <!-- 统计卡片 -->
     <div class="stats-section">
@@ -301,6 +306,7 @@ import {
 import { init, graphic } from "../utils/echartsConfig";
 import { useCoworkStore } from "../stores/cowork";
 import TaskDetailPanel from "../components/cowork/TaskDetailPanel.vue";
+import WorkspaceTaskStatus from "../components/cowork/WorkspaceTaskStatus.vue";
 import { formatDistanceToNow } from "date-fns";
 import { zhCN } from "date-fns/locale";
 import { createLogger } from "@/utils/logger";
@@ -312,6 +318,7 @@ const store = useCoworkStore();
 
 // 状态
 const taskDetailDrawerVisible = ref(false);
+const showCodingTasks = ref(false);
 const searchQuery = ref("");
 const statusFilter = ref(null);
 const teamFilter = ref(null);

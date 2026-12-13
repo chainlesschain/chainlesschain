@@ -1,0 +1,27 @@
+{
+  "channel": "jetbrains",
+  "version": "0.4.229",
+  "recommendedCli": "0.166.179",
+  "source": "8470e0bea1da4090b47142a19b4cc8047151d77e",
+  "workflow": "https://github.com/longfa/chainlesschain/actions/runs/47739193707",
+  "artifactId": 16028855028,
+  "artifactName": "chainlesschain-ide-jetbrains-2",
+  "artifactDigest": "sha256:ff49dafd6cf9bca1a8e7569f242bb6869fb23d47569f5fdc15e9f0bd1b7d7657",
+  "publishRun": 47739193707,
+  "publishJob": "https://github.com/longfa/chainlesschain/actions/runs/47739193707/job/146388512349",
+  "tag": "ide-jetbrains-v0.4.229",
+  "upload": {
+    "completedAt": "2026-12-07T04:05:29Z",
+    "officialArchiveSha256": "dc4082c964de58b3252be257d5bdfa9758665458c3a2ee1fab72ab0181a70843",
+    "officialArchiveBytes": 1633571
+  },
+  "public": {
+    "updateId": 1233314,
+    "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1233314",
+    "approved": true,
+    "listed": true,
+    "matchedEntries": 637,
+    "officialArchiveSha256": "dc4082c964de58b3252be257d5bdfa9758665458c3a2ee1fab72ab0181a70843",
+    "publicArchiveSha256": "8668038fdb9ad9f7dddf4c439c8b4646161747010d978071bbd157e772c1756e"
+  }
+}

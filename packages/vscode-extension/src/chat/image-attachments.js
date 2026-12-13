@@ -130,13 +130,10 @@ function checkImageEnvelope(images) {
   }
 }
 
-async function writeImageBatch(
-  images,
-  { directory = os.tmpdir(), io = fs } = {},
-) {
+function validateImageBatch(images) {
   checkImageEnvelope(images);
   let decodedPixels = 0;
-  const decoded = images.map((image, index) => {
+  return images.map((image, index) => {
     try {
       const match =
         /^data:image\/(png|jpeg|gif|webp);base64,([A-Za-z0-9+/]*={0,2})$/.exec(
@@ -167,6 +164,13 @@ async function writeImageBatch(
       throw new Error(`Image ${index + 1}: ${error.message}`);
     }
   });
+}
+
+async function writeImageBatch(
+  images,
+  { directory = os.tmpdir(), io = fs } = {},
+) {
+  const decoded = validateImageBatch(images);
   const files = [];
   try {
     for (const { data, extension } of decoded) {
@@ -288,6 +292,7 @@ module.exports = {
   MAX_IMAGE_PIXELS,
   imageDimensions,
   checkImageEnvelope,
+  validateImageBatch,
   writeImageBatch,
   writeImageTemps,
 };

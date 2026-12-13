@@ -4,6 +4,7 @@
  */
 
 const { createProviderLogger } = require("./provider-log-privacy");
+const { postDesktopChat } = require("./lk-outage-retry");
 const axios = require("axios");
 const EventEmitter = require("events");
 
@@ -20,7 +21,9 @@ function modelRejectsSamplingParams(model) {
 }
 
 function toAnthropicVisionBlock(block) {
-  if (block?.type !== "image_url") return block;
+  if (block?.type !== "image_url") {
+    return block;
+  }
   const match =
     /^data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/]*={0,2})$/u.exec(
       block.image_url?.url || "",
@@ -213,10 +216,13 @@ class AnthropicClient extends EventEmitter {
         payload,
         "anthropic",
       );
-      const response = await this.client.post(
+      const response = await postDesktopChat(
+        this,
         "/v1/messages",
         toAnthropicWirePayload(governed?.body ?? payload),
+        "chat",
         {
+          maxRetries: options.maxRetries,
           ...(options.signal && { signal: options.signal }),
         },
       );
@@ -246,10 +252,14 @@ class AnthropicClient extends EventEmitter {
         usage,
         tokens: (usage.input_tokens || 0) + (usage.output_tokens || 0),
       };
-      if (governed) await governed.complete(blocks, result);
+      if (governed) {
+        await governed.complete(blocks, result);
+      }
       return result;
     } catch (error) {
-      if (error.code === "CC_AGENT_EVOLUTION_INGRESS_FAILED") throw error;
+      if (error.code === "CC_AGENT_EVOLUTION_INGRESS_FAILED") {
+        throw error;
+      }
       throw this.providerLog.failure("chat");
     }
   }
@@ -262,10 +272,13 @@ class AnthropicClient extends EventEmitter {
         prepareDesktopModelRequest,
       } = require("../evolution/desktop-model-ingress");
       governed = await prepareDesktopModelRequest(this, payload, "anthropic");
-      const response = await this.client.post(
+      const response = await postDesktopChat(
+        this,
         "/v1/messages",
         toAnthropicWirePayload(governed?.body ?? payload),
+        "chat-stream",
         {
+          maxRetries: options.maxRetries,
           responseType: "stream",
           ...(options.signal && { signal: options.signal }),
         },
@@ -302,8 +315,9 @@ class AnthropicClient extends EventEmitter {
         if (!data) {
           return;
         }
-        if (governed && sawTerminal)
+        if (governed && sawTerminal) {
           throw new Error("Anthropic sent data after message_stop");
+        }
         if (data === "[DONE]") {
           sawTerminal = true;
           maybeResolve("stop", resolve);
@@ -314,12 +328,15 @@ class AnthropicClient extends EventEmitter {
         try {
           parsed = JSON.parse(data);
         } catch (e) {
-          if (governed) throw e;
+          if (governed) {
+            throw e;
+          }
           return;
         }
 
-        if (governed && (event === "error" || parsed.error))
+        if (governed && (event === "error" || parsed.error)) {
           throw new Error("Anthropic stream returned an error");
+        }
         if (event === "content_block_start") {
           const text = parsed.content_block?.text;
           if (text) {
@@ -401,24 +418,31 @@ class AnthropicClient extends EventEmitter {
               buffer += "\n\n";
               processBuffer();
             }
-            if (governed && !sawTerminal)
+            if (governed && !sawTerminal) {
               throw new Error("Anthropic stream ended without message_stop");
+            }
             ending = true;
             maybeResolve(lastFinishReason, resolve);
           } catch (error) {
             reject(error);
           }
         });
-        if (governed)
+        if (governed) {
           response.data.on("close", () => {
-            if (!response.data.readableEnded)
+            if (!response.data.readableEnded) {
               reject(new Error("Anthropic stream closed before completion"));
+            }
           });
+        }
       });
-      if (governed) await governed.complete(result.message);
+      if (governed) {
+        await governed.complete(result.message);
+      }
       return result;
     } catch (error) {
-      if (error.code === "CC_AGENT_EVOLUTION_INGRESS_FAILED") throw error;
+      if (error.code === "CC_AGENT_EVOLUTION_INGRESS_FAILED") {
+        throw error;
+      }
       if (governed) {
         const interrupted = new Error(
           "Governed Desktop Anthropic stream did not complete",

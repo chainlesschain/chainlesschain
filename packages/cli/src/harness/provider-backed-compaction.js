@@ -250,6 +250,7 @@ export async function compactConversationWithProvider(messages, options = {}) {
   }
   const result = await compressor.compress(originalMessages, {
     preserveToolPairs: true,
+    ...(options.trigger === "auto" ? { trigger: "auto" } : {}),
     ...(typeof options.isPinned === "function"
       ? { isPinned: options.isPinned }
       : {}),

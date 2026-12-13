@@ -1,0 +1,152 @@
+{
+  "schema": "chainlesschain.verify01-engineering-replay/v1",
+  "source": "81f6784161e40c795da5881af78c416405ca08f2",
+  "mode": "offline-response-replay",
+  "lk": {
+    "at": "2026-12-10T10:08:15.731Z",
+    "receipts": [
+      {
+        "sampleId": "verify-01",
+        "originalRequest": 1,
+        "oldCode": "DIAGNOSTIC_TIMEOUT_USAGE_UNKNOWN",
+        "httpStatus": 200,
+        "receivedBytes": 11,
+        "responseDigest": "636159b35205da4142a43bc02d2849d77d3ac07a0946211585cde15a9c6ff21f",
+        "attempts": 2,
+        "retryRecorded": 1,
+        "unconfirmedReportedUsage": null
+      },
+      {
+        "sampleId": "verify-10",
+        "originalRequest": 2,
+        "oldCode": "DIAGNOSTIC_TIMEOUT_USAGE_UNKNOWN",
+        "httpStatus": 200,
+        "receivedBytes": 11,
+        "responseDigest": "636159b35205da4142a43bc02d2849d77d3ac07a0946211585cde15a9c6ff21f",
+        "attempts": 2,
+        "retryRecorded": 1,
+        "unconfirmedReportedUsage": null
+      },
+      {
+        "sampleId": "verify-19",
+        "originalRequest": 46,
+        "oldCode": "DIAGNOSTIC_TIMEOUT_USAGE_UNKNOWN",
+        "httpStatus": 200,
+        "receivedBytes": 11,
+        "responseDigest": "636159b35205da4142a43bc02d2849d77d3ac07a0946211585cde15a9c6ff21f",
+        "attempts": 2,
+        "retryRecorded": 1,
+        "unconfirmedReportedUsage": null
+      },
+      {
+        "sampleId": "verify-05",
+        "originalRequest": 3,
+        "oldCode": "DIAGNOSTIC_LK_PROVIDER_ERROR",
+        "httpStatus": 200,
+        "receivedBytes": 1246,
+        "responseDigest": "d23aa85a230251434e50c567cebcb7e1f1ac2371bea1d1e22b60ee33a4d31fd5",
+        "attempts": 2,
+        "retryRecorded": 1,
+        "unconfirmedReportedUsage": {
+          "prompt_tokens": 11872,
+          "completion_tokens": 1,
+          "total_tokens": 11873
+        }
+      },
+      {
+        "sampleId": "verify-20",
+        "originalRequest": 7,
+        "oldCode": "DIAGNOSTIC_LK_PROVIDER_ERROR",
+        "httpStatus": 200,
+        "receivedBytes": 1246,
+        "responseDigest": "db776c691f4d3d4aafbe3b05571c86befb6fe66432d3099c9bb8539338ef04cc",
+        "attempts": 2,
+        "retryRecorded": 1,
+        "unconfirmedReportedUsage": {
+          "prompt_tokens": 16411,
+          "completion_tokens": 1,
+          "total_tokens": 16412
+        }
+      },
+      {
+        "sampleId": "first-run-linux-vscode",
+        "originalRequest": 11,
+        "oldCode": "DIAGNOSTIC_LK_PROVIDER_ERROR",
+        "httpStatus": 200,
+        "receivedBytes": 1246,
+        "responseDigest": "7b8cad793c5888172f378671a782e8b9a2af6235629622d5809fb802aa9804d7",
+        "attempts": 2,
+        "retryRecorded": 1,
+        "unconfirmedReportedUsage": {
+          "prompt_tokens": 16533,
+          "completion_tokens": 1,
+          "total_tokens": 16534
+        }
+      },
+      {
+        "sampleId": "first-run-win32-vscode",
+        "originalRequest": 1,
+        "oldCode": "DIAGNOSTIC_LK_PROVIDER_ERROR",
+        "httpStatus": 200,
+        "receivedBytes": 1244,
+        "responseDigest": "61dc6ef2afb81b076395752a37cebebfea6936387c11c42aa98d337ade69b5e8",
+        "attempts": 2,
+        "retryRecorded": 1,
+        "unconfirmedReportedUsage": {
+          "prompt_tokens": 5611,
+          "completion_tokens": 1,
+          "total_tokens": 5612
+        }
+      }
+    ]
+  },
+  "gradle": {
+    "sample": "first-run-linux-jetbrains",
+    "logs": [
+      "6caee085f108ac7cccdba156f233c638e6505ac11c18937c875312cb8b97b3c3",
+      "b57b70b390f650a1bc746e49991c40c081114163e7253b791a64be1b4562f4ec",
+      "b57b70b390f650a1bc746e49991c40c081114163e7253b791a64be1b4562f4ec"
+    ],
+    "histories": [
+      {
+        "mockRecovered": true,
+        "attempts": [
+          {
+            "code": 1,
+            "retryable": true,
+            "logSha256": "6caee085f108ac7cccdba156f233c638e6505ac11c18937c875312cb8b97b3c3"
+          },
+          {
+            "code": 1,
+            "retryable": true,
+            "logSha256": "b57b70b390f650a1bc746e49991c40c081114163e7253b791a64be1b4562f4ec"
+          },
+          {
+            "code": 0,
+            "logSha256": "d26510f3a7e811f721248874ae8d44f97d1d4f8fa59bdad2f8a56d50af4240cf"
+          }
+        ]
+      },
+      {
+        "mockRecovered": false,
+        "attempts": [
+          {
+            "code": 1,
+            "retryable": true,
+            "logSha256": "6caee085f108ac7cccdba156f233c638e6505ac11c18937c875312cb8b97b3c3"
+          },
+          {
+            "code": 1,
+            "retryable": true,
+            "logSha256": "b57b70b390f650a1bc746e49991c40c081114163e7253b791a64be1b4562f4ec"
+          },
+          {
+            "code": 1,
+            "retryable": true,
+            "logSha256": "b57b70b390f650a1bc746e49991c40c081114163e7253b791a64be1b4562f4ec"
+          }
+        ]
+      }
+    ]
+  }
+}

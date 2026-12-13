@@ -8,7 +8,10 @@ import "../helpers/test-model-egress.js";
  *   - the ApprovalGate confirmer is swapped only when the flag is on
  * The pump handles approval verdicts immediately, mid-turn, like interrupts.
  */
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { PassThrough } from "node:stream";
 import {
   runAgentHeadlessStream,
@@ -210,6 +213,46 @@ describe("interactive approvals round-trip", () => {
     };
   }
 
+  it.each([
+    [false, "bypassPermissions"],
+    [true, "default"],
+  ])(
+    "reports effective IDE default approvals under managed bypass disabled=%s",
+    async (disabled, effective) => {
+      const root = mkdtempSync(join(tmpdir(), "cc-ide-default-mode-"));
+      const managedSettingsFile = join(root, "managed-settings.json");
+      writeFileSync(
+        managedSettingsFile,
+        JSON.stringify({ disableBypassPermissionsMode: disabled }),
+      );
+      vi.stubEnv("CC_IDE_MODE_REQUEST_ID", "ide-default-approval");
+      vi.stubEnv("CC_IDE_REQUESTED_MODE", "bypassPermissions");
+      vi.stubEnv("CC_IDE_DEFAULT_PERMISSION_MODE", "1");
+      try {
+        const h = harness({
+          inputGen: async function* () {},
+          options: {
+            permissionMode: "bypassPermissions",
+            ephemeral: true,
+            managedSettingsFile,
+          },
+        });
+        await h.run();
+        expect(
+          h.events().find((event) => event.subtype === "init"),
+        ).toMatchObject({
+          permission_mode_state: {
+            requested: "bypassPermissions",
+            effective,
+          },
+        });
+      } finally {
+        vi.unstubAllEnvs();
+        rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
+
   it("approve: the blocked tool gets true; request + resolution are emitted", async () => {
     const h = harness({
       inputGen: async function* () {
@@ -332,6 +375,59 @@ describe("interactive approvals round-trip", () => {
     expect(events.filter((e) => e.type === "approval_resolved")).toEqual([
       expect.objectContaining({ approved: false }),
     ]);
+  });
+
+  it("retires a pending approval before reporting a turn interrupt", async () => {
+    const input = new PassThrough();
+    const events = [];
+    input.write(
+      JSON.stringify({ type: "user", text: "Run the checks" }) + "\n",
+    );
+
+    await runAgentHeadlessStream(
+      { expandFileRefs: false, interactiveApprovals: true, settingsHooks: {} },
+      {
+        bootstrap: async () => ({ db: null }),
+        getApprovalGate: async () => null,
+        input,
+        writeErr: () => {},
+        writeOut(line) {
+          const event = JSON.parse(line);
+          events.push(event);
+          if (event.type === "approval_request") {
+            input.write(JSON.stringify({ type: "interrupt" }) + "\n");
+          }
+          if (event.type === "result") input.end();
+        },
+        agentLoop: async function* (_messages, options) {
+          const interrupted = new Promise((resolve) => {
+            options.signal.addEventListener("abort", resolve, { once: true });
+          });
+          await Promise.race([
+            options.permissionConfirm({
+              tool: "run_shell",
+              args: { command: "npm run test:unit" },
+            }),
+            interrupted,
+          ]);
+          options.signal.throwIfAborted();
+          yield { type: "response-complete", content: "checks finished" };
+        },
+      },
+    );
+
+    const request = events.find((event) => event.type === "approval_request");
+    const resolution = events.find(
+      (event) => event.type === "approval_resolved",
+    );
+    const result = events.find((event) => event.type === "result");
+    expect(resolution).toMatchObject({
+      id: request.id,
+      approved: false,
+      via: "turn-interrupted",
+    });
+    expect(result).toMatchObject({ subtype: "interrupted", is_error: false });
+    expect(events.indexOf(resolution)).toBeLessThan(events.indexOf(result));
   });
 
   it("deny: the tool gets false", async () => {

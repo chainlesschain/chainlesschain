@@ -17,6 +17,9 @@ public final class SessionHistoryReader {
     public static final class CursorExpired extends IOException {
         public CursorExpired() { super("Saved history changed; reload the latest page"); }
     }
+    public static final class HistoryUnavailable extends IOException {
+        HistoryUnavailable(String sessionId) { super("Inspect the saved session with cc session verify " + sessionId); }
+    }
     static final class CaptureFailure extends IOException {
         final String stdout;
         CaptureFailure(int exit, String stdout, String stderr) {
@@ -47,13 +50,15 @@ public final class SessionHistoryReader {
             BooleanSupplier cancelled) throws IOException, InterruptedException {
         try { return SessionTranscriptChanges.parse(capture(command, cwd, 35_000, cancelled), sessionId, cursor); }
         catch (CaptureFailure failure) {
-            boolean stale = false;
+            Object code = null;
             try {
                 java.util.Map<String, Object> error = MiniJson.parseObject(failure.stdout);
-                stale = "chainlesschain.session-transcript-changes-error/v1".equals(error.get("schema"))
-                        && sessionId.equals(error.get("sessionId")) && "SESSION_TRANSCRIPT_CURSOR_STALE".equals(error.get("code"));
+                if ("chainlesschain.session-transcript-changes-error/v1".equals(error.get("schema"))
+                        && sessionId.equals(error.get("sessionId"))) code = error.get("code");
             } catch (RuntimeException ignored) { /* Other errors never silently discard the sync cursor. */ }
-            if (stale) throw new CursorExpired();
+            if ("SESSION_TRANSCRIPT_CURSOR_STALE".equals(code)) throw new CursorExpired();
+            if ("SESSION_TRANSCRIPT_HISTORY_LIMIT".equals(code) || "SESSION_TRANSCRIPT_UNAVAILABLE".equals(code))
+                throw new HistoryUnavailable(sessionId);
             throw failure;
         }
     }

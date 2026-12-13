@@ -151,6 +151,31 @@ public final class AgentChatSession {
         return runCaptureWith(resolveBinary(), args, null, cwd, timeoutMs);
     }
 
+    /** Sessions action output, including the recognized background resume failure. */
+    public static String runSessionAction(List<String> args, File cwd, long timeoutMs) {
+        return runCaptureWith(resolveBinary(), args, null, cwd, timeoutMs,
+                args.size() >= 2 && args.get(0).equals("daemon") && args.get(1).equals("resume"));
+    }
+
+    static String backgroundResumeFailure(String stdout) {
+        if (stdout.length() > 4096) return "";
+        try {
+            Object value = MiniJson.parseObject(stdout).get("error");
+            if (!(value instanceof Map<?, ?> error) ||
+                    !"BACKGROUND_LAUNCH_PROFILE_INCOMPATIBLE".equals(error.get("code"))) return "";
+            String reasons = "";
+            if (error.get("reasons") instanceof List<?> list) {
+                reasons = list.stream().limit(16).filter(reason ->
+                                reason instanceof String text && text.matches("[a-z-]{1,64}"))
+                        .map(String::valueOf).collect(java.util.stream.Collectors.joining(", "));
+            }
+            return "Saved launch profile is incompatible" + (reasons.isEmpty() ? "" : " (" + reasons + ")")
+                    + ". Review the saved profile with cc daemon view before continuing.";
+        } catch (RuntimeException error) {
+            return "";
+        }
+    }
+
     /** Captured one-shot command with a bounded UTF-8 stdin payload. */
     public static String runCaptureInput(List<String> args, String input,
             File cwd, long timeoutMs) {
@@ -377,6 +402,11 @@ public final class AgentChatSession {
     /** {@code <binary> <args…>} → captured stdout, or "" on failure/timeout. */
     private static String runCaptureWith(String binary, List<String> args,
             String input, File cwd, long timeoutMs) {
+        return runCaptureWith(binary, args, input, cwd, timeoutMs, false);
+    }
+
+    private static String runCaptureWith(String binary, List<String> args,
+            String input, File cwd, long timeoutMs, boolean showResumeFailure) {
         List<String> cmd = buildCaptureCommand(
                 binary, args, File.separatorChar == '\\');
         if (cmd.isEmpty()) return "";
@@ -432,7 +462,8 @@ public final class AgentChatSession {
                 return "";
             }
             pump.join(500);
-            return p.exitValue() == 0 ? out.toString() : "";
+            if (p.exitValue() == 0) return out.toString();
+            return showResumeFailure && !pump.isAlive() ? backgroundResumeFailure(out.toString()) : "";
         } catch (IOException | InterruptedException e) {
             return "";
         }

@@ -70,7 +70,7 @@ describe("non-persistent canonical compaction host context", () => {
     const base = child.messages[0];
     child.messages.push(...history().slice(1));
     const result = await compact(child.messages, { maxTokens: 16_384 });
-    expect(result.receipt.status).toBe("committed");
+    expect(result.receipt.status).toBe("unchanged");
     expect(result.messages[0]).toBe(base);
     expect(isCompactionHostBase(base)).toBe(true);
     expect(isCompactionHostBase({ ...base })).toBe(false);
@@ -87,6 +87,20 @@ describe("non-persistent canonical compaction host context", () => {
     expect(result.messages.every((message) => message.role !== "system")).toBe(
       true,
     );
+  });
+
+  it("retains a handoff that fits the full conversation input budget", async () => {
+    const messages = history().slice(1);
+    const handoff = { role: "assistant", content: "Progress ".repeat(100) };
+    const result = await compact(messages, {
+      compressor: {
+        maxTokens: 512,
+        compress: async () => ({ messages: [handoff], stats: { saved: 100 } }),
+      },
+    });
+    expect(result.receipt.status).toBe("committed");
+    expect(result.messages).toContainEqual(handoff);
+    expect(result.messages).toContainEqual(messages.at(-1));
   });
 
   it("rejects a handoff that exceeds the budget without committing it", async () => {

@@ -1,4 +1,192 @@
+import fs from "node:fs";
+import { raceWithAbort, throwIfAborted } from "./abort-utils.js";
 import { recoverCompleteSourceRead } from "./source-read-recovery.js";
+
+export const MAX_READ_FILE_BYTES = 8 * 1024 * 1024;
+export const READ_FILE_TIMEOUT_MS = 10_000;
+const READ_FILE_CHUNK_BYTES = 64 * 1024;
+const MAX_PENDING_FILE_READS = 2;
+let pendingFileReads = 0;
+const fileReadWaiters = new Set();
+
+async function withFileReadSlot(operation, signal) {
+  while (pendingFileReads >= MAX_PENDING_FILE_READS) {
+    let wake;
+    const ready = new Promise((resolve) => {
+      wake = resolve;
+      fileReadWaiters.add(resolve);
+    });
+    try {
+      await raceWithAbort(ready, signal);
+    } finally {
+      fileReadWaiters.delete(wake);
+    }
+  }
+  throwIfAborted(signal);
+  pendingFileReads++;
+  try {
+    return await operation(signal);
+  } finally {
+    pendingFileReads--;
+    for (const wake of fileReadWaiters) wake();
+  }
+}
+
+function fileReadTimeoutError() {
+  const error = new Error(
+    `File read timed out after ${READ_FILE_TIMEOUT_MS / 1000} seconds. Try a local copy or use a focused search.`,
+  );
+  error.code = "CC_READ_FILE_TIMEOUT";
+  return error;
+}
+
+export async function withFileReadDeadline(
+  operation,
+  parentSignal,
+  timeoutMs = READ_FILE_TIMEOUT_MS,
+) {
+  throwIfAborted(parentSignal);
+  if (timeoutMs <= 0) throw fileReadTimeoutError();
+  const controller = new AbortController();
+  const signal = parentSignal
+    ? AbortSignal.any([parentSignal, controller.signal])
+    : controller.signal;
+  const timer = setTimeout(
+    () => controller.abort(fileReadTimeoutError()),
+    Math.ceil(timeoutMs),
+  );
+  try {
+    // Keep an I/O slot until the OS operation actually settles. A timed-out
+    // mount must not let repeated calls exhaust the filesystem worker pool.
+    const read = Promise.resolve().then(() =>
+      withFileReadSlot(operation, signal),
+    );
+    return await raceWithAbort(read, signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function withStableReadFile(path, before, signal, read) {
+  throwIfAborted(signal);
+  const descriptor = await fs.promises.open(
+    path,
+    fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK || 0),
+  );
+  const matches = (stat) =>
+    stat.isFile() &&
+    stat.ino === before.ino &&
+    (process.platform === "win32" || stat.dev === before.dev) &&
+    stat.size === before.size &&
+    stat.mtimeMs === before.mtimeMs &&
+    stat.ctimeMs === before.ctimeMs;
+  try {
+    throwIfAborted(signal);
+    if (!matches(await descriptor.stat()))
+      throw new Error("file changed before read");
+    const result = await read(descriptor);
+    throwIfAborted(signal);
+    if (!matches(await descriptor.stat()))
+      throw new Error("file changed during read");
+    throwIfAborted(signal);
+    if (!matches(await fs.promises.stat(path)))
+      throw new Error("file changed during read");
+    throwIfAborted(signal);
+    return result;
+  } finally {
+    await descriptor.close();
+  }
+}
+
+export function readRegularFileForPages(path, before, signal) {
+  return withStableReadFile(path, before, signal, async (descriptor) => {
+    const bytes = Buffer.allocUnsafe(before.size);
+    let offset = 0;
+    while (offset < bytes.length) {
+      throwIfAborted(signal);
+      const length = Math.min(READ_FILE_CHUNK_BYTES, bytes.length - offset);
+      const { bytesRead } = await descriptor.read(
+        bytes,
+        offset,
+        length,
+        offset,
+      );
+      if (bytesRead < 1 || bytesRead > length)
+        throw new Error("file changed or ended during bounded read");
+      offset += bytesRead;
+    }
+    throwIfAborted(signal);
+    if ((await descriptor.read(Buffer.alloc(1), 0, 1, offset)).bytesRead !== 0)
+      throw new Error("file grew during bounded read");
+    return bytes.toString("utf8");
+  });
+}
+
+/** Stream to a raw line/column cursor. Keep at most a chunk and one response page. */
+export function readLargeTextPage(path, before, signal, args, maxChars) {
+  return withStableReadFile(path, before, signal, async (descriptor) => {
+    const buffer = Buffer.allocUnsafe(READ_FILE_CHUNK_BYTES);
+    const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
+    let position = 0,
+      line = 1,
+      skip = (args.column ?? 1) - 1,
+      skipped = 0,
+      text = "";
+    while (position < before.size && text.length <= maxChars) {
+      throwIfAborted(signal);
+      const { bytesRead } = await descriptor.read(
+        buffer,
+        0,
+        Math.min(buffer.length, before.size - position),
+        position,
+      );
+      if (!bytesRead)
+        throw new Error("file changed or ended during bounded read");
+      position += bytesRead;
+      const chunk = decoder.decode(buffer.subarray(0, bytesRead), {
+        stream: position < before.size,
+      });
+      let start = 0;
+      while (line < args.offset) {
+        const newline = chunk.indexOf("\n", start);
+        if (newline < 0) break;
+        line++;
+        start = newline + 1;
+      }
+      if (line < args.offset) continue;
+      if (skip) {
+        const newline = chunk.indexOf("\n", start);
+        const count = Math.min(
+          skip,
+          (newline < 0 ? chunk.length : newline) - start,
+        );
+        start += count;
+        skipped += count;
+        skip = start === newline ? 0 : skip - count;
+      }
+      text += chunk.slice(start);
+    }
+    const page = buildReadFilePage(
+      text,
+      { ...args, offset: 1, column: 1 },
+      { filePath: path, maxChars },
+    );
+    if (page.error) return page;
+    // Totals in a bounded slice are local. Only report global lines we saw.
+    page.fileVersion = `${before.size}:${before.mtimeMs}:${before.ctimeMs}`;
+    delete page.readSpan;
+    page.range.startLine += line - 1;
+    page.range.endLine += line - 1;
+    if (position === before.size) page.range.totalLines += line - 1;
+    else delete page.range.totalLines;
+    if (page.nextRead) {
+      if (page.nextRead.offset === 1 && skipped)
+        page.nextRead.column = (page.nextRead.column ?? 1) + skipped;
+      page.nextRead.offset += line - 1;
+    }
+    return page;
+  });
+}
 
 /** Build a bounded read result with a cursor describing what was actually read. */
 export function buildReadFilePage(

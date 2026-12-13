@@ -7,6 +7,7 @@ const { execFile } = require("child_process");
 const fs = require("node:fs");
 const { hardenedEnv } = require("../hardened-env");
 const { escapeCmdArgs } = require("../win-shell");
+const { backgroundResumeFailure } = require("../background-agents.js");
 const {
   hostDomTokensEqual,
   normalizeHostDomToken,
@@ -82,9 +83,11 @@ function runCliJson(vscode, args, { timeoutMs = 15000 } = {}) {
         if (error) {
           resolve({
             ok: false,
-            error: String(stderr || error.message || "")
-              .trim()
-              .slice(0, 400),
+            error:
+              backgroundResumeFailure(args, stdout) ||
+              String(stderr || error.message || "")
+                .trim()
+                .slice(0, 400),
           });
           return;
         }

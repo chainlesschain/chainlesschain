@@ -257,7 +257,7 @@ export function verifyMarketplaceOverview({
     `/file/chainlesschain.chainlesschain-ide-${publicExtensionVersion}.vsix`;
 
   for (const snippet of [
-    `| VS Code extension         | **${publicExtensionVersion}**;`,
+    `| VS Code extension         | **${publicExtensionVersion}**`,
     `| Recommended CLI           | **\`chainlesschain@${publicCliVersion}\`**`,
     `ide-vscode-v${publicExtensionVersion}`,
     vsixUrl,

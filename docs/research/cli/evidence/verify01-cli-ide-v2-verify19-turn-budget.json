@@ -1,0 +1,49 @@
+{
+  "schema": "chainlesschain.verify01-native-confirmed-issue/v1",
+  "sampleId": "verify-19",
+  "platform": "win32",
+  "entry": "cli",
+  "runtimeSourceCommit": "4acfaf0f1af0f1adf7dddce88f1c4a7e3e7162d0",
+  "executionSourceCommit": "30642b066a56ffb4bc70bf69ab493b1673150a83",
+  "workflowRunId": 46433042230,
+  "candidateArtifactId": 15388515611,
+  "acceptanceArtifactId": 15387288745,
+  "candidateDigest": "sha256:fd8928e4669247df9e80cb45ef73e9fb180f766aedd9a7464b55a5522a04ad38",
+  "candidateBytes": 6903,
+  "stages": {
+    "sourceScope": "passed",
+    "physicalRequestsStarted": 40,
+    "usageCompleteRequests": 40,
+    "configuredModelTurns": 40,
+    "configuredPhysicalRequests": 48,
+    "generation": "failed: iteration-budget-exhausted / error_max_turns",
+    "terminal": "not verified: result-is-error",
+    "baseline": { "total": 21, "passed": 21, "failed": 0 },
+    "candidate": { "total": 10, "passed": 10, "failed": 0 },
+    "mutation": { "total": 10, "failed": 1, "rejected": true },
+    "overall": "failed because generation lacks a valid terminal, despite independent candidate acceptance"
+  },
+  "lastRoundOutput": {
+    "source": "model_response_summary",
+    "round": 40,
+    "characters": 0,
+    "bytes": 0,
+    "toolCallCount": 1,
+    "toolArgumentBytes": 84,
+    "finishReason": "tool_calls"
+  },
+  "finalResultOutput": {
+    "source": "result.result",
+    "characters": 86,
+    "bytes": 88,
+    "meaning": "Runtime budget error text, not the model's last response"
+  },
+  "cause": "The existing near-budget checkpoint in the shared recovery runtime was restricted to JetBrains. Opted-in CLI executions could write a correct candidate but spend every remaining turn on tools without a final response.",
+  "fix": "Enable the same one-time last-two-turn checkpoint for opted-in CLI and JetBrains entries, and enable the existing physical-request checkpoint for both. Keep hermetic/exact-file activation, the single unchanged-delivery continuation, original request/turn budgets and strict failure semantics.",
+  "regression": {
+    "beforeFix": "A real headless CLI loop with a three-turn budget writes its file, keeps reading without a closing instruction, and exits with budget error (exit 3).",
+    "afterFix": "The same controlled provider observes the closing instruction and returns an actual final response after two requests within the original three-turn budget. Exactly one checkpoint and one verified success result; no unchanged-delivery continuation was needed.",
+    "suite": "12 native-delivery-recovery Vitest tests passed, including CLI/JetBrains ignored-checkpoint cases that still fail at their original caps without extra requests."
+  },
+  "nativeRerun": "Pending a new immutable candidate built from the changed runtime and matching same-source project revision. Never reuse the old candidate as proof of this runtime fix."
+}

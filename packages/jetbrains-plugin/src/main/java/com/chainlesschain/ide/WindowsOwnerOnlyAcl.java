@@ -25,86 +25,78 @@ final class WindowsOwnerOnlyAcl {
     private static final long TIMEOUT_SECONDS = 30;
     private static final int OUTPUT_LIMIT = 64 * 1024;
 
-    private static final String APPLY_AND_VERIFY_SCRIPT = String.join("\n",
-            "param([string]$target)",
-            "$ErrorActionPreference = 'Stop'",
-            "function Read-OwnerAccessAcl([string]$path) {",
+    private static final String OWNER_ACCESS_FUNCTIONS = String.join("\n",
+            "function Read-OwnerAccessAcl([string]$path, [bool]$directory) {",
             "  $sections =",
             "    [System.Security.AccessControl.AccessControlSections]::Access -bor",
             "    [System.Security.AccessControl.AccessControlSections]::Owner",
-            "  if ([System.IO.Directory]::Exists($path)) {",
+            "  if ($directory) {",
             "    return [System.Security.AccessControl.DirectorySecurity]::new(",
             "      $path, $sections)",
             "  }",
-            "  if ([System.IO.File]::Exists($path)) {",
-            "    return [System.Security.AccessControl.FileSecurity]::new(",
-            "      $path, $sections)",
+            "  return [System.Security.AccessControl.FileSecurity]::new(",
+            "    $path, $sections)",
+            "}",
+            "function Test-OwnerAccessAcl($acl, $sid, $rights, $inheritance) {",
+            "  $sidType = [System.Security.Principal.SecurityIdentifier]",
+            "  $rules = @($acl.GetAccessRules($true, $true, $sidType))",
+            "  if (-not ($acl.AreAccessRulesProtected -and",
+            "      $acl.GetOwner($sidType).Value -eq $sid.Value -and $rules.Count -eq 1)) {",
+            "    return $false",
             "  }",
-            "  throw \"ACL target does not exist: $path\"",
+            "  $actual = $rules[0]",
+            "  return ($actual.IdentityReference.Value -eq $sid.Value -and",
+            "    $actual.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and",
+            "    ($actual.FileSystemRights -band $rights) -eq $rights -and",
+            "    -not $actual.IsInherited -and $actual.InheritanceFlags -eq $inheritance -and",
+            "    $actual.PropagationFlags -eq [System.Security.AccessControl.PropagationFlags]::None)",
             "}",
-            "$item = Get-Item -LiteralPath $target -Force",
-            "if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {",
-            "  throw \"refusing reparse-point ACL target: $target\"",
-            "}",
-            "$identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()",
-            "$currentSid = $identity.User",
-            "$currentAcl = Read-OwnerAccessAcl $target",
-            "$currentOwner = $currentAcl.GetOwner(",
-            "  [System.Security.Principal.SecurityIdentifier]).Value",
-            "if ($currentOwner -ne $currentSid.Value) {",
-            "  throw \"ACL target is not owned by the current identity: $target\"",
-            "}",
-            "$rights = [System.Security.AccessControl.FileSystemRights]::FullControl",
-            "$propagation = [System.Security.AccessControl.PropagationFlags]::None",
-            "$allow = [System.Security.AccessControl.AccessControlType]::Allow",
-            "if ($item.PSIsContainer) {",
-            "  $security = [System.Security.AccessControl.DirectorySecurity]::new()",
-            "  $inheritance =",
-            "    [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor",
-            "    [System.Security.AccessControl.InheritanceFlags]::ObjectInherit",
-            "  $rule = [System.Security.AccessControl.FileSystemAccessRule]::new(",
-            "    $currentSid, $rights, $inheritance, $propagation, $allow)",
-            "  $security.SetOwner($currentSid)",
-            "  $security.SetAccessRuleProtection($true, $false)",
-            "  $security.AddAccessRule($rule) | Out-Null",
-            "  [System.IO.DirectoryInfo]::new($target).SetAccessControl($security)",
-            "} else {",
-            "  $security = [System.Security.AccessControl.FileSecurity]::new()",
-            "  $rule = [System.Security.AccessControl.FileSystemAccessRule]::new(",
-            "    $currentSid, $rights,",
-            "    [System.Security.AccessControl.InheritanceFlags]::None,",
-            "    $propagation, $allow)",
-            "  $security.SetOwner($currentSid)",
-            "  $security.SetAccessRuleProtection($true, $false)",
-            "  $security.AddAccessRule($rule) | Out-Null",
-            "  [System.IO.FileInfo]::new($target).SetAccessControl($security)",
-            "}",
-            "$acl = Read-OwnerAccessAcl $target",
-            "$owner = $acl.GetOwner(",
-            "  [System.Security.Principal.SecurityIdentifier]).Value",
-            "$rules = @($acl.GetAccessRules(",
-            "  $true, $true, [System.Security.Principal.SecurityIdentifier]))",
-            "$ownerOnly = $acl.AreAccessRulesProtected -and",
-            "  $owner -eq $currentSid.Value -and $rules.Count -eq 1",
-            "if ($ownerOnly) {",
-            "  foreach ($actual in $rules) {",
-            "    $hasFullControl = (",
-            "      $actual.FileSystemRights -band $rights",
-            "    ) -eq $rights",
-            "    if ($actual.IdentityReference.Value -ne $currentSid.Value -or",
-            "        $actual.AccessControlType -ne $allow -or",
-            "        -not $hasFullControl -or $actual.IsInherited) {",
-            "      $ownerOnly = $false",
-            "      break",
-            "    }",
+            "function Set-OwnerOnlyAcl([string]$path, $sid) {",
+            "  $attributes = [System.IO.File]::GetAttributes($path)",
+            "  if (($attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {",
+            "    throw \"refusing reparse-point ACL target: $path\"",
             "  }",
-            "}",
-            "if (-not $ownerOnly) {",
-            "  throw \"final ACL is not owner-only for $target " +
-                    "(protected=$($acl.AreAccessRulesProtected), " +
-                    "owner=$owner, current=$($currentSid.Value), " +
-                    "aceCount=$($rules.Count))\"",
+            "  $directory = ($attributes -band [System.IO.FileAttributes]::Directory) -ne 0",
+            "  $current = Read-OwnerAccessAcl $path $directory",
+            "  $sidType = [System.Security.Principal.SecurityIdentifier]",
+            "  if ($current.GetOwner($sidType).Value -ne $sid.Value) {",
+            "    throw \"ACL target is not owned by the current identity: $path\"",
+            "  }",
+            "  $rights = [System.Security.AccessControl.FileSystemRights]::FullControl",
+            "  $inheritance = [System.Security.AccessControl.InheritanceFlags]::None",
+            "  if ($directory) {",
+            "    $inheritance =",
+            "      [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor",
+            "      [System.Security.AccessControl.InheritanceFlags]::ObjectInherit",
+            "  }",
+            "  if (Test-OwnerAccessAcl $current $sid $rights $inheritance) { return }",
+            "  if ($directory) {",
+            "    $security = [System.Security.AccessControl.DirectorySecurity]::new()",
+            "    $item = [System.IO.DirectoryInfo]::new($path)",
+            "  } else {",
+            "    $security = [System.Security.AccessControl.FileSecurity]::new()",
+            "    $item = [System.IO.FileInfo]::new($path)",
+            "  }",
+            "  $rule = [System.Security.AccessControl.FileSystemAccessRule]::new(",
+            "    $sid, $rights, $inheritance,",
+            "    [System.Security.AccessControl.PropagationFlags]::None,",
+            "    [System.Security.AccessControl.AccessControlType]::Allow)",
+            "  $security.SetOwner($sid)",
+            "  $security.SetAccessRuleProtection($true, $false)",
+            "  [void]$security.AddAccessRule($rule)",
+            "  $item.SetAccessControl($security)",
+            "  $verified = Read-OwnerAccessAcl $path $directory",
+            "  if (-not (Test-OwnerAccessAcl $verified $sid $rights $inheritance)) {",
+            "    throw \"final ACL is not owner-only for $path\"",
+            "  }",
             "}");
+
+    private static final String APPLY_AND_VERIFY_SCRIPT = String.join("\n",
+            "param([string]$target)",
+            "$ErrorActionPreference = 'Stop'",
+            OWNER_ACCESS_FUNCTIONS,
+            "$sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User",
+            "Set-OwnerOnlyAcl $target $sid");
 
     // Create with the final ACL, rather than relying on the token's default
     // owner. Elevated Windows tokens can create new objects owned by the
@@ -123,8 +115,10 @@ final class WindowsOwnerOnlyAcl {
             "  $sid, [System.Security.AccessControl.FileSystemRights]::FullControl,",
             "  $inheritance, [System.Security.AccessControl.PropagationFlags]::None,",
             "  [System.Security.AccessControl.AccessControlType]::Allow)",
-            "$security.AddAccessRule($rule) | Out-Null",
-            "[System.IO.Directory]::CreateDirectory($target, $security) | Out-Null");
+            "[void]$security.AddAccessRule($rule)",
+            "[void][System.IO.Directory]::CreateDirectory($target, $security)",
+            OWNER_ACCESS_FUNCTIONS,
+            "Set-OwnerOnlyAcl $target $sid");
 
     private static final String CREATE_EMPTY_FILE_SCRIPT = String.join("\n",
             "param([string]$target)",
@@ -161,6 +155,16 @@ final class WindowsOwnerOnlyAcl {
         }
     }
 
+    static final class CommandTimeout extends IOException {
+        private static final long serialVersionUID = 1L;
+        private final boolean cleanedUp;
+
+        CommandTimeout(long timeoutSeconds, boolean cleanedUp) {
+            super("PowerShell ACL command timed out after " + timeoutSeconds + " seconds");
+            this.cleanedUp = cleanedUp;
+        }
+    }
+
     private WindowsOwnerOnlyAcl() {}
 
     static void enforce(Path target) throws IOException {
@@ -169,7 +173,24 @@ final class WindowsOwnerOnlyAcl {
 
     /** Test seam: executes the real command plan through an injected runner. */
     static void enforce(Path target, Runner runner) throws IOException {
-        invoke(target, APPLY_AND_VERIFY_SCRIPT, runner);
+        invokeWithTimeoutRetry(target, APPLY_AND_VERIFY_SCRIPT, runner);
+    }
+
+    private static void invokeWithTimeoutRetry(Path target, String script, Runner runner)
+            throws IOException {
+        try {
+            invoke(target, script, runner);
+        } catch (CommandTimeout timeout) {
+            if (!timeout.cleanedUp || Thread.currentThread().isInterrupted()) throw timeout;
+            // The owner-only operation is idempotent. Start a fresh command only
+            // after the old one exits, and require its complete DACL readback.
+            try {
+                invoke(target, script, runner);
+            } catch (IOException failure) {
+                failure.addSuppressed(timeout);
+                throw failure;
+            }
+        }
     }
 
     static void createDirectory(Path target) throws IOException {
@@ -177,7 +198,7 @@ final class WindowsOwnerOnlyAcl {
     }
 
     static void createDirectory(Path target, Runner runner) throws IOException {
-        invoke(target, CREATE_DIRECTORY_SCRIPT, runner);
+        invokeWithTimeoutRetry(target, CREATE_DIRECTORY_SCRIPT, runner);
     }
 
     static void createEmptyFile(Path target) throws IOException {
@@ -234,18 +255,16 @@ final class WindowsOwnerOnlyAcl {
             // This non-interactive command never consumes input. Publish EOF
             // before waiting, rather than holding an unused stdin pipe open.
             process.getOutputStream().close();
-            if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
-                throw new IOException("PowerShell ACL command timed out after "
-                        + timeoutSeconds + " seconds");
+            if (process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
+                cleanupDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+                joinUntil(reader, cleanupDeadline);
+                if (reader.isAlive()) {
+                    throw new IOException("Windows ACL output did not drain within 5 seconds");
+                }
+                if (readFailure.get() != null) throw readFailure.get();
+                return new Result(process.exitValue(),
+                        output.toString(StandardCharsets.UTF_8));
             }
-            cleanupDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-            joinUntil(reader, cleanupDeadline);
-            if (reader.isAlive()) {
-                throw new IOException("Windows ACL output did not drain within 5 seconds");
-            }
-            if (readFailure.get() != null) throw readFailure.get();
-            return new Result(process.exitValue(),
-                    output.toString(StandardCharsets.UTF_8));
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw new IOException("interrupted while applying Windows ACL", interrupted);
@@ -255,6 +274,7 @@ final class WindowsOwnerOnlyAcl {
             }
             cleanupOwnedProcess(process, reader, cleanupDeadline);
         }
+        throw new CommandTimeout(timeoutSeconds, !process.isAlive() && !reader.isAlive());
     }
 
     private static void joinUntil(Thread thread, long deadline)

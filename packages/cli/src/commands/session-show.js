@@ -42,6 +42,29 @@ export function registerSessionShowSubcommand(session, program) {
       "--after <cursor>",
       "Read new display messages after a history sync cursor (requires --json --history)",
     )
+    .addHelpText(
+      "after",
+      `
+Examples (use an existing canonical session ID):
+  cc session fork SESSION_ID --json
+    Create a fork and use the returned sessionId in the history commands.
+  cc session show SESSION_ID --json --history --page-size 2
+    Read the latest display history, including inherited messages in a fork.
+  cc session show SESSION_ID --json --history --before NEXT_CURSOR --page-size 2
+    Use page.nextCursor and stop when it is null.
+  cc session show SESSION_ID --json --history --after SYNC_CURSOR --page-size 2
+    Start at the latest page's syncCursor, then advance using changes.nextCursor.
+    Drain while changes.hasMore is true. Keep the final cursor for the next poll.
+  cc session show SESSION_ID --json --page-size 2
+    Inspect active model context, which can include internal branch lineage.
+  cc session projection --json
+    List session metadata for the Sessions Workbench.
+
+For SESSION_TRANSCRIPT_CURSOR_STALE, load the latest history page again.
+For SESSION_TRANSCRIPT_HISTORY_LIMIT or SESSION_TRANSCRIPT_UNAVAILABLE, inspect
+the saved session with cc session verify SESSION_ID.
+`,
+    )
     .action(async (id, options) => {
       let ctx = null;
       let shutdown = null;

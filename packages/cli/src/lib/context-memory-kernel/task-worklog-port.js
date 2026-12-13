@@ -28,6 +28,13 @@ function text(value, limit = 1200) {
   return retainedContextText(clean, limit);
 }
 
+function normalizeLookupText(value) {
+  return String(value ?? "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replaceAll("\\", "/");
+}
+
 // All records are workspace-local. Check every component, including junctions
 // on Windows; never follow a repo-supplied link when saving recovery material.
 export function worklogPath(cwd, sessionId, create = false) {
@@ -114,9 +121,10 @@ export class TaskWorklog {
   constructor({ cwd, sessionId, runtime, readCheckpoint, env }) {
     this.cwd = cwd;
     this.sessionId = sessionId;
+    const sessionPort = new JsonlSessionContextPort({ sessionId });
     this.createRuntime = runtime
       ? () => runtime
-      : () => createCliContextMemoryRuntime({ sessionId, env });
+      : () => createCliContextMemoryRuntime({ sessionId, sessionPort, env });
     this.runtime = this.createRuntime();
     if (this.runtime.decision && !this.runtime.decision.canonical)
       throw new Error(
@@ -125,8 +133,10 @@ export class TaskWorklog {
     this.readCheckpoint =
       readCheckpoint ||
       ((id) =>
-        new JsonlSessionContextPort({ sessionId: id }).readTaskCheckpoint()
-          .checkpoint);
+        (id === sessionId
+          ? sessionPort
+          : new JsonlSessionContextPort({ sessionId: id })
+        ).readTaskCheckpoint().checkpoint);
     const checkpoint = this.readCheckpoint(sessionId);
     if (checkpoint) verifyTaskCheckpoint(checkpoint, sessionId);
     this.revision = checkpoint?.revision || 0;
@@ -241,8 +251,9 @@ export class TaskWorklog {
         result.error ||
         result.success === false ||
         result.isError === true ||
-        (Number.isInteger(result.exitCode) && result.exitCode !== 0) ||
-        (Number.isInteger(result.exit_code) && result.exit_code !== 0);
+        (result.success !== true &&
+          ((Number.isInteger(result.exitCode) && result.exitCode !== 0) ||
+            (Number.isInteger(result.exit_code) && result.exit_code !== 0)));
       if (call) call.status = failed ? "failed" : "result received";
       // Extract diagnostics before truncating/JSON-escaping stdout. Successful
       // log retrieval can contain a failed test even though gh itself exited 0.
@@ -261,11 +272,13 @@ export class TaskWorklog {
         .filter(Boolean)
         .map((value) =>
           typeof value === "string" ? value : JSON.stringify(value),
-        )
-        .join("\n");
-      const source = redactSecretsInText(details || JSON.stringify(result), {
-        env: {},
-      });
+        );
+      // A failed Git process can expose identical text as the event error,
+      // result error, and stderr. Spend the excerpt budget on distinct fields.
+      const source = redactSecretsInText(
+        [...new Set(details)].join("\n") || JSON.stringify(result),
+        { env: {} },
+      );
       const containsTestFailure = hasTestFailureVerdict(source);
       const observation = {
         type,
@@ -395,20 +408,55 @@ export class TaskWorklog {
     return this.file;
   }
 
-  context() {
+  context(request) {
+    const query = normalizeLookupText(
+      typeof request === "string" ? request.slice(0, 2000) : "",
+    );
+    const terms = [
+      ...new Set(query.match(/[\p{L}\p{N}_][\p{L}\p{N}_.-]{2,63}/gu) || []),
+    ].slice(0, 24);
     const observations = (key) => {
       const entries = this.state[key] || [];
       const firstFailure =
         key === "failures" &&
         entries.find((entry) => entry.containsTestFailure);
-      const selected = firstFailure
-        ? [
-            firstFailure,
-            ...entries.filter((entry) => entry !== firstFailure).slice(-1),
-          ]
-        : entries.slice(-2);
+      const candidates = firstFailure
+        ? entries.filter((entry) => entry !== firstFailure)
+        : entries;
+      const limit = firstFailure ? 1 : 2;
+      let recent = candidates.slice(-limit);
+      if (terms.length) {
+        const matches = candidates
+          .map((entry, index) => {
+            const path = normalizeLookupText(entry.path);
+            const basename = path.split("/").at(-1);
+            const metadata = normalizeLookupText(
+              [entry.path, entry.args, entry.tool].join(" "),
+            );
+            const excerpt = normalizeLookupText(entry.result);
+            let score = 0;
+            if (path && query.includes(path)) score += 16;
+            if (basename && terms.includes(basename)) score += 8;
+            for (const term of terms) {
+              if (metadata.includes(term)) score += 2;
+              else if (excerpt.includes(term)) score += 1;
+            }
+            return { entry, index, score };
+          })
+          .filter(({ score }) => score > 0)
+          .sort((a, b) => b.score - a.score || b.index - a.index)
+          .map(({ entry }) => entry);
+        if (matches.length)
+          recent = [...new Set([...matches, ...recent.reverse()])].slice(
+            0,
+            limit,
+          );
+      }
+      const selected = firstFailure ? [firstFailure, ...recent] : recent;
       return selected.map((entry) => ({
         tool: entry.tool,
+        ...(entry.path ? { path: text(entry.path, 320) } : {}),
+        ...(entry.range ? { range: text(entry.range, 200) } : {}),
         args: text(entry.args, 240),
         status: entry.status,
         exitCode: entry.exitCode,
@@ -461,16 +509,15 @@ function writeProjection(cwd, sessionId, markdown) {
       },
     });
   } catch (error) {
-    writeError = error;
-    throw error;
-  } finally {
-    try {
-      validatePath();
-      if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
-    } catch (error) {
-      // Never follow a redirected directory to clean up, or hide the original
-      // write failure behind a second transient lock on its temporary file.
-      if (!writeError) throw error;
-    }
+    writeError = { cause: error };
   }
+  try {
+    validatePath();
+    if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
+  } catch (error) {
+    // Never follow a redirected directory to clean up, or hide the original
+    // write failure behind a second transient lock on its temporary file.
+    if (!writeError) throw error;
+  }
+  if (writeError) throw writeError.cause;
 }

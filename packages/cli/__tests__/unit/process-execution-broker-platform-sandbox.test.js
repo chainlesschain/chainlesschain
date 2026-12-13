@@ -7192,6 +7192,7 @@ describe("platform sandbox adapter contract", () => {
               token: "restricted-primary-lowbox",
               disableAdministratorSids: true,
               allowReparsePaths: false,
+              inheritedSearchPath: false,
               lifecycle: "ephemeral-delete-and-assert-absent",
             },
             job: {
@@ -11154,12 +11155,6 @@ describe.runIf(process.platform === "win32")(
             policy: "allow",
             encoding: "utf8",
             timeout: 90_000,
-            env: {
-              ...process.env,
-              NODE_OPTIONS: [process.env.NODE_OPTIONS, "--no-warnings"]
-                .filter(Boolean)
-                .join(" "),
-            },
           },
         );
         expect(result.error).toBeUndefined();

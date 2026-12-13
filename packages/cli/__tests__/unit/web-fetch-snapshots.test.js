@@ -13,6 +13,25 @@ afterEach(() => {
 });
 
 describe("downloaded webpage snapshots", () => {
+  it("honors wide keyword context and can read the rest from the same snapshot", async () => {
+    const store = create();
+    const content = "x".repeat(40000) + "needle" + "y".repeat(40000);
+    const id = store.save(
+      { content, url: "https://example.com/" },
+      "url",
+      null,
+    );
+    const search = (contextChars) =>
+      store.search(id, "url", null, { pattern: "needle", contextChars });
+    expect((await search(3500)).matches[0].context).toHaveLength(7006);
+    const [hit] = (await search(Number.MAX_SAFE_INTEGER)).matches;
+    expect(hit.contextTruncated).toBe(true);
+    const cursor = hit.nextRead;
+    expect(
+      store.read(cursor.snapshotId, "url", null, cursor.offset, cursor.maxChars)
+        .content,
+    ).toBe(content.slice(0, 2000));
+  });
   it("reads every chunk from disk without omissions, repeats, or broken Unicode", () => {
     const store = create();
     const content = "第一页🙂\n".repeat(1000) + "尾页";

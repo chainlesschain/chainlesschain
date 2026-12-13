@@ -1,0 +1,70 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Orchestrator } from "../src/lib/orchestrator.js";
+import { createTestEvolutionCompositionFactory } from "./helpers/test-model-egress.js";
+
+const SUBTASKS = [
+  { description: "Inspect the change", type: "code-generation" },
+];
+
+afterEach(() => vi.unstubAllGlobals());
+
+function fixture(backendType) {
+  const decomposeModel = vi.fn(async () => ({
+    content: JSON.stringify(SUBTASKS),
+  }));
+  const transport = vi.fn(async () =>
+    Response.json({ message: { content: "offline dispatch" } }),
+  );
+  vi.stubGlobal("fetch", transport);
+  const notifyStart = vi.fn(async () => {});
+  const evolutionCompositionFactory = createTestEvolutionCompositionFactory();
+  const orchestrator = new Orchestrator({
+    agents: {
+      backends: [
+        {
+          type: backendType,
+          name: `test-${backendType}`,
+          enabled: true,
+          command: "unused",
+        },
+      ],
+    },
+    notifier: { isConfigured: true, notifyStart },
+    evolutionCompositionFactory,
+    llm: { provider: "ollama", model: "fixture", callWrapper: decomposeModel },
+  });
+  return { orchestrator, decomposeModel, notifyStart, transport };
+}
+
+describe("Orchestrator.addTask admission preflight", () => {
+  it("admits native Ollama, decomposes and sends the start notification", async () => {
+    const { orchestrator, decomposeModel, notifyStart, transport } =
+      fixture("ollama");
+    const task = await orchestrator.addTask("Inspect the change", {
+      notify: true,
+    });
+    expect(decomposeModel).toHaveBeenCalledTimes(1);
+    expect(notifyStart).toHaveBeenCalledTimes(1);
+    expect(task.subtasks).toEqual(SUBTASKS);
+    expect(transport).toHaveBeenCalledTimes(1);
+    expect(task.agentResults[0]).toMatchObject({
+      backendType: "ollama",
+      status: "simulated",
+      output: "offline dispatch",
+    });
+    expect(task.status).toBe("failed");
+  });
+
+  it("rejects a CLI-only Claude backend before decomposition or notification", async () => {
+    const { orchestrator, decomposeModel, notifyStart, transport } =
+      fixture("claude");
+    await expect(
+      orchestrator.addTask("Inspect the change", { notify: true }),
+    ).rejects.toMatchObject({
+      code: "ORCHESTRATOR_NO_NATIVE_BACKEND",
+    });
+    expect(decomposeModel).not.toHaveBeenCalled();
+    expect(notifyStart).not.toHaveBeenCalled();
+    expect(transport).not.toHaveBeenCalled();
+  });
+});

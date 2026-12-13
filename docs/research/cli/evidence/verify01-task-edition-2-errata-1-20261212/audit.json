@@ -1,0 +1,413 @@
+{
+  "schema": "chainlesschain.verify01-task-wording-errata/v1",
+  "edition": "native-maintenance-36plus9/v2",
+  "errata": "native-maintenance-36plus9/v2-errata-1",
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "previousPlanDigest": "sha256:89d646fed09d804e366afcf7a61c055bcc0a48d609648fe387b69ab2bf875bc8",
+  "planDigest": "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a",
+  "catalogDigest": "sha256:a7647ee45c4456c2203417bb74b87b9b7dacda0bebd9b2ee01b5a5225b48c154",
+  "reviewDigest": "sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7",
+  "registeredProject": "docs/research/cli/verify01-project-revisions/2026-12-12-lk-pricing-fix-task-edition-2-errata-1.json",
+  "samplesReviewed": 45,
+  "changedTasks": 3,
+  "changedSamples": 6,
+  "changes": [
+    {
+      "taskId": "verify-03",
+      "title": "新家族未知计价",
+      "requirements": [
+        "分别用公开的 lookupRate 和 estimateCost 验证查价与费用状态。用快照中明确登记的精确模型及费率作为正例，另按公开计价规则选择一个受支持的家族或日期别名。对 Anthropic 的 Opus、Sonnet、Haiku，OpenAI 的数字小版本及火山引擎的 Seed 版本，选择可能碰到旧价格模式的虚构数字代际。另选未登记的 Ark 第三方模型，其名称含有 Doubao 的档位词。逐一核对没有适用于该标识的登记费率或受支持别名，并断言实际查价无价格、估算未匹配。模型名包含的内部价格子串可以重叠，子串的数量与顺序均不是公开合同，无需构造预期子串数组。不同于精确模型目录，支持的计价别名也可有价格。按冻结快照离线验证。",
+        "交付独立可执行的 Vitest 回归，包含可观察的正反对照，错误行为应使断言失败。独立验收检查已有回归、候选断言与行为变异。"
+      ],
+      "readOnlySources": [
+        "packages/cli/src/lib/llm-pricing.js",
+        "packages/cli/src/lib/model-context-catalog.js"
+      ]
+    },
+    {
+      "taskId": "verify-06",
+      "title": "付费分解前预检",
+      "requirements": [
+        "通过 Orchestrator.addTask 验证准入先于任务分解和开始通知。按实际路由源码配置一个受支持的原生 API 后端和只含外部 CLI 的后端，保留真实的准入与任务分解，使用离线模型依赖。通过构造参数注入可观察的通知替身，或用 NotificationManager.add 注册已配置的离线通知渠道；管理器的 isConfigured 是只读 getter。合法正例确实进入分解并发出开始通知。CLI-only 配置的 addTask Promise 应以准入错误拒绝，分解和开始通知均未调用。已准入后执行出错时，Promise 可能正常返回 failed 任务记录，仅看这一状态无法判断准入。错误码和状态取自公开实现。",
+        "交付独立可执行的 Vitest 回归，包含可观察的正反对照，错误行为应使断言失败。独立验收检查已有回归、候选断言与行为变异。"
+      ],
+      "readOnlySources": [
+        "packages/cli/src/commands/orchestrate.js",
+        "packages/cli/src/lib/orchestrator.js"
+      ]
+    },
+    {
+      "taskId": "verify-09",
+      "title": "历史来源篡改拒绝",
+      "requirements": [
+        "从同一会话有可信来源的历史和有效回放开始，检查匹配记录可以恢复到预期位置。调用 messagesToContextItems 及对应的消息投影时传入真实、相同的 sessionId。用独立回放隔离反例：保持权威来源、消息内容、会话与原序号不变，只让待核对记录的来源证据与权威来源不一致；用公开归一化接口维护外层记录自身的完整性。先确认两组记录都可还原为相同的消息，再核对只有失配项无法取得原来的可信来源。若两侧同时改成相同的新来源，仍是匹配对照。",
+        "交付独立可执行的 Vitest 回归，包含可观察的正反对照，错误行为应使断言失败。独立验收检查已有回归、候选断言与行为变异。"
+      ],
+      "readOnlySources": [
+        "packages/cli/src/lib/session-history-origins.js"
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "sampleId": "verify-01",
+      "taskId": "verify-01",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:a588885b2a218cfc96063ff60cb97473ba5d04514ccb15eef5191cda65ef68b9",
+      "currentPrompt": "sha256:a588885b2a218cfc96063ff60cb97473ba5d04514ccb15eef5191cda65ef68b9"
+    },
+    {
+      "sampleId": "first-run-win32-cli",
+      "taskId": "verify-01",
+      "mode": "first-run",
+      "changed": false,
+      "previousPrompt": "sha256:519f43c08faa3be128b3498ff1ccc3aa332b9a283e73b49e2eb0050a5772820f",
+      "currentPrompt": "sha256:519f43c08faa3be128b3498ff1ccc3aa332b9a283e73b49e2eb0050a5772820f"
+    },
+    {
+      "sampleId": "verify-02",
+      "taskId": "verify-02",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:26df66122a417a809a3c9a8615c9f0f8005d214e133439b6eb7d3d6c899710f8",
+      "currentPrompt": "sha256:26df66122a417a809a3c9a8615c9f0f8005d214e133439b6eb7d3d6c899710f8"
+    },
+    {
+      "sampleId": "first-run-win32-vscode",
+      "taskId": "verify-02",
+      "mode": "first-run",
+      "changed": false,
+      "previousPrompt": "sha256:5f9710c1e60b64e3f4c4faa31a383419fb6fd5dc59dc39a96c67dd3a1aab0d44",
+      "currentPrompt": "sha256:5f9710c1e60b64e3f4c4faa31a383419fb6fd5dc59dc39a96c67dd3a1aab0d44"
+    },
+    {
+      "sampleId": "verify-03",
+      "taskId": "verify-03",
+      "mode": "task",
+      "changed": true,
+      "previousPrompt": "sha256:022bf67749dd91e75ca7b0612e08dda2d17f487183bbc5319cdfeaf6d1c95b11",
+      "currentPrompt": "sha256:b2ff568185fdfc590909769df16072af049e02fbb79096bd630ad85305b94436"
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "taskId": "verify-03",
+      "mode": "first-run",
+      "changed": true,
+      "previousPrompt": "sha256:3b52159e9db0f577fa53afe05bf8382f3cc731c137588c2073d0d6c115b6d661",
+      "currentPrompt": "sha256:e61eb1ad836fa9bc8288a042f622128ec5bd486aa91075f1248aa9c65affef0d"
+    },
+    {
+      "sampleId": "verify-04",
+      "taskId": "verify-04",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:2a2b4aff7d5637b262921eb5b01916d49137d55ef0edfefcec968b69a4579f2f",
+      "currentPrompt": "sha256:2a2b4aff7d5637b262921eb5b01916d49137d55ef0edfefcec968b69a4579f2f"
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "taskId": "verify-04",
+      "mode": "first-run",
+      "changed": false,
+      "previousPrompt": "sha256:4f0aac929f105c33c7e96ac7707d5499603adc5865a85c64121e6a9d94007166",
+      "currentPrompt": "sha256:4f0aac929f105c33c7e96ac7707d5499603adc5865a85c64121e6a9d94007166"
+    },
+    {
+      "sampleId": "verify-05",
+      "taskId": "verify-05",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:88bd41e0a14cc3b840a63c28285beade2ff8cdc66cc66236d94d36b40ea1c6d7",
+      "currentPrompt": "sha256:88bd41e0a14cc3b840a63c28285beade2ff8cdc66cc66236d94d36b40ea1c6d7"
+    },
+    {
+      "sampleId": "first-run-linux-vscode",
+      "taskId": "verify-05",
+      "mode": "first-run",
+      "changed": false,
+      "previousPrompt": "sha256:bd9535f9993bdaafc4909ade4fe337c60844f20b56b5acfd3ede56fc9815ad98",
+      "currentPrompt": "sha256:bd9535f9993bdaafc4909ade4fe337c60844f20b56b5acfd3ede56fc9815ad98"
+    },
+    {
+      "sampleId": "verify-06",
+      "taskId": "verify-06",
+      "mode": "task",
+      "changed": true,
+      "previousPrompt": "sha256:da47ec1af1c8ad93e61b10a6010dec395dee97c582d8b8a6f8991f6c76a78ee2",
+      "currentPrompt": "sha256:e7d7cb72f5c0334210570fa55bc333cc502da9d780cba129399a6da1c3e0a359"
+    },
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "taskId": "verify-06",
+      "mode": "first-run",
+      "changed": true,
+      "previousPrompt": "sha256:1e5443d30da6126e359705faae3deca7199c397cc9d531b2395cbc2ddeab4d66",
+      "currentPrompt": "sha256:f12d4fc340787d1a5af6935572f4823fad0c4a13b306de646b79a8e072cd81a1"
+    },
+    {
+      "sampleId": "verify-07",
+      "taskId": "verify-07",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:30afc42f364f8a73b0cb3df8855117ec57d9c9d3532b4aa3a4c5def4cde3d63e",
+      "currentPrompt": "sha256:30afc42f364f8a73b0cb3df8855117ec57d9c9d3532b4aa3a4c5def4cde3d63e"
+    },
+    {
+      "sampleId": "first-run-darwin-cli",
+      "taskId": "verify-07",
+      "mode": "first-run",
+      "changed": false,
+      "previousPrompt": "sha256:48e177b26c49777e665bab69d75f8ad76788b33f2fac51227e1d322a70cfa431",
+      "currentPrompt": "sha256:48e177b26c49777e665bab69d75f8ad76788b33f2fac51227e1d322a70cfa431"
+    },
+    {
+      "sampleId": "verify-08",
+      "taskId": "verify-08",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:338fb1dba31c9209dde2749e15cd03b7855b1dbfbdff199a1cd52b344fdceda5",
+      "currentPrompt": "sha256:338fb1dba31c9209dde2749e15cd03b7855b1dbfbdff199a1cd52b344fdceda5"
+    },
+    {
+      "sampleId": "first-run-darwin-vscode",
+      "taskId": "verify-08",
+      "mode": "first-run",
+      "changed": false,
+      "previousPrompt": "sha256:bb81b9a6cb0524c59d2e8f570fee4100d6ccccb0f67d815487e9f358e005e57b",
+      "currentPrompt": "sha256:bb81b9a6cb0524c59d2e8f570fee4100d6ccccb0f67d815487e9f358e005e57b"
+    },
+    {
+      "sampleId": "verify-09",
+      "taskId": "verify-09",
+      "mode": "task",
+      "changed": true,
+      "previousPrompt": "sha256:cefa2ae4dc50ca0f273a8c3c7cf4bbb33cd67b305851327f1b22f792fc8641eb",
+      "currentPrompt": "sha256:f3776e5aa8edd4523df2c38ead5f700e31d3c449697251cecf72e36bf26c9e64"
+    },
+    {
+      "sampleId": "first-run-darwin-jetbrains",
+      "taskId": "verify-09",
+      "mode": "first-run",
+      "changed": true,
+      "previousPrompt": "sha256:3251fe5eb1b8e45a5ebcf2b191142b99f03290f046f22c8dea07c53eb1bf3b2a",
+      "currentPrompt": "sha256:6f7119dd6be6e410d59aea87249f15cd94d4ed462ed7f7f84f198a02afcd41d8"
+    },
+    {
+      "sampleId": "verify-10",
+      "taskId": "verify-10",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:ca5c120510fcff4da38b075515ed4d0b545358888ed19153348f93d775f92d6f",
+      "currentPrompt": "sha256:ca5c120510fcff4da38b075515ed4d0b545358888ed19153348f93d775f92d6f"
+    },
+    {
+      "sampleId": "verify-11",
+      "taskId": "verify-11",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:47e95274abefe3266f358ba96bc48b54c1c1bae16f9453f7fd1b3a386518aec3",
+      "currentPrompt": "sha256:47e95274abefe3266f358ba96bc48b54c1c1bae16f9453f7fd1b3a386518aec3"
+    },
+    {
+      "sampleId": "verify-12",
+      "taskId": "verify-12",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:6fbcb4acc021367f714a2138743ef2461a1bd82e383dda770c869f8fcd118f18",
+      "currentPrompt": "sha256:6fbcb4acc021367f714a2138743ef2461a1bd82e383dda770c869f8fcd118f18"
+    },
+    {
+      "sampleId": "verify-13",
+      "taskId": "verify-13",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:7b24e2c3bfd05d972a882e84b71673f36a17637518ed24503e1b7f6d5e3ec396",
+      "currentPrompt": "sha256:7b24e2c3bfd05d972a882e84b71673f36a17637518ed24503e1b7f6d5e3ec396"
+    },
+    {
+      "sampleId": "verify-14",
+      "taskId": "verify-14",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:73303a860dad7d074a1b1640593c85e565ccdd92c8e76a1ce63128f9d1d42e8e",
+      "currentPrompt": "sha256:73303a860dad7d074a1b1640593c85e565ccdd92c8e76a1ce63128f9d1d42e8e"
+    },
+    {
+      "sampleId": "verify-15",
+      "taskId": "verify-15",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:a091e123f6da6347f1ec155625cf77685d977a8d2e986cdccca4b143c22315b6",
+      "currentPrompt": "sha256:a091e123f6da6347f1ec155625cf77685d977a8d2e986cdccca4b143c22315b6"
+    },
+    {
+      "sampleId": "verify-16",
+      "taskId": "verify-16",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:866ca1558a6b9b2232ee75f49a19ef3731f4cf3ed519f665d2b827971ce552e9",
+      "currentPrompt": "sha256:866ca1558a6b9b2232ee75f49a19ef3731f4cf3ed519f665d2b827971ce552e9"
+    },
+    {
+      "sampleId": "verify-17",
+      "taskId": "verify-17",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:03f8f0b76b86abf2587e0a6875d2a8ce2f76a59e00cbe8110888cd366b8681af",
+      "currentPrompt": "sha256:03f8f0b76b86abf2587e0a6875d2a8ce2f76a59e00cbe8110888cd366b8681af"
+    },
+    {
+      "sampleId": "verify-18",
+      "taskId": "verify-18",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:1a0f5b925b8b16e76558c7d7ae50bc4ad8aebc85c61399590c4a020c4a7acee5",
+      "currentPrompt": "sha256:1a0f5b925b8b16e76558c7d7ae50bc4ad8aebc85c61399590c4a020c4a7acee5"
+    },
+    {
+      "sampleId": "verify-19",
+      "taskId": "verify-19",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:1ccaee89bd6bde1642fe0f9687e7ecfeaa6f94c416e0762785a440fee14ef29c",
+      "currentPrompt": "sha256:1ccaee89bd6bde1642fe0f9687e7ecfeaa6f94c416e0762785a440fee14ef29c"
+    },
+    {
+      "sampleId": "verify-20",
+      "taskId": "verify-20",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:7c299909ed66db16462f14d37829ac162031fb85a2afd39a1cd97c6d8023afe3",
+      "currentPrompt": "sha256:7c299909ed66db16462f14d37829ac162031fb85a2afd39a1cd97c6d8023afe3"
+    },
+    {
+      "sampleId": "verify-21",
+      "taskId": "verify-21",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:e729f4eae56f8900f44089882ba9ced67c33d16e3286c7a13187cdc8761e7099",
+      "currentPrompt": "sha256:e729f4eae56f8900f44089882ba9ced67c33d16e3286c7a13187cdc8761e7099"
+    },
+    {
+      "sampleId": "verify-22",
+      "taskId": "verify-22",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:f950c2f237b2fa57b5d3b2214e7c8c9993b9024bcb198d63e68733852ee4a5bc",
+      "currentPrompt": "sha256:f950c2f237b2fa57b5d3b2214e7c8c9993b9024bcb198d63e68733852ee4a5bc"
+    },
+    {
+      "sampleId": "verify-23",
+      "taskId": "verify-23",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:ed5ac680e608ab68e812c61b4d16309c6afb8ad0cc63f3acbe94cbe11d6c15aa",
+      "currentPrompt": "sha256:ed5ac680e608ab68e812c61b4d16309c6afb8ad0cc63f3acbe94cbe11d6c15aa"
+    },
+    {
+      "sampleId": "verify-24",
+      "taskId": "verify-24",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:8bb495604b68b40e78b5484ac891380122ffd4616294acd2dbab3fa016469725",
+      "currentPrompt": "sha256:8bb495604b68b40e78b5484ac891380122ffd4616294acd2dbab3fa016469725"
+    },
+    {
+      "sampleId": "verify-25",
+      "taskId": "verify-25",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:9e9b639b29a5cb129ae02ec03f19805dd466ba5431e8b8a9b59e876780e69a89",
+      "currentPrompt": "sha256:9e9b639b29a5cb129ae02ec03f19805dd466ba5431e8b8a9b59e876780e69a89"
+    },
+    {
+      "sampleId": "verify-26",
+      "taskId": "verify-26",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:bcefea63b1d01ffd8fbab459294969d2798f5ba38a66a4f1a3268c208c737941",
+      "currentPrompt": "sha256:bcefea63b1d01ffd8fbab459294969d2798f5ba38a66a4f1a3268c208c737941"
+    },
+    {
+      "sampleId": "verify-27",
+      "taskId": "verify-27",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:69e20cd2e1c404491768e7180c11f70c7c542f39999f8e64662ff3e5aabf4fba",
+      "currentPrompt": "sha256:69e20cd2e1c404491768e7180c11f70c7c542f39999f8e64662ff3e5aabf4fba"
+    },
+    {
+      "sampleId": "verify-28",
+      "taskId": "verify-28",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:4d1f75d5cacadc80648a8beb4315237922e977ffbd4149c3a874025a4392c878",
+      "currentPrompt": "sha256:4d1f75d5cacadc80648a8beb4315237922e977ffbd4149c3a874025a4392c878"
+    },
+    {
+      "sampleId": "verify-29",
+      "taskId": "verify-29",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:80605d80e0c5cb67789dd4909a992b9d11c355d4e5c7182c52a74db7b2d8f873",
+      "currentPrompt": "sha256:80605d80e0c5cb67789dd4909a992b9d11c355d4e5c7182c52a74db7b2d8f873"
+    },
+    {
+      "sampleId": "verify-30",
+      "taskId": "verify-30",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:a2a47c6a672b6880e0f8ebdc7622c418cb1d09e3a19471bd7135a3bb64d95d2f",
+      "currentPrompt": "sha256:a2a47c6a672b6880e0f8ebdc7622c418cb1d09e3a19471bd7135a3bb64d95d2f"
+    },
+    {
+      "sampleId": "verify-31",
+      "taskId": "verify-31",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:461b1167a76068619eb6226a0b136efd855b799c513b70804055b3c33ded7cd5",
+      "currentPrompt": "sha256:461b1167a76068619eb6226a0b136efd855b799c513b70804055b3c33ded7cd5"
+    },
+    {
+      "sampleId": "verify-32",
+      "taskId": "verify-32",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:902ecacb0ab4a33bace5715cde750d7b2dbf086d7ef8ce557b652c99bb62d332",
+      "currentPrompt": "sha256:902ecacb0ab4a33bace5715cde750d7b2dbf086d7ef8ce557b652c99bb62d332"
+    },
+    {
+      "sampleId": "verify-33",
+      "taskId": "verify-33",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:4fc42bcf54a09fbdc594c72baf848edde942dd4538c73796afb1dbef0a0cb840",
+      "currentPrompt": "sha256:4fc42bcf54a09fbdc594c72baf848edde942dd4538c73796afb1dbef0a0cb840"
+    },
+    {
+      "sampleId": "verify-34",
+      "taskId": "verify-34",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:5b2adf543f4608753772d9d680ed0f5956174a753f03fcfd6d301f92aa823481",
+      "currentPrompt": "sha256:5b2adf543f4608753772d9d680ed0f5956174a753f03fcfd6d301f92aa823481"
+    },
+    {
+      "sampleId": "verify-35",
+      "taskId": "verify-35",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:4305c90cbd713801839a9c06cfd005dd098ab3da28f648e9b05293e2ccc78862",
+      "currentPrompt": "sha256:4305c90cbd713801839a9c06cfd005dd098ab3da28f648e9b05293e2ccc78862"
+    },
+    {
+      "sampleId": "verify-36",
+      "taskId": "verify-36",
+      "mode": "task",
+      "changed": false,
+      "previousPrompt": "sha256:e59eeb02bede027d4b7e6d4713f7856c369ab8fd9917580fe91dc967cf19ca8e",
+      "currentPrompt": "sha256:e59eeb02bede027d4b7e6d4713f7856c369ab8fd9917580fe91dc967cf19ca8e"
+    }
+  ]
+}

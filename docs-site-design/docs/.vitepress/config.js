@@ -137,6 +137,42 @@ export default defineConfig({
             link: "/modules/110-agent-platform-release-boundaries",
           },
           {
+            text: "CLI .185 命令诊断与候选复验",
+            link: "/release-runtime-update-2026-12-12-185",
+          },
+          {
+            text: "CLI .180 上下文策略",
+            link: "/release-runtime-update-2026-12-09-182",
+          },
+          {
+            text: "CLI .168 交付核对与终态诊断",
+            link: "/release-runtime-update-2026-11-30-168",
+          },
+          {
+            text: "CLI .167 恢复范围与读取期限",
+            link: "/release-runtime-update-2026-11-29-167",
+          },
+          {
+            text: "全屏终端、模型切换与授权",
+            link: "/release-runtime-update-2026-11-26-164",
+          },
+          {
+            text: "CLI .163 / 读取恢复、压缩与轮次隔离",
+            link: "/release-runtime-update-2026-11-25-163",
+          },
+          {
+            text: "CLI .162 / 会话恢复与任务生命周期",
+            link: "/release-runtime-update-2026-11-24-162",
+          },
+          {
+            text: "CLI .161 / LK 目录与 IDE 发行",
+            link: "/release-runtime-update-2026-11-23-161",
+          },
+          {
+            text: "CLI .160 / 任务生命周期与 IDE 发行",
+            link: "/release-runtime-update-2026-11-22-160",
+          },
+          {
             text: "CLI .150 / LK 渠道与公开发行",
             link: "/release-runtime-update-2026-11-15-150",
           },
@@ -279,7 +315,7 @@ export default defineConfig({
         text: "相关链接",
         items: [
           { text: "用户文档站", link: "https://docs.chainlesschain.com" },
-          { text: "GitHub", link: "https://github.com/chainlesschain" },
+          { text: "GitHub", link: "https://github.com/longfa/chainlesschain" },
         ],
       },
     ],
@@ -1167,6 +1203,10 @@ export default defineConfig({
               collapsed: true,
               items: [
                 {
+                  text: "11-19 CLI .156 / LK 模型、账单与发行",
+                  link: "/release-runtime-update-2026-11-19-156",
+                },
+                {
                   text: "CLI .150 / LK 渠道与公开发行",
                   link: "/release-runtime-update-2026-11-15-150",
                 },
@@ -1295,7 +1335,7 @@ export default defineConfig({
     },
 
     socialLinks: [
-      { icon: "github", link: "https://github.com/chainlesschain" },
+      { icon: "github", link: "https://github.com/longfa/chainlesschain" },
     ],
 
     footer: {
@@ -1309,7 +1349,7 @@ export default defineConfig({
 
     editLink: {
       pattern:
-        "https://github.com/chainlesschain/chainlesschain/edit/main/docs/design/:path",
+        "https://github.com/longfa/chainlesschain/edit/main/docs/design/:path",
       text: "在 GitHub 上编辑此页",
     },
 

@@ -15,6 +15,31 @@ import {
 
 const map = (evt) => mapAgentEvent(evt, createTurnState());
 
+it("reports the unfinished delivery next to the partial reply", () => {
+  const result = map({
+    type: "result",
+    code: "CC_DELIVERABLE_UNVERIFIED",
+    is_error: true,
+    result: "I left a partial reply.",
+    delivery: {
+      status: "unverified",
+      files: [
+        { path: "tests/candidate.js", status: "unchanged" },
+        { path: "notes.md", status: "missing" },
+        { path: "../outside", status: "missing" },
+        { path: "changed.js", status: "changed" },
+      ],
+    },
+  });
+  expect(result).toMatchObject({
+    kind: "turn_end",
+    isError: true,
+    finalText: "I left a partial reply.",
+    deliveryStatus: "delivery unverified",
+    text: "Expected deliverables still need verification.\nExpected files: tests/candidate.js (unchanged), notes.md (missing)",
+  });
+});
+
 describe("chat-events — graceful ask_user_question degradation", () => {
   it("shows the saved webpage character range in the tool trace", () => {
     expect(

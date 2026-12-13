@@ -4,6 +4,7 @@ import { chatWithStreaming } from "../../src/lib/chat-core.js";
 import { buildProviderSource } from "../../src/lib/provider-stream.js";
 import { probeLlmConnection } from "../../src/lib/llm-connection-probe.js";
 import { resolveLlmConnection } from "../../src/lib/llm-connection-resolution.js";
+import { describeProviderFailure } from "../../src/lib/transport-error-details.js";
 import { reconcileConfigLlmProvider } from "../../src/lib/llm-config-defaults.js";
 import {
   makeRunnableProviderFallback,
@@ -26,6 +27,83 @@ const endpoints = [
 ];
 const model = "platform/model-alias";
 const messages = [{ role: "user", content: "hello" }];
+
+it.each(["ECONNREFUSED", "ECONNRESET"])(
+  "replays custom streams only after confirmed connection failure (%s)",
+  async (code) => {
+    const failure = new TypeError("fetch failed", {
+      cause: Object.assign(new Error("socket"), { code }),
+    });
+    const fetch = vi
+      .fn()
+      .mockRejectedValueOnce(failure)
+      .mockImplementation(
+        async () =>
+          new Response(
+            'data: {"choices":[{"delta":{"content":"hello"}}]}\n\ndata: [DONE]\n\n',
+          ),
+      );
+    vi.stubGlobal("fetch", fetch);
+    const options = {
+      provider: "custom",
+      baseUrl: endpoints[1],
+      model,
+      onToken: vi.fn(),
+    };
+    if (code === "ECONNREFUSED") {
+      await expect(chatWithTools(messages, options)).resolves.toMatchObject({
+        message: { content: "hello" },
+      });
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } else {
+      await expect(chatWithTools(messages, options)).rejects.toBe(failure);
+      expect(fetch).toHaveBeenCalledTimes(1);
+    }
+    expect(describeProviderFailure(failure)).toEqual({
+      stage: "request_transport",
+      request_state: code === "ECONNREFUSED" ? "not_sent" : "unknown",
+    });
+    expect(fetch.mock.calls[0][1].redirect).toBe("error");
+  },
+);
+
+it("keeps visible partial output and usage when a custom response body disconnects", async () => {
+  const failure = Object.assign(new Error("disconnected"), {
+    code: "ECONNRESET",
+  });
+  const sse =
+    'data: {"choices":[{"delta":{"content":"partial"}}],"usage":{"prompt_tokens":5,"completion_tokens":2}}\n\n';
+  let sent = false;
+  const body = new ReadableStream({
+    pull(controller) {
+      if (sent) controller.error(failure);
+      else {
+        sent = true;
+        controller.enqueue(new TextEncoder().encode(sse));
+      }
+    },
+  });
+  const fetch = vi.fn(async () => new Response(body));
+  vi.stubGlobal("fetch", fetch);
+  const onToken = vi.fn();
+  const result = await chatWithTools(messages, {
+    provider: "custom",
+    baseUrl: endpoints[1],
+    model,
+    onToken,
+  });
+  expect(result).toMatchObject({
+    message: { content: "partial", _truncated: true },
+    usage: { input_tokens: 5, output_tokens: 2 },
+  });
+  expect(result.streamFailure).toBe(failure);
+  expect(describeProviderFailure(failure)).toEqual({
+    stage: "request_transport",
+    request_state: "unknown",
+  });
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(onToken).toHaveBeenCalledWith("partial");
+});
 
 describe("custom OpenAI-compatible platforms", () => {
   it("uses CC_API_KEY for an explicitly configured custom platform", async () => {

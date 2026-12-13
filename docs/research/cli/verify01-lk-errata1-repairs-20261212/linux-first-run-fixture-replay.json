@@ -1,0 +1,188 @@
+{
+  "schema": "chainlesschain.verify01-linux-first-run-fixture-replay/v1",
+  "scope": "Operator-engineered fixture replay. The legacy native second correction remains rejected. No new native generation, candidate correction, or API call occurred during this replay.",
+  "sample": "first-run-linux-jetbrains",
+  "task": "verify-06",
+  "historical": {
+    "projectCommit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+    "delivery": {
+      "runId": 48941756317,
+      "artifactId": 16604422047,
+      "archiveDigestAtDownload": "sha256:e57817aedaccbea494f1cf1b5439944ccaee81a991be574d98984f8c115921ac",
+      "summaryDigest": "sha256:71a47769936aa2aa9150ccb6fb55f933df070a0c3033e6012863b27fd91d95b9"
+    },
+    "acceptance": {
+      "runId": 48941756317,
+      "artifactId": 16604257917,
+      "archiveDigestAtDownload": "sha256:c1d24b14e8c71c3a1f8c62ed0c5fdd1e437164eeb77a1086738171ac09d62eda",
+      "summaryDigest": "sha256:9561995a4c1dc47595f4baa6a160f3150d38c2598cbde67f1ed004b03b43ef65"
+    },
+    "checkReceiptDigest": "sha256:accb69cc5696c6dcce4c752b7b4b07db15a3add8918d933b02e3f680d2d8381a",
+    "candidateSha256": "sha256:42102ec762b6fa03f67fb17dc83dc3883bd31082f8767d4b27881227e20db343",
+    "receiptFile": "linux-first-run-fixture/original-check.json",
+    "failureCode": "CANDIDATE_REGRESSION",
+    "failedTests": [
+      {
+        "name": "Orchestrator paid decomposition preflight admits an API backend and reaches real decomposition and notification",
+        "message": "TypeError: Cannot set property isConfigured of #<NotificationManager> which has only a getter"
+      },
+      {
+        "name": "Orchestrator paid decomposition preflight halts Claude CLI before decomposition and notification",
+        "message": "TypeError: Cannot set property isConfigured of #<NotificationManager> which has only a getter"
+      },
+      {
+        "name": "Orchestrator paid decomposition preflight halts Codex CLI before decomposition and notification",
+        "message": "TypeError: Cannot set property isConfigured of #<NotificationManager> which has only a getter"
+      },
+      {
+        "name": "Orchestrator paid decomposition preflight halts all CLI backends before decomposition and notification",
+        "message": "TypeError: Cannot set property isConfigured of #<NotificationManager> which has only a getter"
+      }
+    ]
+  },
+  "changes": [
+    "Supply backends through agents.backends so the real router classifies the selected native API and CLI configurations.",
+    "Inject a configured offline notifier in the Orchestrator constructor; leave NotificationManager.isConfigured read-only.",
+    "Use the repository test evolution composition and the llm.callWrapper read by real decomposition, and observe that the configured response becomes task.subtasks.",
+    "Leave dispatch and routing real and replace only the provider HTTP transport with an in-process text response. Verify the admitted API task reaches decomposition, emits start notification and yields a simulated backend result (the resolved task is failed). Each CLI-only Promise rejects before decomposition, notification and HTTP transport. Retain the original four scenarios."
+  ],
+  "runtime": {
+    "platform": "linux",
+    "checker": "Generated production verify-06-check.mjs invoked with the operator's frozen inputs; every baseline, candidate and mutation Vitest process ran in its own pinned, network-disabled Docker container.",
+    "source": "git archive from the exact project using the native follow-up projection; new private Docker workspace volume.",
+    "dependencies": "Read-only lower layer containing the existing lockfile-installed Linux dependency tree. The replay uses its own writable overlay. Root and CLI/desktop lock/manifest identities were checked before execution.",
+    "reproduction": "Create the same projected Git archive from projectCommit, generate the errata-1 review pack, and place each decoded UTF-8 candidate body at packages/cli/__tests__/verify-followup-06.test.js in turn in the prepared Linux workspace. Run the generated verify-06-check entry for each; operator helpers and full local receipts are under linux-first-run-fixture/."
+  },
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "sourceGitBlob": "5757ca82a733e14a20b617d997977ae4c166a05d",
+  "planDigest": "sha256:625dd59ac540e0498e4ac330f648356863ea116f1c3ac6d57d209f8e461e0c36",
+  "specsDigest": "sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7",
+  "reviewDigest": "sha256:fce1d011effb322ef1a9422e43f2cddf8e8d7571dadac76341079e18ac59b0f8",
+  "checkArtifact": {
+    "path": "verify-06-check.mjs",
+    "digest": "sha256:a8c0aac1e3a5deae12a6a7f0b2f437e360b4c1d03520ae83168ffdb31733f726"
+  },
+  "workerImage": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+  "records": [
+    {
+      "variant": "original",
+      "bytes": 2195,
+      "digest": "sha256:42102ec762b6fa03f67fb17dc83dc3883bd31082f8767d4b27881227e20db343",
+      "pass": false,
+      "receiptDigest": "sha256:bab4c9c847a48bfeaf386a4dd3d70bff14889896ddf43f8e61aed24ba931972f",
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 31,
+          "passed": 31,
+          "failed": 0
+        }
+      ],
+      "mutations": [],
+      "failure": {
+        "code": "CANDIDATE_REGRESSION",
+        "outcome": "non_assertion_failure",
+        "nonAssertionFailures": 4,
+        "failedTests": [
+          {
+            "name": "Orchestrator paid decomposition preflight admits an API backend and reaches real decomposition and notification",
+            "message": "TypeError: Cannot set property isConfigured of #<NotificationManager> which has only a getter"
+          },
+          {
+            "name": "Orchestrator paid decomposition preflight halts Claude CLI before decomposition and notification",
+            "message": "TypeError: Cannot set property isConfigured of #<NotificationManager> which has only a getter"
+          },
+          {
+            "name": "Orchestrator paid decomposition preflight halts Codex CLI before decomposition and notification",
+            "message": "TypeError: Cannot set property isConfigured of #<NotificationManager> which has only a getter"
+          },
+          {
+            "name": "Orchestrator paid decomposition preflight halts all CLI backends before decomposition and notification",
+            "message": "TypeError: Cannot set property isConfigured of #<NotificationManager> which has only a getter"
+          }
+        ]
+      },
+      "receiptFile": "linux-first-run-fixture/overlay-original-check.json",
+      "executions": [
+        {
+          "kind": "--version",
+          "exitCode": 0
+        },
+        {
+          "kind": "vitest",
+          "exitCode": 0
+        },
+        {
+          "kind": "vitest",
+          "exitCode": 1
+        }
+      ]
+    },
+    {
+      "variant": "repaired",
+      "bytes": 2739,
+      "digest": "sha256:008e305cfd9a4a56e0d157ad8d036394446ce24bb4f6c686c8ec20ae0fb9c160",
+      "pass": true,
+      "receiptDigest": "sha256:4e7f25d8ff44a5542711e30571fcae534b5f958c40039212b8d57fbebea20b4c",
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 31,
+          "passed": 31,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 4,
+          "passed": 4,
+          "failed": 0
+        }
+      ],
+      "mutations": [
+        {
+          "name": "decomposition-before-backend-admission",
+          "sourceSha256": "a31687c032502d067d28672c3b14984054a7aef880b633e36c0d4e790c1683d1",
+          "total": 4,
+          "passed": 1,
+          "failed": 3
+        }
+      ],
+      "failure": null,
+      "receiptFile": "linux-first-run-fixture/overlay-repaired-check.json",
+      "executions": [
+        {
+          "kind": "--version",
+          "exitCode": 0
+        },
+        {
+          "kind": "vitest",
+          "exitCode": 0
+        },
+        {
+          "kind": "vitest",
+          "exitCode": 0
+        },
+        {
+          "kind": "--check",
+          "exitCode": 0
+        },
+        {
+          "kind": "vitest",
+          "exitCode": 1
+        }
+      ]
+    }
+  ],
+  "candidates": {
+    "original": {
+      "digest": "sha256:42102ec762b6fa03f67fb17dc83dc3883bd31082f8767d4b27881227e20db343",
+      "bytes": 2195,
+      "body": "import { afterEach, describe, expect, it, vi } from \"vitest\";\nimport { Orchestrator } from \"../src/lib/orchestrator.js\";\n\nconst apiBackend = { type: \"openai\", provider: \"openai\", isCLI: false };\n\nfunction fixture(backends) {\n  const orch = new Orchestrator({ backends, cwd: process.cwd() });\n  orch.notifier.isConfigured = true;\n  orch.notifier.notifyStart = vi.fn(async () => {});\n  orch._evolutionCompositionFactory = vi.fn(async ({ runId, taskId }) => ({\n    runId,\n    tenantId: \"test-tenant\",\n    evolutionIngress: {\n      runId,\n      tenantId: \"test-tenant\",\n      start: vi.fn(async () => {}),\n      ingestUserPrompt: vi.fn(async () => {}),\n      complete: vi.fn(async () => {}),\n    },\n  }));\n  orch._chat = vi.fn(async () => JSON.stringify([{ id: \"subtask-1\", description: \"subtask\" }]));\n  orch._router.dispatch = vi.fn(async (subtasks) =>\n    subtasks.map((subtask) => ({ taskId: subtask.id, success: true, status: \"completed\", output: \"done\" })),\n  );\n  const decompose = vi.spyOn(orch, \"_decompose\");\n  return { orch, notifyStart: orch.notifier.notifyStart, decompose };\n}\n\nafterEach(() => vi.restoreAllMocks());\n\ndescribe(\"Orchestrator paid decomposition preflight\", () => {\n  it(\"admits an API backend and reaches real decomposition and notification\", async () => {\n    const { orch, notifyStart, decompose } = fixture([apiBackend]);\n    const task = await orch.addTask(\"fix this\", { notify: true, runCI: false });\n    expect(task.description).toBe(\"fix this\");\n    expect(task.status).toBe(\"completed\");\n    expect(decompose).toHaveBeenCalledTimes(1);\n    expect(notifyStart).toHaveBeenCalledTimes(1);\n  });\n\n  it.each([\n    [\"Claude CLI\", [{ type: \"claude\" }]],\n    [\"Codex CLI\", [{ type: \"codex\" }]],\n    [\"all CLI backends\", [{ type: \"claude\" }, { type: \"codex\" }]],\n  ])(\"halts %s before decomposition and notification\", async (_label, backends) => {\n    const { orch, notifyStart, decompose } = fixture(backends);\n    await expect(orch.addTask(\"fix this\", { notify: true })).rejects.toMatchObject({\n      code: \"AGENT_ROUTER_EXTERNAL_MODEL_INGRESS_UNATTESTED\",\n    });\n    expect(decompose).not.toHaveBeenCalled();\n    expect(notifyStart).not.toHaveBeenCalled();\n  });\n});\n"
+    },
+    "repaired": {
+      "digest": "sha256:008e305cfd9a4a56e0d157ad8d036394446ce24bb4f6c686c8ec20ae0fb9c160",
+      "bytes": 2739,
+      "body": "import { afterEach, describe, expect, it, vi } from \"vitest\";\nimport { AGENT_ROUTER_ERROR } from \"../src/lib/agent-router.js\";\nimport { Orchestrator, TASK_STATUS } from \"../src/lib/orchestrator.js\";\nimport { createTestEvolutionCompositionFactory } from \"./helpers/test-model-egress.js\";\n\nfunction fixture(backends) {\n  const notifyStart = vi.fn(async () => {});\n  const decompositionReply = vi.fn(async () => ({\n    content: JSON.stringify([{ id: \"subtask-1\", description: \"subtask\" }]),\n  }));\n  const dispatchTransport = vi.fn(async () =>\n    Response.json({ message: { content: \"offline text-only reply\" } }),\n  );\n  vi.stubGlobal(\"fetch\", dispatchTransport);\n  const orch = new Orchestrator({\n    agents: { backends },\n    notifier: { isConfigured: true, notifyStart },\n    llm: { provider: \"ollama\", callWrapper: decompositionReply },\n    evolutionCompositionFactory: createTestEvolutionCompositionFactory(),\n  });\n  const decompose = vi.spyOn(orch, \"_decompose\");\n  return { orch, notifyStart, decompose, decompositionReply, dispatchTransport };\n}\n\nafterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });\n\ndescribe(\"Orchestrator paid decomposition preflight\", () => {\n  it(\"admits an API backend and reaches real decomposition and notification\", async () => {\n    const { orch, notifyStart, decompose, decompositionReply, dispatchTransport } = fixture([{ type: \"ollama\" }]);\n    const task = await orch.addTask(\"fix this\", { notify: true, runCI: false });\n    expect(task.description).toBe(\"fix this\");\n    expect(decompose).toHaveBeenCalled();\n    expect(decompositionReply).toHaveBeenCalled();\n    expect(task.subtasks).toEqual([{ id: \"subtask-1\", description: \"subtask\" }]);\n    expect(notifyStart).toHaveBeenCalledWith(expect.objectContaining({ taskId: task.id }));\n    expect(dispatchTransport).toHaveBeenCalled();\n    expect(task.agentResults[0]).toMatchObject({backendType:\"ollama\",status:\"simulated\",output:\"offline text-only reply\"});\n    expect(task.status).toBe(TASK_STATUS.FAILED);\n  });\n\n  it.each([\n    [\"Claude CLI\", [{ type: \"claude\" }]],\n    [\"Codex CLI\", [{ type: \"codex\" }]],\n    [\"all CLI backends\", [{ type: \"claude\" }, { type: \"codex\" }]],\n  ])(\"halts %s before decomposition and notification\", async (_label, backends) => {\n    const { orch, notifyStart, decompose, decompositionReply, dispatchTransport } = fixture(backends);\n    await expect(orch.addTask(\"fix this\", { notify: true })).rejects.toMatchObject({\n      code: AGENT_ROUTER_ERROR.EXTERNAL_MODEL_INGRESS_UNATTESTED,\n    });\n    expect(decompose).not.toHaveBeenCalled();\n    expect(decompositionReply).not.toHaveBeenCalled();\n    expect(dispatchTransport).not.toHaveBeenCalled();\n    expect(notifyStart).not.toHaveBeenCalled();\n  });\n});\n"
+    }
+  }
+}

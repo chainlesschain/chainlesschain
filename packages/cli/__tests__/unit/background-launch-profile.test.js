@@ -49,6 +49,22 @@ function capture(argv) {
 }
 
 describe("background launch profile", () => {
+  it("reports the documented reason codes when changing permission in either direction", () => {
+    const editable = capture(["agent", "--permission-mode", "acceptEdits"]);
+    const manual = capture(["agent", "--permission-mode", "manual"]);
+    expect(
+      assessBackgroundLaunchProfileCompatibility(editable, manual),
+    ).toEqual({
+      compatible: false,
+      reasons: ["permission-mode-changed"],
+    });
+    expect(
+      assessBackgroundLaunchProfileCompatibility(manual, editable),
+    ).toEqual({
+      compatible: false,
+      reasons: ["permission-mode-loosened"],
+    });
+  });
   it("preserves an explicit per-request output cap across durable background argv", () => {
     const profile = capture(["agent", "--max-output-tokens", "1024"]);
     expect(profile.budget.maxOutputTokens).toBe(1024);

@@ -18,6 +18,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Command } from "commander";
+import { streamRetryObservation } from "../../src/lib/stream-retry.js";
 import {
   legacySkillInvocationReceipt,
   settledSkillInvocationReceipt,
@@ -157,6 +158,40 @@ async function seedSession(id) {
   store.appendAssistantMessage(id, "done");
   return store;
 }
+
+it("persists the LK wait separately from the failed request duration", async () => {
+  const store = await import("../../src/harness/jsonl-session-store.js");
+  const id = "lk-retry-evidence";
+  store.startSession(id, { title: "LK retry", provider: "custom" });
+  const error = Object.assign(new Error("private upstream payload"), {
+    status: 503,
+  });
+  const observation = streamRetryObservation(
+    17,
+    error,
+    { durationMs: 410, retryDelayMs: 20_000 },
+    { provider: "custom", model: "gpt-6.2-sol" },
+  );
+  store.appendLlmRetryCompact(id, observation);
+
+  const retry = store
+    .readEvents(id)
+    .find((event) => event.type === "llm_retry");
+  expect(retry?.data).toEqual({
+    attempt: 17,
+    duration_ms: 410,
+    retry_delay_ms: 20_000,
+    provider: "custom",
+    model: "gpt-6.2-sol",
+    reason: "service_unavailable",
+    failure: {
+      stage: "provider_request",
+      request_state: "response_received",
+      http_status: 503,
+    },
+  });
+  expect(JSON.stringify(retry)).not.toContain("private upstream payload");
+});
 
 describe("REPL wrapper persists compact tool_call events", () => {
   it("writes {tool, is_error, skill?} at tool-result time — never args", async () => {

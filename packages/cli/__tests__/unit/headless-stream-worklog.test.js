@@ -1,5 +1,5 @@
 import "../helpers/test-model-egress.js";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -8,23 +8,37 @@ import {
   parseInputEvent,
 } from "../../src/runtime/headless-stream.js";
 import { readTaskWorklog } from "../../src/lib/context-memory-kernel/task-worklog-port.js";
+import { readVerifiedMessages } from "../../src/harness/jsonl-session-store.js";
 import { createTaskWorklogHarness } from "../helpers/task-worklog-harness.js";
 
 let cwd;
+let root;
 let harness;
 beforeEach(() => {
-  cwd = fs.mkdtempSync(path.join(os.tmpdir(), "cc-stream-worklog-"));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-stream-worklog-"));
+  cwd = path.join(root, "workspace");
+  fs.mkdirSync(cwd);
+  vi.stubEnv("CHAINLESSCHAIN_HOME", path.join(root, "state"));
+  vi.stubEnv("CHAINLESSCHAIN_SECURITY_ANCHOR_HOME", path.join(root, "anchors"));
   harness = createTaskWorklogHarness();
 });
-afterEach(() => fs.rmSync(cwd, { recursive: true, force: true }));
-async function run(input, agentLoop) {
+afterEach(() => {
+  vi.unstubAllEnvs();
+  fs.rmSync(root, { recursive: true, force: true });
+});
+async function run(input, agentLoop, { sessionId, resume, chatFn } = {}) {
   const lines = [];
   const outcome = await runAgentHeadlessStream(
     {
       cwd,
+      sessionId,
+      resume,
       taskWorklog: true,
       expandFileRefs: false,
       interactiveApprovals: true,
+      useRegisteredMcp: false,
+      provider: "ollama",
+      model: "qwen2.5:7b",
     },
     {
       bootstrap: async () => ({ db: null }),
@@ -33,6 +47,7 @@ async function run(input, agentLoop) {
       writeOut: (s) => lines.push(s),
       writeErr: () => {},
       agentLoop,
+      chatFn,
       input: (async function* () {
         for (const event of input) yield JSON.stringify(event) + "\n";
       })(),
@@ -94,36 +109,111 @@ describe("IDE task worklog stream integration", () => {
     expect(saved.state.files[0].result).toContain("parse fails on null");
   }, 15000);
 
-  it("loads Markdown in a fresh user context, retaining current instructions and a new session id", async () => {
-    const source = harness.create({ cwd, sessionId: "source" });
-    source.user("Fix issue 42");
-    source.record({ type: "result", result: "The failing case is null input" });
-    let seen;
-    const { events } = await run(
-      [
-        {
-          type: "user",
-          text: "Only diagnose; do not edit",
-          worklog_session_id: "source",
+  it.each(["handoff", "resume"])(
+    "recovers verified worklog evidence for the provider on %s and persists the current request once",
+    async (route) => {
+      const sourceId = "worklog-source";
+      const evidence = "The failing case is null input";
+      const currentRequest = "Only diagnose; do not edit";
+      fs.writeFileSync(path.join(cwd, "parser.txt"), "Current parser evidence");
+      await run(
+        [{ type: "user", text: "Fix issue 42" }],
+        async function* () {
+          yield { type: "response-complete", content: "Starting diagnosis" };
+          yield { type: "run-ended", reason: "complete" };
         },
-      ],
-      async function* (messages) {
-        seen = messages;
-        yield { type: "response-complete", content: "Diagnosis" };
-        yield { type: "run-ended", reason: "complete" };
-      },
-    );
-    expect(seen.find((m) => m.role === "user").content).toContain("null input");
-    expect(seen.find((m) => m.role === "user").content).toContain(
-      "Only diagnose; do not edit",
-    );
-    expect(seen.find((m) => m.role === "system").content).not.toContain(
-      "The failing case is null input",
-    );
-    const loaded = events.find((e) => e.type === "worklog_loaded");
-    expect(loaded.source_session_id).toBe("source");
-    expect(loaded.session_id).not.toBe("source");
-  });
+        { sessionId: sourceId },
+      );
+      harness.create({ cwd, sessionId: sourceId }).record({
+        type: "result",
+        result: evidence,
+      });
+      const handoff = route === "handoff";
+      const sessionId = handoff ? "worklog-target" : sourceId;
+      const input = {
+        type: "user",
+        text: currentRequest,
+        ...(handoff
+          ? { worklog_session_id: sourceId, client_message_id: "handoff-once" }
+          : {}),
+      };
+      const requests = [];
+      const options = {
+        sessionId,
+        resume: handoff ? undefined : sessionId,
+        chatFn: async (messages) => {
+          requests.push(structuredClone(messages));
+          return {
+            message:
+              requests.length === 1
+                ? {
+                    role: "assistant",
+                    content: "Read the parser evidence",
+                    tool_calls: [
+                      {
+                        id: "read-parser",
+                        type: "function",
+                        function: {
+                          name: "read_file",
+                          arguments: JSON.stringify({ path: "parser.txt" }),
+                        },
+                      },
+                    ],
+                  }
+                : { role: "assistant", content: "Diagnosis" },
+            usage: { input_tokens: 10, output_tokens: 1 },
+          };
+        },
+      };
+      const { events, outcome } = await run([input], undefined, options);
+      expect(outcome.exitCode).toBe(0);
+      expect(requests).toHaveLength(2);
+      const messages = requests[0];
+      expect(
+        messages.filter((message) => message.role === "user").at(-1)?.content,
+      ).toBe(currentRequest);
+      expect(
+        messages.some(
+          (message) =>
+            message.role === "assistant" && message.content?.includes(evidence),
+        ),
+      ).toBe(true);
+      expect(
+        messages.some(
+          (message) =>
+            message.role === "system" && message.content?.includes(evidence),
+        ),
+      ).toBe(false);
+      const tool = requests[1].find((message) => message.role === "tool");
+      expect(tool?.content).toContain("Current parser evidence");
+      expect(tool?.content).toContain("[Task worklog ");
+      expect(tool?.content).not.toContain("[Task worklog history");
+      if (handoff) {
+        expect(events).toContainEqual(
+          expect.objectContaining({
+            type: "worklog_loaded",
+            source_session_id: sourceId,
+            session_id: sessionId,
+          }),
+        );
+        const duplicate = await run([input], undefined, {
+          ...options,
+          resume: sessionId,
+        });
+        expect(duplicate.events).toContainEqual(
+          expect.objectContaining({ subtype: "input_already_accepted" }),
+        );
+        expect(requests).toHaveLength(2);
+      }
+      const durable = readVerifiedMessages(sessionId);
+      expect(
+        durable
+          .filter((message) => message.role === "user")
+          .map((message) => message.content),
+      ).toEqual(handoff ? [currentRequest] : ["Fix issue 42", currentRequest]);
+      expect(JSON.stringify(durable)).not.toContain(evidence);
+    },
+  );
 
   it("hands off legacy truncated excerpts through a model-safe copy", async () => {
     const source = harness.create({ cwd, sessionId: "legacy" });
@@ -138,8 +228,9 @@ describe("IDE task worklog stream integration", () => {
     let seen;
     const { events, outcome } = await run(
       [{ type: "user", text: "Resume", worklog_session_id: "legacy" }],
-      async function* (messages) {
-        seen = messages.find((message) => message.role === "user").content;
+      async function* (messages, options) {
+        expect(messages.at(-1).content).toBe("Resume");
+        seen = options.getTaskWorklogContext();
         yield { type: "response-complete", content: "Resumed" };
         yield { type: "run-ended", reason: "complete" };
       },

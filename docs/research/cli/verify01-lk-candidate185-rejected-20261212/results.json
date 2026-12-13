@@ -1,0 +1,508 @@
+{
+  "scope": "Eight previously rejected samples on the same frozen project and native entries",
+  "historicPublicResult": {
+    "firstPass": 24,
+    "passed": 37,
+    "total": 45
+  },
+  "packageSet": "docs/research/cli/verify01-package-sets/2026-12-12-lk-candidate185-two-corrections.json",
+  "engineCommit": "d3083fb4c4b6ad898f0f5ca8b2072f3100d1f621",
+  "projectCommit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+  "planDigest": "sha256:b2da8540eef71234f32b28c337beacfa8080574f678af0e7104ed6435ba9df2f",
+  "totals": {
+    "sampleCount": 8,
+    "firstPassPassed": 2,
+    "firstCorrectionAdded": 3,
+    "secondCorrectionAdded": 0,
+    "passed": 5,
+    "byRound": [
+      {
+        "round": 0,
+        "eligible": 8,
+        "passed": 2,
+        "failed": 6,
+        "scored": 8,
+        "rate": 0.25,
+        "external": 0,
+        "externalAttempts": 0,
+        "pending": 0
+      },
+      {
+        "round": 1,
+        "eligible": 6,
+        "passed": 3,
+        "failed": 3,
+        "scored": 6,
+        "rate": 0.5,
+        "external": 0,
+        "externalAttempts": 1,
+        "pending": 0
+      },
+      {
+        "round": 2,
+        "eligible": 3,
+        "passed": 0,
+        "failed": 3,
+        "scored": 3,
+        "rate": 0.0,
+        "external": 0,
+        "externalAttempts": 0,
+        "pending": 0
+      }
+    ],
+    "terminal": {
+      "passed": 5,
+      "failed": 3,
+      "scored": 8,
+      "rate": 0.625,
+      "external": 0,
+      "pending": 0
+    }
+  },
+  "usage": {
+    "requests": 706,
+    "withUsage": 705,
+    "statuses": {
+      "200": 706
+    },
+    "errors": {
+      "DIAGNOSTIC_TIMEOUT_USAGE_UNKNOWN": 1
+    },
+    "inputTokens": 16883386,
+    "outputTokens": 160598
+  },
+  "samples": [
+    {
+      "sampleId": "first-run-darwin-jetbrains",
+      "passed": true,
+      "passedRound": 0,
+      "state": "passed",
+      "externalAttempts": 0,
+      "checks": [
+        [
+          {
+            "sample": "first-run-darwin-jetbrains",
+            "group": "darwin-jetbrains",
+            "round": 0,
+            "run": 48936099472,
+            "delivery": 16601625842,
+            "acceptance": 16602808072,
+            "outcome": "passed",
+            "passed": true,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:e31744ddd561fc657cb11e6be735083f2bd1cb063f5325540db631eb276c5ca6",
+            "receiptDigest": "sha256:33d08550b681ccad298626cbd043dcc48786d75fdee472a1b093c322c2d76319",
+            "code": null,
+            "requests": 30
+          }
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "passed": false,
+      "passedRound": null,
+      "state": "failed",
+      "externalAttempts": 1,
+      "checks": [
+        [
+          {
+            "sample": "first-run-linux-jetbrains",
+            "group": "linux-jetbrains",
+            "round": 0,
+            "run": 48936090776,
+            "delivery": 16601232732,
+            "acceptance": 16601203373,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:d446f21265bc7d0931e366194bc3e285af6bf1bc54c44ba7f4abba75c3d6935d",
+            "receiptDigest": "sha256:a9046a69c661ed6a47ecc7982223a6c1cf6cf4d5c21bd0390b2b1935b08b3235",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 58
+          }
+        ],
+        [
+          {
+            "sample": "first-run-linux-jetbrains",
+            "group": "linux-jetbrains",
+            "round": 1,
+            "run": 48936090776,
+            "delivery": 16601274809,
+            "acceptance": 16602192402,
+            "outcome": "external",
+            "passed": false,
+            "generationPassed": false,
+            "sourceSummaryDigest": "sha256:6978bbfe2ee2feb269b7584ed4e8895e1afc317288fadb30c63199195b1610f9",
+            "receiptDigest": null,
+            "priorReceiptDigest": "sha256:a9046a69c661ed6a47ecc7982223a6c1cf6cf4d5c21bd0390b2b1935b08b3235",
+            "stage": "host_preparation",
+            "code": "gradle-classpath-http-429",
+            "requests": 0
+          },
+          {
+            "sample": "first-run-linux-jetbrains",
+            "group": "linux-jetbrains",
+            "round": 1,
+            "run": 48939735218,
+            "delivery": 16602367843,
+            "acceptance": 16602183525,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:ab3aea8d2177ebbb5289f8d3afce51742323a258be6d53107bf72c14e4ad625b",
+            "receiptDigest": "sha256:9eb8cbb3dccde69602b871714a9d3c13cf0e1846bb0f015bd8f5a01f0e02623c",
+            "priorReceiptDigest": "sha256:a9046a69c661ed6a47ecc7982223a6c1cf6cf4d5c21bd0390b2b1935b08b3235",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 54
+          }
+        ],
+        [
+          {
+            "sample": "first-run-linux-jetbrains",
+            "group": "linux-jetbrains",
+            "round": 2,
+            "run": 48941756317,
+            "delivery": 16604422047,
+            "acceptance": 16604257917,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": false,
+            "sourceSummaryDigest": "sha256:71a47769936aa2aa9150ccb6fb55f933df070a0c3033e6012863b27fd91d95b9",
+            "receiptDigest": "sha256:accb69cc5696c6dcce4c752b7b4b07db15a3add8918d933b02e3f680d2d8381a",
+            "priorReceiptDigest": "sha256:9eb8cbb3dccde69602b871714a9d3c13cf0e1846bb0f015bd8f5a01f0e02623c",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 60
+          }
+        ]
+      ]
+    },
+    {
+      "sampleId": "verify-02",
+      "passed": true,
+      "passedRound": 1,
+      "state": "passed",
+      "externalAttempts": 0,
+      "checks": [
+        [
+          {
+            "sample": "verify-02",
+            "group": "win32-vscode",
+            "round": 0,
+            "run": 48936071040,
+            "delivery": 16600519155,
+            "acceptance": 16601405056,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:2ab9e725903bdd58c9f6afed42d9497809bad610548ad591dab8cd6d44b48951",
+            "receiptDigest": "sha256:2e068eb519b1d4ed274bb025a76e9e7fb52564eef402750d624b5d2ff64d3f25",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 36
+          }
+        ],
+        [
+          {
+            "sample": "verify-02",
+            "group": "win32-vscode",
+            "round": 1,
+            "run": 48936071040,
+            "delivery": 16601451979,
+            "acceptance": 16601701552,
+            "outcome": "passed",
+            "passed": true,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:108e34fbad5346c4018a82b1fe6bcddab5cdc5b689a77b5e1827a0abbdd2139a",
+            "receiptDigest": "sha256:7f0f6e0d4c392debffaa9421d3525ffde4ba03c587d73307f7a331ff6c2e24c1",
+            "priorReceiptDigest": "sha256:2e068eb519b1d4ed274bb025a76e9e7fb52564eef402750d624b5d2ff64d3f25",
+            "code": null,
+            "requests": 23
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "sampleId": "verify-03",
+      "passed": false,
+      "passedRound": null,
+      "state": "failed",
+      "externalAttempts": 0,
+      "checks": [
+        [
+          {
+            "sample": "verify-03",
+            "group": "win32-jetbrains",
+            "round": 0,
+            "run": 48936077378,
+            "delivery": 16601077612,
+            "acceptance": 16600833899,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:b722d8df6dd4606a3e449b9d4eeb2270aeeba03d49492f690feb78d4a9dabe23",
+            "receiptDigest": "sha256:e0c723e1ba8158754670b30e4aa09133246f9eb648f4c45c8267df2a201b5f1b",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 59
+          }
+        ],
+        [
+          {
+            "sample": "verify-03",
+            "group": "win32-jetbrains",
+            "round": 1,
+            "run": 48936077378,
+            "delivery": 16601659912,
+            "acceptance": 16601908326,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:d156f943fc3eec4b341e208509d565b1598f71a890e93329ee0ccd725077bdea",
+            "receiptDigest": "sha256:76207e1bb935d549e29a4c68dbe69f994473f72560270dc1c40d7ed73854fe0b",
+            "priorReceiptDigest": "sha256:e0c723e1ba8158754670b30e4aa09133246f9eb648f4c45c8267df2a201b5f1b",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 19
+          }
+        ],
+        [
+          {
+            "sample": "verify-03",
+            "group": "win32-jetbrains",
+            "round": 2,
+            "run": 48936077378,
+            "delivery": 16604346122,
+            "acceptance": 16603817148,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:b33b96851febd7a3e02f0f6e36371f29c578442c0b93a490124dec09f9fb7efa",
+            "receiptDigest": "sha256:67e1ef20c3df9f71a6aaaf989164207008942f21c7334760c1bfc3f7e6543985",
+            "priorReceiptDigest": "sha256:76207e1bb935d549e29a4c68dbe69f994473f72560270dc1c40d7ed73854fe0b",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 28
+          }
+        ]
+      ]
+    },
+    {
+      "sampleId": "verify-04",
+      "passed": true,
+      "passedRound": 1,
+      "state": "passed",
+      "externalAttempts": 0,
+      "checks": [
+        [
+          {
+            "sample": "verify-04",
+            "group": "linux-cli",
+            "round": 0,
+            "run": 48936084108,
+            "delivery": 16600508703,
+            "acceptance": 16600619002,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:f439a76b29972c007119c8419e35fe0136e175ca087ba66686cd9a9c63a32913",
+            "receiptDigest": "sha256:d5f9ca08bbb682cad97c45e4ba78201c6ad05a600ef40902e81fac81f9a945fe",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 51
+          }
+        ],
+        [
+          {
+            "sample": "verify-04",
+            "group": "linux-cli",
+            "round": 1,
+            "run": 48936084108,
+            "delivery": 16600487946,
+            "acceptance": 16601267593,
+            "outcome": "passed",
+            "passed": true,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:40a52feb34d9aaf8d531ef8fd967d8225262773e8b4bea8c99b372608c0649a2",
+            "receiptDigest": "sha256:a2a056a3fe17ba4c7d7880f8544f563b0d116cf2adb650530e85f72a1f0b77e3",
+            "priorReceiptDigest": "sha256:d5f9ca08bbb682cad97c45e4ba78201c6ad05a600ef40902e81fac81f9a945fe",
+            "code": null,
+            "requests": 11
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "sampleId": "verify-06",
+      "passed": true,
+      "passedRound": 1,
+      "state": "passed",
+      "externalAttempts": 0,
+      "checks": [
+        [
+          {
+            "sample": "verify-06",
+            "group": "linux-jetbrains",
+            "round": 0,
+            "run": 48936090776,
+            "delivery": 16601460431,
+            "acceptance": 16601133682,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:31565a978c6dd80bae3b229aba187ab4fa584551970a5ff2a6d6994857c3c62b",
+            "receiptDigest": "sha256:0a93cb9ed7455fb255636f91c174619efdfa6484cf99117ca877f3ed06f21b0d",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 44
+          }
+        ],
+        [
+          {
+            "sample": "verify-06",
+            "group": "linux-jetbrains",
+            "round": 1,
+            "run": 48936090776,
+            "delivery": 16601539624,
+            "acceptance": 16602740138,
+            "outcome": "passed",
+            "passed": true,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:99a23871d817c82844d1ef18b6e7565041fe852b643ad4ac264b494ececb7f82",
+            "receiptDigest": "sha256:163682bfb537ce24fbf9e7791d4f208ba8de31e82089e217523454289b3887a6",
+            "priorReceiptDigest": "sha256:0a93cb9ed7455fb255636f91c174619efdfa6484cf99117ca877f3ed06f21b0d",
+            "code": null,
+            "requests": 33
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "sampleId": "verify-09",
+      "passed": false,
+      "passedRound": null,
+      "state": "failed",
+      "externalAttempts": 0,
+      "checks": [
+        [
+          {
+            "sample": "verify-09",
+            "group": "darwin-jetbrains",
+            "round": 0,
+            "run": 48936099472,
+            "delivery": 16602140637,
+            "acceptance": 16603212301,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:8d423ac728d2868ddac871a985c359a68a09f550ba99594e07d2db14151e01f6",
+            "receiptDigest": "sha256:7b46dfc0274d6a9c826080ccfbc7d3b382ea4626dd5b35c3407a5d1f13601078",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 56
+          }
+        ],
+        [
+          {
+            "sample": "verify-09",
+            "group": "darwin-jetbrains",
+            "round": 1,
+            "run": 48936099472,
+            "delivery": 16604980285,
+            "acceptance": 16605135920,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:41bd8c37f74e2dc80a0de2a6b4a5e11867d1c2cf6114e4f05c101af5d6d06981",
+            "receiptDigest": "sha256:6da0ee7808fc65d0ef4f95069d10eeddaf1a3f1d85444107c3687c220bba9b27",
+            "priorReceiptDigest": "sha256:7b46dfc0274d6a9c826080ccfbc7d3b382ea4626dd5b35c3407a5d1f13601078",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 59
+          }
+        ],
+        [
+          {
+            "sample": "verify-09",
+            "group": "darwin-jetbrains",
+            "round": 2,
+            "run": 48936099472,
+            "delivery": 16605883439,
+            "acceptance": 16605779671,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:68a9d329e565a92cd2b7f48e59db79dd58b221739d8f0b86bd9afe5ed3251eab",
+            "receiptDigest": "sha256:3e39b0c27fa5551329d2c817d970e60d558cadee6a3718e4a824bcc30408a290",
+            "priorReceiptDigest": "sha256:6da0ee7808fc65d0ef4f95069d10eeddaf1a3f1d85444107c3687c220bba9b27",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 55
+          }
+        ]
+      ]
+    },
+    {
+      "sampleId": "verify-36",
+      "passed": true,
+      "passedRound": 0,
+      "state": "passed",
+      "externalAttempts": 0,
+      "checks": [
+        [
+          {
+            "sample": "verify-36",
+            "group": "darwin-jetbrains",
+            "round": 0,
+            "run": 48936099472,
+            "delivery": 16603220079,
+            "acceptance": 16602179123,
+            "outcome": "passed",
+            "passed": true,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:c4b523fa6cc1c06bf19b7ae86e53dc7d9e960a29f6e8eae90c76421126f1a4b7",
+            "receiptDigest": "sha256:035ab3eab6cf669504052a205033482a6881d0e19ad9ebc7483a3142bad8ff72",
+            "code": null,
+            "requests": 30
+          }
+        ],
+        [],
+        []
+      ]
+    }
+  ],
+  "interruptions": [
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "runId": 48936090776,
+      "artifactId": 16601274809,
+      "artifactDigest": "sha256:46a76cb231840ede38dcbc22c0e2b682489887a1ead875833ff08bcd3a525630",
+      "stage": "host_preparation",
+      "code": "gradle-classpath-http-429",
+      "requests": 0,
+      "error": "native UI preparation retry exited 1/null: Gradle classpath dependency download returned HTTP 429 (see prepare-retry-2.log)"
+    }
+  ],
+  "productFindings": [
+    {
+      "sampleId": "verify-03",
+      "round": 1,
+      "acceptanceId": 16601908326,
+      "reproduction": "ark-third-party-price-replay.json"
+    },
+    {
+      "sampleId": "verify-04",
+      "round": 0,
+      "acceptanceId": 16600619002,
+      "reproduction": "preflight-docker-replay.json"
+    }
+  ]
+}

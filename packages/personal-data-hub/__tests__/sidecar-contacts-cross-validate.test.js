@@ -25,6 +25,11 @@ const SIDECAR_ROOT = path.resolve(
   "..",
   "personal-data-hub-bridge",
 );
+const windowsFixture = process.platform === "win32";
+const SIDECAR_READY_TIMEOUT_MS = windowsFixture ? 30_000 : 8_000;
+// Budget fixture creation separately from the Python process readiness check.
+const CONTACTS_SETUP_TIMEOUT_MS =
+  SIDECAR_READY_TIMEOUT_MS + (windowsFixture ? 15_000 : 7_000);
 
 let pythonAvailable = true;
 try {
@@ -45,7 +50,9 @@ try {
 // can't load; CI Linux builds get a Node-ABI binary and runs the full path.
 let bs3mcAvailable = true;
 try {
-  const probeDir = fs.mkdtempSync(path.join(os.tmpdir(), "bs3mc-contacts-probe-"));
+  const probeDir = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bs3mc-contacts-probe-"),
+  );
   const probeDb = new Database(path.join(probeDir, "p.db"));
   probeDb.close();
   fs.rmSync(probeDir, { recursive: true, force: true });
@@ -104,10 +111,26 @@ function seedFixtureContactsDb(dbPath) {
     const insertData = db.prepare(
       "INSERT INTO data (raw_contact_id, mimetype_id, data1) VALUES (?, ?, ?)",
     );
-    insertData.run(1, mimetypes["vnd.android.cursor.item/phone_v2"], "13800001111");
-    insertData.run(1, mimetypes["vnd.android.cursor.item/phone_v2"], "13900002222");
-    insertData.run(1, mimetypes["vnd.android.cursor.item/email_v2"], "mom@example.com");
-    insertData.run(2, mimetypes["vnd.android.cursor.item/phone_v2"], "13711112222");
+    insertData.run(
+      1,
+      mimetypes["vnd.android.cursor.item/phone_v2"],
+      "13800001111",
+    );
+    insertData.run(
+      1,
+      mimetypes["vnd.android.cursor.item/phone_v2"],
+      "13900002222",
+    );
+    insertData.run(
+      1,
+      mimetypes["vnd.android.cursor.item/email_v2"],
+      "mom@example.com",
+    );
+    insertData.run(
+      2,
+      mimetypes["vnd.android.cursor.item/phone_v2"],
+      "13711112222",
+    );
   } finally {
     db.close();
   }
@@ -130,8 +153,8 @@ describePy("sidecar.system.parse_contacts × hub.validatePerson", () => {
       healthCheckIntervalMs: 0,
       env: { PYTHONPATH: SIDECAR_ROOT },
     });
-    await supervisor.start({ readyTimeoutMs: 8_000 });
-  }, 15_000);
+    await supervisor.start({ readyTimeoutMs: SIDECAR_READY_TIMEOUT_MS });
+  }, CONTACTS_SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
     if (supervisor) await supervisor.stop({ graceMs: 1500 });

@@ -82,7 +82,7 @@ jobs:
         id: context
         shell: bash
         env:
-          EXPECTED_REPOSITORY: chainlesschain/chainlesschain
+          EXPECTED_REPOSITORY: ${{ github.repository }}
           ACTUAL_REPOSITORY: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
           REF: ${{ github.ref }}
@@ -176,7 +176,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ needs.trusted-context.outputs.workflow_sha }}
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -211,7 +211,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ needs.trusted-context.outputs.workflow_sha }}
           fetch-depth: 0
           persist-credentials: false
@@ -282,7 +282,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ needs.trusted-context.outputs.workflow_sha }}
           fetch-depth: 0
           persist-credentials: false
@@ -540,7 +540,7 @@ jobs:
         run: git config --global core.longpaths true
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ needs.trusted-context.outputs.workflow_sha }}
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -678,7 +678,7 @@ jobs:
         run: git config --global core.longpaths true
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ needs.trusted-context.outputs.workflow_sha }}
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5

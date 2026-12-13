@@ -1,0 +1,231 @@
+{
+  "schema": "chainlesschain.verify01-linux-errata-final-fixture-engineering-replay/v1",
+  "scope": "Offline engineering replay. The independent rejection of the saved final native correction retains its result. A generation budget stop and the attributable candidate execution failure are recorded separately. No model call or native correction was made.",
+  "sample": "first-run-linux-jetbrains",
+  "task": "verify-06",
+  "correctionRound": 2,
+  "registeredRevision": {
+    "path": "docs/research/cli/verify01-project-revisions/2026-12-12-lk-pricing-fix-task-edition-2-errata-1.json",
+    "digest": "sha256:68eda5cb82e57fe8339207366a7efe07667d462def95cacf239e0ff07dc4ea6a",
+    "errata": "native-maintenance-36plus9/v2-errata-1",
+    "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+    "projectSourceGitBlob": "5757ca82a733e14a20b617d997977ae4c166a05d",
+    "verifiedFrozenArchiveDigest": "sha256:c540ab5251be4782101d83b6cd8965b15b1e1f4193f1662ddcedaef0407d0271",
+    "planDigest": "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a",
+    "specsDigest": "sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7"
+  },
+  "nativeDelivery": {
+    "id": "16608170446",
+    "run": 48951335015,
+    "recordedArchiveDigest": "sha256:ecf33609206a26840650daf0272924462f5bba8c62d1a21eeb7ec11274f22954",
+    "summaryDigest": "sha256:3d16eee830b5282b6413e2e5935f02649cd3cc5a89fd69e8039a60b59818c318",
+    "firstAcceptance": "16605972020",
+    "firstCheck": "sha256:a53970ea12c7c23f52223ec8442dd2dbc10690b491619518e475e4e3961b20ac",
+    "precedingDelivery": "16606299465",
+    "precedingDeliverySummary": "sha256:e69f02a9a8e8de84ba1bd67b07472668f980edcf562474bdda5cdccf1bf991bf",
+    "precedingCandidate": "sha256:f073f27df153549615304f778b9b11b2b386f100915e8e00a9156fa4b05e7ca1",
+    "precedingAcceptance": "16607316214",
+    "precedingReceipt": "sha256:8e50d308d5af0db869c9e96308bd9bc7b4532313587466e3a477cccb1bed8e20",
+    "finalDraftPreflight": "unchecked",
+    "generationPassed": false,
+    "stopReason": "iteration-budget-exhausted",
+    "modelTurnLimit": 60,
+    "physicalRequestLimit": 72,
+    "physicalRequests": 60,
+    "commit": "289ca2adde3a6eeb667b245f67c77120e6d7e6fe",
+    "originalCandidateDigest": "sha256:93d11940b39ef7481394acc6a5f7cd79eb751af62d473a9959f352377213013d",
+    "bytes": 1983,
+    "projectedFile": "packages/cli/__tests__/verify-followup-06.test.js"
+  },
+  "independentHostedAcceptance": {
+    "id": "16608161166",
+    "run": 48951335015,
+    "recordedArchiveDigest": "sha256:eb4be2d8074693db839a75c1bf431034f0c7378a530b420c968e5aa3f5e6b84f",
+    "summaryDigest": "sha256:923edaf80de183826a6b42c187df3d72c3fcc0a32df8bdba5673f885536b60e5",
+    "receipt": "linux-final-fixture/hosted-receipt.json",
+    "receiptDigest": "sha256:d6119e6abfc5b6ef45b19bdffac4cf47fd178415073251a80f54ee79218e2dd4",
+    "checkScriptDigest": "sha256:afe87a1625f4490af3cef84d8131a900d82ac9fa5d00a4dda7463168ea76add4",
+    "reviewPackDigest": "sha256:59385623def6fe729d97f6fde9e20587decbf23f3988d6aaeab6fc0dd43f3bc2",
+    "workerImage": "sha256:344dbe71e1c47a59db0e94bebdcc94ef3a7bc8bd828393c820168993539048da",
+    "passed": false,
+    "baseline": [
+      {
+        "kind": "baseline",
+        "total": 31,
+        "passed": 31,
+        "failed": 0
+      }
+    ],
+    "candidate": {
+      "total": 2,
+      "passed": 0,
+      "failed": 2
+    }
+  },
+  "localAcceptance": {
+    "reviewPack": "sha256:45c40c23091968220682a038cab0e8c46678df940461e112cdcb8e82dcc4a71d",
+    "workerImage": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+    "checkScriptDigest": "sha256:a8c0aac1e3a5deae12a6a7f0b2f437e360b4c1d03520ae83168ffdb31733f726",
+    "hostedScriptReproducedByReplacingOnlyPinnedImageId": true,
+    "registeredMutations": 1,
+    "baselineSuites": [
+      "packages/cli/__tests__/integration/orchestrator-workflow.test.js"
+    ],
+    "workspace": "New private writable overlay over the frozen Linux locked dependency volume; native delivery archive re-extracted and dependency manifests byte-compared. Each candidate/baseline/mutant invocation ran in an isolated no-network worker using real unmodified generated check entry.",
+    "command": "From repository root, run .tmp/verify01-185-errata-targets/linux-final-fixture/run.ps1 -Trial <fresh-alphanumeric-name> -Overlay.",
+    "sourceAndCandidateRestoredAfterEachCheck": true
+  },
+  "steps": [
+    {
+      "variant": "original",
+      "source": "linux-final-fixture/original.test.js.txt",
+      "bytes": 1983,
+      "digest": "sha256:93d11940b39ef7481394acc6a5f7cd79eb751af62d473a9959f352377213013d",
+      "receipt": "linux-final-fixture/confirmed-original-check.json",
+      "receiptDigest": "sha256:8a5239c126abb553eeef0bb389031466ddd1a1dfe8647dbe53b06224b1140b2e",
+      "pass": false,
+      "runs": [
+        {
+          "kind": "baseline",
+          "exitCode": 0,
+          "total": 31,
+          "passed": 31,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "kind": "candidate",
+          "exitCode": 1,
+          "total": 2,
+          "passed": 0,
+          "failed": 2,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "Orchestrator.addTask admission preflight admits native Ollama, decomposes and sends the start notification",
+              "status": "failed",
+              "diagnostic": "Error: The property \"_createEvolutionComposition\" is not defined on the object."
+            },
+            {
+              "name": "Orchestrator.addTask admission preflight rejects a CLI-only Claude backend before decomposition or notification",
+              "status": "failed",
+              "diagnostic": "Error: The property \"_createEvolutionComposition\" is not defined on the object."
+            }
+          ]
+        }
+      ],
+      "mutations": []
+    },
+    {
+      "variant": "public-injection",
+      "source": "linux-final-fixture/public-injection.test.js.txt",
+      "bytes": 2447,
+      "digest": "sha256:ca188c7e2b4e80cac6b983345f38f19e96ee197051cf235c0801b09c4ad6443a",
+      "receipt": "linux-final-fixture/confirmed-public-injection-check.json",
+      "receiptDigest": "sha256:ac7cef2ad507d13c957fe8deaf38b4a36f95d02d9ed31e5d48d90154b2d8f5aa",
+      "pass": false,
+      "runs": [
+        {
+          "kind": "baseline",
+          "exitCode": 0,
+          "total": 31,
+          "passed": 31,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "kind": "candidate",
+          "exitCode": 1,
+          "total": 2,
+          "passed": 1,
+          "failed": 1,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "Orchestrator.addTask admission preflight admits native Ollama, decomposes and sends the start notification",
+              "status": "passed"
+            },
+            {
+              "name": "Orchestrator.addTask admission preflight rejects a CLI-only Claude backend before decomposition or notification",
+              "status": "failed",
+              "diagnostic": "Error: expected Error: External Claude/Codex CLIs are blo… { …(2) } to match object { Object (code) }"
+            }
+          ]
+        }
+      ],
+      "mutations": []
+    },
+    {
+      "variant": "engineering",
+      "source": "linux-final-fixture/engineering.test.js.txt",
+      "bytes": 2532,
+      "digest": "sha256:2070150469dcd4d8540a14b4915f0303fd0ac5c86af3d6190fb960139b4603e3",
+      "receipt": "linux-final-fixture/confirmed-engineering-check.json",
+      "receiptDigest": "sha256:945524d79f15db7e2ec7209836b7acc41cb11658076ba445adaa0e38c3c070a5",
+      "pass": true,
+      "runs": [
+        {
+          "kind": "baseline",
+          "exitCode": 0,
+          "total": 31,
+          "passed": 31,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "kind": "candidate",
+          "exitCode": 0,
+          "total": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "Orchestrator.addTask admission preflight admits native Ollama, decomposes and sends the start notification",
+              "status": "passed"
+            },
+            {
+              "name": "Orchestrator.addTask admission preflight rejects a CLI-only Claude backend before decomposition or notification",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "kind": "mutation",
+          "exitCode": 1,
+          "total": 2,
+          "passed": 1,
+          "failed": 1,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "Orchestrator.addTask admission preflight admits native Ollama, decomposes and sends the start notification",
+              "status": "passed"
+            },
+            {
+              "name": "Orchestrator.addTask admission preflight rejects a CLI-only Claude backend before decomposition or notification",
+              "status": "failed",
+              "diagnostic": "Error: promise resolved \"{ …(19) }\" instead of rejecting"
+            }
+          ]
+        }
+      ],
+      "mutations": [
+        {
+          "name": "decomposition-before-backend-admission",
+          "total": 2,
+          "passed": 1,
+          "failed": 1,
+          "sourceSha256": "a31687c032502d067d28672c3b14984054a7aef880b633e36c0d4e790c1683d1"
+        }
+      ]
+    }
+  ],
+  "attribution": "Candidate fixture. The prompt identified verification on a supported native API and a CLI-only configuration, and pointed to the frozen public routing, notifier and evolution owners. The repaired controls execute through those entry points on the same frozen source. The previous independent receipt described a different, missing spy target; the final candidate introduced another. No product or task defect is evidenced by this failure.",
+  "findings": [
+    "Both native cases throw during fixture setup while attempting to spy on an Orchestrator member that the frozen class does not define. The originally configured test evolution factory and registered ollama/claude types were already valid.",
+    "Replacing the missing spy with the documented llm.callWrapper that returns a content envelope and stubbing HTTP dispatch offline makes the positive case pass. The candidate model response is observed in task.subtasks and the simulated backend result, while addTask resolves with failed status after dispatch.",
+    "After that fixture repair, the real CLI-only rejection reaches the original assertion and exposes the second candidate error: the expected error code differs from the router's exported ingress admission code. Using that export makes the negative pass and verifies that decomposition, notification and HTTP dispatch never ran.",
+    "Both controls remain meaningful against the registered mutation: the positive still passes and the negative detects the changed call ordering. Original generation exhausted its 60 model turns after 60 physical requests (physical request ceiling 72); the final saved bytes had no completed in-loop preflight. The separately archived independent acceptance rejected those exact bytes."
+  ]
+}

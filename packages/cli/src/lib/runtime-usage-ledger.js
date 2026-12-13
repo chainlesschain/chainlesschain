@@ -1,4 +1,5 @@
 import { projectUsagePricingContext } from "./usage-pricing-context.js";
+import { projectProviderFailure } from "./transport-error-details.js";
 
 const MAX_LABEL_LENGTH = 160;
 const MAX_CALL_ID_LENGTH = 128;
@@ -194,6 +195,8 @@ export function projectRuntimeUsageBoundary(event = {}, outcome) {
     projected.code = UNKNOWN_CODES.has(event.code)
       ? event.code
       : "provider_transport_outcome_unknown";
+    const failure = projectProviderFailure(event.failure);
+    if (failure) projected.failure = failure;
   }
   return projected;
 }

@@ -159,6 +159,78 @@ function makeModelConversations(saved = new Map()) {
   return { provider, records, posts, saved, contextCalls };
 }
 
+test("a timed-out retirement unblocks the requested mode when termination is confirmed", async () => {
+  const { provider, records } = makeModelConversations();
+  const conv = provider._activeConv();
+  const old = provider._ensureSession(conv);
+  await Promise.resolve();
+  const deadline = Promise.withResolvers();
+  const confirmation = Promise.withResolvers();
+  old.stopConfirmation = confirmation.promise;
+  old.stopAndWait = () => {
+    old.running = false;
+    return deadline.promise;
+  };
+
+  provider._setMode("acceptEdits");
+  const stopping = conv.stoppingSession;
+  deadline.reject(
+    new Error("Agent termination was not confirmed before the deadline"),
+  );
+  await stopping.completion;
+  assert.equal(conv.modeStatus, "failed");
+  assert.equal(conv.stoppingSession, stopping);
+  confirmation.resolve();
+  await Promise.resolve();
+  assert.equal(conv.stoppingSession, null);
+  assert.equal(conv.modeStatus, "pending");
+  assert.equal(records.length, 1);
+
+  assert.equal(
+    await provider._sendDurableMessage(
+      { text: "next", clientMessageId: "next-mode" },
+      conv,
+    ),
+    true,
+  );
+  assert.equal(records[1].options.env.CC_IDE_REQUESTED_MODE, "acceptEdits");
+  assert.equal(
+    records[1].options.args[records[1].options.args.indexOf("--resume") + 1],
+    conv.sessionId,
+  );
+  assert.equal(records[0].sent.length, 0);
+  assert.equal(
+    records[1].sent.filter((event) => event.type === "user").length,
+    1,
+  );
+});
+
+test("an explicit send waits for the pending approval mode change", async () => {
+  const { provider, records } = makeModelConversations();
+  const conv = provider._activeConv();
+  const old = provider._ensureSession(conv);
+  await Promise.resolve();
+  const confirmation = Promise.withResolvers();
+  old.stopAndWait = () => confirmation.promise;
+  provider._setMode("acceptEdits");
+  const send = provider._sendDurableMessage(
+    { text: "next", clientMessageId: "waiting-mode" },
+    conv,
+  );
+  await Promise.resolve();
+  assert.equal(records.length, 1);
+  assert.equal(records[0].sent.length, 0);
+
+  confirmation.resolve();
+  assert.equal(await send, true);
+  assert.equal(records.length, 2);
+  assert.equal(records[1].options.env.CC_IDE_REQUESTED_MODE, "acceptEdits");
+  assert.equal(
+    records[1].sent.filter((event) => event.type === "user").length,
+    1,
+  );
+});
+
 test("a conversation model switch preserves running work and restarts only its idle child", async () => {
   const { provider, records } = makeModelConversations();
   const a = provider._activeConv();
@@ -422,7 +494,7 @@ function makeLoopConversation() {
   return { conv, provider, onEvent, posts, writes, sessions };
 }
 
-test("ChatView pauses recurring input on persistence or unknown acceptance and retains completed tool views", (t) => {
+test("ChatView pauses recurring input when session evidence or provider usage is unconfirmed", (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
   for (const event of [
     {
@@ -449,6 +521,19 @@ test("ChatView pauses recurring input on persistence or unknown acceptance and r
       is_error: true,
       acceptance: "unknown",
       error: "Cannot verify input acceptance",
+    },
+    {
+      type: "result",
+      subtype: "error",
+      is_error: true,
+      code: "CC_CHAT_COMPLETIONS_STREAM_FAILED",
+      error_details: {
+        kind: "provider_stream",
+        code: "CC_CHAT_COMPLETIONS_STREAM_FAILED",
+        category: "upstream_failure",
+        usageSettlement: "unconfirmed",
+        noReplay: true,
+      },
     },
     { type: "session_error", code: "EPIPE", error: "Input delivery failed" },
   ]) {
@@ -737,6 +822,38 @@ test("doctor observes the active child and discards stale generation capabilitie
   conv.session.running = false;
   assert.equal(provider.runtimeDiagnostics().state, "not-started");
   assert.deepEqual(writes, []);
+});
+
+test("interactive delivery follows the current child capability and retains durable input IDs", async () => {
+  for (const supported of [true, false]) {
+    const { conv, onEvent, posts, provider, writes } = makeSubmission();
+    onEvent({
+      type: "system",
+      subtype: "init",
+      input_receipts: { version: 1 },
+      ...(supported ? { user_delivery: { version: 1 } } : {}),
+    });
+    await provider._sendDurableMessage(
+      { text: "later", clientMessageId: "later", delivery: "queue" },
+      conv,
+    );
+    await provider._sendDurableMessage(
+      { text: "adjust", clientMessageId: "adjust", delivery: "steer" },
+      conv,
+    );
+    assert.deepEqual(
+      writes.map(({ client_message_id }) => client_message_id),
+      ["later", "adjust"],
+    );
+    assert.deepEqual(
+      writes.map(({ delivery }) => delivery),
+      supported ? ["queue", "steer"] : [undefined, undefined],
+    );
+    assert.equal(
+      posts.findLast(({ kind }) => kind === "userDelivery").supported,
+      supported,
+    );
+  }
 });
 
 test("a cold agent can initialize after the former 15-second limit and dispatch once", async (t) => {

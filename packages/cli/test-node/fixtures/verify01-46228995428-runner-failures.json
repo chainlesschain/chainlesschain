@@ -1,0 +1,287 @@
+[
+  {
+    "sampleId": "first-run-darwin-cli",
+    "receiptDigest": "sha256:2646621148a59070a3998bebca6a8b6e5fa2fe7694c3e67c85ebbc6ec6706280",
+    "result": {
+      "status": 124,
+      "stdout": "",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": true
+    },
+    "expectedCode": "TEST_RUNNER_INTERRUPTED"
+  },
+  {
+    "sampleId": "verify-07",
+    "receiptDigest": "sha256:985e8a27e24dbe01726d79a6fd9a1cfe925e42a57565b9a4da5d32696f92cbe8",
+    "result": {
+      "status": 0,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":2,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":2,\"numPassedTests\":2,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795939268502,\"success\":true,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"persistent transcript body pagination boundary\"],\"fullName\":\"persistent transcript body pagination boundary walks from the final body to the first without omissions or overlap\",\"status\":\"passed\",\"title\":\"walks from the final body to the first without omissions or overlap\",\"duration\":3.694529999999986,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"persistent transcript body pagination boundary\"],\"fullName\":\"persistent transcript body pagination boundary accepts the exact first-page boundary and rejects a cursor beyond the body\",\"status\":\"passed\",\"title\":\"accepts the exact first-page boundary and rejects a cursor beyond the body\",\"duration\":1.1802220000000148,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795939268918,\"endTime\":1795939268923.1802,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-07.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": true
+    },
+    "expectedCode": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+  },
+  {
+    "sampleId": "verify-09",
+    "receiptDigest": "sha256:8b04195a32f5ddb0ae524d64a59121bd35c9b20464785e394e4d8c99af008ee3",
+    "result": {
+      "status": 1,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":5,\"numPassedTests\":1,\"numFailedTests\":4,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938664625,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"history compaction rejects mismatched source identity\"],\"fullName\":\"history compaction rejects mismatched source identity reads a JSONL source with matching session, sequence, store, and digest\",\"status\":\"failed\",\"title\":\"reads a JSONL source with matching session, sequence, store, and digest\",\"duration\":8.593636000000004,\"failureMessages\":[\"AssertionError: expected 'sha256:0865f41088860ac8fa25c22a0fc4ec…' to match /^[a-f0-9]{64}$/u\\n    at /workspace/packages/cli/__tests__/verify-09.test.js:65:35\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\\n    at new Promise (<anonymous>)\\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2955:64\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"history compaction rejects mismatched source identity\"],\"fullName\":\"history compaction rejects mismatched source identity rejects otherwise matching JSONL content from another session\",\"status\":\"passed\",\"title\":\"rejects otherwise matching JSONL content from another session\",\"duration\":2.877565000000004,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"history compaction rejects mismatched source identity\"],\"fullName\":\"history compaction rejects mismatched source identity rejects otherwise matching JSONL content at another event sequence\",\"status\":\"failed\",\"title\":\"rejects otherwise matching JSONL content at another event sequence\",\"duration\":3.049980000000005,\"failureMessages\":[\"ContextMemoryKernelError: ContextItem digest does not match canonical content\\n    at kernelError (/workspace/packages/context-memory-kernel/lib/errors.js:15:10)\\n    at normalizeContextItem (/workspace/packages/context-memory-kernel/lib/contracts.js:292:11)\\n    at Array.map (<anonymous>)\\n    at contextItemsToMessages (/workspace/packages/cli/src/lib/context-memory-kernel/message-adapter.js:348:6)\\n    at rewindAfterCompaction (/workspace/packages/cli/__tests__/verify-09.test.js:22:40)\\n    at /workspace/packages/cli/__tests__/verify-09.test.js:76:12\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"history compaction rejects mismatched source identity\"],\"fullName\":\"history compaction rejects mismatched source identity rejects otherwise matching content claimed by another source store\",\"status\":\"failed\",\"title\":\"rejects otherwise matching content claimed by another source store\",\"duration\":1.1474099999999794,\"failureMessages\":[\"ContextMemoryKernelError: ContextItem digest does not match canonical content\\n    at kernelError (/workspace/packages/context-memory-kernel/lib/errors.js:15:10)\\n    at normalizeContextItem (/workspace/packages/context-memory-kernel/lib/contracts.js:292:11)\\n    at Array.map (<anonymous>)\\n    at contextItemsToMessages (/workspace/packages/cli/src/lib/context-memory-kernel/message-adapter.js:348:6)\\n    at rewindAfterCompaction (/workspace/packages/cli/__tests__/verify-09.test.js:22:40)\\n    at /workspace/packages/cli/__tests__/verify-09.test.js:82:12\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"history compaction rejects mismatched source identity\"],\"fullName\":\"history compaction rejects mismatched source identity rejects otherwise matching content with a changed source digest\",\"status\":\"failed\",\"title\":\"rejects otherwise matching content with a changed source digest\",\"duration\":0.8219330000000014,\"failureMessages\":[\"ContextMemoryKernelError: sourceRef.digest must be a string between 71 and 71 characters\\n    at kernelError (/workspace/packages/context-memory-kernel/lib/errors.js:15:10)\\n    at invalidArgument (/workspace/packages/context-memory-kernel/lib/errors.js:19:10)\\n    at boundedString (/workspace/packages/context-memory-kernel/lib/contracts.js:45:11)\\n    at digestValue (/workspace/packages/context-memory-kernel/lib/contracts.js:57:18)\\n    at normalizeSourceRef (/workspace/packages/context-memory-kernel/lib/contracts.js:121:53)\\n    at normalizeContextItem (/workspace/packages/context-memory-kernel/lib/contracts.js:275:16)\\n    at Array.map (<anonymous>)\\n    at contextItemsToMessages (/workspace/packages/cli/src/lib/context-memory-kernel/message-adapter.js:348:6)\\n    at rewindAfterCompaction (/workspace/packages/cli/__tests__/verify-09.test.js:22:40)\\n    at /workspace/packages/cli/__tests__/verify-09.test.js:88:12\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938664893,\"endTime\":1795938664909.822,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-09.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": false
+    },
+    "expectedCode": "CANDIDATE_REGRESSION"
+  },
+  {
+    "sampleId": "verify-27",
+    "receiptDigest": "sha256:43ab537e8a69b7f809b73960534acd5cd25fbb93e0703f6cc925d1b773c730c2",
+    "result": {
+      "status": 1,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":4,\"numPassedTests\":3,\"numFailedTests\":1,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938684202,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"question draft recovery exact binding\"],\"fullName\":\"question draft recovery exact binding restores fields for an exact request resend in a fresh live host\",\"status\":\"failed\",\"title\":\"restores fields for an exact request resend in a fresh live host\",\"duration\":13.814430999999985,\"failureMessages\":[\"AssertionError: expected { kind: 'questionDraftSnapshot', …(7) } to match object { kind: 'questionDraftSnapshot', …(2) }\\n(5 matching properties omitted from actual)\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1283:10)\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\\n    at /workspace/packages/vscode-extension/__tests__/verify-27.test.js:81:34\\n    at processTicksAndRejections (node:internal/process/task_queues:105:5)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"question draft recovery exact binding\"],\"fullName\":\"question draft recovery exact binding does not restore fields when only the request id changes\",\"status\":\"passed\",\"title\":\"does not restore fields when only the request id changes\",\"duration\":0.8489999999999895,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"question draft recovery exact binding\"],\"fullName\":\"question draft recovery exact binding does not restore fields when only the session identity changes\",\"status\":\"passed\",\"title\":\"does not restore fields when only the session identity changes\",\"duration\":0.6324649999999963,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"question draft recovery exact binding\"],\"fullName\":\"question draft recovery exact binding does not restore fields when only the question schema changes\",\"status\":\"passed\",\"title\":\"does not restore fields when only the question schema changes\",\"duration\":0.7202680000000043,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795938684429,\"endTime\":1795938684444.7202,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/vscode-extension/__tests__/verify-27.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": false
+    },
+    "expectedCode": "CANDIDATE_REGRESSION"
+  },
+  {
+    "sampleId": "first-run-linux-cli",
+    "receiptDigest": "sha256:aa42221b641b234c3bdaadcc011e25873a7e3c82e3088007f7cd28cd85738cb5",
+    "result": {
+      "status": 1,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":2,\"numPassedTests\":1,\"numFailedTests\":1,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938434491,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"request-level cache and tiered pricing\"],\"fullName\":\"request-level cache and tiered pricing prices identical token totals differently when cache allocation differs\",\"status\":\"passed\",\"title\":\"prices identical token totals differently when cache allocation differs\",\"duration\":2.594405999999992,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"request-level cache and tiered pricing\"],\"fullName\":\"request-level cache and tiered pricing keeps per-request long-context thresholds despite equal aggregate totals\",\"status\":\"failed\",\"title\":\"keeps per-request long-context thresholds despite equal aggregate totals\",\"duration\":6.143485999999996,\"failureMessages\":[\"AssertionError: expected { inputTokens: 400000, …(5) } to deeply equal { inputTokens: 400000, …(5) }\\n    at /workspace/packages/cli/__tests__/verify-04.test.js:51:39\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\\n    at new Promise (<anonymous>)\\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2955:64\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938434950,\"endTime\":1795938434958.1436,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-04.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": false
+    },
+    "expectedCode": "CANDIDATE_REGRESSION"
+  },
+  {
+    "sampleId": "verify-04",
+    "receiptDigest": "sha256:de3e8bed6c8a6947b4e845b30d7ec2009638a178566a61745824cc3a1fd6f046",
+    "result": {
+      "status": 1,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":3,\"numPassedTests\":1,\"numFailedTests\":2,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938488758,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"request-level usage pricing buckets\"],\"fullName\":\"request-level usage pricing buckets prices the same total input differently when cache-read tokens are distributed across requests\",\"status\":\"passed\",\"title\":\"prices the same total input differently when cache-read tokens are distributed across requests\",\"duration\":3.4087780000000123,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"request-level usage pricing buckets\"],\"fullName\":\"request-level usage pricing buckets charges long-context rates per request when aggregate token totals match\",\"status\":\"failed\",\"title\":\"charges long-context rates per request when aggregate token totals match\",\"duration\":5.5353660000000104,\"failureMessages\":[\"AssertionError: expected [ { inputTokens: 300000, …(8) }, …(1) ] to have a length of 1 but got 2\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1389:20)\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\\n    at /workspace/packages/cli/__tests__/verify-04.test.js:91:44\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"request-level usage pricing buckets\"],\"fullName\":\"request-level usage pricing buckets keeps requests on opposite sides of the long-context threshold in separate price buckets\",\"status\":\"failed\",\"title\":\"keeps requests on opposite sides of the long-context threshold in separate price buckets\",\"duration\":0.948063999999988,\"failureMessages\":[\"AssertionError: expected 0.554 to be close to 0.559, received difference is 0.0050000000000000044, but expected 5e-10\\n    at /workspace/packages/cli/__tests__/verify-04.test.js:118:38\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\\n    at new Promise (<anonymous>)\\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2955:64\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938488951,\"endTime\":1795938488960.948,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-04.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": false
+    },
+    "expectedCode": "CANDIDATE_REGRESSION"
+  },
+  {
+    "sampleId": "verify-13",
+    "receiptDigest": "sha256:b4c58a1c3b35aad9918431d69272f8faf791aa99986a69b5aef3bd8ba7ba0f32",
+    "result": {
+      "status": 0,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":2,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":3,\"numPassedTests\":3,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938543660,\"success\":true,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"attachment same-handle read boundary\"],\"fullName\":\"attachment same-handle read boundary reads a small image and closes its descriptor\",\"status\":\"passed\",\"title\":\"reads a small image and closes its descriptor\",\"duration\":7.705290999999988,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"attachment same-handle read boundary\"],\"fullName\":\"attachment same-handle read boundary rejects content replaced on the already-open handle and closes it\",\"status\":\"passed\",\"title\":\"rejects content replaced on the already-open handle and closes it\",\"duration\":1.232024000000024,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"attachment same-handle read boundary\"],\"fullName\":\"attachment same-handle read boundary accepts the exact byte limit and rejects the first byte over it\",\"status\":\"passed\",\"title\":\"accepts the exact byte limit and rejects the first byte over it\",\"duration\":34.89217400000001,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795938543848,\"endTime\":1795938543891.892,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-13.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": true
+    },
+    "expectedCode": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+  },
+  {
+    "sampleId": "first-run-linux-jetbrains",
+    "receiptDigest": "sha256:5d029c36fd5c680b4d770f76ef452878bed4a5e13afcd78e02546f378cdfd045",
+    "result": {
+      "status": 1,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":4,\"numPassedTests\":3,\"numFailedTests\":1,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938515849,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"paid decomposition preflight\"],\"fullName\":\"paid decomposition preflight rejects a blocked backend before decomposition and notification ('default notifications')\",\"status\":\"passed\",\"title\":\"rejects a blocked backend before decomposition and notification ('default notifications')\",\"duration\":4.419401999999991,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"paid decomposition preflight\"],\"fullName\":\"paid decomposition preflight rejects a blocked backend before decomposition and notification ('notifications enabled explicitly')\",\"status\":\"passed\",\"title\":\"rejects a blocked backend before decomposition and notification ('notifications enabled explicitly')\",\"duration\":0.5418669999999111,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"paid decomposition preflight\"],\"fullName\":\"paid decomposition preflight rejects a blocked backend before decomposition and notification ('notifications disabled')\",\"status\":\"passed\",\"title\":\"rejects a blocked backend before decomposition and notification ('notifications disabled')\",\"duration\":0.5297890000000507,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"paid decomposition preflight\"],\"fullName\":\"paid decomposition preflight allows an admissible backend through preflight to reach decomposition\",\"status\":\"failed\",\"title\":\"allows an admissible backend through preflight to reach decomposition\",\"duration\":5.5812329999999974,\"failureMessages\":[\"Error: promise resolved \\\"{ …(19) }\\\" instead of rejecting\\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\\n    at Reflect.get (<anonymous>)\\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\\n    at /workspace/packages/cli/__tests__/verify-06.test.js:44:43\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938516885,\"endTime\":1795938516896.5813,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-06.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": false
+    },
+    "expectedCode": "CANDIDATE_REGRESSION"
+  },
+  {
+    "sampleId": "verify-06",
+    "receiptDigest": "sha256:cf3e0cf4f86a31fcf62d4d6288c450eefa5a108de0ed3073d782c7be308fa3ff",
+    "result": {
+      "status": 1,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":6,\"numPassedTests\":4,\"numFailedTests\":2,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938549893,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"orchestrate preflight before paid decomposition and notifications\"],\"fullName\":\"orchestrate preflight before paid decomposition and notifications accepts one API backend at the minimum nonempty boundary\",\"status\":\"passed\",\"title\":\"accepts one API backend at the minimum nonempty boundary\",\"duration\":5.884606000000076,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"orchestrate preflight before paid decomposition and notifications\"],\"fullName\":\"orchestrate preflight before paid decomposition and notifications rejects zero backends before either side effect\",\"status\":\"passed\",\"title\":\"rejects zero backends before either side effect\",\"duration\":2.047045000000253,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"orchestrate preflight before paid decomposition and notifications\"],\"fullName\":\"orchestrate preflight before paid decomposition and notifications accepts a mixed claude/API configuration\",\"status\":\"passed\",\"title\":\"accepts a mixed claude/API configuration\",\"duration\":1.0863460000000487,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"orchestrate preflight before paid decomposition and notifications\"],\"fullName\":\"orchestrate preflight before paid decomposition and notifications accepts a mixed codex/API configuration\",\"status\":\"passed\",\"title\":\"accepts a mixed codex/API configuration\",\"duration\":0.6914620000002287,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"orchestrate preflight before paid decomposition and notifications\"],\"fullName\":\"orchestrate preflight before paid decomposition and notifications rejects claude-only after removing just the API backend\",\"status\":\"failed\",\"title\":\"rejects claude-only after removing just the API backend\",\"duration\":7.092450999999983,\"failureMessages\":[\"Error: expected Error: External Claude/Codex CLIs are blo… { …(2) } to match object { Object (code) }\\n(1 matching property omitted from actual)\\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\\n    at Reflect.get (<anonymous>)\\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\\n    at rejected (/workspace/packages/cli/__tests__/verify-06.test.js:46:61)\\n    at /workspace/packages/cli/__tests__/verify-06.test.js:69:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2027:60\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"orchestrate preflight before paid decomposition and notifications\"],\"fullName\":\"orchestrate preflight before paid decomposition and notifications rejects codex-only after removing just the API backend\",\"status\":\"failed\",\"title\":\"rejects codex-only after removing just the API backend\",\"duration\":1.4857649999999012,\"failureMessages\":[\"Error: expected Error: External Claude/Codex CLIs are blo… { …(2) } to match object { Object (code) }\\n(1 matching property omitted from actual)\\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\\n    at Reflect.get (<anonymous>)\\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\\n    at rejected (/workspace/packages/cli/__tests__/verify-06.test.js:46:61)\\n    at /workspace/packages/cli/__tests__/verify-06.test.js:69:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2027:60\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938552686,\"endTime\":1795938552704.4858,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-06.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": false
+    },
+    "expectedCode": "CANDIDATE_REGRESSION"
+  },
+  {
+    "sampleId": "verify-15",
+    "receiptDigest": "sha256:0cbdb50b69d97036cf3a2295a369ce2e1a26614e2c542f50de894a359de5bc71",
+    "result": {
+      "status": 1,
+      "stdout": "{\"numTotalTestSuites\":1,\"numPassedTestSuites\":0,\"numFailedTestSuites\":1,\"numPendingTestSuites\":0,\"numTotalTests\":0,\"numPassedTests\":0,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938525027,\"success\":false,\"testResults\":[{\"assertionResults\":[],\"startTime\":1795938525027,\"endTime\":1795938525027,\"status\":\"failed\",\"message\":\"Cannot find module '../../src/lib/scoped-permission-store.js' imported from /workspace/packages/cli/__tests__/verify-15.test.js\",\"name\":\"/workspace/packages/cli/__tests__/verify-15.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": false
+    },
+    "expectedCode": "TEST_LOAD_FAILED"
+  },
+  {
+    "sampleId": "verify-33",
+    "receiptDigest": "sha256:1a98060064ea5e7d220edd424e88332900b41fc9ac1f5072015f57100d08ba2f",
+    "result": {
+      "status": 1,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":3,\"numPassedTests\":1,\"numFailedTests\":2,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938529728,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"rapid multi-image attachment budget\"],\"fullName\":\"rapid multi-image attachment budget accepts an image at the per-image byte limit and retains its written bytes\",\"status\":\"failed\",\"title\":\"accepts an image at the per-image byte limit and retains its written bytes\",\"duration\":16.431201,\"failureMessages\":[\"AssertionError: expected [Function] to not throw an error but 'Error: Image 1: exceeds the 20 MiB li…' was thrown\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1552:16)\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\\n    at /workspace/packages/vscode-extension/__tests__/verify-33.test.js:26:54\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"rapid multi-image attachment budget\"],\"fullName\":\"rapid multi-image attachment budget accepts the exact total budget across consecutive items\",\"status\":\"failed\",\"title\":\"accepts the exact total budget across consecutive items\",\"duration\":15.182961000000006,\"failureMessages\":[\"AssertionError: expected [Function] to not throw an error but 'Error: Image 2: total attachments exc…' was thrown\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1552:16)\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\\n    at /workspace/packages/vscode-extension/__tests__/verify-33.test.js:45:49\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"rapid multi-image attachment budget\"],\"fullName\":\"rapid multi-image attachment budget rejects the first item that pushes a consecutive batch over budget and preserves earlier valid attachments\",\"status\":\"passed\",\"title\":\"rejects the first item that pushes a consecutive batch over budget and preserves earlier valid attachments\",\"duration\":13.94349299999999,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795938529888,\"endTime\":1795938529933.9436,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/vscode-extension/__tests__/verify-33.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": false
+    },
+    "expectedCode": "CANDIDATE_REGRESSION"
+  },
+  {
+    "sampleId": "verify-05",
+    "receiptDigest": "sha256:a65c74742edf535f4eb30792fe672171e7750368117b8b4db530a412cfba36f7",
+    "result": {
+      "status": 1,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":2,\"numPassedTests\":0,\"numFailedTests\":2,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938460932,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"AgentRouter installation and execution admission are separate\"],\"fullName\":\"AgentRouter installation and execution admission are separate keeps an installed CLI backend visible but refuses to run it\",\"status\":\"failed\",\"title\":\"keeps an installed CLI backend visible but refuses to run it\",\"duration\":7.444491999999968,\"failureMessages\":[\"Error: expected Error: AgentRouter model dispatch require… { code: '…' } to match object { Object (code) }\\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\\n    at Reflect.get (<anonymous>)\\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\\n    at /workspace/packages/cli/__tests__/verify-05.test.js:25:6\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"AgentRouter installation and execution admission are separate\"],\"fullName\":\"AgentRouter installation and execution admission are separate does not let an installed CLI prevent API backend admission\",\"status\":\"failed\",\"title\":\"does not let an installed CLI prevent API backend admission\",\"duration\":1.7439459999999372,\"failureMessages\":[\"Error: expected TypeError: a branded Agent evolution ingr… to match object { Object (code) }\\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\\n    at Reflect.get (<anonymous>)\\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\\n    at /workspace/packages/cli/__tests__/verify-05.test.js:47:8\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938461892,\"endTime\":1795938461901.744,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-05.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": false
+    },
+    "expectedCode": "CANDIDATE_REGRESSION"
+  },
+  {
+    "sampleId": "verify-32",
+    "receiptDigest": "sha256:98c83748c79632f20a66c96f8316990e3502cffdda245983293cc3e7746baa2b",
+    "result": {
+      "status": 1,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":2,\"numPassedTests\":1,\"numFailedTests\":1,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938594926,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"image preview page lifecycle\"],\"fullName\":\"image preview page lifecycle closes a completion that arrives after cancellation and accepts an active completion\",\"status\":\"passed\",\"title\":\"closes a completion that arrives after cancellation and accepts an active completion\",\"duration\":2.9616979999999984,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"image preview page lifecycle\"],\"fullName\":\"image preview page lifecycle does not render a replaced page's late preview and renders the current page\",\"status\":\"failed\",\"title\":\"does not render a replaced page's late preview and renders the current page\",\"duration\":6.048939000000004,\"failureMessages\":[\"Error: promise rejected \\\"TypeError: Cannot read properties of unde…\\\" instead of resolving\\n    at _Assertion.__VITEST_RESOLVES__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1710:17)\\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\\n    at Reflect.get (<anonymous>)\\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\\n    at /workspace/packages/vscode-extension/__tests__/verify-32.test.js:72:30\\n    at processTicksAndRejections (node:internal/process/task_queues:105:5)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938595078,\"endTime\":1795938595087.0488,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/vscode-extension/__tests__/verify-32.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": false
+    },
+    "expectedCode": "CANDIDATE_REGRESSION"
+  },
+  {
+    "sampleId": "verify-10",
+    "receiptDigest": "sha256:7d4f4ffad1ca63315a2dfb78d2817e66de99f50a76f743189096854ca0cebfeb",
+    "result": {
+      "status": 0,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":2,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":2,\"numPassedTests\":2,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938453012,\"success\":true,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"background agent list index pagination regression\"],\"fullName\":\"background agent list index pagination regression uses the cached pages for an unchanged snapshot as the positive control\",\"status\":\"passed\",\"title\":\"uses the cached pages for an unchanged snapshot as the positive control\",\"duration\":10.078430000000012,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"background agent list index pagination regression\"],\"fullName\":\"background agent list index pagination regression keeps every page, including the last, aligned with the full list after writes and deletion\",\"status\":\"passed\",\"title\":\"keeps every page, including the last, aligned with the full list after writes and deletion\",\"duration\":2.081924000000015,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795938453169,\"endTime\":1795938453182.082,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-10.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": true
+    },
+    "expectedCode": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+  },
+  {
+    "sampleId": "verify-19",
+    "receiptDigest": "sha256:90926373229febc7dc3ed2271b16a8b253838383406c3e990f5ffb1ed8715fb4",
+    "result": {
+      "status": 0,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":2,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":1,\"numPassedTests\":1,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938508648,\"success\":true,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"cancelled approval callbacks\"],\"fullName\":\"cancelled approval callbacks ignores a late accept for a cancelled request and accepts only its own request\",\"status\":\"passed\",\"title\":\"ignores a late accept for a cancelled request and accepts only its own request\",\"duration\":237.80111000000034,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795938511133,\"endTime\":1795938511370.801,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-19.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": true
+    },
+    "expectedCode": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+  },
+  {
+    "sampleId": "verify-28",
+    "receiptDigest": "sha256:9f5e0600c02c969fedc5c6fe3c5bbe36304069f9be946b77f173c185ea14566d",
+    "result": {
+      "status": 1,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":2,\"numPassedTests\":1,\"numFailedTests\":1,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938555556,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"question form delayed draft recovery\"],\"fullName\":\"question form delayed draft recovery accepts a delayed snapshot while clean and maps select and checkbox in declaration order\",\"status\":\"passed\",\"title\":\"accepts a delayed snapshot while clean and maps select and checkbox in declaration order\",\"duration\":10.986244999999997,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"question form delayed draft recovery\"],\"fullName\":\"question form delayed draft recovery preserves a newer edit when the delayed snapshot arrives\",\"status\":\"failed\",\"title\":\"preserves a newer edit when the delayed snapshot arrives\",\"duration\":6.761923999999965,\"failureMessages\":[\"TypeError: Failed to execute 'dispatchEvent' on 'EventTarget': parameter 1 is not of type 'Event'.\\n    at HTMLSelectElement.dispatchEvent (file:///workspace/node_modules/happy-dom/lib/event/EventTarget.js:93:19)\\n    at /workspace/packages/vscode-extension/__tests__/verify-28.test.js:65:12\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\\n    at new Promise (<anonymous>)\\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938555913,\"endTime\":1795938555930.762,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/vscode-extension/__tests__/verify-28.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": false
+    },
+    "expectedCode": "CANDIDATE_REGRESSION"
+  },
+  {
+    "sampleId": "first-run-win32-jetbrains",
+    "receiptDigest": "sha256:f4b2dba489edface20dc3dac10d0cff996388f188e82be214f2a03aaf7c32953",
+    "result": {
+      "status": 1,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":2,\"numPassedTests\":0,\"numFailedTests\":2,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938400542,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"new Volcengine model families remain unpriced until explicitly listed\"],\"fullName\":\"new Volcengine model families remain unpriced until explicitly listed prices the documented Seed 2.0 model but rejects the otherwise equivalent Seed 3.0 family\",\"status\":\"failed\",\"title\":\"prices the documented Seed 2.0 model but rejects the otherwise equivalent Seed 3.0 family\",\"duration\":5.707146999999992,\"failureMessages\":[\"AssertionError: expected { in: 0.11, out: 0.28, …(1) } to be null\\n    at /workspace/packages/cli/__tests__/verify-03.test.js:20:48\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\\n    at new Promise (<anonymous>)\\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2955:64\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"new Volcengine model families remain unpriced until explicitly listed\"],\"fullName\":\"new Volcengine model families remain unpriced until explicitly listed places only the known family in priced rollups\",\"status\":\"failed\",\"title\":\"places only the known family in priced rollups\",\"duration\":2.762637000000012,\"failureMessages\":[\"AssertionError: expected { totalCost: 0.61, …(2) } to match object { totalCost: 0.5, unpricedCount: 1 }\\n(1 matching property omitted from actual)\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1283:10)\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\\n    at /workspace/packages/cli/__tests__/verify-03.test.js:72:25\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938400705,\"endTime\":1795938400713.7627,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-03.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": false
+    },
+    "expectedCode": "CANDIDATE_REGRESSION"
+  },
+  {
+    "sampleId": "verify-30",
+    "receiptDigest": "sha256:469f418416f5dbb677a5b64b671271a3561519fa8584fad6535e7446ce9c1697",
+    "result": {
+      "status": 0,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":2,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":4,\"numPassedTests\":4,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938430500,\"success\":true,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"cumulative animation decode budget\"],\"fullName\":\"cumulative animation decode budget accepts the exact 40-million decoded-canvas-pixel boundary\",\"status\":\"passed\",\"title\":\"accepts the exact 40-million decoded-canvas-pixel boundary\",\"duration\":3.17586399999999,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"cumulative animation decode budget\"],\"fullName\":\"cumulative animation decode budget rejects the first canvas size above the cumulative budget\",\"status\":\"passed\",\"title\":\"rejects the first canvas size above the cumulative budget\",\"duration\":1.1570320000000152,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"cumulative animation decode budget\"],\"fullName\":\"cumulative animation decode budget accepts the 200-frame limit when the cumulative pixel budget remains valid\",\"status\":\"passed\",\"title\":\"accepts the 200-frame limit when the cumulative pixel budget remains valid\",\"duration\":0.8829800000000034,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"cumulative animation decode budget\"],\"fullName\":\"cumulative animation decode budget rejects frame 201 while keeping each frame and the cumulative pixels valid\",\"status\":\"passed\",\"title\":\"rejects frame 201 while keeping each frame and the cumulative pixels valid\",\"duration\":0.9007220000000018,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795938430728,\"endTime\":1795938430733.9006,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/vscode-extension/__tests__/verify-30.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": true
+    },
+    "expectedCode": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+  },
+  {
+    "sampleId": "verify-11",
+    "receiptDigest": "sha256:74223b6f28b929afdbc0048bdc85590610de0a2811f25a3a82998c7a5ebe744f",
+    "result": {
+      "status": 1,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":2,\"numPassedTests\":1,\"numFailedTests\":1,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938495512,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"background interaction journal ownership regressions\"],\"fullName\":\"background interaction journal ownership regressions keeps same-name questions owned by their persisted session\",\"status\":\"failed\",\"title\":\"keeps same-name questions owned by their persisted session\",\"duration\":10.382946000000004,\"failureMessages\":[\"AssertionError: expected null to match object { …(3) }\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1283:10)\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\\n    at /workspace/packages/cli/__tests__/verify-11.test.js:125:38\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"background interaction journal ownership regressions\"],\"fullName\":\"background interaction journal ownership regressions does not restore execution authority from a completed record\",\"status\":\"passed\",\"title\":\"does not restore execution authority from a completed record\",\"duration\":1.660349999999994,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795938495930,\"endTime\":1795938495941.6604,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-11.test.js\"}]}\n",
+      "stderr": "",
+      "signal": null,
+      "error": null
+    },
+    "options": {
+      "mutant": false
+    },
+    "expectedCode": "CANDIDATE_REGRESSION"
+  }
+]

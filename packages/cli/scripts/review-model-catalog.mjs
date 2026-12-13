@@ -12,7 +12,7 @@ const digest = (bytes) =>
   `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 const defaultReview = fileURLToPath(
   new URL(
-    "../__tests__/fixtures/model-catalog-review-2026-10-29.json",
+    "../__tests__/fixtures/model-catalog-review-2026-12-13.json",
     import.meta.url,
   ),
 );
@@ -75,7 +75,7 @@ function sourceIdentity(expectedSha) {
     "packages/cli/src/lib/llm-connection-probe.js",
     "packages/cli/src/lib/context-memory-kernel/provider-context.js",
     "packages/cli/src/commands/llm.js",
-    "packages/cli/__tests__/fixtures/model-catalog-review-2026-10-29.json",
+    "packages/cli/__tests__/fixtures/model-catalog-review-2026-12-13.json",
   ];
   const dirty =
     git(["status", "--porcelain", "--untracked-files=all", "--", ...inputs])

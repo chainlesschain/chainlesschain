@@ -251,6 +251,9 @@ jobs:
         working-directory: packages/cli
         run: node ../../node_modules/vitest/vitest.mjs run __tests__/unit/storage-failure-cause-codes.test.js __tests__/unit/cli-reliability-fetch-diagnostics.test.js __tests__/unit/evolution-artifact-ports.test.js --maxWorkers=1 --no-file-parallelism --reporter=json --outputFile.json=${{ runner.temp }}/release-clock-focused-tests.json
 
+      - name: Verify first fullscreen input after delayed startup
+        run: node --test packages/cli/test-node/repl-ready-handshake.node-test.mjs
+
       - name: Run real CLI reliability gate
         env:
           CC_CLI_RELIABILITY_OUTPUT: ${{ runner.temp }}/cli-reliability-result.json

@@ -1,0 +1,61 @@
+{
+  "schema": "chainlesschain.verify01-native-confirmed-issue/v1",
+  "sampleId": "verify-13",
+  "platform": "linux",
+  "entry": "cli",
+  "runtimeSourceCommit": "4acfaf0f1af0f1adf7dddce88f1c4a7e3e7162d0",
+  "executionSourceCommit": "c2480aeaac3e2cf338a2a01b222ad0561c1c40bd",
+  "workflowRunId": 46423908859,
+  "candidateArtifactId": 15382601581,
+  "acceptanceArtifactId": 15383067425,
+  "candidateDigest": "sha256:dfdc5e2cbdc9566865e0bdcbcf46a94c9ce7c7bded1f28b11b2a7184a3dd01fd",
+  "acceptanceArtifactDigest": "sha256:a854bb8a18145afeb9a1f1d9da697737190aa41df15cecb56c5be33846452eb5",
+  "evidenceUrl": "https://github.com/longfa/chainlesschain/actions/runs/46423908859/job/141879140079",
+  "stages": {
+    "installationAndSourceBinding": "passed, 18 installed source files verified",
+    "generation": "passed, 7 requests with complete usage, correct scope and verified terminal",
+    "baseline": { "total": 15, "passed": 15, "failed": 0 },
+    "candidate": { "total": 4, "passed": 3, "failed": 1 },
+    "mutations": "not reached because candidate prerequisite failed"
+  },
+  "failure": {
+    "code": "CANDIDATE_REGRESSION",
+    "stage": "candidate",
+    "test": "readBoundedImage pinned-handle regressions rejects same-size valid content when pinned-handle timestamps change",
+    "actualError": "before.isFile is not a function",
+    "expectedError": "changed while being read"
+  },
+  "cause": "The model-generated fstatSync mock returned an object-spread copy of a real fs.Stats instance. Its inherited isFile method was lost, so execution failed before checking timestamp replacement.",
+  "operatorDiagnostic": {
+    "sourceUnchanged": true,
+    "originalFailureReproduced": true,
+    "singleChange": "Return the original Stats instance with only mtimeMs adjusted, retaining its prototype and file-kind methods.",
+    "originalExitCode": 1,
+    "repairedFixtureExitCode": 0,
+    "meaning": "A local diagnostic confirms the fixture cause. It does not change the original failed candidate, constitute a model/native pass, or prove mutation rejection."
+  },
+  "fix": "Clarify source-verified fixture guidance: preserve fs.Stats type methods when mocking fstatSync, and first exercise the same injected I/O with a valid unchanged-image positive control. Source implementation, test commands, behavioral mutations, scopes and execution budgets are unchanged.",
+  "nativeRerun": {
+    "workflowRunId": 46429977543,
+    "executionSourceCommit": "4014a551171993b3c609c4f40567b6024666c62d",
+    "runtimeSourceCommit": "4acfaf0f1af0f1adf7dddce88f1c4a7e3e7162d0",
+    "candidateArtifactId": 15383104113,
+    "acceptanceArtifactId": 15385330315,
+    "acceptanceArtifactDigest": "sha256:ce5c8488e6d0f06b1a173e21bd6815a551dd1e0ee01cce09802ee7952674d49a",
+    "checkReceiptDigest": "sha256:539c2bd155f986aee2246f78171aa619c458e44bbd3bd4bd30461c133b3eafff",
+    "sourceSummaryDigest": "sha256:b9720aed5ae00018fcd579370b11b3d0adce80417cc4c95dd03532bb61eef46a",
+    "identitiesAndCandidateBytesVerified": true,
+    "baseline": { "total": 15, "passed": 15, "failed": 0 },
+    "candidate": { "total": 5, "passed": 5, "failed": 0 },
+    "mutations": [
+      {
+        "name": "ignore-image-change-on-pinned-handle",
+        "total": 5,
+        "failed": 2
+      },
+      { "name": "allow-over-pixel-budget", "total": 5, "failed": 1 }
+    ],
+    "passed": true,
+    "meaning": "Fresh native generation and independent Linux acceptance passed after the guidance fix. Raw receipts, source summary, package identity and candidate bytes were verified. The original failed attempt remains failed; this single retest is not a new full-round score."
+  }
+}

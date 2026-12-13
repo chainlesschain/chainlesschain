@@ -1,3 +1,13 @@
+import {
+  LK_ALIGNED_OUTPUT_ID,
+  LK_EXTENDED_OUTPUT_ID,
+  LK_WIDER_CONTEXT_ID,
+  LK_CONTEXT_65536_ID,
+  LK_PROVIDER_CONTEXT_ID,
+  LK_LONG_RUN_ID,
+  LK_RECOVERABLE_RUN_ID,
+  usesLkProviderContext,
+} from "../scripts/verify01-lk-followup.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -23,6 +33,7 @@ import {
 import {
   nativeTaskPrompt,
   nativeCliAdapterSource,
+  nativeTaskCliArgs,
 } from "../scripts/verify01-native-task-campaign.mjs";
 import { adapterArgv } from "../../jetbrains-plugin/scripts/verify01-native-task-adapter.mjs";
 import {
@@ -610,6 +621,80 @@ test("CLI and both IDE launch paths carry the explicitly expanded turn count whi
     ),
     /You have 40 model turns/u,
   );
+});
+
+test("the aligned LK cohorts forward their broker budgets through every agent entry", (t) => {
+  const { root } = fixture(t);
+  const cliPath = path.join(root, "echo-agent-argv.cjs");
+  fs.writeFileSync(
+    cliPath,
+    "console.log(JSON.stringify(process.argv.slice(2)))",
+  );
+  const settings = {
+    cliPath,
+    reviewChanges: false,
+    maxTurns: 40,
+    provider: "custom",
+    model: "fixture",
+    baseUrl: "http://localhost",
+    prompt: "fixture",
+  };
+  for (const [lkProfileId, window, maxTurns = 40] of [
+    [undefined, null],
+    [LK_EXTENDED_OUTPUT_ID, null],
+    [LK_ALIGNED_OUTPUT_ID, "32768"],
+    [LK_WIDER_CONTEXT_ID, "40960"],
+    [LK_CONTEXT_65536_ID, "65536"],
+    [LK_PROVIDER_CONTEXT_ID, null],
+    [LK_LONG_RUN_ID, null, 60],
+    [LK_RECOVERABLE_RUN_ID, null, 60],
+  ]) {
+    const options = { ...settings, lkProfileId, maxTurns };
+    const check = (args) => {
+      for (const [flag, expected] of [
+        ["--context-window", window],
+        [
+          "--max-output-tokens",
+          (window || usesLkProviderContext(lkProfileId)) && "10240",
+        ],
+      ]) {
+        const keys = args.filter((arg) => arg === flag);
+        assert.equal(keys.length, expected ? 1 : 0);
+        if (keys.length) assert.equal(args[args.indexOf(flag) + 1], expected);
+      }
+      assert.equal(args[args.indexOf("--max-turns") + 1], String(maxTurns));
+    };
+    check(nativeTaskCliArgs(options));
+    for (const [name, source] of [
+      ["vscode", nativeCliAdapterSource(cliPath, options)],
+      ["jetbrains", adapterArgv(cliPath, undefined, options)],
+      [
+        "jetbrains-capture",
+        adapterArgv(
+          cliPath,
+          { captureDir: path.join(root, "capture") },
+          options,
+        ),
+      ],
+    ]) {
+      const adapter = path.join(root, name + ".cjs");
+      fs.writeFileSync(adapter, source);
+      for (const args of [
+        ["agent", "--probe"],
+        ["config", "list"],
+        ["--version"],
+      ]) {
+        const child = spawnSync(process.execPath, [adapter, ...args], {
+          encoding: "utf8",
+          timeout: 10000,
+        });
+        assert.equal(child.status, 0, child.stderr);
+        const actual = JSON.parse(child.stdout);
+        if (args[0] === "agent") check(actual);
+        else assert.deepEqual(actual, args);
+      }
+    }
+  }
 });
 
 test("the expanded broker admits 48 bounded requests and validates increased output without changing the default cap", async (t) => {

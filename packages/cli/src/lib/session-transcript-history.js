@@ -14,6 +14,7 @@ import {
   boundTranscriptRow,
 } from "./session-transcript-page.js";
 import { createSessionHistoryOrigins } from "./session-history-origins.js";
+import { normalizeSessionExecutionScope } from "./session-execution-scope.js";
 import { getDurableSystemMessageProvenance } from "./session-message-provenance.js";
 import { projectToolRoundMessages } from "./session-tool-round.js";
 import { projectSessionInputMessages } from "./session-input-lifecycle.js";
@@ -248,12 +249,46 @@ export function createSessionTranscriptHistoryProjection(
     if (ordinal !== count || source !== physical)
       throw new Error("Transcript history replay did not match its selection");
   }
+
+  function forkMessages(authority) {
+    const messages = [];
+    let bytes = 0;
+    let found = false;
+    visitSelected(authority, (message, event, index) => {
+      if (found) return;
+      const selected =
+        branch.afterMessage === `${sessionId}:${event.hash}:${index}`;
+      const reply =
+        message.role === "assistant" &&
+        transcriptTextParts(message.content).some((part) => part.trim());
+      if (selected && !reply)
+        throw new Error("A fork boundary must be an assistant reply");
+      if (message.role === "user" || reply) {
+        const copy = { role: message.role, content: message.content };
+        bytes += Buffer.byteLength(JSON.stringify(copy), "utf8");
+        if (bytes > 8 * 1024 * 1024 || messages.length >= 32768)
+          throw new Error("The selected history prefix exceeds the fork limit");
+        messages.push(copy);
+      }
+      found = selected;
+    });
+    if (!found)
+      throw new Error("The selected reply is unavailable in verified history");
+    return branch.consume(messages, sessionExecutionScope);
+  }
+
+  let sessionExecutionScope = null;
   return {
     accept(event) {
       if (!HASH.test(event.hash))
         throw new TypeError("verified event hash required");
       eventCount += 1;
       generation ||= event.hash;
+      if (branch && event.type === "session_start" && eventCount === 1) {
+        sessionExecutionScope = normalizeSessionExecutionScope(
+          event.data?.sessionExecutionScope,
+        );
+      }
       const imported = branchImport.accept(event);
       const messages = eventMessages(event, imported);
       if (imported?.kind === "start") {
@@ -329,6 +364,7 @@ export function createSessionTranscriptHistoryProjection(
     },
     finish(authority) {
       branchImport.finish();
+      if (branch?.afterMessage) return forkMessages(authority);
       if (branch) {
         const prefix = origins.branchPrefix(
           branch.messages,
@@ -347,6 +383,7 @@ export function createSessionTranscriptHistoryProjection(
         return withSessionBranchHistory(
           {
             parentSessionId: sessionId,
+            sessionExecutionScope,
             contextDigest: branchContextDigest(branch.messages),
             contextOrigins,
             descriptor: {
@@ -467,5 +504,24 @@ export function createSessionTranscriptBranchProjection(
 export function readSessionTranscriptHistory(sessionId, options = {}) {
   return readVerifiedProjection(sessionId, () =>
     createSessionTranscriptHistoryProjection(sessionId, options),
+  );
+}
+
+export function withTranscriptForkMessages(sessionId, messageId, consume) {
+  const prefix = `${sessionId}:`;
+  if (
+    typeof messageId !== "string" ||
+    !messageId.startsWith(prefix) ||
+    !/^[a-f0-9]{64}:[0-9]{1,8}$/u.test(messageId.slice(prefix.length)) ||
+    typeof consume !== "function" ||
+    consume.constructor?.name === "AsyncFunction"
+  )
+    throw new Error("A verified transcript message id is required");
+  return readVerifiedProjection(sessionId, () =>
+    createSessionTranscriptHistoryProjection(
+      sessionId,
+      {},
+      { afterMessage: messageId, consume },
+    ),
   );
 }

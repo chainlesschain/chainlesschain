@@ -1,6 +1,7 @@
 package com.chainlesschain.ide;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -13,6 +14,125 @@ import org.junit.jupiter.api.Test;
 
 /** Real JUnit 5 coverage for the pure {@link ChatEvents} layer. */
 class ChatEventsTest {
+    @Test
+    void preflightExplainsOnlyPublicReasonsForTheMatchingFailureType() {
+        String[][] cases = {
+                {"CANDIDATE_ASSERTION_FAILED", "unexpected-resolution", "The promise resolved when rejection was expected."},
+                {"CANDIDATE_EXECUTION_FAILED", "unexpected-rejection", "The promise rejected when resolution was expected."},
+                {"CANDIDATE_EXECUTION_FAILED", "spy-required", "The spy assertion received an ordinary function."},
+                {"CANDIDATE_EXECUTION_FAILED", "spy-target-missing", "The object has no property matching the spy target."},
+                {"CANDIDATE_EXECUTION_FAILED", "read-only-property", "The fixture assigned to a getter-only property."},
+                {"CANDIDATE_EXECUTION_FAILED", "method-not-callable", "Check that the fixture implements the methods called by the source."},
+                {"CANDIDATE_EXECUTION_FAILED", "authenticated-dispatch-required", "The dispatch requires an authenticated composition."},
+                {"CANDIDATE_ASSERTION_FAILED", "spy-required", ""},
+                {"TEST_LOAD_FAILED", "unexpected-resolution", ""},
+                {"CANDIDATE_EXECUTION_FAILED", "private runner text", ""}
+        };
+        for (String[] sample : cases) {
+            var issue = Map.of("code", sample[0], "reason", sample[1], "path", "tests/admission.js", "line", 45,
+                    "stdout", "private output");
+            var notice = ChatEvents.mapAgentEvent(Map.of("type", "native_delivery_recovery", "kind",
+                    "candidate-correction-failed", "issues", List.of(issue)), new ChatEvents.TurnState());
+            String label = switch (sample[0]) {
+                case "CANDIDATE_EXECUTION_FAILED" -> "Test execution failed";
+                case "CANDIDATE_ASSERTION_FAILED" -> "Assertion failed";
+                default -> "Test load failed";
+            };
+            assertEquals("Candidate preflight: " + label + " at tests/admission.js:45. "
+                    + (sample[2].isEmpty() ? "" : sample[2] + " ") + "Independent acceptance is pending.", notice.get("text"));
+        }
+    }
+
+    @Test
+    void preflightReportsTheCandidateLocationWithoutForwardingRunnerOutput() {
+        var issue = Map.of("path", "tests/example.js", "line", 44, "code", "CANDIDATE_ASSERTION_FAILED", "stdout", "private",
+                "lengths", Map.of("expected", 2, "actual", 1));
+        assertEquals(Map.of("kind", "info", "text",
+                "Candidate preflight: Assertion failed at tests/example.js:44. Expected length 2, got 1. Independent acceptance is pending."),
+                ChatEvents.mapAgentEvent(Map.of("type", "native_delivery_recovery", "kind", "candidate-correction-failed",
+                        "issues", List.of(issue)), new ChatEvents.TurnState()));
+        assertNull(ChatEvents.mapAgentEvent(Map.of("type", "native_delivery_recovery", "kind", "candidate-correction-failed",
+                "issues", List.of(Map.of("path", "../outside", "code", "TEST_LOAD_FAILED"))), new ChatEvents.TurnState()));
+    }
+
+    @Test
+    void earlyStaticPreflightReportsTheCandidateLocationWithoutFixtureText() {
+        var issue = Map.of("code", "unbound-identifier", "name", "dirname", "path", "tests/shadow.test.js", "line", 53,
+                "stdout", "private output");
+        var notice = ChatEvents.mapAgentEvent(Map.of("type", "native_delivery_recovery", "kind",
+                "candidate-static-preflight-checkpoint", "issues", List.of(issue)), new ChatEvents.TurnState());
+        assertEquals("Candidate preflight: Missing declaration or import at tests/shadow.test.js:53. Independent acceptance is pending.",
+                notice.get("text"));
+    }
+
+    @Test
+    void failedBackgroundTestsAndToolDenialsCarryTheirDiagnostics() {
+        var failed = ChatEvents.mapAgentEvent(Map.of("type", "tool_result", "tool", "check_shell", "is_error", false,
+                "result", Map.of("status", "failed", "exitCode", 3, "stdout", "x".repeat(800) + " failed assertion", "stderr", "test error")), new ChatEvents.TurnState());
+        assertEquals(true, failed.get("isError"));
+        assertEquals("Background command exited with code 3", failed.get("error"));
+        assertTrue(((String) failed.get("commandOutput")).endsWith("failed assertion\ntest error"));
+        assertTrue(((String) failed.get("commandOutput")).length() <= 1201);
+        var denied = ChatEvents.mapAgentEvent(Map.of("type", "tool_result", "tool", "run_shell", "is_error", true,
+                "result", Map.of("error", Map.of("message", "approval required"), "code", "DENIED", "hint", "Request approval")), new ChatEvents.TurnState());
+        assertEquals("approval required", denied.get("error"));
+        assertEquals("DENIED", denied.get("errorCode"));
+        assertEquals("Request approval", denied.get("hint"));
+    }
+
+
+    @Test
+    void backgroundResumeFailureUsesOnlyBoundedCliReasonCodes() {
+        String json = MiniJson.stringify(Map.of("error", Map.of(
+                "code", "BACKGROUND_LAUNCH_PROFILE_INCOMPATIBLE",
+                "reasons", List.of("permission-mode-changed", "invalid-profile-override: private configuration"))));
+        assertEquals("Saved launch profile is incompatible (permission-mode-changed). Review the saved profile with cc daemon view before continuing.",
+                AgentChatSession.backgroundResumeFailure(json));
+        assertEquals("", AgentChatSession.backgroundResumeFailure("{\"error\":{\"code\":\"OTHER\"}}"));
+    }
+
+    @Test
+    void budgetStopListsOnlyWorkspaceDeliverablesAndKeepsErrorState() {
+        Map<String, Object> result = ChatEvents.mapAgentEvent(Map.of(
+                "type", "result", "is_error", true, "subtype", "error_max_turns",
+                "budget_recovery", Map.of("reason", "turn_budget_exhausted", "can_resume", true,
+                        "saved_files", List.of(Map.of("path", "tests/saved.java"), Map.of("path", "../outside")))),
+                new ChatEvents.TurnState());
+        assertEquals("turn_end", result.get("kind"));
+        assertEquals(true, result.get("isError"));
+        assertEquals(List.of("tests/saved.java"), result.get("savedDeliverables"));
+        assertEquals(true, result.get("canPrepareContinuation"));
+    }
+
+    @Test
+    void providerStreamFailureKeepsUsageUnconfirmedWithoutRepeatingTheRequest() {
+        String code = "CC_CHAT_COMPLETIONS_STREAM_FAILED";
+        ChatEvents.TurnState state = new ChatEvents.TurnState();
+        Map<String, Object> delta = ChatEvents.mapAgentEvent(Map.of(
+                "type", "stream_event", "event", Map.of("delta", Map.of("type", "text_delta", "text", "partial"))), state);
+        assertEquals("partial", delta.get("text"));
+        assertTrue(state.sawDelta);
+        Map<String, Object> result = ChatEvents.mapAgentEvent(Map.of(
+                "type", "result", "is_error", true, "code", code, "error", "private provider response",
+                "error_details", Map.of("kind", "provider_stream", "code", code,
+                        "category", "upstream_failure", "usageSettlement", "unconfirmed", "noReplay", true)), state);
+        String diagnostic = String.valueOf(result.get("terminalDiagnostic"));
+        assertTrue(diagnostic.contains("upstream failure"));
+        assertTrue(diagnostic.contains("Usage could not be confirmed"));
+        assertTrue(diagnostic.contains("request was not retried"));
+        assertFalse(diagnostic.contains("private provider"));
+        assertNull(result.get("text"));
+        assertNull(result.get("usage"));
+    }
+
+    @Test
+    void persistenceFailureUsesTheReportedPhaseAndFixedRetryGuidance() {
+        Map<String, Object> result = ChatEvents.mapAgentEvent(Map.of(
+                "type", "result", "is_error", true, "subtype", "error_persistence",
+                "code", "CC_SESSION_PERSISTENCE_FAILED", "error", "private path",
+                "persistence", Map.of("phase", "after-model")), new ChatEvents.TurnState());
+        assertEquals("Session persistence failed [CC_SESSION_PERSISTENCE_FAILED] (phase: after-model). Inspect the saved session before continuing.", result.get("text"));
+    }
 
     @Test
     void goalChecksAndExhaustionDoNotClaimCompletion() {
@@ -345,11 +465,46 @@ class ChatEventsTest {
         Map<String, Object> ui = ChatEvents.mapAgentEvent(result, st);
         assertEquals("turn_end", ui.get("kind"));
         assertEquals(Boolean.TRUE, ui.get("isError"));
-        assertEquals("⏹ stopped: turn budget exhausted", ui.get("text"));
+        assertNull(ui.get("text"));
+        assertEquals("⏹ stopped: turn budget exhausted", ui.get("terminalDiagnostic"));
+        assertEquals("turn budget exhausted", ui.get("budgetStatus"));
     }
 
     @Test
-    void budgetResultWithoutStreamedTextKeepsTheResultPlusReason() {
+    void deliveryResultKeepsAssistantTextAndStatesWhatWasChecked() {
+        Map<String, Object> result = Map.of(
+                "type", "result", "subtype", "success", "result", "Updated the source.",
+                "delivery", Map.of("status", "verified", "checks", "not_verified"));
+        Map<String, Object> ui = ChatEvents.mapAgentEvent(result, new ChatEvents.TurnState());
+        assertEquals("Updated the source.", ui.get("text"));
+        assertEquals("Delivery files verified. Checks are unverified.", ui.get("terminalDiagnostic"));
+
+        Map<String, Object> rejected = Map.of(
+                "type", "result", "subtype", "error_deliverable_unverified", "is_error", true,
+                "error", "Delivery unverified.", "result", "I changed the file.");
+        assertEquals("Delivery unverified.", ChatEvents.mapAgentEvent(rejected, new ChatEvents.TurnState()).get("text"));
+    }
+
+    @Test
+    void unverifiedDeliveryKeepsTheReplyAndReportsSafeUnfinishedFiles() {
+        Map<String, Object> result = Map.of(
+                "type", "result", "is_error", true, "code", "CC_DELIVERABLE_UNVERIFIED",
+                "result", "I left a partial reply.", "delivery", Map.of(
+                    "status", "unverified", "files", List.of(
+                            Map.of("path", "tests/candidate.js", "status", "unchanged"),
+                            Map.of("path", "notes.md", "status", "missing"),
+                            Map.of("path", "../outside", "status", "missing"),
+                            Map.of("path", "changed.js", "status", "changed"))));
+        Map<String, Object> ui = ChatEvents.mapAgentEvent(result, new ChatEvents.TurnState());
+        assertEquals(Boolean.TRUE, ui.get("isError"));
+        assertEquals("I left a partial reply.", ui.get("text"));
+        assertEquals("delivery unverified", ui.get("deliveryStatus"));
+        assertEquals("Expected deliverables still need verification.\nExpected files: tests/candidate.js (unchanged), notes.md (missing)",
+                ui.get("terminalDiagnostic"));
+    }
+
+    @Test
+    void budgetResultWithoutStreamedTextKeepsTheResponseAndDiagnostic() {
         ChatEvents.TurnState st = new ChatEvents.TurnState();
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("type", "result");
@@ -357,15 +512,30 @@ class ChatEventsTest {
         result.put("is_error", true);
         result.put("result", "partial answer");
         Map<String, Object> ui = ChatEvents.mapAgentEvent(result, st);
-        assertEquals("partial answer\n⏹ stopped: cost budget exhausted", ui.get("text"));
+        assertEquals("partial answer", ui.get("text"));
+        assertEquals("⏹ stopped: cost budget exhausted", ui.get("terminalDiagnostic"));
+        assertEquals("cost budget exhausted", ui.get("budgetStatus"));
 
         Map<String, Object> empty = new LinkedHashMap<>();
         empty.put("type", "result");
         empty.put("subtype", "error_max_budget");
         empty.put("is_error", true);
         empty.put("result", "");
-        assertEquals("⏹ stopped: cost budget exhausted",
-                ChatEvents.mapAgentEvent(empty, new ChatEvents.TurnState()).get("text"));
+        Map<String, Object> emptyUi = ChatEvents.mapAgentEvent(empty, new ChatEvents.TurnState());
+        assertNull(emptyUi.get("text"));
+        assertEquals("⏹ stopped: cost budget exhausted", emptyUi.get("terminalDiagnostic"));
+    }
+
+    @Test
+    void repeatedReadStopIsATerminalDiagnostic() {
+        Map<String, Object> result = Map.of(
+                "type", "result", "subtype", "error", "is_error", true,
+                "code", "CC_AGENT_REPEATED_FILE_READ", "error", "Repeated file reads made no progress.");
+        Map<String, Object> ui = ChatEvents.mapAgentEvent(result, new ChatEvents.TurnState());
+        assertEquals(true, ui.get("isError"));
+        assertNull(ui.get("text"));
+        assertEquals("⚠ Repeated file reads made no progress. [CC_AGENT_REPEATED_FILE_READ]", ui.get("terminalDiagnostic"));
+        assertNull(ui.get("failureNotice"));
     }
 
     // ── buildSessionArgs (unambiguous from source) ──────────────────────────

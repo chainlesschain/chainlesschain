@@ -1,0 +1,2999 @@
+{
+  "schema": "chainlesschain.verify01-public185-reconciliation/v1",
+  "originalExecutionCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+  "repairRerunIds": [
+    48919126340, 48919142855, 48919161802, 48919274350, 48922305059,
+    48922312084, 48922320486, 48922328355, 48922336812, 48922344650,
+    48922352316, 48922360278, 48923415620, 48924479699
+  ],
+  "counts": {
+    "PASSED_FIRST_CHECK": 24,
+    "CORRECTION_REJECTED": 8,
+    "PASSED_AFTER_CORRECTION": 13
+  },
+  "usage": {
+    "requests": 2402,
+    "responsesWithUsage": 2387,
+    "inputTokens": 55404658,
+    "outputTokens": 481447,
+    "httpStatuses": {
+      "200": 2387,
+      "402": 15
+    }
+  },
+  "samples": [
+    {
+      "sampleId": "verify-01",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16588199383,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:2281c524c26175e846a8d52caa0679094022e845003532f57f2b99e90e1fcac0",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16588199383",
+        "summaryDigest": "sha256:ec814e33b01d84e0de6266586b81200a841690ed0987e7ff1abbadb3ed9ba9c9",
+        "finishedAt": "2026-12-12T01:17:26.651Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48912610425,
+        "artifactId": 16589422046,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:6a73ee36cefedbdd2029dcda710ac3bbd2ba0fc2c61a53d4da8aa331c962dfe9",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48912610425/artifacts/16589422046",
+        "checkReceiptDigest": "sha256:f8801a6fa924a42136420c7042686f4e05647231edcb958de4f33cec7577f8ec",
+        "summaryDigest": "sha256:4fb0c7c9218fbcca50344254dc1c44875a9194cc9fa885e1f2ac65f6d38d2d49",
+        "finishedAt": "2026-12-12T01:37:33.999Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16588199383,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:2281c524c26175e846a8d52caa0679094022e845003532f57f2b99e90e1fcac0",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16588199383",
+          "summaryDigest": "sha256:ec814e33b01d84e0de6266586b81200a841690ed0987e7ff1abbadb3ed9ba9c9",
+          "finishedAt": "2026-12-12T01:17:26.651Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-02",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "status": "CORRECTION_REJECTED",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48913586423,
+        "artifactId": 16591381416,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:b449dd56f4071afe499674988e4b9d4b895ead8963c0f9e72c316c5ee1b1b575",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586423/artifacts/16591381416",
+        "summaryDigest": "sha256:808d44de12d992000b6c51519ef230fe46be3a34bd82549d076050770f65ad3e",
+        "finishedAt": "2026-12-12T02:00:50.994Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48913586423,
+        "artifactId": 16591177975,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:8944570eb374a1dd6cd24745028b0d67acb2e31eb59aefbf8a7c13694a743b5b",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586423/artifacts/16591177975",
+        "checkReceiptDigest": "sha256:0fa89aa847b520f1616a7d8be1156d48533c3f65148293cb1a7c3e4d955c3250",
+        "summaryDigest": "sha256:6f6144a0a1bbd70b83688a926c9909684df743fc9d92c67f0a04b555a4499686",
+        "finishedAt": "2026-12-12T02:07:40.190Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "non_assertion_failure",
+          "messages": ["TypeError: Cannot convert undefined or null to object"]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48919142855,
+        "artifactId": 16594207085,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:683405b387f9166a8e7d7ef8719170896fa4cdd11111c5965ba2897df7bf1b59",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48919142855/artifacts/16594207085",
+        "checkReceiptDigest": "sha256:3acd9ff240c97abff9d9fc9157cb805ec1d97c605b69f9d259759c7407b63104",
+        "firstPassCheckReceiptDigest": "sha256:0fa89aa847b520f1616a7d8be1156d48533c3f65148293cb1a7c3e4d955c3250",
+        "summaryDigest": "sha256:61605a1474e3dc37749f546ceae36bdb68cfa50d843c1a43a3c7d86873f8a893",
+        "finishedAt": "2026-12-12T02:58:35.326Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "AssertionError: expected { …(20) } to match object { provider: 'openai', …(8) }"
+          ]
+        }
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16588369862,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:73a67a290e98b4822b2655e7674098615771ac7c144fa2809cfe8b7de1f16a0f",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16588369862",
+          "summaryDigest": "sha256:20b96848f73a0d90a592396040ad9c9da39d585fe8a894ad6330cb17b19f588f",
+          "finishedAt": "2026-12-12T01:21:12.137Z",
+          "generationPassed": false,
+          "generationFailure": "CLI model task failed: unsuccessful terminal result"
+        },
+        {
+          "runId": 48913586423,
+          "artifactId": 16591381416,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:b449dd56f4071afe499674988e4b9d4b895ead8963c0f9e72c316c5ee1b1b575",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586423/artifacts/16591381416",
+          "summaryDigest": "sha256:808d44de12d992000b6c51519ef230fe46be3a34bd82549d076050770f65ad3e",
+          "finishedAt": "2026-12-12T02:00:50.994Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48913586423,
+          "artifactId": 16590999674,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:fe2eeb1a16da5ec1fb2f614d99aa224b7dc221545414bfd7f8b46a6a7d284e76",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586423/artifacts/16590999674"
+        },
+        {
+          "runId": 48919142855,
+          "artifactId": 16592949937,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:95d33f2ba0414c3bd9f376e9cb767447efa78783904badc0eaa187f9b8eb36c8",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48919142855/artifacts/16592949937",
+          "summaryDigest": "sha256:cb079471c72c791b857b9c1621bf88d4d68ba063ca1b7dac145c75987c27bf8b",
+          "finishedAt": "2026-12-12T02:48:33.188Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-03",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "status": "CORRECTION_REJECTED",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48913801618,
+        "artifactId": 16592388164,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:827528329fb7457b7c573ad6cbe3e61b5b58e9748c2e7a3a565d1e66d3f77c3c",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801618/artifacts/16592388164",
+        "summaryDigest": "sha256:0345ce7d2477f47e1066ff7d6fa6cf3524ae9b4521ca0445bfcd1b72e35d73ba",
+        "finishedAt": "2026-12-12T02:23:34.978Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48913801618,
+        "artifactId": 16592776089,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:cf48b5a98dafdad949b4921ae34956364c59e2f7c154546e4d1f93d75b4162d8",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801618/artifacts/16592776089",
+        "checkReceiptDigest": "sha256:0a3be6d97c7509850b61f06f11b2bd6922dd03668e8b7b47264c612ccbad6189",
+        "summaryDigest": "sha256:1110724ee0625925927d51a8c514f078e1ea37b103b49db613931b46ccac8ec8",
+        "finishedAt": "2026-12-12T02:25:30.956Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "AssertionError: expected { in: 0.11, out: 0.28, …(1) } to be null"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48922305059,
+        "artifactId": 16595886665,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:381439f8248d89f7cfce560d0fe21c2abb99fa6d69a264ca5c418294b853c8f0",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922305059/artifacts/16595886665",
+        "checkReceiptDigest": "sha256:24e684e23d4843f0038e2170fda60afa0ea728fe34efc06dfed3bebcf0ebc148",
+        "firstPassCheckReceiptDigest": "sha256:0a3be6d97c7509850b61f06f11b2bd6922dd03668e8b7b47264c612ccbad6189",
+        "summaryDigest": "sha256:4817b23b5f5b3ba59e0c4c278301fdd4cfa293192a5428a554da185f9c83e1a8",
+        "finishedAt": "2026-12-12T03:28:07.010Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "mutation",
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "outcome": "behavior_change_survived"
+        }
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16589361406,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:acaa10c5e6e3e26bf12bfb9a4eea4511481d44bc1778238befc6f797d6555887",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16589361406",
+          "summaryDigest": "sha256:541469bd4337d28e690016bbc37382965ae7707bdb9ba34da42500e4e2c0a702",
+          "finishedAt": "2026-12-12T01:32:08.380Z",
+          "generationPassed": false,
+          "generationFailure": "model task failed before a restartable result; see real protocol"
+        },
+        {
+          "runId": 48913801618,
+          "artifactId": 16592388164,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:827528329fb7457b7c573ad6cbe3e61b5b58e9748c2e7a3a565d1e66d3f77c3c",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801618/artifacts/16592388164",
+          "summaryDigest": "sha256:0345ce7d2477f47e1066ff7d6fa6cf3524ae9b4521ca0445bfcd1b72e35d73ba",
+          "finishedAt": "2026-12-12T02:23:34.978Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48913801618,
+          "artifactId": 16591569074,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:5182a57a2da71c33666dfa67bab94fd053448e173d9fcdb75062f6e2f3b063ae",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801618/artifacts/16591569074"
+        },
+        {
+          "runId": 48922305059,
+          "artifactId": 16595115829,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:eb3f103e1724e83c16d8137a558747732e90c15bb0227c9d6c59f9255a2a9330",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922305059/artifacts/16595115829",
+          "summaryDigest": "sha256:e11391ef276991aea68b0fa308f6219e8da4c0fea5d9e0514c6c68d72b291f9e",
+          "finishedAt": "2026-12-12T03:21:15.807Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-04",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "status": "CORRECTION_REJECTED",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48913801035,
+        "artifactId": 16592320298,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:302ca9384f4fa30f894e44bfd7168fb03530cc97f0e4dacb606b02b2db8dab20",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801035/artifacts/16592320298",
+        "summaryDigest": "sha256:96fe25c8d85bdf37e2af397fd902f0af8a72a138c39c2e42ab1a8c1ed94618e3",
+        "finishedAt": "2026-12-12T02:08:03.327Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48913801035,
+        "artifactId": 16591791252,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:b261ca9416733fe552c2d71bb0ba0397e4c8b56f7c2da1d56f8171080583cb08",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801035/artifacts/16591791252",
+        "checkReceiptDigest": "sha256:b43abe0199e8034af14885889b06c1bf9d2b92186dd6f2ab78757fb783831979",
+        "summaryDigest": "sha256:23eeb72c9bf880d0190029feb29d911162b9108a66c843e05ad128a627c5322d",
+        "finishedAt": "2026-12-12T02:12:35.220Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "AssertionError: expected false to be true // Object.is equality"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48919161802,
+        "artifactId": 16593731719,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:631d812e97775e0a2b3168c782e474c96fc4ab60ae411ccd61687f0094e01aec",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48919161802/artifacts/16593731719",
+        "checkReceiptDigest": "sha256:4f0731b59a930092e010669d371b9aa9957188fbd72af8884d99ec9d26c6fb18",
+        "firstPassCheckReceiptDigest": "sha256:b43abe0199e8034af14885889b06c1bf9d2b92186dd6f2ab78757fb783831979",
+        "summaryDigest": "sha256:ed38bd81d5733535d6beccde95ccc001ed0ef8987072f1e2f8f514b2442463c2",
+        "finishedAt": "2026-12-12T02:56:07.997Z",
+        "generationPassed": false,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "AssertionError: expected [ { inputTokens: 272001, …(9) } ] to have a length of 2 but got 1"
+          ]
+        }
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16589715514,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:03a66ca19960769f2efe3bcd4b797061bd8428ef8990c11b708969a89d3ba54b",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16589715514",
+          "summaryDigest": "sha256:f499fc7112180d247666b0471dce9e1e35fba85e269b0a4ee57b24770bfb7d92",
+          "finishedAt": "2026-12-12T01:25:51.003Z",
+          "generationPassed": false,
+          "generationFailure": "DIAGNOSTIC_NON_200_NO_RETRY"
+        },
+        {
+          "runId": 48913801035,
+          "artifactId": 16592320298,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:302ca9384f4fa30f894e44bfd7168fb03530cc97f0e4dacb606b02b2db8dab20",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801035/artifacts/16592320298",
+          "summaryDigest": "sha256:96fe25c8d85bdf37e2af397fd902f0af8a72a138c39c2e42ab1a8c1ed94618e3",
+          "finishedAt": "2026-12-12T02:08:03.327Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48913801035,
+          "artifactId": 16591527101,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:ab9bc0ff1d7c0ae94ad809827c8197d3c2b632e9690111d03e9a250a8a7b7d3d",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801035/artifacts/16591527101"
+        },
+        {
+          "runId": 48919161802,
+          "artifactId": 16593312118,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:59996bd34779d0bdcd0465cdfa485f5cc6146d325188bb454abdd7bb98d5d0bb",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48919161802/artifacts/16593312118",
+          "summaryDigest": "sha256:1236c2dec7e98eb5a801fc66e4218723fbb9314b292582f7872ae5305bac8066",
+          "finishedAt": "2026-12-12T02:54:23.956Z",
+          "generationPassed": false,
+          "generationFailure": "iteration-budget-exhausted"
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-05",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16590322713,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:a1b5fa8715a898d4e64eda53092c7e5ec329981d1f8f526cf8bd898964340888",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590322713",
+        "summaryDigest": "sha256:03d12558174704e3849947c8c2eb110c5287688a3505b8b4bcc752851d2ac328",
+        "finishedAt": "2026-12-12T01:47:41.556Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16593531146,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:9f21e08c22606b26a0bcaeb72482ba19ab2a8b62c8abb90ba9425622edd84a67",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593531146",
+        "checkReceiptDigest": "sha256:fe525db790b5206ed2b7c8ea25d2c88dbfe1d57c1b4beb60a2651b09002e8d89",
+        "summaryDigest": "sha256:bbf039bf109f77be1f588b4ddcc4ebbb1f9d002ee3761dac411dbb77a0d762b9",
+        "finishedAt": "2026-12-12T02:50:11.400Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16590322713,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:a1b5fa8715a898d4e64eda53092c7e5ec329981d1f8f526cf8bd898964340888",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590322713",
+          "summaryDigest": "sha256:03d12558174704e3849947c8c2eb110c5287688a3505b8b4bcc752851d2ac328",
+          "finishedAt": "2026-12-12T01:47:41.556Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-06",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "status": "CORRECTION_REJECTED",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16591520352,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:454d7be787dac4c514feaa9f6909a1829b1709d4379f0c75a654e88af8316c06",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591520352",
+        "summaryDigest": "sha256:c1ed4d40741cbd61ca5b3c65e62c02095add26437af668a0c7dedcc76106e48f",
+        "finishedAt": "2026-12-12T02:03:58.054Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16594540139,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:27e6687867b43959aa67c256b4e279578da170f3d94182a776cbfe62a83dd413",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594540139",
+        "checkReceiptDigest": "sha256:a248cc750a2c22badd96a1a0c15f50b799a875364166709c53fca643a667f2a1",
+        "summaryDigest": "sha256:149846145c7b9ab87b38a771dcf0101cb672f074b048828aef624f1b98251ab1",
+        "finishedAt": "2026-12-12T02:50:50.903Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "mixed_test_failures",
+          "messages": [
+            "AssertionError: expected \"vi.fn()\" to be called 1 times, but got 0 times",
+            "TypeError: orchestrator.stop is not a function"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48924479699,
+        "artifactId": 16596315916,
+        "sourceCommit": "b620be73c67eaed74c61a65a431a9b298bbd7905",
+        "archiveDigest": "sha256:2875eaf2d6532872ef74e4e6bf7c877298dec46e75a6fec0824ff50444f0f1b6",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48924479699/artifacts/16596315916",
+        "checkReceiptDigest": "sha256:f80acc56d19d1bb202dabc30aac09c1e714e362a6d8ee98ac96f69780d34e08b",
+        "firstPassCheckReceiptDigest": "sha256:a248cc750a2c22badd96a1a0c15f50b799a875364166709c53fca643a667f2a1",
+        "summaryDigest": "sha256:01c2fb1005e87a6dd5c6d105700848fced54b2d3ddcdd9666da12c033dafb54c",
+        "finishedAt": "2026-12-12T03:46:48.236Z",
+        "generationPassed": false,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "AssertionError: expected 'failed' to be 'completed' // Object.is equality",
+            "Error: promise resolved \"{ …(19) }\" instead of rejecting"
+          ]
+        }
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16591520352,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:454d7be787dac4c514feaa9f6909a1829b1709d4379f0c75a654e88af8316c06",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591520352",
+          "summaryDigest": "sha256:c1ed4d40741cbd61ca5b3c65e62c02095add26437af668a0c7dedcc76106e48f",
+          "finishedAt": "2026-12-12T02:03:58.054Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48910826680,
+          "artifactId": 16593337256,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:0cc3e3089b0f7922a931ce9ae6c13b3594a2929d08c5a4ef924468b0283d3bf4",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593337256"
+        },
+        {
+          "runId": 48922312084,
+          "artifactId": 16593961971,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:d89b78a01b34c75aeee3e957cd209db70ea0f81d51170e3b82c4fcf87e66ea9b",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922312084/artifacts/16593961971",
+          "summaryDigest": "sha256:ddb76d45dab86cad0102e0c6b398ef19ad9a01aedafc4892be57afb131647aad",
+          "finishedAt": "2026-12-12T03:02:18.475Z",
+          "generationPassed": false,
+          "generationFailure": "AssertionError [ERR_ASSERTION]: candidate preflight dependency setup failed: locked SQLite native prebuild installation failed"
+        },
+        {
+          "runId": 48923415620,
+          "artifactId": 16594489505,
+          "sourceCommit": "a92e4ce6f6cf473e65bf36091a14afaedb22ea72",
+          "archiveDigest": "sha256:fdae2ffcc9229634606d15a9211eaed509d2e8488a8b08f21e9393b455abb301",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48923415620/artifacts/16594489505",
+          "summaryDigest": "sha256:bd45ad73de88b243847d722f077a6badba0db4adf8d2f54c057e54d3e1ed159a",
+          "finishedAt": "2026-12-12T03:15:17.909Z",
+          "generationPassed": false,
+          "generationFailure": "native UI preparation exited 1/null"
+        },
+        {
+          "runId": 48924479699,
+          "artifactId": 16595773021,
+          "sourceCommit": "b620be73c67eaed74c61a65a431a9b298bbd7905",
+          "archiveDigest": "sha256:4660fa180c8697c191ac961a76eda16fc33e00df4377f1a2747cde6a03a482af",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48924479699/artifacts/16595773021",
+          "summaryDigest": "sha256:3c5e4da1fa77d18af45a0c89296fd652f0de1dd167edc9d0db34a597dbd98d35",
+          "finishedAt": "2026-12-12T03:44:50.129Z",
+          "generationPassed": false,
+          "generationFailure": "budget-exhausted-without-checkpoint: model task failed before a restartable result; see real protocol"
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-07",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "status": "PASSED_AFTER_CORRECTION",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16591132275,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:689f3ede5b9f65e49e485e96923c5d668aadfb99844b23c447d213caf2e1a891",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591132275",
+        "summaryDigest": "sha256:d76a27d9b2cdef704529dac56a104768e58093fae50fbbbb66fc8af938aaa1aa",
+        "finishedAt": "2026-12-12T02:03:03.477Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16594380892,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:d0f264233e205fb00c2042fd169dc9a281253f287a4ba4769e1a29b91ec6e812",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594380892",
+        "checkReceiptDigest": "sha256:1af2ab94a9d150ac902e7e2fc53d180004fb6f69957178a14892728138777576",
+        "summaryDigest": "sha256:95c5830d1b699182749e3a6e983a48300cbf58d42664ea852ab69a3008b26b35",
+        "finishedAt": "2026-12-12T02:52:13.818Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "AssertionError: expected [ 'final-body-3', 'user-4', …(1) ] to deeply equal [ 'user-0', 'final-body-0', 'user-1' ]"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48922320486,
+        "artifactId": 16594384674,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:6444f1d71f996403b4c8c1dc3ba47566da7b0c77add04b4009c23d9e19dbb237",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922320486/artifacts/16594384674",
+        "checkReceiptDigest": "sha256:c15d2ba6eba039ceb27f634f9a0bd1b4fe30d65ffc38b2392ed45c20bdd69f3a",
+        "firstPassCheckReceiptDigest": "sha256:1af2ab94a9d150ac902e7e2fc53d180004fb6f69957178a14892728138777576",
+        "summaryDigest": "sha256:0a0fece019414e4a40fc124b4e107d39eb876a19554d70b44c458b1b1bd88087",
+        "finishedAt": "2026-12-12T03:15:08.889Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16591132275,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:689f3ede5b9f65e49e485e96923c5d668aadfb99844b23c447d213caf2e1a891",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591132275",
+          "summaryDigest": "sha256:d76a27d9b2cdef704529dac56a104768e58093fae50fbbbb66fc8af938aaa1aa",
+          "finishedAt": "2026-12-12T02:03:03.477Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48910826680,
+          "artifactId": 16593937899,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:5f35feb6ee362d0a2076a27502b9cb1f4b0587e1187e352d13bbc29373036059",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593937899"
+        },
+        {
+          "runId": 48922320486,
+          "artifactId": 16594303958,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:ca880c6670d43474f6621267b301fd508086519c35a78326aa49830d3e622034",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922320486/artifacts/16594303958",
+          "summaryDigest": "sha256:d4baa5da307399f3356efe15b8ae05fc5828f58aad0ab05eb5640f5adcd7979a",
+          "finishedAt": "2026-12-12T03:10:47.156Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-08",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "status": "PASSED_AFTER_CORRECTION",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16591094642,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:2d224d06f0b91c1c48c52da897e1368f84ecb2bcf1d9c4dd77997cfd7eff1279",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591094642",
+        "summaryDigest": "sha256:92c4a66ee5622ad1e2e19bbc061180f085bad8758c98695d0eb286a7481a438d",
+        "finishedAt": "2026-12-12T02:15:15.953Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16594365988,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:8e89bd401c3cdc7759a3ce88329171294044ee54f4b5a81b83673426483708ae",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594365988",
+        "checkReceiptDigest": "sha256:fd1c88e93d9de75483afd3f4f210dfe965f3f5115f8f3871aa230908de2702a2",
+        "summaryDigest": "sha256:a97d4b8d37eb2bd47c55112542752b16b059bdba16979347060d329653bb6317",
+        "finishedAt": "2026-12-12T02:52:48.105Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "non_assertion_failure",
+          "messages": [
+            "Error: Branch history capability is expired or does not match the branch"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48922328355,
+        "artifactId": 16594877248,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:8c815908e4e725b5717e240de8e286f1f9e53f02de044ec9c049d803712ac290",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922328355/artifacts/16594877248",
+        "checkReceiptDigest": "sha256:2c659f2c85c07b39c3ca92d0693697450d925a9722ef0c4d021a82ca760f0038",
+        "firstPassCheckReceiptDigest": "sha256:fd1c88e93d9de75483afd3f4f210dfe965f3f5115f8f3871aa230908de2702a2",
+        "summaryDigest": "sha256:6fb1f20794c1953147eebda8268c6149e773de2816601a24c22c6f7349959f60",
+        "finishedAt": "2026-12-12T03:19:44.421Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16591094642,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:2d224d06f0b91c1c48c52da897e1368f84ecb2bcf1d9c4dd77997cfd7eff1279",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591094642",
+          "summaryDigest": "sha256:92c4a66ee5622ad1e2e19bbc061180f085bad8758c98695d0eb286a7481a438d",
+          "finishedAt": "2026-12-12T02:15:15.953Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48910826680,
+          "artifactId": 16594531615,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:d66f9405acbb6adb90626457dff923ca22c3e41fb7c5745c883aba0cba274eda",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594531615"
+        },
+        {
+          "runId": 48922328355,
+          "artifactId": 16594896297,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:d4281736f4e9f7d59aa56bcaa48622c006e0830e80be10c209c1848ea709b425",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922328355/artifacts/16594896297",
+          "summaryDigest": "sha256:7575cbfd79691f831f9fc17a143d01c44ebe3ca29d2c9b7420221a85b1efb676",
+          "finishedAt": "2026-12-12T03:15:30.308Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-09",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "status": "CORRECTION_REJECTED",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16592717680,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:d869822ee3c76db7f7c51a391956ebf6bb2519c2ddd3bf7cb977498483a3461f",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16592717680",
+        "summaryDigest": "sha256:73841558c1352dad4d4b8dd715419c3366d8838fd392e7af7c01b2cf11c5e48f",
+        "finishedAt": "2026-12-12T02:34:53.955Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16594166437,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:b45bb1dc74ed351f808dcc8793e72ffc43594d1d557e22688faa5825996fa850",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594166437",
+        "checkReceiptDigest": "sha256:7cba48eb4ccedabde86e6aa9d106067d4705b1419da370119e94f14f52c81afd",
+        "summaryDigest": "sha256:c3cac5d3dcdbac1b923a907eafbaa615fc7c63aba8f7cdc1db879fa307ab7553",
+        "finishedAt": "2026-12-12T02:54:19.394Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "AssertionError: expected undefined to be true // Object.is equality"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48922336812,
+        "artifactId": 16595048438,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:4072c4023a784a46894102a7eb69df4b6ddb5349651f06daf49781868a7d03ad",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922336812/artifacts/16595048438",
+        "checkReceiptDigest": "sha256:957b303d2b46e797149c984b54c78580412e088ee4d053a3c922a275ce453c37",
+        "firstPassCheckReceiptDigest": "sha256:7cba48eb4ccedabde86e6aa9d106067d4705b1419da370119e94f14f52c81afd",
+        "summaryDigest": "sha256:80476f914ea5f194f27ca8507f75cc4db55c30bde4479057be842d22d96b52b0",
+        "finishedAt": "2026-12-12T03:35:20.174Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "mixed_test_failures",
+          "messages": [
+            "AssertionError: expected 'sha256:6234c4f320b3138931c4cc0184d346…' to match /^[a-f0-9]{64}$/u",
+            "AssertionError: expected [ …(4) ] to deeply equal []",
+            "TypeError: matching.prefix is not a function"
+          ]
+        }
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16592717680,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:d869822ee3c76db7f7c51a391956ebf6bb2519c2ddd3bf7cb977498483a3461f",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16592717680",
+          "summaryDigest": "sha256:73841558c1352dad4d4b8dd715419c3366d8838fd392e7af7c01b2cf11c5e48f",
+          "finishedAt": "2026-12-12T02:34:53.955Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48910826680,
+          "artifactId": 16593662315,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:377d82ec22f4cd18c45236569e32c5ec22998255c59f6ad3604fc71c6885c8a4",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593662315"
+        },
+        {
+          "runId": 48922336812,
+          "artifactId": 16595832377,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:e4eaa0b2f9cf1d7b49681df902c0c37b54468fc91314323a7a2218e1be9129c0",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922336812/artifacts/16595832377",
+          "summaryDigest": "sha256:b4aaf9b94f67329293275b4445e66e4b9f5c00405695d46f908d72363ccf03c8",
+          "finishedAt": "2026-12-12T03:30:59.086Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-10",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "status": "PASSED_AFTER_CORRECTION",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48913586382,
+        "artifactId": 16591700457,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:469596d787b0cc45a6faaa06bbd7ad6f120b64c628726eb9c66eccd60d349c3d",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586382/artifacts/16591700457",
+        "summaryDigest": "sha256:914238bb9715d0a07f0ccbd3f5b628a559050608d135cb13264913c80a5db131",
+        "finishedAt": "2026-12-12T02:05:58.570Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48913586382,
+        "artifactId": 16591283370,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:84ddde9429a3676cc63e86c9887745b643270872ec53418aefb694cc38b52e56",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586382/artifacts/16591283370",
+        "checkReceiptDigest": "sha256:9bb54ab3a9735e9f3196db109853e65b746d1882305d0fd05db44a7d41e48d8a",
+        "summaryDigest": "sha256:bd9f56efe489ac476cee8fda78e6ab5f71aaed174134ea7cee5bf728e81f3605",
+        "finishedAt": "2026-12-12T02:10:31.400Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "AssertionError: expected { source: 'rebuilt', entryCount: 6 } to deeply equal { source: 'index', entryCount: 6 }"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48919126340,
+        "artifactId": 16592818962,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:2b51b7b2385ddab502fcab1e9a1b94850baad5b09ff336d65656b28cdc9caf2c",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48919126340/artifacts/16592818962",
+        "checkReceiptDigest": "sha256:87eb88521209c40a15ebc0b9b0b4afe67da155abc8d8dabecd942cf99e957d03",
+        "firstPassCheckReceiptDigest": "sha256:9bb54ab3a9735e9f3196db109853e65b746d1882305d0fd05db44a7d41e48d8a",
+        "summaryDigest": "sha256:8a84fb396901261b0e0b2fc3b4223db0107dc01deb5ad2097999d7e449d450e4",
+        "finishedAt": "2026-12-12T02:41:00.650Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16588229993,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:f5e67aba5cc9ea25530f8ae61f6fb7baae493021b4093359e1518b492d59b8dd",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16588229993",
+          "summaryDigest": "sha256:0f095ecb924b6e79354e47d3b88ea4992d659558c0ddbefe51a09402106e61ad",
+          "finishedAt": "2026-12-12T01:21:08.819Z",
+          "generationPassed": false,
+          "generationFailure": "DIAGNOSTIC_NON_200_NO_RETRY"
+        },
+        {
+          "runId": 48913586382,
+          "artifactId": 16591700457,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:469596d787b0cc45a6faaa06bbd7ad6f120b64c628726eb9c66eccd60d349c3d",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586382/artifacts/16591700457",
+          "summaryDigest": "sha256:914238bb9715d0a07f0ccbd3f5b628a559050608d135cb13264913c80a5db131",
+          "finishedAt": "2026-12-12T02:05:58.570Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48913586382,
+          "artifactId": 16591926481,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:e004d9a4601825fcb76c96c69cfcc8ae9d7db185e69c6a28ec6606582bc88309",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586382/artifacts/16591926481"
+        },
+        {
+          "runId": 48919126340,
+          "artifactId": 16592054504,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:493ab956da58456e340d9a78755192eb47281508597c0e51aca815c6d4fbeb62",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48919126340/artifacts/16592054504",
+          "summaryDigest": "sha256:41d427ed8c1974b058a087c6413de2542f7d4410a28a885428e07706d2620a32",
+          "finishedAt": "2026-12-12T02:38:59.090Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-11",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "status": "PASSED_AFTER_CORRECTION",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48913586423,
+        "artifactId": 16591750729,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:795dc10d868b73b24ec4053f134461103ee1725d93d86fb2d5f7cad3d19df15c",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586423/artifacts/16591750729",
+        "summaryDigest": "sha256:3a6cc9205a8b194efacd4877f4c471c72bb9696746657c38731df52d6e6795ed",
+        "finishedAt": "2026-12-12T02:02:14.676Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48913586423,
+        "artifactId": 16592045479,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:bb5de183038102de009fa88babf5f324e55689152cb4a3d88dd03e7d0b9ea0fd",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586423/artifacts/16592045479",
+        "checkReceiptDigest": "sha256:c124e2eb4d76f25b3df5a96cd855a8b1604cf510d0433761ed2442377454fcd1",
+        "summaryDigest": "sha256:d6d2aef8305cb2c77d7536828b8c7afe2de12bc532f7847f8810eed8a58358f0",
+        "finishedAt": "2026-12-12T02:08:18.837Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "mixed_test_failures",
+          "messages": [
+            "AssertionError: expected [Function] to throw an error",
+            "BackgroundInteractionPersistenceError: Background interaction journal write failed for verify-followup-owner-a: Background interaction journal changed before the mutation could commit"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48919142855,
+        "artifactId": 16593682062,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:9413b4d4470310ccb3e91aa006cbd6b1fa7b7308654368e22b275012a079c7a1",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48919142855/artifacts/16593682062",
+        "checkReceiptDigest": "sha256:ba06990b6ea1386fc2d22a33374e4fe0513990b7b3a6d6049173072b4d491a32",
+        "firstPassCheckReceiptDigest": "sha256:c124e2eb4d76f25b3df5a96cd855a8b1604cf510d0433761ed2442377454fcd1",
+        "summaryDigest": "sha256:506fbc625db61cc9d5ccfbcd0d46d00ee35d14d328b0781ef9315cc3e1932fbf",
+        "finishedAt": "2026-12-12T02:58:32.642Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16589007119,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:171784a5b345a17df0ff13e463593679c27448ae045359f4cad87be6b78466fe",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16589007119",
+          "summaryDigest": "sha256:0581eec6e803955105c166083d020739a813bcca1ee3c209869e6717f128c266",
+          "finishedAt": "2026-12-12T01:21:23.574Z",
+          "generationPassed": false,
+          "generationFailure": "CLI model task failed: unsuccessful terminal result"
+        },
+        {
+          "runId": 48913586423,
+          "artifactId": 16591750729,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:795dc10d868b73b24ec4053f134461103ee1725d93d86fb2d5f7cad3d19df15c",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586423/artifacts/16591750729",
+          "summaryDigest": "sha256:3a6cc9205a8b194efacd4877f4c471c72bb9696746657c38731df52d6e6795ed",
+          "finishedAt": "2026-12-12T02:02:14.676Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48913586423,
+          "artifactId": 16591988563,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:160f933b9b367d1cdf6822d20aa3a7b350c477fc3d11a9b86c90e07f2f8ea0dc",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586423/artifacts/16591988563"
+        },
+        {
+          "runId": 48919142855,
+          "artifactId": 16594386616,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:347bd9bfceef6074b52721c3b66c6e38b50a2b9333a046f55d9a3367f534da4c",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48919142855/artifacts/16594386616",
+          "summaryDigest": "sha256:ec41924a1e1e620d450d2c9e1b1467348de5b4f50f5596148aae33023fb15c83",
+          "finishedAt": "2026-12-12T02:56:49.571Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-12",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48913801618,
+        "artifactId": 16592520125,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:c6695af50230ff479cd6f657850aec235c38657c19e694fa2a9736f7c1aec20a",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801618/artifacts/16592520125",
+        "summaryDigest": "sha256:c51088ac72acd98acd8dffe4ece9041c5ca777f4574d063b97d1b0a10fa10d2a",
+        "finishedAt": "2026-12-12T02:17:29.208Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48913801618,
+        "artifactId": 16591583065,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:162a40d4709b0856b33383ac7a80dae617e8a20d59485f77a8f32de38092890d",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801618/artifacts/16591583065",
+        "checkReceiptDigest": "sha256:b5a60e30d7b552290b8f85c11dbe50fb4805261e1eeaca9f6815f866d68a70fb",
+        "summaryDigest": "sha256:c6ef95da6010350a4f00f2ad8ad268f22c41015141e74e4553419d6d1aba9a34",
+        "finishedAt": "2026-12-12T02:25:23.004Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16589671832,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:24a7c840d081a98c3ec9296923d0b0521c71b641b67a0584c46252b775a62715",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16589671832",
+          "summaryDigest": "sha256:da494a867a6921c7e9efe24768e0a6bfcfc4b3859abccf2a32915790e0b8eaf6",
+          "finishedAt": "2026-12-12T01:32:10.614Z",
+          "generationPassed": false,
+          "generationFailure": "model task failed before a restartable result; see real protocol"
+        },
+        {
+          "runId": 48913801618,
+          "artifactId": 16592520125,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:c6695af50230ff479cd6f657850aec235c38657c19e694fa2a9736f7c1aec20a",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801618/artifacts/16592520125",
+          "summaryDigest": "sha256:c51088ac72acd98acd8dffe4ece9041c5ca777f4574d063b97d1b0a10fa10d2a",
+          "finishedAt": "2026-12-12T02:17:29.208Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-13",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48913801035,
+        "artifactId": 16590882465,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:cc598002447799da4afcd408c592f523e2888002d8881210fa007f0248c76c46",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801035/artifacts/16590882465",
+        "summaryDigest": "sha256:4b78aaba1788e29fad2d622b25531ff5e7946147f00fff78e4c4f4428e3ff2c4",
+        "finishedAt": "2026-12-12T01:58:05.584Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48913801035,
+        "artifactId": 16592360963,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:a350f9bff9086062e04f0b42d13db12910867e0d782f67bf7278b952a240f904",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801035/artifacts/16592360963",
+        "checkReceiptDigest": "sha256:a383bcedf2b95211477e1a09f8ad43cfa9971352d421cfb4929afe892379f635",
+        "summaryDigest": "sha256:f4a6017c6d0d3318323427931e17aafab0a919f0f869eba82ba7e64effc605ba",
+        "finishedAt": "2026-12-12T02:12:37.408Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16590215896,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:e70e23adb64abacbe275e769d078f80992c5f20e6c1a42c771a67be16d68831d",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590215896",
+          "summaryDigest": "sha256:1a78e8e3a68e248240aaf2ee057b914f9ffc819c9cf94adb9ab153704b20f44c",
+          "finishedAt": "2026-12-12T01:28:28.540Z",
+          "generationPassed": false,
+          "generationFailure": "DIAGNOSTIC_NON_200_NO_RETRY"
+        },
+        {
+          "runId": 48913801035,
+          "artifactId": 16590882465,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:cc598002447799da4afcd408c592f523e2888002d8881210fa007f0248c76c46",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801035/artifacts/16590882465",
+          "summaryDigest": "sha256:4b78aaba1788e29fad2d622b25531ff5e7946147f00fff78e4c4f4428e3ff2c4",
+          "finishedAt": "2026-12-12T01:58:05.584Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-14",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16590429920,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:bb32b9aabe21ba400d6b5c094717d9697d58cecedf62e0af72878c98a1b7221b",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590429920",
+        "summaryDigest": "sha256:ca2855d2f68c4d26a42c996b7d061a2c5a4a17f474dfbda5418db0a610481f8d",
+        "finishedAt": "2026-12-12T01:45:29.365Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16594240695,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:3a8a48c1a2c2b4ef6846fd2923fab9d258375bf2af37c85447f6c5c0a4e529a3",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594240695",
+        "checkReceiptDigest": "sha256:4aacb0034bee71d20ac96b4237fd12808da4300b703042f5bc2f2d8ff8766848",
+        "summaryDigest": "sha256:c4a16ae05f3ddab483ab0e9e84b7ce6f9c2d8e1cc9286dc8e5b708ee3db90a3e",
+        "finishedAt": "2026-12-12T02:50:22.342Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16590429920,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:bb32b9aabe21ba400d6b5c094717d9697d58cecedf62e0af72878c98a1b7221b",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590429920",
+          "summaryDigest": "sha256:ca2855d2f68c4d26a42c996b7d061a2c5a4a17f474dfbda5418db0a610481f8d",
+          "finishedAt": "2026-12-12T01:45:29.365Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-15",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48915840518,
+        "artifactId": 16592071540,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:7015b0be7a18df7e9c3067a0adb19670aa54830f4b510c960e6813c7c3058040",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48915840518/artifacts/16592071540",
+        "summaryDigest": "sha256:14cbd4bb6b0a3de558927da54d546e51a457a3b0b760362b81bfcf542fe4f399",
+        "finishedAt": "2026-12-12T02:16:40.024Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48915840518,
+        "artifactId": 16591811989,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:17cf36ef8554bccae7104b0f89490e123de0044060343b4c60c18b35cdb30e5d",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48915840518/artifacts/16591811989",
+        "checkReceiptDigest": "sha256:dd73a79cf1a3af02257dfbca5a20dccfad89bf981ee2deee069e0cb2069e6ee0",
+        "summaryDigest": "sha256:9deb12eb9f6ba996ba0a9e15676531883c696b9f5bdd02514bae62c3046e6667",
+        "finishedAt": "2026-12-12T02:18:36.138Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48915840518,
+          "artifactId": 16592071540,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:7015b0be7a18df7e9c3067a0adb19670aa54830f4b510c960e6813c7c3058040",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48915840518/artifacts/16592071540",
+          "summaryDigest": "sha256:14cbd4bb6b0a3de558927da54d546e51a457a3b0b760362b81bfcf542fe4f399",
+          "finishedAt": "2026-12-12T02:16:40.024Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-16",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "status": "PASSED_AFTER_CORRECTION",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16590259659,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:45cd9aff0a72b4bcfa6ed14a8165bff4d6ab4f85d16fe9ef411c4d6fb62cbe50",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590259659",
+        "summaryDigest": "sha256:e05fe077eb08c5756386431d0cf3c94851d7071cbff6763f1e9ef589517b88c9",
+        "finishedAt": "2026-12-12T02:04:09.589Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16593706188,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:133bde763b03a79f7d9382b7f17dd5fd8831ae153267996bf33b30ac9c05735c",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593706188",
+        "checkReceiptDigest": "sha256:9b984a216621f04c6d64189e648d51ac5f36a845c3bf112db8da9a448c6a3019",
+        "summaryDigest": "sha256:e7b53000de11ec37e4f8718386ffa27157d55e53dec0b8ed33c95de0143295f6",
+        "finishedAt": "2026-12-12T02:52:05.084Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "mutation",
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "outcome": "behavior_change_survived"
+        }
+      },
+      "correctedCheck": {
+        "runId": 48922320486,
+        "artifactId": 16594174779,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:cb44d2e718a771903d99d5457310bc409136fc757aed69684d5cc6e37875356a",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922320486/artifacts/16594174779",
+        "checkReceiptDigest": "sha256:0a90dbc33315a2a895a239c714d427539c66772779a61860e45622d60a939b91",
+        "firstPassCheckReceiptDigest": "sha256:9b984a216621f04c6d64189e648d51ac5f36a845c3bf112db8da9a448c6a3019",
+        "summaryDigest": "sha256:c91d5776477475050345a0ada11121fbc0114d5b809a661ca2647c9b121d6045",
+        "finishedAt": "2026-12-12T03:14:28.859Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16590259659,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:45cd9aff0a72b4bcfa6ed14a8165bff4d6ab4f85d16fe9ef411c4d6fb62cbe50",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590259659",
+          "summaryDigest": "sha256:e05fe077eb08c5756386431d0cf3c94851d7071cbff6763f1e9ef589517b88c9",
+          "finishedAt": "2026-12-12T02:04:09.589Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48910826680,
+          "artifactId": 16593511983,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:7f41c40f15b4c4bdfbcc18b3629a5761b7d38b0012324966f6409da0741a75e2",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593511983"
+        },
+        {
+          "runId": 48922320486,
+          "artifactId": 16593658136,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:8fa51f5ff919ceb6ed669016dd040eac19b512ba4d44dbed075200075a33c83c",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922320486/artifacts/16593658136",
+          "summaryDigest": "sha256:c7c3d4d8c509ac208c04ddbf722d017e30cc0c01cc0e591b19bd1652aca2daaa",
+          "finishedAt": "2026-12-12T03:07:00.910Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-17",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16591882808,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:23b15105b1821cb8094f09cfbeb26f122a95e0767c62bce02d8cdc92b2db672a",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591882808",
+        "summaryDigest": "sha256:3162d82ceff220ce2b9a0a96d8199ed5e0b12571854c2a5c438ed10717efd6b9",
+        "finishedAt": "2026-12-12T02:12:02.383Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16594386095,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:132d33ae44bab1e5b2277b9f5e0089eaf37a6be9866f6d0483b3bdf283af6fa9",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594386095",
+        "checkReceiptDigest": "sha256:73aeae971d792ae0cdecfec17cd8af9328e54d74bb3fc3a185c1f873f4f74327",
+        "summaryDigest": "sha256:7d607b34f2ae773c2027615d10cc1563e114a6faf90c96aee7d1d45622e81b00",
+        "finishedAt": "2026-12-12T02:53:39.363Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16591882808,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:23b15105b1821cb8094f09cfbeb26f122a95e0767c62bce02d8cdc92b2db672a",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591882808",
+          "summaryDigest": "sha256:3162d82ceff220ce2b9a0a96d8199ed5e0b12571854c2a5c438ed10717efd6b9",
+          "finishedAt": "2026-12-12T02:12:02.383Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-18",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16592449361,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:a2373e5857e242f973f63862b5ccab2cedcac0dd4da82815190abb90ebb26a64",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16592449361",
+        "summaryDigest": "sha256:8989c7bdcf2e21fffbd77967d845d0730e9a1ed432ad8c51269c90c14030e00b",
+        "finishedAt": "2026-12-12T02:29:43.799Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16594456008,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:b95cf90a6ccb326d7778a2ace38efb2a7bbf4cb5c4d12bf251e8704106c4ce9e",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594456008",
+        "checkReceiptDigest": "sha256:359267d9a2ca2d45835ea41554aeb5ddf3a9f5b741e6da1b89ca0cf0798cde6a",
+        "summaryDigest": "sha256:cff23f6d509daf9ac548246edc1e406648f53c287df659f7489f2ab8e9e4f657",
+        "finishedAt": "2026-12-12T02:54:09.607Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16592449361,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:a2373e5857e242f973f63862b5ccab2cedcac0dd4da82815190abb90ebb26a64",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16592449361",
+          "summaryDigest": "sha256:8989c7bdcf2e21fffbd77967d845d0730e9a1ed432ad8c51269c90c14030e00b",
+          "finishedAt": "2026-12-12T02:29:43.799Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-19",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48913586382,
+        "artifactId": 16590883464,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:b6984c955efa5e6c3547c0f125bd3daf290068e3301c0022aef067db261112dc",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586382/artifacts/16590883464",
+        "summaryDigest": "sha256:609a1e28212bd060455091bf05756b77ee8e1a18639bbdf18d9e7e13d18efcc8",
+        "finishedAt": "2026-12-12T02:02:40.430Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48913586382,
+        "artifactId": 16590948722,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:2c775a980254ba62c81d429edbe81fd0fdea109617d2d7eab291d73883d82f94",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586382/artifacts/16590948722",
+        "checkReceiptDigest": "sha256:9302fdc93f6130258ea3632041e20ac5d4f9d0e8ac7628bf414eeaa0bd8f62b9",
+        "summaryDigest": "sha256:d6e103774ea8748b76fe3dc5b168033a847b7401df52cc6867a65c1ea7d60d9a",
+        "finishedAt": "2026-12-12T02:09:40.175Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16589181153,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:6103e61e03a4143e7345c25d1c770f893ae5bed50359d582523ff2dcd7ac43cd",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16589181153",
+          "summaryDigest": "sha256:79d145b9b50b8dc2471513d8e0b79a5d2ff8eb5fa5ba575ea5d8bc5e12e266d8",
+          "finishedAt": "2026-12-12T01:21:00.410Z",
+          "generationPassed": false,
+          "generationFailure": "DIAGNOSTIC_NON_200_NO_RETRY"
+        },
+        {
+          "runId": 48913586382,
+          "artifactId": 16590883464,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:b6984c955efa5e6c3547c0f125bd3daf290068e3301c0022aef067db261112dc",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586382/artifacts/16590883464",
+          "summaryDigest": "sha256:609a1e28212bd060455091bf05756b77ee8e1a18639bbdf18d9e7e13d18efcc8",
+          "finishedAt": "2026-12-12T02:02:40.430Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-20",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48913801017,
+        "artifactId": 16592006402,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:c5324f82bbd39f075f77df7cf2afa56f0bea5b13bccdf42ca660720086baedee",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801017/artifacts/16592006402",
+        "summaryDigest": "sha256:57bdaf32d91990a308f40df9e54dff457f9883b823c934ef83e2555215d8dc8e",
+        "finishedAt": "2026-12-12T02:06:05.952Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48913801017,
+        "artifactId": 16591194223,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:16ba53af6bdb0fa57a0fe07e46018065daac3f70084a7aeb023dd4fcdf6d1adf",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801017/artifacts/16591194223",
+        "checkReceiptDigest": "sha256:67e346992750c59d3544c5ede75982ce4ed49573660fffa51b4d0adebb6fb8ba",
+        "summaryDigest": "sha256:bb30d2cb22eac1ea1cc9aab57ca39df6084169e9e9b9adc8235d0efbdb7576cf",
+        "finishedAt": "2026-12-12T02:13:48.672Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16589670364,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:978b8d1b1792025aec749c2b63c4194e8655b5d4984429c46f8eb61710d4deeb",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16589670364",
+          "summaryDigest": "sha256:adc197a80fb66119a69744d7a486abcf87fdcc46b55c25c69afd2b4b51db0298",
+          "finishedAt": "2026-12-12T01:22:44.138Z",
+          "generationPassed": false,
+          "generationFailure": "CLI model task failed: unsuccessful terminal result"
+        },
+        {
+          "runId": 48913801017,
+          "artifactId": 16592006402,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:c5324f82bbd39f075f77df7cf2afa56f0bea5b13bccdf42ca660720086baedee",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801017/artifacts/16592006402",
+          "summaryDigest": "sha256:57bdaf32d91990a308f40df9e54dff457f9883b823c934ef83e2555215d8dc8e",
+          "finishedAt": "2026-12-12T02:06:05.952Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-21",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "status": "PASSED_AFTER_CORRECTION",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16590443767,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:631ba1abed9e017cc858894037821969c0c6b639064301d833954d1b8bc68092",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590443767",
+        "summaryDigest": "sha256:7c48e80af0e08199451076c68cf93f0fe45e69803fcca759bdb4910990db3d34",
+        "finishedAt": "2026-12-12T01:40:31.571Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16593308131,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:dd6f743c9087c9740ae91368514b8be9adeb6a18db0e9905c7b9c63b2b125e52",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593308131",
+        "checkReceiptDigest": "sha256:31908ba515f7573068499a52886c74b487edba0a52962e980bb93936571b5e72",
+        "summaryDigest": "sha256:c239047a701df44493caa8365541f9c89e3586d1e2736b0561be893ca0090745",
+        "finishedAt": "2026-12-12T02:48:42.234Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "AssertionError: expected { undefined: { …(20) } } to deeply equal { …(2) }"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48922344650,
+        "artifactId": 16593344936,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:07e5a523a9efd119e728a99561e5708015e597bd2192cf128ae61d4a3544a6e9",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922344650/artifacts/16593344936",
+        "checkReceiptDigest": "sha256:a99516ac97d4c21e33c2a2e64c95334724fbe8a527186a0d48898de695eb6b95",
+        "firstPassCheckReceiptDigest": "sha256:31908ba515f7573068499a52886c74b487edba0a52962e980bb93936571b5e72",
+        "summaryDigest": "sha256:2694967bc6348421c8584812a377db88293c1d18c91e1a015d14bd184dce88f5",
+        "finishedAt": "2026-12-12T03:17:29.710Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16590443767,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:631ba1abed9e017cc858894037821969c0c6b639064301d833954d1b8bc68092",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590443767",
+          "summaryDigest": "sha256:7c48e80af0e08199451076c68cf93f0fe45e69803fcca759bdb4910990db3d34",
+          "finishedAt": "2026-12-12T01:40:31.571Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48910826680,
+          "artifactId": 16593627154,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:5c3ce367c5117db56be62f24f1c2e6fdf5f12e316193d074ed5f440a5db7114f",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593627154"
+        },
+        {
+          "runId": 48922344650,
+          "artifactId": 16594604210,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:16e0a410c065ffcd315a53443d9ed1f875fa71b83407cb3ca370cdb7eb989dff",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922344650/artifacts/16594604210",
+          "summaryDigest": "sha256:2ddb52f2ed1011ced34716373fc7a005a0b8b2b8078a47a944f14b08daace5cc",
+          "finishedAt": "2026-12-12T03:14:53.598Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-22",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48913801035,
+        "artifactId": 16590874484,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:515162eb28740e2075ccc89748905c775972568b065a583a69cc8dee5f096628",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801035/artifacts/16590874484",
+        "summaryDigest": "sha256:6191ccbf0c121ab43ffcf213833a8dee29ebb2fa9528004051684ff31740d443",
+        "finishedAt": "2026-12-12T02:07:33.204Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48913801035,
+        "artifactId": 16592025970,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:acb892b28e899578235a36a4faf0016d89ffd13ebfdad4a1a40cb3d0d1c738e5",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801035/artifacts/16592025970",
+        "checkReceiptDigest": "sha256:0e370d8f3676d41dda7765989c767e73cb67018a73a6a58ddaeb56e886b6b385",
+        "summaryDigest": "sha256:a7f9e4f62b42f4d7bd9854b98331094359ae00c2ad1fb9d814898682bef7af1d",
+        "finishedAt": "2026-12-12T02:11:33.825Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16590040686,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:407ad7e65d46dbcd392379275c142d8f858927d750967dfef0d393d61844d3e2",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590040686",
+          "summaryDigest": "sha256:f23aa5353e670aac30eb3646939b7d760003a8ee4539dc2219b76f26b71e019e",
+          "finishedAt": "2026-12-12T01:28:35.034Z",
+          "generationPassed": false,
+          "generationFailure": "DIAGNOSTIC_NON_200_NO_RETRY"
+        },
+        {
+          "runId": 48913801035,
+          "artifactId": 16590874484,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:515162eb28740e2075ccc89748905c775972568b065a583a69cc8dee5f096628",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801035/artifacts/16590874484",
+          "summaryDigest": "sha256:6191ccbf0c121ab43ffcf213833a8dee29ebb2fa9528004051684ff31740d443",
+          "finishedAt": "2026-12-12T02:07:33.204Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-23",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "status": "PASSED_AFTER_CORRECTION",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16590955201,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:4762e2ff80f1b54dffb9124a999e8d6b82a5b255f71ae13b9b634d511a7e6efd",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590955201",
+        "summaryDigest": "sha256:5bbb9012cc2f5eedc5a83295782f0bb51daed46fe93a60c502b474d5466a14e8",
+        "finishedAt": "2026-12-12T01:48:34.472Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16593891518,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:464b6e113cf1a6727db0b7a9eb3b1f2be49b2618b883b930f0431bdb6dce0d37",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593891518",
+        "checkReceiptDigest": "sha256:b7e33839813d6f20c4fcb4134585c8ed18b1cb5f99a60cc3750fb382fadad145",
+        "summaryDigest": "sha256:e1bbbaea79ef5b1fb020aa5de8eac73b3c2149149a1a957dd8dd0c4ad078412e",
+        "finishedAt": "2026-12-12T02:50:12.872Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "AssertionError: expected { planned: 2, observed: 2, …(8) } to match object { planned: 1, observed: 1, …(5) }",
+            "AssertionError: expected [ …(4) ] to be undefined"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48922352316,
+        "artifactId": 16594740117,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:48a0c2dfc008a1ec7524384fb6a9e5f46cfb855ca470a789b385cbf5f2af45f8",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922352316/artifacts/16594740117",
+        "checkReceiptDigest": "sha256:c6d5201efad883976d9b7777710e46d5482a364ad87eab5282e4d41bb330b093",
+        "firstPassCheckReceiptDigest": "sha256:b7e33839813d6f20c4fcb4134585c8ed18b1cb5f99a60cc3750fb382fadad145",
+        "summaryDigest": "sha256:a9c10759d6761bec918477c5501d08bcf78619309f4a2868160967b2bd76f1dc",
+        "finishedAt": "2026-12-12T03:06:17.823Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16590955201,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:4762e2ff80f1b54dffb9124a999e8d6b82a5b255f71ae13b9b634d511a7e6efd",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590955201",
+          "summaryDigest": "sha256:5bbb9012cc2f5eedc5a83295782f0bb51daed46fe93a60c502b474d5466a14e8",
+          "finishedAt": "2026-12-12T01:48:34.472Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48910826680,
+          "artifactId": 16594680192,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:7500c876cb26c4d5ecc49b258405b29d0e9bfdf504f79127be06a8c8c0b21c24",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594680192"
+        },
+        {
+          "runId": 48922352316,
+          "artifactId": 16594267939,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:57d3e11814c0be6b31553c4d4217031343eddbe11a9d864150a0f84f10a2d86d",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922352316/artifacts/16594267939",
+          "summaryDigest": "sha256:76a3c615bf548251a06f4206b243ff0df51209e32a0605afa1dc1844346a6920",
+          "finishedAt": "2026-12-12T03:04:13.064Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-24",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "status": "PASSED_AFTER_CORRECTION",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16589614880,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:0b7956d19165822eabb01b8b810f1765121e0ab084fa59bc8dcd2e3392b81355",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16589614880",
+        "summaryDigest": "sha256:48c4cf7153cf44791eaa09e6ceb04517383a7f14622c8e7cb88d578b5cd5bc17",
+        "finishedAt": "2026-12-12T02:01:21.916Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16593234267,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:187771c3ad3df1682516aeb44a4d1d314a693a2b08a556c362557db20f311426",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593234267",
+        "checkReceiptDigest": "sha256:65700f3cbcbb478d72ac888439437d05166201ba8485bfb5430445d82e5dba5b",
+        "summaryDigest": "sha256:fbd447e875eacf500e631bbd0a8f82a63217f3fde2dc1de738f06e37cf1490ff",
+        "finishedAt": "2026-12-12T02:51:46.054Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "mutation",
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "outcome": "behavior_change_survived"
+        }
+      },
+      "correctedCheck": {
+        "runId": 48922312084,
+        "artifactId": 16595180000,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:c6e307d2da1143181ea67177d569ee4ca1150c7370461c874a2b7c82453e14f3",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922312084/artifacts/16595180000",
+        "checkReceiptDigest": "sha256:c54f51acde1467787691e3c4ccf7f09d25705a9974150e25d0ea794eb1542cbe",
+        "firstPassCheckReceiptDigest": "sha256:65700f3cbcbb478d72ac888439437d05166201ba8485bfb5430445d82e5dba5b",
+        "summaryDigest": "sha256:49ac324fed81e6833a5bd83b4eff62e083beed1d80811c0dd8a317c3f01102a1",
+        "finishedAt": "2026-12-12T03:16:39.305Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16589614880,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:0b7956d19165822eabb01b8b810f1765121e0ab084fa59bc8dcd2e3392b81355",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16589614880",
+          "summaryDigest": "sha256:48c4cf7153cf44791eaa09e6ceb04517383a7f14622c8e7cb88d578b5cd5bc17",
+          "finishedAt": "2026-12-12T02:01:21.916Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48910826680,
+          "artifactId": 16594087659,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:84fe48ebd9498042b09d247ad36fcc114c6855e8a2c98b13328e7fc4f7d8bdb4",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594087659"
+        },
+        {
+          "runId": 48922312084,
+          "artifactId": 16594860725,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:80804a48c6b65da010a2f8b067571c1e086116db47eaa1a2fc8b3fd21bdd89b4",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922312084/artifacts/16594860725",
+          "summaryDigest": "sha256:37c66600120c51122e5fd6a0272155c6ead6ad1266d93f40c99db3b17f96bb6c",
+          "finishedAt": "2026-12-12T03:11:45.534Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-25",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16591570655,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:53579ea53ded3c81ba21bb7afa44811829c89bb7aebc073704af45fe51ed5871",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591570655",
+        "summaryDigest": "sha256:ebd6e697ffe763384a46a809c1de9812b8ff80450e3ae19847eed3c7b7862ee6",
+        "finishedAt": "2026-12-12T02:06:29.377Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16593681335,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:cc747a1812ebf459ebf57e134e2ef780a46401b47804244f232697e9a9812eea",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593681335",
+        "checkReceiptDigest": "sha256:4cc5e31f51a655c1de7e86f2071221babf907bf1d35555d018858d3011c003e6",
+        "summaryDigest": "sha256:b092cf47d63f3d666b0119b9a2913ec1b739cd79c92dc4567bd062269ed1d8ac",
+        "finishedAt": "2026-12-12T02:52:50.363Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16591570655,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:53579ea53ded3c81ba21bb7afa44811829c89bb7aebc073704af45fe51ed5871",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591570655",
+          "summaryDigest": "sha256:ebd6e697ffe763384a46a809c1de9812b8ff80450e3ae19847eed3c7b7862ee6",
+          "finishedAt": "2026-12-12T02:06:29.377Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-26",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "status": "PASSED_AFTER_CORRECTION",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16592280546,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:c17505b1554cbe41d56fcb2c0e580986b50af2c9741076f58009c3c6949103a5",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16592280546",
+        "summaryDigest": "sha256:8b67cdbcd58f1633a2f47bfc61a94b6fd495f2e50868d59da692bd65479fdfa2",
+        "finishedAt": "2026-12-12T02:12:53.985Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16593371822,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:3396cbc4b9b84488e59d504c313cc01ea4c2945b8a28137303cffe173f74b0e6",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593371822",
+        "checkReceiptDigest": "sha256:45748c04e6f1472a6bc0ae8dc3c58c6f10f1e3e5714885439d9933993b1a0c70",
+        "summaryDigest": "sha256:b45f7509e5d5f89ffc95586685162eb4fd0f6f3d488668d40571e8689f6bcba5",
+        "finishedAt": "2026-12-12T02:54:07.702Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "AssertionError: expected false to be true // Object.is equality"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48922328355,
+        "artifactId": 16595025559,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:40b1e76471e5e4412445a6b650a7e3ef6b32953047534661dba400e769555a69",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922328355/artifacts/16595025559",
+        "checkReceiptDigest": "sha256:31a4de059fb4c48823b6881454a3a8f516f51c2aa74394cf1bb0c9c2687b276c",
+        "firstPassCheckReceiptDigest": "sha256:45748c04e6f1472a6bc0ae8dc3c58c6f10f1e3e5714885439d9933993b1a0c70",
+        "summaryDigest": "sha256:a414444a933188aeec2ceb7c3f9f463c903c58ac509d811e8d6dad07d10700a0",
+        "finishedAt": "2026-12-12T03:18:33.549Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16592280546,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:c17505b1554cbe41d56fcb2c0e580986b50af2c9741076f58009c3c6949103a5",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16592280546",
+          "summaryDigest": "sha256:8b67cdbcd58f1633a2f47bfc61a94b6fd495f2e50868d59da692bd65479fdfa2",
+          "finishedAt": "2026-12-12T02:12:53.985Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48910826680,
+          "artifactId": 16593417264,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:03a1a22145f530d71ce3d14b4ad8d6703a3bb60f2bb8d00cea6dc958a7728d53",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593417264"
+        },
+        {
+          "runId": 48922328355,
+          "artifactId": 16594508511,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:c571442a3d851d33d63e8563ea5fb3a28a732d4e62f055aefbbae18fa07bd8d5",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922328355/artifacts/16594508511",
+          "summaryDigest": "sha256:f5a8edfb01061b4b1fe7e6dc56603550fd1796515862e18663e80859018fa5d1",
+          "finishedAt": "2026-12-12T03:09:31.361Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-27",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16591624931,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:20a387591ea93f4f543c88586b773055697ace52f73d183d0a03ea95c8fccaab",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591624931",
+        "summaryDigest": "sha256:a2cf4d1d900e584bda9d36a2db1a9f329c9762199b837e82203361fd3d9f27c3",
+        "finishedAt": "2026-12-12T02:40:56.546Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16593352025,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:ac457f9cf66414159ec2ce204e7d0240666f3da819ae202378e38b83d6e4c451",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593352025",
+        "checkReceiptDigest": "sha256:fcd50150f01b317953446768ca4b2bc8206d49ce347f5a57a5f5130ff7281434",
+        "summaryDigest": "sha256:b046973fd84f1685c143059c2eb8a3f49972cf7e708de6bcf01734de7a12c88d",
+        "finishedAt": "2026-12-12T02:54:39.631Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16591624931,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:20a387591ea93f4f543c88586b773055697ace52f73d183d0a03ea95c8fccaab",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591624931",
+          "summaryDigest": "sha256:a2cf4d1d900e584bda9d36a2db1a9f329c9762199b837e82203361fd3d9f27c3",
+          "finishedAt": "2026-12-12T02:40:56.546Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-28",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48913586382,
+        "artifactId": 16591077166,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:899e9fc7f63bfb731b5c3fec8cd5b7340130720543c6877e9ebdd8e3e2977bb1",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586382/artifacts/16591077166",
+        "summaryDigest": "sha256:3cba43812acca7f752853d94bb5704983bae583386e369d163b46eee38f18846",
+        "finishedAt": "2026-12-12T01:58:53.342Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48913586382,
+        "artifactId": 16590948866,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:0bc743b3fb52b96a234b19f9c73a9cb2d7d4ad34b3cc5a62951f0eb46c625f4e",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586382/artifacts/16590948866",
+        "checkReceiptDigest": "sha256:2abd2f6be9c8a6741e10239f3d5e6d1b55802991061c9357fe2c8e1e1275a984",
+        "summaryDigest": "sha256:eb12383fddc163efe8fe02ba4ed5f6f8345525dddbc8470e95b369f895fa7a10",
+        "finishedAt": "2026-12-12T02:10:25.202Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16589036806,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:6247fc9e88fca073144c688e066079bf0c09c466158b56bd2833f0bb2e150364",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16589036806",
+          "summaryDigest": "sha256:0f7fbf289696260ffd39510411ba16f3d4a2c6bbf25de4a55f32157290a42512",
+          "finishedAt": "2026-12-12T01:20:57.306Z",
+          "generationPassed": false,
+          "generationFailure": "DIAGNOSTIC_NON_200_NO_RETRY"
+        },
+        {
+          "runId": 48913586382,
+          "artifactId": 16591077166,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:899e9fc7f63bfb731b5c3fec8cd5b7340130720543c6877e9ebdd8e3e2977bb1",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913586382/artifacts/16591077166",
+          "summaryDigest": "sha256:3cba43812acca7f752853d94bb5704983bae583386e369d163b46eee38f18846",
+          "finishedAt": "2026-12-12T01:58:53.342Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-29",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48913801017,
+        "artifactId": 16591875763,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:49d0230a57ece0555449cbaffec6a378af8959c3d37a7ca727ceacf51665aa9b",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801017/artifacts/16591875763",
+        "summaryDigest": "sha256:0e56c22b729a9c0949de565f389d2e542e31eb73fbe4a18fe8746ce5c663d385",
+        "finishedAt": "2026-12-12T02:09:21.596Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48913801017,
+        "artifactId": 16592041173,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:e31d38f57e4b66ac387edf63416fd66ba0fb5b44df109e9524b844380b4cbe5b",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801017/artifacts/16592041173",
+        "checkReceiptDigest": "sha256:2e8958771caf124c1c45ac3c66166717019baa7249306104894f5dc43258f90f",
+        "summaryDigest": "sha256:d6a4aa1502409ce8425c41b958a1c1d646f3b5fc7bb3ee3a5d75b2e3da53efc3",
+        "finishedAt": "2026-12-12T02:13:23.087Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16589008234,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:9f9534c45ebbf19f9b783cf89f36c8a203488f0c2d51931a5f7795b571efe81e",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16589008234",
+          "summaryDigest": "sha256:d64b60d055d9e6b35391da35e6e27d3ef0a41efb000d31b24844e9e32bcdd819",
+          "finishedAt": "2026-12-12T01:26:11.607Z",
+          "generationPassed": false,
+          "generationFailure": "CLI model task failed: unsuccessful terminal result"
+        },
+        {
+          "runId": 48913801017,
+          "artifactId": 16591875763,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:49d0230a57ece0555449cbaffec6a378af8959c3d37a7ca727ceacf51665aa9b",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801017/artifacts/16591875763",
+          "summaryDigest": "sha256:0e56c22b729a9c0949de565f389d2e542e31eb73fbe4a18fe8746ce5c663d385",
+          "finishedAt": "2026-12-12T02:09:21.596Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-30",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16590237119,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:8344a1a182f632cb94ad13db0ab35cca7fa12b4c8c63386f04349e6a65962c2d",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590237119",
+        "summaryDigest": "sha256:1082e2b7d0eb0beb56ca27d435a165bf45b3e63298ea06180d63319bc6840800",
+        "finishedAt": "2026-12-12T01:42:11.841Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16593268181,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:063ee5c0776dd058700deb594e81ed8d06e21e70519785fcd4c44c5eafbea6f9",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593268181",
+        "checkReceiptDigest": "sha256:22dd074de34773811ea6be231a2ddea8d59ff34cafdd9cc0b1830d4a547922ee",
+        "summaryDigest": "sha256:1ac61928d256925b09fdb5e422c81954eea9d8372b1f4a95cb5e2c5a683bb84c",
+        "finishedAt": "2026-12-12T02:48:17.322Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16590237119,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:8344a1a182f632cb94ad13db0ab35cca7fa12b4c8c63386f04349e6a65962c2d",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590237119",
+          "summaryDigest": "sha256:1082e2b7d0eb0beb56ca27d435a165bf45b3e63298ea06180d63319bc6840800",
+          "finishedAt": "2026-12-12T01:42:11.841Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-31",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "status": "PASSED_AFTER_CORRECTION",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16590626556,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:285800bcc2c9feb3c119eaec696d4238db897cca27a69b00e0126339a0fdf232",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590626556",
+        "summaryDigest": "sha256:a47380a8acb47f483b6a8ed884b3ca2a2337c4ba3fa01e8e9d86990291ffd4a7",
+        "finishedAt": "2026-12-12T01:41:56.637Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16594280742,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:c571585ef5bee09d5a12c9d363239612e27077cc3b33538699150769ecca98d8",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594280742",
+        "checkReceiptDigest": "sha256:c13373ff6f54ce0273adc17a79d09fae274ea5b6ed8519c5e7051c6617dc739c",
+        "summaryDigest": "sha256:129705779d009c9cb9b17e21ae4f74abab000fe96e9e9582574ca8a79b3c2c4f",
+        "finishedAt": "2026-12-12T02:50:27.433Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "Error: expected [Function] to throw error including 'attachment could not be written (EIO)' but got 'injected destination write failure'"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48922360278,
+        "artifactId": 16594527492,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:533db61cbab7106abf564b249cc2e24bcbf60024fe0f20a61bdc7cd0c93ab18b",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922360278/artifacts/16594527492",
+        "checkReceiptDigest": "sha256:5044d9af16f7609bc5286557fb3df7fc5d87f82f859190c675d3eac4833fed3b",
+        "firstPassCheckReceiptDigest": "sha256:c13373ff6f54ce0273adc17a79d09fae274ea5b6ed8519c5e7051c6617dc739c",
+        "summaryDigest": "sha256:a9be829b8cf55699801ac3fbe137c52baca6b788e7f3f3b18792a30931e6634f",
+        "finishedAt": "2026-12-12T03:04:16.259Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16590626556,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:285800bcc2c9feb3c119eaec696d4238db897cca27a69b00e0126339a0fdf232",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590626556",
+          "summaryDigest": "sha256:a47380a8acb47f483b6a8ed884b3ca2a2337c4ba3fa01e8e9d86990291ffd4a7",
+          "finishedAt": "2026-12-12T01:41:56.637Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48910826680,
+          "artifactId": 16594171802,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:1c9c57ad12abd3d9f0ade1296cfe25bd273d9ebf64dfd42c0054fe3c4b539222",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594171802"
+        },
+        {
+          "runId": 48922360278,
+          "artifactId": 16593802291,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:87b5f9bfa61d24f840b6a2b3ead8cf7e9a26ada110132a3a77deb38d6b383e2c",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922360278/artifacts/16593802291",
+          "summaryDigest": "sha256:15cc5af2b979c79dc831790ade6b7c9dfc5af9c53f2697e281a59f103badd48f",
+          "finishedAt": "2026-12-12T03:02:24.101Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-32",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16590123409,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:1a67fb45a4f1214ab8fe0b6786e8f903e7e7833fb38a16675d5f3c23ab8d112e",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590123409",
+        "summaryDigest": "sha256:96281fbce6a2fd8c22868fc2db4e3e3bd3d1654abb8658290874783c45b652ff",
+        "finishedAt": "2026-12-12T01:50:45.918Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16594425436,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:0f55783a156982cd4744da4ba62edaab347463bb5311168d043142f8c9461dfa",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594425436",
+        "checkReceiptDigest": "sha256:ef91e673d351bb51f771615b4535527282ff0a6ca71df1b54499c09c01e3bb2d",
+        "summaryDigest": "sha256:1bf654119bb1c6d6b95468680af75e6c80813dd75442b8437df8ac6fd46246a1",
+        "finishedAt": "2026-12-12T02:50:24.944Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16590123409,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:1a67fb45a4f1214ab8fe0b6786e8f903e7e7833fb38a16675d5f3c23ab8d112e",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590123409",
+          "summaryDigest": "sha256:96281fbce6a2fd8c22868fc2db4e3e3bd3d1654abb8658290874783c45b652ff",
+          "finishedAt": "2026-12-12T01:50:45.918Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-33",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "status": "PASSED_AFTER_CORRECTION",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16589639960,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:053f89779387fdc9d28202878365c01ab4cc4e5d6b100b7b2a377ea4ba1721fd",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16589639960",
+        "summaryDigest": "sha256:a036451a5f56d4deaf8c7c7b930f35be6e2f01c520d9b22ef80d744844f7bdbb",
+        "finishedAt": "2026-12-12T02:03:23.999Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16593159485,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:b28097660312c6c76a7ab81e8795ca13f58b9b19d762e28c4ffc487868b29244",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593159485",
+        "checkReceiptDigest": "sha256:b22db9eb50049010fb6c90962ea2ab6bc0c5d4ebd3dd17e082ddf0d1208bb5ec",
+        "summaryDigest": "sha256:70df9f38ec2ed1cea2d5dac00e3bf7d5d29d577af5c2ac1e044115bbf79f275b",
+        "finishedAt": "2026-12-12T02:51:57.764Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "AssertionError: expected [Function] to throw error including 'Image 1: exceeds 20 MiB' but got 'Image 1: exceeds the 20 MiB limit or …'"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48922312084,
+        "artifactId": 16593314869,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:6c26b1dc77ede5def509e9c45b3248b79346b5aae53eb9de704de3213ee784e4",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922312084/artifacts/16593314869",
+        "checkReceiptDigest": "sha256:c2312007f67e6df56d78a9420681c22801b2caabae55307369d04ee7e9fd1cde",
+        "firstPassCheckReceiptDigest": "sha256:b22db9eb50049010fb6c90962ea2ab6bc0c5d4ebd3dd17e082ddf0d1208bb5ec",
+        "summaryDigest": "sha256:bae79634f8b3dec3a9428864bdccab322c0760100b5a17a2994dd7f5a71aa89f",
+        "finishedAt": "2026-12-12T03:15:25.507Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16589639960,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:053f89779387fdc9d28202878365c01ab4cc4e5d6b100b7b2a377ea4ba1721fd",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16589639960",
+          "summaryDigest": "sha256:a036451a5f56d4deaf8c7c7b930f35be6e2f01c520d9b22ef80d744844f7bdbb",
+          "finishedAt": "2026-12-12T02:03:23.999Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48910826680,
+          "artifactId": 16593342292,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:8420a15d6eef3a10c95e6d52d775f72faad613517fe358086fce672d089cbda1",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593342292"
+        },
+        {
+          "runId": 48922312084,
+          "artifactId": 16594593915,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:6865e6c9fbfdc79265e93f27ef8dc20ff5c669f03b12d11484a71e63fa2b0efe",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922312084/artifacts/16594593915",
+          "summaryDigest": "sha256:ef9cb76eb2baf880ada8ac846511d0b2c02a311fe5b463b2cca3b6c19e29b79d",
+          "finishedAt": "2026-12-12T03:12:58.018Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-34",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16590869500,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:4ac42b4cf7d351362a26cb7ff0c7cbf76d0a7e7a100ca1d2a3bc29eaf0945a52",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590869500",
+        "summaryDigest": "sha256:ff809c8370cc32cd3ecafbe3fe658ec28c144447bf951705d070362dae5fac49",
+        "finishedAt": "2026-12-12T02:06:47.325Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16594196516,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:572f5d58ce6a74fe3a7d9f36073215f3d771ba9b88683c816320f1c5c0bb6c56",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594196516",
+        "checkReceiptDigest": "sha256:bf9f5a197fd81a42f713e61f8865f35392d6958dcdc6e1d910b34cd8079fd5d1",
+        "summaryDigest": "sha256:3cb461873112ed97e60849fd2c38882277205b9631cb7d924071d81047d350c8",
+        "finishedAt": "2026-12-12T02:52:23.395Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16590869500,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:4ac42b4cf7d351362a26cb7ff0c7cbf76d0a7e7a100ca1d2a3bc29eaf0945a52",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590869500",
+          "summaryDigest": "sha256:ff809c8370cc32cd3ecafbe3fe658ec28c144447bf951705d070362dae5fac49",
+          "finishedAt": "2026-12-12T02:06:47.325Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-35",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16591963004,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:b55cad4632fad1ee48794dd3d6a0d024a94ba680c1ab6f5ee8d0faee5dd5f1e5",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591963004",
+        "summaryDigest": "sha256:baad3e57718ecf54c67e3d3e2bcc2d04784a2dba8e7996849654ab97565585db",
+        "finishedAt": "2026-12-12T02:12:56.829Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16593264591,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:2a61056dbe2a0d07d7228960a7c57f3aff985b19cd6761137d3ce9cdb36850fb",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593264591",
+        "checkReceiptDigest": "sha256:1490eeff8344be2a42a224522b1435f78e911cb37e3a034b1083fe3fcacc80c5",
+        "summaryDigest": "sha256:43049a60a7f599ee3effb4a8797518129f6e3dade432339cb1ca49f766e653f2",
+        "finishedAt": "2026-12-12T02:54:23.216Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16591963004,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:b55cad4632fad1ee48794dd3d6a0d024a94ba680c1ab6f5ee8d0faee5dd5f1e5",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591963004",
+          "summaryDigest": "sha256:baad3e57718ecf54c67e3d3e2bcc2d04784a2dba8e7996849654ab97565585db",
+          "finishedAt": "2026-12-12T02:12:56.829Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-36",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "status": "CORRECTION_REJECTED",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16593520357,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:23900312315c57615818ce3fa63f2b722b3317da12f06d8010878015949a3f57",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593520357",
+        "summaryDigest": "sha256:d70d523820731b80f47c417189c6fdb3e5d94f1fe53866d05e5580d1c1c84740",
+        "finishedAt": "2026-12-12T02:44:17.192Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16594022350,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:2c44dc978134eceb47209c01851698af7e4f85b3baf8a395e73bf92332ba35bd",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594022350",
+        "checkReceiptDigest": "sha256:5b00c1d3056a58a71614c6ac6cd5d807825c71d44f159d205b0d8ebd6345d6ad",
+        "summaryDigest": "sha256:f0b557d0a531971214bed884a9cbfa20571b0bd84520133386f302a0b553bc20",
+        "finishedAt": "2026-12-12T02:54:59.991Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "AssertionError: expected { version: 1, command: 'agent', …(13) } to match object { …(2) }",
+            "AssertionError: expected { version: 2, command: 'agent', …(13) } to match object { …(2) }"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48922336812,
+        "artifactId": 16596016084,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:7adfaa3ed10c447aa2f88f60574c1aeea8a8466718da1acefdc08a376c8b97a2",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922336812/artifacts/16596016084",
+        "checkReceiptDigest": "sha256:0401ce24870a060dc6558c2657f4d1f70c7a87ef9eb92d2c7696654cd0a05d86",
+        "firstPassCheckReceiptDigest": "sha256:5b00c1d3056a58a71614c6ac6cd5d807825c71d44f159d205b0d8ebd6345d6ad",
+        "summaryDigest": "sha256:35f5e6fd0266e6c4ed7793e25faf3f36b1735d228e92b9c9b9c9df7327e9b383",
+        "finishedAt": "2026-12-12T03:32:59.238Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "AssertionError: expected [ 'agent', '--permission-mode', …(1) ] to deeply equal [ 'agent', '--provider', 'default' ]"
+          ]
+        }
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16593520357,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:23900312315c57615818ce3fa63f2b722b3317da12f06d8010878015949a3f57",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593520357",
+          "summaryDigest": "sha256:d70d523820731b80f47c417189c6fdb3e5d94f1fe53866d05e5580d1c1c84740",
+          "finishedAt": "2026-12-12T02:44:17.192Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48910826680,
+          "artifactId": 16594601151,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:2bc9d399ceec31210c87e4dc216dcca3922d051b06d26acc69b91960aab76763",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594601151"
+        },
+        {
+          "runId": 48922336812,
+          "artifactId": 16596001181,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:00d71045dca265fc0962095b72a0ec4c26ef2792c9d87c13ec53134996d00fe2",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922336812/artifacts/16596001181",
+          "summaryDigest": "sha256:d2db7c32492453be4e64143b1ab90b4239fdf0323edeeff661fac6eeac99ecdd",
+          "finishedAt": "2026-12-12T03:27:20.827Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "first-run-win32-cli",
+      "kind": "first-run",
+      "plannedGroup": "win32-cli",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16588338619,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:1838f42437da2fbda3ec4d882286b9d49abfb90149ca3c74b7334f9675b32562",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16588338619",
+        "summaryDigest": "sha256:1b0b387c8fe34216e6a04b2871ab770a7630a8a3be88ab8eebdba1fe1c67b8e9",
+        "finishedAt": "2026-12-12T01:16:58.387Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48912610425,
+        "artifactId": 16590012733,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:e498fb424e9507fc895517d7d5da544a16645cd8fc43744037e304cd20951ff8",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48912610425/artifacts/16590012733",
+        "checkReceiptDigest": "sha256:bac816baf74d22c4c87f754b54edb559ed7481b565e26f192bf5f0ed99c41c20",
+        "summaryDigest": "sha256:8f45e4517454abcad3acb0f9aedcc4cfc8832d57a4e660f8facf4f0f3dabddd6",
+        "finishedAt": "2026-12-12T01:37:40.149Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16588338619,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:1838f42437da2fbda3ec4d882286b9d49abfb90149ca3c74b7334f9675b32562",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16588338619",
+          "summaryDigest": "sha256:1b0b387c8fe34216e6a04b2871ab770a7630a8a3be88ab8eebdba1fe1c67b8e9",
+          "finishedAt": "2026-12-12T01:16:58.387Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "first-run-win32-vscode",
+      "kind": "first-run",
+      "plannedGroup": "win32-vscode",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48913801017,
+        "artifactId": 16589899923,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:8ba3120edd6bd21a4bd02261c9a461f86a6093ed310059b46eb1a4aaee128cc2",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801017/artifacts/16589899923",
+        "summaryDigest": "sha256:a124bb45fe6adab68c25bf8f79050d58da68230acaa80f3df0045f1b071ae8a1",
+        "finishedAt": "2026-12-12T02:01:51.692Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48913801017,
+        "artifactId": 16591423746,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:b3150a87eeded797edfae49f1f5ef2573dac808a5fb1e73332b971918c52b012",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801017/artifacts/16591423746",
+        "checkReceiptDigest": "sha256:65b539ef93ef14df6141f611937a911a1a6f73c9e19f7ce07dab7143fabc0201",
+        "summaryDigest": "sha256:5f7bba05a88cb6bd690d77d0a10eac2136850bf1b5f16c39e1a0684232b86333",
+        "finishedAt": "2026-12-12T02:13:58.953Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16589640827,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:b14c647b6284e25f4ebec9bbfcd78cf2fe450ff3f228663d871d5c77fa1e4533",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16589640827",
+          "summaryDigest": "sha256:07a339f7043421faa87bf8a3e9ce8c95ba3258e48a77151aaabc4d4d1005ba24",
+          "finishedAt": "2026-12-12T01:25:36.566Z",
+          "generationPassed": false,
+          "generationFailure": "CLI model task failed: unsuccessful terminal result"
+        },
+        {
+          "runId": 48913801017,
+          "artifactId": 16589899923,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:8ba3120edd6bd21a4bd02261c9a461f86a6093ed310059b46eb1a4aaee128cc2",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801017/artifacts/16589899923",
+          "summaryDigest": "sha256:a124bb45fe6adab68c25bf8f79050d58da68230acaa80f3df0045f1b071ae8a1",
+          "finishedAt": "2026-12-12T02:01:51.692Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "kind": "first-run",
+      "plannedGroup": "win32-jetbrains",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48913801618,
+        "artifactId": 16592770131,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:89ba4b4c3a66ca3127694a57571f2310192ab8d66d52476337a827785784e70c",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801618/artifacts/16592770131",
+        "summaryDigest": "sha256:089e33bf8bfe383cb13824f9b92c3e2660cb219bc9c6b88a7407b5cc26b3e063",
+        "finishedAt": "2026-12-12T02:19:42.819Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48913801618,
+        "artifactId": 16592378571,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:2663a60a72108e193bae0de9b8069b2c53d6d9c5859e69a385b317ea6a4398a9",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801618/artifacts/16592378571",
+        "checkReceiptDigest": "sha256:0dba0b8dd08436c75a4bd58e8ceedd58d0454cc8d6da26d696ced76dd6c037dc",
+        "summaryDigest": "sha256:2e91588c88a554c8efe93c650fc3bec418db30ddf6008cee102d03bc7764f5eb",
+        "finishedAt": "2026-12-12T02:25:19.233Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16589561524,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:803cad62f3899efcdecf812d0d514e9f1f70cd70ae5ab84d864c6551d3c8e24c",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16589561524",
+          "summaryDigest": "sha256:f81709024255f8174da4ff57a3dec3e4c75cb05f739401cd0ea307026ca7e021",
+          "finishedAt": "2026-12-12T01:33:43.712Z",
+          "generationPassed": false,
+          "generationFailure": "model task failed before a restartable result; see real protocol"
+        },
+        {
+          "runId": 48913801618,
+          "artifactId": 16592770131,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:89ba4b4c3a66ca3127694a57571f2310192ab8d66d52476337a827785784e70c",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801618/artifacts/16592770131",
+          "summaryDigest": "sha256:089e33bf8bfe383cb13824f9b92c3e2660cb219bc9c6b88a7407b5cc26b3e063",
+          "finishedAt": "2026-12-12T02:19:42.819Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "kind": "first-run",
+      "plannedGroup": "linux-cli",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48913801035,
+        "artifactId": 16591500911,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:924db518aa4fa1a55d35fd6ea78c3cbb0ee163fe67a9da995faf471c8e56571c",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801035/artifacts/16591500911",
+        "summaryDigest": "sha256:972e6508ec22a00221a8b1a0d2cee219b3cec1c93612928f3b6656e2fc32fa42",
+        "finishedAt": "2026-12-12T02:07:21.356Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48913801035,
+        "artifactId": 16592107408,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:15343739c2966c573424209a351e01e1619916c957b0103566503d565a4cb916",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801035/artifacts/16592107408",
+        "checkReceiptDigest": "sha256:8efe71085d514e2813e717c5a41abf114928e0a3229f0e5ced30a3591c882595",
+        "summaryDigest": "sha256:9e61671e8ec02bc4821c444aa8334a5e2f9daef4a49905c0ec4c538bf0ebb25e",
+        "finishedAt": "2026-12-12T02:11:37.322Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16590085427,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:0e019fdc224c4783be2627c275a4fb7ddd10804b444258789cd69f1ab4f69c99",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590085427",
+          "summaryDigest": "sha256:a26033554cccf03fe323ed45d4592761cfbc5913f6d9bf93ddf8282416840f67",
+          "finishedAt": "2026-12-12T01:24:42.325Z",
+          "generationPassed": false,
+          "generationFailure": "DIAGNOSTIC_NON_200_NO_RETRY"
+        },
+        {
+          "runId": 48913801035,
+          "artifactId": 16591500911,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:924db518aa4fa1a55d35fd6ea78c3cbb0ee163fe67a9da995faf471c8e56571c",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48913801035/artifacts/16591500911",
+          "summaryDigest": "sha256:972e6508ec22a00221a8b1a0d2cee219b3cec1c93612928f3b6656e2fc32fa42",
+          "finishedAt": "2026-12-12T02:07:21.356Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "first-run-linux-vscode",
+      "kind": "first-run",
+      "plannedGroup": "linux-vscode",
+      "status": "PASSED_FIRST_CHECK",
+      "eligibleForCorrection": false,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16590429826,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:4feebe0df1132902d08e19ba2877df0907bff53a9a2c90ebd23d36749825cb7a",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590429826",
+        "summaryDigest": "sha256:945f1712dbcf6498273c2abf9e06b2bcb3e4079b304a4f7f893470e476b9e1c0",
+        "finishedAt": "2026-12-12T01:45:00.532Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16593815670,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:991e3cbf53a953783e7b883b0995e70407e1e3baad7864b6f9fd7cd61005995d",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593815670",
+        "checkReceiptDigest": "sha256:eb3a18f6715e9d5feb2583eb49f1153cbac19c0db7cd35f70f0cff74f67d846c",
+        "summaryDigest": "sha256:bb5529803753dc0e3247b90895f06214239f021f534d34831ef60b7750b5e5a5",
+        "finishedAt": "2026-12-12T02:50:32.565Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "correctedCheck": null,
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16590429826,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:4feebe0df1132902d08e19ba2877df0907bff53a9a2c90ebd23d36749825cb7a",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16590429826",
+          "summaryDigest": "sha256:945f1712dbcf6498273c2abf9e06b2bcb3e4079b304a4f7f893470e476b9e1c0",
+          "finishedAt": "2026-12-12T01:45:00.532Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "kind": "first-run",
+      "plannedGroup": "linux-jetbrains",
+      "status": "CORRECTION_REJECTED",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48915687007,
+        "artifactId": 16592337218,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:2999c7ef22e8c424752c1c4c4ec3df200ec232223f3991d2de67025694c7ff99",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48915687007/artifacts/16592337218",
+        "summaryDigest": "sha256:5ecae211e0452621de15bfab3551dcfe45b90945fffe5d198bdf45b87012baaa",
+        "finishedAt": "2026-12-12T02:17:42.104Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48915687007,
+        "artifactId": 16592104452,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:67f3a31c6e95fd6ce1a9c9827c18bb9cf54adfb1d3b42c9b250c513545bd2c60",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48915687007/artifacts/16592104452",
+        "checkReceiptDigest": "sha256:08921119c076bf9811cf4cd32b6ff32ffa4f33746f39459834fa7519f789a6b0",
+        "summaryDigest": "sha256:1dc874c14e842707baafdd36ed2d51d5a86cd6606d1d95ee13a6b884f971d9fc",
+        "finishedAt": "2026-12-12T02:19:56.428Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "Error: promise rejected \"TypeError: this.notifier.notifyStart is n…\" instead of resolving"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48919274350,
+        "artifactId": 16594391346,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:e7756b9df29977e923b8925fb3d0cc835e0e6688348c9837f0645032ed70780f",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48919274350/artifacts/16594391346",
+        "checkReceiptDigest": "sha256:d42307085a2f66fde466c4b281a2d34e7cea9994acb3cd09e0bda435ea93e6e1",
+        "firstPassCheckReceiptDigest": "sha256:08921119c076bf9811cf4cd32b6ff32ffa4f33746f39459834fa7519f789a6b0",
+        "summaryDigest": "sha256:67a47007f83febd7a28ea1bebee03b8a17569d17000907c91b176c68ab71737d",
+        "finishedAt": "2026-12-12T02:56:00.668Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "Error: promise rejected \"TypeError: a branded Agent evolution runt…\" instead of resolving"
+          ]
+        }
+      },
+      "generationAttempts": [
+        {
+          "runId": 48915687007,
+          "artifactId": 16592337218,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:2999c7ef22e8c424752c1c4c4ec3df200ec232223f3991d2de67025694c7ff99",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48915687007/artifacts/16592337218",
+          "summaryDigest": "sha256:5ecae211e0452621de15bfab3551dcfe45b90945fffe5d198bdf45b87012baaa",
+          "finishedAt": "2026-12-12T02:17:42.104Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48919274350,
+          "artifactId": 16593214668,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:eb49432da9e9e6d54d634c05079fc509c1976cd4ae6ab5c7b96419c960ce9e43",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48919274350/artifacts/16593214668",
+          "summaryDigest": "sha256:cf867e6177068e953b5167d01e1d8bf4ed23f35acafa1c4c3cd8a4866f1c2a03",
+          "finishedAt": "2026-12-12T02:53:39.513Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "first-run-darwin-cli",
+      "kind": "first-run",
+      "plannedGroup": "darwin-cli",
+      "status": "PASSED_AFTER_CORRECTION",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16591097095,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:51aa94b311ea30554d29d77b8208b9253a6f4a70a5eefc3ed5bd908f2dfca18a",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591097095",
+        "summaryDigest": "sha256:5fde609ff498bae4da8a5c628c28a71d9c48c66bf5e0b6639c3055676008f645",
+        "finishedAt": "2026-12-12T02:02:06.841Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16593676196,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:38cdf5068b51a293cf4bee279b192f3780a82b6ebf40112f8ddbaea60a397503",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593676196",
+        "checkReceiptDigest": "sha256:7a62f0cc1b7964d59bc8931e1b15c612bd41e9db15044a8ef5daa22e6a9f26ae",
+        "summaryDigest": "sha256:78a3c150808662c7c12bbf3282aa94e785a9da1e6243cb93b8b59b3a74260614",
+        "finishedAt": "2026-12-12T02:52:11.633Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": [
+            "AssertionError: expected 'eyJ2IjoxLCJ2aWV3IjoiaGlzdG9yeS1zeW5jI…' to be 'eyJ2IjoxLCJ2aWV3IjoiaGlzdG9yeS1zeW5jI…' // Object.is equality"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48922320486,
+        "artifactId": 16593768810,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:94505448d9780d3c9b28842f28648fccb116660eaa9cba05d4190e9447a25ade",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922320486/artifacts/16593768810",
+        "checkReceiptDigest": "sha256:671d86ef4e907fee8d2f3e451ad7c7663dafb877166f7716e2d608972abec818",
+        "firstPassCheckReceiptDigest": "sha256:7a62f0cc1b7964d59bc8931e1b15c612bd41e9db15044a8ef5daa22e6a9f26ae",
+        "summaryDigest": "sha256:b712567c58e72c152bad89fae8e808bb39a90754200c393bbafb9991d4466fde",
+        "finishedAt": "2026-12-12T03:13:38.570Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16591097095,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:51aa94b311ea30554d29d77b8208b9253a6f4a70a5eefc3ed5bd908f2dfca18a",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16591097095",
+          "summaryDigest": "sha256:5fde609ff498bae4da8a5c628c28a71d9c48c66bf5e0b6639c3055676008f645",
+          "finishedAt": "2026-12-12T02:02:06.841Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48910826680,
+          "artifactId": 16593616806,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:36fca574a834e244cdb98fc0f32eb77aca0e38497dc360cea00ae6567aeb736f",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593616806"
+        },
+        {
+          "runId": 48922320486,
+          "artifactId": 16593874842,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:af2a6557889f3001db326df49a4b533251fbbe84245a43f8ab10f14388ae2ed5",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922320486/artifacts/16593874842",
+          "summaryDigest": "sha256:d6e9a05137cd45695c19e5bb025d18c0f621ebb40cbfa75eb79f17c5d077648a",
+          "finishedAt": "2026-12-12T03:05:40.651Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "first-run-darwin-vscode",
+      "kind": "first-run",
+      "plannedGroup": "darwin-vscode",
+      "status": "PASSED_AFTER_CORRECTION",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16592056065,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:a9c5834b7d4f1a57860398aaf64733350c05bdfaee0d5819b98fffdda27cab23",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16592056065",
+        "summaryDigest": "sha256:b0b47873bfded4fe43a2245c15d34546bea1271daa5632f62f996d99c4e167e5",
+        "finishedAt": "2026-12-12T02:12:09.168Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16594440723,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:bbff291cd159bc27029cb39074eabc7fe4ae2a957c7b6d172a7056472562682f",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594440723",
+        "checkReceiptDigest": "sha256:17ba2b75396a71d079493307c3d28d4d6f359975f5dafc49626df5b9804ba0a5",
+        "summaryDigest": "sha256:4634d7d9de78a168b1345d64db123b1203a231729c8bd3ba61741e7922c05d4f",
+        "finishedAt": "2026-12-12T02:52:28.654Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "non_assertion_failure",
+          "messages": [
+            "Error: Branch history capability is expired or does not match the branch"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48922328355,
+        "artifactId": 16594704768,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:15f1274f8a3ae910913755c410e12c58cbecd851c0594331ab99afdfffe688f1",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922328355/artifacts/16594704768",
+        "checkReceiptDigest": "sha256:dfb6c072c56a23f28f159367390f26de17d176079d130820d9f7a324637bbed0",
+        "firstPassCheckReceiptDigest": "sha256:17ba2b75396a71d079493307c3d28d4d6f359975f5dafc49626df5b9804ba0a5",
+        "summaryDigest": "sha256:269348b123543e4c813e7a11e133d9adfca5400da0e237178f9b3869da6dbf9c",
+        "finishedAt": "2026-12-12T03:19:20.912Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": true,
+        "passed": true
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16592056065,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:a9c5834b7d4f1a57860398aaf64733350c05bdfaee0d5819b98fffdda27cab23",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16592056065",
+          "summaryDigest": "sha256:b0b47873bfded4fe43a2245c15d34546bea1271daa5632f62f996d99c4e167e5",
+          "finishedAt": "2026-12-12T02:12:09.168Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48910826680,
+          "artifactId": 16593808320,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:717b05594fbf011ec3411b51372e48208716ecc76b6c42f54a91933290b8f13c",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593808320"
+        },
+        {
+          "runId": 48922328355,
+          "artifactId": 16594369718,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:a9880d95d2753ccc46cc94278eefbabc3d77704dfb49b85c40741874a086c9c8",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922328355/artifacts/16594369718",
+          "summaryDigest": "sha256:cff07ff64f795e251de75ac9f19e01c5ae7f06434a50feed9da17477abdb6a12",
+          "finishedAt": "2026-12-12T03:14:28.972Z",
+          "generationPassed": true
+        }
+      ]
+    },
+    {
+      "sampleId": "first-run-darwin-jetbrains",
+      "kind": "first-run",
+      "plannedGroup": "darwin-jetbrains",
+      "status": "CORRECTION_REJECTED",
+      "eligibleForCorrection": true,
+      "preferredDelivery": {
+        "runId": 48910826680,
+        "artifactId": 16592940549,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:7035984936927885bf7a2d9ee16dfa2606446c335541b1d1ba9729dace42015f",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16592940549",
+        "summaryDigest": "sha256:950de1da49ee7b8df8717b37bd881e12184ddb91f851e36a2edae96723d8f22d",
+        "finishedAt": "2026-12-12T02:24:24.114Z",
+        "generationPassed": true
+      },
+      "firstCheck": {
+        "runId": 48910826680,
+        "artifactId": 16593856028,
+        "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+        "archiveDigest": "sha256:7679349c88a2c155f0c427c04d43065fb5ae86ef225524a2a8046d25dd16330a",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16593856028",
+        "checkReceiptDigest": "sha256:14da5c0b8658e175a36e880ab73d405145228ccebb8d92b0943c46ffd8c1a9d3",
+        "summaryDigest": "sha256:f2d719b8e9030e221b6bccd42a6ff9e1767a0fe58d70d15601a86d3d59bf3a96",
+        "finishedAt": "2026-12-12T02:53:59.122Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "non_assertion_failure",
+          "messages": [
+            "ContextMemoryKernelError: ContextItem digest does not match canonical content"
+          ]
+        }
+      },
+      "correctedCheck": {
+        "runId": 48922336812,
+        "artifactId": 16594913297,
+        "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+        "archiveDigest": "sha256:57210db507dcfaecb290b01052f402f12eb03f72cc03f46ee0ca5ed6b21d584c",
+        "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922336812/artifacts/16594913297",
+        "checkReceiptDigest": "sha256:2d15da6bdf441260dcf45e6d9f32d24a6777bf4bf8f43bafa63c59c0082961d1",
+        "firstPassCheckReceiptDigest": "sha256:14da5c0b8658e175a36e880ab73d405145228ccebb8d92b0943c46ffd8c1a9d3",
+        "summaryDigest": "sha256:8ec3de063b062572e3bc25fac1ec9bec88efddd36731b6996a99d6bdd2a0ea1b",
+        "finishedAt": "2026-12-12T03:35:09.953Z",
+        "generationPassed": true,
+        "candidateAcceptancePassed": false,
+        "passed": false,
+        "checkFailure": {
+          "stage": "candidate",
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure",
+          "messages": ["AssertionError: expected undefined to be null"]
+        }
+      },
+      "generationAttempts": [
+        {
+          "runId": 48910826680,
+          "artifactId": 16592940549,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:7035984936927885bf7a2d9ee16dfa2606446c335541b1d1ba9729dace42015f",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16592940549",
+          "summaryDigest": "sha256:950de1da49ee7b8df8717b37bd881e12184ddb91f851e36a2edae96723d8f22d",
+          "finishedAt": "2026-12-12T02:24:24.114Z",
+          "generationPassed": true
+        },
+        {
+          "runId": 48910826680,
+          "artifactId": 16594585880,
+          "sourceCommit": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "archiveDigest": "sha256:f2c269d26fee50456015cca3812e5c5509295afa43352015fa15cd55ef4e63f0",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48910826680/artifacts/16594585880"
+        },
+        {
+          "runId": 48922336812,
+          "artifactId": 16595692590,
+          "sourceCommit": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "archiveDigest": "sha256:6511a9bc3849fde90f66a6d91b44aabaf31efa4047322001a070fd09618f2eb2",
+          "artifactUrl": "https://github.com/longfa/chainlesschain/actions/runs/48922336812/artifacts/16595692590",
+          "summaryDigest": "sha256:725489905f67069d667e4f58aff5d0eba1ba9148c009a74998f01607551c8674",
+          "finishedAt": "2026-12-12T03:30:41.481Z",
+          "generationPassed": true
+        }
+      ]
+    }
+  ]
+}

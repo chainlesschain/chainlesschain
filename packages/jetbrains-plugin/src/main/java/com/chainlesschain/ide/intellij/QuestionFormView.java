@@ -21,6 +21,7 @@ final class QuestionFormView {
     private final QuestionDraftRegistry.Entry entry;
     private final Consumer<Map<String, Object>> dispatch;
     private final Supplier<Boolean> openUrl;
+    private final Consumer<String> announceError;
     private final JPanel root = new JPanel(new BorderLayout(0, 4));
     private final JPanel fieldsPanel = new JPanel();
     private final JTextArea status = new JTextArea(2, 24);
@@ -43,7 +44,13 @@ final class QuestionFormView {
     QuestionFormView(QuestionDraftRegistry registry, QuestionDraftRegistry.Entry entry,
                      Consumer<Map<String, Object>> dispatch, Supplier<Boolean> openUrl,
                      Consumer<String> copyText, Runnable dismiss) {
+        this(registry, entry, dispatch, openUrl, copyText, dismiss, ignored -> {});
+    }
+    QuestionFormView(QuestionDraftRegistry registry, QuestionDraftRegistry.Entry entry,
+                     Consumer<Map<String, Object>> dispatch, Supplier<Boolean> openUrl,
+                     Consumer<String> copyText, Runnable dismiss, Consumer<String> announceError) {
         this.registry = registry; this.entry = entry; this.dispatch = dispatch; this.openUrl = openUrl;
+        this.announceError = announceError;
         Map<String, Object> request = entry.request();
         elicitation = Boolean.TRUE.equals(request.get("elicitation"));
         url = elicitation && "url".equals(request.get("mode"));
@@ -59,10 +66,13 @@ final class QuestionFormView {
             fieldsPanel.add(label("Review and open the secure page when ready. No URL action is restored automatically."));
             answer.setText("Review secure page");
         } else if (elicitation && !model.supported) {
-            fieldsPanel.add(label("Unsupported schema: enter a JSON object. This input is not saved."));
+            fieldsPanel.add(label("This form uses a protected JSON input. Its contents are not saved in the draft."));
             raw = new JTextArea(4, 30); inputs.add(raw); fieldsPanel.add(new JScrollPane(raw));
         } else if (elicitation) buildForm(request);
         else buildQuestion(request);
+        if (elicitation && !url && model.supported && entry.fields().stream()
+                .anyMatch(field -> "password".equals(field.kind())))
+            fieldsPanel.add(label("Only ordinary fields are saved. Password and write-only fields are excluded."));
         JScrollPane fieldsScroll = new JScrollPane(fieldsPanel);
         fieldsScroll.setPreferredSize(new java.awt.Dimension(300, Math.min(220, 50 + inputs.size() * 30)));
         root.add(fieldsScroll, BorderLayout.CENTER);
@@ -193,7 +203,14 @@ final class QuestionFormView {
             else input.setEnabled(enabled);
         }
         answer.setEnabled(enabled && view.loaded()); cancel.setEnabled(enabled && view.loaded());
-        status.setText(validationProblem == null ? view.message() : validationProblem); status.setToolTipText(status.getText());
+        String message = validationProblem == null ? Objects.toString(view.message(), "") : validationProblem;
+        if (!message.equals(status.getText())) {
+            if (message.startsWith("Cannot load saved questions:") || message.startsWith("Cannot restore saved fields:"))
+                announceError.accept("Question draft could not be loaded.");
+            if (message.startsWith("Question draft was not saved:"))
+                announceError.accept("Question draft could not be saved.");
+        }
+        status.setText(message); status.setToolTipText(message);
     }
     private Object answerValue() throws IOException {
         if (elicitation) {

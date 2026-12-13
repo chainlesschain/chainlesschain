@@ -28,6 +28,7 @@ import path from "node:path";
 import * as fs from "node:fs";
 import crypto from "node:crypto";
 import { spawnSync as nativeSpawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import {
   applyLinuxGenericWorkspaceSandbox,
@@ -58,6 +59,10 @@ import {
   applyLinuxCgroupV2ToPlan,
   normalizeLinuxCgroupPolicy,
 } from "./linux-cgroup-v2.js";
+
+const { hasInheritedWindowsPath } = createRequire(import.meta.url)(
+  "./windows-inherited-path.cjs",
+);
 
 export {
   MCP_STDIO_FD_ENTRY_BOOTSTRAP,
@@ -4209,6 +4214,7 @@ function windowsAppContainerPolicyDigest({
         token: "restricted-primary-lowbox",
         disableAdministratorSids: launchSpec.disableAdministratorSids,
         allowReparsePaths: launchSpec.allowReparsePaths,
+        inheritedSearchPath: launchSpec.inheritedSearchPath,
         lifecycle: "ephemeral-delete-and-assert-absent",
       },
       job: {
@@ -4527,6 +4533,7 @@ export function applyWindowsSandbox(
     ),
     activeProcessLimit: profile === "strict" ? 16 : 64,
     allowReparsePaths: loaderMode === "managed-executable",
+    inheritedSearchPath: hasInheritedWindowsPath(invocation.options.env),
     disableAdministratorSids:
       profile === "strict" ||
       requiresAppContainer ||

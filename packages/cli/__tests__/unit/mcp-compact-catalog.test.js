@@ -17,12 +17,16 @@ import {
 } from "../../src/runtime/mcp-tool-search.js";
 import { prepareCanonicalProviderContext } from "../../src/lib/context-memory-kernel/provider-context.js";
 
-vi.mock("../../src/lib/context-memory-kernel/provider-context.js", () => ({
-  prepareCanonicalProviderContext: vi.fn(async (messages) => ({
-    messages,
-    plan: null,
-  })),
-}));
+vi.mock(
+  "../../src/lib/context-memory-kernel/provider-context.js",
+  async (importOriginal) => ({
+    ...(await importOriginal()),
+    prepareCanonicalProviderContext: vi.fn(async (messages) => ({
+      messages,
+      plan: null,
+    })),
+  }),
+);
 vi.mock("../../src/lib/cli-anything-bridge.js", async (original) => ({
   ...(await original()),
   detectPython: () => ({ found: false }),

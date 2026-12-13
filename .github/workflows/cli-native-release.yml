@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Require completed native host release evidence
@@ -56,7 +56,7 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          if [ "$RELEASE_REPOSITORY" != "chainlesschain/chainlesschain" ] || \
+          if [ "$RELEASE_REPOSITORY" != "$GITHUB_REPOSITORY" ] || \
              [ "$RELEASE_REF_PROTECTED" != "true" ]; then
             echo "Native CLI publication requires the trusted repository and a protected cli-v* tag ruleset." >&2
             exit 1
@@ -106,7 +106,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -187,7 +187,7 @@ jobs:
         run: git config --global core.longpaths true
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -434,7 +434,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
@@ -655,7 +655,7 @@ jobs:
         run: git config --global core.longpaths true
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -729,7 +729,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -779,7 +779,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
@@ -979,7 +979,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$GITHUB_REPOSITORY" = "chainlesschain/chainlesschain"
+          test "$GITHUB_REPOSITORY" = "longfa/chainlesschain"
           test "$GITHUB_REF_PROTECTED" = "true"
           [[ "$GITHUB_REF" =~ ^refs/tags/cli-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           RELEASE_TAG=${GITHUB_REF#refs/tags/}

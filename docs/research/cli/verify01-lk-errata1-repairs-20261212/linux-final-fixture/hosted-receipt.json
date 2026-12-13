@@ -1,0 +1,109 @@
+{
+  "scope": "verify01-operator-acceptance",
+  "taskId": "verify-06",
+  "stage": "check",
+  "productionAttested": false,
+  "providerAssessed": false,
+  "isolation": "docker",
+  "imageReference": "node:22.12.0-bookworm",
+  "imageId": "sha256:344dbe71e1c47a59db0e94bebdcc94ef3a7bc8bd828393c820168993539048da",
+  "operator": {
+    "uid": 1001,
+    "gid": 1001
+  },
+  "tests": [
+    {
+      "kind": "baseline",
+      "total": 31,
+      "passed": 31,
+      "failed": 0
+    }
+  ],
+  "mutations": [],
+  "executions": [
+    {
+      "command": [
+        "node",
+        "--version"
+      ],
+      "setup": false,
+      "ms": 86,
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "v22.12.0\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "/workspace/node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "/review/vitest.config.mjs",
+        "--configLoader",
+        "native",
+        "--reporter=json"
+      ],
+      "setup": false,
+      "ms": 3456,
+      "exitCode": 0,
+      "signal": null,
+      "stdout": "{\"numTotalTestSuites\":7,\"numPassedTestSuites\":7,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":31,\"numPassedTests\":31,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1797064971108,\"success\":true,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle rejects CLI-only routing before model work, notifications and Run creation\",\"status\":\"passed\",\"title\":\"rejects CLI-only routing before model work, notifications and Run creation\",\"duration\":4.923958999999741,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle completes a task with CI pass → status COMPLETED\",\"status\":\"passed\",\"title\":\"completes a task with CI pass → status COMPLETED\",\"duration\":3.8933970000002773,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle emits task:complete event on success\",\"status\":\"passed\",\"title\":\"emits task:complete event on success\",\"duration\":1.1925310000001446,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle records failed admission before dispatch: factory-error\",\"status\":\"passed\",\"title\":\"records failed admission before dispatch: factory-error\",\"duration\":1.1322720000002846,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle records failed admission before dispatch: unbranded\",\"status\":\"passed\",\"title\":\"records failed admission before dispatch: unbranded\",\"duration\":0.7513869999997951,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle waits for evolution settlement before success (CI=true)\",\"status\":\"passed\",\"title\":\"waits for evolution settlement before success (CI=true)\",\"duration\":1.1204360000001543,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle waits for evolution settlement before success (CI=false)\",\"status\":\"passed\",\"title\":\"waits for evolution settlement before success (CI=false)\",\"duration\":0.8802469999995992,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle does not announce success when evolution settlement fails (CI=true)\",\"status\":\"passed\",\"title\":\"does not announce success when evolution settlement fails (CI=true)\",\"duration\":1.067269000000124,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle does not announce success when evolution settlement fails (CI=false)\",\"status\":\"passed\",\"title\":\"does not announce success when evolution settlement fails (CI=false)\",\"duration\":1.0621909999999843,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle calls notifyStart and notifySuccess on successful pipeline\",\"status\":\"passed\",\"title\":\"calls notifyStart and notifySuccess on successful pipeline\",\"duration\":0.9801390000002357,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle skips CI when runCI=false\",\"status\":\"passed\",\"title\":\"skips CI when runCI=false\",\"duration\":0.7459079999998721,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task lifecycle\"],\"fullName\":\"Orchestrator: task lifecycle records completedAt timestamp on success\",\"status\":\"passed\",\"title\":\"records completedAt timestamp on success\",\"duration\":1.046317999999701,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition decomposes task into multiple subtasks\",\"status\":\"passed\",\"title\":\"decomposes task into multiple subtasks\",\"duration\":1.0256180000001223,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition stops before execution when decomposition fails terminally: {\\\"code\\\":\\\"CC_AGENT_EVOLUTION_INGRESS_FAILED\\\"}\",\"status\":\"passed\",\"title\":\"stops before execution when decomposition fails terminally: {\\\"code\\\":\\\"CC_AGENT_EVOLUTION_INGRESS_FAILED\\\"}\",\"duration\":1.0167570000003252,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition stops before execution when decomposition fails terminally: {\\\"runtimeLedgerPersistence\\\":true}\",\"status\":\"passed\",\"title\":\"stops before execution when decomposition fails terminally: {\\\"runtimeLedgerPersistence\\\":true}\",\"duration\":0.7377810000002683,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition stops before execution when decomposition fails terminally: {\\\"workflowEffectOutcomeUnknown\\\":true}\",\"status\":\"passed\",\"title\":\"stops before execution when decomposition fails terminally: {\\\"workflowEffectOutcomeUnknown\\\":true}\",\"duration\":0.66213499999958,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition stops before execution when decomposition fails terminally: {\\\"code\\\":\\\"CC_SESSION_BUDGET_EXCEEDED\\\"}\",\"status\":\"passed\",\"title\":\"stops before execution when decomposition fails terminally: {\\\"code\\\":\\\"CC_SESSION_BUDGET_EXCEEDED\\\"}\",\"duration\":0.771994000000177,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition stops before execution when decomposition fails terminally: {\\\"name\\\":\\\"AbortError\\\"}\",\"status\":\"passed\",\"title\":\"stops before execution when decomposition fails terminally: {\\\"name\\\":\\\"AbortError\\\"}\",\"duration\":0.629222000000027,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition falls back to single subtask when LLM returns invalid JSON\",\"status\":\"passed\",\"title\":\"falls back to single subtask when LLM returns invalid JSON\",\"duration\":0.9561000000003332,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: LLM decomposition\"],\"fullName\":\"Orchestrator: LLM decomposition emits task:decomposed event with subtasks\",\"status\":\"passed\",\"title\":\"emits task:decomposed event with subtasks\",\"duration\":0.8536220000000867,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: CI failure and retry\"],\"fullName\":\"Orchestrator: CI failure and retry retries when CI fails and eventually succeeds\",\"status\":\"passed\",\"title\":\"retries when CI fails and eventually succeeds\",\"duration\":1.3471079999999347,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: CI failure and retry\"],\"fullName\":\"Orchestrator: CI failure and retry fails task after exhausting max retries\",\"status\":\"passed\",\"title\":\"fails task after exhausting max retries\",\"duration\":0.90419699999984,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: CI failure and retry\"],\"fullName\":\"Orchestrator: CI failure and retry calls notifyFailure for each CI failure\",\"status\":\"passed\",\"title\":\"calls notifyFailure for each CI failure\",\"duration\":1.0568429999998443,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: CI failure and retry\"],\"fullName\":\"Orchestrator: CI failure and retry re-dispatches with error context on retry\",\"status\":\"passed\",\"title\":\"re-dispatches with error context on retry\",\"duration\":1.0940740000000915,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: status()\"],\"fullName\":\"Orchestrator: status() returns tasks and pool info\",\"status\":\"passed\",\"title\":\"returns tasks and pool info\",\"duration\":0.4141340000001037,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: status()\"],\"fullName\":\"Orchestrator: status() runs CI with a generous maxBuffer so verbose passing output isn't a false failure\",\"status\":\"passed\",\"title\":\"runs CI with a generous maxBuffer so verbose passing output isn't a false failure\",\"duration\":1.0168249999996988,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: cron watch\"],\"fullName\":\"Orchestrator: cron watch starts and stops cron\",\"status\":\"passed\",\"title\":\"starts and stops cron\",\"duration\":0.5302990000000136,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: cron watch\"],\"fullName\":\"Orchestrator: cron watch does not create duplicate timers on multiple startCronWatch calls\",\"status\":\"passed\",\"title\":\"does not create duplicate timers on multiple startCronWatch calls\",\"duration\":0.3391900000001442,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task map cap\"],\"fullName\":\"Orchestrator: task map cap defaults maxTasks to 500 and accepts a positive override\",\"status\":\"passed\",\"title\":\"defaults maxTasks to 500 and accepts a positive override\",\"duration\":0.4705069999999978,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task map cap\"],\"fullName\":\"Orchestrator: task map cap evicts the oldest completed tasks beyond maxTasks, keeping the newest\",\"status\":\"passed\",\"title\":\"evicts the oldest completed tasks beyond maxTasks, keeping the newest\",\"duration\":1.1019490000003316,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator: task map cap\"],\"fullName\":\"Orchestrator: task map cap _pruneTasks never drops an in-flight task even past the cap\",\"status\":\"passed\",\"title\":\"_pruneTasks never drops an in-flight task even past the cap\",\"duration\":0.3510420000002341,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1797064974195,\"endTime\":1797064974233.351,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/integration/orchestrator-workflow.test.js\"}]}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "/workspace/node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "/review/vitest.config.mjs",
+        "--configLoader",
+        "native",
+        "--reporter=json",
+        "--reporter=/review/public-assertion-reporter.mjs"
+      ],
+      "setup": false,
+      "ms": 3344,
+      "exitCode": 1,
+      "signal": null,
+      "stdout": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":2,\"numPassedTests\":0,\"numFailedTests\":2,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1797064974578,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"Orchestrator.addTask admission preflight\"],\"fullName\":\"Orchestrator.addTask admission preflight admits native Ollama, decomposes and sends the start notification\",\"status\":\"failed\",\"title\":\"admits native Ollama, decomposes and sends the start notification\",\"duration\":5.18533699999989,\"failureMessages\":[\"Error: The property \\\"_createEvolutionComposition\\\" is not defined on the object.\\n    at assert (file:///workspace/node_modules/@vitest/spy/dist/index.js:279:9)\\n    at Object.spyOn (file:///workspace/node_modules/@vitest/spy/dist/index.js:194:2)\\n    at fixture (/workspace/packages/cli/__tests__/verify-followup-06.test.js:18:6)\\n    at /workspace/packages/cli/__tests__/verify-followup-06.test.js:26:59\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator.addTask admission preflight\"],\"fullName\":\"Orchestrator.addTask admission preflight rejects a CLI-only Claude backend before decomposition or notification\",\"status\":\"failed\",\"title\":\"rejects a CLI-only Claude backend before decomposition or notification\",\"duration\":0.7582290000000285,\"failureMessages\":[\"Error: The property \\\"_createEvolutionComposition\\\" is not defined on the object.\\n    at assert (file:///workspace/node_modules/@vitest/spy/dist/index.js:279:9)\\n    at Object.spyOn (file:///workspace/node_modules/@vitest/spy/dist/index.js:194:2)\\n    at fixture (/workspace/packages/cli/__tests__/verify-followup-06.test.js:18:6)\\n    at /workspace/packages/cli/__tests__/verify-followup-06.test.js:34:59\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\"],\"meta\":{},\"tags\":[]}],\"startTime\":1797064977564,\"endTime\":1797064977569.7583,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-followup-06.test.js\"}]}\n",
+      "stderr": "",
+      "error": null
+    }
+  ],
+  "pass": false,
+  "detail": "candidate or baseline regression failed",
+  "failure": {
+    "code": "CANDIDATE_REGRESSION",
+    "stage": "candidate",
+    "outcome": "non_assertion_failure",
+    "assertionFailures": 0,
+    "nonAssertionFailures": 2,
+    "exitCode": 1,
+    "signal": null,
+    "error": null,
+    "total": 2,
+    "failedTests": [
+      {
+        "name": "Orchestrator.addTask admission preflight admits native Ollama, decomposes and sends the start notification",
+        "outcome": "non_assertion_failure",
+        "messages": [
+          "Error: The property \"_createEvolutionComposition\" is not defined on the object.\n    at assert (file:///workspace/node_modules/@vitest/spy/dist/index.js:279:9)\n    at Object.spyOn (file:///workspace/node_modules/@vitest/spy/dist/index.js:194:2)\n    at fixture (/workspace/packages/cli/__tests__/verify-followup-06.test.js:18:6)\n    at /workspace/packages/cli/__tests__/verify-followup-06.test.js:26:59\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20"
+        ]
+      },
+      {
+        "name": "Orchestrator.addTask admission preflight rejects a CLI-only Claude backend before decomposition or notification",
+        "outcome": "non_assertion_failure",
+        "messages": [
+          "Error: The property \"_createEvolutionComposition\" is not defined on the object.\n    at assert (file:///workspace/node_modules/@vitest/spy/dist/index.js:279:9)\n    at Object.spyOn (file:///workspace/node_modules/@vitest/spy/dist/index.js:194:2)\n    at fixture (/workspace/packages/cli/__tests__/verify-followup-06.test.js:18:6)\n    at /workspace/packages/cli/__tests__/verify-followup-06.test.js:34:59\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20"
+        ]
+      }
+    ],
+    "fileFailures": [],
+    "stdoutTail": "-followup-06.test.js:18:6)\\n    at /workspace/packages/cli/__tests__/verify-followup-06.test.js:26:59\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"Orchestrator.addTask admission preflight\"],\"fullName\":\"Orchestrator.addTask admission preflight rejects a CLI-only Claude backend before decomposition or notification\",\"status\":\"failed\",\"title\":\"rejects a CLI-only Claude backend before decomposition or notification\",\"duration\":0.7582290000000285,\"failureMessages\":[\"Error: The property \\\"_createEvolutionComposition\\\" is not defined on the object.\\n    at assert (file:///workspace/node_modules/@vitest/spy/dist/index.js:279:9)\\n    at Object.spyOn (file:///workspace/node_modules/@vitest/spy/dist/index.js:194:2)\\n    at fixture (/workspace/packages/cli/__tests__/verify-followup-06.test.js:18:6)\\n    at /workspace/packages/cli/__tests__/verify-followup-06.test.js:34:59\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\"],\"meta\":{},\"tags\":[]}],\"startTime\":1797064977564,\"endTime\":1797064977569.7583,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-followup-06.test.js\"}]}\n",
+    "stderrTail": ""
+  }
+}

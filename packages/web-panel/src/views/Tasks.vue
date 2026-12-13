@@ -6,6 +6,9 @@
         <p class="page-sub">查看后台任务队列、实时通知和任务执行结果。</p>
       </div>
       <a-space>
+        <a-button @click="showWorkspaceTasks = !showWorkspaceTasks"
+          >工作区任务</a-button
+        >
         <a-button ghost :loading="store.loading" @click="store.fetchTasks()">
           <template #icon><ReloadOutlined /></template>
           刷新
@@ -13,17 +16,43 @@
       </a-space>
     </div>
 
+    <WorkspaceTaskStatus v-if="showWorkspaceTasks" />
+
+    <a-alert
+      v-if="
+        store.listStatus === 'unavailable' || store.listStatus === 'partial'
+      "
+      type="warning"
+      show-icon
+      class="banner"
+      :message="
+        store.listStatus === 'partial' ? '任务列表不完整' : '暂时无法查询任务'
+      "
+      :description="
+        store.lastSuccessfulAt
+          ? '上次完整刷新于 ' + formatTime(store.lastSuccessfulAt)
+          : undefined
+      "
+    />
+
     <a-alert
       v-if="store.lastNotification"
-      :type="store.lastNotification.status === 'completed' ? 'success' : 'error'"
+      :type="
+        store.lastNotification.status === 'completed' ? 'success' : 'error'
+      "
       show-icon
       closable
       class="banner"
       @close="store.lastNotification = null"
     >
       <template #message>
-        任务{{ store.lastNotification.status === 'completed' ? '完成' : '结束' }}：
-        {{ store.lastNotification.description || store.lastNotification.id.slice(0, 16) }}
+        任务{{
+          store.lastNotification.status === "completed" ? "完成" : "结束"
+        }}：
+        {{
+          store.lastNotification.description ||
+          store.lastNotification.id.slice(0, 16)
+        }}
       </template>
       <template #description>
         <span v-if="store.lastNotification.error" class="error-text">
@@ -64,7 +93,11 @@
       class="panel-card"
       size="small"
     >
-      <div v-for="task in store.running" :key="task.id" class="task-item running">
+      <div
+        v-for="task in store.running"
+        :key="task.id"
+        class="task-item running"
+      >
         <div class="task-header">
           <a-tag :color="store.getStatusColor(task.status)">
             {{ task.status.toUpperCase() }}
@@ -73,9 +106,15 @@
           <span class="task-id">{{ task.id.slice(0, 16) }}</span>
         </div>
         <div class="task-meta">
-          <span>类型: {{ task.type || '-' }}</span>
-          <span>已运行: {{ store.formatDuration(Date.now() - task.startedAt) }}</span>
-          <a-button size="small" danger @click="store.stopTask(task.id)">停止</a-button>
+          <span>类型: {{ task.type || "-" }}</span>
+          <span v-if="task.source">来源 {{ task.source }}</span>
+          <span
+            >已运行:
+            {{ store.formatDuration(Date.now() - task.startedAt) }}</span
+          >
+          <a-button size="small" danger @click="store.stopTask(task.id)"
+            >停止</a-button
+          >
         </div>
       </div>
     </a-card>
@@ -89,9 +128,19 @@
         row-key="id"
         size="small"
       >
+        <template #emptyText>
+          {{
+            store.listStatus === "complete"
+              ? "暂无任务"
+              : "暂无可显示的查询结果"
+          }}
+        </template>
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">
-            <a-tag :color="store.getStatusColor(record.status)">{{ record.status }}</a-tag>
+            <a-tag :color="store.getStatusColor(record.status)">{{
+              record.status
+            }}</a-tag>
+            <span v-if="record.waitingOn">{{ record.waitingOn }}</span>
           </template>
           <template v-else-if="column.key === 'description'">
             <span :title="record.command">{{ record.description }}</span>
@@ -103,7 +152,9 @@
             {{ formatTime(record.createdAt) }}
           </template>
           <template v-else-if="column.key === 'result'">
-            <span v-if="record.error" class="error-text">{{ truncate(record.error, 60) }}</span>
+            <span v-if="record.error" class="error-text">{{
+              truncate(record.error, 60)
+            }}</span>
             <span v-else-if="record.result" class="success-text">
               {{ truncate(String(record.result), 60) }}
             </span>
@@ -126,44 +177,46 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted } from 'vue'
-import { ReloadOutlined } from '@ant-design/icons-vue'
-import { useTasksStore } from '../stores/tasks'
+import { onMounted, onUnmounted, ref } from "vue";
+import { ReloadOutlined } from "@ant-design/icons-vue";
+import { useTasksStore } from "../stores/tasks";
+import WorkspaceTaskStatus from "../components/WorkspaceTaskStatus.vue";
 
-const store = useTasksStore()
+const store = useTasksStore();
+const showWorkspaceTasks = ref(false);
 
 const columns = [
-  { title: '状态', key: 'status', width: 90 },
-  { title: '描述', key: 'description', ellipsis: true },
-  { title: '类型', dataIndex: 'type', width: 100 },
-  { title: '耗时', key: 'duration', width: 90 },
-  { title: '创建时间', key: 'createdAt', width: 180 },
-  { title: '结果', key: 'result', ellipsis: true },
-  { title: '操作', key: 'action', width: 80 },
-]
+  { title: "状态", key: "status", width: 90 },
+  { title: "描述", key: "description", ellipsis: true },
+  { title: "类型", dataIndex: "type", width: 100 },
+  { title: "耗时", key: "duration", width: 90 },
+  { title: "创建时间", key: "createdAt", width: 180 },
+  { title: "结果", key: "result", ellipsis: true },
+  { title: "操作", key: "action", width: 80 },
+];
 
 function getDuration(task) {
-  if (task.status === 'running' && task.startedAt) {
-    return store.formatDuration(Date.now() - task.startedAt)
+  if (task.status === "running" && task.startedAt) {
+    return store.formatDuration(Date.now() - task.startedAt);
   }
   if (task.completedAt && task.startedAt) {
-    return store.formatDuration(task.completedAt - task.startedAt)
+    return store.formatDuration(task.completedAt - task.startedAt);
   }
-  return '-'
+  return "-";
 }
 
 function formatTime(ts) {
-  if (!ts) return '-'
-  return new Date(ts).toLocaleString()
+  if (!ts) return "-";
+  return new Date(ts).toLocaleString();
 }
 
 function truncate(str, len) {
-  if (!str) return ''
-  return str.length > len ? `${str.slice(0, len)}...` : str
+  if (!str) return "";
+  return str.length > len ? `${str.slice(0, len)}...` : str;
 }
 
-onMounted(() => store.startPolling(5000))
-onUnmounted(() => store.stopPolling())
+onMounted(() => store.startPolling(5000));
+onUnmounted(() => store.stopPolling());
 </script>
 
 <style scoped>

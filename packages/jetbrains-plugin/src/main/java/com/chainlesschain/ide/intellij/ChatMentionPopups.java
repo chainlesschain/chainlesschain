@@ -61,7 +61,7 @@ final class ChatMentionPopups {
         }
     }
 
-    private static boolean isProjectTrusted(Project project) {
+    static boolean isProjectTrusted(Project project) {
         if (Boolean.getBoolean("idea.trust.all.projects")) return true;
         try {
             Class<?> type = Class.forName("com.intellij.ide.impl.TrustedProjects");

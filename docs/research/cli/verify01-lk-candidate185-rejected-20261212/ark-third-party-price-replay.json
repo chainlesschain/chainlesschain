@@ -1,0 +1,57 @@
+{
+  "sampleId": "verify-03",
+  "nativeEntry": "win32-jetbrains",
+  "runId": 48936077378,
+  "deliveryId": 16601659912,
+  "acceptanceId": 16601908326,
+  "receiptDigest": "sha256:76207e1bb935d549e29a4c68dbe69f994473f72560270dc1c40d7ed73854fe0b",
+  "input": {
+    "provider": "volcengine",
+    "model": "deepseek-v5-pro",
+    "inputTokens": 1000000,
+    "outputTokens": 1000000,
+    "totalTokens": 2000000
+  },
+  "checks": [
+    {
+      "commit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+      "digests": {
+        "llm-pricing.js": "sha256:f8f5157e1574021547f416d49e90762e2539285c403233fa8955bab663a25c74",
+        "model-context-catalog.js": "sha256:b8ac4baae6fdbbfcaffed2869ed3404d96379593f68b87168867dd05a6d66c50"
+      },
+      "observed": {
+        "in": 0.11,
+        "out": 0.28,
+        "pattern": "pro"
+      },
+      "cost": {
+        "totalCost": 0.39,
+        "currency": "USD",
+        "unpricedCount": 0
+      },
+      "positiveControl": {
+        "in": 0.435,
+        "out": 0.87,
+        "pattern": "deepseek-v4-pro"
+      }
+    },
+    {
+      "commit": "880aa659c923a313bf682a87a854adaa36b76866",
+      "digests": {
+        "llm-pricing.js": "sha256:8b274347c2bc280adc40e28892f63b6edd64afde8d3de159da1cf4614af4ea7c",
+        "model-context-catalog.js": "sha256:b8ac4baae6fdbbfcaffed2869ed3404d96379593f68b87168867dd05a6d66c50"
+      },
+      "observed": null,
+      "cost": {
+        "totalCost": 0,
+        "currency": "USD",
+        "unpricedCount": 1
+      },
+      "positiveControl": {
+        "in": 0.435,
+        "out": 0.87,
+        "pattern": "deepseek-v4-pro"
+      }
+    }
+  ]
+}

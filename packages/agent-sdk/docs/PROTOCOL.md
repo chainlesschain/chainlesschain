@@ -71,6 +71,16 @@ before displaying it as effective. Missing/invalid acknowledgement is unconfirme
 a requested mode is never proof of tightened execution. A replacement child must
 wait for old-process termination confirmation, independently of this display ACK.
 
+#### Interactive user delivery (optional v1 addition)
+
+`system/init` advertises `user_delivery:{version:1}` when the CLI understands
+`delivery` on `type:"user"`. In interactive streams, `"queue"` waits for the
+active turn to finish. `"steer"` can move ahead of explicitly queued prompts and
+hand off at a safe model or tool boundary. Earlier ordered controls and legacy
+input keep their place. When idle, either mode starts a turn. Noninteractive
+streams process both in arrival order. Omit `delivery` for legacy behavior.
+The `type:"interrupt"` event still aborts only the current turn.
+
 #### Durable input receipts (optional v1 addition)
 
 An explicit canonical session advertises `input_receipts:{version:1}` on
@@ -98,8 +108,9 @@ model dispatch, the CLI emits:
 }
 ```
 
-`inputDigest` binds the original parsed text, image paths, LLM hint and worklog
-session, before file/command/image expansion. It is an opaque value to clients.
+`inputDigest` binds the original parsed text, image paths, LLM hint, worklog
+session and explicit delivery mode, before file/command/image expansion. It is
+an opaque value to clients.
 `eventHash` identifies the committed user event. Neither proves that execution
 started, finished, or succeeded. A crash between append and dispatch can leave
 an accepted input without model output; clients MUST NOT automatically replay it.
@@ -294,6 +305,23 @@ Source of truth: `packages/cli/src/lib/capability-negotiation.js`
 `packages/cli/__tests__/fixtures/capability-negotiation-cases.json`.
 
 ### 1.3 SDK contracts built on this
+
+#### App Server turn steering
+
+An App Server that negotiates `turn_steering` accepts `turn/steer` with
+`{ threadId, turnId, input, idempotencyKey? }`. `input` is non-command text of
+at most 16 KiB. The turn must belong to the addressed thread and be active.
+
+`{ turnId, itemId, status: "queued" }` acknowledges a pending instruction.
+Retry the same payload with the same `idempotencyKey` to receive its existing
+acknowledgement on that connection. The server retains at most 16 pending
+instructions per active turn. When the runtime reaches a safe boundary, the
+server records the instruction as a `user_message` item under the same turn
+and continues from the saved context. Completed tool results are preserved.
+`turn/interrupt` still stops the active turn and discards pending steering.
+The terminal `turn/completed` notification describes the whole turn, including
+any continuation. Check for the `user_message` item to verify delivery and
+the terminal notification for the final turn status.
 
 - **Approval callback**: supplying an approval handler implies
   `--interactive-approvals`; each `approval_request` is answered with a

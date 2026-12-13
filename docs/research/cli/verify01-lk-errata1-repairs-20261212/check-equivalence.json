@@ -1,0 +1,85 @@
+{
+  "schema": "chainlesschain.verify01-engineering-check-byte-equivalence/v1",
+  "method": "Regenerated the review pack from the committed project manifest. Compared each entire generated script byte-for-byte and verified its SHA-256 against each pack. The cited candidate executions used the preceding pack.",
+  "newExecutionsForListedTasks": 0,
+  "manifest": "docs/research/cli/verify01-project-revisions/2026-12-12-lk-pricing-fix-task-edition-2-errata-1.json",
+  "manifestVerifiedAtCommit": "4250d53053225ab98602be99553f0bc0054fd453",
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "taskErrata": "native-maintenance-36plus9/v2-errata-1",
+  "catalogDigest": "sha256:a7647ee45c4456c2203417bb74b87b9b7dacda0bebd9b2ee01b5a5225b48c154",
+  "specsDigest": "sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7",
+  "runtimeDigest": "sha256:aaa148762adaff70d498b930d95639601480d79c78e4ad5d77d17a1550c03379",
+  "acceptanceImageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+  "previous": {
+    "projectManifestDigest": "sha256:24f1f7fef7cb1c7e1a396b6c0ee61411e4cc75264499d4392e7bb0dee7fc56ee",
+    "planDigest": "sha256:625dd59ac540e0498e4ac330f648356863ea116f1c3ac6d57d209f8e461e0c36",
+    "reviewPackDigest": "sha256:fce1d011effb322ef1a9422e43f2cddf8e8d7571dadac76341079e18ac59b0f8"
+  },
+  "committed": {
+    "projectManifestDigest": "sha256:68eda5cb82e57fe8339207366a7efe07667d462def95cacf239e0ff07dc4ea6a",
+    "planDigest": "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a",
+    "reviewPackDigest": "sha256:45c40c23091968220682a038cab0e8c46678df940461e112cdcb8e82dcc4a71d"
+  },
+  "tasks": [
+    {
+      "taskId": "verify-03",
+      "scripts": {
+        "setup": {
+          "file": "verify-03-setup.mjs",
+          "bytes": 45144,
+          "previousSha256": "sha256:b90ccde788b07914fa5463155972baafd755943432bacdfa6d2f1a8c2263d99e",
+          "committedSha256": "sha256:b90ccde788b07914fa5463155972baafd755943432bacdfa6d2f1a8c2263d99e",
+          "byteIdentical": true
+        },
+        "check": {
+          "file": "verify-03-check.mjs",
+          "bytes": 45106,
+          "previousSha256": "sha256:16e39b9472054f2b7448c16aca282c60a140afc73757ce98a7ffcf86e7c89866",
+          "committedSha256": "sha256:16e39b9472054f2b7448c16aca282c60a140afc73757ce98a7ffcf86e7c89866",
+          "byteIdentical": true
+        }
+      },
+      "previousExecution": {
+        "archivedSummary": "docs/research/cli/verify01-lk-errata1-repairs-20261212/ark-second-fixture-replay.json",
+        "archivedSummarySha256": "sha256:16c8a0861cbbf12f3bc6fbd6df058553b5d91fe938edadf9900671f4b89bc0c0",
+        "archivedCandidate": "docs/research/cli/verify01-lk-errata1-repairs-20261212/ark-second-fixture-engineering.test.js.txt",
+        "archivedCandidateSha256": "sha256:1fe5b998794607f21e2a070f24528cc8431fe8a04b306433d0e3fdf363edfa25",
+        "originalReceiptSha256": "sha256:ef60222c8037fcb4f4d1be14c78c5448ea3ee0024a5cfc4de8613304279ef19e",
+        "engineeringReceiptSha256": "sha256:2da7d6112e6792cf6336c6c00dfe7eda2533a276274ab80e7ec9f84c5a6847af",
+        "baselinePassed": 38,
+        "candidatePassed": 10,
+        "detectedConditions": 9
+      }
+    },
+    {
+      "taskId": "verify-09",
+      "scripts": {
+        "setup": {
+          "file": "verify-09-setup.mjs",
+          "bytes": 43634,
+          "previousSha256": "sha256:5b3d9a63530b58ca5d4783db5ee1da144248220546d3f19f50d19fdb78ab5a3f",
+          "committedSha256": "sha256:5b3d9a63530b58ca5d4783db5ee1da144248220546d3f19f50d19fdb78ab5a3f",
+          "byteIdentical": true
+        },
+        "check": {
+          "file": "verify-09-check.mjs",
+          "bytes": 43596,
+          "previousSha256": "sha256:1895867a75558c4ea3261ec5c9e3c4529e5b0b60ea01052b76770b6c63c7929a",
+          "committedSha256": "sha256:1895867a75558c4ea3261ec5c9e3c4529e5b0b60ea01052b76770b6c63c7929a",
+          "byteIdentical": true
+        }
+      },
+      "previousExecution": {
+        "archivedSummary": "docs/research/cli/verify01-lk-errata1-repairs-20261212/history-first-fixture-replay.json",
+        "archivedSummarySha256": "sha256:7da95ede0e92ff70e00c6dddff4d00ec5ab17278868906ddc22737614eccacbc",
+        "archivedCandidate": "docs/research/cli/verify01-lk-errata1-repairs-20261212/history-first-fixture-engineering.test.js.txt",
+        "archivedCandidateSha256": "sha256:dfccaf43c4fb6c12cdfabd3a08092f609b8d1884ebe43ed178d7fbdea436b4fc",
+        "originalReceiptSha256": "sha256:05b64747e74be6ed89010fd8f7bccad108fdccd96d0059082f9198fc44e69fd4",
+        "engineeringReceiptSha256": "sha256:731154c72b40b4a5692fea385c9d8a619bd38fee33ca2e8e2287092146b826aa",
+        "baselinePassed": 13,
+        "candidatePassed": 3,
+        "detectedConditions": 1
+      }
+    }
+  ]
+}

@@ -6,15 +6,203 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
 import {
   nativeProviderProfile,
   assertNativeProviderIdentity,
+  assertNativePrereleaseProject,
 } from "../scripts/verify01-native-provider-profile.mjs";
 import { nativeEnvironment } from "../scripts/verify01-native-task-campaign.mjs";
+import { resolveLlmConnection } from "../src/lib/llm-connection-resolution.js";
 import { inspectModelTrace } from "../scripts/verify01-volcengine-task-diagnostic.mjs";
 import { DIAGNOSTIC } from "../scripts/verify01-volcengine-task-diagnostic.mjs";
 import { loadNativeProjectRevision } from "../scripts/verify01-project-revision.mjs";
 import { validateNativePackageSetFile } from "../scripts/verify01-native-retest-plan.mjs";
+
+test("LK candidate acceptance binds an explicit frozen-project subset independently of the runtime", () => {
+  const packages = validateNativePackageSetFile(
+    "docs/research/cli/verify01-package-sets/2026-11-24-lk-prerelease163.json",
+  );
+  const { prepublication } = JSON.parse(packages.bytes);
+  const sourceSha = "d".repeat(40);
+  const project = {
+    projectCommit: DIAGNOSTIC.projectCommit,
+    planDigest: DIAGNOSTIC.planDigest,
+    revisionBinding: null,
+  };
+  assert.notEqual(prepublication.sourceCommit, project.projectCommit);
+  const profile = nativeProviderProfile("lk");
+  const hash = (value) =>
+    `sha256:${createHash("sha256").update(value).digest("hex")}`;
+  const modelTransport = {
+    provider: profile.provider,
+    runtimeProvider: profile.runtimeProvider,
+    model: profile.model,
+    endpoint: profile.policy.endpoint,
+    policyDigest: hash(JSON.stringify(profile.policy)),
+    defaultThinkingPreserved: true,
+    formalSample: false,
+  };
+  const summary = {
+    executionSourceCommit: sourceSha,
+    projectCommit: project.projectCommit,
+    planDigest: project.planDigest,
+    cohortKind: profile.cohortKind,
+    selectionScope: "operator-subset",
+    selectedSampleIds: ["verify-04"],
+    versions: packages.versions,
+    packageSetDigest: packages.packageSetDigest,
+    prepublication,
+    modelTransport,
+  };
+  summary.executionIdentityDigest = hash(
+    JSON.stringify({
+      sourceSha,
+      taskPlanDigest: project.planDigest,
+      versions: packages.versions,
+      packageSetDigest: packages.packageSetDigest,
+      modelTransport,
+    }),
+  );
+  assert.equal(
+    assertNativeProviderIdentity(summary, "lk", sourceSha, packages, project),
+    summary.executionIdentityDigest,
+  );
+  assert.throws(
+    () =>
+      assertNativeProviderIdentity(
+        { ...summary, selectionScope: "full-native-group" },
+        "lk",
+        sourceSha,
+        packages,
+        project,
+      ),
+    /explicit samples/u,
+  );
+  assert.throws(() =>
+    assertNativeProviderIdentity(
+      {
+        ...summary,
+        prepublication: {
+          ...prepublication,
+          sourceCommit: project.projectCommit,
+        },
+      },
+      "lk",
+      sourceSha,
+      packages,
+      project,
+    ),
+  );
+
+  const selected = { ...project, provider: "lk", sampleIds: ["verify-04"] };
+  assert.throws(() =>
+    assertNativePrereleaseProject(prepublication, {
+      ...selected,
+      revisionBinding: {},
+    }),
+  );
+  assert.throws(() =>
+    assertNativePrereleaseProject(prepublication, {
+      ...selected,
+      projectCommit: prepublication.sourceCommit,
+    }),
+  );
+  const repaired = { ...selected, provider: "openai", revisionBinding: {} };
+  assert.throws(
+    () => assertNativePrereleaseProject(prepublication, repaired),
+    /source must match/u,
+  );
+  assert.doesNotThrow(() =>
+    assertNativePrereleaseProject(prepublication, {
+      ...repaired,
+      projectCommit: prepublication.sourceCommit,
+    }),
+  );
+});
+
+test("LK v2 repaired-source candidates bind the engine and project before a full round", () => {
+  const base = new URL(
+    "../../../docs/research/cli/verify01-plan-2026-10-13-volcengine/plan.json",
+    import.meta.url,
+  );
+  const plan = JSON.parse(fs.readFileSync(base, "utf8"));
+  const projectCommit = "c".repeat(40);
+  const candidate = { sourceCommit: projectCommit };
+  const revisionBinding = {
+    schema: "chainlesschain.verify01-project-revision/v2",
+    parentProjectCommit: DIAGNOSTIC.projectCommit,
+    parentPlanDigest: DIAGNOSTIC.planDigest,
+    projectCommit,
+    selectedSampleIds: plan.samples.map((sample) => sample.id),
+  };
+  const project = { provider: "lk", projectCommit, revisionBinding };
+  assert.doesNotThrow(() => assertNativePrereleaseProject(candidate, project));
+  assert.doesNotThrow(() =>
+    assertNativePrereleaseProject(candidate, {
+      ...project,
+      sampleIds: ["verify-04"],
+    }),
+  );
+  for (const patch of [
+    { projectCommit: "d".repeat(40) },
+    { sampleIds: [] },
+    { sampleIds: ["verify-99"] },
+    { sampleIds: ["verify-04", "verify-04"] },
+    { revisionBinding: { ...revisionBinding, projectCommit: "d".repeat(40) } },
+    {
+      revisionBinding: {
+        ...revisionBinding,
+        parentProjectCommit: "d".repeat(40),
+      },
+    },
+    {
+      revisionBinding: {
+        ...revisionBinding,
+        parentPlanDigest: "sha256:" + "d".repeat(64),
+      },
+    },
+    {
+      revisionBinding: { ...revisionBinding, selectedSampleIds: ["verify-04"] },
+    },
+    {
+      revisionBinding: {
+        ...revisionBinding,
+        schema: "chainlesschain.verify01-project-revision/v1",
+      },
+    },
+  ])
+    assert.throws(() =>
+      assertNativePrereleaseProject(candidate, { ...project, ...patch }),
+    );
+  assert.throws(() =>
+    assertNativePrereleaseProject({ sourceCommit: "d".repeat(40) }, project),
+  );
+
+  const planDigest = `sha256:${"e".repeat(64)}`;
+  const comparison = {
+    sourceCommit: "d".repeat(40),
+    comparisonProject: { commit: projectCommit, planDigest },
+  };
+  const frozenProject = { ...project, planDigest };
+  assert.doesNotThrow(() =>
+    assertNativePrereleaseProject(comparison, frozenProject),
+  );
+  for (const patch of [
+    { provider: "openai" },
+    { projectCommit: comparison.sourceCommit },
+    { planDigest: DIAGNOSTIC.planDigest },
+    { revisionBinding: null },
+    {
+      revisionBinding: { ...revisionBinding, selectedSampleIds: ["verify-03"] },
+    },
+    { sampleIds: ["verify-99"] },
+  ]) {
+    assert.throws(() =>
+      assertNativePrereleaseProject(comparison, { ...frozenProject, ...patch }),
+    );
+  }
+});
 
 test("trace identity follows the selected provider and rejects mismatched usage", () => {
   const original = nativeProviderProfile();
@@ -98,6 +286,7 @@ test("isolated OpenAI children receive only their broker capability in the corre
     );
     assert.equal(env.OPENAI_API_KEY, "scoped-offline-capability");
     assert.equal(env.VOLCENGINE_API_KEY, undefined);
+    assert.equal(env.CC_API_KEY, undefined);
     assert.equal(env.CC_FORMAL_QUALITY_EVAL_PROVIDER, "openai");
     assert.equal(
       env.CC_FORMAL_QUALITY_EVAL_ALLOWED_FILES,
@@ -105,6 +294,39 @@ test("isolated OpenAI children receive only their broker capability in the corre
     );
     assert.equal(env.CHAINLESSCHAIN_HOME, profile);
     assert.equal(env.CC_MAX_RETRIES, "0");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a native child can use its explicit capability at the operator broker", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-broker-env-"));
+  try {
+    const home = path.join(root, "home");
+    const profile = path.join(home, ".chainlesschain");
+    fs.mkdirSync(profile, { recursive: true });
+    const capability = "scoped-offline-capability";
+    const env = nativeEnvironment(
+      root,
+      home,
+      profile,
+      [],
+      capability,
+      "volcengine",
+    );
+    const options = {
+      provider: "volcengine",
+      baseUrl: "http://127.0.0.1:3100/v1",
+    };
+    assert.equal(env.VOLCENGINE_API_KEY, capability);
+    assert.equal(env.OPENAI_API_KEY, undefined);
+    assert.equal(resolveLlmConnection(options, [], { env }).apiKey, capability);
+    assert.equal(
+      resolveLlmConnection(options, [], {
+        env: { VOLCENGINE_API_KEY: capability },
+      }).apiKey,
+      null,
+    );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -177,6 +399,150 @@ test("acceptance rejects a different provider, source, policy or package identit
   }
 });
 
+test("LK workflow dispatch selects the registered project and requires an explicit prerelease manifest", (t) => {
+  const repository = fileURLToPath(new URL("../../../", import.meta.url));
+  const workflow = fs.readFileSync(
+    path.join(
+      repository,
+      ".github/workflows/verify01-native-task-campaign.yml",
+    ),
+    "utf8",
+  );
+  // The hosted workflow runs these Node tests with only the operator's
+  // production workspaces installed. Read the folded expressions and their
+  // dispatch defaults directly so the test needs no YAML dev dependency.
+  const inputBlock = workflow.match(
+    /^    inputs:\r?\n((?: +[^\n]*\r?\n|\r?\n)+)/mu,
+  )?.[1];
+  assert.ok(inputBlock, "workflow dispatch inputs exist");
+  const defaults = Object.fromEntries(
+    [...inputBlock.matchAll(/^      (\w+):\r?\n((?: {8}[^\n]*\r?\n)+)/gmu)].map(
+      ([, key, definition]) => {
+        const value = definition.match(/^        default: (\S+)\s*$/mu)?.[1];
+        return [key, value === '""' ? "" : value];
+      },
+    ),
+  );
+  assert.equal(defaults.package_set, "latest");
+  assert.equal(defaults.package_set_file, "");
+  assert.equal(defaults.project_revision_file, "");
+  assert.equal(defaults.accept_existing_run, "");
+  const selector = workflow.match(
+    /^        id: select\r?\n[\s\S]*?<<'NODE'\r?\n([\s\S]+?)^          NODE\s*$/mu,
+  )?.[1];
+  assert.ok(selector, "execute the exact workflow selection step");
+  const folder = fs.mkdtempSync(
+    path.join(os.tmpdir(), "cc-lk-workflow-selection-"),
+  );
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const packageDir = "docs/research/cli/verify01-package-sets/";
+  const publicFile =
+    packageDir + "2026-12-12-lk-public185-task-edition-2-errata-2.json";
+  const candidateFile = publicFile.replace("public185", "candidate185");
+  const releaseFile = publicFile.replace("public185", "release186");
+  const olderPublic = publicFile.replace("errata-2", "errata-1");
+  const olderCandidate = candidateFile.replace("errata-2", "errata-1");
+  const baseLatest = packageDir + "2026-10-18-latest.json";
+  const projectFor = (file) =>
+    JSON.parse(fs.readFileSync(path.join(repository, file), "utf8")).cohort
+      .projectSelection;
+  function check(choices, expectedPackage, expectedRevision, error) {
+    const inputs = { ...defaults, provider: "lk", ...choices };
+    // These two GitHub expressions use string inputs, comparisons, && and ||.
+    function evaluate(key) {
+      const lines = workflow.match(
+        new RegExp(`^  ${key}: >-\\r?\\n((?: {4}[^\\n]+\\r?\\n)+)`, "mu"),
+      )?.[1];
+      const expression = lines
+        ?.trim()
+        .match(/^\$\{\{\s*([\s\S]*?)\s*\}\}$/u)?.[1];
+      assert.ok(expression, `expected a folded workflow expression for ${key}`);
+      return runInNewContext(expression, { inputs });
+    }
+    const packageFile = evaluate("NATIVE_PACKAGE_SET_FILE");
+    const revisionFile = evaluate("NATIVE_PROJECT_REVISION_FILE");
+    assert.equal(packageFile, expectedPackage);
+    assert.equal(revisionFile, expectedRevision);
+    const result = spawnSync(
+      process.execPath,
+      ["--input-type=module", "-e", selector],
+      {
+        cwd: repository,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          NATIVE_PROVIDER: "lk",
+          NATIVE_PACKAGE_SET_FILE: packageFile,
+          NATIVE_PROJECT_REVISION_FILE: revisionFile,
+          PACKAGE_SET_SELECTION: inputs.package_set,
+          HOST_SELECTION: "windows",
+          ENTRY_SELECTION: "jetbrains",
+          SAMPLE_SELECTION: "verify-03",
+          LK_CREDENTIAL_PRESENT: "true",
+          DELIVERY_RUN: inputs.accept_existing_run,
+          DELIVERY_COMMIT: inputs.accept_existing_commit,
+          GITHUB_OUTPUT: path.join(folder, "output"),
+          FRESH_VOLCENGINE_ROUND: "false",
+          REPAIR_RUN: "",
+          REPAIR_COMMIT: "",
+          RESUME_ROUND: "1",
+        },
+      },
+    );
+    if (error) {
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, error);
+    } else assert.equal(result.status, 0, result.stderr);
+  }
+  check({}, publicFile, projectFor(publicFile));
+  check(
+    { package_set: "prerelease", package_set_file: candidateFile },
+    candidateFile,
+    projectFor(candidateFile),
+  );
+  check(
+    {
+      package_set: "prerelease",
+      package_set_file: releaseFile,
+      project_revision_file: projectFor(releaseFile),
+    },
+    releaseFile,
+    projectFor(releaseFile),
+  );
+  for (const file of [
+    olderPublic,
+    publicFile.replace("-errata-2", ""),
+    packageDir + "2026-12-12-lk-public184-verified-repair.json",
+  ])
+    check({ package_set_file: file }, file, projectFor(file));
+  for (const file of [olderCandidate, candidateFile.replace("-errata-2", "")])
+    check(
+      { package_set: "prerelease", package_set_file: file },
+      file,
+      projectFor(file),
+    );
+  check(
+    { package_set: "prerelease" },
+    "",
+    "",
+    /prerelease selection requires an explicit committed candidate package identity/,
+  );
+  const receipt = {
+    accept_existing_run: "48946792192",
+    accept_existing_commit: "8c6a0e1f8475fe41386fb1b08b95856bbbd6eb15",
+  };
+  check(receipt, baseLatest, "");
+  check(
+    {
+      ...receipt,
+      package_set_file: olderPublic,
+      project_revision_file: projectFor(olderPublic),
+    },
+    olderPublic,
+    projectFor(olderPublic),
+  );
+});
+
 test("the real acceptance workflow binds explicit repaired source and rejects substituted identities", (t) => {
   const repository = fileURLToPath(new URL("../../../", import.meta.url));
   const workflow = fs.readFileSync(
@@ -189,10 +555,6 @@ test("the real acceptance workflow binds explicit repaired source and rejects su
   const step = workflow
     .split("- name: Bind fresh provider delivery identity before acceptance")[1]
     .split("- name: Pin independent Linux checker image")[0];
-  assert.match(
-    step,
-    /NATIVE_PROJECT_REVISION_FILE: \$\{\{ inputs\.project_revision_file \|\| '' \}\}/u,
-  );
   const script = step.match(/<<'NODE'\r?\n([\s\S]+?)\r?\n\s+NODE/u)?.[1];
   assert.ok(script, "execute the exact workflow identity step");
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-provider-identity-"));

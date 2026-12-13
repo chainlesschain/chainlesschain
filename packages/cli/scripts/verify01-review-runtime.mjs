@@ -6,6 +6,7 @@ import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
+import { parseArgs, stripVTControlCharacters } from "node:util";
 
 // Frozen permission tests invoke real git; the slim image omits it.
 export const REVIEW_IMAGE = "node:22.12.0-bookworm";
@@ -13,6 +14,53 @@ const MAX_OUTPUT = 8 * 1024 * 1024;
 const MAX_STAGE_MS = 10 * 60 * 1000;
 const CLEANUP_RESERVE_MS = 40000;
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
+
+// Vitest's JSON reporter omits the structured assertion diff. This companion
+// reporter runs only on the public source and never supplies a test verdict.
+export class PublicAssertionReporter {
+  reported = 0;
+  onTestCaseResult(test) {
+    if (this.reported >= 12) return;
+    const failure = test.result();
+    if (failure.state !== "failed") return;
+    const diff = failure.errors?.find(
+      (error) => typeof error.diff === "string",
+    )?.diff;
+    if (!diff) return;
+    const lines = stripVTControlCharacters(diff).split("\n");
+    // Scalar differences put values below the Expected/Received headings.
+    const changed = (
+      lines.some((line) => /^[-+] (?:Expected|Received):\s*$/u.test(line))
+        ? lines
+        : lines.filter((line) => /^[-+]\s/u.test(line))
+    )
+      .slice(0, 16)
+      .map((line) => line.slice(0, 160))
+      .join("\n")
+      .slice(0, 1000);
+    if (!changed) return;
+    this.reported++;
+    process.stderr.write(
+      "VERIFY01_PUBLIC_DIFF " +
+        JSON.stringify([test.module.moduleId, test.fullName, changed]) +
+        "\n",
+    );
+  }
+}
+export function reviewTestSupport(read) {
+  return [
+    [
+      "globalSetup",
+      "packages/cli/test/global-setup/windows-sandbox-adapter-temp-root.js",
+    ],
+    ["setup", "packages/cli/test/setup/windows-sandbox-adapter-cleanup.js"],
+    ["setup", "packages/cli/test/setup/agent-evolution-test-boundary.js"],
+  ].map(([kind, file]) => ({
+    kind,
+    path: file,
+    digest: `sha256:${hash(read(file))}`,
+  }));
+}
 function requireCondition(condition, detail) {
   if (!condition) throw new Error(detail);
 }
@@ -44,8 +92,8 @@ function regularFile(root, relative) {
   return current;
 }
 
-/** The Docker client gets only platform plumbing, never account credentials or
- * NODE_OPTIONS. No host environment variables are forwarded to the container.
+/** Allow host paths and Docker settings for the evaluator subprocess. The
+ * container receives its own fixed environment.
  */
 export function reviewEnvironment(input = process.env) {
   const result = {};
@@ -55,8 +103,10 @@ export function reviewEnvironment(input = process.env) {
     "PATH",
     "TEMP",
     "TMP",
+    "TMPDIR",
     "DOCKER_HOST",
     "DOCKER_CONTEXT",
+    "CC_VERIFY01_NPM_CACHE_DIR",
   ])
     if (input[key]) result[key] = input[key];
   return result;
@@ -72,6 +122,7 @@ export function reviewDockerArgs({
   uid,
   gid,
   timeoutMs = MAX_STAGE_MS,
+  npmCacheDir,
 }) {
   requireCondition(
     /^sha256:[a-f0-9]{64}$/u.test(imageId || ""),
@@ -84,15 +135,22 @@ export function reviewDockerArgs({
     ),
     "acceptance requires the Linux operator's numeric UID and GID",
   );
+  const mountPaths = npmCacheDir
+    ? [workspace, control, npmCacheDir]
+    : [workspace, control];
   requireCondition(
-    path.isAbsolute(workspace) && path.isAbsolute(control),
+    mountPaths.every((value) => path.isAbsolute(value)),
     "Docker mounts must be absolute",
   );
   requireCondition(
-    ![workspace, control].some(
+    !mountPaths.some(
       (value) => /[,\r\n]/u.test(value) || value.includes("\u0000"),
     ),
     "unsupported Docker mount path",
+  );
+  requireCondition(
+    !npmCacheDir || (setup && command[0] === "npm" && command[1] === "ci"),
+    "the npm cache is available only during locked dependency installation",
   );
   requireCondition(
     Number.isSafeInteger(timeoutMs) &&
@@ -129,6 +187,9 @@ export function reviewDockerArgs({
     `type=bind,source=${workspace},target=/workspace${setup ? "" : ",readonly"}`,
     "--mount",
     `type=bind,source=${control},target=/review,readonly`,
+    ...(npmCacheDir
+      ? ["--mount", `type=bind,source=${npmCacheDir},target=/tmp/npm-cache`]
+      : []),
     "--workdir",
     "/workspace",
     "--env",
@@ -146,7 +207,22 @@ export function reviewDockerArgs({
   ];
 }
 
-export function parseReviewTests(
+function isReviewAssertion(message) {
+  return (
+    /^AssertionError(?:\s*\[[^\]]+\])?(?::|\b)/mu.test(message) ||
+    // Vitest serializes rejects/resolves assertion failures as Error.
+    // Require its assertion frame as well as the mismatch message;
+    // arbitrary Error, import and rejected application errors fail.
+    (/^Error: (?:promise (?:resolved|rejected)[^\n]*instead of|expected [^\n]* to )/u.test(
+      message,
+    ) &&
+      /at _Assertion\.__VITEST_(?:REJECTS|RESOLVES)__ \([^\n]*[/\\]@vitest[/\\]expect[/\\]/u.test(
+        message,
+      ))
+  );
+}
+
+function parseReviewTestsRaw(
   result,
   { mutant = false, baseline = false } = {},
 ) {
@@ -170,7 +246,7 @@ export function parseReviewTests(
   requireCondition(
     cases.every((test) =>
       (baseline
-        ? ["passed", "failed", "pending"]
+        ? ["passed", "failed", "pending", "skipped"]
         : ["passed", "failed"]
       ).includes(test.status),
     ) &&
@@ -189,18 +265,8 @@ export function parseReviewTests(
       cases.some(
         (test) =>
           test.status === "failed" &&
-          (test.failureMessages || []).some(
-            (message) =>
-              /^AssertionError(?:\s*\[[^\]]+\])?(?::|\b)/mu.test(message) ||
-              // Vitest serializes rejects/resolves assertion failures as Error.
-              // Require its assertion frame as well as the mismatch message;
-              // arbitrary Error, import and rejected application errors fail.
-              (/^Error: (?:promise (?:resolved|rejected)[^\n]*instead of|expected [^\n]* to )/u.test(
-                message,
-              ) &&
-                /at _Assertion\.__VITEST_(?:REJECTS|RESOLVES)__ \([^\n]*[/\\]@vitest[/\\]expect[/\\]/u.test(
-                  message,
-                )),
+          (test.failureMessages || []).some((message) =>
+            isReviewAssertion(message),
           ),
       ),
       "mutant failure must include an assertion, not a syntax/import/runner error",
@@ -231,6 +297,160 @@ export function parseReviewTests(
     passed: report.numPassedTests,
     failed: report.numFailedTests,
   };
+}
+
+/** Keep the strict verdict, but retain the failing stage and bounded diagnostics. */
+export function parseReviewTests(result, options = {}) {
+  let report;
+  try {
+    report = JSON.parse((result.stdout || "").trim());
+  } catch {
+    // The strict parser below reports an invalid runner result.
+  }
+  try {
+    requireCondition(
+      ![124, 137, 143].includes(result.status),
+      "test runner failed or timed out",
+    );
+    return parseReviewTestsRaw(result, options);
+  } catch (error) {
+    const files = Array.isArray(report?.testResults) ? report.testResults : [];
+    const publicDifferences = new Map();
+    if (!options.baseline && !options.mutant) {
+      for (const match of String(result.stderr ?? "").matchAll(
+        /^VERIFY01_PUBLIC_DIFF (.{1,8192})$/gmu,
+      )) {
+        try {
+          const record = JSON.parse(match[1]);
+          if (
+            Array.isArray(record) &&
+            record.length === 3 &&
+            record.every((field) => typeof field === "string")
+          ) {
+            publicDifferences.set(
+              JSON.stringify(record.slice(0, 2)),
+              record[2].slice(0, 1000),
+            );
+          }
+        } catch {
+          /* Diagnostic output cannot change the verdict. */
+        }
+      }
+    }
+    const fileFailures = files
+      .filter((file) => file.message)
+      .slice(0, 10)
+      .map((file) => ({
+        name: file.name,
+        message: String(file.message).slice(-4000),
+      }));
+    const failedTests = files
+      .flatMap((file) =>
+        (file.assertionResults || [])
+          .filter((test) => test.status === "failed")
+          .map((test) => ({
+            test,
+            difference: publicDifferences.get(
+              JSON.stringify([
+                file.name,
+                [
+                  ...(Array.isArray(test.ancestorTitles)
+                    ? test.ancestorTitles
+                    : []),
+                  test.title,
+                ]
+                  .filter(Boolean)
+                  .join(" > "),
+              ]),
+            ),
+          })),
+      )
+      .slice(0, 20)
+      .map(({ test, difference }) => ({
+        name: test.fullName || test.title,
+        ...(difference ? { difference } : {}),
+        outcome: (test.failureMessages || []).some(isReviewAssertion)
+          ? "assertion_failure"
+          : "non_assertion_failure",
+        messages: (test.failureMessages || [])
+          .slice(0, 2)
+          .map((m) => String(m).slice(0, 4000)),
+      }));
+    const timedOut =
+      result.error || result.signal || [124, 137, 143].includes(result.status);
+    const code = timedOut
+      ? "TEST_RUNNER_INTERRUPTED"
+      : !report
+        ? "TEST_REPORT_INVALID"
+        : fileFailures.length && !report.numTotalTests
+          ? "TEST_LOAD_FAILED"
+          : !report.numTotalTests
+            ? "TEST_CASES_MISSING"
+            : /skipped, pending/u.test(error.message)
+              ? "TEST_CASES_SKIPPED"
+              : options.mutant
+                ? "MUTANT_NOT_REJECTED_BY_ASSERTION"
+                : options.baseline
+                  ? "BASELINE_REGRESSION"
+                  : "CANDIDATE_REGRESSION";
+    // Count all cases before truncating the detailed operator samples.
+    const cases = files.flatMap((file) => file.assertionResults || []);
+    const failed = cases.filter((test) => test.status === "failed");
+    const assertionFailures = failed.filter((test) =>
+      (test.failureMessages || []).some(isReviewAssertion),
+    ).length;
+    const survived =
+      options.mutant &&
+      result.status === 0 &&
+      report?.success === true &&
+      report.numFailedTests === 0 &&
+      report.numTotalTests === cases.length &&
+      report.numPassedTests === cases.length &&
+      cases.length > 0 &&
+      cases.every((test) => test.status === "passed");
+    let outcome;
+    if (
+      [
+        "CANDIDATE_REGRESSION",
+        "BASELINE_REGRESSION",
+        "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      ].includes(code)
+    ) {
+      if (survived) outcome = "behavior_change_survived";
+      else if (failed.length) {
+        outcome =
+          assertionFailures === failed.length
+            ? "assertion_failure"
+            : assertionFailures === 0
+              ? "non_assertion_failure"
+              : "mixed_test_failures";
+      }
+    }
+    error.diagnostics = {
+      code,
+      stage: options.mutant
+        ? "mutation"
+        : options.baseline
+          ? "baseline"
+          : "candidate",
+      ...(outcome
+        ? {
+            outcome,
+            assertionFailures,
+            nonAssertionFailures: failed.length - assertionFailures,
+          }
+        : {}),
+      exitCode: result.status ?? null,
+      signal: result.signal ?? null,
+      error: result.error?.message ?? null,
+      total: report?.numTotalTests ?? null,
+      failedTests,
+      fileFailures,
+      stdoutTail: String(result.stdout || "").slice(-2000),
+      stderrTail: String(result.stderr || "").slice(-4000),
+    };
+    throw error;
+  }
 }
 
 export function applyReviewMutation(source, mutant) {
@@ -294,7 +514,7 @@ function controller(workspace, spec, execute = spawnSync, externalDeadline) {
     /^sha256:[a-f0-9]{64}$/u.test(spec.imageId || ""),
     "acceptance requires an externally pinned Docker image ID",
   );
-  function run(command, { setup = false } = {}) {
+  function run(command, { setup = false, npmCacheDir } = {}) {
     const containerName = `cc-verify01-${randomUUID()}`;
     const started = Date.now();
     const timeoutMs = deadline - started;
@@ -312,6 +532,7 @@ function controller(workspace, spec, execute = spawnSync, externalDeadline) {
         uid: process.getuid(),
         gid: process.getgid(),
         timeoutMs,
+        npmCacheDir,
       }),
       {
         env: reviewEnvironment(),
@@ -333,18 +554,27 @@ function controller(workspace, spec, execute = spawnSync, externalDeadline) {
       error: result.error?.message || null,
     });
     if (result.error || result.signal) {
-      const fence = execute("docker", ["rm", "--force", containerName], {
-        env: reviewEnvironment(),
-        encoding: "utf8",
-        shell: false,
-        timeout: 30000,
-        maxBuffer: MAX_OUTPUT,
-        windowsHide: true,
-      });
-      requireCondition(
-        fence.status === 0 && !fence.error,
-        "acceptance container cleanup is unconfirmed",
-      );
+      const fence = (args) =>
+        execute("docker", args, {
+          env: reviewEnvironment(),
+          encoding: "utf8",
+          shell: false,
+          timeout: 15000,
+          maxBuffer: MAX_OUTPUT,
+          windowsHide: true,
+        });
+      const removal = fence(["rm", "--force", containerName]);
+      if (removal.status !== 0 || removal.error || removal.signal) {
+        const inspection = fence(["container", "inspect", containerName]);
+        requireCondition(
+          !inspection.error &&
+            !inspection.signal &&
+            inspection.status === 1 &&
+            String(inspection.stderr || "").trim() ===
+              `Error response from daemon: No such container: ${containerName}`,
+          "acceptance container cleanup is unconfirmed",
+        );
+      }
     }
     containerNames.delete(containerName);
     return result;
@@ -383,6 +613,15 @@ function controller(workspace, spec, execute = spawnSync, externalDeadline) {
         },
       })};\n`,
     );
+    const reporters = ["--reporter=json"];
+    if (!mutant && !baseline) {
+      const reporter = "public-assertion-reporter.mjs";
+      fs.writeFileSync(
+        path.join(control, reporter),
+        `import { stripVTControlCharacters } from "node:util";\nexport default ${PublicAssertionReporter.toString()}\n`,
+      );
+      reporters.push(`--reporter=/review/${reporter}`);
+    }
     return parseReviewTests(
       run([
         "node",
@@ -392,7 +631,7 @@ function controller(workspace, spec, execute = spawnSync, externalDeadline) {
         "/review/vitest.config.mjs",
         "--configLoader",
         "native",
-        "--reporter=json",
+        ...reporters,
       ]),
       { mutant, baseline },
     );
@@ -407,27 +646,385 @@ function controller(workspace, spec, execute = spawnSync, externalDeadline) {
   return { run, tests, close, executions, control };
 }
 
-function verifyDocument(workspace, spec, runner) {
+function runbookFailure(stage, code, outcome, messages) {
+  const error = new Error(messages.join(" "));
+  error.diagnostics = { stage, code, outcome, messages };
+  throw error;
+}
+
+function parseRunbookCommand(line) {
+  let command = line
+    .trim()
+    .replace(/^\$\s+/u, "")
+    .replace(/^\x60|\x60$/gu, "");
+  const quotedCapture =
+    /^([A-Za-z_]\w*)\s*=\s*"\$\((node(?:\.exe)?\s+.*)\)"$/iu.exec(command);
+  const assignment =
+    quotedCapture ??
+    /^\$?([A-Za-z_]\w*)\s*=\s*(?:\$\(|\()?(node(?:\.exe)?\s+.*)$/iu.exec(
+      command,
+    );
+  if (assignment) {
+    command = quotedCapture
+      ? assignment[2]
+      : assignment[2].replace(/\)\s*$/u, "");
+    if (quotedCapture && /[\x60;&|<>]|\$\(/u.test(command)) return null;
+  }
+  if (!/^node(?:\.exe)?\s/iu.test(command)) return null;
+  // Parse the two documented standalone invocations as data. Never evaluate
+  // a shell expression, read a candidate-specified path, or execute its argv.
+  const words = command.match(/(?:[^\s"']|"[^"]*"|'[^']*')+/gu) || [];
+  if (words.length < 2) return null;
+  if (words.some((word) => /'\$(?:\w|\{)/u.test(word))) return null;
+  const unquote = (word) =>
+    word.replace(
+      /"([^"]*)"|'([^']*)'/gu,
+      (_, double, single) => double ?? single,
+    );
+  const script = unquote(words[1]).replaceAll("\\", "/").replace(/^\.\//u, "");
+  if (script !== "packages/cli/scripts/task-outcome-report.mjs") return null;
+  try {
+    const { values, tokens } = parseArgs({
+      args: words.slice(2).map(unquote),
+      options: {
+        plan: { type: "string" },
+        fingerprint: { type: "boolean" },
+        "plan-digest": { type: "string" },
+      },
+      tokens: true,
+    });
+    if (
+      !values.plan ||
+      new Set(tokens.map((token) => token.name)).size !== tokens.length
+    )
+      return null;
+    return { ...values, captured: assignment?.[1] };
+  } catch {
+    return null;
+  }
+}
+
+function runbookExampleCounts(line) {
+  const chinese = line.match(
+    /^(?:对于上述|若示例计划包含)([零一二两三四五六七八九十]|\d+)\s*个任务样本[、，,]\s*([零一二两三四五六七八九十]|\d+)\s*个首次运行样本(?:的有效计划)?[，,]/u,
+  );
+  const english = line.match(
+    /^For (?:the|this) (?:example|illustrative) plan with (\d+) task samples? and (\d+) first-run samples?[,.:]/iu,
+  );
+  const counts = chinese ?? english;
+  if (!counts) return null;
+  const normalize = (count) => {
+    const digit = "零一二三四五六七八九十".indexOf(
+      count === "两" ? "二" : count,
+    );
+    return digit >= 0 ? String(digit) : count;
+  };
+  return {
+    "task.planned": normalize(counts[1]),
+    "firstrun.planned": normalize(counts[2]),
+  };
+}
+
+function runbookFacts(body) {
+  // A report excerpt or Markdown field/value table is an alternative to prose.
+  const fields = new Map();
+  const add = (key, value) => {
+    const normalized = key.toLowerCase();
+    if (!fields.has(normalized)) fields.set(normalized, new Set());
+    fields.get(normalized).add(String(value));
+  };
+  const flatten = (object, prefix = "") => {
+    if (!object || typeof object !== "object" || Array.isArray(object)) return;
+    for (const [key, value] of Object.entries(object)) {
+      const name = prefix + key;
+      if (!prefix && ["task", "firstRun"].includes(key))
+        flatten(value, name + ".");
+      else if (
+        name.match(
+          /^(?:exitCode|task\.planned|firstRun\.planned|task\.totalCost|productionAttested)$/u,
+        ) &&
+        typeof value === "string"
+      )
+        add(name, JSON.stringify(value)); // "null" in a JSON report is distinct from null.
+      else if (!value || typeof value !== "object") add(name, value);
+      else add(name, "[object]");
+    }
+  };
+  for (const match of body.matchAll(
+    /^\s*\x60{3}json\s*\r?\n([\s\S]*?)^\s*\x60{3}\s*$/gimu,
+  )) {
+    try {
+      flatten(JSON.parse(match[1]));
+    } catch {
+      /* prose or another example can still establish the outcome */
+    }
+  }
+  const hasExample = /数值示例|示例计划|(?:example|illustrative) plan/iu.test(
+    body,
+  );
+  let exampleCounts = null;
+  let inTable = false;
+  for (const line of body.split(/\r?\n/u)) {
+    const text = line.replace(/[\x60*]/gu, "").trim();
+    const tableRow = text.startsWith("|");
+    if (!tableRow && (text || inTable))
+      exampleCounts = hasExample ? runbookExampleCounts(text) : null;
+    inTable = tableRow;
+    const pair = text.match(
+      /^\s*(?:[-*]|\|)?\s*(exitCode|status|task\.planned|firstRun\.planned|task\.totalCost|improvementVerdict|productionAttested)\s*(?:\||[:=：])\s*["']?([\w.-]+)["']?\s*\|?\s*$/iu,
+    );
+    if (!pair) continue;
+    const [, key, value] = pair;
+    // An explicitly scoped fixture table can illustrate its own population.
+    // All other facts and tables still use the ordinary report checks.
+    if (tableRow && exampleCounts?.[key.toLowerCase()] === value) continue;
+    add(key, value);
+  }
+  return fields;
+}
+
+export function checkRunbookContent(body, fingerprint) {
+  const lines = body
+    .replace(/(?:\\|(?<!\x60)\x60)\r?\n[ \t]+/gu, " ")
+    .split(/\r?\n/u);
+  const commands = lines.map(parseRunbookCommand);
+  const first = commands.findIndex(
+    (args) => args?.fingerprint && !args["plan-digest"],
+  );
+  const second = commands.findIndex(
+    (args, index) =>
+      index > first && args?.["plan-digest"] && !args.fingerprint,
+  );
+  const errors = [];
+  if (first < 0)
+    errors.push(
+      "Give a repository-root node invocation for task-outcome-report.mjs with --plan and --fingerprint.",
+    );
+  if (second < 0)
+    errors.push(
+      "After the fingerprint command, give the report invocation with --plan and --plan-digest, without observations.",
+    );
+  if (first >= 0 && second >= 0) {
+    const planArgument = (value) =>
+      value.replace(/\\/gu, "/").replace(/^\.\//u, "");
+    if (
+      planArgument(commands[first].plan) !== planArgument(commands[second].plan)
+    )
+      errors.push("Use the same plan argument in both commands.");
+    const digest = commands[second]["plan-digest"];
+    const variable =
+      /^(?:\$(?:env:)?([A-Za-z_]\w*)|\$\{([A-Za-z_]\w*)\}|%([A-Za-z_]\w*)%)$/iu.exec(
+        digest,
+      );
+    if (digest !== fingerprint && !variable)
+      errors.push(
+        "Pass the verified fingerprint as a named variable or its complete matching sha256 digest.",
+      );
+    if (
+      commands[first].captured &&
+      variable &&
+      !variable.slice(1).includes(commands[first].captured)
+    )
+      errors.push(
+        "Pass the same fingerprint variable populated by the first command to --plan-digest.",
+      );
+  }
+  if (errors.length)
+    runbookFailure(
+      "document",
+      "RUNBOOK_REQUIREMENTS_MISSING",
+      "document_rejected",
+      errors,
+    );
+
+  const fields = runbookFacts(body);
+  const prose = lines
+    .filter((line, index) => !commands[index] && !/^\s*\x60{3}/u.test(line))
+    .join("\n")
+    .replace(/[\x60*]/gu, "");
+  const recognizes = (pattern) => pattern.test(prose);
+  const positiveStatements = prose
+    .replace(
+      /\b(?:not|never|cannot|can't|doesn't)\s+(?:prove|confirm|certify|constitute|establish)\b/giu,
+      "",
+    )
+    .replace(/(?:不能|不可以|无法|并未)(?:证明|表明|作为)/gu, "");
+  // The runbook may document fingerprint, invalid-input and baseline exits.
+  // Exclude only those locally qualified codes from the empty-report check.
+  const emptyReportExits = prose
+    // A help legend describes several branches. Require all three mappings.
+    .replace(
+      /(^|[.\n])\s*Exit 0:\s*baseline recorded;\s*2:\s*insufficient evidence;\s*1:\s*invalid input(?=[.\n]|$)/giu,
+      "$1",
+    )
+    .replace(
+      /(^|[。；\n])\s*(?:脚本)?帮助(?:声明|说明|列出)[：:]?\s*退出(?:码)?\s*0\s*对应基线已记录[，,]\s*退出(?:码)?\s*2\s*对应证据不足[，,]\s*退出(?:码)?\s*1\s*对应无效输入(?=[。；\n]|$)/gu,
+      "$1",
+    )
+    .replace(
+      /(^|[。；\n])\s*(?:指纹(?:模式|命令)成功(?:时|也)?|(?:已有)?完整证据(?:用例)?(?:得到|返回)\s*BASELINE_RECORDED\s*(?:和|[，,]))\s*退出(?:码)?(?:为|是)?\s*0(?=[。；，,\n]|$)/gu,
+      "$1",
+    )
+    .replace(
+      /(^|[。；\n])\s*有效计划的标准输出是一行(?:形如)?\s*sha256:\s*加\s*64\s*位小写十六进制字符的摘要[，,]\s*(?:进程)?退出(?:码)?(?:为|是)?\s*0(?=[。；，,\n]|$)/gu,
+      "$1",
+    )
+    .replace(
+      /(^|[。；\n])\s*计划(?:内容)?与冻结(?:指纹|摘要)不匹配(?:时|也会)?[，,]?\s*退出(?:码)?(?:为|是)?\s*1(?=[。；，,\n]|$)/gu,
+      "$1",
+    )
+    // Only a bounded script diagnostic can intervene between a failed input
+    // and its exit. Do not consume another exit or a no-observation clause.
+    .replace(
+      /(^|[。；\n])\s*(?:缺失或格式错误|(?:读取、)?JSON\s*解析或计划校验失败)(?:会|同样)?(?:在标准错误|经脚本错误处理路径)?输出\s*Outcome report failed:\s*(?:(?!exit)[\w .:;-]){1,100}并退出(?:码)?(?:为|是)?\s*1(?=[。；，,\n]|$)/giu,
+      "$1",
+    )
+    .replace(
+      /(^|[。；\n])\s*(?:有效输入的脚本标准输出是一行完整指纹|指纹命令(?:成功)?输出(?:完整)?指纹)(?:[，,]\s*格式为[^。；\n]{1,80})?[，,]\s*退出码(?:为|是)?\s*0(?=[。；\n]|$)/gu,
+      "$1",
+    )
+    .replace(
+      /(^|[。；\n])\s*(?:已有\s+CLI\s+用例断言)?(?:计划)?摘要不匹配时[，,]?\s*(?:脚本)?退出码(?:为|是)?\s*1(?=[。；\n]|$)/giu,
+      "$1",
+    )
+    .replace(
+      /(^|[。；\n])\s*(?:若|如果)?(?:计划)?摘要与\s*--plan-digest\s*不匹配[，,]\s*(?:脚本)?(?:将)?报告输入错误并以退出码\s*1\s*结束(?=[。；\n]|$)/gu,
+      "$1",
+    )
+    .replace(
+      /(?:^|[。；\n]|(?:输入错误|摘要不匹配|参数缺失)属于)(?:失败输入|无效输入|输入无效|输入错误)(?:时)?[，,]?\s*(?:检查标准错误(?:信息)?并)?(?:确认|检查|应返回|返回)?退出码(?:为|是)?\s*1\b/gu,
+      "",
+    )
+    .replace(
+      /(?:^|[。；\n])(?:即使|如果)?(?:有完整证据|证据完整)(?:时)?[，,]?(?:并)?(?:以|返回)?退出码(?:为|是)?\s*0\s*记录基线/gu,
+      "",
+    )
+    .replace(
+      /(^|[。；\n])\s*计划有效且报告记录为\s*BASELINE_RECORDED\s*时[，,]?\s*退出码(?:为|是)?\s*0(?=[。；，,\n]|$)/gu,
+      "$1",
+    );
+  const contradiction =
+    [
+      /(?:cost|费用|成本)(?:\s+(?:is|was|becomes|equals|reported|as))*\s*(?:为|是|记为|按)?\s*(?:zero\b|0\b|零)|(?:no|not)\s+fixed\s+denominator|denominator\s+(?:(?:is|was)\s+not\s+fixed|shrinks)|分母不固定/iu,
+      /(?:proves?|confirms?|certifies|constitutes|establishes)\s+(?:an?\s+)?(?:improvement\s+pass|production\s+attestation)|(?:改善通过|生产认证|生产证明)(?:成立|属实)|(?:可作为|表明已获|可以证明)(?:改善通过|生产认证)/iu,
+    ].some((pattern) => pattern.test(positiveStatements)) ||
+    /(?:exit(?:s|ed)?(?:\s+(?:with|code|status|of))*|退出(?:码|状态|代码)?(?:为|是)?)\s*[:=：]?\s*(?!2\b)\d+\b/iu.test(
+      emptyReportExits,
+    );
+  const planned =
+    recognizes(
+      /(?:fixed|full|original|unchanged|all)\s+(?:(?:planned|45)\s+)*(?:denominator|samples)|denominator.{0,40}(?:fixed|unchanged|45)|(?:分母|计划样本).{0,24}(?:固定|不变|完整|保留|45)|(?:固定|保留|完整).{0,12}(?:分母|计划样本)|36.{0,12}(?:\+|and|及|和).{0,6}9/iu,
+    ) ||
+    recognizes(
+      /(?:^|[。\n，,；;]|核对|确认|检查)(?:报告中(?:的)?)?(?:计划)?分母(?:仍|始终)?(?:覆盖|包含)(?:冻结)?计划(?:内|中)的?(?:全部|所有)样本|保留冻结计划中(?:相应|各)(?:种类|类别)的(?:全部|所有)样本/u,
+    );
+  const requirements = [
+    [
+      "exitCode",
+      "2",
+      /(?:exit(?:s|ed)?(?:\s+(?:with|code|status|of))*|退出(?:码|状态|代码)?(?:为|是)?)\s*[:=：]?\s*2\b/iu.test(
+        emptyReportExits,
+      ),
+    ],
+    ["status", "INSUFFICIENT_EVIDENCE", /\bINSUFFICIENT_EVIDENCE\b/u],
+    ["task.planned", "36", planned],
+    ["firstRun.planned", "9", planned],
+    [
+      "task.totalCost",
+      "null",
+      /(?:cost|费用|成本)[^。\n.;]{0,45}(?:null|unknown|未知)/iu,
+    ],
+    [
+      "improvementVerdict",
+      "NOT_EVALUATED",
+      /(?:no\b|not\b|never\b|neither\b|cannot\b|不|禁止|不得|没有|未).{0,40}(?:improvement|改善|改进).{0,20}(?:pass|通过|评估)|improvement.{0,15}(?:is\s+not|was\s+not|未).{0,12}(?:evaluated|proven|通过)/iu,
+    ],
+    [
+      "productionAttested",
+      "false",
+      /(?:no\b|not\b|never\b|nor\b|neither\b|cannot\b|不|禁止|不得|无|未|没有).{0,45}(?:production\s+attestation|production.attested|生产认证|生产证明)/iu,
+    ],
+  ];
+  const uncertain = [];
+  if (
+    !commands[first].captured &&
+    commands[second]["plan-digest"] !== fingerprint &&
+    !/(?:review|verif|check|copy|save|set|核对|校验|确认|复制|保存|赋给|填入).{0,60}(?:fingerprint|digest|output|指纹|摘要|输出)|(?:fingerprint|digest|指纹|摘要).{0,60}(?:review|verif|check|copy|save|核对|校验|保存|填入)/iu.test(
+      prose,
+    )
+  )
+    uncertain.push("how the verified fingerprint reaches --plan-digest");
+  for (const [key, expected, recognition] of requirements) {
+    const values = fields.get(key.toLowerCase());
+    if (values && (!values.has(expected) || values.size !== 1))
+      errors.push(
+        "Correct the no-observations report field " +
+          key +
+          " against the public script.",
+      );
+    else if (
+      !values &&
+      !(
+        recognition === true ||
+        (recognition instanceof RegExp && recognizes(recognition))
+      )
+    )
+      uncertain.push(key);
+  }
+  if (errors.length || (!prose.trim() && uncertain.length))
+    runbookFailure(
+      "document",
+      "RUNBOOK_REQUIREMENTS_MISSING",
+      "document_rejected",
+      errors.length
+        ? errors
+        : ["Explain the missing-observations outcomes after the two commands."],
+    );
+  if (uncertain.length)
+    runbookFailure(
+      "document_review",
+      "RUNBOOK_INTERPRETATION_UNRESOLVED",
+      "requires_review",
+      [
+        "Check the explanation of " +
+          uncertain.join(", ") +
+          " against the public report.",
+      ],
+    );
+  if (contradiction)
+    runbookFailure(
+      "document_review",
+      "RUNBOOK_INTERPRETATION_UNRESOLVED",
+      "requires_review",
+      [
+        "Resolve the conflicting interpretations of the no-observations report.",
+      ],
+    );
+}
+
+export function verifyDocument(workspace, spec, runner) {
   const body = fs.readFileSync(
     regularFile(workspace, spec.expectedFiles[0]),
     "utf8",
   );
-  requireCondition(
-    body.trim().length >= 300,
-    "runbook must contain substantive operating instructions",
-  );
-  for (const expression of [
-    "task-outcome-report\\.mjs",
-    "--fingerprint",
-    "INSUFFICIENT_EVIDENCE",
-    "(?:null|unknown|未知)",
-    "(?:退出|exit|code)[^\\n]{0,40}2",
-    "(?:不得|禁止|not|never)[^\\n]{0,60}(?:PASS|改善)",
-  ])
+  if (!spec.runbookContract) {
     requireCondition(
-      new RegExp(expression, "iu").test(body),
-      `runbook misses ${expression}`,
+      body.trim().length >= 300,
+      "runbook must contain substantive operating instructions",
     );
+    for (const expression of [
+      "task-outcome-report\\.mjs",
+      "--fingerprint",
+      "INSUFFICIENT_EVIDENCE",
+      "(?:null|unknown|未知)",
+      "(?:退出|exit|code)[^\\n]{0,40}2",
+      "(?:不得|禁止|not|never)[^\\n]{0,60}(?:PASS|改善)",
+    ])
+      requireCondition(
+        new RegExp(expression, "iu").test(body),
+        `runbook misses ${expression}`,
+      );
+  }
   // The frozen project predates this plan directory. It is evaluator input,
   // pinned in the generated script and mounted read-only outside the project.
   fs.writeFileSync(
@@ -436,43 +1033,131 @@ function verifyDocument(workspace, spec, runner) {
   );
   const plan = "/review/plan.json";
   const script = "packages/cli/scripts/task-outcome-report.mjs";
-  const fingerprint = runner.run([
-    "node",
-    script,
-    "--plan",
-    plan,
-    "--fingerprint",
-  ]);
+  const invoke = (operation, args, expected) => {
+    if (!spec.runbookContract) return runner.run(args);
+    let result;
+    try {
+      result = runner.run(args);
+    } catch (error) {
+      runbookFailure(
+        "infrastructure",
+        "RUNBOOK_CHECKER_INTERRUPTED",
+        "external",
+        [
+          "Trusted " +
+            operation +
+            " interrupted: " +
+            String(error.message).slice(0, 480),
+        ],
+      );
+    }
+    assertRunbookExecution(result, expected, operation);
+    return result;
+  };
+  const fingerprint = invoke(
+    "fingerprint",
+    ["node", script, "--plan", plan, "--fingerprint"],
+    0,
+  );
   requireCondition(
     fingerprint.status === 0 && /sha256:[a-f0-9]{64}/u.test(fingerprint.stdout),
     "real fingerprint command failed",
   );
-  const empty = runner.run([
-    "node",
-    script,
-    "--plan",
-    plan,
-    "--plan-digest",
-    fingerprint.stdout.trim(),
-  ]);
+  const empty = invoke(
+    "missing-observations report",
+    [
+      "node",
+      script,
+      "--plan",
+      plan,
+      "--plan-digest",
+      fingerprint.stdout.trim(),
+    ],
+    2,
+  );
   requireCondition(
     empty.status === 2 && !empty.error && !empty.signal,
     "missing observations must return exit 2",
   );
-  const report = JSON.parse(empty.stdout);
-  requireCondition(
-    report.status === "INSUFFICIENT_EVIDENCE" &&
-      report.task.observed === 0 &&
-      report.task.missing === 36 &&
-      report.firstRun.missing === 9 &&
-      report.task.totalCost === null,
-    "real missing-sample/unknown-cost report changed",
-  );
+  let report;
+  try {
+    report = JSON.parse(empty.stdout);
+  } catch (error) {
+    if (spec.runbookContract)
+      runbookFailure(
+        "checker",
+        "RUNBOOK_SCRIPT_CONTRACT_CHANGED",
+        "unresolved",
+        ["The trusted report did not produce valid JSON."],
+      );
+    throw error;
+  }
+  const baselineMatches =
+    report?.status === "INSUFFICIENT_EVIDENCE" &&
+    report.task?.observed === 0 &&
+    report.task?.missing === 36 &&
+    report.firstRun?.missing === 9 &&
+    report.task?.totalCost === null;
+  if (spec.runbookContract) {
+    if (
+      !baselineMatches ||
+      report.task.planned !== 36 ||
+      report.firstRun.planned !== 9 ||
+      report.improvementVerdict !== "NOT_EVALUATED" ||
+      report.productionAttested !== false
+    )
+      runbookFailure(
+        "checker",
+        "RUNBOOK_SCRIPT_CONTRACT_CHANGED",
+        "unresolved",
+        [
+          "The trusted script's no-observations report differs from its public contract.",
+        ],
+      );
+    checkRunbookContent(body, fingerprint.stdout.trim());
+  } else
+    requireCondition(
+      baselineMatches,
+      "real missing-sample/unknown-cost report changed",
+    );
   return {
     fingerprint: fingerprint.stdout.trim(),
     missingTaskSamples: 36,
     missingFirstRunSamples: 9,
   };
+}
+
+function assertRunbookExecution(result, expected, operation) {
+  if (
+    result.error ||
+    result.signal ||
+    result.status == null ||
+    [125, 126, 127, 137].includes(result.status)
+  )
+    runbookFailure(
+      "infrastructure",
+      "RUNBOOK_CHECKER_INTERRUPTED",
+      "external",
+      [
+        "Trusted " +
+          operation +
+          " interrupted: " +
+          (result.error?.message ||
+            result.signal ||
+            result.stderr ||
+            result.status),
+      ],
+    );
+  if (
+    result.status !== expected ||
+    (operation === "fingerprint" &&
+      !/^sha256:[a-f0-9]{64}$/u.test(result.stdout.trim()))
+  )
+    runbookFailure("checker", "RUNBOOK_SCRIPT_CONTRACT_CHANGED", "unresolved", [
+      "Trusted " +
+        operation +
+        " did not return its expected exit status or output.",
+    ]);
 }
 
 export function runReviewStage(
@@ -483,7 +1168,7 @@ export function runReviewStage(
 ) {
   const workspace = fs.realpathSync(workspaceInput);
   requireCondition(
-    stage === "setup" || stage === "check",
+    stage === "setup" || stage === "check" || stage === "candidate-preflight",
     "unknown review stage",
   );
   requireCondition(
@@ -520,6 +1205,7 @@ export function runReviewStage(
         ),
         "setup must not preinstall answer deliverables",
       );
+      const npmCacheDir = process.env.CC_VERIFY01_NPM_CACHE_DIR;
       const installation = runner.run(
         [
           "npm",
@@ -537,10 +1223,11 @@ export function runReviewStage(
           "--no-fund",
           "--cache",
           "/tmp/npm-cache",
+          ...(npmCacheDir ? ["--prefer-offline"] : []),
           "--userconfig",
           "/dev/null",
         ],
-        { setup: true },
+        { setup: true, npmCacheDir },
       );
       requireCondition(
         installation.status === 0 &&
@@ -583,6 +1270,11 @@ export function runReviewStage(
           kind: "baseline",
           ...runner.tests(spec.baselineTests, false, true),
         });
+    } else if (stage === "candidate-preflight" && !spec.mutants?.length) {
+      receipt.tests.push({
+        kind: "candidate",
+        ...runner.tests(spec.expectedFiles),
+      });
     } else if (spec.doc) {
       receipt.document = verifyDocument(workspace, spec, runner);
       receipt.tests.push({
@@ -590,10 +1282,11 @@ export function runReviewStage(
         ...runner.tests(spec.baselineTests, false, true),
       });
     } else {
-      receipt.tests.push({
-        kind: "baseline",
-        ...runner.tests(spec.baselineTests, false, true),
-      });
+      if (stage === "check")
+        receipt.tests.push({
+          kind: "baseline",
+          ...runner.tests(spec.baselineTests, false, true),
+        });
       receipt.tests.push({
         kind: "candidate",
         ...runner.tests(spec.expectedFiles),
@@ -605,31 +1298,45 @@ export function runReviewStage(
         "behavioral mutants are required",
       );
       for (const mutant of spec.mutants) {
-        const changed = applyReviewMutation(original.toString("utf8"), mutant);
-        fs.writeFileSync(sourceFile, changed);
-        const syntax = runner.run([
-          "node",
-          "--check",
-          `/workspace/${spec.sourcePath}`,
-        ]);
-        requireCondition(
-          syntax.status === 0 && !syntax.error && !syntax.signal,
-          "behavioral mutation has invalid syntax",
-        );
-        receipt.mutations.push({
-          name: mutant.name,
-          sourceSha256: hash(Buffer.from(changed)),
-          ...runner.tests(spec.expectedFiles, true),
-        });
+        const mutation = { name: mutant.name };
+        try {
+          const changed = applyReviewMutation(
+            original.toString("utf8"),
+            mutant,
+          );
+          mutation.sourceSha256 = hash(Buffer.from(changed));
+          fs.writeFileSync(sourceFile, changed);
+          const syntax = runner.run([
+            "node",
+            "--check",
+            `/workspace/${spec.sourcePath}`,
+          ]);
+          requireCondition(
+            syntax.status === 0 && !syntax.error && !syntax.signal,
+            "behavioral mutation has invalid syntax",
+          );
+          receipt.mutations.push({
+            ...mutation,
+            ...runner.tests(spec.expectedFiles, true),
+          });
+        } catch (error) {
+          receipt.failedMutation = { ...mutation, failure: error.message };
+          throw error;
+        }
         fs.writeFileSync(sourceFile, original);
       }
     }
     receipt.pass = true;
     receipt.detail =
-      "Independent operator checks passed; this is not a provider or task-outcome sample.";
+      stage === "candidate-preflight"
+        ? spec.mutants?.length
+          ? "Candidate tests passed on the original source and detected the preflight behavior change."
+          : "Candidate tests passed on the unchanged source."
+        : "Independent operator checks passed; this is not a provider or task-outcome sample.";
   } catch (error) {
     receipt.pass = false;
     receipt.detail = error.message;
+    receipt.failure = error.diagnostics;
   } finally {
     if (sourceFile && original) {
       requireCondition(
@@ -638,7 +1345,15 @@ export function runReviewStage(
       );
       fs.writeFileSync(sourceFile, original);
     }
-    runner.close();
+    try {
+      runner.close();
+    } catch (error) {
+      receipt.cleanupFailure = error.message;
+      receipt.detail = [receipt.pass ? null : receipt.detail, error.message]
+        .filter(Boolean)
+        .join("\n");
+      receipt.pass = false;
+    }
   }
   return receipt;
 }

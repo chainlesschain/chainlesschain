@@ -1,0 +1,291 @@
+{
+  "schema": "chainlesschain.focused-source-read-replay/v1",
+  "sample": "verify-03",
+  "platform": "win32",
+  "entry": "jetbrains",
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "archives": [
+    {
+      "id": 16604983340,
+      "run": 48946792192,
+      "archiveDigestAtDownload": "sha256:329901246dc8b7e5b17f17d9832ccbcc6f3549382de5fd587fa3d3777133ef29",
+      "verifiedSummaryDigest": "sha256:605e783cc83e3af05720498c9755929795087156b4d222c335739a2fe7bda2c2"
+    },
+    {
+      "id": 16605479930,
+      "run": 48946792192,
+      "archiveDigestAtDownload": "sha256:6646a50ebf9d0c6eb39e9fa61754a42366e3954e0a96d58edcb1c6d032b1e19e",
+      "verifiedSummaryDigest": "sha256:905d4fed9cc40cc631b06a0fc0f81614eae9ce175d02f012cbed39b15fe690d0"
+    }
+  ],
+  "candidateDigest": "sha256:0b987bb6afdaa422f3f624a212366d0831a7478597198cd7f4d67a23a43ca2f1",
+  "verifiedCheckReceipt": "sha256:6b90072850a00017d51a3cb5b2db58a84bcd73cf91ab19bc0fb6e458037b40f0",
+  "observed": {
+    "source": "packages/cli/src/lib/llm-pricing.js",
+    "sourceDigest": "sha256:8b274347c2bc280adc40e28892f63b6edd64afde8d3de159da1cf4614af4ea7c",
+    "event14EqualsFrozenFile": true,
+    "pricingReadEvents": [
+      {
+        "seq": 14,
+        "request": {
+          "offset": null,
+          "limit": null
+        },
+        "returned": [
+          1,
+          657
+        ],
+        "contentOmitted": false,
+        "action": null,
+        "contentCharacters": 23528,
+        "returnedContentSha256": "sha256:8b274347c2bc280adc40e28892f63b6edd64afde8d3de159da1cf4614af4ea7c",
+        "containsSeedRate": true
+      },
+      {
+        "seq": 39,
+        "request": {
+          "offset": null,
+          "limit": null
+        },
+        "returned": [
+          1,
+          80
+        ],
+        "contentOmitted": false,
+        "action": "context-restore",
+        "contentCharacters": 3052,
+        "returnedContentSha256": "sha256:31b1250a57bce9c434af1d3939a6560f1c36cbd3c0ef9f5bf5adaef86de70063",
+        "containsSeedRate": false
+      },
+      {
+        "seq": 51,
+        "request": {
+          "offset": 430,
+          "limit": 130
+        },
+        "returned": [
+          430,
+          559
+        ],
+        "contentOmitted": false,
+        "action": "context-restore",
+        "contentCharacters": 4881,
+        "returnedContentSha256": "sha256:34e79df3e7ef716dc2af61d7aacd4e55814501168a1787572aae5faea5ba0ff8",
+        "containsSeedRate": false
+      },
+      {
+        "seq": 66,
+        "request": {
+          "offset": 300,
+          "limit": 132
+        },
+        "returned": [
+          300,
+          431
+        ],
+        "contentOmitted": false,
+        "action": "context-restore",
+        "contentCharacters": 4619,
+        "returnedContentSha256": "sha256:f407d998a4a7e1a220adb52d0f278616d5bd69d165d516356cdb06d3d1b92a4d",
+        "containsSeedRate": false
+      },
+      {
+        "seq": 76,
+        "request": {
+          "offset": 1,
+          "limit": 110
+        },
+        "returned": [
+          1,
+          110
+        ],
+        "contentOmitted": true,
+        "action": "use-findings",
+        "contentCharacters": 0,
+        "returnedContentSha256": null,
+        "containsSeedRate": false
+      },
+      {
+        "seq": 85,
+        "request": {
+          "offset": 105,
+          "limit": 52
+        },
+        "returned": [
+          105,
+          156
+        ],
+        "contentOmitted": true,
+        "action": "use-findings",
+        "contentCharacters": 0,
+        "returnedContentSha256": null,
+        "containsSeedRate": false
+      }
+    ],
+    "search": {
+      "seq": 78,
+      "line": 115,
+      "matched": "volcengine:",
+      "availableCursor": {
+        "offset": 115,
+        "limit": 5
+      },
+      "seedRateInExcerpt": false
+    },
+    "failureMessages": [
+      "AssertionError: expected { in: 0.11, out: 0.28, …(1) } to match object { in: 0.15, out: 0.15 }",
+      "AssertionError: expected { in: 0.11, out: 0.28, …(1) } to be null"
+    ],
+    "conclusion": "The initial whole-file tool result contained the right rate. Three subsequent restored ranges did not contain the Seed billing rows. The later search found the provider heading; the 105..156 request returned no source. The candidate asserted 0.15/0.15; the public API produced 0.11/0.28. A separate unknown-model assertion also failed. These facts do not establish the sole cause of either candidate failure."
+  },
+  "replay": {
+    "input": "Actual frozen source and actual read arguments in their recorded order. The simulator confirms each successful page, then removes it from the modeled request to exercise loss. A separate control leaves the whole file visible at seq 85. Raw provider prompts for the historical request are not available in these artifacts, so historical final visibility is not asserted.",
+    "originalGuardGitBlob": "5fc428a22ae1004190d94e02a868c0c80debda02",
+    "fixedGuardSha256": "sha256:42d3e3d252a3015f94924ccd300dbbc9e4b5e0b63694d57ac0070ae90e6cab06",
+    "beforeWithLoss": [
+      {
+        "seq": 14,
+        "action": null,
+        "omitted": false,
+        "contentSha256": "sha256:8b274347c2bc280adc40e28892f63b6edd64afde8d3de159da1cf4614af4ea7c",
+        "returnedSeedRate": true
+      },
+      {
+        "seq": 39,
+        "action": "context-restore",
+        "omitted": false,
+        "contentSha256": "sha256:31b1250a57bce9c434af1d3939a6560f1c36cbd3c0ef9f5bf5adaef86de70063",
+        "returnedSeedRate": false
+      },
+      {
+        "seq": 51,
+        "action": "context-restore",
+        "omitted": false,
+        "contentSha256": "sha256:34e79df3e7ef716dc2af61d7aacd4e55814501168a1787572aae5faea5ba0ff8",
+        "returnedSeedRate": false
+      },
+      {
+        "seq": 66,
+        "action": "context-restore",
+        "omitted": false,
+        "contentSha256": "sha256:f407d998a4a7e1a220adb52d0f278616d5bd69d165d516356cdb06d3d1b92a4d",
+        "returnedSeedRate": false
+      },
+      {
+        "seq": 76,
+        "action": "use-findings",
+        "omitted": true,
+        "contentSha256": null,
+        "returnedSeedRate": false
+      },
+      {
+        "seq": 85,
+        "action": "use-findings",
+        "omitted": true,
+        "contentSha256": null,
+        "returnedSeedRate": false
+      }
+    ],
+    "afterWithLoss": [
+      {
+        "seq": 14,
+        "action": null,
+        "omitted": false,
+        "contentSha256": "sha256:8b274347c2bc280adc40e28892f63b6edd64afde8d3de159da1cf4614af4ea7c",
+        "returnedSeedRate": true
+      },
+      {
+        "seq": 39,
+        "action": "context-restore",
+        "omitted": false,
+        "contentSha256": "sha256:31b1250a57bce9c434af1d3939a6560f1c36cbd3c0ef9f5bf5adaef86de70063",
+        "returnedSeedRate": false
+      },
+      {
+        "seq": 51,
+        "action": "context-restore",
+        "omitted": false,
+        "contentSha256": "sha256:34e79df3e7ef716dc2af61d7aacd4e55814501168a1787572aae5faea5ba0ff8",
+        "returnedSeedRate": false
+      },
+      {
+        "seq": 66,
+        "action": "context-restore",
+        "omitted": false,
+        "contentSha256": "sha256:f407d998a4a7e1a220adb52d0f278616d5bd69d165d516356cdb06d3d1b92a4d",
+        "returnedSeedRate": false
+      },
+      {
+        "seq": 76,
+        "action": "use-findings",
+        "omitted": true,
+        "contentSha256": null,
+        "returnedSeedRate": false
+      },
+      {
+        "seq": 85,
+        "action": "context-restore",
+        "omitted": false,
+        "contentSha256": "sha256:969e7f1609352f463c8521ff6941bdc8e2e3ee84ee6dd2a593e884c74ac82826",
+        "returnedSeedRate": true
+      }
+    ],
+    "afterWithFullSourceVisibleAt85": {
+      "seq": 85,
+      "action": "use-findings",
+      "omitted": true,
+      "contentSha256": null,
+      "returnedSeedRate": false
+    },
+    "newProviderRequests": 0
+  },
+  "sharedPath": [
+    "packages/cli/src/runtime/agent-core.js",
+    "packages/vscode-extension/src/chat/agent-session.js",
+    "packages/jetbrains-plugin/src/main/java/com/chainlesschain/ide/AgentChatSession.java"
+  ],
+  "verification": {
+    "windowsVitest": {
+      "suites": [
+        "__tests__/unit/read-file-loop-guard.test.js",
+        "__tests__/unit/agent-core-read-file-range.test.js",
+        "__tests__/unit/read-file-page.test.js",
+        "__tests__/unit/source-read-recovery.test.js",
+        "__tests__/unit/retained-context-preview.test.js",
+        "__tests__/unit/task-progress-tracker.test.js",
+        "__tests__/unit/text-file-search.test.js",
+        "__tests__/unit/agent-core-hooks.test.js",
+        "__tests__/unit/native-delivery-recovery.test.js",
+        "__tests__/integration/ide-task-recovery.test.js",
+        "__tests__/integration/remote-read-loop.test.js",
+        "__tests__/unit/remote-read-loop-guard.test.js",
+        "__tests__/unit/agent-core.test.js",
+        "__tests__/unit/agent-core-tool-result-cap.test.js",
+        "__tests__/unit/evolution-evidence-projector.test.js",
+        "__tests__/unit/sub-agent-cancellation.test.js"
+      ],
+      "passed": 1002,
+      "failed": 0,
+      "skipped": 1,
+      "skippedCase": "rejects an unread FIFO without opening it"
+    },
+    "linuxDocker": {
+      "image": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "network": "none",
+      "suites": [
+        "read-file-loop-guard.test.js",
+        "agent-core-read-file-range.test.js"
+      ],
+      "passed": 85,
+      "failed": 0,
+      "skipped": 0,
+      "setup": "Initial run on the native frozen source projection lacked the integration test's research Markdown fixture; mounting the repository docs read-only restored it."
+    },
+    "node": {
+      "suite": "provider-tool-result-projection.node-test.mjs",
+      "passed": 3,
+      "failed": 0
+    },
+    "nativeEndpointExecution": "Shared CLI call graph and IDE recovery integration tests checked. No new live VS Code or JetBrains model run."
+  }
+}

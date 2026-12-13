@@ -1,11 +1,17 @@
 "use strict";
 const llm = require("../llm-config");
 const lkCatalog = require("../vendor/lk-channel-presets.json");
+const { loadLkCatalog } = require("../vendor/lk-public-catalog.cjs");
 const { panelHtml, panelOptions } = require("./panel-shell");
 let currentPanel = null;
 const BODY = `<main class="page"><header class="header"><div><div class="eyebrow">CHAINLESSCHAIN / CONNECTIONS</div><h1>配置大模型</h1><p class="subtitle">连接官方服务、力数等本地算力平台或自定义中转站。配置与 CLI、聊天面板共享。</p></div><span class="badge" id="connection-status">读取配置中</span></header><div id="notice" class="notice" role="status" aria-live="polite">正在读取现有配置，不会显示已保存的密钥。</div><div class="form-grid"><section class="card"><form id="form"><fieldset id="fields"><div class="field"><label for="preset">服务类型</label><select id="preset"><option value="relay">自定义 / 中转站</option></select><span class="hint">本地平台选择 Local compute / OpenAI compatible；模型名称以平台 API 为准。</span></div><div class="field" id="protocol-field"><label for="protocol">兼容协议</label><select id="protocol"><option value="openai">OpenAI 兼容 · Chat Completions</option><option value="anthropic">Anthropic · Messages</option><option value="gemini">Gemini · Generate Content</option><option value="ollama">Ollama · 本地接口</option></select></div><div class="field"><label for="baseUrl">接口基础地址（Base URL）</label><input id="baseUrl" type="url" required spellcheck="false" placeholder="https://your-relay.example/v1"><span id="url-hint" class="hint">填写基础地址（通常包含 /v1），不要填写 /chat/completions。</span></div><div class="field-row"><div class="field"><label for="model">文本模型</label><input id="model" required spellcheck="false" placeholder="填写模型 ID 或中转站别名"><span class="hint">支持自定义名称，无需出现在预设列表中。</span></div><div class="field"><label for="visionModel">视觉模型 · 可选</label><input id="visionModel" spellcheck="false" placeholder="留空使用文本模型 / CLI 默认"><span class="hint">用于截图和图片识别；模型须支持图片输入。</span></div></div><div class="field" id="key-field"><label for="apiKey">API Key</label><input id="apiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="输入此服务的 API Key"><span id="key-hint" class="hint">密钥通过本地 CLI 的安全存储保存，不写入 IDE 设置。</span></div><div class="field" id="http-field" hidden><label class="checkbox"><input id="allowHttp" type="checkbox">此远程接口使用 HTTP，我确认允许以未加密连接访问。</label></div></fieldset><div class="form-footer"><span id="dirty" class="hint">尚未修改</span><div class="actions"><button id="reload" type="button">重新读取</button><button class="primary" id="save" type="submit">保存配置</button><button id="test" type="button">测试已保存连接</button></div></div></form></section><aside><section class="card"><h2>连接只需三步</h2><ol class="steps"><li><strong>选择服务与协议</strong><p>力数、vLLM、SGLang 等选择本地算力平台；中转站可另选协议。</p></li><li><strong>填写地址与模型</strong><p>填写平台 Base URL 与模型 ID。密钥按平台要求填写；换地址不复用原密钥。</p></li><li><strong>保存并测试</strong><p>测试会发送一次简短模型请求，可能产生少量费用。成功后，聊天下一条消息即使用新配置。</p></li></ol><div class="summary-line"><span>当前提供商 / 协议</span><strong id="saved-provider">—</strong></div><div class="summary-line"><span>当前模型</span><strong id="saved-model">—</strong></div><div class="summary-line"><span>当前地址</span><div id="saved-url" class="mono">—</div></div><div class="summary-line"><span>密钥状态</span><strong id="saved-key">—</strong></div></section></aside></div></main>`;
 
-function validateAnswers(input, current, savedConnections = []) {
+function validateAnswers(
+  input,
+  current,
+  savedConnections = [],
+  lkModels = lkCatalog.models,
+) {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw new Error("无效的配置");
   const answers = {};
@@ -50,7 +56,7 @@ function validateAnswers(input, current, savedConnections = []) {
     [origin + "/v1", origin + "/v1beta"].includes(answers.baseUrl),
   );
   if (lkEndpoint) {
-    const model = lkCatalog.models.find((entry) => entry.id === answers.model);
+    const model = lkModels.find((entry) => entry.id === answers.model);
     const wire = answers.provider === "custom" ? "openai" : answers.provider;
     if (
       model &&
@@ -102,11 +108,16 @@ function openLlmConfigPanel(
   let busy = false,
     disposed = false,
     current = null,
-    savedConnections = [];
+    savedConnections = [],
+    catalog = { source: "bundled", models: lkCatalog.models };
   const post = (value) => !disposed && panel.webview.postMessage(value);
   const notice = (text, kind = "info") => post({ type: "notice", text, kind });
   const command = () =>
     getCommand?.() || require("../cli-binary").getResolvedCli();
+  async function refreshModels() {
+    catalog = await (api.loadLkCatalog || loadLkCatalog)(lkCatalog.models);
+    post({ type: "lk-catalog", catalog });
+  }
   async function read() {
     const options = { command: command() };
     const [provider, model, baseUrl, visionModel, hasKey] = await Promise.all([
@@ -132,7 +143,7 @@ function openLlmConfigPanel(
       type: "config",
       current,
       presets: api.PROVIDER_PRESETS,
-      lkCatalog,
+      lkCatalog: { ...lkCatalog, ...catalog },
       savedConnections,
     });
   }
@@ -140,7 +151,9 @@ function openLlmConfigPanel(
     if (
       busy ||
       disposed ||
-      !["ready", "reload", "save", "test", "account"].includes(message?.type)
+      !["ready", "reload", "lk-models", "save", "test", "account"].includes(
+        message?.type,
+      )
     )
       return;
     busy = true;
@@ -151,6 +164,9 @@ function openLlmConfigPanel(
         notice(
           "已读取现有配置。修改后保存，密钥留空可保留同一服务的现有密钥。",
         );
+        await refreshModels();
+      } else if (message.type === "lk-models") {
+        await refreshModels();
       } else if (message.type === "account") {
         const result = await api.queryLkAccount({ command: command() });
         post({ type: "account", text: result.detail });
@@ -159,6 +175,7 @@ function openLlmConfigPanel(
           message.answers,
           current,
           savedConnections,
+          catalog.models,
         );
         notice("正在保存连接配置…");
         const result = await api.applyLlmConnection({
@@ -224,8 +241,8 @@ function openLlmConfigPanel(
       )
       .replace(
         '<div class="field" id="protocol-field">',
-        '<div class="field" id="lk-address-field" hidden><label for="lk-address">LK 主备地址</label><select id="lk-address"><option value="primary">主 api.lk888.ai</option><option value="backup">备用 api.lk666.ai</option></select></div>' +
-          '<div class="field" id="lk-model-field" hidden><label for="lk-model">LK 模型目录</label><select id="lk-model"></select><span class="hint">按协议筛选对话模型；下方仍可填写新模型 ID。媒体模型通过文档查看。</span><a href="https://quexuan.net/apidoc">开发文档</a> · <a href="https://quexuan.net/api/pricing">模型定价</a></div>' +
+        '<div class="field" id="lk-address-field" hidden><label for="lk-address">LK 主备地址</label><select id="lk-address"><option value="primary">主 api.vv666.ai</option><option value="backup">备用 api.lk666.ai</option></select></div>' +
+          '<div class="field" id="lk-model-field" hidden><label for="lk-model">LK 模型目录</label><select id="lk-model"></select><button id="lk-model-refresh" type="button">刷新模型</button><span id="lk-model-source" class="hint" role="status">内置离线目录</span><span class="hint">按协议筛选对话模型；下方仍可填写新模型 ID。媒体模型通过文档查看。</span><a href="https://chainlesschain.net/apidoc">开发文档</a> · <a href="https://chainlesschain.net/api/pricing">模型定价</a></div>' +
           '<div class="field" id="protocol-field">',
       ),
     script: "llm-config.js",

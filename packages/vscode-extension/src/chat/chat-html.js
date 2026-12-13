@@ -338,6 +338,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
               placeholder="Ask the agent… (Enter to send, Shift+Enter for newline)"></textarea>
     <div id="composer-actions" role="group" aria-label="Chat controls">
       <button id="send">Send</button>
+      <button id="steer" class="secondary" title="Apply this input at the next safe boundary" hidden>Steer current turn</button>
       <button id="plan-toggle" class="secondary" title="Plan first: write tools blocked until you approve">Plan</button>
       <button id="stop" class="secondary" title="Interrupt the current turn (conversation keeps going; Esc works too)">Stop</button>
       <button id="new" class="secondary" title="Start a fresh conversation (kills the agent process)">New</button>
@@ -864,7 +865,11 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
   attach.parentNode.insertBefore(draftPanel, attach);
   function sendDraftUpdate(id, draft, imagesChanged) {
     clearTimeout(draft.timer);
-    if (!draft.storage || !draft.key) return;
+    if (!draft.key) return;
+    if (!draft.storage) {
+      if (imagesChanged && draft.images.length) vscode.postMessage({ type: "draftUpdate", webviewInstance: draftWebviewInstance, convId: id, draftKey: draft.key, revision: draft.imageRevision, images: draft.images });
+      return;
+    }
     vscode.postMessage({ type: "draftUpdate", webviewInstance: draftWebviewInstance, convId: id, draftKey: draft.key, revision: draft.revision, text: draft.text, ...(imagesChanged ? { images: draft.images } : {}) });
   }
   function queueDraft(id, draft, imagesChanged = false) {
@@ -922,7 +927,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
       row.textContent = status + ": " + String(item.text || "(images)").slice(0, 80) + " ";
       if (item.status === "unknown") {
         const check = document.createElement("button"); check.textContent = "Check acceptance";
-        check.addEventListener("click", () => vscode.postMessage({ type: "draftReconcile", webviewInstance: draftWebviewInstance, convId: activeTabId, draftKey: draft.key })); row.appendChild(check);
+        check.addEventListener("click", () => vscode.postMessage({ type: "draftReconcile", webviewInstance: draftWebviewInstance, convId: activeTabId, draftKey: draft.key, clientMessageId: item.id })); row.appendChild(check);
       }
       if (item.status === "rejected" || item.status === "unknown") {
         const restore = document.createElement("button"); restore.textContent = "Copy to composer";
@@ -1005,10 +1010,10 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
     saveComposer();
     const owner = tabKey();
     const draft = composerDraft(owner);
-    if (draft.images.length + draft.reads >= 4) { add("error", "Attach at most 4 images per message."); return; }
-    if (!["image/png", "image/jpeg", "image/gif", "image/webp"].includes(blob.type)) { add("error", "Use PNG, JPEG, GIF or WebP images."); return; }
+    if (draft.images.length + draft.reads >= 4) { addImageError("Attach at most 4 images per message."); return; }
+    if (!["image/png", "image/jpeg", "image/gif", "image/webp"].includes(blob.type)) { addImageError("Use PNG, JPEG, GIF or WebP images."); return; }
     const total = draft.images.reduce((n, image) => n + (image.size || image.data.length * 0.75), 0) + draft.readingBytes + blob.size;
-    if (!blob.size || blob.size > 20 * 1024 * 1024 || total > 20 * 1024 * 1024) { add("error", "Images must total at most 20 MiB per message."); return; }
+    if (!blob.size || blob.size > 20 * 1024 * 1024 || total > 20 * 1024 * 1024) { addImageError("Images must total at most 20 MiB per message."); return; }
     draft.reads += 1;
     draft.readingBytes += blob.size;
     const fr = new FileReader();
@@ -1028,12 +1033,16 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         pendingImages = draft.images;
         renderAttach();
         renderDraftPanel();
-        if (error) add("error", "Image could not be read. Please attach it again.");
+        if (error) addImageError("Image could not be read. Please attach it again.");
       }
     };
     fr.onload = () => finish(false);
     fr.onerror = fr.onabort = () => finish(true);
     try { fr.readAsDataURL(blob); } catch { finish(true); }
+  }
+  function addImageError(message) {
+    add("error", message);
+    announceTranscript("error", message);
   }
   input.addEventListener("paste", (e) => {
     const items = (e.clipboardData && e.clipboardData.items) || [];
@@ -1066,7 +1075,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
       if (f.type && f.type.indexOf("image/") === 0) addImageBlob(f);
     }
   });
-  function send() {
+  function send(delivery = "queue") {
     if (composerDraft().reads) { add("info", "Wait for the images to finish loading before sending."); return; }
     if (pendingImages.length && composerDraft().previewState?.status !== "ready") { add("error", composerDraft().previewState?.error || "Wait for image validation before sending."); return; }
     if (composerDraft().pendingSend || composerDraft().missingImages) { add("info", "Wait for the saved input or resolve missing attachments before sending."); return; }
@@ -1122,7 +1131,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
       const id = crypto.randomUUID();
       draft.pendingSend = { id, text, images, revision: draft.revision };
       rememberComposer(activeTabId, draft);
-      vscode.postMessage({ type: "send", convId: activeTabId, draftKey: draft.key, clientMessageId: id, text, images });
+      vscode.postMessage({ type: "send", convId: activeTabId, draftKey: draft.key, clientMessageId: id, text, images, delivery });
       updateStatus("saving input…");
       return;
     }
@@ -1136,7 +1145,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
     streamEl = null;
     log.setAttribute("aria-busy", "true");
     vscode.postMessage(
-      { type: "send", text, images, clientMessageId },
+      { type: "send", text, images, clientMessageId, delivery },
     );
     input.value = "";
     saveComposer();
@@ -1154,8 +1163,15 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
       );
     }, 30000);
   }
-  document.getElementById("send").addEventListener("click", send);
-  document.getElementById("stop").addEventListener("click", () => {
+  const sendButton = document.getElementById("send");
+  const steerButton = document.getElementById("steer");
+  const stopButton = document.getElementById("stop");
+  sendButton.textContent = CC_L10N.send || "Send";
+  steerButton.textContent = CC_L10N.steerTurn || "Steer current turn";
+  stopButton.textContent = CC_L10N.stopTurn || "Stop";
+  sendButton.addEventListener("click", () => send());
+  steerButton.addEventListener("click", () => send("steer"));
+  stopButton.addEventListener("click", () => {
     vscode.postMessage({ type: "interrupt" });
   });
   // Track IME composition so Esc dismissing a CJK candidate window does NOT
@@ -1178,6 +1194,56 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
   }
   // Reset the send timer on any incoming event that proves the agent is alive.
   function acceptAgentSignal() { clearSendTimer(); }
+
+  const unconfirmedReceiptStatus = "Input acceptance unconfirmed · see saved input";
+  function updateDurableReceiptStatus(draft, active) {
+    const wait = draft.receiptWait;
+    if (!wait) return false;
+    const saved = draft.pending?.find((item) => item.id === wait.id);
+    if (saved?.status !== "accepted" && saved?.status !== "rejected")
+      return false;
+    clearTimeout(wait.timer);
+    draft.receiptWait = null;
+    if (active && (status.textContent === wait.label || status.textContent === unconfirmedReceiptStatus))
+      updateStatus(saved.status === "accepted"
+        ? "Input accepted · waiting for agent response"
+        : "Input not dispatched · see saved input");
+    return true;
+  }
+
+  function waitForDurableReceipt(message, draft, active) {
+    clearTimeout(draft.receiptWait?.timer);
+    draft.receiptWait = null;
+    if (!message.receiptSupported) {
+      if (active) updateStatus("sent; this CLI does not confirm durable acceptance");
+      return;
+    }
+    const wait = {
+      id: message.clientMessageId,
+      label: message.queuedBehindTurn
+        ? message.delivery === "steer"
+          ? "Steering input waiting for a safe boundary"
+          : "Input queued behind an earlier turn"
+        : "waiting for durable acceptance…",
+      timer: null,
+    };
+    draft.receiptWait = wait;
+    if (active) updateStatus(wait.label);
+    if (updateDurableReceiptStatus(draft, active)) return;
+    wait.timer = setTimeout(() => {
+      if (composerDrafts[message.convId] !== draft || draft.receiptWait !== wait)
+        return;
+      if (activeTabId === message.convId && status.textContent === wait.label)
+        updateStatus(unconfirmedReceiptStatus);
+      vscode.postMessage({
+        type: "draftReconcile",
+        webviewInstance: draftWebviewInstance,
+        convId: message.convId,
+        draftKey: draft.key,
+        clientMessageId: wait.id,
+      });
+    }, 30000);
+  }
 
   // Ctrl/Cmd+O — expand/collapse all reasoning blocks (Claude-Code parity).
   // Only swallow the key when there is something to toggle, so the IDE's own
@@ -1400,6 +1466,8 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
             savedRows: [...log.querySelectorAll('[data-saved-row-id]')].map(row => ({ id: row.dataset.savedRowId, text: row.textContent, source: transcriptReconciler.renderedSource(row) })),
             displayedRows: [...log.querySelectorAll('[data-transcript-view-id]')].map(row => ({ id: row.dataset.savedRowId || null, text: row.textContent, source: transcriptReconciler.renderedSource(row) })),
             sendEnabled: Boolean(document.getElementById("send") && !document.getElementById("send").disabled),
+            sendLabel: sendButton.textContent,
+            steerVisible: !steerButton.hidden,
             stopEnabled: Boolean(document.getElementById("stop") && !document.getElementById("stop").disabled),
             planVisible: Boolean(plan && getComputedStyle(plan).display !== "none"),
             planApproveEnabled: Boolean(document.getElementById("planApprove") && !document.getElementById("planApprove").disabled),
@@ -1451,6 +1519,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
           if (command.target === "newTab") button = tabsEl.querySelector('button[aria-label="New conversation"]');
           if (command.target === "planApprove") button = document.getElementById("planApprove");
           if (command.target === "stop") button = document.getElementById("stop");
+          if (command.target === "steer" && !steerButton.hidden) button = steerButton;
           if (command.target === "latestApprovalApprove") {
             const cards = [...document.querySelectorAll('.approval[id^="appr-"]')];
             const card = cards[cards.length - 1] || null;
@@ -1488,6 +1557,23 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
     // switch: the default branch only handles unknown kinds, not every case.
     acceptAgentSignal();
     switch (m.kind) {
+      case "draftImagesChecked": {
+        const draft = composerDrafts[m.convId];
+        if (!draft || draft.storage || m.webviewInstance !== draftWebviewInstance || m.draftKey !== draft.key || m.revision !== draft.imageRevision) break;
+        draft.imagesVerified = m.ok === true;
+        if (m.convId === activeTabId) {
+          if (!draft.imagesVerified) addImageError(m.text || "Image validation failed.");
+          renderAttach();
+        }
+        break;
+      }
+      case "userDelivery": {
+        steerButton.hidden = !(m.supported && m.active);
+        sendButton.textContent = m.supported && m.active
+          ? (CC_L10N.queueMessage || "Queue message")
+          : (CC_L10N.send || "Send");
+        break;
+      }
       case "draftSaved":
       case "draftSaveError":
       case "draftLoadError":
@@ -1503,11 +1589,20 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         if (m.kind === "draftSaved") {
           if (m.imagesChanged && m.revision >= (draft.imageRevision || 0)) { draft.imagesVerified = true; if (active) renderAttach(); }
           if (m.revision === draft.revision && (draft.imagesVerified || !draft.images.length)) { draft.dirty = false; draft.saveError = ""; }
-        } else if (m.kind === "draftLoadError") { if (!draft.imagesLoaded) draft.loadError = String(m.text || "storage error"); }
-        else if (m.kind === "draftSaveError") { draft.saveError = String(m.text || "storage error"); if (m.imagesChanged) draft.imagesChanged = true; }
+        } else if (m.kind === "draftLoadError") {
+          if (!draft.imagesLoaded) {
+            draft.loadError = String(m.text || "storage error");
+            if (active) announceTranscript("error", "Saved draft could not be loaded.");
+          }
+        } else if (m.kind === "draftSaveError") {
+          draft.saveError = String(m.text || "storage error");
+          if (m.imagesChanged) draft.imagesChanged = true;
+          if (active) announceTranscript("error", "Draft could not be saved.");
+        }
         else if (m.kind === "draftSnapshot" || m.kind === "draftCopy") {
           if (m.composer) draft.loadError = "";
           if (Array.isArray(m.pending)) draft.pending = m.pending;
+          updateDurableReceiptStatus(draft, active);
           if (Array.isArray(m.questions)) draft.questions = m.questions;
           if (draftBackup && draftBackup.key === draft.key && draftBackup.pendingId) { draft.backupResolved = draft.backupResolved || draft.pending.some((item) => item.id === draftBackup.pendingId); draft.backupUnconfirmed = !draft.backupResolved; }
           if (m.composer && !draft.imagesLoaded && !draft.imagesChanged) {
@@ -1536,9 +1631,13 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         } else if (m.kind === "submissionFailed") {
           if (draft.pendingSend?.id === m.clientMessageId) draft.pendingSend = null;
           rememberComposer(m.convId, draft);
-          if (active) add("error", String(m.text || "Input could not be sent"));
-        } else if (m.kind === "submissionDispatched" && active) {
-          updateStatus(m.receiptSupported ? "waiting for durable acceptance…" : "sent; this CLI does not confirm durable acceptance");
+          if (active) {
+            if (status.textContent === "waiting for acceptance…")
+              updateStatus(m.acceptanceUnknown ? unconfirmedReceiptStatus : "Input not dispatched · see saved input");
+            add("error", String(m.text || "Input could not be sent"));
+          }
+        } else if (m.kind === "submissionDispatched") {
+          waitForDurableReceipt(m, draft, active);
         }
         if (active) renderDraftPanel();
         break;
@@ -1662,6 +1761,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
             (m.errorCode ? " [" + m.errorCode + "]" : "") +
             (m.error ? ": " + m.error : "");
           add("tool err", toolError);
+          if (m.commandOutput) add("pre", m.commandOutput);
           if (m.hint) add("info", m.hint);
           announceTranscript("error", toolError, "tool-error:" + currentTurnState().number + ":" + m.tool);
         }
@@ -1838,6 +1938,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
       case "turn_end": {
         ensureAssistantHeading();
         const assistantAnnouncement = m.text || streamRaw;
+        const diagnosticText = m.diagnosticText ?? m.text;
         if (m.transcriptRow) {
           let el = streamEl?.dataset.transcriptViewId === m.transcriptRow.viewId ? streamEl : null;
           if (!el) { flushStream(); streamEl = null; el = add("assistant", ""); }
@@ -1848,22 +1949,22 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
           el.setAttribute("aria-busy", "false");
           streamEl = null;
         }
-        if (m.text && (m.isError || m.terminalNotice || !m.transcriptRow)) {
-          if (m.isError || m.terminalNotice) {
+        if (m.isError || m.terminalNotice) {
+          if (diagnosticText) {
             const role = m.isError ? "error" : "info";
-            const el = add(role, m.text); // terminal diagnostics stay plain text
-            rememberTranscriptRow(el, { ...m.diagnosticRow, role, text: m.text });
-          } else {
-            const el = add("assistant", "");
-            const bounded = appendBoundedTranscriptText(
-              null,
-              m.text,
-              MAX_ENTRY_CHARS,
-            );
-            el.innerHTML = mdLite(bounded.text);
-            if (bounded.truncated) el.dataset.truncated = "true";
-            decorateCodeBlocks(el);
+            const el = add(role, diagnosticText); // terminal diagnostics stay plain text
+            rememberTranscriptRow(el, { ...m.diagnosticRow, role, text: diagnosticText });
           }
+        } else if (m.text && !m.transcriptRow) {
+          const el = add("assistant", "");
+          const bounded = appendBoundedTranscriptText(
+            null,
+            m.text,
+            MAX_ENTRY_CHARS,
+          );
+          el.innerHTML = mdLite(bounded.text);
+          if (bounded.truncated) el.dataset.truncated = "true";
+          decorateCodeBlocks(el);
         }
         flushStream(); // ensure the last streamed tokens are rendered before close
         if (streamEl) streamEl.setAttribute("aria-busy", "false");
@@ -1877,11 +1978,34 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
             "turn-end:" + currentTurnState().number,
           );
         }
+        if (m.budgetRecovery?.canResume) {
+          const owner = activeTabId;
+          const draftKey = composerDraft().key;
+          const turn = currentTurnState().number;
+          const resume = document.createElement("button");
+          resume.textContent = "Prepare continuation";
+          resume.addEventListener("click", () => {
+            const draft = composerDraft();
+            if (owner !== activeTabId || draft.key !== draftKey || turn !== currentTurnState().number) return;
+            if (input.value || pendingImages.length || input.disabled || draft.pendingSend ||
+                draft.reads || draft.missingImages || draft.backupUnconfirmed ||
+                (draft.storage && !draft.imagesLoaded)) {
+              add("info", "Finish or clear the current draft before preparing a continuation.");
+              return;
+            }
+            input.value = "Review the current workspace and continue the unfinished task.";
+            saveComposer();
+            input.focus();
+            resume.disabled = true;
+          });
+          add("info", "").appendChild(resume);
+        }
+        const outcome = m.budgetStatus || m.deliveryStatus || "ready";
         updateStatus(m.usage
-          ? "ready · " + tokfmt(m.usage.input_tokens||0) + "→" + tokfmt(m.usage.output_tokens||0) + " tokens" +
+          ? outcome + " · " + tokfmt(m.usage.input_tokens||0) + "→" + tokfmt(m.usage.output_tokens||0) + " tokens" +
             " (cache read " + tokfmt(m.usage.cache_read_input_tokens||0) +
             ", cache write " + tokfmt(m.usage.cache_creation_input_tokens||0) + ")"
-          : "ready");
+          : outcome);
         if (turnTokens?.priceUnconfirmed || m.usage?.pricingContextInvalid === true)
           status.textContent += " · price unconfirmed";
         turnTokens = null;
@@ -1918,6 +2042,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         ctxbar.title = m.source === "estimate"
           ? "Estimated from stored messages; tool schemas may be excluded."
           : "Last model request: uncached input + cache read + cache write + output. Not cumulative spend.";
+        if (m.windowSource) ctxbar.title += " Window source: " + m.windowSource + ".";
         break;
       }
       case "error":
@@ -2114,7 +2239,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
       case "tabs": {
         for (const tab of m.tabs || []) {
           let draft = composerDraft(tab.id);
-          if (draft.key && draft.key !== tab.draftKey) { clearTimeout(draft.timer); delete composerDrafts[tab.id]; draft = composerDraft(tab.id); if (tab.id === activeTabId) { input.value = ""; pendingImages = []; renderAttach(); } }
+          if (draft.key && draft.key !== tab.draftKey) { clearTimeout(draft.timer); clearTimeout(draft.receiptWait?.timer); delete composerDrafts[tab.id]; draft = composerDraft(tab.id); if (tab.id === activeTabId) { input.value = ""; pendingImages = []; renderAttach(); } }
           draft.key = tab.draftKey; draft.storage = tab.draftStorage === true;
           if (!draft.backupApplied && draftBackup && draftBackup.key === draft.key) {
             draft.backupApplied = true;
@@ -2174,7 +2299,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
           if (k !== "_" && !live.has(k)) delete turnStateByTab[k];
         }
         for (const k of Object.keys(composerDrafts)) {
-          if (k !== "_" && !live.has(k)) { clearTimeout(composerDrafts[k].timer); delete composerDrafts[k]; }
+          if (k !== "_" && !live.has(k)) { clearTimeout(composerDrafts[k].timer); clearTimeout(composerDrafts[k].receiptWait?.timer); delete composerDrafts[k]; }
         }
         renderDraftPanel();
         break;

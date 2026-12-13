@@ -1,0 +1,111 @@
+{
+  "schema": "chainlesschain.verify01-project-revision/v2",
+  "cohortId": "repaired-source-followup-lk-20261130",
+  "parentProjectCommit": "b2aa3aba082873570e85dce39b00754e5504ff37",
+  "parentPlanDigest": "sha256:04b90d1a93cfd6556f91688a39508c69e4423671a7b6bcb85fac4dc7e82c0e13",
+  "projectCommit": "53c6bf14167284cf51ebbdd8cf69ae9701bfb914",
+  "selectedSampleIds": [
+    "verify-01",
+    "verify-02",
+    "verify-03",
+    "verify-04",
+    "verify-05",
+    "verify-06",
+    "verify-07",
+    "verify-08",
+    "verify-09",
+    "verify-10",
+    "verify-11",
+    "verify-12",
+    "verify-13",
+    "verify-14",
+    "verify-15",
+    "verify-16",
+    "verify-17",
+    "verify-18",
+    "verify-19",
+    "verify-20",
+    "verify-21",
+    "verify-22",
+    "verify-23",
+    "verify-24",
+    "verify-25",
+    "verify-26",
+    "verify-27",
+    "verify-28",
+    "verify-29",
+    "verify-30",
+    "verify-31",
+    "verify-32",
+    "verify-33",
+    "verify-34",
+    "verify-35",
+    "verify-36",
+    "first-run-win32-cli",
+    "first-run-win32-vscode",
+    "first-run-win32-jetbrains",
+    "first-run-linux-cli",
+    "first-run-linux-vscode",
+    "first-run-linux-jetbrains",
+    "first-run-darwin-cli",
+    "first-run-darwin-vscode",
+    "first-run-darwin-jetbrains"
+  ],
+  "taskDeliverables": {
+    "verify-01": ["packages/cli/__tests__/verify-followup-01.test.js"],
+    "verify-02": ["packages/cli/__tests__/verify-followup-02.test.js"],
+    "verify-03": ["packages/cli/__tests__/verify-followup-03.test.js"],
+    "verify-04": ["packages/cli/__tests__/verify-followup-04.test.js"],
+    "verify-05": ["packages/cli/__tests__/verify-followup-05.test.js"],
+    "verify-06": ["packages/cli/__tests__/verify-followup-06.test.js"],
+    "verify-07": ["packages/cli/__tests__/verify-followup-07.test.js"],
+    "verify-08": ["packages/cli/__tests__/verify-followup-08.test.js"],
+    "verify-09": ["packages/cli/__tests__/verify-followup-09.test.js"],
+    "verify-10": ["packages/cli/__tests__/verify-followup-10.test.js"],
+    "verify-11": ["packages/cli/__tests__/verify-followup-11.test.js"],
+    "verify-12": ["packages/cli/__tests__/verify-followup-12.test.js"],
+    "verify-13": ["packages/cli/__tests__/verify-followup-13.test.js"],
+    "verify-14": ["packages/cli/__tests__/verify-followup-14.test.js"],
+    "verify-15": ["packages/cli/__tests__/verify-followup-15.test.js"],
+    "verify-16": ["packages/cli/__tests__/verify-followup-16.test.js"],
+    "verify-17": ["packages/cli/__tests__/verify-followup-17.test.js"],
+    "verify-18": ["packages/cli/__tests__/verify-followup-18.test.js"],
+    "verify-19": ["packages/cli/__tests__/verify-followup-19.test.js"],
+    "verify-20": ["packages/cli/__tests__/verify-followup-20.test.js"],
+    "verify-21": ["packages/cli/__tests__/verify-followup-21.test.js"],
+    "verify-22": ["packages/cli/__tests__/verify-followup-22.test.js"],
+    "verify-23": ["packages/cli/__tests__/verify-followup-23.test.js"],
+    "verify-24": ["packages/cli/__tests__/verify-followup-24.test.js"],
+    "verify-25": [
+      "packages/vscode-extension/__tests__/verify-followup-25.test.js"
+    ],
+    "verify-26": [
+      "packages/vscode-extension/__tests__/verify-followup-26.test.js"
+    ],
+    "verify-27": [
+      "packages/vscode-extension/__tests__/verify-followup-27.test.js"
+    ],
+    "verify-28": [
+      "packages/vscode-extension/__tests__/verify-followup-28.test.js"
+    ],
+    "verify-29": [
+      "packages/vscode-extension/__tests__/verify-followup-29.test.js"
+    ],
+    "verify-30": [
+      "packages/vscode-extension/__tests__/verify-followup-30.test.js"
+    ],
+    "verify-31": [
+      "packages/vscode-extension/__tests__/verify-followup-31.test.js"
+    ],
+    "verify-32": [
+      "packages/vscode-extension/__tests__/verify-followup-32.test.js"
+    ],
+    "verify-33": [
+      "packages/vscode-extension/__tests__/verify-followup-33.test.js"
+    ],
+    "verify-34": ["docs/development/verify-followup-34.md"],
+    "verify-35": ["packages/cli/__tests__/verify-followup-35.test.js"],
+    "verify-36": ["packages/cli/__tests__/verify-followup-36.test.js"]
+  },
+  "reason": "Fresh 36+9 LK follow-up on repaired source, including unknown Seed family pricing. Historical scores, task behaviors, assertions and mutation requirements stay unchanged. Prior candidates and diagnostic fixtures are excluded from the source archive."
+}

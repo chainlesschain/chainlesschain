@@ -10,13 +10,6 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 
 const require = createRequire(import.meta.url);
-const Database = require("better-sqlite3");
-const {
-  openSchedulerStore,
-} = require("@chainlesschain/session-core/scheduler-store");
-const {
-  ProjectGoalMonitoringEngine,
-} = require("@chainlesschain/session-core/project-goal-monitoring");
 
 const [root, encoded] = process.argv.slice(2);
 const options = JSON.parse(encoded);
@@ -67,9 +60,20 @@ function snapshot() {
 }
 
 try {
+  await send({ type: "startup", phase: "loading native stores" });
+  const Database = require("better-sqlite3");
+  const {
+    openSchedulerStore,
+  } = require("@chainlesschain/session-core/scheduler-store");
+  const {
+    ProjectGoalMonitoringEngine,
+  } = require("@chainlesschain/session-core/project-goal-monitoring");
+
+  await send({ type: "startup", phase: "opening the project database" });
   db = new Database(join(root, "project.sqlite"), { timeout: 15_000 });
   db.pragma("journal_mode = WAL");
   db.pragma("synchronous = FULL");
+  await send({ type: "startup", phase: "opening the scheduler database" });
   store = openSchedulerStore({
     file: join(root, "scheduler.sqlite"),
     Database,
@@ -78,6 +82,7 @@ try {
     protectStorage: () => true,
     busyTimeoutMs: 15_000,
   });
+  await send({ type: "startup", phase: "initializing the test worker" });
   engine = new ProjectGoalMonitoringEngine({
     db,
     store,

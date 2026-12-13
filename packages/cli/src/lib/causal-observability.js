@@ -100,6 +100,7 @@ const RETRY_REASONS = new Set([
   "connection_refused",
   "network_unreachable",
   "connection_reset",
+  "service_unavailable",
   "unknown",
 ]);
 

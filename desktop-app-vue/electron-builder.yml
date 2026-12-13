@@ -258,6 +258,11 @@ extraResources:
     to: packages/web-panel/dist
   - from: ../packages/web-panel/package.json
     to: packages/web-panel/package.json
+  - from: ../packages/elicitation-schema
+    to: packages/elicitation-schema
+    filter:
+      - index.js
+      - package.json
   # Trusted one-shot external Skill worker. It must remain outside app.asar so
   # the brokered Node permission model can admit this exact physical file.
   - from: src/main/ai-engine/cowork/skills/runtime

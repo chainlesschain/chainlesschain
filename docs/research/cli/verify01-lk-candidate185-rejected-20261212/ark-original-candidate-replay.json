@@ -1,0 +1,135 @@
+{
+  "schema": "chainlesschain.verify01-original-candidate-replay/v1",
+  "sampleId": "verify-03",
+  "generation": {
+    "platform": "win32",
+    "entry": "jetbrains",
+    "correctionRound": 1,
+    "artifactId": "16601659912",
+    "summaryDigest": "sha256:d156f943fc3eec4b341e208509d565b1598f71a890e93329ee0ccd725077bdea"
+  },
+  "candidate": {
+    "file": "packages/cli/__tests__/verify-followup-03.test.js",
+    "bytes": 1840,
+    "digest": "sha256:d7acc037ab4126047354e6e84f17e5334b79a26887cc4d227ad1008922e5dec3"
+  },
+  "originalIndependentAcceptance": {
+    "artifactId": "16601908326",
+    "summaryDigest": "sha256:c482c90551d693b5c25c54a4a93d5547d66a23cb783eb3cf5fab253c1f95dc96",
+    "receiptDigest": "sha256:76207e1bb935d549e29a4c68dbe69f994473f72560270dc1c40d7ed73854fe0b",
+    "projectCommit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+    "frozenArchiveDigest": "sha256:ca0e01623ec7387580d961570702e82321e0d8c9a2d9f8de1706e0d24a2249ff",
+    "exitCode": 1,
+    "code": "CANDIDATE_REGRESSION",
+    "failureStage": "candidate",
+    "baseline": {
+      "kind": "baseline",
+      "total": 37,
+      "passed": 37,
+      "failed": 0
+    },
+    "candidateTests": 4,
+    "assertionFailures": 1,
+    "nonAssertionFailures": 0,
+    "test": "unknown model families fail closed at pricing lookup 'volcengine' keeps released DeepSeek rates but rejects a new generation",
+    "assertion": "AssertionError: expected { in: 0.11, out: 0.28, pattern: 'pro' } to be null",
+    "line": 20,
+    "column": 43,
+    "candidateDigest": "sha256:d7acc037ab4126047354e6e84f17e5334b79a26887cc4d227ad1008922e5dec3"
+  },
+  "replay": {
+    "scope": "Offline reproduction of the delivered test file on the unchanged implementation of each project. No campaign scoring, candidate correction, model invocation or behavioral mutation run.",
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v22.12.0",
+    "vitest": "4.1.10",
+    "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+    "network": "none",
+    "workspace": "read-only",
+    "candidate": "read-only",
+    "lockfileGitBlob": "94ecac32708f303578300521268fabd8626d8f18",
+    "dependencies": "Both projects have identical lockfile and package manifests. Both workers used the Linux dependency tree installed by npm ci for the fixed project.",
+    "command": "npm test -- --reporter=json --outputFile=<report> __tests__/verify-followup-03.test.js",
+    "cwd": "packages/cli",
+    "setupInterruptions": [
+      {
+        "projects": [
+          "original",
+          "fixed"
+        ],
+        "stage": "Vitest configuration load",
+        "code": "EROFS",
+        "path": "packages/cli/node_modules/.vite-temp",
+        "testsExecuted": 0,
+        "remedy": "Added a private tmpfs at the CLI Vite configuration cache path. The source and candidate mounts stayed read-only."
+      }
+    ],
+    "results": [
+      {
+        "projectCommit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+        "variant": "original",
+        "candidateDigestReadBack": "sha256:d7acc037ab4126047354e6e84f17e5334b79a26887cc4d227ad1008922e5dec3",
+        "pricingSourceGitBlob": "220745b03714a0669da8f529381a08ae423e4222",
+        "reportDigest": "sha256:9ce815b2c37b82fd37943342da2fa6eb484202a520b2c30ecea89ba52c5cd1d5",
+        "exitCode": 1,
+        "passed": 3,
+        "failed": 1,
+        "skipped": 0,
+        "assertions": [
+          {
+            "test": "unknown model families fail closed at pricing lookup 'deepseek' keeps released DeepSeek rates but rejects a new generation",
+            "status": "passed"
+          },
+          {
+            "test": "unknown model families fail closed at pricing lookup 'volcengine' keeps released DeepSeek rates but rejects a new generation",
+            "status": "failed"
+          },
+          {
+            "test": "unknown model families fail closed at pricing lookup does not carry a released OpenAI generation's fallback into a new generation",
+            "status": "passed"
+          },
+          {
+            "test": "unknown model families fail closed at pricing lookup reports unknown-provider-family usage as unpriced in the public rollup",
+            "status": "passed"
+          }
+        ],
+        "failures": [
+          {
+            "test": "unknown model families fail closed at pricing lookup 'volcengine' keeps released DeepSeek rates but rejects a new generation",
+            "assertion": "AssertionError: expected { in: 0.11, out: 0.28, pattern: 'pro' } to be null"
+          }
+        ]
+      },
+      {
+        "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+        "variant": "fixed",
+        "candidateDigestReadBack": "sha256:d7acc037ab4126047354e6e84f17e5334b79a26887cc4d227ad1008922e5dec3",
+        "pricingSourceGitBlob": "d1af39194a3e3d332eccdecd4ea1914e6d73829b",
+        "reportDigest": "sha256:77a638d0b2c19076e3dff2ebdac7d96a7bb54289b66a1bd8f2bee378b1a0a894",
+        "exitCode": 0,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "assertions": [
+          {
+            "test": "unknown model families fail closed at pricing lookup 'deepseek' keeps released DeepSeek rates but rejects a new generation",
+            "status": "passed"
+          },
+          {
+            "test": "unknown model families fail closed at pricing lookup 'volcengine' keeps released DeepSeek rates but rejects a new generation",
+            "status": "passed"
+          },
+          {
+            "test": "unknown model families fail closed at pricing lookup does not carry a released OpenAI generation's fallback into a new generation",
+            "status": "passed"
+          },
+          {
+            "test": "unknown model families fail closed at pricing lookup reports unknown-provider-family usage as unpriced in the public rollup",
+            "status": "passed"
+          }
+        ],
+        "failures": []
+      }
+    ]
+  }
+}

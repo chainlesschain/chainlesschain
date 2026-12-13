@@ -1,6 +1,10 @@
 # 代理模式 (agent)
 
-> 当前公开 CLI **0.166.142**，配套 Open VSX **0.37.178** / JetBrains **0.4.195**。新增独立授权的目标事件与显式单页历史恢复；事件恢复与 Agent 会话检查点分别处理，新原生历史需要匹配新版桌面端。客户端 v5.0.3.145 尚未完整发行。升级与边界见[升级指南](./cli-ide-update-2026-11-05-142)。
+> CLI **0.166.186** 配对 Open VSX **0.37.222** 和 JetBrains **0.4.236**。 [安装、任务恢复与商店状态](./cli-ide-update-2026-12-13-186)
+
+## 全屏终端
+
+运行 `cc agent` 打开全屏终端，显示 Ready 后即可输入。任务期间可编辑输入、排队发送消息，并用 `/model` 切换下一轮模型。输入 `/` 浏览命令，用 `/status` 查看状态，或用 `/interrupt` 中断当前轮次。新交互会话默认自动批准常规工具调用。用 `/permissions strict` 恢复逐项确认。 [终端操作与恢复](./cli-ide-update-2026-12-12-185#使用示例)
 
 <!-- docs-code-git-sync-2026-10-30 -->
 
@@ -55,7 +59,7 @@ console.log(
 
 manifest 与 checker 由操作者在任务开始前准备，宿主在首次作者模型调用前冻结其字节和文件身份。`checkerFiles` 相对 manifest 解析，命令参数相对候选工作区解析；所有检查代码、夹具与配置依赖都应列入 `checkerFiles`。命令使用独立 argv，不经 shell。所有检查和 requirement 都须通过；仅 exit 0、旧回执、缺失交付物或验证期间源码改变均不能完成 Goal。
 
-检查沿用剩余时间和取消信号，输出有上限；清理状态不明或检查定义改变会停止自动重试。可信 checker 仍须自行保证断言有效、依赖完整并等待子进程退出：此功能不把任意检查代码变成沙箱，也不证明验证结束后的文件永不变化。[完整限制与持久恢复说明](https://github.com/chainlesschain/chainlesschain/blob/main/docs/cli/managed-agents.md#published-cli-0166131-independent-goal-acceptance)。
+检查沿用剩余时间和取消信号，输出有上限；清理状态不明或检查定义改变会停止自动重试。可信 checker 仍须自行保证断言有效、依赖完整并等待子进程退出：此功能不把任意检查代码变成沙箱，也不证明验证结束后的文件永不变化。[完整限制与持久恢复说明](https://github.com/longfa/chainlesschain/blob/main/docs/cli/managed-agents.md#published-cli-0166131-independent-goal-acceptance)。
 
 默认的自然语言 / `model:` Goal 仍使用模型判断；`--review-changes` 仍是默认关闭的交付复查。两者不会自动获得 `verify:` 的独立检查。原生评测 driver 当前只有六个文件工具且没有 `--goal-condition` 参数，升级 `.131` 不会自动给 native generation 添加此验证流程或执行权限。
 
@@ -162,7 +166,7 @@ chainlesschain agent --session <id>     # 恢复历史会话
 
 `cc agent -p` 是**单轮非交互**执行（`claude -p` 对标），进 CI / 管道 / 脚本；prompt 来自
 `-p` 值 / 位置参数 / stdin。完整旗标 + 输出格式 + 权限档表见
-[CLI_COMMANDS_REFERENCE → managed-agents](https://github.com/chainlesschain/chainlesschain/blob/main/docs/cli/managed-agents.md)。
+[CLI_COMMANDS_REFERENCE → managed-agents](https://github.com/longfa/chainlesschain/blob/main/docs/cli/managed-agents.md)。
 
 ```bash
 chainlesschain agent -p "fix the bug in x.js"                     # 单轮执行后退出
@@ -211,6 +215,8 @@ chainlesschain agent --ax-screen-reader                           # 读屏友好
 type/properties/required/items/enum/const/additionalProperties）校验的 JSON——回复自动提取
 （裸 / 围栏 / 嵌入三形态），校验失败带错误清单纠错重跑（共 3 次），stdout 只打印校验通过的
 JSON，耗尽返回退出码 1。与 `--output-format stream-json` 互斥。脚本消费 agent 输出不再 parse 自由文本。
+
+**会话写入失败**。自动化调用应检查进程退出码。会话落盘失败时，JSON 或 NDJSON 结果可包含 `subtype: "error_persistence"` 和 `is_error: true`。其中 `persistence.phase` 标识失败阶段，`persistence.fs_code` 记录文件系统错误。检查会话目录的可写性和剩余空间后，再根据持久化结果决定如何恢复。若 stdout 本身写入失败，应读取 stderr 和退出码。
 
 **逐 token 增量**（`--include-partial-messages`，仅 `--output-format stream-json`）额外 emit
 `stream_event`/`content_block_delta`；真增量覆盖 ollama + anthropic + OpenAI 兼容
@@ -606,7 +612,7 @@ Context Engineering 按固定顺序排列注入内容（System Prompt → Instin
 >
 > **输入排队（v0.162.40+）**：agent 回合进行中继续打字不再触发并发回合 —— 多余输入按 FIFO 排队（灰色 `queued (N)` 提示），当前回合结束后自动依次执行。
 >
-> **Esc 打断（v0.162.40+）**：回合进行中按 `Esc` 立即中止当前回合（黄色 "turn interrupted" 提示，非报错）——已产出的部分对话保留，排队中的输入照常继续执行。
+> **中断当前轮次**。CLI 0.166.165 全屏模式支持按 Esc 或使用 `/interrupt`。中断保留已输出的内容，队列按会话规则继续执行。
 >
 > **会话回退 `/rewind`（v0.162.40+，steering 三件套收口）**：`/rewind` 列出历史用户轮次（新→旧编号 + 预览），`/rewind <n>` 把对话截回该轮之前并把原文预填到输入行（改完重发）；空闲时**双击 Esc** 调出同一选择器。注意这只回退**对话**，文件状态回退用 `cc checkpoint restore`。
 >
@@ -628,7 +634,7 @@ Context Engineering 按固定顺序排列注入内容（System Prompt → Instin
 | `/provider <p>`        | 切换/查看提供商，支持 8 个提供商 (ollama/anthropic/openai/deepseek/dashscope/mistral/gemini/volcengine) |
 | `/clear`               | 清空对话历史                                                                                            |
 | `/compact`             | 智能压缩对话（基于重要性评分）                                                                          |
-| `/rewind [n]`          | 列出/回退到历史用户轮次（双击 Esc 同效；文件回退用 `cc checkpoint`）                                    |
+| `/rewind [n]`          | 列出/回退到历史用户轮次（文件回退用 `cc checkpoint`）                                                   |
 | `! <cmd>`              | bash 直通：直接跑 shell，输出进对话上下文                                                               |
 | `# <note>`             | 快捷记忆：追加到项目 `cc.md` 的 `## Notes`                                                              |
 | `/output-style [name]` | 列出 / 切换 [输出风格](./output-styles) 人格；`none` 清除                                               |
@@ -810,6 +816,22 @@ Agent 模式集成了 SlotFiller 参数槽填充引擎，在调用 LLM 之前自
 ```
 
 未识别的意图（如 "help me understand this code"）不会触发 SlotFiller，直接传给 LLM 处理。
+
+## 任务状态与停止回执
+
+```bash
+cc tasks --json
+cc tasks --json --active-only --cwd /path/to/project
+cc tasks --json --session <session-id>
+```
+
+`tasks[].source` 区分后台 Shell、MCP、后台 Agent、计划任务和项目内 Cowork 工作流。用 `taskId` 对应任务，读取 `state`、`waitingOn` 和 `endsAt`。计划任务到期后显示 `expired`，`nextRunAt` 和 `expiresAction` 提供后续调度说明。
+
+`--session` 将 MCP 记录限定到指定的可读会话。省略时会扫描最近 100 个会话的 MCP 记录。`--cwd` 指定 Cowork 工作流的项目目录。`--active-only` 过滤 `tasks` 数组中的终态任务。
+
+需要停止时，按任务的 `stopPath` 使用对应入口。收到 `stop_requested` 表示已提出停止请求。通过 `stop_confirmed` 确认回收，遇到 `stop_timeout` 或 `orphanRisk: true` 时，通过 `cc doctor --json` 查看可用诊断。
+
+交互 REPL 的状态栏可显示等待审批和待审数量。自定义状态栏命令接收 `task.state`、`task.approvals_pending` 和 `task.mcp_errors` 等事件上下文。可通过项目 `.claude/settings.json` 中的 `statusLine.contextUsageThreshold` 设置上下文占用显示阈值。
 
 ## 使用示例
 

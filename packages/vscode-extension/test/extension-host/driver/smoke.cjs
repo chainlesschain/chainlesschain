@@ -1,9 +1,11 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const net = require("node:net");
 const path = require("node:path");
+const { createInterface } = require("node:readline");
 const vscode = require("vscode");
 const {
   CHAT_VIEW_FOCUS_COMMAND,
@@ -39,6 +41,7 @@ const REQUIRED_COMMANDS = [
   "chainlesschain.automation.center",
   "chainlesschain.session.prStatus",
   "chainlesschain.background.agents",
+  "chainlesschain.tasks.status",
   "chainlesschain.remote.control",
   "chainlesschain.remote.doctor",
   CHAT_VIEW_FOCUS_COMMAND,
@@ -317,6 +320,211 @@ function assertPortListening(port) {
       reject(error);
     });
   });
+}
+
+function launchTerminalDiffDriver(lock, workspaceDir, profileHome, file) {
+  const fixture = path.resolve(
+    __dirname,
+    "../../../../../tests/fixtures/ide-roadmap/native-diff-terminal.mjs",
+  );
+  const child = spawn(
+    "node",
+    [
+      fixture,
+      workspaceDir,
+      profileHome,
+      String(lock.port),
+      path.basename(file),
+    ],
+    { windowsHide: true, stdio: ["pipe", "pipe", "inherit"] },
+  );
+  const exited = new Promise((resolve) => {
+    child.once("error", resolve);
+    child.once("close", resolve);
+  });
+  child.stdin.on("error", () => {});
+  const events = createInterface({ input: child.stdout });
+  const lines = events[Symbol.asyncIterator]();
+  return {
+    async waitStage(expected) {
+      const { value } = await withTimeout(lines.next(), 60_000, expected);
+      assert.ok(value, `Terminal diff fixture exited before ${expected}`);
+      const event = JSON.parse(value);
+      assert.equal(event.stage, expected);
+      return event;
+    },
+    send(command) {
+      child.stdin.write(`${command}\n`);
+    },
+    async close() {
+      child.stdin.end();
+      if (child.exitCode === null) {
+        try {
+          await withTimeout(exited, 5000, "terminal diff fixture exit");
+        } catch {
+          child.kill();
+        }
+      }
+      events.close();
+    },
+    exited,
+  };
+}
+
+async function verifyConcurrentDiffReview(lock, workspaceDir, profileHome) {
+  const firstPath = path.join(workspaceDir, "bound-review-first.txt");
+  const secondPath = path.join(workspaceDir, "bound-review-second.txt");
+  const baseline = "baseline";
+  const userEdit = "user edit during review";
+  fs.writeFileSync(firstPath, baseline);
+  fs.writeFileSync(secondPath, baseline);
+
+  async function requestReview(file, id, originalText = baseline) {
+    const reviewContext = {
+      sessionId: `smoke-session-${id}`,
+      turnId: `smoke-turn-${id}`,
+      toolUseId: `smoke-tool-${id}`,
+    };
+    const response = await fetch(`http://127.0.0.1:${lock.port}/mcp`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${lock.token}`,
+        "content-type": "application/json",
+      },
+      signal: AbortSignal.timeout(12_000),
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id,
+        method: "tools/call",
+        params: {
+          name: "openDiff",
+          arguments: {
+            path: file,
+            originalText,
+            modifiedText: `proposal-${id}`,
+            title: `Bound review ${id}`,
+            reviewContext,
+          },
+        },
+      }),
+    });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.id, id);
+    assert.ok(data.result?.content?.[0]?.text, "expected a diff verdict");
+    const verdict = JSON.parse(data.result.content[0].text);
+    for (const [key, value] of Object.entries(reviewContext)) {
+      assert.equal(verdict.audit[key], value);
+    }
+    return verdict;
+  }
+
+  async function waitForReviewTab(title) {
+    const deadline = Date.now() + 5_000;
+    while (Date.now() < deadline) {
+      const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
+      if (tab?.label === title && tab.input?.modified) return tab;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    throw new Error(`Diff tab ${title} did not open`);
+  }
+
+  async function decideReviewTab(id, decision = "accept") {
+    const deadline = Date.now() + 5_000;
+    while (Date.now() < deadline) {
+      await waitForReviewTab(`Bound review ${id}`);
+      if (
+        await vscode.commands.executeCommand(`chainlesschain.diff.${decision}`)
+      )
+        return;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    throw new Error(`Bound review ${id} was not ready for confirmation`);
+  }
+
+  const terminal = profileHome
+    ? launchTerminalDiffDriver(lock, workspaceDir, profileHome, firstPath)
+    : null;
+  try {
+    const first = terminal
+      ? terminal.waitStage("preview-dispatched")
+      : requestReview(firstPath, 1);
+    first.catch(() => {});
+    if (terminal) await first;
+    const firstTab = await waitForReviewTab(
+      terminal
+        ? `cc agent: write_file ${path.basename(firstPath)}`
+        : "Bound review 1",
+    );
+    const original = await vscode.workspace.openTextDocument(firstPath);
+    await vscode.window.showTextDocument(original, { preview: false });
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(
+      original.uri,
+      new vscode.Range(0, 0, 0, baseline.length),
+      userEdit,
+    );
+    assert.equal(await vscode.workspace.applyEdit(edit), true);
+    assert.equal(original.isDirty, true);
+    assert.equal(
+      await vscode.commands.executeCommand("chainlesschain.diff.accept"),
+      false,
+    );
+
+    const second = requestReview(secondPath, 2);
+    second.catch(() => {});
+    await decideReviewTab(2);
+    assert.equal((await second).outcome, "accepted");
+    assert.equal(fs.readFileSync(secondPath, "utf8"), "proposal-2");
+
+    if (terminal) {
+      terminal.send("disconnect");
+      await terminal.waitStage("terminal-prompt");
+      assert.equal(original.isDirty, true);
+      assert.equal(await original.save(), true);
+      terminal.send("approve");
+      const verdict = await terminal.waitStage("stale-terminal-approval");
+      assert.equal(verdict.savedEditPreserved, true);
+      assert.equal(
+        await withTimeout(terminal.exited, 10_000, "terminal fixture exit"),
+        0,
+      );
+      if (
+        vscode.window.tabGroups.all.some((group) =>
+          group.tabs.includes(firstTab),
+        )
+      ) {
+        await vscode.window.tabGroups.close(firstTab);
+      }
+
+      const refreshed = requestReview(firstPath, 3, userEdit);
+      refreshed.catch(() => {});
+      const refreshedTab = await waitForReviewTab("Bound review 3");
+      const snapshot = await vscode.workspace.openTextDocument(
+        refreshedTab.input.original,
+      );
+      assert.equal(snapshot.getText(), userEdit);
+      await decideReviewTab(3, "reject");
+      assert.equal((await refreshed).outcome, "rejected");
+    } else {
+      await vscode.commands.executeCommand(
+        "vscode.diff",
+        firstTab.input.original,
+        firstTab.input.modified,
+        firstTab.label,
+        { preview: false },
+      );
+      await decideReviewTab(1);
+      const rejected = await first;
+      assert.equal(rejected.outcome, "rejected");
+      assert.equal(rejected.reason, "disk-drifted");
+      assert.equal(await original.save(), true);
+    }
+    assert.equal(original.getText(), userEdit);
+    assert.equal(fs.readFileSync(firstPath, "utf8"), userEdit);
+  } finally {
+    await terminal?.close();
+  }
 }
 
 async function resumeFixtureSessionAfterHostRestart() {
@@ -706,6 +914,32 @@ async function runJourney() {
   console.log(`[extension-host-smoke] ${journeyPhase}: bridge verified`);
   if (journeyMode !== "dom") {
     appendHostTrace(traceFile, journeyPhase, "bridge-verified");
+  }
+  if (
+    journeyPhase === "initial" &&
+    journeyMode === "host-api" &&
+    process.env.CHAINLESSCHAIN_SMOKE_CONCURRENT_DIFF === "1"
+  ) {
+    await verifyConcurrentDiffReview(lock, workspaceDir);
+    appendHostTrace(traceFile, journeyPhase, "concurrent-diff-verified", {
+      accepted: 1,
+      stale: 1,
+      userEditPreserved: true,
+    });
+  }
+  if (
+    journeyPhase === "initial" &&
+    journeyMode === "host-api" &&
+    process.env.CHAINLESSCHAIN_SMOKE_TERMINAL_DIFF === "1"
+  ) {
+    await verifyConcurrentDiffReview(lock, workspaceDir, profileHome);
+    appendHostTrace(traceFile, journeyPhase, "terminal-diff-verified", {
+      siblingApproved: true,
+      staleTerminalApprovalBlocked: true,
+      userEditPreserved: true,
+      refreshedPreviewUsesCurrentText: true,
+    });
+    return;
   }
 
   if (journeyPhase === "initial" && multiWindowRequired) {

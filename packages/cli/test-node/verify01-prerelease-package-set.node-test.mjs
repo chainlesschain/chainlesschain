@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import {
   prereleasePackageBinding,
   verifyPrereleaseArtifactMetadata,
@@ -122,6 +123,72 @@ test("public selection remains unchanged and rejects an unbound candidate direct
   assert.equal(readPrereleasePackages(null), null);
   assert.throws(() => readPrereleasePackages(null, os.tmpdir()));
 });
+
+test("a prerelease package comparison binds the exact LK project and plan", (t) => {
+  const { manifest, binding } = fixture(t);
+  const commit = "c".repeat(40);
+  manifest.cohort = { provider: "lk", samples: 45, projectCommit: commit };
+  binding.comparisonProject = { commit, planDigest: digest("project plan") };
+  assert.deepEqual(prereleasePackageBinding(manifest), binding);
+  for (const patch of [
+    { provider: "openai" },
+    { samples: 1 },
+    { projectCommit: binding.sourceCommit },
+  ]) {
+    assert.throws(() =>
+      prereleasePackageBinding({
+        ...manifest,
+        cohort: { ...manifest.cohort, ...patch },
+      }),
+    );
+  }
+});
+
+test("only a bound LK provider-context candidate omits the context limit", (t) => {
+  const { manifest, binding, root } = fixture(t);
+  const { cohort, lkFollowup, diagnosticExecution } = JSON.parse(
+    fs.readFileSync(
+      new URL(
+        "../../../docs/research/cli/verify01-package-sets/2026-12-07-lk-public180.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  const candidate = { ...manifest, cohort, lkFollowup, diagnosticExecution };
+  assert.throws(() => prereleasePackageBinding(candidate), /must omit/);
+  delete binding.contextWindowTokens;
+  assert.deepEqual(readPrereleasePackages(candidate, root).binding, binding);
+  assert.throws(() => prereleasePackageBinding(manifest));
+  assert.throws(() =>
+    prereleasePackageBinding({
+      ...candidate,
+      cohort: { ...cohort, provider: "openai" },
+    }),
+  );
+  assert.throws(() =>
+    prereleasePackageBinding({
+      ...candidate,
+      diagnosticExecution: { contextPolicy: "provider", contextWindowTokens: 32768 },
+    }),
+  );
+});
+
+test("candidate recovery requires the actual runtime module in the source proof", (t) => {
+  const { manifest } = fixture(t);
+  manifest.nativeDeliveryRecovery = "native-delivery-recovery-v1";
+  assert.throws(
+    () => prereleasePackageBinding(manifest),
+    /bound module digest/,
+  );
+  manifest.prepublication.cliSourceFiles.push({
+    file: "src/lib/native-delivery-recovery.js",
+    digest: digest("recovery runtime"),
+  });
+  assert.doesNotThrow(() => prereleasePackageBinding(manifest));
+  manifest.nativeDeliveryRecovery = "unknown-recovery-policy";
+  assert.throws(() => prereleasePackageBinding(manifest));
+});
 test("candidate manifests fail closed on missing, escaping or substituted identities", (t) => {
   const { manifest, binding } = fixture(t);
   assert.deepEqual(prereleasePackageBinding(manifest), binding);
@@ -185,6 +252,29 @@ test("artifact evidence requires the exact successful build run and source", (t)
   const other = structuredClone(artifact);
   other.workflow_run.head_sha = "c".repeat(40);
   assert.throws(() => verifyPrereleaseArtifactMetadata(binding, run, other));
+});
+test("the release fork can provide its own exact build without accepting other repositories", (t) => {
+  const f = fixture(t);
+  f.binding.repository = "longfa/chainlesschain";
+  f.run.repository = { full_name: f.binding.repository, id: 1113474176 };
+  f.artifact.workflow_run.repository_id = f.run.repository.id;
+  f.save();
+  assert.deepEqual(
+    readPrereleasePackages(f.manifest, f.root).binding,
+    f.binding,
+  );
+
+  f.artifact.workflow_run.repository_id = 42;
+  f.save();
+  assert.throws(() => readPrereleasePackages(f.manifest, f.root));
+
+  f.artifact.workflow_run.repository_id = f.run.repository.id;
+  f.run.repository.full_name = "chainlesschain/chainlesschain";
+  f.save();
+  assert.throws(() => readPrereleasePackages(f.manifest, f.root));
+
+  f.binding.repository = "other/chainlesschain";
+  assert.throws(() => prereleasePackageBinding(f.manifest));
 });
 test("original candidate bytes, bundle source and build provenance are all required", (t) => {
   const f = fixture(t);
@@ -319,17 +409,27 @@ test("the actual candidate download command expands the manifest on Windows and 
     ),
     "utf8",
   );
-  const step = workflow
-    .split(
-      "- name: Download and verify explicitly selected prerelease CLI and IDE packages",
-    )[1]
-    .split(
-      "- name: Run original project tasks through installed native entry",
-    )[0];
+  // The campaign validator installs only the operator workspace dependencies.
+  // Scope the assertion to this step and its folded command, up to the next step.
+  const lines = workflow.split(/\r?\n/u);
+  const start = lines.indexOf(
+    "      - name: Download and verify explicitly selected prerelease CLI and IDE packages",
+  );
+  assert.notEqual(start, -1, "the prerelease download step is present");
+  const end = lines.findIndex(
+    (line, index) => index > start && line.startsWith("      - "),
+  );
+  assert.notEqual(
+    end,
+    -1,
+    "the next workflow step bounds the download command",
+  );
+  const step = lines.slice(start + 1, end);
+  assert.ok(step.includes("        shell: bash"));
+  const command = step.indexOf("        run: >-");
+  assert.notEqual(command, -1, "the download command uses a folded scalar");
   const run = step
-    .split("run: >-")[1]
-    .trim()
-    .split(/\r?\n/u)
+    .slice(command + 1)
     .map((line) => line.trim())
     .join(" ")
     .replace(
@@ -369,8 +469,7 @@ test("the actual candidate download command expands the manifest on Windows and 
       timeout: 15000,
     });
   };
-  const configured = step.match(/^[ \t]+shell: ([^\r\n]+)/mu)?.[1].trim();
-  const actual = execute(configured);
+  const actual = execute("bash");
   assert.equal(actual.status, 0, actual.stderr);
   const args = JSON.parse(actual.stdout);
   assert.equal(args[0], manifest);
@@ -386,5 +485,79 @@ test("the actual candidate download command expands the manifest on Windows and 
       manifest,
       "PowerShell does not expand a POSIX environment reference",
     );
+  }
+});
+
+test("the Linux campaign pins the checker image for recovery policies that execute candidate tests", (t) => {
+  const { root } = fixture(t);
+  const repository = fileURLToPath(new URL("../../../", import.meta.url));
+  const workflow = fs.readFileSync(
+    path.join(
+      repository,
+      ".github/workflows/verify01-native-task-campaign.yml",
+    ),
+    "utf8",
+  );
+  const step = workflow.match(
+    /- name: Prepare isolated candidate checker when requested\r?\n[\s\S]*?        run: \|\r?\n((?: {10}.*\r?\n)+)/u,
+  );
+  assert.ok(step);
+  const run = step[1].replace(/^ {10}|\r/gmu, "");
+  const fakeDocker = `docker() {
+    if [[ "$*" == "pull node:22.12.0-bookworm" ]]; then return 0; fi
+    [[ "$1 $2 $3" == "image inspect node:22.12.0-bookworm" ]] || return 1
+    printf '%s\\n' "$TEST_CHECKER_IMAGE_ID"
+  }`;
+  const bash =
+    process.platform === "win32"
+      ? path.join(
+          process.env.ProgramFiles || "C:\\Program Files",
+          "Git/bin/bash.exe",
+        )
+      : "bash";
+  const manifest = path.join(root, "workflow-policy.json");
+  const envFile = path.join(root, "workflow.env");
+  const imageId = digest("isolated checker image");
+  for (const [policy, expected] of [
+    ["native-delivery-recovery-v3", ""],
+    [
+      "native-delivery-recovery-v6",
+      `CC_VERIFY01_PREFLIGHT_IMAGE_ID=${imageId}\n`,
+    ],
+    [
+      "native-delivery-recovery-v7",
+      `CC_VERIFY01_PREFLIGHT_IMAGE_ID=${imageId}\n`,
+    ],
+  ]) {
+    fs.writeFileSync(
+      manifest,
+      JSON.stringify({ nativeDeliveryRecovery: policy }),
+    );
+    fs.writeFileSync(envFile, "");
+    const actual = spawnSync(
+      bash,
+      [
+        "--noprofile",
+        "--norc",
+        "-eo",
+        "pipefail",
+        "-c",
+        `${fakeDocker}\n${run}`,
+      ],
+      {
+        cwd: repository,
+        env: {
+          ...process.env,
+          NATIVE_PACKAGE_SET_FILE: manifest,
+          GITHUB_ENV: envFile,
+          TEST_CHECKER_IMAGE_ID: imageId,
+        },
+        encoding: "utf8",
+        timeout: 15000,
+        windowsHide: true,
+      },
+    );
+    assert.equal(actual.status, 0, actual.stderr);
+    assert.equal(fs.readFileSync(envFile, "utf8"), expected, policy);
   }
 });

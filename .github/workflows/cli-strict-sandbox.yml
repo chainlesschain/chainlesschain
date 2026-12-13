@@ -1,5 +1,10 @@
 name: CLI Strict Sandbox
 
+# Keep the exact-source release gate sensitive to release-candidate metadata
+# commits that must be verified together with CLI CI.
+# The paired workflow files are intentionally touched in the final release commit.
+# Re-run both gates from the same immutable release candidate.
+
 on:
   push:
     branches: [main]
@@ -445,6 +450,11 @@ on:
       - ".github/actions/setup-node-deps/action.yml"
       - ".github/actions/setup-linux-bwrap/action.yml"
   workflow_dispatch:
+    inputs:
+      defer_macos:
+        description: Defer macOS for CLI npm publishing when hosted capacity is unavailable
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -452,18 +462,19 @@ concurrency:
 
 jobs:
   docs-scope:
-    name: Scoped documentation check
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.defer_macos && 'Scoped documentation check (macOS deferred for npm)' || 'Scoped documentation check' }}
     uses: ./.github/workflows/_scoped-docs-check.yml
     permissions:
       contents: read
     with:
       target_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+      use_windows_runner: true
 
   macos-latest-capability:
     needs: [docs-scope]
-    if: ${{ needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' }}
-    name: "macOS latest native capability"
-    runs-on: macos-latest
+    if: ${{ needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' && !(github.event_name == 'workflow_dispatch' && inputs.defer_macos) }}
+    name: "macOS native capability (macos-15)"
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
@@ -505,6 +516,8 @@ jobs:
         # separate macos-latest job probes the current hosted image. A latest
         # capability result does not substitute for this full contract suite.
         os: [ubuntu-24.04, macos-15, windows-latest]
+        exclude:
+          - os: ${{ github.event_name == 'workflow_dispatch' && inputs.defer_macos && 'macos-15' || '' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:

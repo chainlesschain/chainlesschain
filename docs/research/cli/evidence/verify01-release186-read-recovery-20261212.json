@@ -1,0 +1,39 @@
+{
+  "schema": "chainlesschain.verify01-product-replay/v1",
+  "sampleId": "verify-06",
+  "taskErrata": 2,
+  "cliVersion": "0.166.186",
+  "jetBrainsVersion": "0.4.236",
+  "releaseCommit": "1b718f831e0a39827873bbf0e3ac416c544c1bdc",
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "planDigest": "sha256:99ce2614ddaab335f9573e29b9ab8600bca70aff4e79bdfee83a4ff096009f93",
+  "retryRunId": 48964274012,
+  "deliveryArtifactId": 16612678937,
+  "acceptanceArtifactId": 16613790700,
+  "checkerReceiptDigest": "sha256:e80925584b5783ddbc2d5527a318b0cdc65726f7a749971153d5518bea085ab3",
+  "candidateAcceptance": {
+    "baseline": { "passed": 31, "total": 31 },
+    "candidate": { "passed": 0, "total": 2 },
+    "failure": "The candidate used incorrect backend configuration and expectations for admission. The positive case returned failed and the negative case resolved."
+  },
+  "trigger": {
+    "providerRequest": 57,
+    "path": "packages/cli/src/lib/agent-router.js",
+    "read": { "offset": 545, "limit": 35 },
+    "earlierDeliveredLines": { "start": 535, "end": 579 },
+    "failure": "A selected provider request omitted the earlier source and the retained search cursor. The advertised read tool rejected the requested range during file delivery recovery."
+  },
+  "replay": {
+    "scope": "Engineering replay of archived input through the source read guard and frozen file with a provider-bound regression test. It does not change the independent candidate result.",
+    "sameFileCursorReturned": {
+      "offset": 550,
+      "column": 1,
+      "limit": 5,
+      "raw": true
+    },
+    "firstPage": { "start": 550, "end": 554 },
+    "nextPage": { "start": 555, "end": 559 },
+    "visibleDiagnostic": "AGENT_ROUTER_ERROR.EXTERNAL_MODEL_INGRESS_UNATTESTED",
+    "localRegression": { "passed": 175, "skipped": 1 }
+  }
+}

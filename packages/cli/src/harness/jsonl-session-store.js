@@ -72,6 +72,7 @@ import {
   SESSION_TOMBSTONE_MARKER_SUFFIX,
 } from "./session-list-index.js";
 import { createSessionPersistenceFailure } from "../lib/session-persistence-failure.js";
+import { projectProviderFailure } from "../lib/transport-error-details.js";
 import { withSessionHostWriteAuthority } from "../lib/session-host-lease.js";
 import { withSessionMessageBundleDeletion } from "../lib/context-memory-kernel/message-bundle-store.js";
 import { createSessionTranscriptStructureProjection } from "../lib/session-transcript-structure.js";
@@ -86,6 +87,7 @@ import {
   createExecutionLocationTargetAttestation,
   normalizeExecutionLocationBinding,
 } from "../lib/execution-location-contract.js";
+import { normalizeSessionExecutionScope } from "../lib/session-execution-scope.js";
 import { canonicalJson } from "../lib/scheduler-kernel/contract.js";
 import {
   listSessionAntiRollbackIds as listSessionAntiRollbackIdsForStore,
@@ -2826,6 +2828,13 @@ export function startSession(sessionId, meta = {}) {
           ),
         }
       : {}),
+    ...(meta.sessionExecutionScope != null
+      ? {
+          sessionExecutionScope: normalizeSessionExecutionScope(
+            meta.sessionExecutionScope,
+          ),
+        }
+      : {}),
     ...(meta.sessionBudgetRoot != null
       ? {
           sessionBudgetRoot: normalizeSessionBudgetRootConfig(
@@ -3312,11 +3321,21 @@ function normalizeCompactDuration(value) {
  */
 export function appendLlmRetryCompact(
   sessionId,
-  { attempt, durationMs, provider, model, reason } = {},
+  {
+    attempt,
+    durationMs,
+    provider,
+    model,
+    callId,
+    reason,
+    retryDelayMs,
+    retryTarget,
+    failure,
+  } = {},
 ) {
   const attemptNumber = Math.max(
     1,
-    Math.min(15, Math.trunc(Number(attempt) || 1)),
+    Math.min(Number.MAX_SAFE_INTEGER, Math.trunc(Number(attempt) || 1)),
   );
   const duration = normalizeCompactDuration(durationMs);
   const cleanLabel = (value, max) => {
@@ -3330,17 +3349,28 @@ export function appendLlmRetryCompact(
     "connection_refused",
     "network_unreachable",
     "connection_reset",
+    "service_unavailable",
     "unknown",
   ]);
   const cleanReason = allowedReasons.has(reason) ? reason : "unknown";
   const cleanProvider = cleanLabel(provider, 64);
   const cleanModel = cleanLabel(model, 128);
+  const cleanCallId = cleanLabel(callId, 128);
+  const safeFailure = projectProviderFailure(failure);
   appendEvent(sessionId, "llm_retry", {
     attempt: attemptNumber,
     duration_ms: duration ?? 0,
     reason: cleanReason,
     ...(cleanProvider ? { provider: cleanProvider } : {}),
     ...(cleanModel ? { model: cleanModel } : {}),
+    ...(cleanCallId ? { call_id: cleanCallId } : {}),
+    ...(retryTarget === "lk_backup" ? { retry_target: retryTarget } : {}),
+    ...(Number.isSafeInteger(retryDelayMs) &&
+    retryDelayMs >= 0 &&
+    retryDelayMs <= 2_147_483_647
+      ? { retry_delay_ms: retryDelayMs }
+      : {}),
+    ...(safeFailure ? { failure: safeFailure } : {}),
   });
 }
 
@@ -6098,6 +6128,31 @@ export function getJsonlSessionMetadata(sessionId) {
   return meta ? publicSessionMeta(meta) : null;
 }
 
+/** Read parent lineage from verified events for navigation. */
+export function readJsonlSessionParent(sessionId) {
+  return readVerifiedProjection(sessionId, () => {
+    let parent = null;
+    return {
+      accept(event) {
+        if (event.type === "session_branch")
+          parent = event.data?.parentSessionId;
+        const fork = event.data?.[SESSION_FORK_AUTHORITY_FIELD];
+        if (
+          event.type === "system" &&
+          fork?.schema === SESSION_FORK_AUTHORITY_SCHEMA
+        ) {
+          parent = fork.sourceSessionId;
+        }
+      },
+      finish() {
+        return !parent || isUnsafeSessionId(parent) || parent === sessionId
+          ? null
+          : parent;
+      },
+    };
+  });
+}
+
 export function listJsonlSessions(options = {}) {
   const dir = getSessionsDir();
   if (!existsSync(dir)) return [];
@@ -6928,6 +6983,7 @@ export function forkSession(sourceId, options = {}) {
  * @param {{title?:string,provider?:string,model?:string}} [params.meta]
  * @param {object|null} [params.history] Scoped display-history capability from
  *   createSessionTranscriptBranchProjection(), consumed under the source lock.
+ * @param {object|null} [params.sessionExecutionScope] Verified source scope.
  * @returns {{branchSessionId:string, created:boolean, messages:number}}
  */
 export function createBranchSession({
@@ -6937,6 +6993,7 @@ export function createBranchSession({
   messages = [],
   meta = {},
   history = null,
+  sessionExecutionScope = null,
 } = {}) {
   if (isUnsafeSessionId(branchSessionId)) {
     throw new Error(
@@ -6969,6 +7026,9 @@ export function createBranchSession({
   }
   const branchParentSessionId = parentSessionId;
   const branchParentTurnId = parentTurnId;
+  const inheritedScope = normalizeSessionExecutionScope(
+    historyPlan?.sessionExecutionScope ?? sessionExecutionScope,
+  );
   const cleanMeta = sanitizePersistedMessage(meta);
   if (!cleanMeta || typeof cleanMeta !== "object") {
     throw new TypeError("Branch metadata must contain JSON-safe data");
@@ -6980,6 +7040,7 @@ export function createBranchSession({
         : `Branch of ${branchParentSessionId ?? "session"}`,
     provider: typeof cleanMeta.provider === "string" ? cleanMeta.provider : "",
     model: typeof cleanMeta.model === "string" ? cleanMeta.model : "",
+    ...(inheritedScope ? { sessionExecutionScope: inheritedScope } : {}),
   };
   const digestEvents = [
     { type: "session_start", data: startData },

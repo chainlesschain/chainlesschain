@@ -1,5 +1,44 @@
 # VERIFY-01：36+9 具体任务清单
 
+## 原生任务第二版（2026-12-12）
+
+`native-maintenance-36plus9/v2` 将 35 项测试交付限定在各自的 Vitest 文件中。候选遇到产品缺陷时保留触发断言并报告实际现象，由独立验收者记录运行结果。第 34 题只交付运维 Markdown。历史原文和成绩仍可按下文日期查阅。第二版的计分需要单独的执行与验收回执。[第二版初稿注册](./verify01-project-revisions/2026-12-12-lk-pricing-fix-task-edition-2.json) · [勘误一注册](./verify01-project-revisions/2026-12-12-lk-pricing-fix-task-edition-2-errata-1.json) · [可执行题面和身份绑定](../../../packages/cli/scripts/verify01-project-revision.mjs) · [独立验收条件](../../../packages/cli/scripts/verify01-review-specs.mjs)
+
+下一批注册题面采用第二版勘误六。第 05 题覆盖 API 与受限外部 CLI 共存，第 08 题覆盖分支恢复后的完整正文，第 11 题覆盖持久化后的答案及重复回复的交付状态。第 05、08 题对应的 VS Code 首装题面同步更新，勘误五对计价和分页题的修订继续生效。[勘误六注册](./verify01-project-revisions/2026-12-13-lk-task-edition-2-errata-6.json) · [回放与验收证据](./evidence/verify01-errata-6-acceptance-coverage-20261213.md) · [上一批复盘](./evidence/verify01-release186-postmortem-20261213.md)
+
+第二版勘误四的第 05 题和 Linux VS Code 首装题（`first-run-linux-vscode`）均通过 `AgentRouter` 实例的 `assertDispatchAvailable()` 验证配置准入。只配置已安装但未经认证的外部 CLI 时，核对拒绝原因、操作建议和后端状态。加入受支持的 API 后端后，预检正常返回，CLI 仍受阻，API 可供文本调度。实际 `dispatch()` 另需认证，本题无需发起模型调用。两个受影响的样本已使用 CLI 0.166.186 和 VS Code 0.37.222 候选包通过原生入口首轮独立验收。各次验收回执保存在对应的题面身份下。[勘误四注册](./verify01-project-revisions/2026-12-12-lk-pricing-fix-task-edition-2-errata-4.json) · [触发回执、复测及提示词核对](./evidence/verify01-task-edition-2-errata-4-20261212/audit.json)
+
+勘误三修订第 33 题。附件在界面超限时会于握手前被拦截，因此题目改用公开的 `checkImageEnvelope` 批量校验接口。需检验累计恰好达到 20 MiB 时成功、超出 1 字节时返回准确的附件索引，以及超限后已接收附件仍可用。九个首装样本复用第 01–09 题。[勘误三注册](./verify01-project-revisions/2026-12-12-lk-pricing-fix-task-edition-2-errata-3.json) · [逐项审计](./evidence/verify01-task-edition-2-errata-3-20261212/audit.json)
+
+新运行的默认 `LK/latest` 组合使用第二版勘误二。生成候选的公开 CLI 0.166.185 与配套 IDE 发布自 `3faa8ef5`，候选读取的项目则固定在含 Ark 计价修复的 `880aa659`。第二版 verify-03 的九项独立计价对照覆盖已知精确费率、兼容别名、未知代际、Ark 跨家族误计价及未知费用状态。第二版 verify-34 按两条脚本命令、同一计划与已核对的指纹及报告解释验收，接受简洁中英文或结构化结果。文档内容明确不合格时可进入修正，脚本或环境故障另行记录，自然语言含义不确定时进入复核。其余 34 题沿用独立验收规格。题面列出的完整行为范围与实际跑过的断言、变异和文档检查，分别以目录与逐项回执为据。[默认公开包与勘误二项目配对](./verify01-package-sets/2026-12-12-lk-public185-task-edition-2-errata-2.json)
+
+勘误二修改第 03 题及其 Windows JetBrains 首装题。精确正例须选用公开目录对完整型号单独登记费率的条目。目录仅登记上下文窗口或路由时，还需核对其计价依据。别名正例可自选家族或日期标识，其完整名称应与计价键不同，从而能验证别名解析。OpenAI 的未知小版本对照对应冻结实现明确保护的 GPT-5 数字小版本。与勘误一逐项比对，其他 43 个样本的实际提示词与原有 9 项计价对照均保持原指纹。勘误二尚无新原生通过率。[勘误二注册](./verify01-project-revisions/2026-12-12-lk-pricing-fix-task-edition-2-errata-2.json) · [45 个原生样本逐一核对](./evidence/verify01-task-edition-2-errata-2-20261212/audit.json) · [别名和精确费率的边界复验](./evidence/verify01-task-edition-2-errata-2-20261212/pricing-scope.json)
+
+勘误二也可选择未发布的 CLI 和两个 IDE 包。已验证的包来自 `776ab890e7`，测试项目固定为 `880aa659`。已结束的勘误一定向组保留自己的题面、安装包及独立回执。[勘误二候选包](./verify01-package-sets/2026-12-12-lk-candidate185-task-edition-2-errata-2.json) · [包内代码与插件回放](./verify01-lk-errata1-repairs-20261212/unpublished-package-verification.json) · [勘误一三项原生复测](./verify01-lk-errata1-repairs-20261212/README.md)
+
+勘误一修订 03、06、09 三道题，并应用于对应的 Windows、Linux、macOS JetBrains 首装。03 以公开查价和估算结果核对登记费率及别名，允许未定价名称包含已有价格子串。06 区分准入拒绝和后续任务失败，从原生 API 正例观察分解与开始通知；通知可经构造注入或注册渠道。09 要求转换与回放使用同一会话身份，固定权威来源，仅改变待核对记录的来源证据。模型、配额与独立判据沿用第二版。
+
+对照 36 项原题、冻结源码及独立验收条件后，第二版作出以下修订。Windows、Linux、macOS 的 CLI、VS Code、JetBrains 首装样本依次复用 01–09，分别使用独立工作区和验收回执。
+
+| 题号  | 已核对的题意与修订                                                                                                                                                                                                                           |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01–04 | 01 补充实际能力查询入口，区分窗口规划值与已验证限制。02 从快照的 OpenAI 官方目录选择 Astra、Sol、Luna 完整标识。03 区分精确目录、兼容计价别名和未匹配的虚构代际，明确分别验证独立的家族边界。04 分别检查请求分桶和缓存输入对阶梯边界的影响。 |
+| 05–09 | 05 保留已安装 CLI 的准入与可用 API 正对照。06 补任务分解前实际负责准入的入口。07 明确双向游标。08 增加父会话归属对照。09 区分单条消息的来源证据、封装完整性与会话身份。                                                                      |
+| 10–14 | 10 区分文件清单改变与原地状态更新。11 明确跨会话复用同一请求 ID。12 区分选项值与首轮操作数。13 区分路径替换与读取期间已打开文件的变化。14 区分全合法批次的有序返回与损坏图片导致整批失败时的错误位置。                                       |
+| 15–19 | 15 区分最后一次合法递增和耗尽后的写入。16 区分来源缺失与同次观察期间身份变化，补充权限读取入口。17 保留损坏日志和跨实例恢复条件。18 明确内存中未解决的所有权。19 补等待审批的实际入口，区分调用方取消与协议中断。                            |
+| 20–24 | 20 区分权限投影中显式拒绝、非空未知值及字段缺失时的回退。21 保留只读视图不触发回收的约束。22 说明发布后失败的提交状态。23 区分报告中的计划人口与活动按可归因样本计算的通过率。24 保留比较身份一致性。                                        |
+| 25–29 | 25–28 分别核对了原子发布的草稿、敏感字段及未知 schema、恢复身份和表单输入顺序，保留原行为条件。29 明确 ACK 按会话与当前请求 ID 配对，区分无关 ACK 和当前请求无法确认。                                                                       |
+| 30–33 | 30 区分帧数、累计像素与额外画布。31 补充复制与持久引用入口，分别检验句柄和临时文件清理。32 明确在途校验取消时的拒绝结果，以及迟到结果对页面的影响。33 保留附件累计上限与已有附件可用性。                                                     |
+| 34–36 | 34 只验收运维文档、实际脚本命令与报告解释。35 明确演化准入失败、包装错误与可重试故障的对照。36 对照已保存的权限模式与重建的启动参数。                                                                                                        |
+
+逐题记录绑定了 45 个原生样本的提示词、31 套公开基线和 50 项代码行为对照。Windows 实跑 727 个用例、跳过 14 个，Linux 实跑 735 个、跳过 6 个。跨平台去重后，741 个用例均至少在一个平台通过。两个平台均为零失败。[第二版初稿逐题审计](./evidence/verify01-task-edition-2-20261212/audit.json) · [勘误一逐题审计与提示词摘要](./evidence/verify01-task-edition-2-errata-1-20261212/audit.json) · [公开基线执行记录](./evidence/verify01-task-edition-2-20261212/baselines.json)
+
+需要验证同一提交的 CLI、VS Code 与 JetBrains 改动时，可选用未发布安装包。工作流已核对三个归档的大小、SHA-256、SHA-512 及来源，三者均来自修复提交 `880aa659`。选择该包清单可配对勘误一项目。[未发布包与勘误项目配对](./verify01-package-sets/2026-12-12-lk-candidate185-task-edition-2-errata-1.json) · [构建回执](https://github.com/longfa/chainlesschain/actions/runs/48941964747)
+
+另在 Linux 直接运行第二版生成的第 34 题验收脚本。正确说明通过，30 项公开基线通过。只把 `--plan-digest` 写成 `--plan-checksum` 的说明触发可修正的文档错误。两次实测的指纹命令均退出 0，缺观察记录的报告命令均退出 2。[第二版初稿回执](./evidence/verify01-task-edition-2-20261212/runbook-replay.json) · [勘误一计划的文档回放](./evidence/verify01-task-edition-2-errata-1-20261212/runbook-replay.json) · [勘误二计划的文档回放](./evidence/verify01-task-edition-2-errata-2-20261212/runbook-replay.json)
+
+34 道沿用验收规格的代码题共有 41 项行为变异。42 份历史独立通过回执覆盖全部 41 项，逐项重建的变异文件摘要均与回执相符。这些题的实现、引用源码与公开基线在两个项目提交中逐字节相同。5 份历史候选可从本地原文件复算摘要，其余 37 份由交付与验收双方记录的摘要相互核对。旧归档保留了下载校验索引。第二版的 9 项新计价对照单独完成了离线验证。[逐题变异及回执对应表](./evidence/verify01-task-edition-2-20261212/control-coverage.json)
+
 ## CLI .141 配套发行状态（2026-11-04）
 
 CLI **0.166.141** 已通过 GitHub Actions OIDC 发布；Open VSX **0.37.177** 和 JetBrains **0.4.194** 均已公开，均推荐 CLI **0.166.141**。CLI 公开字节与签名来源、仅 registry 的 `--ignore-scripts` 安装及 Agent capability 启动探测已核验；两款插件公开 payload 与正式构建一致。

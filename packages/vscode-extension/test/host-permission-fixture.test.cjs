@@ -60,3 +60,35 @@ for (const approve of [true, false]) {
     assert.equal(conv.transcript.at(-1).streaming, false);
   });
 }
+
+test("a failed background test exposes its exit code and bounded output with an older CLI", () => {
+  const result = {
+    status: "failed",
+    exitCode: 3,
+    stdout: "x".repeat(800) + " failed assertion",
+    stderr: "test error",
+  };
+  const event = {
+    type: "tool_result",
+    tool: "check_shell",
+    is_error: false,
+    result,
+  };
+  const message = mapAgentEvent(event, createTurnState());
+  assert.equal(message.isError, true);
+  assert.equal(message.error, "Background command exited with code 3");
+  assert.ok(message.commandOutput.endsWith("failed assertion\ntest error"));
+  assert.ok(message.commandOutput.length <= 1201);
+  assert.equal(
+    mapAgentEvent({ ...event, error: { message: {} } }, createTurnState())
+      .error,
+    message.error,
+  );
+  assert.equal(
+    mapAgentEvent(
+      { ...event, result: { status: "running", exitCode: null } },
+      createTurnState(),
+    ).isError,
+    false,
+  );
+});

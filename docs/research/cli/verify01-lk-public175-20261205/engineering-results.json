@@ -1,0 +1,579 @@
+{
+  "schema": "chainlesschain.verify01-operator-engineering-replay/v1",
+  "projectCommit": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+  "checkerSource": "aa0d91b5d39cc82b330cb7dc1992982902ede109",
+  "acceptanceNetwork": "none",
+  "providerRequests": 0,
+  "samples": [
+    {
+      "sampleId": "first-run-darwin-vscode",
+      "originalAcceptanceJob": 145646064548,
+      "originalAcceptanceDigest": "sha256:97da3e64559fd3f9317417e88facaa121869dab8ced9854c4efcb09c0b7df1dd",
+      "repairedCandidateDigest": "sha256:0966a6852b2999bb565f167dbef3f6c5ed866cbe561ab0f9a5dfae6d6802b67c",
+      "replayReceiptDigest": "sha256:68e0acd5e44005c985fb8b147c1e6128270fe93976331dd8c288dbad57a32ba4",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 59,
+          "passed": 59,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 3,
+          "passed": 3,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "accept-history-capability-from-wrong-parent",
+          "total": 3,
+          "passed": 2,
+          "failed": 1
+        }
+      ]
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "originalAcceptanceJob": 145642765158,
+      "originalAcceptanceDigest": "sha256:3c3e29ec77b7f47a1e351c6f94d5df4d6ec34b5baa53612b26a2afc2778751ca",
+      "repairedCandidateDigest": "sha256:54edf7cb3dd782d0acad2acdbb1bee272638ecb006b18b7a75a2dc9c80d766db",
+      "replayReceiptDigest": "sha256:b22e32aba2d83b2058fddc0539115610400227703f51ee9567c2eaba65cb4e24",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 22,
+          "passed": 22,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 2,
+          "passed": 2,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "merge-short-and-long-request-price-buckets",
+          "total": 2,
+          "passed": 0,
+          "failed": 2
+        },
+        {
+          "name": "drop-cache-tokens-from-request-threshold",
+          "total": 2,
+          "passed": 1,
+          "failed": 1
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-04",
+      "originalAcceptanceJob": 145642765160,
+      "originalAcceptanceDigest": "sha256:c478def9ca38d186dbe51c640efe18184da270a148202b2c0183cb516b824f1f",
+      "repairedCandidateDigest": "sha256:143dda3a810d5918c8f0751763728741e3b1dcb5e99f6f07e60ca7588204b887",
+      "replayReceiptDigest": "sha256:d88b6ffc14e90f01288e7b5cbc76a0f0613eabc615e573d77dcc570df4075b9c",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 22,
+          "passed": 22,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 3,
+          "passed": 3,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "merge-short-and-long-request-price-buckets",
+          "total": 3,
+          "passed": 2,
+          "failed": 1
+        },
+        {
+          "name": "drop-cache-tokens-from-request-threshold",
+          "total": 3,
+          "passed": 2,
+          "failed": 1
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-05",
+      "originalAcceptanceJob": 145645430078,
+      "originalAcceptanceDigest": "sha256:4db16c41691f21e2757f8dd38a88d2f08a9cdb1c5734f494f36aeb2a50b1cfc9",
+      "repairedCandidateDigest": "sha256:fb89fdf448b820aed55c0bd5a017ad733b4a6fda045fe1bfe96e2fa659bb7959",
+      "replayReceiptDigest": "sha256:81f3af36ff2266d3325eb3a5006e623386ba2491948209cd562bf233aca0995b",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 42,
+          "passed": 42,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 2,
+          "passed": 2,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "installed-cli-passes-dispatch-preflight",
+          "total": 2,
+          "passed": 1,
+          "failed": 1
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-06",
+      "originalAcceptanceJob": 145651931438,
+      "originalAcceptanceDigest": "sha256:2720c8efc9f537e291997d75f189b99a5a8f56641ad53cc5b0f572f8a2a73bc6",
+      "repairedCandidateDigest": "sha256:d43aa46c0c0cd63dc7efc9ac0ef83221b8e498ab382c5db4412aecabd83645aa",
+      "replayReceiptDigest": "sha256:e1ecde6e46b935160a46a299bfb4fe75a2339760fc4389d0e8d36b1e07f602e5",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 31,
+          "passed": 31,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 2,
+          "passed": 2,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "decomposition-before-backend-admission",
+          "total": 2,
+          "passed": 1,
+          "failed": 1
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-07",
+      "originalAcceptanceJob": 145649462066,
+      "originalAcceptanceDigest": "sha256:85f52b08e8ad2f5085adb0eaae22cd40437c11618600e484d8a7c61d603f95c2",
+      "repairedCandidateDigest": "sha256:ea3069487300c18c2559c4b537c44b9065543320ea2b417bd1e06339485fc047",
+      "replayReceiptDigest": "sha256:496da3968960dd7864b129a02eb93e2de8c35c2b2ebfc84c857dcef6b47d389f",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 40,
+          "passed": 40,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 4,
+          "passed": 4,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "repeat-before-cursor-boundary",
+          "total": 4,
+          "passed": 1,
+          "failed": 3
+        },
+        {
+          "name": "skip-after-cursor-first-row",
+          "total": 4,
+          "passed": 1,
+          "failed": 3
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-08",
+      "originalAcceptanceJob": 145646064589,
+      "originalAcceptanceDigest": "sha256:ece4759d203c2589eb273e305a33ffcf6751afef571a2d7a8318925b77db2fdc",
+      "repairedCandidateDigest": "sha256:3eed5dd290bfbc16173b94402563a6db1387ef07ee1d266d61ebd54e307a5064",
+      "replayReceiptDigest": "sha256:e17e4ab22e588a71a19d171cbcccb7dae84ef026dc7ca5e811abb0f7f0619c54",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 59,
+          "passed": 59,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 2,
+          "passed": 2,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "accept-history-capability-from-wrong-parent",
+          "total": 2,
+          "passed": 1,
+          "failed": 1
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-09",
+      "originalAcceptanceJob": 145659254544,
+      "originalAcceptanceDigest": "sha256:1201db19dfdd9af8c61aaacd427cac1dd9b84947e4fdc4ed0cd65d3ecedba1fa",
+      "repairedCandidateDigest": "sha256:4d5557e1aeb8b148aa1c7af4a92e949ac5ecc72132fe2d0117b8e1d53bac2096",
+      "replayReceiptDigest": "sha256:d61d7ff021340b61371a5eaa51c9632964fde756d41a473ab69c7b354fa67fc1",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 12,
+          "passed": 12,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 1,
+          "passed": 1,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "trust-tampered-source-digest",
+          "total": 1,
+          "passed": 0,
+          "failed": 1
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-10",
+      "originalAcceptanceJob": 145641531009,
+      "originalAcceptanceDigest": "sha256:2624817bf559991d6d75844bc2c0a8d46b4b3766f1204339e7a9c30368f7be45",
+      "repairedCandidateDigest": "sha256:d2da9c89a2f7adc6574895007c1a188ad6346d3c5e45816fcf0a5907dbbc18e1",
+      "replayReceiptDigest": "sha256:29ee9a1c29f68a97764e48dab242fac5fd76f3e50845aa8d59815f3910a3f886",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 2,
+          "passed": 2,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 1,
+          "passed": 1,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "reuse-index-after-state-update",
+          "total": 1,
+          "passed": 0,
+          "failed": 1
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-11",
+      "originalAcceptanceJob": 145643434423,
+      "originalAcceptanceDigest": "sha256:118c2a9cead99f9a9093d0801202301703fcdae9d3d100c17a34fb042232df1e",
+      "repairedCandidateDigest": "sha256:9be073840e5273c9685aa4172296804d681d7b36dced56775f5c8f06b4ceb1f2",
+      "replayReceiptDigest": "sha256:33f5f9838fb92e81609fbcee027168db1fae817ff3cc13281683b4fb9e4c8a45",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 17,
+          "passed": 17,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 2,
+          "passed": 2,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "recover-same-question-from-other-session",
+          "total": 2,
+          "passed": 1,
+          "failed": 1
+        },
+        {
+          "name": "expose-completed-records-as-pending",
+          "total": 2,
+          "passed": 1,
+          "failed": 1
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-16",
+      "originalAcceptanceJob": 145649462009,
+      "originalAcceptanceDigest": "sha256:5fb2f3f64a6f4db9da5bf6dbf33da94dbfb1b14a5e79f3a745a8ffec96e263b6",
+      "repairedCandidateDigest": "sha256:370da5c94183f2113a5cfef6c35ceccff4c2bee98cf77b068daa0c1275a03068",
+      "replayReceiptDigest": "sha256:2acd274fa5dfbdbde29841b5cfea95a78100d6a8d740043239c05e21d11f8f10",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 26,
+          "passed": 25,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 3,
+          "passed": 3,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "ignore-opened-source-identity-change",
+          "total": 3,
+          "passed": 2,
+          "failed": 1
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-17",
+      "originalAcceptanceJob": 145646064543,
+      "originalAcceptanceDigest": "sha256:05270f52a646fe8f690ef677de1202c0f88b7e4dbb88a6726e7090029bd30595",
+      "repairedCandidateDigest": "sha256:d81f60dd6bd186f6af2140736b8a7ee85609ec279c0bf24685fd80d148c55d31",
+      "replayReceiptDigest": "sha256:99bd82c6299235b5f1267f9c090481ee7c687c219f328f28753f078d0951f36c",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 12,
+          "passed": 12,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 3,
+          "passed": 3,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "treat-corrupt-journal-as-empty",
+          "total": 3,
+          "passed": 2,
+          "failed": 1
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-25",
+      "originalAcceptanceJob": 145649462006,
+      "originalAcceptanceDigest": "sha256:659b3d3695e92d3d3e9327e6bfc4121a77a5ecfef25025fe017a7e09cd843dc0",
+      "repairedCandidateDigest": "sha256:4fdc78bded228db90789d20d2e90c9449d5a2edcbc550cf03e64f2b679c5cbfa",
+      "replayReceiptDigest": "sha256:130f041feeb76075893c3df12cee442505d8bc9805af37b10a4613fd0450bdfd",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 50,
+          "passed": 50,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 2,
+          "passed": 2,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "delete-prior-draft-before-atomic-publication",
+          "total": 2,
+          "passed": 0,
+          "failed": 2
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-27",
+      "originalAcceptanceJob": 145659254548,
+      "originalAcceptanceDigest": "sha256:27ad7562ce5c5a8f562ff3f0ce2028c0845376586ac667fddb85f012ab660299",
+      "repairedCandidateDigest": "sha256:a743fbe0bfa6b9a160adbb98e1a2fa1ab7ffaad63ee50557cfde7a14ff4418a1",
+      "replayReceiptDigest": "sha256:535060318342c68725c11029a1c0d56be4cc3fccd8b5ae2652de52136f7ea382",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 14,
+          "passed": 14,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 3,
+          "passed": 3,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "restore-mismatched-question-identity",
+          "total": 3,
+          "passed": 1,
+          "failed": 2
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-32",
+      "originalAcceptanceJob": 145645430083,
+      "originalAcceptanceDigest": "sha256:f9b0ad79df09c324959c8b31d4cb2839b4b954e87743b525fe6aa874ed2361ba",
+      "repairedCandidateDigest": "sha256:4c74630eae9e431801f849dc6d5241807ffca537bffa2a930e088ee95f602c2a",
+      "replayReceiptDigest": "sha256:13c78bee65aaa387f1d2d78a88421bdc79879225ecebe225037a254b806d94e2",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 21,
+          "passed": 21,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 2,
+          "passed": 2,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "cancelled-preview-resolves-successfully",
+          "total": 2,
+          "passed": 0,
+          "failed": 2
+        }
+      ]
+    },
+    {
+      "sampleId": "verify-35",
+      "originalAcceptanceJob": 145646064546,
+      "originalAcceptanceDigest": "sha256:aab26b4819932f3e1546624314a40bea8b0d8ce05bdd0a16aeec4927f7be76c5",
+      "repairedCandidateDigest": "sha256:da06b352a306450acb2142277a7780f74fbf43502a2de20ffeb2798ddc732402",
+      "replayReceiptDigest": "sha256:fcaf8776dc1193b271ab01400d23bedad3e8e7f8fe180327d54820dc53f8124e",
+      "imageReference": "node:22.12.0-bookworm",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "passed": true,
+      "failure": null,
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 77,
+          "passed": 77,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 8,
+          "passed": 8,
+          "failed": 0
+        }
+      ],
+      "behavioralControls": [
+        {
+          "name": "retry-governance-rejection-as-provider-outage",
+          "total": 8,
+          "passed": 7,
+          "failed": 1
+        }
+      ]
+    }
+  ],
+  "staticPreflightAudit": {
+    "scanned": 45,
+    "acceptedFlagged": 0,
+    "differences": [
+      {
+        "sampleId": "verify-32",
+        "accepted": false,
+        "before": [],
+        "after": [
+          {
+            "path": "packages/vscode-extension/__tests__/verify-followup-32.test.js",
+            "code": "vitest-commonjs-require",
+            "line": 1
+          }
+        ]
+      }
+    ]
+  }
+}

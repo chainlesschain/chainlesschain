@@ -52,6 +52,7 @@ import { HostResourceBudget } from "../../src/lib/host-resource-budget.js";
 import { HERMETIC_CODING_SYSTEM_PROMPT } from "../../src/lib/coding-task-guidance.js";
 import { createPermissionRulesProvider } from "../../src/lib/permission-authority.js";
 import { prepareCanonicalProviderContext } from "../../src/lib/context-memory-kernel/provider-context.js";
+import { createChatCompletionsStreamError } from "../../src/lib/stream-retry.js";
 
 const runAgentHeadless = (options = {}, deps = {}) =>
   runAgentHeadlessWithIngress(
@@ -104,6 +105,93 @@ const replyText = (content) =>
   }));
 
 describe("bounded transport terminal details", () => {
+  it.each([
+    ["insufficient_quota", "quota_exhausted"],
+    ["rate_limit_exceeded", "rate_limited"],
+    ["server_error", "upstream_failure"],
+    ["unrecognized-secret-code", "unknown"],
+  ])(
+    "returns an actionable, redacted provider-stream result for %s",
+    async (code, category) => {
+      const privateMessage = "sk-private-provider-test-key";
+      const chat = vi.fn(async () => {
+        throw createChatCompletionsStreamError(
+          { code, message: privateMessage },
+          true,
+        );
+      });
+      const { deps, out } = makeDeps(chat);
+      const run = await runAgentHeadless(
+        {
+          prompt: "hello",
+          provider: "openai",
+          model: "gpt-4o",
+          outputFormat: "json",
+          ephemeral: true,
+        },
+        deps,
+      );
+      expect(run.exitCode).toBe(5);
+      expect(JSON.parse(out.join(""))).toMatchObject({
+        subtype: "error",
+        is_error: true,
+        error_details: {
+          kind: "provider_stream",
+          category,
+          outputReceived: true,
+          noReplay: true,
+        },
+      });
+      expect(out.join("")).not.toContain(privateMessage);
+      expect(out.join("")).not.toContain("unrecognized-secret-code");
+      expect(chat).toHaveBeenCalledOnce();
+    },
+  );
+
+  it.each([
+    ["missing", null, null, 1],
+    ["unchanged", "placeholder", "placeholder", 1],
+    ["changed", "placeholder", "export const answer = 42", 0],
+    ["changed", null, "export const answer = 42", 0],
+  ])(
+    "reports %s deliverable content using workspace readback",
+    async (status, initial, delivered, exitCode) => {
+      const cwd = mkdtempSync(join(tmpdir(), "cc-delivery-receipt-"));
+      const file = join(cwd, "candidate.js");
+      try {
+        if (initial !== null) writeFileSync(file, initial);
+        const { deps, out } = makeDeps(async () => {
+          if (delivered !== null) writeFileSync(file, delivered);
+          return replyText("The required change is complete.")();
+        });
+        const run = await runAgentHeadless(
+          {
+            cwd,
+            prompt: "Change candidate.js",
+            provider: "openai",
+            model: "gpt-4o",
+            outputFormat: "json",
+            ephemeral: true,
+            deliveryPaths: ["candidate.js"],
+          },
+          deps,
+        );
+        expect(run.exitCode).toBe(exitCode);
+        const result = JSON.parse(out.join(""));
+        expect(result.delivery).toMatchObject({
+          status: exitCode ? "unverified" : "verified",
+          checks: "not_verified",
+          files: [{ path: "candidate.js", status }],
+        });
+        expect(result.subtype).toBe(
+          exitCode ? "error_deliverable_unverified" : "success",
+        );
+      } finally {
+        rmSync(cwd, { recursive: true, force: true });
+      }
+    },
+  );
+
   it.each([false, true])(
     "sends the explicit output cap in the physical provider request (stream=%s)",
     async (stream) => {
@@ -1485,7 +1573,7 @@ describe("headless-runner — max-turns", () => {
 describe("headless-runner — denials summary", () => {
   // chatFn asks to run a hard-blocked command first (shell-policy DENY fires
   // regardless of the gate), then returns a final answer so the loop ends.
-  function denyThenDone() {
+  function denyThenDone(command = "rm -rf fixture-only") {
     let n = 0;
     return vi.fn(async () => {
       n++;
@@ -1498,7 +1586,7 @@ describe("headless-runner — denials summary", () => {
                 id: "c1",
                 function: {
                   name: "run_shell",
-                  arguments: JSON.stringify({ command: "rm -rf /" }),
+                  arguments: JSON.stringify({ command }),
                 },
               },
             ],
@@ -1515,11 +1603,27 @@ describe("headless-runner — denials summary", () => {
       { prompt: "delete everything", outputFormat: "text" },
       deps,
     );
-    expect(r.exitCode).toBe(0);
+    expect(r).toMatchObject({
+      exitCode: 1,
+      code: "CC_DESTRUCTIVE_SHELL_DENIED",
+      isError: true,
+    });
     const stderr = err.join("");
     expect(stderr).toMatch(/1 tool call\(s\) were denied by policy/);
     expect(stderr).toMatch(/Recent denials/);
     expect(stderr).toMatch(/run_shell/);
+  });
+
+  it("continues to report non-destructive tool denials without failing a completed run", async () => {
+    const { deps, out } = makeDeps(
+      denyThenDone("curl https://example.invalid/fixture"),
+    );
+    const outcome = await runAgentHeadless(
+      { prompt: "check the download policy", outputFormat: "json" },
+      deps,
+    );
+    expect(outcome.exitCode).toBe(0);
+    expect(JSON.parse(out.join("")).denials[0].rule).toBe("network-download");
   });
 
   it("emits a denials_summary stream event (stream-json mode)", async () => {
@@ -2328,44 +2432,94 @@ describe("headless-runner — session resume + persistence", () => {
     expect(out.join("")).not.toContain("private path");
   });
 
-  it("marks a completed model turn failed when assistant persistence is unknown", async () => {
-    const store = makeStore();
-    const { deps, out } = makeDeps(replyText("answer survives"));
-    Object.assign(deps, store.deps);
-    deps.agentLoop = capturingLoop({}, "answer survives");
-    deps.appendAssistantMessage = () => {
-      throw Object.assign(new Error("private path"), { code: "ENOSPC" });
-    };
+  it.each(["ENOSPC", "EROFS", "EPERM"])(
+    "projects %s from the budget-sidecar admission lock before calling the model",
+    async (fsCode) => {
+      const { deps, out, err } = makeDeps(replyText("must not run"));
+      Object.assign(deps, makeStore().deps);
+      const release = vi.fn();
+      deps.acquireSessionHostLease = () => ({ release });
+      deps.agentLoop = vi.fn();
+      deps.sessionBudgetStore = {
+        read() {
+          throw Object.assign(
+            new Error("private lock path", {
+              cause: Object.assign(new Error("private filesystem error"), {
+                code: fsCode,
+              }),
+            }),
+            { code: "STATE_LOCK_UNAVAILABLE" },
+          );
+        },
+      };
+      const outcome = await runAgentHeadless(
+        {
+          prompt: "new task",
+          sessionId: "budget-lock-failure",
+          persistSession: true,
+          outputFormat: "json",
+        },
+        deps,
+      );
+      expect(outcome).toMatchObject({ exitCode: 1, isError: true });
+      expect(JSON.parse(out.join(""))).toMatchObject({
+        type: "result",
+        subtype: "error_persistence",
+        is_error: true,
+        session_id: "budget-lock-failure",
+        persistence: {
+          fs_code: fsCode,
+          phase: "before-model",
+          operation: "session-start",
+        },
+      });
+      expect([...out, ...err].join("")).not.toContain("private");
+      expect(deps.agentLoop).not.toHaveBeenCalled();
+      expect(release).toHaveBeenCalledOnce();
+    },
+  );
 
-    const outcome = await runAgentHeadless(
-      { prompt: "new task", resume: "disk-full", outputFormat: "json" },
-      deps,
-    );
+  it.each(["ENOSPC", "EPERM", "EACCES"])(
+    "marks a completed model turn failed when assistant persistence is unknown (%s)",
+    async (fsCode) => {
+      const store = makeStore();
+      const { deps, out } = makeDeps(replyText("answer survives"));
+      Object.assign(deps, store.deps);
+      deps.agentLoop = capturingLoop({}, "answer survives");
+      deps.appendAssistantMessage = () => {
+        throw Object.assign(new Error("private path"), { code: fsCode });
+      };
 
-    expect(outcome).toMatchObject({
-      exitCode: 1,
-      result: "answer survives",
-      isError: true,
-      persistence: {
-        fs_code: "ENOSPC",
-        phase: "after-model",
-        commit_state: "unknown",
-        retryable: false,
-      },
-    });
-    expect(JSON.parse(out.join(""))).toMatchObject({
-      subtype: "error_persistence",
-      is_error: true,
-      result: "answer survives",
-      persistence: {
-        code: "CC_SESSION_PERSISTENCE_FAILED",
-        fs_code: "ENOSPC",
-        commit_state: "unknown",
-        retryable: false,
-      },
-    });
-    expect(out.join("")).not.toContain("private path");
-  });
+      const outcome = await runAgentHeadless(
+        { prompt: "new task", resume: "disk-full", outputFormat: "json" },
+        deps,
+      );
+
+      expect(outcome).toMatchObject({
+        exitCode: 1,
+        result: "answer survives",
+        isError: true,
+        persistence: {
+          fs_code: fsCode,
+          phase: "after-model",
+          commit_state: "unknown",
+          retryable: false,
+        },
+      });
+      expect(JSON.parse(out.join(""))).toMatchObject({
+        subtype: "error_persistence",
+        is_error: true,
+        result: "answer survives",
+        persistence: {
+          code: "CC_SESSION_PERSISTENCE_FAILED",
+          fs_code: fsCode,
+          commit_state: "unknown",
+          retryable: false,
+        },
+      });
+      expect(out.join("")).not.toContain("private path");
+    },
+  );
 
   it("does not re-seed the header when resuming an existing session", async () => {
     const store = makeStore({ "sess-A": [] });

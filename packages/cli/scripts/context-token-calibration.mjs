@@ -5,50 +5,12 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { messagesToContextItems } from "../src/lib/context-memory-kernel/message-adapter.js";
-import { toolDefinitionsToContextItems } from "../src/lib/context-memory-kernel/provider-context.js";
+import { estimateLogicalInputTokens } from "../src/lib/context-memory-kernel/provider-context.js";
+
+import { observedInputTokens } from "../src/lib/context-memory-kernel/context-window-observations.js";
+export { observedInputTokens };
 
 const CATEGORIES = new Set(["chinese", "code", "emoji", "tool-schema"]);
-
-function nonnegativeInteger(value, name) {
-  if (!Number.isSafeInteger(value) || value < 0) {
-    throw new TypeError(`${name} must be a nonnegative safe integer`);
-  }
-  return value;
-}
-
-export function observedInputTokens(usage) {
-  if (!usage || typeof usage !== "object" || Array.isArray(usage)) {
-    throw new TypeError("usage must be a provider response usage object");
-  }
-  const hasPrompt = Object.hasOwn(usage, "prompt_tokens");
-  const hasInput = Object.hasOwn(usage, "input_tokens");
-  if (hasPrompt === hasInput) {
-    throw new TypeError("usage needs exactly one input token field");
-  }
-  if (hasPrompt) {
-    return nonnegativeInteger(usage.prompt_tokens, "prompt_tokens");
-  }
-  const input = nonnegativeInteger(usage.input_tokens, "input_tokens");
-  // Anthropic reports cache creation/read separately from input_tokens.
-  const creation = Object.hasOwn(usage, "cache_creation_input_tokens")
-    ? nonnegativeInteger(
-        usage.cache_creation_input_tokens,
-        "cache_creation_input_tokens",
-      )
-    : 0;
-  const read = Object.hasOwn(usage, "cache_read_input_tokens")
-    ? nonnegativeInteger(
-        usage.cache_read_input_tokens,
-        "cache_read_input_tokens",
-      )
-    : 0;
-  const total = input + creation + read;
-  if (!Number.isSafeInteger(total)) {
-    throw new RangeError("observed input token sum exceeds a safe integer");
-  }
-  return total;
-}
 
 function percentile(sorted, fraction) {
   if (sorted.length === 0) return null;
@@ -114,22 +76,18 @@ export function compareContextTokenEstimates(rows, matrix = null) {
     const requestSha256 = createHash("sha256")
       .update(JSON.stringify(request))
       .digest("hex");
-    const messageItems = messagesToContextItems(row.messages, {
-      sessionId: `calibration-${index}`,
-      allowedSinks: [`provider.${row.provider}`],
-    });
-    const toolItems = toolDefinitionsToContextItems(row.toolDefinitions, {
-      sessionId: `calibration-${index}`,
-      sink: `provider.${row.provider}`,
-    });
     return {
       category: row.category,
       provider: row.provider,
       model: row.model,
       requestSha256,
-      estimatedTokens: [...messageItems, ...toolItems].reduce(
-        (sum, item) => sum + item.tokenEstimate,
-        0,
+      estimatedTokens: estimateLogicalInputTokens(
+        row.messages,
+        row.toolDefinitions,
+        {
+          sessionId: `calibration-${index}`,
+          sink: `provider.${row.provider}`,
+        },
       ),
       observedTokens: observedInputTokens(row.usage),
     };

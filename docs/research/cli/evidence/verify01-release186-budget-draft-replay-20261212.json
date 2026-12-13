@@ -1,0 +1,24 @@
+{
+  "schema": "chainlesschain.verify01-testing-method-replay/v1",
+  "runId": 48957880318,
+  "releaseCommit": "1b718f831e0a39827873bbf0e3ac416c544c1bdc",
+  "trigger": "A CLI or VS Code run exhausted its model turns after saving a candidate. The archived delivery and Docker rejection could be verified together, but the automatic correction planner previously required successful generation or a host checkpoint.",
+  "samples": [
+    {
+      "sampleId": "first-run-linux-cli",
+      "entry": "cli",
+      "artifactId": 16611116857
+    },
+    { "sampleId": "verify-05", "entry": "vscode", "artifactId": 16613000233 },
+    { "sampleId": "verify-23", "entry": "vscode", "artifactId": 16611674498 }
+  ],
+  "replay": {
+    "scope": "Engineering replay using the archived delivery captures and offline Docker candidate checks. A positive setup receipt was supplied to exercise the new proof path. Original verdicts and correction counts remain under their original identity.",
+    "withoutSetup": "ineligible",
+    "withoutIndependentAttestation": "ineligible",
+    "withAllBoundChecks": "eligible for the next correction",
+    "generationPassed": false,
+    "endToEndPassed": false,
+    "testsPassed": 36
+  }
+}

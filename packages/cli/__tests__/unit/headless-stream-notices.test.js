@@ -85,6 +85,37 @@ describe("headless-stream — provider fallback notice (Layer 2)", () => {
     await h.run();
     expect(typeof h.seenOpts[0].onProviderFallback).toBe("function");
   });
+
+  it("carries both model IDs in the IDE notice for an LK model switch", async () => {
+    const h = harness({
+      runOptions: {
+        provider: "custom",
+        model: "gpt-6.2-sol",
+        baseUrl: "https://api.vv666.ai/v1",
+        apiKey: "K",
+      },
+      inputObjs: [{ type: "user", text: "hi" }],
+      onLoop: (opts) =>
+        opts.onProviderFallback({
+          from: "custom",
+          to: "custom",
+          fromModel: "gpt-6.2-sol",
+          toModel: "gpt-6.1-sol",
+          reason: "lk-model-unavailable",
+          message: "LK 模型 gpt-6.2-sol 不可用，正在尝试 gpt-6.1-sol。",
+        }),
+    });
+    await h.run();
+    expect(h.events).toContainEqual(
+      expect.objectContaining({
+        type: "raw",
+        subtype: "provider_fallback",
+        from_model: "gpt-6.2-sol",
+        to_model: "gpt-6.1-sol",
+        text: expect.stringContaining("gpt-6.1-sol"),
+      }),
+    );
+  });
 });
 
 describe("headless-stream — version-skew notice (Layer 1)", () => {

@@ -4,7 +4,7 @@
  * --provider wins outright (config never mixes into a different provider).
  * Regression for: editor chat panel "fetch failed" against a cloud config.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   applyAgentModelDefaults,
   applyConfigLlmDefaults,
@@ -12,6 +12,9 @@ import {
   inheritedModelCompatible,
 } from "../../src/lib/llm-config-defaults.js";
 import { resolveLlmConnection } from "../../src/lib/llm-connection-resolution.js";
+
+import { buildProviderSource } from "../../src/lib/provider-stream.js";
+import { queryLLM } from "../../src/commands/ask.js";
 
 const CFG = {
   provider: "volcengine",
@@ -248,5 +251,64 @@ describe("reconcileConfigLlmProvider — self-repair of a mislabeled config", ()
     await reconcileConfigLlmProvider(cfg);
     expect(cfg.provider).toBe("anthropic"); // original untouched
     expect(cfg.model).toBe("haiku");
+  });
+});
+
+describe("provider environment credential scope", () => {
+  const env = { OPENAI_API_KEY: "synthetic-official" };
+  const provider = "openai";
+  const gateway = "https://gateway.example/v1";
+  const resolve = (baseUrl, options = {}, sources = []) =>
+    resolveLlmConnection({ provider, baseUrl, ...options }, sources, { env });
+
+  it("uses the official credential only at the registered endpoint", () => {
+    expect(resolve("https://api.openai.com:443/v1/").apiKey).toBe(
+      env.OPENAI_API_KEY,
+    );
+    for (const url of [
+      gateway,
+      "https://api.openai.com/alternate",
+      "http://api.openai.com/v1",
+    ]) {
+      expect(resolve(url).apiKey).toBeNull();
+    }
+  });
+
+  it("honors keys explicitly configured for a gateway", () => {
+    expect(resolve(gateway, { apiKey: "explicit" }).apiKey).toBe("explicit");
+    expect(
+      resolve(gateway, {}, [{ provider, baseUrl: gateway, apiKey: "saved" }])
+        .apiKey,
+    ).toBe("saved");
+    const builtIns = {
+      registered: { baseUrl: gateway, apiKeyEnv: "GATEWAY_KEY" },
+    };
+    expect(
+      resolveLlmConnection({ provider: "registered" }, [], {
+        builtIns,
+        env: { GATEWAY_KEY: "registered-key" },
+      }).apiKey,
+    ).toBe("registered-key");
+  });
+
+  it("rejects an implicit vendor key before starting an ask or stream request", async () => {
+    const fetch = vi.fn(() => {
+      throw new Error("Unexpected request");
+    });
+    vi.stubGlobal("fetch", fetch);
+    vi.stubEnv("OPENAI_API_KEY", env.OPENAI_API_KEY);
+    try {
+      const options = { provider, baseUrl: gateway, model: "example" };
+      await expect(queryLLM("example", options)).rejects.toThrow(
+        "API key required",
+      );
+      expect(() => buildProviderSource(provider, options)).toThrow(
+        "API key required",
+      );
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 });

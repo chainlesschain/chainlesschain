@@ -150,6 +150,7 @@ function appendTranscript(conv, message, source = null) {
       added = last;
     } else if (
       (message.finalText != null && message.refs) ||
+      ((message.budgetStatus || message.deliveryStatus) && message.finalText) ||
       (!message.isError &&
         !message.terminalNotice &&
         (message.finalText || message.text))
@@ -175,11 +176,12 @@ function appendTranscript(conv, message, source = null) {
         }
       }
     }
-    if ((message.isError || message.terminalNotice) && message.text) {
+    const diagnosticText = message.diagnosticText ?? message.text;
+    if ((message.isError || message.terminalNotice) && diagnosticText) {
       const finalRow = added;
       append({
         role: message.isError ? "error" : "info",
-        text: bound(message.text),
+        text: bound(diagnosticText),
       });
       added = finalRow;
     }

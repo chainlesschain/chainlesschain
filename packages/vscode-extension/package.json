@@ -2,9 +2,9 @@
   "name": "chainlesschain-ide",
   "displayName": "ChainlessChain IDE Bridge",
   "description": "ChainlessChain agent workspace for VS Code-compatible editors with streaming chat, inline assistance, governed review, sessions, automation, and a localhost MCP bridge.",
-  "version": "0.37.189",
+  "version": "0.37.223",
   "chainlesschain": {
-    "recommendedCliVersion": "0.166.150"
+    "recommendedCliVersion": "0.166.187"
   },
   "publisher": "chainlesschain",
   "license": "MIT",
@@ -85,6 +85,10 @@
         "title": "%cmd.appServerPilot.startTurn.title%"
       },
       {
+        "command": "chainlesschain.appServerPilot.steerTurn",
+        "title": "%cmd.appServerPilot.steerTurn.title%"
+      },
+      {
         "command": "chainlesschain.appServerPilot.interrupt",
         "title": "%cmd.appServerPilot.interrupt.title%"
       },
@@ -107,6 +111,21 @@
         "command": "chainlesschain.sessions.workbench",
         "title": "%cmd.sessions.workbench.title%",
         "icon": "$(list-tree)"
+      },
+      {
+        "command": "chainlesschain.sessions.fork",
+        "title": "%cmd.sessions.fork.title%",
+        "icon": "$(split-horizontal)"
+      },
+      {
+        "command": "chainlesschain.workflows.map",
+        "title": "%cmd.workflows.map.title%",
+        "icon": "$(type-hierarchy-sub)"
+      },
+      {
+        "command": "chainlesschain.tasks.status",
+        "title": "%cmd.tasks.status.title%",
+        "icon": "$(tasklist)"
       },
       {
         "command": "chainlesschain.evolution.workbench",
@@ -636,6 +655,13 @@
           "type": "boolean",
           "default": true,
           "description": "%config.chat.contextIndicator.description%"
+        },
+        "chainlesschain.chat.contextUsageThreshold": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "%config.chat.contextUsageThreshold.description%"
         },
         "chainlesschain.chat.leanContext": {
           "type": "boolean",

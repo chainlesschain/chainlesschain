@@ -55,6 +55,10 @@ run("javac", [
   ),
   join(
     base,
+    "src/uiTest/java/com/chainlesschain/ide/uitest/ModelMenuScripts.java",
+  ),
+  join(
+    base,
     "scripts/fixtures/popup-enter/com/intellij/openapi/application/ApplicationManager.java",
   ),
   join(

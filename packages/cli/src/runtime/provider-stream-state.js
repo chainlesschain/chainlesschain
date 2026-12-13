@@ -8,6 +8,11 @@ import {
   projectUsagePricingContext,
   projectEnvelopePricingContext,
 } from "../lib/usage-pricing-context.js";
+import {
+  chatCompletionsFrameError,
+  chatCompletionsFrameHasResponseEvidence,
+  createChatCompletionsStreamError,
+} from "../lib/stream-retry.js";
 
 export function _isNonNegativeSafeInteger(value) {
   return Number.isSafeInteger(value) && value >= 0;
@@ -321,7 +326,20 @@ export function _openaiReduceLine(state, raw, onToken) {
     state.terminationInvalid = true;
     return state;
   }
-  if (state.streamDone || obj.error) state.terminationInvalid = true;
+  const providerError = chatCompletionsFrameError(obj);
+  if (providerError)
+    throw createChatCompletionsStreamError(
+      providerError,
+      Boolean(state.text || state.tools.length),
+      !state.streamDone &&
+        !state.finishReason &&
+        !state.terminationInvalid &&
+        !chatCompletionsFrameHasResponseEvidence(obj) &&
+        state.inputTokens === null &&
+        state.outputTokens === null &&
+        !state.usageInvalid,
+    );
+  if (state.streamDone) state.terminationInvalid = true;
   if (!Array.isArray(obj.choices) || obj.choices.length > 1) {
     state.terminationInvalid = true;
   }

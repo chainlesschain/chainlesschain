@@ -1,0 +1,151 @@
+{
+  "schema": "chainlesschain.native-package-set/v1",
+  "resolvedAt": "2026-12-06T02:39:25Z",
+  "versions": {
+    "cli": "0.166.176",
+    "vscode": "0.37.212",
+    "jetbrains": "0.4.224",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "nativeDeliveryRecovery": "native-delivery-recovery-v4",
+  "cohort": {
+    "id": "lk-sol62-36plus9-recovery-20261130",
+    "provider": "lk",
+    "model": "gpt-6.2-sol",
+    "endpoint": "https://api.vv666.ai/v1/chat/completions",
+    "executionId": "lk-sol62-prerelease176-jetbrains-acl-00df1f7619b2",
+    "projectCommit": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+    "parentProjectCommit": "b2aa3aba082873570e85dce39b00754e5504ff37",
+    "projectSelection": "docs/research/cli/verify01-project-revisions/2026-12-02-lk-public170.json",
+    "samples": 45,
+    "ordinaryTasks": 36,
+    "independentFirstRuns": 9,
+    "historicalScoresUnchanged": true,
+    "formalObservation": false
+  },
+  "lkFollowup": {
+    "id": "lk-sol62-36plus9-recovery-20261130",
+    "baselineRunId": 46228995428,
+    "baselineSource": "f23fe0c07e06866d93b1f9f89c92987c0f27040f",
+    "promptPolicy": "source-verified-behavioral-controls-v3",
+    "budgets": {
+      "modelTurns": 40,
+      "physicalRequests": 48,
+      "outputTokens": 8192,
+      "ordinaryDeadlineMs": 2400000,
+      "firstRunDeadlineMs": 3600000
+    }
+  },
+  "prepublication": {
+    "schema": "chainlesschain.verify01-prerelease-package-set/v1",
+    "distribution": "prerelease-actions-artifact",
+    "repository": "longfa/chainlesschain",
+    "workflow": ".github/workflows/verify01-prerelease-packages.yml",
+    "sourceCommit": "00df1f7619b2039452f44d2bef07a561d80860d3",
+    "runId": 47598035208,
+    "artifactId": 15966188397,
+    "artifactName": "verify01-prerelease-packages-00df1f7619b2039452f44d2bef07a561d80860d3",
+    "artifactDigest": "sha256:357622f3d12cfe5a433cd7b8d34764a6397de4d008436dad01bace34a1e50971",
+    "contextWindowTokens": 32768,
+    "comparisonProject": {
+      "commit": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+      "planDigest": "sha256:7095d1ad79732fa885768fdb4d3f2aba98c71001e721d469a899d87b29f5e062"
+    },
+    "files": {
+      "cli": {
+        "file": "chainlesschain-0.166.176.tgz",
+        "digest": "sha256:46f51588aade00f5d16172f082a25966e85926d0702f0aa66d0fdf74af3fc15a",
+        "integrity": "sha512-dQzwi0sbm+06T8fXL69eIyYfAORKP4cx2AsHU9T3aaniq8KF5o8//YSaTb6iQ9RiKu8hvZuEcTO5XlYknhPOuQ==",
+        "bytes": 9733972
+      },
+      "vscode": {
+        "file": "chainlesschain-ide-0.37.212.vsix",
+        "digest": "sha256:73cbfd5e7b5e0837d3d51527bd5d1ce8d53e463a45af6cb2ede13ce0ca1336ff",
+        "integrity": "sha512-dDRduIr1Rz8lipmgpiI6pHZoQsWwxM0tqIuZDeFe/zXIe4DGBpeVBR5aJBbiBrMqgl+ovWclPN6XE+VRkePY0A==",
+        "bytes": 788325
+      },
+      "jetbrains": {
+        "file": "chainlesschain-ide-bridge-0.4.224.zip",
+        "digest": "sha256:07f22651eb6c888c8086b0f402bfeaf444212c5c71658d1f3372bba850fa2eed",
+        "integrity": "sha512-9a3LwqdTVDg3NazPvHhn8dzlaF1eSgmR5/y95ongXEkYT+wgDZhMb3r9lSMdfnpigRZpXRiuNsUWnNZ879TteQ==",
+        "bytes": 1632893
+      }
+    },
+    "cliSourceFiles": [
+      {
+        "file": "bin/chainlesschain.js",
+        "digest": "sha256:32339064da330222d3f1129c201a5e9473441ed3d12b4758193696d3c3565547"
+      },
+      {
+        "file": "src/commands/agent.js",
+        "digest": "sha256:762b580c5d4e529b7f9cfc7baffdf404dfb6e38df223014658e52dcd6fadf9b7"
+      },
+      {
+        "file": "src/runtime/agent-core.js",
+        "digest": "sha256:2d4a9b435860275c47737d465e04577845f4f3b7342ca528aeb3e5f40d29edf9"
+      },
+      {
+        "file": "src/lib/read-file-loop-guard.js",
+        "digest": "sha256:6459ae3ed86061d16a490c0f2c9f375a1029c4dcd40f41e998a8fd63a3469985"
+      },
+      {
+        "file": "src/lib/coding-change-review-context.js",
+        "digest": "sha256:41fb28f0ee7f99721e4153b7f73b8c6cd44b6aaebaf1931da152b20f6947e8f1"
+      },
+      {
+        "file": "src/lib/coding-task-guidance.js",
+        "digest": "sha256:77cca4eb2042ea3bca7effbd20fdd27e3f0ea96e48a89e066bba68fa19fb171b"
+      },
+      {
+        "file": "src/lib/tool-result-preview.js",
+        "digest": "sha256:7b1421c74a00a4f869b502a7aebe0380ed90a1bc13a8ca1390688c06a38cc16c"
+      },
+      {
+        "file": "src/lib/evolution/evidence-json-text.js",
+        "digest": "sha256:2023b1958e107fb27314b0518e73970e5ae0bab94fba4da72e7b1dcd197820d2"
+      },
+      {
+        "file": "src/lib/evolution/evolution-evidence-projector.js",
+        "digest": "sha256:bb9a0f805b682614a9c9743bd797dee2180b83d6b71e684f44f364c420f0dad5"
+      },
+      {
+        "file": "src/lib/model-capabilities.js",
+        "digest": "sha256:3153beb805ac7e044fb77e1594d39c140a55c5585067db49f111d5f92a35e865"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/provider-context.js",
+        "digest": "sha256:c8becb901ca6e688e589dc96d67772fc7627a13cd66eb21686a4a93a2f930383"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/live-compaction.js",
+        "digest": "sha256:0a462d44a53816bd5ba985d1804a55c933884011be3518386e868d29bc5737bb"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/message-adapter.js",
+        "digest": "sha256:88df13cf95044e00d46d966740e08da1dde53bf9db663b712789dd496e1a5fc3"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/task-binding.js",
+        "digest": "sha256:44415b38b941fc0828a9830e20c46cdc13a87453aab94cd6ab0642f44a046257"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/jsonl-session-context-port.js",
+        "digest": "sha256:af56de83f273d89d4688d40e4f40493e683ff23db156f5bf93d73c71400f0a22"
+      },
+      {
+        "file": "src/runtime/message-roles.js",
+        "digest": "sha256:e60dcd7d2f24f5517d3ff706e9a5df9958aabd4390eb6fd655760ce1187b7a66"
+      },
+      {
+        "file": "src/lib/native-delivery-recovery.js",
+        "digest": "sha256:e9c55cce6ffdde309ae6357f85bfa106d15f9c02e8a36aba8c5b335d0a9c3a60"
+      },
+      {
+        "file": "src/runtime/tool-argument-recovery.js",
+        "digest": "sha256:749ca33229ff71c3438f8621b2ef0dc603355a6c0ab93c055bc37986731ebc7c"
+      }
+    ],
+    "published": false
+  }
+}

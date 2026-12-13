@@ -31,6 +31,46 @@ describe("registerCodingAgentIPCV3", () => {
   let ipcMainMock;
   let service;
 
+  it("reads scoped workspace task status with a bounded cursor", async () => {
+    const cursor = "b".repeat(64);
+    const page = {
+      status: "partial",
+      scope: "workspace",
+      tasks: [],
+      nextSessionCursor: cursor,
+    };
+    service.bridge = { listTaskStatus: vi.fn().mockResolvedValue(page) };
+    registerCodingAgentIPCV3({ service, ipcMain: ipcMainMock });
+    const list = ipcMainMock.handlers["coding-agent:task-status-list"];
+    await expect(list({}, { cwd: "/another-project" })).resolves.toEqual({
+      status: "unavailable",
+    });
+    expect(service.bridge.listTaskStatus).not.toHaveBeenCalled();
+    await expect(list({}, cursor)).resolves.toEqual(page);
+    expect(service.bridge.listTaskStatus).toHaveBeenCalledWith(cursor);
+    expect(service.resumeSession).not.toHaveBeenCalled();
+  });
+
+  it("reads an original session page without switching the active conversation", async () => {
+    const page = { status: "complete", page: { sessionId: "owned" } };
+    service.bridge = { readTaskSession: vi.fn().mockResolvedValue(page) };
+    registerCodingAgentIPCV3({ service, ipcMain: ipcMainMock });
+    const read = ipcMainMock.handlers["coding-agent:task-session-read"];
+    await expect(read({}, "../other")).resolves.toMatchObject({
+      status: "unavailable",
+    });
+    await expect(read({}, "owned", { cwd: "/another" })).resolves.toMatchObject(
+      { status: "unavailable" },
+    );
+    expect(service.bridge.readTaskSession).not.toHaveBeenCalled();
+    await expect(read({}, "owned", "previous_page")).resolves.toEqual(page);
+    expect(service.bridge.readTaskSession).toHaveBeenCalledWith(
+      "owned",
+      "previous_page",
+    );
+    expect(service.resumeSession).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     ipcMainMock = createMockIpcMain();
     service = {

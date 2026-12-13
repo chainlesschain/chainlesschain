@@ -1,0 +1,222 @@
+{
+  "schema": "verify01-original-candidate-diagnostic-replay/v1",
+  "scope": "Offline replay of archived original-candidate receipts through historical and current operator/native protocol. Archived events establish what the recovery stream emitted; provider request bodies are not archived. Mock-transport integration tests verify the revised outbound model messages. Historical scores and artifacts are unchanged.",
+  "currentImplementation": {
+    "baseCommit": "a1f0698a46040110888fede0794a6a05445d2135",
+    "sources": [
+      {
+        "path": "packages/cli/scripts/verify01-native-candidate-preflight.mjs",
+        "workingFileDigest": "sha256:01cdf98f310fbd3fa9bdcb270d41427f6db4a56f7213f60ec38a1c1ffdd9bdf1"
+      },
+      {
+        "path": "packages/cli/src/lib/native-candidate-execution-preflight.js",
+        "workingFileDigest": "sha256:0e49fe4fc9fa0d6d77cfb54a153c124e3b83c1181b6435e9749b868ea952644b"
+      }
+    ]
+  },
+  "records": [
+    {
+      "sample": "first-run-linux-jetbrains",
+      "task": "verify-06",
+      "deliveryArtifact": "16605234902",
+      "acceptanceArtifact": "16605972020",
+      "deliveryFile": "first-run-linux-jetbrains/candidate/packages/cli/__tests__/verify-followup-06.test.js",
+      "deliverySummaryDigest": "sha256:036324ffdd018b0f6a3b538e7e91976acd0103f638da33e83075cff2a177cf97",
+      "acceptanceSummaryDigest": "sha256:cef6d4fe6c701f17900975d34a0c7fa8f261302d07a9548c19b05d1db87c6491",
+      "receiptFile": "pack/acceptance-evidence/verify-06-check-6bd4c1cd-a9d5-4cbb-8e70-27d2b7025d1a.json",
+      "receiptDigest": "sha256:a53970ea12c7c23f52223ec8442dd2dbc10690b491619518e475e4e3961b20ac",
+      "candidateDigest": "sha256:0d1eaa56152721719babaad67b988cf5d2a17aed7894ea55310c713bad9c0b99",
+      "operatorCommit": "8c6a0e1f8475fe41386fb1b08b95856bbbd6eb15",
+      "historicalOperatorDigest": "sha256:cb979462acb92e0e75880ea1c2410438cb1056a1b6096b06a6d9d955e0deb861",
+      "historicalProtocolDigest": "sha256:fe5577565952f7b95dd33042e4011f2ee6c113d7de52c3ef10c626452c02be77",
+      "originalBaseline": [
+        {
+          "kind": "baseline",
+          "total": 31,
+          "passed": 31,
+          "failed": 0
+        }
+      ],
+      "originalCandidateFailedTests": 2,
+      "recordedNativeRecovery": [
+        {
+          "seq": 233,
+          "kind": "candidate-execution-preflight-continuation",
+          "remainingModelTurns": 37,
+          "issue": {
+            "code": "CANDIDATE_ASSERTION_FAILED",
+            "path": "packages/cli/__tests__/verify-followup-06.test.js",
+            "line": 32
+          },
+          "candidateDigest": "sha256:974c7c5576c8c0793c01f841362cb7766589a352eaf5023396235531e62ab515"
+        },
+        {
+          "seq": 401,
+          "kind": "candidate-correction-failed",
+          "remainingModelTurns": 13,
+          "issue": {
+            "code": "CANDIDATE_EXECUTION_FAILED",
+            "path": "packages/cli/__tests__/verify-followup-06.test.js",
+            "line": 35
+          }
+        },
+        {
+          "seq": 481,
+          "kind": "candidate-unresolved-at-completion",
+          "remainingModelTurns": 1,
+          "issue": {
+            "code": "CANDIDATE_EXECUTION_FAILED",
+            "path": "packages/cli/__tests__/verify-followup-06.test.js",
+            "line": 35
+          },
+          "candidateDigest": "sha256:0d1eaa56152721719babaad67b988cf5d2a17aed7894ea55310c713bad9c0b99"
+        }
+      ],
+      "oldProjection": {
+        "status": "candidate-failed",
+        "code": "CANDIDATE_EXECUTION_FAILED",
+        "path": "packages/cli/__tests__/verify-followup-06.test.js",
+        "line": 35
+      },
+      "fixedProjection": {
+        "status": "candidate-failed",
+        "code": "CANDIDATE_EXECUTION_FAILED",
+        "path": "packages/cli/__tests__/verify-followup-06.test.js",
+        "line": 35,
+        "reason": "spy-required"
+      },
+      "isolatedProjectionPerOriginalFailedTest": [
+        {
+          "code": "CANDIDATE_EXECUTION_FAILED",
+          "line": 35,
+          "reason": "spy-required"
+        },
+        {
+          "code": "CANDIDATE_ASSERTION_FAILED",
+          "line": 45,
+          "reason": "unexpected-resolution"
+        }
+      ],
+      "safety": {
+        "mutationSuppressed": true,
+        "cleanupSuppressed": true,
+        "foreignCandidateHasNoClass": true,
+        "unknownReasonRemoved": true,
+        "untrustedFieldsRemoved": true
+      },
+      "interpretation": "Sequence 481 binds the delivered file and the independently checked final bytes. Sequence 401 reported the same old diagnostic on a different intermediate draft; its raw exception is not established by the final receipt. The second independent failure also concerned a promise that resolved."
+    },
+    {
+      "sample": "first-run-linux-jetbrains",
+      "task": "verify-06",
+      "deliveryArtifact": "16604422047",
+      "acceptanceArtifact": "16604257917",
+      "deliveryFile": "first-run-linux-jetbrains/candidate/packages/cli/__tests__/verify-followup-06.test.js",
+      "deliverySummaryDigest": "sha256:71a47769936aa2aa9150ccb6fb55f933df070a0c3033e6012863b27fd91d95b9",
+      "acceptanceSummaryDigest": "sha256:9561995a4c1dc47595f4baa6a160f3150d38c2598cbde67f1ed004b03b43ef65",
+      "receiptFile": "pack/acceptance-evidence/verify-06-check-ed8be9bc-4d90-4175-9a52-096dfc486705.json",
+      "receiptDigest": "sha256:accb69cc5696c6dcce4c752b7b4b07db15a3add8918d933b02e3f680d2d8381a",
+      "candidateDigest": "sha256:42102ec762b6fa03f67fb17dc83dc3883bd31082f8767d4b27881227e20db343",
+      "operatorCommit": "575d9ae99c5315cbbcc76add58b8dcf0dde62618",
+      "historicalOperatorDigest": "sha256:5cc401566043014dd8048f4e77bdc67e58f78e5ef62fa5c574ff39fd307001bf",
+      "historicalProtocolDigest": "sha256:1880ead3f0ba55c913a13475551c97599f04f21c0c396ffff2669a5db82769c5",
+      "originalBaseline": [
+        {
+          "kind": "baseline",
+          "total": 31,
+          "passed": 31,
+          "failed": 0
+        }
+      ],
+      "originalCandidateFailedTests": 4,
+      "recordedNativeRecovery": [
+        {
+          "seq": 91,
+          "kind": "candidate-execution-preflight-continuation",
+          "remainingModelTurns": 47,
+          "issue": {
+            "code": "CANDIDATE_ASSERTION_FAILED",
+            "path": "packages/cli/__tests__/verify-followup-06.test.js",
+            "line": 34
+          },
+          "candidateDigest": "sha256:9483f9da7b513bea5d7dd22ded1e668a40e0b06aefc8bd1d994e7ad7bcc4149e"
+        },
+        {
+          "seq": 120,
+          "kind": "candidate-unresolved-at-completion",
+          "remainingModelTurns": 42,
+          "issue": {
+            "code": "CANDIDATE_ASSERTION_FAILED",
+            "path": "packages/cli/__tests__/verify-followup-06.test.js",
+            "line": 34
+          }
+        }
+      ],
+      "oldProjection": {
+        "status": "candidate-failed",
+        "code": "CANDIDATE_EXECUTION_FAILED",
+        "path": "packages/cli/__tests__/verify-followup-06.test.js",
+        "line": 8
+      },
+      "fixedProjection": {
+        "status": "candidate-failed",
+        "code": "CANDIDATE_EXECUTION_FAILED",
+        "path": "packages/cli/__tests__/verify-followup-06.test.js",
+        "line": 8,
+        "reason": "read-only-property"
+      },
+      "isolatedProjectionPerOriginalFailedTest": [
+        {
+          "code": "CANDIDATE_EXECUTION_FAILED",
+          "line": 8,
+          "reason": "read-only-property"
+        },
+        {
+          "code": "CANDIDATE_EXECUTION_FAILED",
+          "line": 8,
+          "reason": "read-only-property"
+        },
+        {
+          "code": "CANDIDATE_EXECUTION_FAILED",
+          "line": 8,
+          "reason": "read-only-property"
+        },
+        {
+          "code": "CANDIDATE_EXECUTION_FAILED",
+          "line": 8,
+          "reason": "read-only-property"
+        }
+      ],
+      "safety": {
+        "mutationSuppressed": true,
+        "cleanupSuppressed": true,
+        "foreignCandidateHasNoClass": true,
+        "unknownReasonRemoved": true,
+        "untrustedFieldsRemoved": true
+      },
+      "interpretation": "The four getter failures belong to the independently checked delivery. Recorded native events on earlier bytes reported an assertion failure at line 34. The getter category here is an offline replay, not a claim that this run originally sent it."
+    }
+  ],
+  "tests": {
+    "vitest": {
+      "passed": 84,
+      "files": [
+        "native-delivery-recovery.test.js",
+        "native-delivery-preflight-mailbox.test.js",
+        "verify01-review-pack-diagnostic.test.js"
+      ]
+    },
+    "node": {
+      "passed": 78,
+      "files": [
+        "verify01-cli-ide-improvements",
+        "verify01-native-preflight",
+        "verify01-native-task-campaign",
+        "verify01-native-task-checker",
+        "verify01-native-verified-repair",
+        "verify01-native-acceptance-report",
+        "verify01-failure-diagnostics"
+      ]
+    }
+  }
+}

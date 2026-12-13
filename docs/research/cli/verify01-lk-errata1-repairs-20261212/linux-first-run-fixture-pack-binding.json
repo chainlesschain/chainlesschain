@@ -1,0 +1,125 @@
+{
+  "schema": "chainlesschain.verify01-engineering-replay-pack-equivalence/v1",
+  "task": "verify-06",
+  "sample": "first-run-linux-jetbrains",
+  "origin": "Full offline original and repaired reviews were run under the earlier receipt pack. The committed manifest is JSON-equivalent after formatting. Its regenerated setup and checker match the previously executed files byte for byte. No new execution or native model score is claimed.",
+  "operatorBuild": "4250d53053225ab98602be99553f0bc0054fd453",
+  "registeredRevision": "docs/research/cli/verify01-project-revisions/2026-12-12-lk-pricing-fix-task-edition-2-errata-1.json",
+  "originalRun": {
+    "evidence": "linux-first-run-fixture-replay.json",
+    "digest": "sha256:9b625ea9e36bb909b7f25dc7ef4d31be533ed6643c6f2b7a2569acd50ebe9a0c",
+    "originalNativeCheck": "sha256:accb69cc5696c6dcce4c752b7b4b07db15a3add8918d933b02e3f680d2d8381a",
+    "receipts": [
+      {
+        "variant": "original",
+        "candidateDigest": "sha256:42102ec762b6fa03f67fb17dc83dc3883bd31082f8767d4b27881227e20db343",
+        "receipt": "sha256:bab4c9c847a48bfeaf386a4dd3d70bff14889896ddf43f8e61aed24ba931972f",
+        "pass": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 31,
+            "passed": 31,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedCases": 4
+      },
+      {
+        "variant": "repaired",
+        "candidateDigest": "sha256:008e305cfd9a4a56e0d157ad8d036394446ce24bb4f6c686c8ec20ae0fb9c160",
+        "receipt": "sha256:4e7f25d8ff44a5542711e30571fcae534b5f958c40039212b8d57fbebea20b4c",
+        "pass": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 31,
+            "passed": 31,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 4,
+            "passed": 4,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "decomposition-before-backend-admission",
+            "sourceSha256": "a31687c032502d067d28672c3b14984054a7aef880b633e36c0d4e790c1683d1",
+            "total": 4,
+            "passed": 1,
+            "failed": 3
+          }
+        ],
+        "failedCases": 0
+      }
+    ]
+  },
+  "comparedPacks": {
+    "executed": {
+      "manifestBytes": "sha256:24f1f7fef7cb1c7e1a396b6c0ee61411e4cc75264499d4392e7bb0dee7fc56ee",
+      "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+      "catalogDigest": "sha256:a7647ee45c4456c2203417bb74b87b9b7dacda0bebd9b2ee01b5a5225b48c154",
+      "planDigest": "sha256:625dd59ac540e0498e4ac330f648356863ea116f1c3ac6d57d209f8e461e0c36",
+      "reviewPack": "sha256:fce1d011effb322ef1a9422e43f2cddf8e8d7571dadac76341079e18ac59b0f8",
+      "specs": "sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7",
+      "runtime": "sha256:aaa148762adaff70d498b930d95639601480d79c78e4ad5d77d17a1550c03379",
+      "workerImage": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "check": "sha256:a8c0aac1e3a5deae12a6a7f0b2f437e360b4c1d03520ae83168ffdb31733f726",
+      "setup": "sha256:3539ca571c6281ac8419608cf24ae7ef9a2e8b26e508e61edc84f76093bcb40b"
+    },
+    "committed": {
+      "manifestBytes": "sha256:68eda5cb82e57fe8339207366a7efe07667d462def95cacf239e0ff07dc4ea6a",
+      "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+      "catalogDigest": "sha256:a7647ee45c4456c2203417bb74b87b9b7dacda0bebd9b2ee01b5a5225b48c154",
+      "planDigest": "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a",
+      "reviewPack": "sha256:45c40c23091968220682a038cab0e8c46678df940461e112cdcb8e82dcc4a71d",
+      "specs": "sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7",
+      "runtime": "sha256:aaa148762adaff70d498b930d95639601480d79c78e4ad5d77d17a1550c03379",
+      "workerImage": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "check": "sha256:a8c0aac1e3a5deae12a6a7f0b2f437e360b4c1d03520ae83168ffdb31733f726",
+      "setup": "sha256:3539ca571c6281ac8419608cf24ae7ef9a2e8b26e508e61edc84f76093bcb40b"
+    }
+  },
+  "comparedOperatorFiles": [
+    {
+      "file": "verify-06-setup.mjs",
+      "bytes": 43637,
+      "sha256": "sha256:3539ca571c6281ac8419608cf24ae7ef9a2e8b26e508e61edc84f76093bcb40b"
+    },
+    {
+      "file": "verify-06-check.mjs",
+      "bytes": 43599,
+      "sha256": "sha256:a8c0aac1e3a5deae12a6a7f0b2f437e360b4c1d03520ae83168ffdb31733f726"
+    }
+  ],
+  "frozenFiles": [
+    {
+      "path": "packages/cli/src/lib/orchestrator.js",
+      "gitBlob": "5757ca82a733e14a20b617d997977ae4c166a05d"
+    },
+    {
+      "path": "packages/cli/src/lib/agent-router.js",
+      "gitBlob": "d4a133b21c93a6409f92fb881f6de5f0417f2431"
+    },
+    {
+      "path": "packages/cli/src/lib/cowork-adapter.js",
+      "gitBlob": "91989806a12e6541f828968cb54ae53fdf39ea49"
+    },
+    {
+      "path": "packages/cli/src/lib/notifiers/index.js",
+      "gitBlob": "c65fde1034c334f9ea8cfb273486bcb6838a4ced"
+    },
+    {
+      "path": "packages/cli/__tests__/helpers/test-model-egress.js",
+      "gitBlob": "c26e661c83df5437844fff25138f6ea277a26c7e"
+    },
+    {
+      "path": "packages/cli/__tests__/integration/orchestrator-workflow.test.js",
+      "gitBlob": "a306dee2b1b979a205b120d5ca8fb226173f7721"
+    }
+  ]
+}

@@ -30,7 +30,7 @@ function createQuestionForms({ document, vscode }) {
     f.note.textContent =
       text ||
       {
-        draft: "",
+        draft: f.draftHint,
         saving: "Saving answer…",
         pending: "Submitted; waiting for agent confirmation",
         unknown: "Delivery is unknown; no automatic retry.",
@@ -77,6 +77,7 @@ function createQuestionForms({ document, vscode }) {
   }
   function attach(card, m) {
     const prior = forms.get(m.questionInstance);
+    const fields = m.draftFields || [];
     const f = {
       m,
       card,
@@ -84,6 +85,13 @@ function createQuestionForms({ document, vscode }) {
       fields: [],
       revision: 0,
       dirty: false,
+      draftHint: fields.some(
+        (field) => field.key === "answer-json" && field.kind === "password",
+      )
+        ? "This form uses a protected JSON input. Its contents are not saved in the draft."
+        : fields.some((field) => field.kind === "password")
+          ? "Only ordinary fields are saved. Password and write-only fields are excluded."
+          : "",
     };
     f.note = document.createElement("div");
     f.note.className = "info";

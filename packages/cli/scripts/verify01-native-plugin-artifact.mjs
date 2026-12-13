@@ -7,7 +7,10 @@ import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const repository = "chainlesschain/chainlesschain";
+const releaseRepositories = new Set([
+  "chainlesschain/chainlesschain",
+  "longfa/chainlesschain",
+]);
 const hash = (bytes) =>
   `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
@@ -15,7 +18,7 @@ export function nativePluginArtifactBinding(manifest) {
   const origin = manifest?.origin?.jetbrains;
   if (origin?.distribution === undefined) return null;
   assert.equal(origin.distribution, "github-actions-artifact");
-  assert.equal(origin.repository, repository);
+  assert.ok(releaseRepositories.has(origin.repository), "unrecognized JetBrains release repository");
   assert.match(origin.sourceCommit ?? "", /^[a-f0-9]{40}$/u);
   assert.match(origin.artifactDigest ?? "", /^sha256:[a-f0-9]{64}$/u);
   for (const field of ["runId", "artifactId"])
@@ -52,7 +55,7 @@ export function verifyNativePluginArtifactMetadata(binding, run, artifact) {
   assert.equal(run.event, "push");
   assert.equal(run.status, "completed");
   assert.equal(run.conclusion, "success");
-  assert.equal(run.repository.full_name, repository);
+  assert.equal(run.repository.full_name, binding.repository);
   assert.equal(artifact.id, binding.artifactId);
   assert.equal(artifact.name, binding.artifactName);
   assert.equal(artifact.expired, false);
@@ -107,7 +110,7 @@ async function download(manifestFile, outputDirectory) {
   };
   const api = async (route) => {
     const { stdout } = await execute(
-      ["api", `repos/${repository}/${route}`],
+      ["api", `repos/${binding.repository}/${route}`],
       options,
     );
     return JSON.parse(stdout);
@@ -124,7 +127,7 @@ async function download(manifestFile, outputDirectory) {
       "download",
       String(binding.runId),
       "--repo",
-      repository,
+      binding.repository,
       "--name",
       binding.artifactName,
       "--dir",

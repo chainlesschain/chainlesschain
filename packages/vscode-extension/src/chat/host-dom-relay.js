@@ -19,6 +19,7 @@ const HOST_DOM_ACTIONS = new Set([
 const HOST_DOM_CLICK_TARGETS = new Set([
   "planApprove",
   "stop",
+  "steer",
   "latestApprovalApprove",
   "newTab",
 ]);

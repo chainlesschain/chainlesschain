@@ -18,21 +18,45 @@ import { generateReviewPack } from "./verify01-review-pack.mjs";
 import { REVIEW_IMAGE, reviewEnvironment } from "./verify01-review-runtime.mjs";
 import { DIAGNOSTIC } from "./verify01-volcengine-task-diagnostic.mjs";
 import { runtimeRepairBinding } from "./verify01-volcengine-historical-retry.mjs";
+import { assertNativePrereleaseProject } from "./verify01-native-provider-profile.mjs";
 import {
+  nativeSamplePlatform,
   selectNativeSamples,
   parseNativeSampleIds,
   inspectNativeScope,
   snapshotNativeTree,
   loadNativePackageSet,
+  NATIVE_ARCHIVE_PREPARATION_TIMEOUT_MS,
+  extractNativeArchive,
   validateNativeProjectSelection,
+  usesNativeDeliveryRecovery,
 } from "./verify01-native-task-campaign.mjs";
 import {
   loadNativeProjectRevision,
+  assertNativeTaskEditionPair,
   nativeProjectArchivePaths,
 } from "./verify01-project-revision.mjs";
 import { runCaptured } from "./verify01-first-run-cli-diagnostic.mjs";
-import { verifyAgentTerminal } from "../src/lib/eval/stream-terminal.js";
+import {
+  parseAgentStream,
+  verifyAgentTerminal,
+} from "../src/lib/eval/stream-terminal.js";
+import {
+  NATIVE_DELIVERY_FIRST_PASS_POLICY,
+  usesCandidateExecutionPreflight,
+  canContinueNativeDelivery,
+  isNativeDeliveryRecoveryPolicy,
+  usesCandidateStaticPreflight,
+} from "../src/lib/native-delivery-recovery.js";
+import { CANDIDATE_PREFLIGHT_CONTINUATION } from "../src/lib/native-candidate-execution-preflight.js";
 import { deriveLegacyWindowsTarTree } from "./verify01-legacy-windows-tar.mjs";
+import { attestBudgetRejection } from "./verify01-native-verified-repair.mjs";
+import {
+  artifactFile,
+  validateNativeCandidate,
+} from "./verify01-native-candidate-artifact.mjs";
+
+export { artifactFile, validateNativeCandidate };
 
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
 const planDir = path.join(
@@ -43,16 +67,76 @@ const hash = (bytes) =>
   "sha256:" + createHash("sha256").update(bytes).digest("hex");
 const json = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
-export function assessNativeGeneration(native, stream, entry) {
+export function assessNativeGeneration(
+  native,
+  stream,
+  entry,
+  {
+    requireRecovery = Boolean(native.recoveryPolicy) &&
+      (entry !== "vscode" ||
+        native.recoveryPolicy === NATIVE_DELIVERY_FIRST_PASS_POLICY ||
+        usesCandidateStaticPreflight(native.recoveryPolicy)),
+  } = {},
+) {
   const terminal = verifyAgentTerminal(stream, {
     allowSessionEnd: entry !== "cli",
   });
   const model = native.model || {};
+  const recoveryEvents = parseAgentStream(stream).events.filter(
+    (event) => event.type === "native_delivery_recovery",
+  );
+  const staticContinuation = "candidate-static-preflight-continuation";
+  const continuations = recoveryEvents.filter(
+    (event) =>
+      event.kind === "unchanged-delivery-continuation" ||
+      event.kind === staticContinuation ||
+      event.kind === CANDIDATE_PREFLIGHT_CONTINUATION,
+  );
+  const hasStaticContinuation = continuations.some(
+    (event) => event.kind === staticContinuation,
+  );
+  const hasExecutionContinuation = continuations.some(
+    (event) => event.kind === CANDIDATE_PREFLIGHT_CONTINUATION,
+  );
+  const recoveryVerified =
+    (!requireRecovery && !hasStaticContinuation && !hasExecutionContinuation) ||
+    (isNativeDeliveryRecoveryPolicy(native.recoveryPolicy) &&
+      (!hasStaticContinuation ||
+        usesCandidateStaticPreflight(native.recoveryPolicy)) &&
+      recoveryEvents.filter(
+        (event) =>
+          event.kind === "policy-configured" &&
+          event.policy === native.recoveryPolicy,
+      ).length === 1 &&
+      continuations.length <= 1 &&
+      continuations.every(
+        (event) =>
+          canContinueNativeDelivery(native.recoveryPolicy, entry) &&
+          event.attempt === 1 &&
+          (event.kind !== CANDIDATE_PREFLIGHT_CONTINUATION ||
+            (usesCandidateExecutionPreflight(native.recoveryPolicy) &&
+              native.candidatePreflight?.status === "candidate-failed" &&
+              event.issues?.length === 1 &&
+              event.issues[0]?.code === native.candidatePreflight.code &&
+              event.issues[0]?.path === native.candidatePreflight.path &&
+              event.issues[0]?.line === native.candidatePreflight.line &&
+              // Earlier CLI releases omit the advisory reason.
+              (event.issues[0]?.reason === undefined ||
+                event.issues[0]?.reason === native.candidatePreflight.reason) &&
+              (event.issues[0]?.lengths === undefined ||
+                (event.issues[0].lengths?.expected ===
+                  native.candidatePreflight.lengths?.expected &&
+                  event.issues[0].lengths?.actual ===
+                    native.candidatePreflight.lengths?.actual)) &&
+              event.issues[0]?.difference ===
+                native.candidatePreflight.difference)),
+      ));
   const passed =
     native.host?.passed === true &&
     native.sourceScopePassed === true &&
     native.brokerStatus?.passed === true &&
     !native.failure &&
+    recoveryVerified &&
     terminal.terminalVerified &&
     terminal.observedFallback === false &&
     terminal.usage !== null &&
@@ -64,6 +148,7 @@ export function assessNativeGeneration(native, stream, entry) {
     originalGenerationPassed: native.generationPassed === true,
     originalTerminalVerified: model.terminal?.terminalVerified === true,
     terminal,
+    recoveryVerified,
     dialect:
       entry === "cli"
         ? "one-shot"
@@ -71,48 +156,79 @@ export function assessNativeGeneration(native, stream, entry) {
   };
 }
 
-export function artifactFile(root, relative) {
-  assert.ok(
-    typeof relative === "string" &&
-      relative.length > 0 &&
-      !/[\\:\0]/u.test(relative) &&
-      relative.split("/").every((p) => p && p !== "." && p !== ".."),
-    "unsafe artifact path",
-  );
-  let file = root;
-  for (const part of relative.split("/")) {
-    file = path.join(file, part);
-    assert.ok(!fs.lstatSync(file).isSymbolicLink(), "linked artifact path");
-  }
-  const stat = fs.statSync(file);
-  assert.ok(
-    stat.isFile() && stat.nlink === 1 && stat.size <= 32 * 1024 * 1024,
-    "artifact must be a bounded regular file",
-  );
-  return file;
+export function assessCandidateChanges(candidates, initialTree) {
+  const files = candidates.map(({ file, digest, bytes }) => ({
+    file,
+    initialDigest: initialTree?.[file]?.digest ?? null,
+    candidateDigest: digest,
+    bytes: bytes.length,
+    changed: initialTree?.[file]?.digest !== digest,
+  }));
+  const unchanged = files.filter((file) => !file.changed);
+  return {
+    passed: unchanged.length === 0,
+    files,
+    failure: unchanged.length
+      ? `candidate unchanged from initial workspace: ${unchanged.map((f) => f.file).join(", ")}`
+      : null,
+  };
 }
 
-export function validateNativeCandidate(root, row, task) {
-  assert.deepEqual(row.expectedFiles, task.expectedFiles);
+export async function runNativeAcceptanceStages(row, stage, installCandidates) {
+  row.setup = await stage("setup");
   assert.equal(
-    row.candidates.length,
-    task.expectedFiles.length,
-    "missing or duplicate delivery",
+    row.setup.pass,
+    true,
+    row.setup.detail || "trusted checker setup failed",
   );
-  return task.expectedFiles.map((file) => {
-    const matches = row.candidates.filter((c) => c.file === file);
-    assert.equal(matches.length, 1);
-    const candidate = matches[0];
-    assert.equal(candidate.path, `${row.sampleId}/candidate/${file}`);
-    const bytes = fs.readFileSync(artifactFile(root, candidate.path));
-    assert.equal(hash(bytes), candidate.digest, "candidate digest mismatch");
-    assert.equal(bytes.length, candidate.bytes);
-    assert.ok(
-      bytes.length > 0 && bytes.length <= 1024 * 1024,
-      "invalid candidate size",
-    );
-    return { file, bytes, digest: candidate.digest };
-  });
+  assert.equal(
+    row.candidateDelivery.passed,
+    true,
+    row.candidateDelivery.failure,
+  );
+  installCandidates();
+  row.check = await stage("check");
+  const preflight = row.check.tests?.find((test) => test.kind === "candidate");
+  if (preflight) {
+    row.candidatePreflight = { status: "passed", tests: preflight.total };
+  } else if (row.check.failure?.stage === "candidate") {
+    row.candidatePreflight = {
+      status: "failed",
+      code: row.check.failure.code,
+      tests: row.check.failure.total,
+    };
+  }
+  const diagnostic = row.check.failure;
+  // Only the operator result receives this projection. Its values contain no
+  // test names, exception messages, or descriptions of private mutations.
+  const guidance = {
+    behavior_change_survived:
+      "Add a negative control for the public behavior and assert the observable result.",
+    assertion_failure:
+      "Check the fixture and expected value against the original implementation.",
+    non_assertion_failure:
+      "Check setup and imports, then assert preconditions before dependent operations.",
+    mixed_test_failures:
+      "Inspect the failed assertions and resolve exceptions in the other failed cases.",
+  };
+  if (
+    diagnostic &&
+    ["baseline", "candidate", "mutation"].includes(diagnostic.stage) &&
+    Object.hasOwn(guidance, diagnostic.outcome) &&
+    [diagnostic.assertionFailures, diagnostic.nonAssertionFailures].every(
+      (n) => Number.isSafeInteger(n) && n >= 0,
+    )
+  ) {
+    row.operatorTestDiagnostic = {
+      stage: diagnostic.stage,
+      outcome: diagnostic.outcome,
+      assertionFailures: diagnostic.assertionFailures,
+      nonAssertionFailures: diagnostic.nonAssertionFailures,
+      guidance: guidance[diagnostic.outcome],
+    };
+  }
+  row.candidateAcceptancePassed = row.check.pass === true;
+  row.passed = row.generationPassed && row.candidateAcceptancePassed;
 }
 
 /** File content identity ignores native executable-bit representation. */
@@ -165,10 +281,31 @@ export function assessFrozenBefore(expected, captured, platform, legacy) {
   }
 }
 
-export function validateNativeSelection(plan, source, sampleIds) {
+export function validateNativeSelection(
+  plan,
+  source,
+  sampleIds,
+  substituteMacosOn,
+) {
+  if (substituteMacosOn !== undefined) {
+    assert.equal(source.platform, substituteMacosOn);
+    assert.equal(source.actualPlatform, substituteMacosOn);
+    assert.equal(source.group, `${substituteMacosOn}-${source.entry}`);
+    assert.equal(source.selectionScope, "operator-subset");
+  }
+  const samplePlatform = nativeSamplePlatform(source.platform, {
+    substituteMacos: substituteMacosOn !== undefined,
+    provider: source.modelTransport?.provider,
+    sampleIds,
+  });
+  assert.equal(
+    source.plannedPlatform,
+    substituteMacosOn === undefined ? undefined : samplePlatform,
+    "delivery substitution differs from the operator selection",
+  );
   const selected = selectNativeSamples(
     plan,
-    source.platform,
+    samplePlatform,
     source.entry,
     sampleIds,
   );
@@ -211,8 +348,11 @@ export function validateNativeSelection(plan, source, sampleIds) {
 
 export function assertNativePackageSet(source, versionsFile) {
   const packageSet = loadNativePackageSet(versionsFile);
-  const candidate = packageSet.bytes
-    ? prereleasePackageBinding(JSON.parse(packageSet.bytes.toString("utf8")))
+  const selectedManifest = packageSet.bytes
+    ? JSON.parse(packageSet.bytes.toString("utf8"))
+    : null;
+  const candidate = selectedManifest
+    ? prereleasePackageBinding(selectedManifest)
     : null;
   assert.deepEqual(source.prepublication ?? null, candidate);
   assert.deepEqual(
@@ -226,6 +366,11 @@ export function assertNativePackageSet(source, versionsFile) {
     "generation package-set digest differs from checker selection",
   );
   for (const row of source.samples) {
+    assert.equal(
+      row.recoveryPolicy ?? null,
+      selectedManifest?.nativeDeliveryRecovery ?? null,
+      `sample ${row.sampleId} recovery policy differs from package selection`,
+    );
     assert.deepEqual(row.prepublication ?? null, candidate);
     assert.deepEqual(
       row.versions,
@@ -250,6 +395,7 @@ export async function checkNativeCampaign({
   sampleIds,
   versionsFile,
   projectRevisionFile,
+  substituteMacosOn,
 }) {
   assert.equal(
     process.platform,
@@ -298,22 +444,33 @@ export async function checkNativeCampaign({
     prepublication,
     bytes: manifestBytes,
   } = assertNativePackageSet(source, versionsFile);
-  const runtimeRepair = runtimeRepairBinding(
-    manifestBytes ? JSON.parse(manifestBytes.toString("utf8")) : null,
-    {
-      provider: source.modelTransport?.provider,
-      projectCommit,
-      revisionBinding,
-    },
+  const packageManifest = manifestBytes
+    ? JSON.parse(manifestBytes.toString("utf8"))
+    : null;
+  assertNativeTaskEditionPair(packageManifest, revisionBinding);
+  const requireRecovery = usesNativeDeliveryRecovery(
+    packageManifest,
+    source.entry,
   );
+  const runtimeRepair = runtimeRepairBinding(packageManifest, {
+    provider: source.modelTransport?.provider,
+    projectCommit,
+    revisionBinding,
+  });
   assert.deepEqual(source.runtimeRepair ?? null, runtimeRepair);
   const packageBinding = {
     ...(packageSetDigest ? { packageSetDigest } : {}),
     ...(prepublication ? { prepublication } : {}),
   };
   if (prepublication) {
-    if (!runtimeRepair)
-      assert.equal(prepublication.sourceCommit, projectCommit);
+    assertNativePrereleaseProject(prepublication, {
+      provider: source.modelTransport?.provider,
+      projectCommit,
+      planDigest,
+      revisionBinding,
+      runtimeRepair,
+      sampleIds,
+    });
     const proof = json(artifactFile(input, "prerelease-bundle.json"));
     assert.equal(proof.sourceCommit, prepublication.sourceCommit);
     assert.equal(proof.runId, prepublication.runId);
@@ -348,7 +505,12 @@ export async function checkNativeCampaign({
       packageSetDigest,
       "archived package set differs",
     );
-  const selected = validateNativeSelection(plan, source, sampleIds);
+  const selected = validateNativeSelection(
+    plan,
+    source,
+    sampleIds,
+    substituteMacosOn,
+  );
   const image = JSON.parse(
     execFileSync("docker", ["image", "inspect", imageId], { encoding: "utf8" }),
   )[0];
@@ -382,12 +544,19 @@ export async function checkNativeCampaign({
       projectCommit,
       ...nativeProjectArchivePaths(revisionBinding),
     ],
-    { cwd: repository, timeout: 120000 },
+    { cwd: repository, timeout: NATIVE_ARCHIVE_PREPARATION_TIMEOUT_MS },
   );
+  const frozenWorkspace = path.join(scratch, "frozen");
+  fs.mkdirSync(frozenWorkspace);
+  extractNativeArchive(archive, frozenWorkspace);
+  const canonicalSnapshot = snapshotNativeTree(frozenWorkspace);
+  let archiveContents;
   const summary = {
     schema: "chainlesschain.verify01-native-task-acceptance/v1",
     executionSourceCommit: checkerSourceSha,
     deliverySourceCommit: sourceSha,
+    ...(source.verifiedRepair ? { verifiedRepair: true } : {}),
+    ...(source.repairRound === 2 ? { repairRound: 2 } : {}),
     projectCommit: source.projectCommit,
     planDigest: source.planDigest,
     ...(revisionBinding ? { projectRevision: revisionBinding } : {}),
@@ -403,6 +572,9 @@ export async function checkNativeCampaign({
     acceptanceHost: "linux-docker",
     imageId,
     reviewDigest: pack.reviewDigest,
+    ...(pack.taskEdition
+      ? { taskEdition: pack.taskEdition, specsDigest: pack.specsDigest }
+      : {}),
     sourceSummaryDigest: hash(
       fs.readFileSync(path.join(input, "summary.json")),
     ),
@@ -410,6 +582,7 @@ export async function checkNativeCampaign({
     startedAt: new Date().toISOString(),
     samples: [],
     selectionScope: source.selectionScope ?? "full-native-group",
+    ...(substituteMacosOn ? { plannedPlatform: source.plannedPlatform } : {}),
     selectedSampleIds: selected.map((sample) => sample.id),
     passed: false,
   };
@@ -422,6 +595,9 @@ export async function checkNativeCampaign({
       kind: sample.kind,
       versions,
       ...packageBinding,
+      ...(native.verifiedRepair
+        ? { verifiedRepair: native.verifiedRepair }
+        : {}),
       originalGenerationPassed: native.generationPassed === true,
       generationPassed: false,
       host: native.host,
@@ -433,7 +609,6 @@ export async function checkNativeCampaign({
     summary.samples.push(row);
     const workspace = path.join(scratch, sample.id),
       deadline = Date.now() + 20 * 60 * 1000;
-    fs.mkdirSync(workspace);
     try {
       assert.equal(native.executionSourceCommit, sourceSha);
       assert.equal(native.projectCommit, projectCommit);
@@ -442,13 +617,17 @@ export async function checkNativeCampaign({
       assert.equal(native.taskId, sample.taskId);
       assert.equal(native.kind, sample.kind);
       assert.equal(native.stratum, sample.stratum);
-      const candidates = validateNativeCandidate(input, native, task);
+      if (substituteMacosOn) {
+        assert.equal(native.actualPlatform, substituteMacosOn);
+        assert.equal(native.actualEntry, source.entry);
+      }
       const streamPath = `${sample.id}/model-stream.ndjson`;
       row.generationAssessment = fs.existsSync(path.join(input, streamPath))
         ? assessNativeGeneration(
             native,
             fs.readFileSync(artifactFile(input, streamPath), "utf8"),
             source.entry,
+            { requireRecovery },
           )
         : {
             passed: false,
@@ -458,7 +637,26 @@ export async function checkNativeCampaign({
       row.generationPassed = row.generationAssessment.passed;
       const before = json(artifactFile(input, `${sample.id}/tree-before.json`)),
         after = json(artifactFile(input, `${sample.id}/tree-after.json`));
-      const scope = inspectNativeScope(before, after, task.expectedFiles);
+      const candidates = validateNativeCandidate(input, native, task, before, {
+        deferUnchanged: true,
+      });
+      row.candidateDelivery = assessCandidateChanges(candidates, before);
+      if (source.verifiedRepair) {
+        const seeds = native.verifiedRepair?.files;
+        assert.deepEqual(
+          seeds?.map((s) => s.file),
+          task.expectedFiles,
+        );
+        if (!candidates.some((c, i) => c.digest !== seeds[i].digest)) {
+          row.candidateDelivery = {
+            ...row.candidateDelivery,
+            passed: false,
+            failure:
+              "correction left the independently rejected draft unchanged",
+          };
+        }
+      }
+      const scope = inspectNativeScope(before, after, task.expectedFiles, task);
       assert.deepEqual(native.changedPaths, scope.changedPaths);
       assert.equal(native.sourceScopePassed, scope.sourceScopePassed);
       row.sourceScopePassed = scope.sourceScopePassed;
@@ -469,10 +667,24 @@ export async function checkNativeCampaign({
         assert.equal(after[c.file]?.digest, c.digest);
         assert.equal(after[c.file]?.bytes, c.bytes.length);
       }
-      execFileSync("tar", ["-xf", archive, "-C", workspace], {
-        timeout: 120000,
-      });
-      const canonicalSnapshot = snapshotNativeTree(workspace);
+      const preparationTime = Math.min(
+        NATIVE_ARCHIVE_PREPARATION_TIMEOUT_MS,
+        deadline - Date.now(),
+      );
+      assert.ok(
+        preparationTime > 0,
+        "sample deadline expired before workspace copy",
+      );
+      // A reflink is copy-on-write. Fallback copies also keep sample writes
+      // away from the frozen source and other samples.
+      execFileSync(
+        "cp",
+        ["-a", "--reflink=auto", "--", frozenWorkspace, workspace],
+        {
+          timeout: preparationTime,
+        },
+      );
+      assert.deepEqual(snapshotNativeTree(workspace), canonicalSnapshot);
       for (const file of task.expectedFiles) {
         assert.ok(!fs.existsSync(path.join(workspace, file)));
         fs.mkdirSync(path.dirname(path.join(workspace, file)), {
@@ -491,7 +703,9 @@ export async function checkNativeCampaign({
           before,
           source.platform,
           {
-            archiveBytes: fs.readFileSync(archive),
+            get archiveBytes() {
+              return (archiveContents ??= fs.readFileSync(archive));
+            },
             canonicalSnapshot,
             expectedFiles: task.expectedFiles,
           },
@@ -534,8 +748,20 @@ export async function checkNativeCampaign({
             outputPrefix: path.join(output, sample.id, name),
           },
         );
-        assert.ok(result.ok, `${name} process failed`);
+        // A setup rejection writes a digest-bound receipt before exiting 1.
+        // Interrupted or truncated processes cannot supply a valid verdict.
+        const setupRejected =
+          name === "setup" &&
+          result.exitCode === 1 &&
+          result.signal === null &&
+          !result.timedOut &&
+          !result.outputLimit &&
+          !result.aborted &&
+          !result.error &&
+          result.stdout.trim().length > 0;
+        assert.ok(result.ok || setupRejected, `${name} process failed`);
         const verdict = JSON.parse(result.stdout.trim());
+        if (setupRejected) assert.equal(verdict.pass, false);
         assert.match(
           verdict.receipt,
           new RegExp(`^${task.id}-${name}-[a-f0-9-]+\\.json$`, "u"),
@@ -554,19 +780,20 @@ export async function checkNativeCampaign({
           receiptPath: `pack/acceptance-evidence/${verdict.receipt}`,
           tests: receipt.tests,
           mutations: receipt.mutations,
+          failedMutation: receipt.failedMutation,
+          cleanupFailure: receipt.cleanupFailure,
+          failure: receipt.failure,
           detail: receipt.detail,
         };
       }
-      row.setup = await stage("setup");
-      assert.equal(row.setup.pass, true, "trusted checker setup failed");
-      for (const c of candidates) {
-        const target = path.join(workspace, c.file);
-        assert.ok(!fs.existsSync(target));
-        fs.writeFileSync(target, c.bytes, { flag: "wx" });
-      }
-      row.check = await stage("check");
-      row.candidateAcceptancePassed = row.check.pass === true;
-      row.passed = row.generationPassed && row.candidateAcceptancePassed;
+      await runNativeAcceptanceStages(row, stage, () => {
+        for (const c of candidates) {
+          const target = path.join(workspace, c.file);
+          assert.ok(!fs.existsSync(target));
+          fs.writeFileSync(target, c.bytes, { flag: "wx" });
+        }
+      });
+      attestBudgetRejection(input, output, source, summary, row, candidates);
     } catch (error) {
       row.failure = error.message;
     }
@@ -606,6 +833,7 @@ if (
       samples: { type: "string" },
       "versions-file": { type: "string" },
       "project-revision-file": { type: "string" },
+      "substitute-macos-on": { type: "string" },
     },
   });
   checkNativeCampaign({
@@ -614,6 +842,7 @@ if (
     sourceSha: values["source-sha"],
     checkerSourceSha: values["checker-source-sha"],
     imageId: values["image-id"],
+    substituteMacosOn: values["substitute-macos-on"],
     sampleIds: parseNativeSampleIds(values.samples),
     versionsFile: values["versions-file"],
     projectRevisionFile: values["project-revision-file"],

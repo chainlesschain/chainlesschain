@@ -3,7 +3,7 @@ import Foundation
 
 public let ccAgentProtocolVersion = 1
 public let ccAgentProtocolMinimumVersion = 1
-public let ccAgentProtocolSchemaDigest = "sha256:13fdae9baac062cde437e58fdb058ebb15fc9eaf88de281a3fca175418d16b1b"
+public let ccAgentProtocolSchemaDigest = "sha256:73a95094f599d6c32edace57ffd583c381449c19d73dcf77095fa22118265578"
 public indirect enum JSONValue: Codable, Sendable {
     case null
     case bool(Bool)

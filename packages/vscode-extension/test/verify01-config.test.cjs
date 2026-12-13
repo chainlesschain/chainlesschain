@@ -53,6 +53,20 @@ test("live launcher accepts exactly the panel's permission modes without rewriti
   }
 });
 
+test("live launcher accepts the 90-minute first-run deadline for 60 model turns", () => {
+  const root = path.resolve(os.tmpdir(), "cc-verify01-config-contract");
+  const candidate = {
+    ...config(root, "acceptEdits"),
+    modelTurns: 60,
+    deadline: Date.now() + 89 * 60_000,
+  };
+  assert.equal(validateConfig(candidate), candidate);
+  assert.throws(() => validateConfig({ ...candidate, modelTurns: 40 }));
+  assert.throws(() =>
+    validateConfig({ ...candidate, deadline: Date.now() + 91 * 60_000 }),
+  );
+});
+
 test("invalid CLI permission alias fails before VSIX lookup, host launch, or capture creation", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-verify01-config-"));
   try {

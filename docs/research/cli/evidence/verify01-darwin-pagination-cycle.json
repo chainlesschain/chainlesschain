@@ -1,0 +1,82 @@
+{
+  "schema": "chainlesschain.verify01-pagination-timeout-replay/v1",
+  "sampleId": "first-run-darwin-cli",
+  "originalRunId": 46228995428,
+  "projectCommit": "b2aa3aba082873570e85dce39b00754e5504ff37",
+  "resultDigest": "sha256:7033515c9c15f790810da0a6fb1680e15334c58c524cae9aa933ebf4bb45237b",
+  "candidateDigest": "sha256:be564a5652795665c26e38e764b22ed436cb92ebff615340ab8ebb0039d26bba",
+  "sourceDigest": "sha256:086768a2d567735aa2be97f4ea4cbbe5bdeee882a7ff4727e97cbb05ef561a31",
+  "mutantDigest": "sha256:c18d8ec76cb2a921bc3e4e59b6bb6f89b9eaef805cc63b4db104efa93f097118",
+  "mutant": "repeat-before-cursor-boundary",
+  "originalCheckReceiptDigest": "sha256:2646621148a59070a3998bebca6a8b6e5fa2fe7694c3e67c85ebbc6ec6706280",
+  "originalExitCode": 124,
+  "basis": "Exact frozen CLI sources and kernel extracted from git archive. Original candidate traversal reproduced with cycle detection and an eight-page observation cap; original unbounded test was not allowed to hang again.",
+  "sessionId": "persistent-body-page-boundaries",
+  "limit": 1,
+  "fixture": [
+    {
+      "type": "user_message",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "data": {
+        "role": "user",
+        "content": "body-0"
+      }
+    },
+    {
+      "type": "system",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000002",
+      "data": {
+        "role": "system",
+        "content": "boundary"
+      }
+    },
+    {
+      "type": "assistant_message",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000003",
+      "data": {
+        "role": "assistant",
+        "content": "final-body"
+      }
+    }
+  ],
+  "originalWalk": "function readAllPages(events, limit) {\n  const pages = [];\n  let cursor = null;\n  do {\n    const page = readPage(events, { limit, cursor });\n    pages.unshift(page);\n    cursor = page.nextCursor;\n  } while (cursor);\n  return pages;\n}",
+  "positive": {
+    "terminated": true,
+    "repeatedCursor": false,
+    "trace": [
+      {
+        "ordinals": [1],
+        "text": ["final-body"],
+        "nextBefore": 1
+      },
+      {
+        "ordinals": [0],
+        "text": ["body-0"],
+        "nextBefore": null
+      }
+    ]
+  },
+  "negative": {
+    "terminated": false,
+    "repeatedCursor": true,
+    "trace": [
+      {
+        "ordinals": [1],
+        "text": ["final-body"],
+        "nextBefore": 1
+      },
+      {
+        "ordinals": [1],
+        "text": ["final-body"],
+        "nextBefore": 1
+      }
+    ]
+  },
+  "boundedTraversalControl": {
+    "positiveAccepted": true,
+    "mutantRejectedByAssertion": true,
+    "scope": "Pagination traversal control only; not full candidate mutation acceptance or a new model run"
+  },
+  "modelCalls": 0,
+  "historicalResultUnchanged": true
+}

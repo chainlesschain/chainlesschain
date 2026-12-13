@@ -635,7 +635,11 @@ export async function requestIdeDiffApproval(mcp, req = {}) {
     };
   }
   if (data?.outcome === "rejected") {
-    return { outcome: "rejected", ...(audit ? { audit } : {}) };
+    return {
+      outcome: "rejected",
+      ...(data.reason === "disk-drifted" ? { stale: true } : {}),
+      ...(audit ? { audit } : {}),
+    };
   }
   return null; // anything else is not a verdict — fail safe to fallback
 }

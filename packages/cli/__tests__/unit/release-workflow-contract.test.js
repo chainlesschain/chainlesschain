@@ -68,7 +68,7 @@ describe("CLI release workflow contracts", () => {
   it("gates PDH release source on all three native hosts without filtered suites", () => {
     const text = workflow("cli-ci.yml");
     const job = workflowJob(text, "pdh-native-tests");
-    expect(job).toContain("os: [ubuntu-latest, windows-latest, macos-latest]");
+    expect(job).toContain("os: [ubuntu-latest, windows-latest, macos-15]");
     expect(job).toContain("fail-fast: false");
     expect(job).toContain("timeout-minutes: 25");
     expect(job).toContain(
@@ -317,7 +317,7 @@ describe("CLI release workflow contracts", () => {
     const pmAggregate = workflowJob(cliCi, "pm-exploration-recovery-aggregate");
     expect(pmAggregate).toContain("needs: [docs-scope, verify-cli]");
     expect(pmAggregate).toContain(
-      "if: ${{ needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' && (always() && (github.event_name == 'workflow_dispatch' || !cancelled())) }}",
+      "if: ${{ needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' && (always() && (github.event_name == 'workflow_dispatch' || !cancelled())) && !(github.event_name == 'workflow_dispatch' && inputs.defer_macos) }}",
     );
     expect(pmAggregate).toContain("if: needs.verify-cli.result != 'success'");
     expect(pmAggregate).toContain(
@@ -535,6 +535,42 @@ describe("CLI release workflow contracts", () => {
     );
   });
 
+  it("keeps ancestor test reuse local to the npm release gate", () => {
+    const npm = workflowJob(workflow("npm-publish.yml"), "exact-sha-gate");
+    expect(npm).toContain("fetch-depth: 0");
+    expect(npm).toContain("checks: read");
+    expect(npm).toContain(
+      "CC_RELEASE_REUSE_EVIDENCE: .github/cli-npm-verified-evidence.json",
+    );
+    expect(workflow("cli-native-release.yml")).not.toContain(
+      "CC_RELEASE_REUSE_EVIDENCE",
+    );
+  });
+
+  it("lets the npm release operator start Linux and Windows checks without waiting on macOS", () => {
+    const enable =
+      "github.event_name == 'workflow_dispatch' && inputs.defer_macos";
+    const cli = workflow("cli-ci.yml");
+    const strict = workflow("cli-strict-sandbox.yml");
+    for (const text of [cli, strict]) {
+      expect(text).toContain("defer_macos:");
+      expect(text).toContain(`os: \${{ ${enable} && 'macos-15' || '' }}`);
+      expect(workflowJob(text, "docs-scope")).toContain(
+        "Scoped documentation check (macOS deferred for npm)",
+      );
+    }
+    const verify = workflowJob(cli, "verify-cli");
+    expect(verify).toContain("needs.test-ubuntu.result == 'success'");
+    expect(verify).toContain("needs.test-windows.result == 'success'");
+    expect(workflowJob(cli, "test-macos")).toContain(`!(${enable})`);
+    expect(workflowJob(strict, "macos-latest-capability")).toContain(
+      `!(${enable})`,
+    );
+    expect(
+      workflowJob(workflow("npm-publish.yml"), "exact-sha-gate"),
+    ).toContain('CC_RELEASE_ALLOW_MACOS_CAPACITY_EXCEPTION: "true"');
+  });
+
   it("checks out and verifies the exact event commit in both CLI release gates", () => {
     const eventSha = "${{ github.event.pull_request.head.sha || github.sha }}";
     const cliCi = workflow("cli-ci.yml");
@@ -564,18 +600,35 @@ describe("CLI release workflow contracts", () => {
     expect(strict).toContain('test "$RUNNER_ARCH" = ARM64');
   });
 
+  it("enables Windows long paths before the CLI documentation preflight checks out the repository", () => {
+    for (const name of ["cli-ci.yml", "cli-strict-sandbox.yml"]) {
+      expect(workflowJob(workflow(name), "docs-scope")).toContain(
+        "use_windows_runner: true",
+      );
+    }
+    const preflight = workflowJob(
+      workflow("_scoped-docs-check.yml"),
+      "validate",
+    );
+    expect(preflight).toContain(
+      "runs-on: ${{ inputs.use_windows_runner && 'windows-latest' || 'ubuntu-latest' }}",
+    );
+    expect(preflight).toMatch(
+      /if: runner\.os == 'Windows'\n\s+run: git config --global core\.longpaths true\n\s+- uses: actions\/checkout@/u,
+    );
+  });
+
   it("runs the complete native campaign contract on three hosts before CLI test fan-out", () => {
     const ci = workflow("cli-ci.yml");
     const preflight = workflowJob(ci, "native-campaign-preflight");
-    expect(preflight).toContain("needs: [docs-scope]");
+    expect(preflight).toContain("needs: [docs-scope, pdh-native-tests]");
     expect(preflight).toContain("needs.docs-scope.result == 'success'");
+    expect(preflight).toContain("needs.pdh-native-tests.result == 'success'");
     expect(preflight).toContain(
       "needs.docs-scope.outputs.docs_only == 'false'",
     );
     expect(preflight).toContain("fail-fast: false");
-    expect(preflight).toContain(
-      "os: [ubuntu-latest, windows-latest, macos-latest]",
-    );
+    expect(preflight).toContain("os: [ubuntu-latest, windows-latest]");
     expect(preflight).toContain("runs-on: ${{ matrix.os }}");
     expect(preflight).toContain(
       "ref: ${{ github.event.pull_request.head.sha || github.sha }}",
@@ -603,16 +656,21 @@ describe("CLI release workflow contracts", () => {
       "packages/cli/test-node/verify01-native-task-campaign.node-test.mjs",
       "packages/cli/test-node/verify01-release-candidate-replay.node-test.mjs",
       "packages/cli/test-node/verify01-project-revision.node-test.mjs",
+      "packages/cli/test-node/verify01-errata-six-behavior.node-test.mjs",
       "packages/cli/test-node/verify01-prerelease-package-set.node-test.mjs",
       "packages/cli/test-node/verify01-native-subset.node-test.mjs",
       "packages/cli/test-node/verify01-native-retest-plan.node-test.mjs",
       "packages/cli/test-node/verify01-native-retest-round.node-test.mjs",
       "packages/cli/test-node/verify01-native-retest-supersession.node-test.mjs",
       "packages/cli/test-node/verify01-native-task-checker.node-test.mjs",
+      "packages/cli/test-node/verify01-lk-followup.node-test.mjs",
+      "packages/cli/test-node/verify01-failure-diagnostics.node-test.mjs",
+      "packages/cli/test-node/verify01-native-acceptance-report.node-test.mjs",
       "packages/cli/test-node/verify01-fetch-diagnostics.node-test.mjs",
       "packages/cli/test-node/verify01-legacy-windows-tar.node-test.mjs",
       "packages/cli/test-node/verify01-vscode-composer.node-test.mjs",
       "packages/cli/test-node/verify01-ide-terminal.node-test.mjs",
+      "packages/cli/test-node/verify01-cli-ide-improvements.node-test.mjs",
       "packages/cli/test-node/verify01-volcengine-diagnostic-broker.node-test.mjs",
       "packages/cli/test-node/verify01-volcengine-output-limits.node-test.mjs",
       "packages/cli/test-node/verify01-volcengine-generation-recovery.node-test.mjs",
@@ -626,6 +684,9 @@ describe("CLI release workflow contracts", () => {
         "Verify native campaign dispatch and acceptance preflight without provider execution",
       ),
     ).toBe(1);
+    expect(ci).toContain(
+      "Verify macOS native campaign dispatch and acceptance preflight",
+    );
     expect(workflowJob(ci, "verify-cli")).not.toContain(
       "verify01-native-task-campaign.node-test.mjs",
     );
@@ -647,7 +708,7 @@ describe("CLI release workflow contracts", () => {
   it("runs all installed assisted regressions on the three exact-source hosts", () => {
     const verification = workflowJob(workflow("cli-ci.yml"), "verify-cli");
     expect(verification).toContain(
-      "os: [ubuntu-latest, windows-latest, macos-latest]",
+      "os: [ubuntu-latest, windows-latest, macos-15]",
     );
     expect(verification).toContain(
       "ref: ${{ github.event.pull_request.head.sha || github.sha }}",
@@ -682,7 +743,7 @@ describe("CLI release workflow contracts", () => {
       .split("  verify-cli:")[1]
       .split("  pack-linux-dryrun:")[0];
     expect(verification).toContain(
-      "os: [ubuntu-latest, windows-latest, macos-latest]",
+      "os: [ubuntu-latest, windows-latest, macos-15]",
     );
     expect(verification).toContain(
       "ref: ${{ github.event.pull_request.head.sha || github.sha }}",
@@ -816,6 +877,46 @@ describe("CLI release workflow contracts", () => {
     expect(readback).toContain('CC_RELEASE_COMMIT="$TAG_SHA"');
     expect(readback).toContain("chainlesschain-npm-readback.json");
     expect(readback).not.toContain("NPM_TOKEN");
+  });
+
+  it("binds independent npm readback to the publishing repository and signed tag commit", () => {
+    const readback = workflowJob(
+      workflow("cli-npm-release-readback.yml"),
+      "public-readback",
+    );
+    const provenance = readback
+      .split(
+        "      - name: Verify public registry bytes and signed provenance",
+      )[1]
+      ?.split("      - name:")[0];
+    expect(provenance).toBeTypeOf("string");
+    const environment = readback.match(/^ {4}env:\n((?: {6}.*\n)+)/mu)?.[1];
+    expect(environment).toContain(
+      "CC_NPM_RELEASE_REPOSITORY: https://github.com/${{ github.repository }}",
+    );
+    expect(provenance).toContain(
+      "npm audit signatures --include-attestations --json",
+    );
+    expect(provenance).toContain(
+      '"$AUDIT_ROOT/npm-signatures.json" "$VERSION" "$TAG_SHA" "refs/tags/$TAG" "$REGISTRY_SHA512"',
+    );
+    expect(provenance).not.toContain("--trusted-anchor");
+    expect(readback).toContain('TAG_SHA=$(git rev-parse "${TAG}^{commit}")');
+    expect(readback).toContain("repository: ${{ github.repository }}");
+    expect(readback).toContain(
+      "run-id: ${{ steps.provenance.outputs.run_id }}",
+    );
+    expect(readback.match(/CC_NPM_RELEASE_REPOSITORY:/gu)).toHaveLength(1);
+    const byteReadback = readback
+      .split(
+        "      - name: Prove registry tarball is the immutable workflow artifact",
+      )[1]
+      ?.split("      - name:")[0];
+    expect(byteReadback).toContain('CC_RELEASE_COMMIT="$TAG_SHA"');
+    expect(byteReadback).toContain("verify-npm-registry-readback.mjs");
+    expect(byteReadback).toContain(
+      "readback/chainlesschain-npm-provenance.json",
+    );
   });
 
   it("keeps local generic publish scripts outside the CLI authority", () => {
@@ -1368,9 +1469,7 @@ describe("CLI release workflow contracts", () => {
     expect(text).toContain("workflow_call:");
     expect(text).toContain("pull_request:");
     expect(text).toContain("expected_sha:");
-    expect(text).toContain(
-      "EXPECTED_REPOSITORY: chainlesschain/chainlesschain",
-    );
+    expect(text).toContain("EXPECTED_REPOSITORY: ${{ github.repository }}");
     expect(text).toContain("CALLER_WORKFLOW_REF: ${{ github.workflow_ref }}");
     expect(text).toContain("CALLER_WORKFLOW_SHA: ${{ github.workflow_sha }}");
     expect(text).toContain("JOB_CONTEXT: ${{ toJSON(job) }}");

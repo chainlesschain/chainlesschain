@@ -1,0 +1,117 @@
+{
+  "observedOn": "2026-12-03",
+  "mainReviewed": "af7fc60b7ba792a319fe70a562d52866761da403",
+  "cli": {
+    "version": "0.166.171",
+    "tag": "v-npm-0-166-171",
+    "sourceCommit": "5c8d1d1ab902ff9c11486d119aa5d133e5b5106c",
+    "publishRun": 46963890259,
+    "independentReadbackRun": 46971665449,
+    "archiveBytes": 9729715,
+    "archiveSha256": "41325deda1e0a2d824b128d4b452a880d63e8f3aa77029106ad2e428bfef3056",
+    "integrity": "sha512-jJx4g8Jh8f82J1Zm7vPcIKkCtOnB/b91TNZ+eLJEY6dpZDEhf3Sf1yt0+PlhmnfUNL3VoxqQW1YYoVFOuJve6w==",
+    "directChildPinsVerified": 10,
+    "childPackagesDownloaded": 13,
+    "gateArtifact": {
+      "id": 15653896186,
+      "name": "cli-release-gate-5c8d1d1ab902ff9c11486d119aa5d133e5b5106c",
+      "digest": "sha256:53ed2a3950ebad253bfc92ad950a7d14ac4b0bf212173f1bb7bd5bc72a27ee51"
+    },
+    "gates": [
+      {
+        "workflow": "CLI CI",
+        "run": 46937996826,
+        "passedPlatforms": ["linux", "windows"],
+        "deferredPlatforms": ["macos"],
+        "deferredJobs": [
+          "test-macos",
+          "Test-only PM exploration recovery three-OS aggregate"
+        ]
+      },
+      {
+        "workflow": "CLI Strict Sandbox",
+        "run": 46937999234,
+        "passedPlatforms": ["linux", "windows"],
+        "deferredPlatforms": ["macos"],
+        "deferredJobs": ["macOS native capability (macos-15)"]
+      }
+    ],
+    "macosCapacity": [
+      {
+        "workflow": "CLI CI",
+        "fullMatrixRun": 46938186816,
+        "job": 143684274036,
+        "name": "PDH native release tests (macos-15)",
+        "queuedAt": "2026-12-02T18:43:36Z",
+        "finishedAt": "2026-12-02T19:48:54Z",
+        "runnerId": 0,
+        "conclusion": "cancelled",
+        "note": "The job was not acquired by Runner of type hosted even after multiple attempts"
+      },
+      {
+        "workflow": "CLI Strict Sandbox",
+        "fullMatrixRun": 46938186771,
+        "job": 143684530647,
+        "name": "macOS native capability (macos-15)",
+        "queuedAt": "2026-12-02T18:44:01Z",
+        "finishedAt": "2026-12-02T19:59:27Z",
+        "runnerId": 0,
+        "conclusion": "cancelled",
+        "note": "The job was not acquired by Runner of type hosted even after multiple attempts"
+      }
+    ],
+    "additionalMacosNativeBoundary": {
+      "run": 46938186771,
+      "job": 143684530797,
+      "conclusion": "success",
+      "runnerId": 1000027073
+    }
+  },
+  "openVsx": {
+    "version": "0.37.207",
+    "recommendedCli": "0.166.171",
+    "sourceCommit": "5c8d1d1ab902ff9c11486d119aa5d133e5b5106c",
+    "publishRun": 46972155218,
+    "artifactId": 15655587583,
+    "archiveSha256": "f988001d21e0017534d7fa2e8318fed6a53d998bf9b7ed69da2feab80f85aa86",
+    "archiveBytesMatch": true,
+    "listed": true
+  },
+  "jetBrains": {
+    "version": "0.4.219",
+    "recommendedCli": "0.166.171",
+    "sourceCommit": "5c8d1d1ab902ff9c11486d119aa5d133e5b5106c",
+    "publishRun": 46972154626,
+    "artifactId": 15659347358,
+    "officialArchiveSha256": "8fc982f4e8cc9b3b18c2f04f4b49b36d74d7789dc6540c77fc121a70447dab25",
+    "uploadCompletedAt": "2026-12-02T22:09:07Z",
+    "publicationStatus": "public-verified",
+    "marketplaceUpdateId": 1231387,
+    "approved": true,
+    "listed": true,
+    "matchedEntries": 635,
+    "publicArchiveSha256": "8d2d885d35995490d4d0f904e589d984903f005e8da119348df02d17635a44f7"
+  },
+  "verify01": {
+    "publicPackageVersion": "0.166.170",
+    "total": 45,
+    "generated": 40,
+    "strictPassed": 31,
+    "plannedPlatforms": {
+      "total": 35,
+      "generationPassed": 30,
+      "independentReceipts": 35,
+      "strictPassed": 24,
+      "candidatePassed": 27
+    },
+    "functionalSubstitutes": {
+      "total": 10,
+      "generationPassed": 10,
+      "independentReceipts": 10,
+      "strictPassed": 7,
+      "candidatePassed": 7
+    },
+    "candidateReplays": [46914228069, 46924948839, 46924951386],
+    "source": "docs/research/cli/verify01-lk-public170-20261202/results.json"
+  }
+}

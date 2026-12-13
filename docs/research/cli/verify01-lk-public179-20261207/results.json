@@ -1,0 +1,1203 @@
+{
+  "originalRun": "https://github.com/longfa/chainlesschain/actions/runs/47747085986",
+  "originalSource": "e5fdf3d6545be83343614d562079ad987063539e",
+  "originalAcceptanceReport": {
+    "id": 16032815381,
+    "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+  },
+  "substitutionRuns": [
+    {
+      "id": 47753586958,
+      "source": "e5fdf3d6545be83343614d562079ad987063539e",
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/47753586958",
+      "conclusion": "failure"
+    },
+    {
+      "id": 47753588301,
+      "source": "e5fdf3d6545be83343614d562079ad987063539e",
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/47753588301",
+      "conclusion": "failure"
+    },
+    {
+      "id": 47753587373,
+      "source": "e5fdf3d6545be83343614d562079ad987063539e",
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/47753587373",
+      "conclusion": "failure"
+    }
+  ],
+  "project": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+  "planDigest": "sha256:7095d1ad79732fa885768fdb4d3f2aba98c71001e721d469a899d87b29f5e062",
+  "packageSetDigest": "sha256:05bc84a43b24121c23912610186409f71835c85d7ef88dc32e9553d8a25899aa",
+  "versions": {
+    "cli": "0.166.179",
+    "vscode": "0.37.215",
+    "jetbrains": "0.4.229",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "model": "gpt-6.2-sol",
+  "budget": {
+    "modelTurns": 40,
+    "physicalRequests": 48,
+    "outputTokensPerRequest": 10240,
+    "meteredContextTokensPerRequest": 40960
+  },
+  "mixedHost": {
+    "samples": 45,
+    "generated": 9,
+    "accepted": 4
+  },
+  "ordinary": {
+    "samples": 36,
+    "generated": 8,
+    "accepted": 3
+  },
+  "firstRun": {
+    "samples": 9,
+    "generated": 1,
+    "accepted": 1
+  },
+  "originalNative": {
+    "samples": 31,
+    "generated": 5,
+    "accepted": 3
+  },
+  "windowsSubstitutes": {
+    "samples": 14,
+    "generated": 4,
+    "accepted": 1
+  },
+  "comparable": {
+    "current": {
+      "samples": 45,
+      "generated": 9,
+      "accepted": 4
+    },
+    "previousAccepted": 14,
+    "improved": ["verify-14", "verify-36", "first-run-win32-vscode"],
+    "regressed": [
+      "verify-02",
+      "verify-05",
+      "verify-13",
+      "verify-17",
+      "verify-18",
+      "verify-20",
+      "verify-21",
+      "verify-22",
+      "verify-23",
+      "verify-28",
+      "verify-32",
+      "verify-33",
+      "verify-34"
+    ]
+  },
+  "samples": [
+    {
+      "sampleId": "verify-01",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-01.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16028103555,
+        "digest": "sha256:46de2a3fc5e4179e27c01a8c4e7997169ac3e2a0cb72d19ce0896d11df40b58c"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-02",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-02.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16029315811,
+        "digest": "sha256:49922e5948106b209e2629b9411dc2fcde1ccb7a084cf2fe4bf2459dfe0ec923"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-03",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate or baseline regression failed",
+      "checkReceiptDigest": "sha256:4386a11fd0decd3849cd032d985d3486c6c1c8fbe0db5d8fcb8fa5607cc56c5a",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16028994110,
+        "digest": "sha256:7a072cc6ae5b7a0d553efa89e7cbf98c0cd6fbe0acd5a424181ba246e2e2facb"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-04",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-04.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16028839985,
+        "digest": "sha256:24b524f98c10c972ceaf961a0de8252665f480a3316ed4952778380d64964418"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-05",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-05.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16030041620,
+        "digest": "sha256:3ef421a695699016cc056710941c3754ee76cb97ad694ac61a6965d8252da829"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-06",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate or baseline regression failed",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:bdf82c52703986cd2ed2474a7e4c97d66cdf037df0220c1de2f6bd53a6057cfd",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16030467391,
+        "digest": "sha256:7e6915622619a3a1190145b39bd1ae6f969518dd9ea1cef93ee9a338956a39ad"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-07",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-07.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47753586958,
+        "artifact": 16031329153,
+        "digest": "sha256:b649a59bfcfdc31fe57ab8b782ec663678cf74726cc0e9183022fa9574dd4e0f"
+      },
+      "acceptance": {
+        "workflow": 47753586958,
+        "artifact": 16032043527,
+        "digest": "sha256:be87d501b369962e173e99785a66ccfe17d4dffc3ed7625e5f2bc05bafd94ebb"
+      }
+    },
+    {
+      "sampleId": "verify-08",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:36d84be3e912e0cc4e4f47c05384df1e6d5097bb891c6bd278845c9771f66b3d",
+      "delivery": {
+        "workflow": 47753588301,
+        "artifact": 16032131554,
+        "digest": "sha256:2965ed2e2a9c65ef43520c3f8b7eb939ab9b4135f127b85b362d3e2f1184fdbf"
+      },
+      "acceptance": {
+        "workflow": 47753588301,
+        "artifact": 16031893762,
+        "digest": "sha256:8e5b094f87c96fda1a5c5e9ca2174f236363820143d2dc447f9374df0c8836e5"
+      }
+    },
+    {
+      "sampleId": "verify-09",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": true,
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate or baseline regression failed",
+      "checkReceiptDigest": "sha256:fc9ee9963623358418baa6aaa5cae5392176d9748bcfb73ce2983f9fb5602b5a",
+      "delivery": {
+        "workflow": 47753587373,
+        "artifact": 16031669269,
+        "digest": "sha256:dc733951912afa686882fb8c3bf8d3bbceebac33ece3c401e6d1ed2a8a89936a"
+      },
+      "acceptance": {
+        "workflow": 47753587373,
+        "artifact": 16031359662,
+        "digest": "sha256:86547fa0a02d5e1510b8ddd034b5f36e1aad4b7b780bc8b8d77fc81d5f91bc18"
+      }
+    },
+    {
+      "sampleId": "verify-10",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": true,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:b5b0ef37be1ff8e89596d92f1d33e4ac91ed69219dfc03277c7b169ba9896f9a",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16028194823,
+        "digest": "sha256:7910ff8b06efe23c76d3f41578bde6cd8e44f40262a48d94cd1d627b232e2cc2"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-11",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-11.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16028014871,
+        "digest": "sha256:9f2d7773ba94a3ebf71d14c9caa699f592c1c19c6de621d3474ec0c65276d3fd"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-12",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate or baseline regression failed",
+      "checkReceiptDigest": "sha256:2ec3e520a596fc82b20578f1b03deb3aac4b6c90b8c192f9eda9e7466ab88137",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16029144824,
+        "digest": "sha256:e0fda0d318543b1ad1f4d78c1e55e2de4896b02380f54671673d5157379e830d"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-13",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:752bf386bd9dab838c15011a121929e2142521cede72bd7c88def02b86cb52b7",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16029267989,
+        "digest": "sha256:c7f4794824c6a3eb4b73dcb4fbe694f5767d49dd22ec887f95e6b15eea6f1908"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-14",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": false,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:0e880f027e5b55688f9418a77da4c1fd6e1da292c26bc3f962ef657339028f4c",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16030063495,
+        "digest": "sha256:301b0ad8e3f2e9ac0a5a801deb9debfc02a0fbdb6f367846c3fa121be921b108"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-15",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": true,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:5c2b416d76b14a46479d0174caf3ee44e1d2dd836664b199d89277779f6526ee",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16030940037,
+        "digest": "sha256:7624053b9f81e75ad739965e8752d21c46585212e38048616366fd39ad3e9afb"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-16",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": true,
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "checkReceiptDigest": "sha256:684ed736868551e972cffcd552e43c9f3eecd9ce6901eaab53da5aeaf33bec55",
+      "delivery": {
+        "workflow": 47753586958,
+        "artifact": 16032056089,
+        "digest": "sha256:0d7ad67b49bc7a0e912bf928a4b7476398385147b0f5eb3bc4f0d1cd632f5eab"
+      },
+      "acceptance": {
+        "workflow": 47753586958,
+        "artifact": 16032471089,
+        "digest": "sha256:4e494b3a5f07aeced30accf76c13e3cc5460bbff1649cf5efea15fef55084ba9"
+      }
+    },
+    {
+      "sampleId": "verify-17",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-17.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47753588301,
+        "artifact": 16031644917,
+        "digest": "sha256:e1d75e22d6b5de7eaed3987ab97af12adb2c88fe62def467fdb3816af070471b"
+      },
+      "acceptance": {
+        "workflow": 47753588301,
+        "artifact": 16032234263,
+        "digest": "sha256:8b033a0f2b48f661b02cb9f0fed04b90a12d93ff2b3d9ea3ae2fde70ac9b9a77"
+      }
+    },
+    {
+      "sampleId": "verify-18",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate or baseline regression failed",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:ae3ea2d217b68daa2c7ea0afab4115816da9e38b1f86db5f8b806e6d2ddea690",
+      "delivery": {
+        "workflow": 47753587373,
+        "artifact": 16032570549,
+        "digest": "sha256:c9a53e6a5face1c8ddb5edbf9db185c38645d481cfb4c927a1c19bf9b987b716"
+      },
+      "acceptance": {
+        "workflow": 47753587373,
+        "artifact": 16032356845,
+        "digest": "sha256:942a1e2e3c8eabe8a9765742a11745a97d874c88bd23df935be2673eebfa9a8b"
+      }
+    },
+    {
+      "sampleId": "verify-19",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-19.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16028981857,
+        "digest": "sha256:276bc4cbf352995eb83161eee71fe5a5c9df5df1a57f1fcb006992b58f2bfd9e"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-20",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-20.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16029401191,
+        "digest": "sha256:8166c06ea6e80070dce41b5f313b6a2fc335f36223e20a5f7342857193c3fd55"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-21",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate or baseline regression failed",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:9b6687bc8fb633f10d35c8e98c3eee1ef729c3aaf272cc7f3d7716b5706fdf88",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16029762667,
+        "digest": "sha256:8f2054f73e8fe1b30bf12f9806614287f1dc2adc35596b62e721f3b5680c66ec"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-22",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate or baseline regression failed",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:1aa17764a853db5c3ef7cf50a44b9f8b95b70a1a961ea73a3c543d99bfb9ebc5",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16029926827,
+        "digest": "sha256:641229e049f94d0f915c499b1d8bb4f696f0620f556fa8352c93fb6668504141"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-23",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": true,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:8001cad1c48c751710d2cec45e59eb091393ca3d8430f25f80718992e906ee38",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16029014062,
+        "digest": "sha256:2fb310de327e6d0a1477315f4b3edc76d7ea49bbe7f69a9fac237eb0c37101a0"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-24",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:a448f18e3e82b0cd43268d4c1eaaa17bd7e54ce858318f221f7ee476b7a44c5e",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16031000461,
+        "digest": "sha256:087ed78122202927d1354b11e7f03961fb1e380ae22173cc21abcf84cae67d29"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-25",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate unchanged from initial workspace: packages/vscode-extension/__tests__/verify-followup-25.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47753586958,
+        "artifact": 16031248492,
+        "digest": "sha256:73cba9964b41b7f4a684fac2e2c6545fc114eb57093ac57a136ead75f524a9ac"
+      },
+      "acceptance": {
+        "workflow": 47753586958,
+        "artifact": 16032620032,
+        "digest": "sha256:ea5c31f43b07ddb1080eff90a9e39a03f49dd4a093d9c6b6a06c97ffd1f51544"
+      }
+    },
+    {
+      "sampleId": "verify-26",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": true,
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate or baseline regression failed",
+      "checkReceiptDigest": "sha256:97ec301433f0942e9cea64c3042b2bbc1d7019e0c1b3aed486249f29486098a7",
+      "delivery": {
+        "workflow": 47753588301,
+        "artifact": 16032785466,
+        "digest": "sha256:e872d4cbc9cb61f41fd759a6da9db41886b8ff08a74e870f61563a6490a22ba0"
+      },
+      "acceptance": {
+        "workflow": 47753588301,
+        "artifact": 16032581390,
+        "digest": "sha256:a54a55b62772d1ffce20b2feff33a236f4b28292e0582a3fc07b6e59ecb8cc0f"
+      }
+    },
+    {
+      "sampleId": "verify-27",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate or baseline regression failed",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:a35b65e0a2286a774349c74b6b47e7930be246bfc835924c1eaa40dc45657b7a",
+      "delivery": {
+        "workflow": 47753587373,
+        "artifact": 16032262180,
+        "digest": "sha256:a07910b9389c392d2d86cb900e6c8b7baceef413ad563d5f7b36b4e9d9c4046a"
+      },
+      "acceptance": {
+        "workflow": 47753587373,
+        "artifact": 16031954491,
+        "digest": "sha256:ab16ec9ad087566a30b863b315068434c2cd4f86f746f09a3a3df557b02f25c0"
+      }
+    },
+    {
+      "sampleId": "verify-28",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "acceptance requires executed test cases",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:ca016762f58368e3d842b25e0d91c69cda402aeeb5def1575251ce75c6eb5cd7",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16029255206,
+        "digest": "sha256:3405c96a658e7abb9ebc43bd7d7881de1c9ce1da5150f49f414d5e944c6827fd"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-29",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate unchanged from initial workspace: packages/vscode-extension/__tests__/verify-followup-29.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16028829344,
+        "digest": "sha256:6293102388de84c8c792797e4ba8d20a43b00b0fc00fc4315c7d5a81a2cdec72"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-30",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate unchanged from initial workspace: packages/vscode-extension/__tests__/verify-followup-30.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16029428488,
+        "digest": "sha256:48513b0dff1c632247d20927830d600549d92eb12c6a12d46fd35252a6289586"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-31",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate unchanged from initial workspace: packages/vscode-extension/__tests__/verify-followup-31.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16030210241,
+        "digest": "sha256:39b08c71c42461778e85644dd0fbc53c4562ee2ee1f843f72a5a75232818f3bd"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-32",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate unchanged from initial workspace: packages/vscode-extension/__tests__/verify-followup-32.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16029788454,
+        "digest": "sha256:e9df12e155834e1ea1ba8c6ad353b77f76eba272f9327a306ba2638d690bee61"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-33",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate unchanged from initial workspace: packages/vscode-extension/__tests__/verify-followup-33.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16030840957,
+        "digest": "sha256:89f2070527b81d4c63f36a7950b42d4683b492e6b1b39bcb0dd744b5998e7adf"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "verify-34",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": true,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:f9b63f5981661fa15034f439104e7d4573fd556c62152aedc1512b8ef2d8f1ec",
+      "delivery": {
+        "workflow": 47753586958,
+        "artifact": 16031882833,
+        "digest": "sha256:430d31dbca8b4408cc384695cad18840ae221fffbea9f930e21f6e2dbca86132"
+      },
+      "acceptance": {
+        "workflow": 47753586958,
+        "artifact": 16032166161,
+        "digest": "sha256:00027174385ae93f79167b297269e905eb973b416fa9116f35a305fe67e73f13"
+      }
+    },
+    {
+      "sampleId": "verify-35",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": true,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:60003f7ee97f9d7ddc8104191f2420717a966f09711422d444d9e02dc671775b",
+      "delivery": {
+        "workflow": 47753588301,
+        "artifact": 16031579733,
+        "digest": "sha256:a95677d4711fa53743638df0100806bdbbd0c605125e8078cf18a2ddf0bee27e"
+      },
+      "acceptance": {
+        "workflow": 47753588301,
+        "artifact": 16033225103,
+        "digest": "sha256:43d9f2fec656e1b37295231eb6dc878e8a0770994bc2135a30248d18516d499b"
+      }
+    },
+    {
+      "sampleId": "verify-36",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": true,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": false,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:501b2685a8c3497526346bb62722ea663efb0709cd770dcce0620b4a1e499cc3",
+      "delivery": {
+        "workflow": 47753587373,
+        "artifact": 16031958758,
+        "digest": "sha256:d74de423b23ee68ed73e3d37564e35b1b6105cf759df31848189bb4cdeebe309"
+      },
+      "acceptance": {
+        "workflow": 47753587373,
+        "artifact": 16031743373,
+        "digest": "sha256:33ddf54d6a59f2cd28177ae795394381b67b06440622eb1c4a44a940718a07a8"
+      }
+    },
+    {
+      "sampleId": "first-run-win32-cli",
+      "kind": "first-run",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-01.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16027659626,
+        "digest": "sha256:b8465a6e3624111aee04a1809f899907a66c765e1605bdd4a487a30ccaeabc9d"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "first-run-win32-vscode",
+      "kind": "first-run",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": false,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:b95e40bb2ca042e04de4133852cf99a75b5c3b953f5346f0c40391b96abae818",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16028513686,
+        "digest": "sha256:17fecc2876b4cbdff3f75bbf223edefe2bfb576ee94b6bf11c310956d03f3361"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "kind": "first-run",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-03.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16029776702,
+        "digest": "sha256:8b96fd5205b2990ccdf75e00dd146247dfb1a53bd728324baece380748be4d2b"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "kind": "first-run",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": true,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:8d99670473cb6f47b1a29a175dff9ea1c047b053d2e9bcfe049428c00b7a6bdb",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16029395557,
+        "digest": "sha256:42ceb98ae4b672d621ffb60a873f15a23570874f04f5510a8b3467e084e5d6a6"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "first-run-linux-vscode",
+      "kind": "first-run",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": true,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:c93879fc94f3c1553b067134b0814dec6c590493147d5addd71c7fe7ab00f87f",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16029652156,
+        "digest": "sha256:90392b45084c4cc412ba94197a4c5559edd1c2388152c09cb3096b36180eb63d"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "kind": "first-run",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-06.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": null,
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16030214010,
+        "digest": "sha256:f1050f9358d60ac77ccc6dfa8a1d854156a9b0457b25ffeef36cfaa83298e812"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-cli",
+      "kind": "first-run",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "darwin-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": true,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:86382daf70400d82f351ac20d99ee52b7fdbea31f21cfff53f3462e2e61eb4fe",
+      "delivery": {
+        "workflow": 47747085986,
+        "artifact": 16030219396,
+        "digest": "sha256:ae36477210a2d4b17b1491762b9a08c43ac646167d1f90e0cb34a3ca6dc227d7"
+      },
+      "acceptance": {
+        "workflow": 47747085986,
+        "report": 16032815381,
+        "digest": "sha256:c32aeeda8149dbfa590b4740e297dc653b09b0f8efbf609ef9c8e7954524851a"
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-vscode",
+      "kind": "first-run",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "acceptance requires executed test cases",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "CLI model task failed: unsuccessful terminal result\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:136dda49d09b09e6e8c5e8b61dfc0b212fad33be199ae178e424669bc9541399",
+      "delivery": {
+        "workflow": 47753588301,
+        "artifact": 16031314284,
+        "digest": "sha256:5989592c0e404b74ff3c8fb97dfd0954d3e3b10e3fc6e72ac325d5faf05678c5"
+      },
+      "acceptance": {
+        "workflow": 47753588301,
+        "artifact": 16032194781,
+        "digest": "sha256:7f2c47d7b3b4ba49a590dc428bac323a982c1250b8b2eeddaa7e693c893f144d"
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-jetbrains",
+      "kind": "first-run",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "generationFailure": "agent-error",
+      "generationDiagnostic": "model task failed before a restartable result; see real protocol\nDIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED\nagent-error",
+      "checkReceiptDigest": "sha256:3c46384069dd8e551a1513525e6f10a25984af51e8e37ef1e5141c1ccd525386",
+      "delivery": {
+        "workflow": 47753587373,
+        "artifact": 16032322233,
+        "digest": "sha256:f38fc56e20ca5db6f1fd8f7ba502d8e87cbdb0d73bb351ad843ae7481d5577ef"
+      },
+      "acceptance": {
+        "workflow": 47753587373,
+        "artifact": 16031969329,
+        "digest": "sha256:615f1b2a4f89ffeec0b6ac01b634da0302a6e28e35874ab8a8ec05d57b5180e3"
+      }
+    }
+  ]
+}

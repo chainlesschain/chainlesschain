@@ -1861,6 +1861,31 @@ describe("WSAgentHandler", () => {
       );
     });
 
+    it("adopts an already committed zero-savings replacement before claiming the WebSocket turn", async () => {
+      const session = createMockSession({ canonicalJsonlSession: true });
+      const store = canonicalStore();
+      const handler = new WSAgentHandler({
+        session,
+        interaction: createMockInteraction(),
+        db: null,
+        canonicalSessionStore: store,
+      });
+      const replacement = [{ role: "assistant", content: "verified summary" }];
+      vi.spyOn(handler, "_compactContextMemory").mockResolvedValue({
+        messages: replacement,
+        stats: {
+          strategy: "canonical",
+          saved: 0,
+          canonicalAlreadySettled: true,
+          canonicalReceipt: { status: "committed" },
+        },
+      });
+      expect(
+        await handler._compactCanonicalHistoryBeforeClaim("ws-zero-savings"),
+      ).toBe(true);
+      expect(session.messages).toEqual(replacement);
+    });
+
     it("does not claim or retry after a paid pre-claim compaction CAS goes stale", async () => {
       const durableMessages = Array.from({ length: 6 }, (_, index) => ({
         role: index % 2 === 0 ? "user" : "assistant",

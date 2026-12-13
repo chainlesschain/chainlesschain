@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { normalizeContextItem } from "@chainlesschain/context-memory-kernel";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -246,6 +247,38 @@ describe("display history origins", () => {
     expect(origins.rewind(event(messages.slice(0, 4), 2), 4)).toBe(2);
   });
 
+  it("binds a compacted item's source digest even when its projected messages are identical", () => {
+    const sessionId = "digest-binding";
+    const messages = [
+      { role: "user", content: "first" },
+      { role: "assistant", content: "reply" },
+    ];
+    const items = messagesToContextItems(messages, { sessionId });
+    const { digest: originalItemDigest, ...first } = items[0];
+    const changed = normalizeContextItem({
+      ...first,
+      sourceRef: { ...first.sourceRef, digest: items[1].sourceRef.digest },
+    });
+    expect(changed.digest).not.toBe(originalItemDigest);
+    for (const [firstItem, expectedCutoff] of [
+      [items[0], 0],
+      [changed, null],
+    ]) {
+      const outputItems = [firstItem, items[1]];
+      const projected = contextItemsToMessages(outputItems, { sessionId });
+      expect(projected).toEqual(messages);
+      const origins = createSessionHistoryOrigins();
+      origins.snapshot(messages);
+      origins.compact({
+        messages: projected,
+        canonical: { sessionId, outputItems },
+      });
+      expect(origins.rewind(event(projected, 0), messages.length)).toBe(
+        expectedCutoff,
+      );
+    }
+  });
+
   it("does not infer an origin from equal text at a different indexed source", () => {
     const origins = createSessionHistoryOrigins();
     const persisted = [
@@ -270,7 +303,8 @@ describe("display history origins", () => {
   it("does not infer an origin from a different out-of-line message bundle", () => {
     const root = mkdtempSync(join(tmpdir(), "cc-history-origin-bundle-"));
     const previousHome = process.env.CHAINLESSCHAIN_HOME;
-    const previousSecurityHome = process.env.CHAINLESSCHAIN_SECURITY_ANCHOR_HOME;
+    const previousSecurityHome =
+      process.env.CHAINLESSCHAIN_SECURITY_ANCHOR_HOME;
     process.env.CHAINLESSCHAIN_HOME = join(root, "home");
     process.env.CHAINLESSCHAIN_SECURITY_ANCHOR_HOME = join(root, "security");
     try {
@@ -315,7 +349,8 @@ describe("display history origins", () => {
       else process.env.CHAINLESSCHAIN_HOME = previousHome;
       if (previousSecurityHome === undefined)
         delete process.env.CHAINLESSCHAIN_SECURITY_ANCHOR_HOME;
-      else process.env.CHAINLESSCHAIN_SECURITY_ANCHOR_HOME = previousSecurityHome;
+      else
+        process.env.CHAINLESSCHAIN_SECURITY_ANCHOR_HOME = previousSecurityHome;
       rmSync(root, { recursive: true, force: true });
     }
   });

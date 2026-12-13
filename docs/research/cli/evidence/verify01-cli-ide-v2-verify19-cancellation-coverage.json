@@ -1,0 +1,33 @@
+{
+  "schema": "chainlesschain.verify01-native-confirmed-issue/v1",
+  "sampleId": "verify-19",
+  "platform": "win32",
+  "entry": "cli",
+  "runtimeSourceCommit": "4acfaf0f1af0f1adf7dddce88f1c4a7e3e7162d0",
+  "executionSourceCommit": "c2480aeaac3e2cf338a2a01b222ad0561c1c40bd",
+  "workflowRunId": 46423884356,
+  "candidateArtifactId": 15384343354,
+  "acceptanceArtifactId": 15385305416,
+  "candidateDigest": "sha256:ddf7459230ccee74f38a996886e748a9b61e3c893fde14a566405a05b170724e",
+  "acceptanceArtifactDigest": "sha256:d5b44600f148a378bef0ec8519867f55a15a1fa4841f866859f2b3d1af3c9c82",
+  "stages": {
+    "generation": "passed, 37 fully accounted requests, scoped delivery and verified terminal",
+    "baseline": { "total": 21, "passed": 21, "failed": 0 },
+    "candidate": { "total": 5, "passed": 5, "failed": 0 },
+    "mutation": "not rejected by candidate assertions"
+  },
+  "failure": {
+    "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+    "stage": "mutation"
+  },
+  "cause": "The candidate exercises protocol turn interruption and late approval receipts. The surviving behavioral mutation affects a different public cancellation path: whole-session cleanup invoked through the caller-provided AbortSignal. A denial event alone does not prove the boolean delivered to the blocked tool.",
+  "operatorDiagnostic": {
+    "productionSourceUnchanged": true,
+    "publicCallerAbortTests": "Two existing public-API tests pass on an unchanged disposable source copy; the cancellation decision assertion fails on the frozen mutated copy.",
+    "originalSourceExitCode": 0,
+    "mutatedCopyExitCode": 1,
+    "meaning": "Diagnostic evidence confirms that the missed cancellation path is observable. It is not a model/native retest and does not change the original failed candidate outcome."
+  },
+  "fix": "Clarify the two public cancellation paths in source-verified guidance. Require observing denial returned to the blocked tool when the caller aborts a pending approval, while retaining the separate turn-interrupt and late-receipt cases. Source, acceptance commands, mutants, scopes and execution budgets are unchanged.",
+  "nativeRerun": "pending on the committed guidance fix; preserve the original failed attempt and report the new attempt separately"
+}

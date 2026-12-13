@@ -89,8 +89,16 @@ final class GoalHistoryReplayTest {
             }
             var outcome=result.get(15,java.util.concurrent.TimeUnit.SECONDS);assertEquals(success,outcome.page()!=null);
             assertFalse(String.valueOf(outcome).contains("NEVER DISPLAY"));
+            if (cancel) assertTrue(outcome.message().contains("may already have advanced"));
             long pid=Long.parseLong(java.nio.file.Files.readString(marker));assertFalse(ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false));
-        } finally {replay.close();executor.shutdownNow();java.nio.file.Files.deleteIfExists(marker);java.nio.file.Files.deleteIfExists(shim);java.nio.file.Files.deleteIfExists(directory);}
+        } finally {
+            replay.close();
+            executor.shutdownNow();
+            java.nio.file.Files.deleteIfExists(marker);
+            java.nio.file.Files.deleteIfExists(directory.resolve("child.pid.pending"));
+            java.nio.file.Files.deleteIfExists(shim);
+            java.nio.file.Files.deleteIfExists(directory);
+        }
     }
     private static String quote(String value) {return "'"+value.replace("'","'\\''")+"'";}
 }

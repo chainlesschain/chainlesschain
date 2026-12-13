@@ -1,0 +1,114 @@
+{
+  "schema": "chainlesschain.verify01-candidate-byte-validation/v1",
+  "source": "f85983da701ddf8f117c5e9604ef999c9462b8e1",
+  "runId": 46441233219,
+  "artifactId": 15389994623,
+  "artifactDigest": "sha256:58c61703b9e7f8c3dd2e3d920e42df73950a49a1c6c8b26d19499b67ec2a8576",
+  "manifestPath": "docs/research/cli/verify01-package-sets/2026-11-30-lk-cli-ide-runtime-v3-candidate.json",
+  "manifestDigest": "sha256:9a99f4046b77738bbaeacf5fd9311db48a1c254ed1474d360317e2f1ee6ac388",
+  "scope": "Fetched Actions artifacts, exact source proof and package byte verification. New shared CLI/JetBrains closing checkpoint; not a public release, native model score or package installation result.",
+  "published": false,
+  "verifiedPackageFiles": {
+    "cli": {
+      "file": "chainlesschain-0.166.168.tgz",
+      "digest": "sha256:07d23321b0ce9dd6d9b6a0f4108c079e60562cd16fb9f886f43c9d1e6fefec0b",
+      "integrity": "sha512-33aX74a0qaYQ0QcYW1BCC3M7iUhAgbDG5qkVstbgC+AjQPNEdlXffQ1aZ222jMI1cEfvpehNgR6HQSQGZaW+7Q==",
+      "bytes": 9725403
+    },
+    "vscode": {
+      "file": "chainlesschain-ide-0.37.204.vsix",
+      "digest": "sha256:22ce44378ff95d1e7339f572b09fece8ecd809419f23527a8ebf90df962d77ed",
+      "integrity": "sha512-B95OFMezJEXkU7pg/+7uCFrAp/ETqJ/izGFADppoEqthpIjyXkyG1XeULzuxPFPfUm5ldDu+bd3Zc38TLUjDCA==",
+      "bytes": 783887
+    },
+    "jetbrains": {
+      "file": "chainlesschain-ide-bridge-0.4.217.zip",
+      "digest": "sha256:4ea411aeace6eaf60dac646d262c587b230bc7febf30c8e661df656ea715795b",
+      "integrity": "sha512-ZGCvrUucXWgN3LVWxiane96l1Zc200HHV/PtPIHqXJVzDYkP982P8+tMxkFjDK0ZQhxNiLM1wLW5F71+rH9Tnw==",
+      "bytes": 1624958
+    }
+  },
+  "verifiedSourceFiles": [
+    {
+      "file": "bin/chainlesschain.js",
+      "digest": "sha256:32339064da330222d3f1129c201a5e9473441ed3d12b4758193696d3c3565547"
+    },
+    {
+      "file": "src/commands/agent.js",
+      "digest": "sha256:983cb336a3a1fcf9cbb9e7b86b3a6e791d048c6ef3523610b8dfbd2ddce717cc"
+    },
+    {
+      "file": "src/runtime/agent-core.js",
+      "digest": "sha256:426231e20d6c8c5bc0a487617f1aff07c9af090d51560db2ed2fd54dcdda2b68"
+    },
+    {
+      "file": "src/lib/read-file-loop-guard.js",
+      "digest": "sha256:6459ae3ed86061d16a490c0f2c9f375a1029c4dcd40f41e998a8fd63a3469985"
+    },
+    {
+      "file": "src/lib/coding-change-review-context.js",
+      "digest": "sha256:41fb28f0ee7f99721e4153b7f73b8c6cd44b6aaebaf1931da152b20f6947e8f1"
+    },
+    {
+      "file": "src/lib/coding-task-guidance.js",
+      "digest": "sha256:77cca4eb2042ea3bca7effbd20fdd27e3f0ea96e48a89e066bba68fa19fb171b"
+    },
+    {
+      "file": "src/lib/tool-result-preview.js",
+      "digest": "sha256:7b1421c74a00a4f869b502a7aebe0380ed90a1bc13a8ca1390688c06a38cc16c"
+    },
+    {
+      "file": "src/lib/evolution/evidence-json-text.js",
+      "digest": "sha256:2023b1958e107fb27314b0518e73970e5ae0bab94fba4da72e7b1dcd197820d2"
+    },
+    {
+      "file": "src/lib/evolution/evolution-evidence-projector.js",
+      "digest": "sha256:bb9a0f805b682614a9c9743bd797dee2180b83d6b71e684f44f364c420f0dad5"
+    },
+    {
+      "file": "src/lib/model-capabilities.js",
+      "digest": "sha256:3153beb805ac7e044fb77e1594d39c140a55c5585067db49f111d5f92a35e865"
+    },
+    {
+      "file": "src/lib/context-memory-kernel/provider-context.js",
+      "digest": "sha256:c8becb901ca6e688e589dc96d67772fc7627a13cd66eb21686a4a93a2f930383"
+    },
+    {
+      "file": "src/lib/context-memory-kernel/live-compaction.js",
+      "digest": "sha256:a59268f96a87286d78d39f4a1d1a3a8cfb6c1dbf4eeff53a3a925d895bacbf60"
+    },
+    {
+      "file": "src/lib/context-memory-kernel/message-adapter.js",
+      "digest": "sha256:88df13cf95044e00d46d966740e08da1dde53bf9db663b712789dd496e1a5fc3"
+    },
+    {
+      "file": "src/lib/context-memory-kernel/task-binding.js",
+      "digest": "sha256:44415b38b941fc0828a9830e20c46cdc13a87453aab94cd6ab0642f44a046257"
+    },
+    {
+      "file": "src/lib/context-memory-kernel/jsonl-session-context-port.js",
+      "digest": "sha256:af56de83f273d89d4688d40e4f40493e683ff23db156f5bf93d73c71400f0a22"
+    },
+    {
+      "file": "src/runtime/message-roles.js",
+      "digest": "sha256:e60dcd7d2f24f5517d3ff706e9a5df9958aabd4390eb6fd655760ce1187b7a66"
+    },
+    {
+      "file": "src/lib/native-delivery-recovery.js",
+      "digest": "sha256:a87a6f3e26adb9902ec53cf7360272675f8b90d396782224fe7ed15e47cdebb7"
+    },
+    {
+      "file": "src/runtime/tool-argument-recovery.js",
+      "digest": "sha256:749ca33229ff71c3438f8621b2ef0dc603355a6c0ab93c055bc37986731ebc7c"
+    }
+  ],
+  "versions": {
+    "cli": "0.166.168",
+    "vscode": "0.37.204",
+    "jetbrains": "0.4.217",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "contextWindowTokens": 32768,
+  "remaining": "Original Windows CLI verify19 native trigger must be rerun with this candidate. Exact release commit still requires complete CLI CI/Strict and IDE gates. Original v2 failed attempt remains failed."
+}

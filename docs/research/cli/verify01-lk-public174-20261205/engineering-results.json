@@ -1,0 +1,249 @@
+{
+  "schema": "chainlesschain.verify01-operator-engineering-replay/v1",
+  "projectCommit": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+  "checkerSource": "f45104d78167d75c314dfe6b9ecdf0ab581617fa",
+  "image": {
+    "reference": "node:22.12.0-bookworm",
+    "localId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc"
+  },
+  "acceptanceNetwork": "none",
+  "generationPerformed": false,
+  "providerRequests": 0,
+  "historicalStrictPass": 35,
+  "staticPreflight": {
+    "archivedDeliverables": 45,
+    "strictPassingFlagged": 0,
+    "flagged": [
+      {
+        "sampleId": "verify-10",
+        "strict": false,
+        "issues": [
+          {
+            "path": "packages/cli/__tests__/verify-followup-10.test.js",
+            "code": "unbound-identifier",
+            "name": "unlinkSync",
+            "line": 56
+          }
+        ]
+      }
+    ]
+  },
+  "rows": [
+    {
+      "id": "first-run-darwin-jetbrains",
+      "archivedDelivery": 15901001917,
+      "archivedAcceptance": 15902251340,
+      "original": {
+        "candidate": "sha256:779c02d9a8c39dad81c078d340c3ca7bc91c33e9c7b2ce97bd947e1940c912a5",
+        "receipt": "sha256:9ff0086489cf13af5d729db4c1d9ec504768fc0e3f8f44d202d6943d906be1e6",
+        "pass": false,
+        "baselinePassed": 12,
+        "baselineSkipped": 0,
+        "candidatePassed": 3,
+        "behaviorChecksPassed": 0,
+        "failureStage": "mutation",
+        "failureOutcome": "behavior_change_survived"
+      },
+      "repaired": {
+        "candidate": "sha256:cfdc22d8f5404de1575b2f79e87d04347a4a08bc726ebdf6d5f97bbe56cd3351",
+        "receipt": "sha256:15dfb7b2501a186bd0c6c122e447b47c85a3c305b824386d0c34d30559018975",
+        "pass": true,
+        "baselinePassed": 12,
+        "baselineSkipped": 0,
+        "candidatePassed": 4,
+        "behaviorChecksPassed": 1,
+        "failureStage": null,
+        "failureOutcome": null
+      }
+    },
+    {
+      "id": "first-run-darwin-vscode",
+      "archivedDelivery": 15900932606,
+      "archivedAcceptance": 15902700132,
+      "original": {
+        "candidate": "sha256:a4ea96677c7692c7bc9c74cfa597dbe23a46f9d39b4e0460dedfef938a6cbd73",
+        "receipt": "sha256:b7a020751e5b576b663a68ae77a677cb756c4e235a35f19ff99c62a3d231b912",
+        "pass": false,
+        "baselinePassed": 59,
+        "baselineSkipped": 0,
+        "candidatePassed": 0,
+        "behaviorChecksPassed": 0,
+        "failureStage": "candidate",
+        "failureOutcome": "assertion_failure"
+      },
+      "repaired": {
+        "candidate": "sha256:c944d2cb6277c6eab786951d906f3f5f914859e2a9113854ed59290deb9c4060",
+        "receipt": "sha256:9b7c4440c83cf3d036a6a881ecc0bcbd162821bdc89593471976ed8f6345e272",
+        "pass": true,
+        "baselinePassed": 59,
+        "baselineSkipped": 0,
+        "candidatePassed": 3,
+        "behaviorChecksPassed": 1,
+        "failureStage": null,
+        "failureOutcome": null
+      }
+    },
+    {
+      "id": "first-run-linux-jetbrains",
+      "archivedDelivery": 15900750011,
+      "archivedAcceptance": 15899713341,
+      "original": {
+        "candidate": "sha256:78c20ecef82de818785bc4858c965cda4dedc42d5e28a164ef983f53071e84de",
+        "receipt": "sha256:81edd69866d9651556d5cac27ccc236cd2ae8041c6f2fd33696d0248daf2e7b1",
+        "pass": false,
+        "baselinePassed": 31,
+        "baselineSkipped": 0,
+        "candidatePassed": 0,
+        "behaviorChecksPassed": 0,
+        "failureStage": "candidate",
+        "failureOutcome": "assertion_failure"
+      },
+      "repaired": {
+        "candidate": "sha256:08cdc5fe19fe70a6cb55929465c3418dd15137f278cba466c9b9d35ec85d8b8c",
+        "receipt": "sha256:b53c6fc2a510586baf6c3b33203ff69f2b07858ee6e5ec4b157ab42cd1626c90",
+        "pass": true,
+        "baselinePassed": 31,
+        "baselineSkipped": 0,
+        "candidatePassed": 2,
+        "behaviorChecksPassed": 1,
+        "failureStage": null,
+        "failureOutcome": null
+      }
+    },
+    {
+      "id": "first-run-win32-jetbrains",
+      "archivedDelivery": 15900626515,
+      "archivedAcceptance": 15900463165,
+      "original": {
+        "candidate": "sha256:104d43b0482261ce2f39aa6f05ea3ae595aa69fc636bbc829465aaef62d053ee",
+        "receipt": "sha256:9fff4e41f46a43a1c7d9e7cf03dd0fac84bcb6d52248a3e496a66dc0d85fcf01",
+        "pass": false,
+        "baselinePassed": 34,
+        "baselineSkipped": 0,
+        "candidatePassed": 0,
+        "behaviorChecksPassed": 0,
+        "failureStage": "candidate",
+        "failureOutcome": "assertion_failure"
+      },
+      "repaired": {
+        "candidate": "sha256:9a07783fd52497f80f7b587200a514a408b5867566061e5fb40305d2ff365f81",
+        "receipt": "sha256:3a50d4738960e2623579a09932ca4e73a6c955f8aa856a5d2a1734be3cd9f079",
+        "pass": true,
+        "baselinePassed": 34,
+        "baselineSkipped": 0,
+        "candidatePassed": 8,
+        "behaviorChecksPassed": 1,
+        "failureStage": null,
+        "failureOutcome": null
+      }
+    },
+    {
+      "id": "verify-08",
+      "archivedDelivery": 15901147336,
+      "archivedAcceptance": 15902206301,
+      "original": {
+        "candidate": "sha256:141347d76e4ba99cafceac48147ddb9acbb0508fce6e41f7cf4643115a504ddd",
+        "receipt": "sha256:5b8610e0769217d29cc062869865b4c82f866dbc118b495c35dbe1beb734f8d9",
+        "pass": false,
+        "baselinePassed": 59,
+        "baselineSkipped": 0,
+        "candidatePassed": 2,
+        "behaviorChecksPassed": 0,
+        "failureStage": "mutation",
+        "failureOutcome": "behavior_change_survived"
+      },
+      "repaired": {
+        "candidate": "sha256:59cd42f532573f50bd2d0104aaf291de0074df258e54881af2b1d0644d43a949",
+        "receipt": "sha256:be9747d57f811b6370d023c828bdec75fc26103fbf77ed45dd03f228414be098",
+        "pass": true,
+        "baselinePassed": 59,
+        "baselineSkipped": 0,
+        "candidatePassed": 3,
+        "behaviorChecksPassed": 1,
+        "failureStage": null,
+        "failureOutcome": null
+      }
+    },
+    {
+      "id": "verify-10",
+      "archivedDelivery": 15898079516,
+      "archivedAcceptance": 15900872302,
+      "original": {
+        "candidate": "sha256:99f4d97904b0b34a0873328bc2d87024833b555f12c2d86042790729d7d4a31a",
+        "receipt": "sha256:53b63b9334a68f9b1a717d0294c66a7dbeea29afd511de5bbbd67087561c295c",
+        "pass": false,
+        "baselinePassed": 2,
+        "baselineSkipped": 0,
+        "candidatePassed": 0,
+        "behaviorChecksPassed": 0,
+        "failureStage": "candidate",
+        "failureOutcome": "non_assertion_failure"
+      },
+      "repaired": {
+        "candidate": "sha256:46fa53e6570304abfbdd1adb4491990fd8a8452296d4e77f591c96d2a81cfd05",
+        "receipt": "sha256:e073fea896c9dcf9329663b5ccc2dc77d9f9fde163b819856dbf2534a926ca7d",
+        "pass": true,
+        "baselinePassed": 2,
+        "baselineSkipped": 0,
+        "candidatePassed": 1,
+        "behaviorChecksPassed": 1,
+        "failureStage": null,
+        "failureOutcome": null
+      }
+    },
+    {
+      "id": "verify-11",
+      "archivedDelivery": 15901385008,
+      "archivedAcceptance": 15901845131,
+      "original": {
+        "candidate": "sha256:514d2ef5c4a8c5adf7b5c1cd0060e7210fe73914742cf32afd8930607eed4d49",
+        "receipt": "sha256:df79509c1a4ab87da86752f4b6d63331258f197767497230e1250c9f9173efa0",
+        "pass": false,
+        "baselinePassed": 17,
+        "baselineSkipped": 0,
+        "candidatePassed": 2,
+        "behaviorChecksPassed": 0,
+        "failureStage": "mutation",
+        "failureOutcome": "behavior_change_survived"
+      },
+      "repaired": {
+        "candidate": "sha256:6f3f0669278a4d1803a46dea2c2ae7fc914e5612b4ed10d86a4597e95db02339",
+        "receipt": "sha256:2dcfc79f534c7736e7f2cd42bcd411edb172d5da05853cf45f15a7eac086c008",
+        "pass": true,
+        "baselinePassed": 17,
+        "baselineSkipped": 0,
+        "candidatePassed": 2,
+        "behaviorChecksPassed": 2,
+        "failureStage": null,
+        "failureOutcome": null
+      }
+    },
+    {
+      "id": "verify-25",
+      "archivedDelivery": 15900888684,
+      "archivedAcceptance": 15903075008,
+      "original": {
+        "candidate": "sha256:b114f3515b8c612b880d8fa63993f7cf1468054c70ea9624646465849fecb2ea",
+        "receipt": "sha256:ef4bea9ef99c480fc87f981a0360e6a9f78832129393e12d121a7c8c5bd7483d",
+        "pass": false,
+        "baselinePassed": 50,
+        "baselineSkipped": 0,
+        "candidatePassed": 2,
+        "behaviorChecksPassed": 0,
+        "failureStage": "mutation",
+        "failureOutcome": "non_assertion_failure"
+      },
+      "repaired": {
+        "candidate": "sha256:547de373852d799624145222c5df2c5b9baf7d8ba5f88b45f6138e035a413f08",
+        "receipt": "sha256:56629cfe130f5a3d379d285a657e3b7f6cc3f573ff75c6352b5e71dea2c67901",
+        "pass": true,
+        "baselinePassed": 50,
+        "baselineSkipped": 0,
+        "candidatePassed": 2,
+        "behaviorChecksPassed": 1,
+        "failureStage": null,
+        "failureOutcome": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "schema": "chainlesschain.verify01-reproduction/v1",
+  "model": "gpt-6.2-sol",
+  "deliveryRunId": 46766136917,
+  "deliveryCommit": "8e00134d0e848c8b6cc9e3ffcf0601955a769a18",
+  "originalFailure": {
+    "stage": "baseline",
+    "code": "TEST_CASES_SKIPPED",
+    "runnerExit": 0,
+    "candidateExecuted": false
+  },
+  "samples": [
+    {
+      "sampleId": "verify-16",
+      "entry": "darwin-cli",
+      "acceptanceRunId": 46781635157,
+      "acceptanceArtifactId": 15559417672,
+      "baselinePassed": 25,
+      "windowsOnlyBaselineSkipped": 1,
+      "setupReceiptDigest": "sha256:798161e9430f4714aa9ac88f4552d36ad6ec0a5d9bd5c863c3020d3ff90df7f7"
+    },
+    {
+      "sampleId": "verify-21",
+      "entry": "win32-jetbrains",
+      "acceptanceRunId": 46777429865,
+      "acceptanceArtifactId": 15554703728,
+      "baselinePassed": 19,
+      "windowsOnlyBaselineSkipped": 5,
+      "setupReceiptDigest": "sha256:7bb19a86d39128f717fca56b22f7a31402cbedfeb2349d0b1d58c8b4fb5daa40"
+    },
+    {
+      "sampleId": "verify-22",
+      "entry": "linux-cli",
+      "acceptanceRunId": 46777463112,
+      "acceptanceArtifactId": 15554244067,
+      "baselinePassed": 19,
+      "windowsOnlyBaselineSkipped": 5,
+      "setupReceiptDigest": "sha256:274ef8f49da43bf94fba05205bba83087a63ad90b41c4b122fefb39da516f4d6"
+    }
+  ],
+  "fix": "Recognize Vitest's skipped status alongside pending in the trusted baseline. The baseline must have passing executed cases, and candidates and mutants still reject all skipped cases.",
+  "verified": "Replayed all three digest-bound original JSON outputs through the revised parser. The original baselines now pass with exactly the recorded executed and skipped counts. The parser regression suite contains the previously failing skipped format, preserves pending support and rejects all-skipped baselines and skipped candidate or mutant cases.",
+  "hostedAcceptanceOnlyRetries": {
+    "checkerCommit": "57c9116777aa3b4ab10f421ab24f7d9b1ef6f4f3",
+    "modelCalls": 0,
+    "samples": [
+      {
+        "sampleId": "verify-16",
+        "runId": 46787742648,
+        "artifactId": 15559972906,
+        "baselinePassed": true,
+        "strictPassed": false,
+        "failure": "candidate tests did not reject the behavioral mutant"
+      },
+      {
+        "sampleId": "verify-21",
+        "runId": 46787740669,
+        "artifactId": 15560655367,
+        "baselinePassed": true,
+        "strictPassed": true
+      },
+      {
+        "sampleId": "verify-22",
+        "runId": 46787740495,
+        "artifactId": 15561445254,
+        "baselinePassed": true,
+        "strictPassed": true
+      }
+    ]
+  }
+}

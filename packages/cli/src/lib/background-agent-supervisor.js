@@ -29,6 +29,7 @@ import {
 } from "./agent-worktree.js";
 import { rejectPendingBackgroundInteractions } from "./background-interaction-journal.js";
 import executionBroker from "./process-execution-broker/index.js";
+import { isPathInside } from "./process-execution-broker/workspace-transaction.js";
 import {
   agentPrintArgument,
   assertBackgroundArgvDurable,
@@ -2749,6 +2750,7 @@ export function resumeBackgroundAgent(id, prompt, options = {}) {
       : state.governance,
     launchProfile,
     apiKey: options.apiKey,
+    restorePlanPermission: !options.launchProfileOverride,
   });
 }
 
@@ -2897,6 +2899,7 @@ export function launchBackgroundAgent({
   governance,
   launchProfile,
   apiKey,
+  restorePlanPermission = false,
 }) {
   assertBackgroundArgvDurable(argv);
   assertBackgroundArgvDurable(followUpArgv, "background follow-up");
@@ -2981,6 +2984,7 @@ export function launchBackgroundAgent({
     },
     ...(worktreeState || {}),
     governance: governanceState,
+    restorePlanPermission,
     // Present = interactive attach can start follow-up turns; absent = the
     // transport rejects prompts (log-only session).
     ...(Array.isArray(followUpArgv)
@@ -4402,6 +4406,29 @@ export function cleanupBackgroundAgentWorktree(state, options = {}) {
     throw new Error(
       `Refusing to clean background worktree "${worktree.worktreePath}": ${blockers.join(", ")}`,
     );
+  }
+
+  const worktreePath = canonicalPath(worktree.worktreePath);
+  const shared = readdirSync(backgroundAgentsDir())
+    .filter((name) => name.endsWith(".json") && !name.includes(".job."))
+    .map((name) => name.slice(0, -5))
+    .filter((id) => id !== state.id)
+    .some((id) => {
+      const { state: peer, error } = readBackgroundAgentStateResult(id);
+      if (error) throw error;
+      return [peer?.worktreePath, peer?.cwd].some(
+        (directory) =>
+          typeof directory === "string" &&
+          directory &&
+          isPathInside(worktreePath, canonicalPath(directory)),
+      );
+    });
+  if (shared) {
+    const error = new Error(
+      "Another background session still references this worktree. Use --keep-worktree to remove only this record.",
+    );
+    error.code = "BACKGROUND_AGENT_WORKTREE_SHARED";
+    throw error;
   }
 
   if (!existsSync(worktree.worktreePath)) {

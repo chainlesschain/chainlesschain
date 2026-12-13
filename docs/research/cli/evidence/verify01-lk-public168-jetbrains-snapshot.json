@@ -1,0 +1,75 @@
+{
+  "schema": "chainlesschain.verify01-reproduction/v1",
+  "sampleId": "verify-03",
+  "entry": "win32-jetbrains",
+  "model": "gpt-6.2-sol",
+  "versions": {
+    "cli": "0.166.168",
+    "jetbrains": "0.4.217"
+  },
+  "original": {
+    "runId": 46766136917,
+    "executionCommit": "8e00134d0e848c8b6cc9e3ffcf0601955a769a18",
+    "artifactId": 15552673149,
+    "jobId": 143076866731,
+    "generationPassed": false,
+    "failure": "budget-exhausted-without-checkpoint",
+    "checkpointRequestedWithRemainingTurns": 2,
+    "modelContinuedThroughRound": 40,
+    "physicalRequests": 40,
+    "requestsWithUsage": 40,
+    "snapshotFailure": "candidate-snapshot-unavailable",
+    "candidateBytes": 2854,
+    "candidateSha256": "4f042663fd554b57860aab95e959b5a11ae1bd3b9dc47d3cd73d8cdc0978c2cc"
+  },
+  "relatedWindowsSamples": [
+    "first-run-win32-jetbrains",
+    "verify-12",
+    "verify-21",
+    "verify-30"
+  ],
+  "observation": "Five Windows JetBrains samples contained candidate files in the delivery artifact while their initial host snapshot reported unavailable. The Linux JetBrains first-run snapshot retained its candidate.",
+  "diagnosticHostedRetest": {
+    "runId": 46775540237,
+    "executionCommit": "c56146934661131b4e32d414324df68f3eb5e51b",
+    "deliveryArtifactId": 15555132387,
+    "acceptanceArtifactId": 15555223743,
+    "generationPassed": true,
+    "independentAcceptancePassed": false,
+    "physicalRequests": 7,
+    "beforeRestartFailureStage": "identity",
+    "afterHostStopFailureStage": "identity",
+    "errorCode": "ERR_ASSERTION"
+  },
+  "controlledReproduction": {
+    "platform": "win32",
+    "node": "22.12.0",
+    "libuv": "1.49.1",
+    "pathDevice": "0",
+    "handleDevice": "2010190021",
+    "trustedParentDevice": "2010190021",
+    "sameInode": true,
+    "beforeFix": "A valid regular file failed both the original snapshot and the post-stop retry.",
+    "afterFix": "The same runtime retained valid candidate bytes; all eight focused tests passed, including path, credential, size and missing-file checks.",
+    "originalCandidateReplay": {
+      "artifactId": 15552673149,
+      "snapshotBytes": 2854,
+      "snapshotSha256": "4f042663fd554b57860aab95e959b5a11ae1bd3b9dc47d3cd73d8cdc0978c2cc",
+      "matchesOriginal": true
+    }
+  },
+  "fix": "Keep the original pre-restart snapshot and use the shared trusted-parent path/handle identity check. Verify handle stability with full-precision file metadata and retain stage-specific diagnostics and the original generation and acceptance rules.",
+  "targetedHostedRetest": {
+    "runId": 46779041784,
+    "executionCommit": "c6d4fd478fe586fca59dc118d8ce444d7e172b3d",
+    "deliveryArtifactId": 15557747615,
+    "generationPassed": true,
+    "physicalRequests": 38,
+    "checkpointBytes": 1844,
+    "checkpointSha256": "83292003bfaef7cc0584f86a18c8cbd59c0af860457ac3abf4c47a9340fbf6df",
+    "checkpointMatchesFinalCandidate": true,
+    "independentAcceptance": true,
+    "acceptanceArtifactId": 15558528412,
+    "acceptanceCheckDigest": "sha256:fa2c5851bd306bc9d6bed01fef44f1fd1b4cc401701b31393e9edf769015cdb5"
+  }
+}

@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { StringDecoder } from "node:string_decoder";
 import { parentPort, workerData } from "node:worker_threads";
 
 // Large single lines are scanned in overlapping windows, never accumulated in
@@ -18,6 +19,11 @@ const {
   encoding,
 } = workerData;
 const matches = [];
+const PAGE_CHARS = 24000;
+// Keep only what could fit on a result page, regardless of the requested radius.
+const radius = Math.min(contextChars, PAGE_CHARS);
+const lookahead = Math.max(OVERLAP, radius + 512);
+let previous = "";
 let outputChars = 0;
 let position = 0;
 let line = 1;
@@ -52,7 +58,7 @@ function result(hasMore, nextOffset = null) {
   };
 }
 
-function scan(text, committed) {
+function scan(text, committed, eof = false) {
   // Prevent ^ from treating the middle of a long line as a new line.
   const prefix = column > 1 ? "\u0001" : "";
   const searchable = prefix + text;
@@ -71,31 +77,51 @@ function scan(text, committed) {
     const matchColumn = newlines
       ? start - before.lastIndexOf("\n")
       : column + start;
-    const contextStart = Math.max(0, start - contextChars);
-    const contextEnd = Math.min(
-      text.length,
-      start + Math.min(match[0].length, 512) + contextChars,
-    );
+    const center = match[0].slice(0, 512);
+    const rightStart = start + center.length;
+    const excerpt = (size) =>
+      (start < size ? previous.slice(start - size) : "") +
+      pending.slice(Math.max(0, start - size), rightStart + size);
     const hit = {
       line: matchLine,
       column: matchColumn,
       offset: absolute,
-      text: match[0].slice(0, 512),
-      context: text.slice(contextStart, contextEnd),
+      text: center,
+      context: excerpt(radius),
       ...(match[0].length > 512 ? { matchTruncated: true } : {}),
       nextRead: {
         offset: matchLine,
         column: Math.max(1, matchColumn - contextChars),
         limit: 5,
+        raw: true,
       },
     };
-    const hitChars = JSON.stringify(hit).length;
-    if (matches.length && outputChars + hitChars > 24000)
+    let hitChars = JSON.stringify(hit).length;
+    if (matches.length && outputChars + hitChars > PAGE_CHARS)
       return result(true, absolute);
+    if (
+      hitChars > PAGE_CHARS ||
+      (contextChars > radius &&
+        (absolute > radius || !eof || pending.length - rightStart > radius))
+    ) {
+      if (matches.length) return result(true, absolute);
+      hit.contextTruncated = true;
+      hit.contextStartOffset = Math.max(0, absolute - contextChars);
+      hit.nextRead = { offset: 1, column: 1, limit: 80, raw: true };
+      // Escaped control characters can be six times larger in JSON. Account
+      // for the serialized hit, including space for the resolved line cursor.
+      let size = radius;
+      while (JSON.stringify(hit).length + 32 > PAGE_CHARS) {
+        size = Math.floor(size / 2);
+        hit.context = excerpt(size);
+      }
+      hitChars = JSON.stringify(hit).length + 32;
+    }
     matches.push(hit);
     outputChars += hitChars;
     const next = absolute + Math.max(1, match[0].length);
-    if (matches.length >= maxMatches) return result(true, next);
+    if (hit.contextTruncated || matches.length >= maxMatches)
+      return result(true, next);
     if (!match[0].length)
       matcher.lastIndex +=
         searchable.codePointAt(matcher.lastIndex) > 0xffff ? 2 : 1;
@@ -105,6 +131,7 @@ function scan(text, committed) {
 
 function advance(count) {
   const consumed = pending.slice(0, count);
+  previous = consumed.slice(Math.max(0, consumed.length - radius));
   const newlines = (consumed.match(/\n/g) || []).length;
   if (newlines) {
     line += newlines;
@@ -114,34 +141,72 @@ function advance(count) {
   pending = pending.slice(count);
 }
 
-try {
-  const stream = fs.createReadStream(file, { encoding, highWaterMark: 65536 });
-  let done = false;
-  for await (const chunk of stream) {
-    pending += chunk;
-    while (pending.length >= WINDOW + OVERLAP) {
-      let committed = WINDOW;
-      if (/[\uD800-\uDBFF]/.test(pending[committed - 1])) committed--;
-      const found =
-        position + committed > offset
-          ? scan(pending.slice(0, committed + OVERLAP), committed)
-          : null;
-      if (found) {
-        parentPort.postMessage(found);
-        done = true;
-        break;
-      }
-      advance(committed);
-      parentPort.postMessage({
-        progress: { matches, nextOffset: Math.max(offset, position) },
-      });
+async function* chunksFrom(handle) {
+  const buffer = Buffer.allocUnsafe(65536);
+  const decoder = new StringDecoder(encoding);
+  let offset = 0;
+  for (;;) {
+    const { bytesRead } = await handle.read(buffer, 0, buffer.length, offset);
+    if (!bytesRead) break;
+    offset += bytesRead;
+    yield decoder.write(buffer.subarray(0, bytesRead));
+  }
+  const tail = decoder.end();
+  if (tail) yield tail;
+}
+
+// A wide excerpt can start before the retained window. Locate the read_file
+// cursor on the same open file without retaining its prefix or a line index.
+async function sendResult(page, handle) {
+  const clipped = page.matches.find((hit) => hit.contextTruncated);
+  if (clipped?.contextStartOffset > 0) {
+    let remaining = clipped.contextStartOffset;
+    let row = 1;
+    let col = 1;
+    for await (const chunk of chunksFrom(handle)) {
+      const part = chunk.slice(0, remaining);
+      const last = part.lastIndexOf("\n");
+      row += (part.match(/\n/g) || []).length;
+      col = last < 0 ? col + part.length : part.length - last;
+      remaining -= part.length;
+      if (!remaining) break;
     }
-    if (done) break;
+    clipped.nextRead = { offset: row, column: col, limit: 80, raw: true };
   }
-  if (!done) {
-    const found = scan(pending, pending.length + 1);
-    parentPort.postMessage(found || result(false));
+  parentPort.postMessage(page);
+}
+
+function scanWindows(eof) {
+  // Extra lookahead is for display only. The matcher always sees the same
+  // overlapping windows, including the final drain after the stream ends.
+  while (pending.length >= WINDOW + (eof ? OVERLAP : lookahead)) {
+    let committed = WINDOW;
+    if (/[\uD800-\uDBFF]/.test(pending[committed - 1])) committed--;
+    const found =
+      position + committed > offset
+        ? scan(pending.slice(0, committed + OVERLAP), committed, eof)
+        : null;
+    if (found) return found;
+    advance(committed);
+    parentPort.postMessage({
+      progress: { matches, nextOffset: Math.max(offset, position) },
+    });
   }
+  return eof ? scan(pending, pending.length + 1, true) : null;
+}
+
+let handle;
+try {
+  handle = await fs.promises.open(file, "r");
+  let found;
+  for await (const chunk of chunksFrom(handle)) {
+    pending += chunk;
+    found = scanWindows(false);
+    if (found) break;
+  }
+  await sendResult(found || scanWindows(true) || result(false), handle);
 } catch (error) {
   parentPort.postMessage({ error: error.message, code: "ERR_TEXT_SEARCH" });
+} finally {
+  await handle?.close();
 }

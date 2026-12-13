@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>com.chainlesschain.ide</id>
     <name>ChainlessChain IDE Bridge</name>
-  <version>0.4.204</version>
+  <version>0.4.237</version>
     <vendor url="https://github.com/chainlesschain/chainlesschain">ChainlessChain</vendor>
 
     <description><![CDATA[
@@ -65,6 +65,9 @@
          overrides this element). Do NOT hand-edit — edit CHANGELOG.md instead.
          The content below is only a fallback if the gradle render fails. -->
     <change-notes><![CDATA[
+        <b>0.4.225</b> pairs with CLI 0.166.177. In opted-in verification sessions,
+        the final available turn stays focused on correcting a reported test issue.
+        <br/><br/>
         <b>0.4.29 / 0.4.30</b> — fix: <b>"Configure LLM" now pre-fills your config</b>
         — no more re-typing model+key. The wizard pre-fills your current model, base
         URL and vision model, pre-selects your current provider (✓ 当前), and lets you
@@ -344,6 +347,10 @@
         </action>
         <action id="chainlesschain.worktree.Tasks"
                 class="com.chainlesschain.ide.intellij.WorktreeTasksAction">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="chainlesschain.tasks.Status"
+                class="com.chainlesschain.ide.intellij.TaskStatusAction">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
         <action id="chainlesschain.chrome.Connector"

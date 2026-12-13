@@ -48,7 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -96,7 +96,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ github.sha }}
           persist-credentials: false
           fetch-depth: 0
@@ -111,7 +111,7 @@ jobs:
           RELEASE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          test "$RELEASE_REPOSITORY" = "chainlesschain/chainlesschain"
+          test "$RELEASE_REPOSITORY" = "$GITHUB_REPOSITORY"
           test "$RELEASE_REF_PROTECTED" = "true"
           test "$RELEASE_REF" = "refs/tags/$RELEASE_TAG"
           [[ "$RELEASE_SHA" =~ ^[a-f0-9]{40}$ ]]
@@ -141,7 +141,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -184,7 +184,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          repository: chainlesschain/chainlesschain
+          repository: ${{ github.repository }}
           ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -213,7 +213,7 @@ jobs:
           NOTARY_PASSWORD: ${{ secrets.CLI_MACOS_NOTARY_APP_PASSWORD }}
         run: |
           set -euo pipefail
-          test "$RELEASE_REPOSITORY" = "chainlesschain/chainlesschain"
+          test "$RELEASE_REPOSITORY" = "$GITHUB_REPOSITORY"
           test "$RELEASE_REF_PROTECTED" = "true"
           test "$RELEASE_TAG" = "cli-v$PACKAGE_VERSION"
           node -e 'if(!/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(process.argv[1]))process.exit(1)' "$PACKAGE_VERSION"

@@ -12,6 +12,12 @@ import { resolveProviderDefinition } from "./llm-providers.js";
 import { normalizeOllamaBaseUrl } from "./ollama-base-url.js";
 import { ollamaProviderFetch } from "./ollama-provider-fetch.js";
 import {
+  CHAT_COMPLETIONS_STREAM_FAILED,
+  chatCompletionsFrameError,
+  createChatCompletionsStreamError,
+} from "./stream-retry.js";
+import {
+  providerEnvironmentKey,
   assertCustomProviderConnection,
   geminiGenerateContentUrl,
   geminiRequestBody,
@@ -127,6 +133,7 @@ export async function* openAIStream({
     throw new Error(`${res.status} ${res.statusText}`);
   }
   let completed = false;
+  let outputReceived = false;
   for await (const raw of responseLines(res.body)) {
     const line = raw.trim();
     if (!line || !line.startsWith("data:")) continue;
@@ -139,12 +146,17 @@ export async function* openAIStream({
     }
     try {
       const obj = JSON.parse(payload);
-      if (requireCompletion && obj.error)
-        throw new Error("OpenAI stream returned an error");
+      const providerError = chatCompletionsFrameError(obj);
+      if (providerError)
+        throw createChatCompletionsStreamError(providerError, outputReceived);
       const delta = obj?.choices?.[0]?.delta?.content;
-      if (delta) yield delta;
+      if (delta) {
+        outputReceived = true;
+        yield delta;
+      }
     } catch (error) {
-      if (requireCompletion) throw error;
+      if (requireCompletion || error?.code === CHAT_COMPLETIONS_STREAM_FAILED)
+        throw error;
       /* skip */
     }
   }
@@ -299,8 +311,7 @@ export function buildProviderSource(provider, opts = {}) {
   }
   const def = resolveProviderDefinition(provider);
   if (!def) throw new Error(`Unsupported provider: ${provider}`);
-  const finalKey =
-    apiKey || (def.apiKeyEnv ? process.env[def.apiKeyEnv] : null);
+  const finalKey = apiKey || providerEnvironmentKey(def, baseUrl);
   if (!finalKey && provider !== "custom") {
     throw new Error(
       `API key required for ${provider} (--api-key or ${def.apiKeyEnv})`,

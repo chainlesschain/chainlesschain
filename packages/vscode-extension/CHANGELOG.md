@@ -1,5 +1,158 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
+## [0.37.223] - Candidate
+
+- Add live turn steering and a workspace task status command.
+- Preserve user edits when a pending diff review becomes stale.
+- Recommend CLI 0.166.187.
+
+## [0.37.222] - Candidate
+
+- Show test fixture and Promise failure reasons with the candidate source location in chat.
+- Recommend CLI 0.166.186.
+
+## [0.37.221] - Candidate
+
+- Show failed shell commands with exit information and focused test output in chat.
+- Recommend CLI 0.166.185.
+
+## [0.37.220] - Candidate
+
+- Pair with CLI 0.166.184 for bounded LK response retries and earlier delivery diagnostics.
+
+## [0.37.219] - Candidate
+
+- Pair with CLI 0.166.183 for LK response-timeout recovery and focused file delivery.
+
+## [0.37.218] - Candidate
+
+- Pair with CLI 0.166.182 for LK outage recovery and bounded source reads.
+
+## [0.37.217] - Candidate
+
+- Distinguish requested and confirmed approval policies in the status bar.
+- Recommend CLI 0.166.181 for the next release.
+
+## [0.37.216] - Candidate
+
+- Use the paired CLI provider-context projection in agent sessions.
+- Recommend CLI 0.166.180.
+
+## [0.37.215] - Candidate
+
+- Use the paired CLI context planning and test-fixture guidance in agent sessions.
+- Recommend CLI 0.166.179.
+
+## [0.37.214] - Candidate
+
+- Validate, preview and send images in windows without workspace draft storage.
+- Recommend CLI 0.166.178.
+
+## [0.37.213] - Candidate
+
+- Recommend CLI 0.166.177 to preserve saved-test correction instructions through the last available turn in opted-in verification sessions.
+
+## [0.37.212] - Candidate
+
+- Recommend CLI 0.166.176 for opted-in verification with saved-test diagnostics and one bounded correction.
+
+## [0.37.211] - Candidate
+
+- Explain unconfirmed model usage after a provider stream interruption and identify the request as unretried.
+- Pause recurring chat input when an interrupted request's usage cannot be confirmed.
+- Recommend CLI `0.166.175`.
+
+## [0.37.210] - Candidate
+
+- Recover approval mode changes when an agent confirms shutdown after a wait deadline. Wait for shutdown before dispatching a newly submitted message.
+- Speed up agent startup with scoped credential reads in the recommended CLI.
+- Show queued, accepted, and unconfirmed inputs. Check for a missing durable receipt after 30 seconds without resending the input.
+- Show which expected delivery files are missing, unchanged, or unavailable and retain the partial reply.
+- Recommend CLI `0.166.174`.
+
+## [0.37.208] - Candidate
+
+- Show when a turn reaches its turn limit or spend limit, including after reopening a conversation.
+- Preserve partial replies alongside the stop message and saved file list.
+- Recommend CLI `0.166.172`.
+
+## [0.37.207] - Candidate
+
+- Keep the saved file list visible when switching back to a conversation that stopped at its turn limit.
+- Recommend CLI `0.166.171` for delivery recovery after repeated reads.
+
+## [0.37.206] - Candidate
+
+- Show saved workspace files after a turn exhausts its budget and prepare a continuation for review in the composer.
+- Show requests with unknown outcomes, actionable saved history errors, and accessible draft feedback.
+
+## [0.37.205] - Candidate
+
+- Announce local image attachment errors through the conversation's screen-reader status region.
+
+## [0.37.204] - CLI 0.166.168 pairing (2026-11-30)
+
+- Recommend CLI `0.166.168` for pricing and task diagnostic fixes.
+- Preserve the existing extension interaction flow; publish only after the paired CLI is publicly verified.
+
+## [0.37.203] - CLI 0.166.167 pairing (candidate, 2026-11-28)
+
+- Show verified conversation recovery and pending questions or unresolved MCP calls.
+- Provide a retry path for saved history loading failures.
+
+## [0.37.201] - CLI 0.166.166 pairing (candidate, 2026-11-27)
+
+- Show workspace delivery verification and distinguish it from independent checks.
+
+## [0.37.200] - CLI 0.166.165 pairing (candidate, 2026-11-26)
+
+- Recommend CLI `0.166.165` for the terminal Esc fix.
+
+## [0.37.199] - CLI 0.166.164 pairing (candidate, 2026-11-26)
+
+- Automatically approve routine tool use in new chats. Managed policy determines the effective mode and `/normal` restores regular approval prompts.
+- Recommend CLI `0.166.164`.
+
+## [0.37.198] - CLI 0.166.163 pairing (candidate, 2026-11-24)
+
+- Recommend CLI `0.166.163` for improved search diagnostics and recovery from a timed-out Windows credential read.
+
+## [0.37.197] - CLI 0.166.162 pairing (candidate, 2026-11-23)
+
+- Open a session fork in a separate chat tab so the source conversation remains available.
+- Pair with CLI `0.166.162` for persisted approval profiles and machine-readable failure receipts.
+
+## [0.37.196] - CLI 0.166.161 pairing (candidate, 2026-11-23)
+
+- Fetch and refresh the latest LK models while preserving edits. The offline list includes GPT-6.2 Sol and GPT-6.2 Astra.
+- Pair with CLI `0.166.161` and include the session fork and workflow-map improvements.
+
+## [0.37.195] - CLI 0.166.160 pairing (candidate, 2026-11-22)
+
+- Add session fork and workflow-map commands backed by the existing session workbench.
+- Add configurable context usage thresholding and pair the extension with CLI `0.166.160`.
+- Publish only after the exact VS Code host, browser, Remote SSH, packaging and Open VSX gates pass.
+
+## [0.37.194] - CLI 0.166.159 pairing (candidate, 2026-11-21)
+
+- Pair the DMM-09 business acceptance drill with CLI `0.166.159`.
+- Publish only after the exact CLI release gates, VS Code host matrix and Open VSX readback pass.
+
+## [0.37.193] - CLI 0.166.157 pairing (2026-11-20)
+
+- Pair with public CLI `0.166.157` after its verified public npm release.
+- Refresh LK model choices from the documented Skills API. Use `gpt-6.1-sol` and current protocol-specific IDs, keeping retired aliases in the same model family.
+- Validate saved LK pricing, balance, usage and billing through the paired CLI. Require complete host and browser gates before Open VSX publication.
+
+## [0.37.192] - Current LK API models and billing (public, 2026-11-18)
+
+- Pair with public CLI `0.166.156`; this remains the latest verified IDE pairing until the 0.37.193 tag passes.
+
+## [0.37.191] - CLI recovery pairing (candidate, 2026-11-16)
+
+- Pair with candidate CLI `0.166.154`, which bounds repeated background stdout/stderr recovery loops.
+- Publish only after CLI `0.166.154` is publicly verified and the exact IDE source passes its host, packaging and Open VSX gates; public `0.37.189` remains the verified pairing until then.
+
 ## [0.37.189] - LK aggregator model configuration (candidate, 2026-11-14)
 
 - Add the LK aggregator with documented primary/backup addresses, exact model aliases and protocol-aware selection. The shared catalog contains 83 chat models plus 114 media entries; media task execution is not included. Preserve saved aliases and keep credentials scoped to the selected endpoint. Three tiny live protocol probes and authenticated pricing queries succeeded; this does not certify the whole model catalog.

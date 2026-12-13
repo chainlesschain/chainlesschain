@@ -7,6 +7,8 @@ import { createHash } from "node:crypto";
 import {
   artifactFile,
   validateNativeCandidate,
+  assessCandidateChanges,
+  runNativeAcceptanceStages,
   assertFrozenBefore,
   assessFrozenBefore,
   assertNativePackageSet,
@@ -15,6 +17,131 @@ import {
   loadNativePackageSet,
   VERSIONS,
 } from "../scripts/verify01-native-task-campaign.mjs";
+import {
+  reviewDockerArgs,
+  reviewEnvironment,
+} from "../scripts/verify01-review-runtime.mjs";
+
+test("checker subprocesses keep the mounted Linux temporary directory", () => {
+  const env = reviewEnvironment({
+    PATH: "/usr/bin",
+    TMPDIR: "/mounted-checker/scratch",
+    CC_VERIFY01_NPM_CACHE_DIR: "/mounted-checker/npm-cache",
+    OPENAI_API_KEY: "fixture-key",
+  });
+  assert.deepEqual(env, {
+    PATH: "/usr/bin",
+    TMPDIR: "/mounted-checker/scratch",
+    CC_VERIFY01_NPM_CACHE_DIR: "/mounted-checker/npm-cache",
+  });
+});
+
+test("unchanged first-run delivery keeps setup evidence and cannot run candidate acceptance", async () => {
+  const file = "packages/cli/__tests__/verify-01.test.js";
+  const row = {
+    generationPassed: false,
+    candidateAcceptancePassed: false,
+    passed: false,
+    candidateDelivery: assessCandidateChanges(
+      [{ file, digest: "same", bytes: Buffer.from("placeholder") }],
+      { [file]: { digest: "same" } },
+    ),
+  };
+  const stages = [];
+  await assert.rejects(
+    () =>
+      runNativeAcceptanceStages(
+        row,
+        async (name) => {
+          stages.push(name);
+          return { pass: true, receipt: "trusted-setup-receipt" };
+        },
+        () => {
+          assert.fail("unchanged candidate must not be installed");
+        },
+      ),
+    /candidate unchanged/,
+  );
+  assert.deepEqual(stages, ["setup"]);
+  assert.equal(row.setup.receipt, "trusted-setup-receipt");
+  assert.equal(row.passed, false);
+  assert.equal(row.candidateAcceptancePassed, false);
+  assert.equal(row.check, undefined);
+});
+
+test("clean candidate checks are reported separately from private behavioral acceptance", async () => {
+  for (const [check, expected] of [
+    [
+      {
+        pass: false,
+        tests: [{ kind: "candidate", total: 2 }],
+        failure: { stage: "mutation", detail: "private" },
+      },
+      { status: "passed", tests: 2 },
+    ],
+    [
+      {
+        pass: false,
+        failure: {
+          stage: "candidate",
+          code: "TEST_LOAD_FAILED",
+          total: 0,
+          stderrTail: "private",
+        },
+      },
+      { status: "failed", code: "TEST_LOAD_FAILED", tests: 0 },
+    ],
+  ]) {
+    const row = { generationPassed: true, candidateDelivery: { passed: true } };
+    await runNativeAcceptanceStages(
+      row,
+      async (stage) => (stage === "setup" ? { pass: true } : check),
+      () => {},
+    );
+    assert.deepEqual(row.candidatePreflight, expected);
+    assert.equal(row.candidateAcceptancePassed, false);
+    assert.equal(row.passed, false);
+  }
+});
+
+test("the shared npm cache is mounted only for locked dependency installation", () => {
+  const options = {
+    workspace: path.resolve("workspace"),
+    control: path.resolve("control"),
+    containerName: "verify01-fixture",
+    imageId: `sha256:${"a".repeat(64)}`,
+    uid: 1000,
+    gid: 1000,
+  };
+  const npmCacheDir = path.resolve("npm-cache");
+  const command = ["npm", "ci"];
+  const setup = reviewDockerArgs({
+    ...options,
+    setup: true,
+    command,
+    npmCacheDir,
+  });
+  assert.ok(
+    setup.includes(`type=bind,source=${npmCacheDir},target=/tmp/npm-cache`),
+  );
+  assert.throws(
+    () => reviewDockerArgs({ ...options, command, npmCacheDir }),
+    /only during locked dependency installation/,
+  );
+  assert.throws(
+    () =>
+      reviewDockerArgs({
+        ...options,
+        setup: true,
+        command: ["node", "--version"],
+        npmCacheDir,
+      }),
+    /only during locked dependency installation/,
+  );
+  const check = reviewDockerArgs({ ...options, command: ["node", "--test"] });
+  assert.equal(check[check.indexOf("--network") + 1], "none");
+  assert.ok(!check.some((arg) => arg.includes("/tmp/npm-cache")));
+});
 
 test("package set checker independently rejects missing, changed or mismatched version bindings", (t) => {
   const root = fs.mkdtempSync(
@@ -39,6 +166,17 @@ test("package set checker independently rejects missing, changed or mismatched v
     samples: [{ sampleId: "verify-03", versions, packageSetDigest }],
   };
   assert.doesNotThrow(() => assertNativePackageSet(source, file));
+  assert.throws(
+    () =>
+      assertNativePackageSet(
+        {
+          ...source,
+          samples: [{ ...source.samples[0], recoveryPolicy: "unbound-policy" }],
+        },
+        file,
+      ),
+    /recovery policy differs/u,
+  );
   assert.throws(() => assertNativePackageSet(source));
   assert.throws(() =>
     assertNativePackageSet({ ...source, packageSetDigest: undefined }, file),
@@ -97,6 +235,34 @@ test("accepts only exact bounded candidate bytes at the catalog path", (t) => {
     validateNativeCandidate(root, row, { expectedFiles: [file] })[0].bytes,
     bytes,
   );
+  assert.throws(
+    () =>
+      validateNativeCandidate(
+        root,
+        row,
+        { expectedFiles: [file] },
+        { [file]: { digest: row.candidates[0].digest } },
+      ),
+    /candidate unchanged from initial workspace/u,
+  );
+  const initial = { [file]: { digest: row.candidates[0].digest } };
+  const deferred = validateNativeCandidate(
+    root,
+    row,
+    { expectedFiles: [file] },
+    initial,
+    { deferUnchanged: true },
+  );
+  const unchanged = assessCandidateChanges(deferred, initial);
+  assert.equal(unchanged.passed, false);
+  assert.match(unchanged.failure, /candidate unchanged/);
+  assert.deepEqual(unchanged.files[0], {
+    file,
+    initialDigest: row.candidates[0].digest,
+    candidateDigest: row.candidates[0].digest,
+    bytes: bytes.length,
+    changed: false,
+  });
   fs.appendFileSync(path.join(root, candidatePath), "changed");
   assert.throws(
     () => validateNativeCandidate(root, row, { expectedFiles: [file] }),
@@ -175,4 +341,36 @@ test("native initial tree must match all frozen content, permitting platform mod
       assertFrozenBefore(frozen, { ...frozen, extra: { type: "directory" } }),
     /initial tree differs/u,
   );
+});
+
+test("native operator diagnostic retains only fixed guidance and numeric counts", async () => {
+  const row = { generationPassed: true, candidateDelivery: { passed: true } };
+  await runNativeAcceptanceStages(
+    row,
+    async (stage) =>
+      stage === "setup"
+        ? { pass: true }
+        : {
+            pass: false,
+            tests: [{ kind: "candidate", total: 2 }],
+            failure: {
+              stage: "mutation",
+              outcome: "behavior_change_survived",
+              assertionFailures: 0,
+              nonAssertionFailures: 0,
+              detail: "private case name",
+            },
+          },
+    () => {},
+  );
+  assert.equal(row.passed, false);
+  assert.deepEqual(row.candidatePreflight, { status: "passed", tests: 2 });
+  assert.deepEqual(row.operatorTestDiagnostic, {
+    stage: "mutation",
+    outcome: "behavior_change_survived",
+    assertionFailures: 0,
+    nonAssertionFailures: 0,
+    guidance:
+      "Add a negative control for the public behavior and assert the observable result.",
+  });
 });

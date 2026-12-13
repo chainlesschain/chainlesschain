@@ -11,6 +11,7 @@
 
 const axios = require("axios");
 const { createProviderLogger } = require("./provider-log-privacy");
+const { postDesktopChat } = require("./lk-outage-retry");
 
 function assertGovernedModelIngress() {
   const error = new Error(
@@ -25,7 +26,9 @@ function hasMultimodalMessages(messages) {
 }
 
 function toGeminiParts(content) {
-  if (typeof content === "string") return [{ text: content }];
+  if (typeof content === "string") {
+    return [{ text: content }];
+  }
   if (!Array.isArray(content) || !content.length) {
     throw new TypeError("Gemini message content is invalid");
   }
@@ -138,7 +141,9 @@ class GeminiClient {
         maxOutputTokens: options.max_tokens ?? 2000,
       },
     };
-    if (systemInstruction) payload.systemInstruction = systemInstruction;
+    if (systemInstruction) {
+      payload.systemInstruction = systemInstruction;
+    }
     return payload;
   }
 
@@ -170,7 +175,8 @@ class GeminiClient {
         messages,
         options,
       );
-      const response = await this.client.post(url, body, {
+      const response = await postDesktopChat(this, url, body, "chat", {
+        maxRetries: options.maxRetries,
         ...(options.signal && { signal: options.signal }),
       });
       const data = response.data;
@@ -210,10 +216,14 @@ class GeminiClient {
         },
         finish_reason: candidate?.finishReason || "STOP",
       };
-      if (governed) await governed.complete(candidate, result);
+      if (governed) {
+        await governed.complete(candidate, result);
+      }
       return result;
     } catch (error) {
-      if (error.code === "CC_AGENT_EVOLUTION_INGRESS_FAILED") throw error;
+      if (error.code === "CC_AGENT_EVOLUTION_INGRESS_FAILED") {
+        throw error;
+      }
       throw this.providerLog.failure("chat");
     }
   }
@@ -237,11 +247,18 @@ class GeminiClient {
       } = require("../evolution/desktop-model-ingress");
       const prepared = await this._prepareChatRequest(messages, options);
       governed = prepared.governed;
-      const response = await this.client.post(url, prepared.body, {
-        responseType: "stream",
-        ...(options.signal && { signal: options.signal }),
-      });
-      if (governed)
+      const response = await postDesktopChat(
+        this,
+        url,
+        prepared.body,
+        "chat-stream",
+        {
+          maxRetries: options.maxRetries,
+          responseType: "stream",
+          ...(options.signal && { signal: options.signal }),
+        },
+      );
+      if (governed) {
         return await consumeDesktopGeminiStream(
           governed,
           response,
@@ -249,6 +266,7 @@ class GeminiClient {
           onChunk,
           options.signal,
         );
+      }
 
       let fullText = "";
       let usageMetadata = {};
@@ -316,7 +334,9 @@ class GeminiClient {
         });
       });
     } catch (error) {
-      if (error.code === "CC_AGENT_EVOLUTION_INGRESS_FAILED") throw error;
+      if (error.code === "CC_AGENT_EVOLUTION_INGRESS_FAILED") {
+        throw error;
+      }
       if (governed) {
         const interrupted = new Error(
           "Governed Desktop Gemini stream did not complete",
@@ -351,7 +371,9 @@ class GeminiClient {
         usage: { total_tokens: 0 },
       };
     } catch (error) {
-      if (error.code === "CC_AGENT_EVOLUTION_INGRESS_FAILED") throw error;
+      if (error.code === "CC_AGENT_EVOLUTION_INGRESS_FAILED") {
+        throw error;
+      }
       throw this.providerLog.failure("embed");
     }
   }

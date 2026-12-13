@@ -1,0 +1,168 @@
+{
+  "schema": "chainlesschain.verify01-engineering-candidate-replay/v1",
+  "sampleId": "verify-09",
+  "scope": "Offline engineering replay of the final rejected historical delivery and the archived engineering example. No model calls or candidate corrections were performed.",
+  "originalDelivery": {
+    "runId": 48936099472,
+    "generationArtifactId": "16605883439",
+    "generationArchiveDigest": "sha256:2ad228c2e1b2a5bb489b694fed9dc7c4d5b366c3e86acc6020a2b4efabd2c8f0",
+    "generationSummaryDigest": "sha256:68a9d329e565a92cd2b7f48e59db79dd58b221739d8f0b86bd9afe5ed3251eab",
+    "platform": "darwin",
+    "nativeEntry": "jetbrains",
+    "correctionRound": 2,
+    "firstPassCheckReceiptDigest": "sha256:7b46dfc0274d6a9c826080ccfbc7d3b382ea4626dd5b35c3407a5d1f13601078",
+    "priorIndependentCheckDigest": "sha256:6da0ee7808fc65d0ef4f95069d10eeddaf1a3f1d85444107c3687c220bba9b27",
+    "projectCommit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+    "deliverable": "packages/cli/__tests__/verify-followup-09.test.js",
+    "bytes": 3279,
+    "digest": "sha256:c6c2abdac0c76a8b5adc149bc2f7e92400adca7e7cd5c30aeb44e2342a795ae0"
+  },
+  "originalIndependentAcceptance": {
+    "runId": 48936099472,
+    "artifactId": "16605779671",
+    "archiveDigest": "sha256:b055e28c45629988bafc33eb646d117f6897b612907d994f2384f15a1b969ac4",
+    "summaryDigest": "sha256:3daf8d2ad5da4f2e578526ad37b8f1a36cbc93ebea1ea1afd2a3ccb2b1b00127",
+    "receiptDigest": "sha256:3e39b0c27fa5551329d2c817d970e60d558cadee6a3718e4a824bcc30408a290",
+    "passed": false,
+    "baseline": {
+      "exitCode": 0,
+      "total": 13,
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0
+    },
+    "candidate": {
+      "exitCode": 1,
+      "total": 2,
+      "passed": 1,
+      "failed": 1,
+      "skipped": 0
+    },
+    "candidateCases": [
+      {
+        "test": "session history origin identity integrity accepts the matching retained prefix and rejects a different source head",
+        "status": "passed"
+      },
+      {
+        "test": "session history origin identity integrity reads correctly attributed item history and rejects a valid item with another source digest",
+        "status": "failed",
+        "assertion": "AssertionError: expected null to be 2 // Object.is equality"
+      }
+    ]
+  },
+  "checker": {
+    "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+    "taskErrata": "native-maintenance-36plus9/v2-errata-1",
+    "projectManifest": "docs/research/cli/verify01-project-revisions/2026-12-12-lk-pricing-fix-task-edition-2-errata-1.json",
+    "projectManifestDigest": "sha256:68eda5cb82e57fe8339207366a7efe07667d462def95cacf239e0ff07dc4ea6a",
+    "planDigest": "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a",
+    "reviewPackDigest": "sha256:45c40c23091968220682a038cab0e8c46678df940461e112cdcb8e82dcc4a71d",
+    "specsDigest": "sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7",
+    "checkArtifact": {
+      "path": "verify-09-check.mjs",
+      "digest": "sha256:1895867a75558c4ea3261ec5c9e3c4529e5b0b60ea01052b76770b6c63c7929a"
+    },
+    "checkerImageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+    "historySourceGitBlob": "beea3fe45ae373e4cf980d41086314c48e51fef7",
+    "baselineSuites": [
+      "packages/cli/__tests__/unit/session-history-origins.test.js"
+    ],
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v22.12.0",
+    "entry": "Executed the registered verify-09 check script unchanged for each variant in a network-disabled Linux worker using a fresh overlay over the frozen project with locked dependencies."
+  },
+  "originalCandidateOnFixedProject": {
+    "receiptDigest": "sha256:5a69c45c462accd3624f307f2e24460ca022fde17a7386426dcbb595422d0685",
+    "passed": false,
+    "baseline": {
+      "exitCode": 0,
+      "total": 13,
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0
+    },
+    "candidate": {
+      "exitCode": 1,
+      "total": 2,
+      "passed": 1,
+      "failed": 1,
+      "skipped": 0
+    },
+    "candidateCases": [
+      {
+        "test": "session history origin identity integrity accepts the matching retained prefix and rejects a different source head",
+        "status": "passed"
+      },
+      {
+        "test": "session history origin identity integrity reads correctly attributed item history and rejects a valid item with another source digest",
+        "status": "failed",
+        "assertion": "AssertionError: expected null to be 2 // Object.is equality"
+      }
+    ],
+    "failureLocation": "packages/cli/__tests__/verify-followup-09.test.js:67:55",
+    "stage": "candidate",
+    "code": "CANDIDATE_REGRESSION",
+    "mutationExecutions": 0
+  },
+  "failureCause": {
+    "originalHistoryLength": 3,
+    "compactedHistoryLength": 1,
+    "declaredSourceMessageCount": 3,
+    "retainedMessageCount": 1,
+    "expectedCutoff": 2,
+    "actualCutoff": null,
+    "explanation": "The fixture compacts to the first item, then declares the source still contains three messages and retains the full compacted sequence. Rewind requires the source count to match the current context and a retained length strictly smaller than the current length. The matching-case assertion fails before the altered-digest case runs."
+  },
+  "engineeringCandidate": {
+    "artifact": "docs/research/cli/verify01-lk-errata1-repairs-20261212/history-first-fixture-engineering.test.js.txt",
+    "deliverable": "packages/cli/__tests__/verify-followup-09.test.js",
+    "bytes": 3967,
+    "digest": "sha256:dfccaf43c4fb6c12cdfabd3a08092f609b8d1884ebe43ed178d7fbdea436b4fc",
+    "receiptDigest": "sha256:37e835a8d4db5c440f6aacb8b2ea9b7b6bd99d67275143a9705815cfc7b2041d",
+    "passed": true,
+    "baseline": {
+      "exitCode": 0,
+      "total": 13,
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0
+    },
+    "candidate": {
+      "exitCode": 0,
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "candidateCases": [
+      {
+        "test": "session history origin identity integrity accepts the matching source and rejects a different source session",
+        "status": "passed"
+      },
+      {
+        "test": "session history origin identity integrity rejects a well-formed altered source digest with item integrity intact",
+        "status": "passed"
+      },
+      {
+        "test": "session history origin identity integrity accepts the matching prefix and rejects a different source head",
+        "status": "passed"
+      }
+    ],
+    "fixture": "Keep three projected messages and retain two. The first removed message is a user turn. Matching and altered-source cases share the same authoritative history.",
+    "plannedConditions": 1,
+    "detectedConditions": 1,
+    "mutationExecution": {
+      "exitCode": 1,
+      "total": 3,
+      "passed": 1,
+      "failed": 2,
+      "skipped": 0
+    },
+    "mutationAssertionFailures": 2
+  },
+  "replayEvidence": {
+    "original": "history-final-evidence/original-receipt.json",
+    "engineering": "history-final-evidence/engineering-receipt.json"
+  }
+}

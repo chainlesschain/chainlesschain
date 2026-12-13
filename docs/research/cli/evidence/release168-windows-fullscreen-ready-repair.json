@@ -1,0 +1,500 @@
+{
+  "schema": "chainlesschain.repl-ready-repair/v1",
+  "observedAt": "2026-11-30T19:04:04.673Z",
+  "originalFailure": {
+    "sourceCommit": "3ada453f33c91dfdf1d8f26a3189f8583360678c",
+    "workflowRunId": 46459036356,
+    "runAttempt": 2,
+    "jobId": 142088800995,
+    "artifactId": 15410678557,
+    "artifactDigest": "sha256:eb11248154bb566a26234f807e8a004adccb5f8413fb5b2c098c744482f86a76",
+    "rawReportDigest": "sha256:e67eb67f0e800c54226aabe078aee8d30d1c1db07c53c47bb7f724d6faa6175e",
+    "report": {
+      "schema": "chainlesschain.cli-reliability-soak.v2",
+      "status": "failed",
+      "startedAt": "2026-11-30T18:45:22.484Z",
+      "seriesStartedAt": "2026-11-30T18:45:22.484Z",
+      "headSha": "3ada453f33c91dfdf1d8f26a3189f8583360678c",
+      "expectedSha": "3ada453f33c91dfdf1d8f26a3189f8583360678c",
+      "exactShaVerified": true,
+      "source": {
+        "clean": true,
+        "changeCount": 0
+      },
+      "platform": "win32",
+      "arch": "x64",
+      "node": "v22.12.0",
+      "profile": {
+        "mode": "smoke",
+        "durationSeconds": 5,
+        "turns": 10,
+        "warmupTurns": 2,
+        "concurrentAgents": 3,
+        "pipeCases": 2,
+        "disconnectCases": 1,
+        "slowConsumerMs": 250,
+        "checkpointIntervalSeconds": 1,
+        "cleanupDeadlineMs": 10000,
+        "maxRssGrowthMb": 128,
+        "maxResourceGrowth": 8
+      },
+      "scenarios": {
+        "disk": {
+          "pass": true,
+          "configured": false,
+          "required": false,
+          "reason": "real-disk-fixtures-not-configured"
+        },
+        "mcpOutput": {
+          "pass": true,
+          "durationMs": 16154.568499999998,
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "resultSubtype": "success",
+          "resultIsError": false,
+          "toolCalls": 1,
+          "oversizedResultBytes": 1572864,
+          "budgetCodeObservedByModel": true,
+          "privateCanaryObservedByModel": false,
+          "privateCanaryObservedOnWire": false,
+          "modelRequestCount": 2,
+          "modelToolCallResponses": 1,
+          "modelFinalResponses": 1,
+          "mcpServerPidObserved": true,
+          "mcpServerRetired": true,
+          "startupDiagnostics": {
+            "fsCodes": [],
+            "operations": [],
+            "classes": ["database-initialized", "sandbox-configured"]
+          },
+          "diagnosticCodes": [],
+          "diagnosticClasses": [],
+          "toolResultProjections": [
+            {
+              "isError": true,
+              "code": "CC_MCP_LEDGER_OUTCOME_UNKNOWN",
+              "incidentCode": "CC_MCP_TOOL_RESULT_TOO_LARGE",
+              "outcomeUnknown": true,
+              "retryable": false
+            }
+          ],
+          "stdoutBytes": 89536,
+          "stderrBytes": 498
+        },
+        "pipe": {
+          "pass": true,
+          "brokenConsumerP95Ms": 2404.673999999999,
+          "slowConsumerP95Ms": 2850.9964999999975,
+          "cleanupDeadlineMs": 10000,
+          "brokenConsumers": [
+            {
+              "closed": true,
+              "exitCode": 0,
+              "signal": null,
+              "failureReason": null,
+              "durationMs": 2358.5478999999978,
+              "descendantsAfterExit": 0,
+              "stderrBytes": 361,
+              "startupDiagnostics": {
+                "fsCodes": [],
+                "operations": [],
+                "classes": ["database-initialized", "sandbox-configured"]
+              }
+            },
+            {
+              "closed": true,
+              "exitCode": 0,
+              "signal": null,
+              "failureReason": null,
+              "durationMs": 2404.673999999999,
+              "descendantsAfterExit": 0,
+              "stderrBytes": 319,
+              "startupDiagnostics": {
+                "fsCodes": [],
+                "operations": [],
+                "classes": ["database-initialized", "sandbox-configured"]
+              }
+            }
+          ],
+          "slowConsumers": [
+            {
+              "exitCode": 0,
+              "signal": null,
+              "failureReason": null,
+              "durationMs": 2850.9964999999975,
+              "configuredStallMs": 250,
+              "actualStallMs": 251.3705000000009,
+              "stallObserved": true,
+              "peakReadableBytes": 64692,
+              "outputBytes": 2617301,
+              "resultSubtype": "success",
+              "resultIsError": false,
+              "diagnosticCodes": [],
+              "descendantsAfterExit": 0,
+              "stderrBytes": 319,
+              "startupDiagnostics": {
+                "fsCodes": [],
+                "operations": [],
+                "classes": ["database-initialized", "sandbox-configured"]
+              }
+            },
+            {
+              "exitCode": 0,
+              "signal": null,
+              "failureReason": null,
+              "durationMs": 2783.4318999999996,
+              "configuredStallMs": 250,
+              "actualStallMs": 252.00340000000142,
+              "stallObserved": true,
+              "peakReadableBytes": 64692,
+              "outputBytes": 2617301,
+              "resultSubtype": "success",
+              "resultIsError": false,
+              "diagnosticCodes": [],
+              "descendantsAfterExit": 0,
+              "stderrBytes": 319,
+              "startupDiagnostics": {
+                "fsCodes": [],
+                "operations": [],
+                "classes": ["database-initialized", "sandbox-configured"]
+              }
+            }
+          ]
+        },
+        "tty": {
+          "pass": false,
+          "supported": true,
+          "normal": {
+            "pass": true,
+            "durationMs": 5762.2415,
+            "exitCode": 0,
+            "outputBytes": 685,
+            "diagnosticCodes": [],
+            "processRetired": true
+          },
+          "screenReader": {
+            "pass": true,
+            "durationMs": 7290.434399999998,
+            "exitCode": 0,
+            "readinessObserved": true,
+            "exitRequested": true,
+            "unicodePromptEchoed": true,
+            "responseObserved": true,
+            "ansiColorObserved": false,
+            "repaintObserved": false,
+            "outputBytes": 961,
+            "diagnosticCodes": [],
+            "processRetired": true
+          },
+          "fullscreen": {
+            "pass": false,
+            "completion": {
+              "pass": true,
+              "exitCode": 0,
+              "processRetired": true,
+              "observedSteps": 3
+            },
+            "interruption": {
+              "pass": false,
+              "exitCode": null,
+              "processRetired": true,
+              "observedSteps": 1
+            },
+            "question": {
+              "pass": true,
+              "exitCode": 0,
+              "processRetired": true,
+              "observedSteps": 5
+            }
+          },
+          "disconnects": [
+            {
+              "pass": true,
+              "outputObserved": true,
+              "killRequested": true,
+              "protocolEventObserved": true,
+              "processRetired": true,
+              "durationMs": 5566.819300000003,
+              "exitCode": 1,
+              "outputBytes": 886,
+              "diagnosticCodes": []
+            }
+          ]
+        },
+        "clipboard": {
+          "pass": true,
+          "supported": true,
+          "required": false,
+          "configured": false,
+          "reason": "smoke-opt-in-not-set"
+        },
+        "ssh": {
+          "pass": true,
+          "configured": false,
+          "reason": "target-not-configured"
+        },
+        "concurrentAgents": {
+          "pass": true,
+          "agents": 3,
+          "durationMs": 3869.762999999977,
+          "exits": [
+            {
+              "index": 0,
+              "pid": 908,
+              "spawnedAtMs": 0.05539999998291023,
+              "firstStdoutAtMs": 3841.241799999989,
+              "firstStderrAtMs": 2139.3574999999837,
+              "exitAtMs": 3866.5922999999893,
+              "closedAtMs": 3866.618599999987,
+              "timedOut": false,
+              "spawnError": false,
+              "code": 0,
+              "signal": null,
+              "resultSubtype": "success",
+              "resultIsError": false,
+              "resultLength": 14,
+              "diagnosticCodes": [],
+              "diagnosticClasses": [],
+              "stdoutBytes": 295,
+              "stderrBytes": 371,
+              "outputTruncated": false
+            },
+            {
+              "index": 1,
+              "pid": 6148,
+              "spawnedAtMs": 4.250399999989895,
+              "firstStdoutAtMs": 3772.3005999999878,
+              "firstStderrAtMs": 2107.6523999999918,
+              "exitAtMs": 3804.58189999999,
+              "closedAtMs": 3804.658199999976,
+              "timedOut": false,
+              "spawnError": false,
+              "code": 0,
+              "signal": null,
+              "resultSubtype": "success",
+              "resultIsError": false,
+              "resultLength": 14,
+              "diagnosticCodes": [],
+              "diagnosticClasses": [],
+              "stdoutBytes": 296,
+              "stderrBytes": 371,
+              "outputTruncated": false
+            },
+            {
+              "index": 2,
+              "pid": 2528,
+              "spawnedAtMs": 7.936699999991106,
+              "firstStdoutAtMs": 3778.574799999973,
+              "firstStderrAtMs": 2095.190399999992,
+              "exitAtMs": 3815.203199999989,
+              "closedAtMs": 3815.228599999973,
+              "timedOut": false,
+              "spawnError": false,
+              "code": 0,
+              "signal": null,
+              "resultSubtype": "success",
+              "resultIsError": false,
+              "resultLength": 14,
+              "diagnosticCodes": [],
+              "diagnosticClasses": [],
+              "stdoutBytes": 296,
+              "stderrBytes": 371,
+              "outputTruncated": false
+            }
+          ],
+          "cleanup": {
+            "scope": "direct-children",
+            "allClosed": true,
+            "treeTermination": "unverified"
+          }
+        },
+        "duplexSoak": {
+          "pass": true,
+          "turns": 10,
+          "warmup": {
+            "configuredTurns": 2,
+            "completedTurns": 2
+          },
+          "configuredDurationSeconds": 5,
+          "continuousDurationSeconds": 7.179318700000003,
+          "schedule": {
+            "mode": "duration-spread",
+            "targetTurns": 10,
+            "targetIntervalMs": 500
+          },
+          "latency": {
+            "p95Ms": 87.51420000000508,
+            "observedCount": 10,
+            "retainedCount": 10,
+            "retention": "rolling-window"
+          },
+          "rss": {
+            "beforeBytes": 164438016,
+            "afterBytes": 164442112,
+            "growthBytes": 4096,
+            "maximumBytes": 168144896,
+            "peakGrowthBytes": 3706880,
+            "limitGrowthBytes": 134217728
+          },
+          "resources": {
+            "kind": "handle",
+            "before": 231,
+            "after": 231,
+            "delta": 0,
+            "maximum": 231,
+            "peakDelta": 0,
+            "limitGrowth": 8,
+            "requiredMeasurementsAvailable": true
+          },
+          "io": {
+            "available": true,
+            "readBytes": 129790,
+            "writeBytes": 1122307,
+            "source": "cim",
+            "readOperations": 222,
+            "writeOperations": 130
+          },
+          "processDescendants": {
+            "measurementAvailable": true,
+            "beforeSource": "cim",
+            "afterSource": "cim",
+            "unavailableReason": null,
+            "beforeExit": 3,
+            "observed": 3,
+            "retired": 3,
+            "afterExit": 0,
+            "allRetired": true
+          },
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "results": {
+            "count": 12,
+            "measuredCount": 10,
+            "errorCount": 0,
+            "failures": [],
+            "subtypeCounts": {
+              "success": 12
+            },
+            "lengthMinimum": 14,
+            "lengthMaximum": 14
+          },
+          "diagnosticCodes": [],
+          "diagnosticClasses": [],
+          "fetchDiagnostics": {
+            "available": true,
+            "enabled": true,
+            "truncated": false,
+            "events": []
+          },
+          "fetchRuntime": {
+            "coordinate": "parent-shared-binary-and-cli-module-resolution",
+            "node": "22.12.0",
+            "uv": "1.49.1",
+            "bundledUndici": "6.21.0",
+            "ollamaUndici": "7.30.1"
+          }
+        }
+      },
+      "partialScenarios": {},
+      "activeScenario": null,
+      "resume": {
+        "requested": false,
+        "recovered": false,
+        "priorStatus": null,
+        "attempt": 1,
+        "recoveredScenarios": []
+      },
+      "violations": ["tty scenario failed"],
+      "checkpointedAt": "2026-11-30T18:48:49.775Z",
+      "fakeModelCalls": 23,
+      "finishedAt": "2026-11-30T18:48:49.775Z"
+    }
+  },
+  "cause": {
+    "confirmed": "Fullscreen rendering can advertise Ready while awaited version-skew/status/session startup still runs before line and close listeners are attached. A complete first line submitted at that frame is emitted by readline without a line listener and is lost.",
+    "controlledBefore": {
+      "schema": "chainlesschain.repl-readiness-causal-probe/v1",
+      "observedAt": "2026-11-30T18:57:30.880Z",
+      "head": "3ada453f33c91dfdf1d8f26a3189f8583360678c",
+      "agentReplDigest": "sha256:9bb50b71453dc23fa25207cb387408436f56ff3a9ca3b9507cdca50c33022052",
+      "platform": "win32",
+      "node": "v22.20.0",
+      "controlledDelay": {
+        "stage": "Version-skew dynamic import after fullscreen enable but before line listener installation",
+        "milliseconds": 500
+      },
+      "limits": "Uses the original exact-source PTY probe, native Windows ConPTY settings, original120second timeout, same four observed steps and in-process fake model. No live provider or paid model requests. Loader appends exports only to the selected test-harness import; CLI production source is not transformed.",
+      "fakeModelCalls": 0,
+      "result": {
+        "pass": false,
+        "exitCode": null,
+        "processRetired": true,
+        "observedSteps": 1
+      }
+    },
+    "controlledAfter": {
+      "schema": "chainlesschain.repl-readiness-causal-probe/v1",
+      "observedAt": "2026-11-30T18:58:36.263Z",
+      "head": "3ada453f33c91dfdf1d8f26a3189f8583360678c",
+      "agentReplDigest": "sha256:7447ef736c52c0abc2ad7e2baead742bdea9df18f3e8877a3bbf757802fce26f",
+      "agentReplMatchesHead": false,
+      "committedAgentReplDigest": "sha256:9bb50b71453dc23fa25207cb387408436f56ff3a9ca3b9507cdca50c33022052",
+      "platform": "win32",
+      "node": "v22.20.0",
+      "controlledDelay": {
+        "stage": "Version-skew dynamic import after fullscreen enable but before line listener installation",
+        "milliseconds": 500
+      },
+      "limits": "Uses the original PTY probe, native Windows ConPTY settings, original120second timeout, same four observed steps and in-process fake model. No live provider or paid model requests. Loader appends exports only to the selected test-harness import and does not rewrite CLI production modules. Local source changes are separately identified by digest and committed-byte comparison.",
+      "fakeModelCalls": 2,
+      "result": {
+        "pass": true,
+        "exitCode": 0,
+        "processRetired": true,
+        "observedSteps": 4
+      }
+    },
+    "historicalAttributionLimit": "The controlled real ConPTY replay reproduces the original one-of-four-step/no-held-response failure through this startup race. The original GitHub report lacks per-probe input/handler timing, so unique attribution of that historical attempt is not claimed."
+  },
+  "fix": {
+    "sourceBaseCommit": "3ada453f33c91dfdf1d8f26a3189f8583360678c",
+    "file": "packages/cli/src/repl/agent-repl.js",
+    "sourceDigest": "sha256:bcb4fd13bf6e7b4c81083c559029951179b2b042b11d009d8fa30a8ccc677eff",
+    "change": "Use the existing close-handler-readiness flag to show Starting until all input/close handlers exist, then schedule the Ready frame. Preserve prompt handling, queued-turn/interrupt semantics and the original timeout.",
+    "sourceBinding": "The commit containing this record carries the stated production source digest. Exact commit workflow evidence is recorded separately after commit."
+  },
+  "validation": {
+    "nativeRegression": {
+      "command": "node --test packages/cli/test-node/repl-ready-handshake.node-test.mjs",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "Real PTY; controlled500ms startup delay, immediate first input, held stream, queued follow-up, standalone Esc, final response and clean exit. The original probe retains its120second failure boundary; outer test limits only cover harness startup/cleanup."
+    },
+    "relevantVitest": {
+      "files": [
+        "agent-repl.test.js",
+        "fullscreen-tui.test.js",
+        "cli-reliability-soak.test.js",
+        "changelog-artifact-parity.test.js"
+      ],
+      "passed": 194,
+      "failed": 0
+    },
+    "egressAudit": {
+      "candidateFiles": 88,
+      "unclassifiedFiles": 0,
+      "parseErrors": 0,
+      "sourceReviewPassed": true,
+      "paidReady": false,
+      "runtimeCoverageVerified": false
+    },
+    "changelog": "Root changelog and bundled src/data/changelog.json regenerated with existing build script.",
+    "actions": "New exact-source CLI CI, Strict Sandbox, primary IDE and relevant supplemental matrices remain mandatory and pending. Original R5 passes do not prove the new commit."
+  },
+  "limits": "No original120second timeout increase, test assertion removal, model tool or request budget changes, runner/architecture substitution, live provider or paid-model samples. Existing v3 native receipts keep their original candidate/source identities. Interactive REPL and bundled changelog bytes change, so whole-production-tree equivalence to the old candidate must not be claimed."
+}

@@ -269,11 +269,15 @@ describe("durable MCP task auxiliary runtime", () => {
     const accepted = await host.runtime.create("remote", "export", {});
     const updates = [];
     const deliveries = [];
-    setTimeout(() => f.complete(), 5);
     const receipt = await host.runtime.watch(accepted.localId, {
       intervalMs: 10,
-      timeoutMs: 500,
-      onUpdate: (value) => updates.push(value.remoteStatus),
+      // This test verifies delivery across two actual polls and durable I/O.
+      // The stalled-phase tests below exercise the precise watch deadline.
+      timeoutMs: 15_000,
+      onUpdate: (value) => {
+        updates.push(value.remoteStatus);
+        if (value.remoteStatus === "working") f.complete();
+      },
       onDelivery: (value, delivery) =>
         deliveries.push({
           id: value.deliveryId,
@@ -287,6 +291,7 @@ describe("durable MCP task auxiliary runtime", () => {
       duplicate: false,
       watched: true,
     });
+    expect(updates[0]).toBe("working");
     expect(updates).toContain("completed");
     expect(deliveries).toEqual([
       {

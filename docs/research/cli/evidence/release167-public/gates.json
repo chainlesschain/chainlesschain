@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "verifiedAt": "2026-11-29T03:25:16.649Z",
+  "repository": "longfa/chainlesschain",
+  "sha": "d50c557204cd0a390037f81129ef99beccd0a67c",
+  "gates": [
+    {
+      "workflow": "cli-ci.yml",
+      "name": "CLI CI",
+      "sha": "d50c557204cd0a390037f81129ef99beccd0a67c",
+      "runId": 46212661724,
+      "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/46212661724",
+      "conclusion": "success",
+      "platforms": ["linux", "macos", "windows"]
+    },
+    {
+      "workflow": "cli-strict-sandbox.yml",
+      "name": "CLI Strict Sandbox",
+      "sha": "d50c557204cd0a390037f81129ef99beccd0a67c",
+      "runId": 46212661646,
+      "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/46212661646",
+      "conclusion": "success",
+      "platforms": ["linux", "macos", "windows"]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+import { describe, expect, it, vi } from "vitest";
+import { Orchestrator } from "../src/lib/orchestrator.js";
+
+const OFFLINE_MODEL = {
+  chat: vi.fn(async () => ({ content: "Break the task into one implementation step." })),
+};
+
+function makeOrchestrator(backends) {
+  const notifyStart = vi.fn(async () => {});
+  const notifier = { isConfigured: true, notifyStart };
+  const orchestrator = new Orchestrator({
+    cwd: process.cwd(),
+    agents: { backends, strategy: "round-robin" },
+    notifier,
+    llm: OFFLINE_MODEL,
+    maxRetries: 0,
+  });
+  const decompose = vi.fn();
+  orchestrator.on("task:decomposing", decompose);
+  return { orchestrator, decompose, notifyStart };
+}
+
+describe("Orchestrator.addTask admission preflight", () => {
+  it("admits a supported native API backend, decomposes, and notifies start", async () => {
+    const { orchestrator, decompose, notifyStart } = makeOrchestrator([
+      { type: "ollama", model: "offline-test-model", baseUrl: "http://127.0.0.1:1", isCLI: false },
+    ]);
+
+    const task = await orchestrator.addTask("Implement an offline test change", {
+      runCI: false,
+      notify: true,
+    });
+
+    expect(task).toMatchObject({ description: "Implement an offline test change" });
+    expect(decompose).toHaveBeenCalledTimes(1);
+    expect(OFFLINE_MODEL.chat).toHaveBeenCalled();
+    expect(notifyStart).toHaveBeenCalledTimes(1);
+    expect(notifyStart).toHaveBeenCalledWith(expect.objectContaining({
+      taskId: task.id,
+      description: "Implement an offline test change",
+    }));
+  });
+
+  it("rejects a CLI-only backend before decomposition or start notification", async () => {
+    const { orchestrator, decompose, notifyStart } = makeOrchestrator([
+      { type: "claude" },
+    ]);
+
+    await expect(orchestrator.addTask("Implement an offline test change", {
+      runCI: false,
+      notify: true,
+    })).rejects.toMatchObject({
+      code: "AGENT_ROUTER_EXTERNAL_MODEL_INGRESS_UNATTESTED",
+    });
+    expect(decompose).not.toHaveBeenCalled();
+    expect(notifyStart).not.toHaveBeenCalled();
+  });
+});

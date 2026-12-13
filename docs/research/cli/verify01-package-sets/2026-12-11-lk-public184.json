@@ -1,0 +1,85 @@
+{
+  "schema": "chainlesschain.native-package-set/v1",
+  "resolvedAt": "2026-12-11T13:04:39.267Z",
+  "versions": {
+    "cli": "0.166.184",
+    "vscode": "0.37.220",
+    "jetbrains": "0.4.234",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "nativeDeliveryRecovery": "native-delivery-recovery-v5",
+  "cohort": {
+    "id": "lk-sol62-36plus9-provider-context-output10240-turn60-retry-v1",
+    "provider": "lk",
+    "model": "gpt-6.2-sol",
+    "endpoint": "https://api.vv666.ai/v1/chat/completions",
+    "executionId": "lk-sol62-public184-20261211",
+    "projectCommit": "f50dda1a2b4ac543755a0fe43dc0ffd621a0005d",
+    "parentProjectCommit": "b2aa3aba082873570e85dce39b00754e5504ff37",
+    "projectSelection": "docs/research/cli/verify01-project-revisions/2026-12-11-lk-public184.json",
+    "samples": 45,
+    "ordinaryTasks": 36,
+    "independentFirstRuns": 9,
+    "historicalScoresUnchanged": true,
+    "formalObservation": false
+  },
+  "lkFollowup": {
+    "id": "lk-sol62-36plus9-provider-context-output10240-turn60-retry-v1",
+    "baselineRunId": 46228995428,
+    "baselineSource": "f23fe0c07e06866d93b1f9f89c92987c0f27040f",
+    "promptPolicy": "source-verified-candidate-contracts-v11",
+    "budgets": {
+      "modelTurns": 60,
+      "physicalRequests": 72,
+      "outputTokens": 10240,
+      "ordinaryDeadlineMs": 3600000,
+      "firstRunDeadlineMs": 5400000,
+      "providerRetries": 1
+    }
+  },
+  "diagnosticExecution": {
+    "contextPolicy": "provider"
+  },
+  "releaseSourceCommits": {
+    "cli": "f50dda1a2b4ac543755a0fe43dc0ffd621a0005d",
+    "openVsx": "f50dda1a2b4ac543755a0fe43dc0ffd621a0005d",
+    "jetbrains": "f50dda1a2b4ac543755a0fe43dc0ffd621a0005d"
+  },
+  "publicGeneratorProof": {
+    "path": "docs/research/cli/evidence/release184-public/publication.json",
+    "digest": "sha256:97e04bd635005771ae2e59e514f922bac58c78f05073bf4938a4b2e8888caec4"
+  },
+  "publicReadbackEvidence": [
+    {
+      "path": "docs/research/cli/evidence/release184-public/publication.json",
+      "sha256": "97e04bd635005771ae2e59e514f922bac58c78f05073bf4938a4b2e8888caec4"
+    }
+  ],
+  "expectedPublicArtifacts": {
+    "cli": {
+      "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.184.tgz",
+      "integrity": "sha512-OB+isC/Cz2V5N4bJ0L81V77zsqRTkPig54VjHOTX1UMgizMPwbD+eVE9LpCWezGOH38Tc7/nt/BIq9Nzt7nK3g=="
+    },
+    "vscode": {
+      "sha256": "81dcb6a1e7cc71420e8dbadc9b682fb9a5bf54f7cd9feedd96b5461e1056022c",
+      "recommendedCli": "0.166.184"
+    },
+    "jetbrains": {
+      "sha256": "8315317f1d753033fe98ca3011ea7da5568554b44148266ed77c01b760dd3ffc",
+      "recommendedCli": "0.166.184"
+    }
+  },
+  "origin": {
+    "jetbrains": {
+      "updateId": 1235465,
+      "file": "32208/1235465/chainlesschain-ide-bridge-0.4.234.zip"
+    }
+  },
+  "publicArtifacts": {
+    "jetbrains": {
+      "digest": "sha256:8315317f1d753033fe98ca3011ea7da5568554b44148266ed77c01b760dd3ffc",
+      "bytes": 1639450
+    }
+  }
+}

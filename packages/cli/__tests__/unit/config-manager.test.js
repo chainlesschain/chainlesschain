@@ -137,8 +137,8 @@ describe("config-manager", () => {
     };
     const lk = {
       provider: "custom",
-      model: "tt-6-luna",
-      baseUrl: "https://api.lk888.ai/v1",
+      model: "gpt-6.1-sol",
+      baseUrl: "https://api.vv666.ai/v1",
     };
     mod.updateConfigAtomically((config) => {
       config.llm = { ...volc };
@@ -152,14 +152,14 @@ describe("config-manager", () => {
     expect(mod.loadConfig().llm.apiKey).toBe("legacy-volc-key");
     saveLlmConnection({
       provider: "anthropic",
-      model: "fb-5-2",
+      model: "claude-opus-5-5",
       baseUrl: "https://api.lk666.ai/v1",
     });
     expect(mod.loadConfig().llm.apiKey).toBe("lk-saved-key");
     saveLlmConnection({
       provider: "gemini",
-      model: "gem-3.8-flash",
-      baseUrl: "https://api.lk888.ai/v1beta",
+      model: "gemini-4-carbon",
+      baseUrl: "https://api.vv666.ai/v1beta",
       apiKey: "rotated-lk-key",
     });
     saveLlmConnection(volc);
@@ -437,6 +437,44 @@ describe("config-manager", () => {
     expect(mod.loadConfig().llm.apiKey).toBeNull();
     expect(warn).toHaveBeenCalledOnce();
     expect(warn.mock.calls[0][0]).toMatch(/secret is missing.*llm\.apiKey/i);
+  });
+
+  it("reads only the requested startup secret and preserves other secret references", async () => {
+    const mod = await import("../../src/lib/config-manager.js");
+    const providerRef = { __cc_secret_ref: "config/model-key" };
+    const enterpriseRef = { __cc_secret_ref: "config/enterprise-key" };
+    writeFileSync(
+      configPath,
+      JSON.stringify({
+        llm: { model: "initial-model", apiKey: providerRef },
+        enterprise: { apiKey: enterpriseRef },
+      }),
+    );
+    const readSecret = vi.fn((ref) => {
+      if (ref === providerRef.__cc_secret_ref) return "fixture-key";
+      throw Object.assign(new Error("secret store command timed out"), {
+        code: "ETIMEDOUT",
+      });
+    });
+    const warn = vi.fn();
+    mod._deps.createSecretStore = () => ({ get: readSecret });
+    mod._deps.warn = warn;
+
+    expect(mod.getConfigValue("llm.model")).toBe("initial-model");
+    expect(readSecret).not.toHaveBeenCalled();
+
+    const loaded = mod.loadConfig({ secretPath: "llm.apiKey" });
+    expect(loaded.llm.apiKey).toBe("fixture-key");
+    expect(loaded.enterprise.apiKey).toEqual(enterpriseRef);
+    expect(readSecret.mock.calls).toEqual([[providerRef.__cc_secret_ref]]);
+    expect(warn).not.toHaveBeenCalled();
+
+    loaded.llm.model = "updated-model";
+    mod.saveConfig(loaded);
+    const saved = JSON.parse(readFileSync(configPath, "utf8"));
+    expect(saved.llm.apiKey).toEqual(providerRef);
+    expect(saved.enterprise.apiKey).toEqual(enterpriseRef);
+    expect(saved.llm.model).toBe("updated-model");
   });
 
   it("loadConfig handles corrupt JSON gracefully", async () => {

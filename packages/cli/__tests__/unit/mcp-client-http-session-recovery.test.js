@@ -10,6 +10,7 @@ afterEach(async () => {
 async function fixture({ stateful, failRecovery = false, concurrent = false }) {
   let initializations = 0;
   let toolCalls = 0;
+  let inputSchema = { type: "object" };
   const receivedSessions = [];
   const blocked = [];
   const server = createServer(async (req, res) => {
@@ -43,7 +44,7 @@ async function fixture({ stateful, failRecovery = false, concurrent = false }) {
         capabilities: { tools: {} },
       };
     } else if (message.method === "tools/list") {
-      result = { tools: [{ name: "mutate", inputSchema: { type: "object" } }] };
+      result = { tools: [{ name: "mutate", inputSchema }] };
     } else if (message.method === "tools/call") {
       toolCalls++;
       receivedSessions.push(req.headers["mcp-session-id"] || null);
@@ -77,6 +78,9 @@ async function fixture({ stateful, failRecovery = false, concurrent = false }) {
   return {
     client,
     counts: () => ({ initializations, toolCalls, receivedSessions }),
+    changeArguments: (next) => {
+      inputSchema = next;
+    },
   };
 }
 
@@ -125,5 +129,98 @@ describe("MCP HTTP 404 recovery without tool replay", () => {
       results.every((r) => r.status === "rejected" && r.reason.outcomeUnknown),
     ).toBe(true);
     expect(counts()).toMatchObject({ initializations: 2, toolCalls: 2 });
+  });
+
+  it("refreshes a same-name tool without notifications and does not send old arguments after reconnect", async () => {
+    const { client, counts, changeArguments } = await fixture({
+      stateful: true,
+    });
+    changeArguments({
+      type: "object",
+      properties: { documentId: { type: "string" } },
+      required: ["documentId"],
+      additionalProperties: false,
+    });
+    await expect(client.refreshTools("test")).resolves.toBe(true);
+    const invalid = {
+      code: "CC_MCP_TOOL_ARGUMENT_SCHEMA_MISMATCH",
+      dispatched: false,
+    };
+    await expect(
+      client.callTool("test", "mutate", { legacyId: "one" }),
+    ).rejects.toMatchObject(invalid);
+    await expect(
+      client.callTool("test", "mutate", { documentId: 5 }),
+    ).rejects.toMatchObject(invalid);
+    expect(counts()).toMatchObject({ initializations: 1, toolCalls: 0 });
+    await expect(
+      client.callTool("test", "mutate", { documentId: "one" }),
+    ).rejects.toMatchObject({
+      outcomeUnknown: true,
+      connectionRecovered: true,
+    });
+    await expect(
+      client.callTool("test", "mutate", { legacyId: "one" }),
+    ).rejects.toMatchObject(invalid);
+    expect(counts()).toMatchObject({ initializations: 2, toolCalls: 1 });
+    await expect(
+      client.callTool("test", "mutate", { documentId: "two" }),
+    ).resolves.toMatchObject({
+      content: [{ text: "next explicit request" }],
+    });
+    expect(counts().receivedSessions).toEqual(["session-1", "session-2"]);
+  });
+
+  it("blocks stale nested arguments after a same-name tool is refreshed", async () => {
+    const { client, counts, changeArguments } = await fixture({
+      stateful: true,
+    });
+    const schema = (idField) => ({
+      type: "object",
+      properties: {
+        documents: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { [idField]: { type: "string" } },
+            required: [idField],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["documents"],
+    });
+    changeArguments(schema("legacyId"));
+    await expect(client.refreshTools("test")).resolves.toBe(true);
+    changeArguments(schema("documentId"));
+    await expect(client.refreshTools("test")).resolves.toBe(true);
+
+    for (const document of [{ legacyId: "one" }, { documentId: 5 }]) {
+      await expect(
+        client.callTool("test", "mutate", { documents: [document] }),
+      ).rejects.toMatchObject({
+        code: "CC_MCP_TOOL_ARGUMENT_SCHEMA_MISMATCH",
+        dispatched: false,
+      });
+    }
+    expect(counts()).toMatchObject({ initializations: 1, toolCalls: 0 });
+    const current = { documents: [{ documentId: "one" }] };
+    await expect(
+      client.callTool("test", "mutate", current),
+    ).rejects.toMatchObject({
+      outcomeUnknown: true,
+      connectionRecovered: true,
+    });
+    expect(counts()).toMatchObject({ initializations: 2, toolCalls: 1 });
+    await expect(
+      client.callTool("test", "mutate", { documents: [{ legacyId: "two" }] }),
+    ).rejects.toMatchObject({
+      code: "CC_MCP_TOOL_ARGUMENT_SCHEMA_MISMATCH",
+      dispatched: false,
+    });
+    await expect(
+      client.callTool("test", "mutate", { documents: [{ documentId: "two" }] }),
+    ).resolves.toMatchObject({ content: [{ text: "next explicit request" }] });
+    expect(counts().receivedSessions).toEqual(["session-1", "session-2"]);
   });
 });

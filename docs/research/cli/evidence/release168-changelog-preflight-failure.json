@@ -1,0 +1,25 @@
+{
+  "schema": "chainlesschain.release-preparation-confirmed-issue/v1",
+  "cliVersion": "0.166.168",
+  "sourceCommit": "30642b066a56ffb4bc70bf69ab493b1673150a83",
+  "workflowRunId": 46432935994,
+  "jobId": 141913541814,
+  "stage": "CLI CI source-review preflight: Verify committed changelog before test fan-out",
+  "localTrigger": "node packages/cli/scripts/build-changelog.mjs",
+  "error": "latest documented CLI version is 0.166.167, package version is 0.166.168",
+  "cause": "Release version preparation updated CLI package metadata but omitted the repository-root CHANGELOG.md and committed bundled src/data/changelog.json.",
+  "fix": "Add a truthful candidate 0.166.168 changelog entry with current pairing and release limits, then regenerate the deterministic bundled CLI changelog using the existing build script.",
+  "validation": {
+    "beforeFixExitCode": 1,
+    "afterFixBuildExitCode": 0,
+    "generatedCliReleaseRecords": 128,
+    "changelogParserLoadCommandAndArtifactParityTests": {
+      "files": 4,
+      "passed": 22,
+      "failed": 0
+    },
+    "releaseWorkflowContractTests": { "passed": 28, "failed": 0 },
+    "authoritativeActionsRerun": "pending on the new exact release commit; local checks do not replace the release matrices"
+  },
+  "publication": "No 0.166.168 publication has occurred. Keep OIDC and all exact-source release gates."
+}

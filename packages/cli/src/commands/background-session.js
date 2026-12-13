@@ -1148,6 +1148,19 @@ export function registerBackgroundSessionCommands(program) {
       "Continue a finished/crashed background session as a new background run on the same conversation",
     )
     .option("--json", "Output as JSON")
+    .addHelpText(
+      "after",
+      `
+Inspect the saved launch profile before resuming:
+  cc daemon view BACKGROUND_ID --json
+  cc daemon resume BACKGROUND_ID "Continue from the saved state" --json
+
+Compatibility errors use BACKGROUND_LAUNCH_PROFILE_INCOMPATIBLE and reasons
+such as model-changed, permission-mode-changed (acceptEdits to manual), and
+permission-mode-loosened (manual to acceptEdits). Review the saved profile
+before starting a new run with a different configuration.
+`,
+    )
     .action(async (id, prompt, options) => {
       try {
         const { resumeBackgroundAgent } = await loadSupervisor();
@@ -1165,6 +1178,20 @@ export function registerBackgroundSessionCommands(program) {
         logger.log(chalk.gray(`  session ${state.sessionId}`));
         logger.log(chalk.gray(`  attach: cc attach ${state.id}`));
       } catch (error) {
+        if (
+          options.json &&
+          error.code === "BACKGROUND_LAUNCH_PROFILE_INCOMPATIBLE"
+        ) {
+          console.log(
+            JSON.stringify({
+              error: {
+                code: error.code,
+                reasons: error.reasons,
+                message: error.message,
+              },
+            }),
+          );
+        }
         logger.error(chalk.red(error.message));
         process.exitCode = 1;
       }

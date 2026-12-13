@@ -790,6 +790,18 @@ public final class IntellijEditorFacade implements EditorFacade, AutoCloseable {
             String title,
             String operation,
             String targetPath) {
+        return openDiff(path, modifiedText, originalText, title, operation, targetPath, false);
+    }
+
+    @Override
+    public Map<String, Object> openDiff(
+            String path,
+            String modifiedText,
+            String originalText,
+            String title,
+            String operation,
+            String targetPath,
+            boolean requireFreshBaseline) {
         final AtomicReference<Map<String, Object>> result = new AtomicReference<>();
         final String diffOperation = List.of("modify", "create", "delete", "rename")
                 .contains(operation) ? operation : "modify";
@@ -798,7 +810,10 @@ public final class IntellijEditorFacade implements EditorFacade, AutoCloseable {
         // Show the diff + the accept/reject prompt on the EDT and block until done.
         ApplicationManager.getApplication().invokeAndWait(() -> {
             DiffContentFactory factory = DiffContentFactory.getInstance();
-            VirtualFile vf = LocalFileSystem.getInstance().findFileByPath(path);
+            LocalFileSystem fileSystem = LocalFileSystem.getInstance();
+            VirtualFile vf = requireFreshBaseline && !"create".equals(diffOperation)
+                    ? fileSystem.refreshAndFindFileByPath(path)
+                    : fileSystem.findFileByPath(path);
             String left = originalText;
             if (left == null && vf != null) {
                 left = readDocumentText(vf);
@@ -859,17 +874,22 @@ public final class IntellijEditorFacade implements EditorFacade, AutoCloseable {
             String shownNow = rightDoc.getText();
             String reviewed = shownNow.equals(proposalShown) ? modifiedText : shownNow;
 
+            final String reviewBaseline = left;
+            java.util.function.BooleanSupplier mayApplyReview = () -> requireFreshBaseline
+                    ? singleDiffBaselineIsCurrent(path, reviewBaseline, diffOperation)
+                    : confirmDriftOverwrite(vf, path, originalText);
             Map<String, Object> r = new LinkedHashMap<>();
             if (choice == 0) { // Accept — applies the explicit filesystem intent
                 // Optimistic-concurrency gate: the review was decided against
                 // originalText — if the file moved on disk meanwhile, don't
                 // blind-write. No baseline (null) → legacy path, no prompt.
-                if (!confirmDriftOverwrite(vf, path, originalText)) {
+                if (!mayApplyReview.getAsBoolean()) {
                     r.put("outcome", "rejected");
                     r.put("path", path);
                     r.put("reason", DiffApplyGuard.REASON_DISK_DRIFTED);
                 } else {
                     try {
+                        String appliedText = reviewed;
                         if ("delete".equals(diffOperation)) {
                             deleteReviewedFile(vf);
                         } else if ("rename".equals(diffOperation)) {
@@ -877,12 +897,12 @@ public final class IntellijEditorFacade implements EditorFacade, AutoCloseable {
                         } else if ("create".equals(diffOperation)) {
                             createReviewedFile(path, reviewed);
                         } else {
-                            applyToFile(vf, reviewed);
+                            appliedText = applyToFile(vf, reviewed, requireFreshBaseline);
                         }
                         r.put("outcome", "accepted");
                         r.put("path", path);
                         if (!"delete".equals(diffOperation)) {
-                            r.put("finalText", reviewed);
+                            r.put("finalText", appliedText);
                         }
                     } catch (RuntimeException e) {
                         r.put("outcome", "rejected");
@@ -899,7 +919,7 @@ public final class IntellijEditorFacade implements EditorFacade, AutoCloseable {
                     // Esc / nothing picked → fail-safe: nothing is written.
                     r.put("outcome", "rejected");
                     r.put("path", path);
-                } else if (!confirmDriftOverwrite(vf, path, originalText)) {
+                } else if (!mayApplyReview.getAsBoolean()) {
                     // Same drift gate as Accept: the hunks were computed against
                     // the agent's baseline, so a moved disk would be clobbered.
                     r.put("outcome", "rejected");
@@ -907,13 +927,18 @@ public final class IntellijEditorFacade implements EditorFacade, AutoCloseable {
                     r.put("reason", DiffApplyGuard.REASON_DISK_DRIFTED);
                 } else {
                     String finalText = DiffHunks.applyHunks(baseline, hunks, picked);
-                    applyToFile(vf, finalText);
-                    r.put("outcome", "accepted");
                     r.put("path", path);
-                    r.put("finalText", finalText);
-                    r.put("appliedHunks", picked.size());
-                    r.put("totalHunks", hunks.size());
-                    r.put("selectedHunks", new ArrayList<Integer>(picked));
+                    try {
+                        String appliedText = applyToFile(vf, finalText, requireFreshBaseline);
+                        r.put("outcome", "accepted");
+                        r.put("finalText", appliedText);
+                        r.put("appliedHunks", picked.size());
+                        r.put("totalHunks", hunks.size());
+                        r.put("selectedHunks", new ArrayList<Integer>(picked));
+                    } catch (RuntimeException e) {
+                        r.put("outcome", "rejected");
+                        r.put("reason", "apply failed: " + boundedMessage(e));
+                    }
                 }
             } else if ((!lifecycleOperation && choice == 2)
                     || (lifecycleOperation && choice == 1)) { // Request changes…
@@ -1204,6 +1229,10 @@ public final class IntellijEditorFacade implements EditorFacade, AutoCloseable {
     }
 
     private void applyToFile(VirtualFile vf, String text) {
+        applyToFile(vf, text, false);
+    }
+
+    private String applyToFile(VirtualFile vf, String text, boolean requireSaved) {
         if (vf == null) {
             throw new IllegalStateException("Review target file not found");
         }
@@ -1216,6 +1245,20 @@ public final class IntellijEditorFacade implements EditorFacade, AutoCloseable {
             doc.setText(text);
             FileDocumentManager.getInstance().saveDocument(doc);
         });
+        if (!requireSaved) return text;
+        if (FileDocumentManager.getInstance().isDocumentUnsaved(doc)) {
+            throw new IllegalStateException("The IDE could not save the reviewed file");
+        }
+        try {
+            String saved = Files.readString(Path.of(vf.getPath()), StandardCharsets.UTF_8);
+            String documentText = saved.startsWith("\uFEFF") ? saved.substring(1) : saved;
+            if (!doc.getText().equals(documentText.replace("\r\n", "\n").replace('\r', '\n'))) {
+                throw new IllegalStateException("The saved file differs from the IDE document");
+            }
+            return saved;
+        } catch (IOException e) {
+            throw new IllegalStateException("The IDE could not verify the saved file", e);
+        }
     }
 
     private static boolean supportsPosixModeChanges() {
@@ -1555,6 +1598,24 @@ public final class IntellijEditorFacade implements EditorFacade, AutoCloseable {
                 Messages.getCancelButton(),
                 null);
         return pick == Messages.YES;
+    }
+
+    private boolean singleDiffBaselineIsCurrent(String path, String baseline, String operation) {
+        Path disk = Path.of(path);
+        if ("create".equals(operation)) return Files.notExists(disk, LinkOption.NOFOLLOW_LINKS);
+        if (baseline == null) return false;
+        try {
+            if (Files.size(disk) > DiffApplyGuard.MAX_REVIEW_FILE_BYTES
+                    || !baseline.equals(Files.readString(disk))) return false;
+        } catch (IOException e) {
+            return false;
+        }
+        VirtualFile file = LocalFileSystem.getInstance().findFileByPath(path);
+        if (file == null || !file.isValid()) return false;
+        FileDocumentManager documents = FileDocumentManager.getInstance();
+        Document document = documents.getCachedDocument(file);
+        return document == null || !documents.isDocumentUnsaved(document)
+                || document.getText().equals(baseline.replace("\r\n", "\n").replace('\r', '\n'));
     }
 
     /** Resolve a path → VirtualFile, then run the drift gate. */

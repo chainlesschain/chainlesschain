@@ -42,6 +42,7 @@ import chalk from "chalk";
 import { logger } from "../lib/logger.js";
 import { BUILT_IN_PROVIDERS } from "../lib/llm-providers.js";
 import { loadConfig } from "../lib/config-manager.js";
+import { providerEnvironmentKey } from "../lib/provider-protocol.js";
 import { resolveLlmConnection } from "../lib/llm-connection-resolution.js";
 import { expandFileRefsAsync } from "../runtime/file-ref-expander.js";
 import {
@@ -380,9 +381,7 @@ export async function startChatRepl(options = {}) {
         const providerDef = BUILT_IN_PROVIDERS.anthropic;
         const url =
           baseUrl || providerDef?.baseUrl || "https://api.anthropic.com/v1";
-        const key =
-          apiKey ||
-          (providerDef?.apiKeyEnv ? process.env[providerDef.apiKeyEnv] : null);
+        const key = apiKey || providerEnvironmentKey(providerDef, url);
         if (!key)
           throw new Error(
             `API key required for anthropic (set ${providerDef?.apiKeyEnv || "ANTHROPIC_API_KEY"})`,
@@ -402,9 +401,7 @@ export async function startChatRepl(options = {}) {
           baseUrl ||
           providerDef?.baseUrl ||
           "https://generativelanguage.googleapis.com/v1beta";
-        const key =
-          apiKey ||
-          (providerDef?.apiKeyEnv ? process.env[providerDef.apiKeyEnv] : null);
+        const key = apiKey || providerEnvironmentKey(providerDef, url);
         if (!key)
           throw new Error(
             `API key required for gemini (set ${providerDef?.apiKeyEnv || "GEMINI_API_KEY"})`,
@@ -423,9 +420,7 @@ export async function startChatRepl(options = {}) {
         const providerDef = BUILT_IN_PROVIDERS[provider];
         const url =
           baseUrl || providerDef?.baseUrl || "https://api.openai.com/v1";
-        const key =
-          apiKey ||
-          (providerDef?.apiKeyEnv ? process.env[providerDef.apiKeyEnv] : null);
+        const key = apiKey || providerEnvironmentKey(providerDef, url);
         if (!key)
           throw new Error(
             `API key required for ${provider} (set ${providerDef?.apiKeyEnv || "API key"})`,

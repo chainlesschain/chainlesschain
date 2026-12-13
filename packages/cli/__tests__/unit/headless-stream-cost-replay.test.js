@@ -1082,6 +1082,7 @@ describe("runAgentHeadlessStream stream_retry (auto-retry notice, 2.1.181)", () 
       });
       options.onStreamRetry?.(1, error, {
         durationMs: 4321,
+        callId: "mdl-retry-fixture",
         provider: "anthropic",
         model: "claude-sonnet-4-6",
       });
@@ -1118,6 +1119,7 @@ describe("runAgentHeadlessStream stream_retry (auto-retry notice, 2.1.181)", () 
           provider: "anthropic",
           model: "claude-sonnet-4-6",
           reason: "timeout",
+          callId: "mdl-retry-fixture",
         },
       },
     ]);

@@ -135,6 +135,37 @@ describe("openAIStream", () => {
     expect(await collect(openAIStream(args))).toEqual(["x"]);
   });
 
+  it.each([
+    { error: { type: "upstream_error", message: "private upstream response" } },
+    {
+      type: "proxy.upstream_error",
+      req_id: "private provider request",
+      message: "private upstream response",
+    },
+  ])(
+    "treats an explicit provider error as terminal without requiring a completion marker",
+    async (providerError) => {
+      vi.stubGlobal(
+        "fetch",
+        mockFetch([
+          'data: {"choices":[{"delta":{"content":"partial"}}]}\n',
+          `data: ${JSON.stringify(providerError)}\n`,
+          'data: {"choices":[{"delta":{"content":"late"}}]}\n',
+        ]),
+      );
+      const stream = openAIStream(args);
+      expect(await stream.next()).toEqual({ done: false, value: "partial" });
+      await expect(stream.next()).rejects.toMatchObject({
+        code: "CC_CHAT_COMPLETIONS_STREAM_FAILED",
+        noReplay: true,
+        message: expect.stringMatching(
+          /upstream failure.*Usage could not be confirmed.*not retried/u,
+        ),
+      });
+      expect(fetch).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("throws on a non-ok response", async () => {
     vi.stubGlobal(
       "fetch",

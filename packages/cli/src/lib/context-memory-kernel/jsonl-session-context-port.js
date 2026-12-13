@@ -7,6 +7,7 @@ import {
   appendAuthorityEventIfHead,
   readVerifiedProjection,
 } from "../../harness/jsonl-session-store.js";
+import { estimateMessagesTokens } from "../../harness/prompt-compressor.js";
 import {
   contextItemsToMessages,
   messagesToContextItems,
@@ -37,10 +38,7 @@ function compactStats(event, messages) {
   const inputCount = Number(event?.metadata?.inputMessageCount || 0);
   const outputCount = messages.length;
   const originalTokens = Number(event?.metadata?.originalTokens || 0);
-  const compressedTokens = event.outputItems.reduce(
-    (total, item) => total + Number(item.tokenEstimate || 0),
-    0,
-  );
+  const compressedTokens = estimateMessagesTokens(messages);
   return {
     strategy: event.strategy,
     originalMessages: inputCount,
@@ -54,6 +52,8 @@ function compactStats(event, messages) {
 
 /** SessionContextPort backed by the CLI's verified, anchored JSONL transcript. */
 export class JsonlSessionContextPort {
+  #checkpointPrefix = null;
+
   constructor({
     sessionId,
     allowedSinks = ["*"],
@@ -78,13 +78,45 @@ export class JsonlSessionContextPort {
 
   readTaskCheckpoint() {
     return readVerifiedProjection(this.sessionId, () => {
+      const prefix = this.#checkpointPrefix;
+      let prefixVerified = !prefix;
+      let eventCount = 0;
       let checkpoint = null;
+      const verifyCheckpoint = (event) => {
+        if (event.type === TASK_CHECKPOINT_EVENT_TYPE)
+          checkpoint = verifyTaskCheckpoint(event.data, this.sessionId);
+      };
       return {
         accept: (event) => {
-          if (event.type === TASK_CHECKPOINT_EVENT_TYPE)
-            checkpoint = verifyTaskCheckpoint(event.data, this.sessionId);
+          eventCount++;
+          if (prefixVerified) verifyCheckpoint(event);
+          else if (
+            eventCount === prefix.eventCount &&
+            event.hash === prefix.head
+          ) {
+            prefixVerified = true;
+            checkpoint = prefix.checkpoint;
+          }
         },
-        finish: (authority) => ({ checkpoint, head: authority.headHash }),
+        finish: (authority) => {
+          // The store checks every row's chain hash, transcript structure and
+          // current anchor before finish. An identical prefix head proves its
+          // checkpoint digests were already checked by this port. A replacement
+          // history must validate all its checkpoints under the same read lock.
+          if (!prefixVerified && authority.eventCount > 0)
+            authority.replayEvents(verifyCheckpoint);
+          this.#checkpointPrefix = authority.headHash
+            ? {
+                eventCount: authority.eventCount,
+                head: authority.headHash,
+                checkpoint,
+              }
+            : null;
+          return {
+            checkpoint: structuredClone(checkpoint),
+            head: authority.headHash,
+          };
+        },
       };
     });
   }

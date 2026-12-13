@@ -105,7 +105,7 @@
       "testId": "rejects raw Git blob or object approval input before contacting the IDE",
       "producer": {
         "path": "packages/cli/__tests__/unit/ide-diff-approval.test.js",
-        "sha256": "sha256:7b34f2483e9a1f849c5bcd34035676e0fa39f2340417d9b527c497dbbc07044d"
+        "sha256": "sha256:7d484d262feefc0f525c63456276ed32efc212d6a50fe9d1fc1b2ede0fa6ae19"
       },
       "gates": ["CLI CI", "CLI Strict Sandbox", "IDE Roadmap Safety Matrix"],
       "operatingSystems": ["linux", "macos", "windows"]
@@ -163,7 +163,7 @@
       "testId": "rejects bypassPermissions when managed policy disables it",
       "producer": {
         "path": "packages/cli/__tests__/unit/headless-runner.test.js",
-        "sha256": "sha256:5ca7792013e43ba2ce74d1126761d9ac64df86cdefa22801c11aacf53000781f"
+        "sha256": "sha256:9262307a4cfb6268d111142f4334769e6b40f723337876ec2f30d9a91f16dca8"
       },
       "gates": ["CLI CI", "CLI Strict Sandbox", "IDE Roadmap Safety Matrix"],
       "operatingSystems": ["linux", "macos", "windows"]
@@ -281,7 +281,7 @@
       "testId": "does not let CC_SANDBOX_DISABLE bypass strict mode",
       "producer": {
         "path": "packages/cli/__tests__/unit/process-execution-broker-platform-sandbox.test.js",
-        "sha256": "sha256:b3c11d169b0459ef8362fdcdaf85d974c5d66236408d4521d7c5d1b89cf4e0af"
+        "sha256": "sha256:d5efdcf10630beaf593fa4ab7cb517dae3ae3d324ac337ef3460f5e30a84750f"
       },
       "gates": ["CLI CI", "CLI Strict Sandbox", "IDE Roadmap Safety Matrix"],
       "operatingSystems": ["linux", "macos", "windows"]
@@ -369,7 +369,7 @@
       "testId": "falls back to terminal confirm when the IDE dies mid-review",
       "producer": {
         "path": "packages/cli/__tests__/unit/ide-diff-approval.test.js",
-        "sha256": "sha256:7b34f2483e9a1f849c5bcd34035676e0fa39f2340417d9b527c497dbbc07044d"
+        "sha256": "sha256:7d484d262feefc0f525c63456276ed32efc212d6a50fe9d1fc1b2ede0fa6ae19"
       },
       "gates": ["CLI CI", "CLI Strict Sandbox", "IDE Roadmap Safety Matrix"],
       "operatingSystems": ["linux", "macos", "windows"]

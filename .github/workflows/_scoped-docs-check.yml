@@ -6,6 +6,9 @@ on:
       target_sha:
         required: true
         type: string
+      use_windows_runner:
+        type: boolean
+        default: false
     outputs:
       docs_only:
         value: ${{ jobs.validate.outputs.docs_only }}
@@ -20,13 +23,16 @@ permissions:
 jobs:
   validate:
     name: Detect and validate scoped documentation
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.use_windows_runner && 'windows-latest' || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
       docs_only: ${{ steps.scope.outputs.docs_only }}
       docs_validated: ${{ steps.scope.outputs.docs_validated }}
       target_sha: ${{ steps.scope.outputs.target_sha }}
     steps:
+      - name: Enable Windows long paths before checkout
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
       - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.target_sha }}

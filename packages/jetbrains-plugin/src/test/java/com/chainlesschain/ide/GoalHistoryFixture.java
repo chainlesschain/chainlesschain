@@ -1,5 +1,8 @@
 package com.chainlesschain.ide;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +22,11 @@ public final class GoalHistoryFixture {
         return raw;
     }
     public static void main(String[] args) throws Exception {
-        java.nio.file.Files.writeString(java.nio.file.Path.of(System.getProperty("dmm.fixture.pid")),Long.toString(ProcessHandle.current().pid()));
+        Path marker = Path.of(System.getProperty("dmm.fixture.pid"));
+        Path pending = marker.resolveSibling("child.pid.pending");
+        Files.writeString(pending, Long.toString(ProcessHandle.current().pid()));
+        // The parent can cancel as soon as the complete PID marker is visible.
+        Files.move(pending, marker, StandardCopyOption.ATOMIC_MOVE);
         String id=args[2];
         System.err.print("NEVER DISPLAY raw private path");
         System.out.print(id.equals("goal-invalid") ? "invalid JSON" : MiniJson.stringify(packet(id)));

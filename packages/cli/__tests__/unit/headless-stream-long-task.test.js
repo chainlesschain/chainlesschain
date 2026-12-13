@@ -25,7 +25,8 @@ describe("interactive long tasks", () => {
     async (stage) => {
       const source = Array.from(
         { length: 80 },
-        (_, i) => `section ${i + 1}: ${"text ".repeat(80)}`,
+        (_, i) =>
+          `section ${i + 1}: ${"text ".repeat(stage === "canonical_default" ? 400 : 80)}`,
       ).join("\n");
       writeFileSync(join(cwd, "long.txt"), source);
       const lines = [];
@@ -90,8 +91,11 @@ describe("interactive long tasks", () => {
           agentLoop: (messages, options) =>
             agentLoop(messages, {
               ...options,
-              // Exercise real count-based compaction and tool-pair repair without
-              // relying on any paid provider for the summarization itself.
+              // Fill the canonical window while leaving room for the host
+              // instructions and the next read cursor.
+              ...(stage === "canonical_default"
+                ? { contextMemoryModelWindowTokens: 32_768 }
+                : {}),
               autoMicroCompact: false,
               contextMemoryEnv: {
                 CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: stage,
@@ -125,10 +129,12 @@ describe("interactive long tasks", () => {
       ]);
       expect(outcome.exitCode).toBe(0);
       expect(offsets).toEqual(Array.from({ length: 80 }, (_, i) => i + 1));
-      expect(compactedCalls).toBeGreaterThan(0);
       expect(
         events.filter((event) => event.type === "compaction").length,
       ).toBeGreaterThanOrEqual(2);
+      // Legacy compaction emits a separate cursor marker. Canonical compaction
+      // can also keep the newest read result and its cursor in the tool round.
+      if (stage === "shadow") expect(compactedCalls).toBeGreaterThan(0);
       expect(events.find((event) => event.type === "result")).toMatchObject({
         subtype: "success",
         result: "All 80 sections reviewed.",

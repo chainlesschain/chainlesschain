@@ -1,0 +1,295 @@
+{
+  "schema": "chainlesschain.verify01-cli-ide-original-evidence/v1",
+  "runId": 46228995428,
+  "executionCommit": "f23fe0c07e06866d93b1f9f89c92987c0f27040f",
+  "samples": [
+    {
+      "sampleId": "first-run-win32-cli",
+      "artifactId": 15298620066,
+      "summaryDigest": "sha256:1793640fddefd3df75e8a92f7a75deff43d79d5c24e012317ef7da115ce187c9",
+      "streamDigest": "sha256:d96ad700e09299fe7ade6442f4bbd07baad5982a1d4672af773be0cd5bcd5cf8",
+      "eventCounts": {
+        "system": 1,
+        "run-started": 1,
+        "context.plan.created": 5,
+        "token_usage": 5,
+        "tool_use": 4,
+        "tool_result": 4,
+        "result": 1
+      },
+      "toolCounts": {
+        "read_file": 4
+      },
+      "finalSubtypes": ["error_deliverable_unverified"],
+      "physicalRequestsStarted": 5,
+      "generationPassed": false,
+      "host": {
+        "passed": false,
+        "failure": null,
+        "restartRequired": false
+      },
+      "recordedCommands": [
+        "cli-identity",
+        "config-baseUrl",
+        "config-model",
+        "config-provider",
+        "config-readback",
+        "model",
+        "npm-install"
+      ],
+      "identityArgs": ["--version"],
+      "identityPassed": true,
+      "versionStdout": "0.166.167",
+      "recordedHelpCommand": false,
+      "identityProcessDigest": "sha256:4dad20af9c8336823cf3dd1a79e48b9b7768768263333eaf5762b7d81fb525d5"
+    },
+    {
+      "sampleId": "verify-04",
+      "artifactId": 15296524960,
+      "summaryDigest": "sha256:51a20b0054a6e44001c5127677a028b4dcd6868c3f42279b39d2607d853daee0",
+      "streamDigest": "sha256:960351fd6864cad1ccc8fff2e5d6413e24ed3a4baccc76b0849ba9f47dada972",
+      "eventCounts": {
+        "system": 1,
+        "run-started": 1,
+        "context.plan.created": 20,
+        "token_usage": 20,
+        "tool_use": 34,
+        "tool_result": 34,
+        "compaction": 2,
+        "iteration_warning": 2,
+        "iteration_budget_exhausted": 1,
+        "result": 1
+      },
+      "toolCounts": {
+        "read_file": 11,
+        "write_file": 1,
+        "search_files": 16,
+        "edit_file": 5,
+        "list_dir": 1
+      },
+      "finalSubtypes": ["error_max_turns"],
+      "physicalRequestsStarted": 20,
+      "generationPassed": false,
+      "host": {
+        "passed": false,
+        "failure": null,
+        "restartRequired": false
+      },
+      "recordedCommands": [
+        "config-baseUrl",
+        "config-model",
+        "config-provider",
+        "config-readback",
+        "model"
+      ]
+    },
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "artifactId": 15298825381,
+      "summaryDigest": "sha256:db3e63ce93714a92428defc74de9f08678a4255a7bd03815b0f6cf08fc2914e1",
+      "streamDigest": "sha256:2d659c708b3835c25a19d116c225322a8a7b1238b35fa1ddac5f8400b3883ffa",
+      "eventCounts": {
+        "system": 8,
+        "run-started": 1,
+        "context.plan.created": 20,
+        "stream_event": 17,
+        "token_usage": 21,
+        "tool_use": 61,
+        "tool_result": 61,
+        "iteration_warning": 6,
+        "compaction": 4,
+        "compaction-degraded": 1,
+        "iteration_budget_exhausted": 1,
+        "result": 1
+      },
+      "toolCounts": {
+        "search_files": 38,
+        "read_file": 21,
+        "write_file": 2
+      },
+      "finalSubtypes": ["error_max_turns"],
+      "physicalRequestsStarted": 21,
+      "generationPassed": false,
+      "host": {
+        "passed": false,
+        "failure": "model task failed before a restartable result; see real protocol",
+        "restartRequired": true
+      },
+      "recordedCommands": [
+        "cli-identity",
+        "config-baseUrl",
+        "config-model",
+        "config-provider",
+        "config-readback",
+        "npm-install"
+      ],
+      "uiTestLogDigest": "sha256:123315095250fea1c6749b945a595761bf346556287f750f2b2c15ec7ab88c8d",
+      "initialUiTestBuildSuccessful": true,
+      "startupContractPasses": [
+        "PluginStartupContractTest > doesNotTreatAnUnexpectedNullResponseAsStartupReadiness() PASSED",
+        "PluginStartupContractTest > rejectsContractDriftImmediatelyAfterStartup() PASSED",
+        "PluginStartupContractTest > propagatesRemoteClassLoadingFailuresWithoutRetry() PASSED",
+        "PluginStartupContractTest > failsWithAReadinessDiagnosticIfTheLoaderNeverAppears() PASSED",
+        "PluginStartupContractTest > waitsForThePluginLoaderAfterTheFrameAppears() PASSED"
+      ],
+      "restartStateCaptured": false,
+      "protocolDigest": "sha256:da784140b2ed03f117301d43f9086c456cfb3961cf76328fd7844e1720c290ef",
+      "indexingConclusion": "No direct evidence establishes indexing as the cause; actual model/tool execution is recorded."
+    },
+    {
+      "sampleId": "verify-06",
+      "artifactId": 15298476101,
+      "summaryDigest": "sha256:d9db18a5f913f30766b509e583d18eb40dd4687d1fbc1a92530359bb9e242868",
+      "streamDigest": "sha256:5f6bb23e0ec4058bd17af99bd3393055216d72731754759bdaf8d56317697840",
+      "eventCounts": {
+        "system": 8,
+        "run-started": 1,
+        "context.plan.created": 20,
+        "stream_event": 5,
+        "token_usage": 20,
+        "tool_use": 70,
+        "tool_result": 70,
+        "iteration_warning": 7,
+        "compaction": 4,
+        "iteration_budget_exhausted": 1,
+        "result": 1
+      },
+      "toolCounts": {
+        "search_files": 42,
+        "read_file": 27,
+        "write_file": 1
+      },
+      "finalSubtypes": ["error_max_turns"],
+      "physicalRequestsStarted": 20,
+      "generationPassed": false,
+      "host": {
+        "passed": false,
+        "failure": "model task failed before a restartable result; see real protocol",
+        "restartRequired": true
+      },
+      "recordedCommands": [
+        "cli-identity",
+        "config-baseUrl",
+        "config-model",
+        "config-provider",
+        "config-readback",
+        "npm-install"
+      ],
+      "uiTestLogDigest": "sha256:1f584d4f95c7a0a38a08e1cc4827fffc3c27c4791c679a9c9a4c038214e74a25",
+      "initialUiTestBuildSuccessful": true,
+      "startupContractPasses": [
+        "PluginStartupContractTest > doesNotTreatAnUnexpectedNullResponseAsStartupReadiness() PASSED",
+        "PluginStartupContractTest > rejectsContractDriftImmediatelyAfterStartup() PASSED",
+        "PluginStartupContractTest > propagatesRemoteClassLoadingFailuresWithoutRetry() PASSED",
+        "PluginStartupContractTest > failsWithAReadinessDiagnosticIfTheLoaderNeverAppears() PASSED",
+        "PluginStartupContractTest > waitsForThePluginLoaderAfterTheFrameAppears() PASSED"
+      ],
+      "restartStateCaptured": false,
+      "protocolDigest": "sha256:a8bb51d73518085cb63bf4e8308485921ea664e84810be76468d74f189848386",
+      "indexingConclusion": "No direct evidence establishes indexing as the cause; actual model/tool execution is recorded."
+    },
+    {
+      "sampleId": "verify-15",
+      "artifactId": 15297719711,
+      "summaryDigest": "sha256:f827c7a215c38f3f38870aa444faf37f87d3bdb05fbf6d90a501c42c20208074",
+      "streamDigest": "sha256:dd54265781a1f9b6c090ba029687b2e74861ace72206915a048fbe5fbb000c86",
+      "eventCounts": {
+        "system": 10,
+        "run-started": 1,
+        "context.plan.created": 16,
+        "stream_event": 6,
+        "token_usage": 16,
+        "tool_use": 26,
+        "tool_result": 26,
+        "compaction": 6,
+        "iteration_warning": 2,
+        "result": 1
+      },
+      "toolCounts": {
+        "search_files": 6,
+        "read_file": 17,
+        "write_file": 3
+      },
+      "finalSubtypes": ["success"],
+      "physicalRequestsStarted": 16,
+      "generationPassed": true,
+      "host": {
+        "passed": true,
+        "failure": null,
+        "restartRequired": true
+      },
+      "recordedCommands": [
+        "cli-identity",
+        "config-baseUrl",
+        "config-model",
+        "config-provider",
+        "config-readback",
+        "npm-install"
+      ],
+      "uiTestLogDigest": "sha256:24937a402c003223e9a5b230264b00b13d54ad1d158862ac9bb09963228054bf",
+      "initialUiTestBuildSuccessful": true,
+      "startupContractPasses": [
+        "PluginStartupContractTest > doesNotTreatAnUnexpectedNullResponseAsStartupReadiness() PASSED",
+        "PluginStartupContractTest > rejectsContractDriftImmediatelyAfterStartup() PASSED",
+        "PluginStartupContractTest > propagatesRemoteClassLoadingFailuresWithoutRetry() PASSED",
+        "PluginStartupContractTest > failsWithAReadinessDiagnosticIfTheLoaderNeverAppears() PASSED",
+        "PluginStartupContractTest > waitsForThePluginLoaderAfterTheFrameAppears() PASSED"
+      ],
+      "restartStateCaptured": true,
+      "protocolDigest": "sha256:3128f8b92a4f45bff155425b5222f34ba3fe09df17b96f737b9a83e2d7eb805d",
+      "indexingConclusion": "No direct evidence establishes indexing as the cause; actual model/tool execution is recorded."
+    },
+    {
+      "sampleId": "verify-33",
+      "artifactId": 15298083600,
+      "summaryDigest": "sha256:c4d58ab9c68e6fefd2f6f985d59187648016824a45e89a71fa763342a220d9a4",
+      "streamDigest": "sha256:9429f727ed0763573329ff5ab04ed53ba8ef309e8a07825f5877b1d9b732f0ee",
+      "eventCounts": {
+        "system": 15,
+        "run-started": 1,
+        "context.plan.created": 20,
+        "stream_event": 5,
+        "token_usage": 20,
+        "tool_use": 64,
+        "tool_result": 64,
+        "compaction": 11,
+        "iteration_warning": 6,
+        "iteration_budget_exhausted": 1,
+        "result": 1
+      },
+      "toolCounts": {
+        "read_file": 51,
+        "search_files": 11,
+        "write_file": 2
+      },
+      "finalSubtypes": ["error_max_turns"],
+      "physicalRequestsStarted": 20,
+      "generationPassed": false,
+      "host": {
+        "passed": false,
+        "failure": "model task failed before a restartable result; see real protocol",
+        "restartRequired": true
+      },
+      "recordedCommands": [
+        "cli-identity",
+        "config-baseUrl",
+        "config-model",
+        "config-provider",
+        "config-readback",
+        "npm-install"
+      ],
+      "uiTestLogDigest": "sha256:6565206f851eb340f79b049b338c7d8d042c4e4fdf7ecd9984a8b7efa80b1f81",
+      "initialUiTestBuildSuccessful": true,
+      "startupContractPasses": [
+        "PluginStartupContractTest > doesNotTreatAnUnexpectedNullResponseAsStartupReadiness() PASSED",
+        "PluginStartupContractTest > rejectsContractDriftImmediatelyAfterStartup() PASSED",
+        "PluginStartupContractTest > propagatesRemoteClassLoadingFailuresWithoutRetry() PASSED",
+        "PluginStartupContractTest > failsWithAReadinessDiagnosticIfTheLoaderNeverAppears() PASSED",
+        "PluginStartupContractTest > waitsForThePluginLoaderAfterTheFrameAppears() PASSED"
+      ],
+      "restartStateCaptured": false,
+      "protocolDigest": "sha256:f4deb95eb7fee0f7258f3720584a255f24d1d30e4b10355f65b7f984d1d0cc11",
+      "indexingConclusion": "No direct evidence establishes indexing as the cause; actual model/tool execution is recorded."
+    }
+  ]
+}

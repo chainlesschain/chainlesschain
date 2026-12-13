@@ -1,0 +1,1132 @@
+{
+  "originalRun": "https://github.com/longfa/chainlesschain/actions/runs/47704060390",
+  "originalSource": "2d84197f36b74468835f165b182369aa295aaae2",
+  "originalAcceptanceReport": {
+    "id": 16016030717,
+    "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+  },
+  "substitutionRuns": [
+    {
+      "id": 47710896853,
+      "source": "4eeccc451c96ca623c650d2f3a65e90f27e10f24",
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/47710896853",
+      "conclusion": "failure"
+    },
+    {
+      "id": 47710897556,
+      "source": "4eeccc451c96ca623c650d2f3a65e90f27e10f24",
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/47710897556",
+      "conclusion": "failure"
+    },
+    {
+      "id": 47710897356,
+      "source": "4eeccc451c96ca623c650d2f3a65e90f27e10f24",
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/47710897356",
+      "conclusion": "failure"
+    }
+  ],
+  "project": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+  "planDigest": "sha256:7095d1ad79732fa885768fdb4d3f2aba98c71001e721d469a899d87b29f5e062",
+  "packageSetDigest": "sha256:28fe69a685bd6f21542c59ca28ab91bfd07d801fdd409d32a1a409711a62e2fa",
+  "versions": {
+    "cli": "0.166.178",
+    "vscode": "0.37.214",
+    "jetbrains": "0.4.228",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "model": "gpt-6.2-sol",
+  "budget": {
+    "modelTurns": 40,
+    "physicalRequests": 48,
+    "outputTokensPerRequest": 10240,
+    "meteredContextTokensPerRequest": 32768
+  },
+  "mixedHost": {
+    "samples": 45,
+    "generated": 23,
+    "accepted": 14
+  },
+  "ordinary": {
+    "samples": 36,
+    "generated": 20,
+    "accepted": 14
+  },
+  "firstRun": {
+    "samples": 9,
+    "generated": 3,
+    "accepted": 0
+  },
+  "originalNative": {
+    "samples": 31,
+    "generated": 15,
+    "accepted": 11
+  },
+  "windowsSubstitutes": {
+    "samples": 14,
+    "generated": 8,
+    "accepted": 3
+  },
+  "comparable": {
+    "current": {
+      "samples": 37,
+      "generated": 18,
+      "accepted": 12
+    },
+    "previousAccepted": 24,
+    "improved": ["verify-05", "verify-13", "verify-28", "verify-33"],
+    "regressed": [
+      "verify-01",
+      "verify-03",
+      "verify-04",
+      "verify-06",
+      "verify-09",
+      "verify-10",
+      "verify-14",
+      "verify-15",
+      "verify-19",
+      "verify-27",
+      "verify-29",
+      "verify-31",
+      "verify-35",
+      "first-run-win32-vscode",
+      "first-run-linux-jetbrains",
+      "first-run-darwin-cli"
+    ]
+  },
+  "samples": [
+    {
+      "sampleId": "verify-01",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-01.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "checkReceiptDigest": null,
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-02",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:4fed82569c323bfc0f4c876e80099c2a87f518217cdca9107ebccaf6a9ae136b",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-03",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate or baseline regression failed",
+      "generationFailure": "agent-error",
+      "diagnostics": {
+        "code": "CANDIDATE_REGRESSION",
+        "stage": "candidate",
+        "outcome": "assertion_failure"
+      },
+      "checkReceiptDigest": "sha256:7a208f362f76b0d6b7ed152a834d04f63a7337ea2f3a58563bcca293f642482f",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-04",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate or baseline regression failed",
+      "generationFailure": "agent-error",
+      "diagnostics": {
+        "code": "CANDIDATE_REGRESSION",
+        "stage": "candidate",
+        "outcome": "assertion_failure"
+      },
+      "checkReceiptDigest": "sha256:7d7e2748358359763ed6ab8b18fc2e8715b946cc93593335bb94a09434570b39",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-05",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": false,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:346412edd25d0e22e604a5302b6c4375754e13671e9fb6e5a07ced787af5b924",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-06",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-06.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "checkReceiptDigest": null,
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-07",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": true,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "generationFailure": "agent-error",
+      "checkReceiptDigest": "sha256:a4b7d290ac1890f1af1c1cc0f8685045de2f1f17cc4c67b90bb2b21fc3471880",
+      "delivery": {
+        "workflow": 47710896853,
+        "artifact": 16013179460,
+        "digest": "sha256:a28c4cacaa2bf921d417f5c136e979aff1bf0b597a56c8424bef912c2392973d"
+      },
+      "acceptance": {
+        "workflow": 47710896853,
+        "artifact": 16014607606,
+        "digest": "sha256:eb4aeda2b3389203b549b444f5d16b857e3f321ef68ca00a4f7f94086be245bd"
+      }
+    },
+    {
+      "sampleId": "verify-08",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "generationFailure": "agent-error",
+      "diagnostics": {
+        "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+        "stage": "mutation",
+        "outcome": "behavior_change_survived"
+      },
+      "checkReceiptDigest": "sha256:272f0427081da36597779a5927533d95ad6f0d6fa3ed08a7ad216f168d8c745f",
+      "delivery": {
+        "workflow": 47710897556,
+        "artifact": 16013974906,
+        "digest": "sha256:1daaeb964a4b56abb9bf5309419a829b9a8c3f392a9a81f737b36880dd3c9e1e"
+      },
+      "acceptance": {
+        "workflow": 47710897556,
+        "artifact": 16014468961,
+        "digest": "sha256:259fa2a35c6c2bce299d93347b1a551545ea7e39a7daefe6aab7e7d59a29d619"
+      }
+    },
+    {
+      "sampleId": "verify-09",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": true,
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate or baseline regression failed",
+      "diagnostics": {
+        "code": "CANDIDATE_REGRESSION",
+        "stage": "candidate",
+        "outcome": "non_assertion_failure"
+      },
+      "checkReceiptDigest": "sha256:be42ebff9887e04a4d4c99df477a4628bc518658ee75fb379e2e0318ea40756d",
+      "delivery": {
+        "workflow": 47710897356,
+        "artifact": 16014731467,
+        "digest": "sha256:a49c23f043d7d79f022d99daaa79c92c6c43796f4e3cfa5ff6a34e2db3a76fac"
+      },
+      "acceptance": {
+        "workflow": 47710897356,
+        "artifact": 16014874488,
+        "digest": "sha256:67d0a90c7b37b0faac57ded6559c38005573cfb9361f94219ba80a43cf8e201f"
+      }
+    },
+    {
+      "sampleId": "verify-10",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate or baseline regression failed",
+      "diagnostics": {
+        "code": "CANDIDATE_REGRESSION",
+        "stage": "candidate",
+        "outcome": "assertion_failure"
+      },
+      "checkReceiptDigest": "sha256:e1c6edcfc2f5d523bdedcff3f3ef0e3399d68dbfc3dd57cb1f91fa98810aaf37",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-11",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "diagnostics": {
+        "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+        "stage": "mutation",
+        "outcome": "behavior_change_survived"
+      },
+      "checkReceiptDigest": "sha256:ae4cb932ffeb2be6d6d518dc086bffd65783a68232728a79e230bf18cc34b076",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-12",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate or baseline regression failed",
+      "generationFailure": "agent-error",
+      "diagnostics": {
+        "code": "CANDIDATE_REGRESSION",
+        "stage": "candidate",
+        "outcome": "assertion_failure"
+      },
+      "checkReceiptDigest": "sha256:342b431b7b21f950c5e63970d26e7ae4831d734a0c715878fbdb14b34483afc0",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-13",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": false,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:422399dfd239850267e0df17faf4cf44730d7bea62aefbe2c789ce2080dff279",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-14",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-14.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "checkReceiptDigest": null,
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-15",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate or baseline regression failed",
+      "generationFailure": "agent-error",
+      "diagnostics": {
+        "code": "CANDIDATE_REGRESSION",
+        "stage": "candidate",
+        "outcome": "assertion_failure"
+      },
+      "checkReceiptDigest": "sha256:0a14f33ed301b26adb0d0ac3543132ae23d8519313fc1a6403459827011c841b",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-16",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "generationFailure": "agent-error",
+      "diagnostics": {
+        "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+        "stage": "mutation",
+        "outcome": "behavior_change_survived"
+      },
+      "checkReceiptDigest": "sha256:8f5e5a4816f621cffe6a589be410f7c108c936f08bbdbe80cf8c83ceece646be",
+      "delivery": {
+        "workflow": 47710896853,
+        "artifact": 16013363030,
+        "digest": "sha256:5d21ee5148e28a3701338d2a7a7c5617c34c15907ba00ca08e867246662c9669"
+      },
+      "acceptance": {
+        "workflow": 47710896853,
+        "artifact": 16015155538,
+        "digest": "sha256:6736edbe7ae13a1676505dbfa1f26b90d38b0cb2a8bb93f9838202834c8b2e16"
+      }
+    },
+    {
+      "sampleId": "verify-17",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": true,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:5d55e61b4eedb4f4887c77eec799c54803a327039772ecbfa1d2417b8bcad514",
+      "delivery": {
+        "workflow": 47710897556,
+        "artifact": 16013827448,
+        "digest": "sha256:62d358a1f163f6052fb82ef21b97c719886eef4f171a9646a5030760bd22b5d3"
+      },
+      "acceptance": {
+        "workflow": 47710897556,
+        "artifact": 16013884525,
+        "digest": "sha256:cf7879e2a132567bb6820f73c70824f5f8470acb5d3d4cb4ef405063906df87d"
+      }
+    },
+    {
+      "sampleId": "verify-18",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": true,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:58d7e4d2a9f52e9ba4d13a4fc42f05a9bd499e930f91068ac41b92c29a82fb2b",
+      "delivery": {
+        "workflow": 47710897356,
+        "artifact": 16014557751,
+        "digest": "sha256:cbf4c86dcd4cc4df8a5cb697c229c41276788b7417a7f3ddcd55c1baf47a401d"
+      },
+      "acceptance": {
+        "workflow": 47710897356,
+        "artifact": 16015260804,
+        "digest": "sha256:ad968cda95224505cb254ba4494426db0ce185029656e5df176a9a189699da75"
+      }
+    },
+    {
+      "sampleId": "verify-19",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate or baseline regression failed",
+      "diagnostics": {
+        "code": "CANDIDATE_REGRESSION",
+        "stage": "candidate",
+        "outcome": "non_assertion_failure"
+      },
+      "checkReceiptDigest": "sha256:c352474d691db5d02592f510a65114882438efe8d5f462389af67d9ee158e26e",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-20",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:edbfb78e007c5ddd0e065043684b762ba8ffe6b7e2b9fbef8eb85b4aac03f728",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-21",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:faee6b2b7c8d475905269fcf005ede12c7d51e3dea970b78302efc88089140f2",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-22",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:2ee9b661efbace63dcd54210c5b7367ac2f9551561956accbe00a2fa775ab759",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-23",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:5475aa0806818de8246ebf61a9445f5d7de076dcc1f69f93fe8af93f2d75884a",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-24",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:977c50a214c9455284814d1e2fce2a312b42edf74cdd45f6c21ceba9bce99df4",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-25",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": true,
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "mutant failure must include an assertion, not a syntax/import/runner error",
+      "diagnostics": {
+        "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+        "stage": "mutation",
+        "outcome": "non_assertion_failure"
+      },
+      "checkReceiptDigest": "sha256:346b6acf2be9d9446593b14ab2b385717f0c7f60f0e98dafcaaafc086ae84977",
+      "delivery": {
+        "workflow": 47710896853,
+        "artifact": 16013594797,
+        "digest": "sha256:94f3df9c4cce30c82ab757e165e121c2e4e132c2a06c117320f2017a0a107476"
+      },
+      "acceptance": {
+        "workflow": 47710896853,
+        "artifact": 16014717146,
+        "digest": "sha256:2e0355f2ec445029ec01a1608ed0fb54d05e983707346a3e69f116f648cb3de3"
+      }
+    },
+    {
+      "sampleId": "verify-26",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": true,
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate or baseline regression failed",
+      "diagnostics": {
+        "code": "CANDIDATE_REGRESSION",
+        "stage": "candidate",
+        "outcome": "assertion_failure"
+      },
+      "checkReceiptDigest": "sha256:278341cd907e7f1cdd398f467ddd28ce9a9bb9f442847f8f9100b5311d992314",
+      "delivery": {
+        "workflow": 47710897556,
+        "artifact": 16013763954,
+        "digest": "sha256:f93b6f1081fc784c13bc71bbbcb1d1fbeab20e3d1c72424198c856204737b077"
+      },
+      "acceptance": {
+        "workflow": 47710897556,
+        "artifact": 16015565030,
+        "digest": "sha256:e4d9c150835add79c5dd1a252de931f079a9a3bd74cf4a803a1aa13b46276ec7"
+      }
+    },
+    {
+      "sampleId": "verify-27",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate or baseline regression failed",
+      "generationFailure": "agent-error",
+      "diagnostics": {
+        "code": "CANDIDATE_REGRESSION",
+        "stage": "candidate",
+        "outcome": "assertion_failure"
+      },
+      "checkReceiptDigest": "sha256:886c5fcbcd0a931f45b87738da1e8a7125de88008bf663f7976ce47dc4047416",
+      "delivery": {
+        "workflow": 47710897356,
+        "artifact": 16014411583,
+        "digest": "sha256:8b04956691e9800eed02443a0495271628a3e7e7b861a53c33030d0d7f5b0c28"
+      },
+      "acceptance": {
+        "workflow": 47710897356,
+        "artifact": 16015715665,
+        "digest": "sha256:e8752e2bda4083151584c1f1e749618e3edbd98aa741132ffd9a1a898a5e3a36"
+      }
+    },
+    {
+      "sampleId": "verify-28",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": false,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:016024beb198448bfb680dd530cf363a4453fad2d5c5bcfbf5095877d1bfcf4f",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-29",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate unchanged from initial workspace: packages/vscode-extension/__tests__/verify-followup-29.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "checkReceiptDigest": null,
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-30",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "generationFailure": "agent-error",
+      "diagnostics": {
+        "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+        "stage": "mutation",
+        "outcome": "behavior_change_survived"
+      },
+      "checkReceiptDigest": "sha256:600e35ee06169ed9756859b83beedb779385dff6bda88b37d73fd36b888ec0e8",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-31",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate or baseline regression failed",
+      "generationFailure": "agent-error",
+      "diagnostics": {
+        "code": "CANDIDATE_REGRESSION",
+        "stage": "candidate",
+        "outcome": "non_assertion_failure"
+      },
+      "checkReceiptDigest": "sha256:fb8499d57f1b7305e95f716b082ceae6e99e87a0a831fce36b9c14c03593660e",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-32",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:bd7353ac1ecd7fb48978e74e955dc46d22f42e1dda7babe28d0f5547e67561db",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-33",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": false,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:cf3ee1aa5c7ad42e60f6db7f34b47e09038bac8c145514c0db8c1cd755cb4564",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "verify-34",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": true,
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "checkReceiptDigest": "sha256:6cd99bb79dba3ba0ef79b6a3ef06146068749ff751d5d3ddb9f3638dba5fbfa5",
+      "delivery": {
+        "workflow": 47710896853,
+        "artifact": 16014076650,
+        "digest": "sha256:3d07d6c9a848d124d99d159c5b992334769afa1214aa5cecc5bd11de41c2c19f"
+      },
+      "acceptance": {
+        "workflow": 47710896853,
+        "artifact": 16014628307,
+        "digest": "sha256:7155162ac748fb56ad367251310f763b018ce274d08fe69f744381c9c4d1d49e"
+      }
+    },
+    {
+      "sampleId": "verify-35",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": true,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "generationFailure": "agent-error",
+      "checkReceiptDigest": "sha256:6914fd6f30579792b672ea12ab7be2524a2442499cfeabcc459163aa4e9fefcf",
+      "delivery": {
+        "workflow": 47710897556,
+        "artifact": 16013854661,
+        "digest": "sha256:aa29bb711a6437f51fd1bd47059e7a11a3436dec0465157b09d4a3e336718a74"
+      },
+      "acceptance": {
+        "workflow": 47710897556,
+        "artifact": 16014528822,
+        "digest": "sha256:fb1dfff5123cac8811147b7950c34d6cc3e48793ea21f43e9a036d19723dc7b1"
+      }
+    },
+    {
+      "sampleId": "verify-36",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": true,
+      "generationPassed": false,
+      "candidateAcceptancePassed": true,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "generationFailure": "agent-error",
+      "checkReceiptDigest": "sha256:e991b08e1de56d79c561a7e4dede08d31f2f38c577005e238a97de9e72fd816d",
+      "delivery": {
+        "workflow": 47710897356,
+        "artifact": 16014044344,
+        "digest": "sha256:c71d11b532eb995caca88d1ea8c7820a16532233e8e8c6c12cfebcd3de727dd1"
+      },
+      "acceptance": {
+        "workflow": 47710897356,
+        "artifact": 16015246139,
+        "digest": "sha256:d23b05882b7cd10dc6955508659988ec2a81a7a53da0975f9923ab97adc32a67"
+      }
+    },
+    {
+      "sampleId": "first-run-win32-cli",
+      "kind": "first-run",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate or baseline regression failed",
+      "diagnostics": {
+        "code": "CANDIDATE_REGRESSION",
+        "stage": "candidate",
+        "outcome": "assertion_failure"
+      },
+      "checkReceiptDigest": "sha256:8e6880d84b37767b82ad9bcdda14b04936b93adf6f8b59ac89193f080a58ada5",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "first-run-win32-vscode",
+      "kind": "first-run",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": true,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "generationFailure": "agent-error",
+      "checkReceiptDigest": "sha256:01b31ffbf6a4764831b59bbc1b8ff3e845a4d1490c49c1c17228163288c9cbc3",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "kind": "first-run",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-03.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "checkReceiptDigest": null,
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "kind": "first-run",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-04.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "checkReceiptDigest": null,
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "first-run-linux-vscode",
+      "kind": "first-run",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate or baseline regression failed",
+      "generationFailure": "agent-error",
+      "diagnostics": {
+        "code": "CANDIDATE_REGRESSION",
+        "stage": "candidate",
+        "outcome": "non_assertion_failure"
+      },
+      "checkReceiptDigest": "sha256:d51962bee759ac72b35b47544745de68e5d69830fa8d97740b2661e06bd468d5",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "kind": "first-run",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-06.test.js\n\nfalse !== true\n",
+      "generationFailure": "agent-error",
+      "checkReceiptDigest": null,
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-cli",
+      "kind": "first-run",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "darwin-cli",
+      "performedAsSubstitute": false,
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate or baseline regression failed",
+      "generationFailure": "agent-error",
+      "diagnostics": {
+        "code": "CANDIDATE_REGRESSION",
+        "stage": "candidate",
+        "outcome": "assertion_failure"
+      },
+      "checkReceiptDigest": "sha256:f62bf449c2ace1de4889126bab0310c0dd65e28b0e73adac8fa3b2ab8a31f7e8",
+      "delivery": null,
+      "acceptance": {
+        "workflow": 47704060390,
+        "report": 16016030717,
+        "digest": "sha256:fcfc688d7307d50bb36a24dca0427c9c87a3638fca3957183b6a97edb9973c77"
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-vscode",
+      "kind": "first-run",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "win32-vscode",
+      "performedAsSubstitute": true,
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": true,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "diagnostics": {
+        "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+        "stage": "mutation",
+        "outcome": "behavior_change_survived"
+      },
+      "checkReceiptDigest": "sha256:798082340588aa50993192c990c8da3e123009224a641a6acf64e4816aacfab8",
+      "delivery": {
+        "workflow": 47710897556,
+        "artifact": 16013963487,
+        "digest": "sha256:6fbb43918a714887bbdff4ca15aa2003c1b34d8427ee827a08f410e3855d4b4b"
+      },
+      "acceptance": {
+        "workflow": 47710897556,
+        "artifact": 16014787273,
+        "digest": "sha256:e2bd3048d456d29f52310ca2f1b47f2a0d9066afa6443f36acdb64cdeef770da"
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-jetbrains",
+      "kind": "first-run",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "performedAsSubstitute": true,
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "priorPublicPassed": false,
+      "failure": "candidate or baseline regression failed",
+      "diagnostics": {
+        "code": "CANDIDATE_REGRESSION",
+        "stage": "candidate",
+        "outcome": "assertion_failure"
+      },
+      "checkReceiptDigest": "sha256:5463b78f7b14633ec0edd1e8a644bd2247077aa3c03bc3d167923b11012b2289",
+      "delivery": {
+        "workflow": 47710897356,
+        "artifact": 16014895923,
+        "digest": "sha256:b3d48fd95d8dce4b00e3c7927941dd1630a70fc695530aa81a5caceb202347e4"
+      },
+      "acceptance": {
+        "workflow": 47710897356,
+        "artifact": 16014179378,
+        "digest": "sha256:1481f431cc5915bd753e97d9c30faed39248775c589086076ee54957377707be"
+      }
+    }
+  ]
+}

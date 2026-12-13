@@ -25,10 +25,19 @@ public final class StatusBarText {
     public static String tooltipForState(int port, PermissionModeState.Snapshot state) {
         String bridge = port > 0 ? "ChainlessChain IDE bridge · 127.0.0.1:" + port
                 : "ChainlessChain IDE bridge is stopped";
-        return bridge + "\n" + modeStateLine(state)
-                + (state == null ? "" : "\n" + state.reason()
-                    + (state.policyRevision() == null ? "" : "\nPolicy revision: " + state.policyRevision()))
-                + "\nClick for bridge status";
+        StringBuilder tooltip = new StringBuilder(bridge).append('\n').append(modeStateLine(state));
+        if (state != null) {
+            if ("effective".equals(state.status())) {
+                tooltip.append('\n').append(modeLine(state.effective()));
+            }
+            if (state.reason() != null && !state.reason().isBlank()) {
+                tooltip.append('\n').append(state.reason());
+            }
+            if (state.policyRevision() != null) {
+                tooltip.append("\nPolicy revision: ").append(state.policyRevision());
+            }
+        }
+        return tooltip.append("\nClick for bridge status").toString();
     }
 
     public static String modeStateLine(PermissionModeState.Snapshot state) {
@@ -74,6 +83,15 @@ public final class StatusBarText {
         }
         if ("bypassPermissions".equals(mode)) {
             return "Chat approvals: BYPASSED (dangerous) · /normal to restore";
+        }
+        if ("plan".equals(mode)) {
+            return "Chat approvals: plan mode · write tools are blocked";
+        }
+        if ("auto".equals(mode)) {
+            return "Chat approvals: the automatic approval policy evaluates tool requests";
+        }
+        if ("dontAsk".equals(mode)) {
+            return "Chat approvals: requests that require approval are denied without prompting";
         }
         return "Chat approvals: normal (confirm each step) · /auto · /bypass";
     }

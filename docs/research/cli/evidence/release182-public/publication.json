@@ -1,0 +1,121 @@
+{
+  "observedAt": "2026-12-09T15:41:25.160Z",
+  "cli": {
+    "status": "verified-public",
+    "version": "0.166.182",
+    "source": "1ca0bf16044c3261f887034f0356461cb7ac0840",
+    "tag": "v-npm-0-166-182",
+    "publishRun": 48319833926,
+    "independentReadbackRun": 48324753235,
+    "archiveSha256": "bf72271dcd2a0275e850f045054d6501b8eedce7e91fcf193d0442f1fc44638c",
+    "archiveBytes": 9744525,
+    "integrity": "sha512-8w4vYYa//Q0L6FY+zTbWH1Gp6+ltPwERrurwEPnhRPE2XLbEwSFot7Vw44ija8IWynFx0xxjMpO0srWdcLDKjA==",
+    "directChildPinsVerified": {
+      "@chainlesschain/context-memory-kernel": "0.1.12",
+      "@chainlesschain/core-config": "0.1.2",
+      "@chainlesschain/core-db": "0.1.5",
+      "@chainlesschain/core-env": "0.1.2",
+      "@chainlesschain/core-infra": "0.1.1",
+      "@chainlesschain/core-mtc": "0.2.3",
+      "@chainlesschain/core-multisig": "0.1.4",
+      "@chainlesschain/personal-data-hub": "0.4.66",
+      "@chainlesschain/session-core": "0.3.27",
+      "@chainlesschain/shared-logger": "0.1.1"
+    },
+    "childPackagesDownloaded": 13,
+    "gateArtifact": {
+      "id": 16294625735,
+      "name": "cli-release-gate-1ca0bf16044c3261f887034f0356461cb7ac0840",
+      "digest": "sha256:49111e51b627e9d65cf642a9b8d4d4f696b3792ec5ee1d1cd85f6f7ee56f09ec"
+    },
+    "independentReadbackArtifact": {
+      "id": 16297347102,
+      "name": "cli-npm-public-readback-1ca0bf16044c3261f887034f0356461cb7ac0840",
+      "digest": "sha256:748f49aa0590a393959419d2f3bdd208171e363e60cb056767fc450c5bace045"
+    },
+    "gates": [
+      {
+        "workflow": "cli-ci.yml",
+        "name": "CLI CI",
+        "sha": "1ca0bf16044c3261f887034f0356461cb7ac0840",
+        "runId": 48298930391,
+        "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/48298930391",
+        "conclusion": "success",
+        "platforms": ["linux", "windows"],
+        "deferredPlatforms": ["macos"],
+        "deferredJobs": [
+          "test-macos",
+          "Test-only PM exploration recovery three-OS aggregate"
+        ]
+      },
+      {
+        "workflow": "cli-strict-sandbox.yml",
+        "name": "CLI Strict Sandbox",
+        "sha": "1ca0bf16044c3261f887034f0356461cb7ac0840",
+        "runId": 48298930973,
+        "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/48298930973",
+        "conclusion": "success",
+        "platforms": ["linux", "windows"],
+        "deferredPlatforms": ["macos"],
+        "deferredJobs": ["macOS native capability (macos-15)"]
+      }
+    ]
+  },
+  "ide": {
+    "threePlatformValidationRun": 48298929933,
+    "vscode": {
+      "status": "verified-public",
+      "channel": "open-vsx",
+      "version": "0.37.218",
+      "recommendedCli": "0.166.182",
+      "source": "1ca0bf16044c3261f887034f0356461cb7ac0840",
+      "workflow": "https://github.com/longfa/chainlesschain/actions/runs/48325802597",
+      "artifactId": 16296561961,
+      "artifactName": "chainlesschain-ide-vscode-candidate",
+      "artifactDigest": "sha256:6843a57b1a63860161667fd2496c30aeac108882e7379bfa8f4e91e9b1242559",
+      "publishRun": 48325802597,
+      "publishJob": "https://github.com/longfa/chainlesschain/actions/runs/48325802597/job/148391494494",
+      "tag": "ide-vscode-v0.37.218",
+      "public": {
+        "channel": "open-vsx",
+        "endpoint": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide",
+        "status": "ready",
+        "version": "0.37.218",
+        "latest": "0.37.218",
+        "downloadable": true,
+        "listed": true,
+        "registryArchiveSha256": "1ef19ade1a288db8205baed5c3b54cedffb7fbc3c3b4a5f22432090bdae570cd",
+        "localArchiveSha256": "1ef19ade1a288db8205baed5c3b54cedffb7fbc3c3b4a5f22432090bdae570cd",
+        "contentSha256": "6f8095e59362e7d0922320dbecb179460696e2fabaa79fe231b659ca5423d279"
+      }
+    },
+    "jetbrains": {
+      "status": "verified-public",
+      "channel": "jetbrains",
+      "version": "0.4.232",
+      "recommendedCli": "0.166.182",
+      "source": "1ca0bf16044c3261f887034f0356461cb7ac0840",
+      "workflow": "https://github.com/longfa/chainlesschain/actions/runs/48325804161",
+      "artifactId": 16300034493,
+      "artifactName": "chainlesschain-ide-jetbrains-1",
+      "artifactDigest": "sha256:2daad594748eadd9b0d02ac027dbdf275660d8c6d904ffa1dbe7f2988a901d19",
+      "publishRun": 48325804161,
+      "publishJob": "https://github.com/longfa/chainlesschain/actions/runs/48325804161/job/148419505512",
+      "tag": "ide-jetbrains-v0.4.232",
+      "upload": {
+        "completedAt": "2026-12-09T15:33:45Z",
+        "officialArchiveSha256": "d7fd3a27421dad63f88de76788194e66fd7dbe804a7055ad599b8a817523241d",
+        "officialArchiveBytes": 1633758
+      },
+      "public": {
+        "updateId": 1234840,
+        "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1234840",
+        "approved": true,
+        "listed": true,
+        "matchedEntries": 637,
+        "officialArchiveSha256": "d7fd3a27421dad63f88de76788194e66fd7dbe804a7055ad599b8a817523241d",
+        "publicArchiveSha256": "a3ae12cf5fdd6283c821c2b852464f6507c4d0dfc5c0e7ec7508cbe3bcb81f78"
+      }
+    }
+  }
+}

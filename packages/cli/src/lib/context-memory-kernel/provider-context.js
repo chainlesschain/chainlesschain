@@ -361,7 +361,7 @@ export async function prepareCanonicalProviderContext(
     modelWindowTokens - 1,
     Math.max(256, modelCapabilities.plannedOutputReserveTokens),
   );
-  const safetyMarginTokens = Math.min(
+  let safetyMarginTokens = Math.min(
     modelWindowTokens - reservedOutputTokens - 1,
     Math.max(
       64,
@@ -373,6 +373,30 @@ export async function prepareCanonicalProviderContext(
         (modelCapabilities.advertisedMaxInputTokens ?? modelWindowTokens),
     ),
   );
+  const protectedTokens = items.reduce(
+    (total, item) => total + (isProtected(item) ? item.tokenEstimate : 0),
+    0,
+  );
+  const availableInput =
+    modelWindowTokens - reservedOutputTokens - safetyMarginTokens;
+  const observedMargin = options[INPUT_ESTIMATE_MARGIN];
+  if (Number.isSafeInteger(observedMargin) && observedMargin > 0) {
+    // A learned estimate can evict optional history, but cannot expand the
+    // budget or take the space needed for protected records and tool schemas.
+    const toolTokens = toolItems.reduce(
+      (sum, item) => sum + (isProtected(item) ? 0 : item.tokenEstimate),
+      0,
+    );
+    const recoveryHeadroom = Math.max(32, Math.floor(availableInput * 0.05));
+    safetyMarginTokens += Math.min(
+      observedMargin,
+      Math.floor(modelWindowTokens / 4),
+      Math.max(
+        0,
+        availableInput - recoveryHeadroom - protectedTokens - toolTokens,
+      ),
+    );
+  }
   const inputBudget =
     modelWindowTokens - reservedOutputTokens - safetyMarginTokens;
   const desiredRecoveryReserveTokens = Math.min(
@@ -381,10 +405,6 @@ export async function prepareCanonicalProviderContext(
   );
   // The recovery reserve is a soft allocation. It must yield to protected
   // current-turn state, which is already part of this provider request.
-  const protectedTokens = items.reduce(
-    (total, item) => total + (isProtected(item) ? item.tokenEstimate : 0),
-    0,
-  );
   const recoveryReserveTokens = Math.min(
     desiredRecoveryReserveTokens,
     Math.max(0, inputBudget - protectedTokens),
@@ -585,6 +605,19 @@ export async function prepareCanonicalProviderContext(
         : null,
     },
   });
+}
+
+export const INPUT_ESTIMATE_MARGIN = Symbol("input-estimate-margin");
+
+export function estimateLogicalInputTokens(
+  messages,
+  tools,
+  { sessionId, sink },
+) {
+  return [
+    ...messagesToContextItems(messages, { sessionId, allowedSinks: [sink] }),
+    ...toolDefinitionsToContextItems(tools, { sessionId, sink }),
+  ].reduce((sum, item) => sum + item.tokenEstimate, 0);
 }
 
 export { defaultAdmissions, toolDefinitionsToContextItems };

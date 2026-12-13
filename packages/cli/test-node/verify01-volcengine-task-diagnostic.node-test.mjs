@@ -207,7 +207,7 @@ test("partial usage survives timeout or provider failure without a complete-cost
     output_tokens: 6,
     cache_read_input_tokens: 5,
   });
-  assert.equal(timeout.failureCategory, "missing-terminal");
+  assert.equal(timeout.failureCategory, "no-result-event");
   assert.equal(timeout.estimatedCostUSD, null);
   assert.equal(timeout.actualBilledCostUSD, null);
   const failed = inspect([

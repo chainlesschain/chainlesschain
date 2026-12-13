@@ -1,0 +1,1509 @@
+{
+  "schema": "chainlesschain.verify01-public-diagnostic-observation/v1",
+  "originalWorkflowRun": 46900235363,
+  "originalExecutionSource": "028e98f085b6682db5e5a17fecf1b03319a6d8d6",
+  "projectCommit": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+  "packageSetDigest": "sha256:97118cafdc1f68d37a25a6d179c793e792316cee8eae695b7c21047b0709d00c",
+  "versions": {
+    "cli": "0.166.170",
+    "vscode": "0.37.206",
+    "jetbrains": "0.4.218",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "batches": [
+    {
+      "run": 46915839149,
+      "platform": "win32",
+      "status": "completed",
+      "conclusion": "failure",
+      "observed": 15
+    },
+    {
+      "run": 46915837295,
+      "platform": "linux",
+      "status": "completed",
+      "conclusion": "failure",
+      "observed": 15
+    },
+    {
+      "run": 46932811593,
+      "platform": "darwin",
+      "status": "completed",
+      "conclusion": "failure",
+      "observed": 5
+    },
+    {
+      "run": 46932811707,
+      "platform": "darwin",
+      "status": "completed",
+      "conclusion": "failure",
+      "observed": 5
+    },
+    {
+      "run": 46916596395,
+      "platform": "darwin",
+      "status": "completed",
+      "conclusion": "failure",
+      "observed": 5
+    }
+  ],
+  "total": 45,
+  "generationPassed": 40,
+  "independentReceipts": 45,
+  "strictPassed": 31,
+  "candidatePassed": 34,
+  "byPlatform": {
+    "win32": {
+      "total": 15,
+      "generationPassed": 14,
+      "independentReceipts": 15,
+      "strictPassed": 13,
+      "candidatePassed": 14
+    },
+    "linux": {
+      "total": 15,
+      "generationPassed": 12,
+      "independentReceipts": 15,
+      "strictPassed": 9,
+      "candidatePassed": 10
+    },
+    "darwin": {
+      "total": 15,
+      "generationPassed": 14,
+      "independentReceipts": 15,
+      "strictPassed": 9,
+      "candidatePassed": 10
+    }
+  },
+  "byCoverage": {
+    "native-observed": {
+      "total": 35,
+      "generationPassed": 30,
+      "independentReceipts": 35,
+      "strictPassed": 24,
+      "candidatePassed": 27
+    },
+    "functional-substitute": {
+      "total": 10,
+      "generationPassed": 10,
+      "independentReceipts": 10,
+      "strictPassed": 7,
+      "candidatePassed": 7
+    }
+  },
+  "byKind": {
+    "task": {
+      "total": 36,
+      "generationPassed": 31,
+      "independentReceipts": 36,
+      "strictPassed": 24,
+      "candidatePassed": 27
+    },
+    "first-run": {
+      "total": 9,
+      "generationPassed": 9,
+      "independentReceipts": 9,
+      "strictPassed": 7,
+      "candidatePassed": 7
+    }
+  },
+  "missingReceipts": [],
+  "rows": [
+    {
+      "sampleId": "verify-01",
+      "kind": "task",
+      "group": "win32-cli",
+      "plannedImage": "windows-latest",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "win32",
+          "entry": "cli",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15616520516,
+        "artifactDigest": "sha256:95bb16785c23cdf41a947c611d66e287be23ff7addc1143f7a904cb3960e558c",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915839149,
+        "artifactId": 15628500492,
+        "artifactDigest": "sha256:00d1287944e56aad11f260c48241ec2b4d171ac56441cf0f37009a32e544a460",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:ce0269695706a620615050aaf882a3738ad4310f5e23eb1d4d4bf7a8e1fd4f4d",
+        "checkReceiptDigest": "sha256:59ec0a47b7b25583430d127678e7e51e4a82c06daaf368285676957baa1ff8a0"
+      }
+    },
+    {
+      "sampleId": "verify-02",
+      "kind": "task",
+      "group": "win32-vscode",
+      "plannedImage": "windows-latest",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "win32",
+          "entry": "vscode",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15616921290,
+        "artifactDigest": "sha256:50a42cba8206615ac2b83eb21b176365517628acb462aaab63a67e8953fb2426",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915839149,
+        "artifactId": 15626357311,
+        "artifactDigest": "sha256:58bb2d4aaaf3f2b64852029636da9f2330f388f57249e1de5b560225182b841e",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:eca2262d3cb56566171c848203a40be359eac39330f1057294f021b593a4641f",
+        "checkReceiptDigest": "sha256:74607c425279a56e509785eb7aa26562e4c66c9954e34caf2606ee97bc3508d0"
+      }
+    },
+    {
+      "sampleId": "verify-03",
+      "kind": "task",
+      "group": "win32-jetbrains",
+      "plannedImage": "windows-latest",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "win32",
+          "entry": "jetbrains",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15619188689,
+        "artifactDigest": "sha256:0a3217ac927ed2b0a2035ff502ed42e412337445a961430af5c1fda10a7690f9",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915839149,
+        "artifactId": 15628873838,
+        "artifactDigest": "sha256:a2fae01e6e84d864788bd27ecd5fe7530a091b6043f0650caa5d2f5ea84a510e",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:c86e7edcef57f091b0f100ac4ed5eec83d15f2c89eaa52e84900df72d7e9c02e",
+        "checkReceiptDigest": "sha256:d50659f66b461b1c21269ab18ebb2fd29ec939d8f74db2bbef4b9cbe2cbd3bd2"
+      }
+    },
+    {
+      "sampleId": "verify-04",
+      "kind": "task",
+      "group": "linux-cli",
+      "plannedImage": "ubuntu-24.04",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "linux",
+          "entry": "cli",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15618661030,
+        "artifactDigest": "sha256:506177d361f5db9f5db60831f499ef855627f5bf506e7f60eb4293f673d5f3b6",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915837295,
+        "artifactId": 15625714095,
+        "artifactDigest": "sha256:7136805effde88e74d98833a073145bc1bd3a85734fea93d25983b5ffba31cc5",
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate or baseline regression failed",
+        "setupReceiptDigest": "sha256:4486aa5f6de023813e8f0fd89704e2bf9d4095cd9ab38346b2ff6ccef9149b7b",
+        "checkReceiptDigest": "sha256:52600794157fbe9c2089ffe053e609c38fb0413c7a9ee6d28875ccb3c15ad973"
+      }
+    },
+    {
+      "sampleId": "verify-05",
+      "kind": "task",
+      "group": "linux-vscode",
+      "plannedImage": "ubuntu-24.04",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "linux",
+          "entry": "vscode",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15621795194,
+        "artifactDigest": "sha256:d40ab7c0ec8be27c560882848e4f093de1ad55f98a17bd0cc737ee0d831e658b",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915837295,
+        "artifactId": 15625063861,
+        "artifactDigest": "sha256:669f09d28939178224317155e1c3724e6b795145dbafdf6c979be213521f453d",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:a8316af7e70d9f21a9f58af965569d0509fdbfee94edff8e3c3b72a9d7d8cf5e",
+        "checkReceiptDigest": "sha256:01d96a783a6c207bc8239a4b8d2c9a47ed775e2a33658caf2aec938013a57e01"
+      }
+    },
+    {
+      "sampleId": "verify-06",
+      "kind": "task",
+      "group": "linux-jetbrains",
+      "plannedImage": "ubuntu-24.04",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "linux",
+          "entry": "jetbrains",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15623445589,
+        "artifactDigest": "sha256:785aad09fbeef88c36d5d204decb02154e1d987e6af9cc438ce49ab74971b637",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915837295,
+        "artifactId": 15628703324,
+        "artifactDigest": "sha256:e05c6ada44d8251b29ec4d84c1340a403122a69acb0954c3e3347622d658f56e",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:91a2fd1a126a5f0d1d6c4d2db124e3bce5eee7118a4aeec6d0e65d2cd2b6d2e6",
+        "checkReceiptDigest": "sha256:167d23804dfdbc08e212a2ea24ea1742af560222b2af3697cd6f84f165b078c9"
+      }
+    },
+    {
+      "sampleId": "verify-07",
+      "kind": "task",
+      "group": "darwin-cli",
+      "plannedImage": "macos-15",
+      "coverage": "functional-substitute",
+      "generation": {
+        "runId": 46932811593,
+        "host": {
+          "platform": "win32",
+          "entry": "cli",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15635436391,
+        "artifactDigest": "sha256:3c8fcce78a78a334af2c8f07bb85662d9172cde3d165ac769cb0e0eca9d629c8",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46932811593,
+        "artifactId": 15636482296,
+        "artifactDigest": "sha256:b167a48f80e3db9fec0ee47fc98403fca737deb6fb0a94c29d444f9ae37628f7",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:4768e1ea817eb27492e3ae3d8c075bdd81fa8766d005d157114dee8ceda910ee",
+        "checkReceiptDigest": "sha256:428ae7e436595522216e963636bd2d2368c0a4b6f3e7431d76fb89e83e50da9b"
+      }
+    },
+    {
+      "sampleId": "verify-08",
+      "kind": "task",
+      "group": "darwin-vscode",
+      "plannedImage": "macos-15",
+      "coverage": "functional-substitute",
+      "generation": {
+        "runId": 46932811707,
+        "host": {
+          "platform": "linux",
+          "entry": "vscode",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15636195108,
+        "artifactDigest": "sha256:4a1f274d1cb5b45d69e6e35137aaeb58f6f0fc02d8f2553f17f5bf118775e1df",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46932811707,
+        "artifactId": 15637051340,
+        "artifactDigest": "sha256:936d5e911aaac78ce768816ec0b90790f0258dfa615ff4bacca6f87ecea32d5b",
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate tests did not reject the behavioral mutant",
+        "setupReceiptDigest": "sha256:320a49468ddd3a1f996dfd0902d728d225d58251843c37dc2841837422c7302f",
+        "checkReceiptDigest": "sha256:cd819847c1c737c3f2a35a3849644f51b29850900fde6bc2d56a53c7e39efde8"
+      }
+    },
+    {
+      "sampleId": "verify-09",
+      "kind": "task",
+      "group": "darwin-jetbrains",
+      "plannedImage": "macos-15",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46916596395,
+        "host": {
+          "platform": "darwin",
+          "entry": "jetbrains",
+          "arch": "x64"
+        },
+        "image": "macos-15-intel",
+        "passed": true,
+        "artifactId": 15634295575,
+        "artifactDigest": "sha256:458ec9a5c08fbb9d35baa2a2fe0fe60d84bab646caf1dbc1ce6dab5465ef9891",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46916596395,
+        "artifactId": 15635666805,
+        "artifactDigest": "sha256:e81cfb41073af3b8b804c8ce3e47b11c852a83b41c97159988725e0fdc4b1774",
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate tests did not reject the behavioral mutant",
+        "setupReceiptDigest": "sha256:3c9612603d7a81595cb311ac6d0ce5e2f47e9efb64281898615a00f3e0f9be69",
+        "checkReceiptDigest": "sha256:5e6d6e28c9e2e9dee5c99d0a002cbc2af1d296027035612070b85ea6a5dd7f0c"
+      }
+    },
+    {
+      "sampleId": "verify-10",
+      "kind": "task",
+      "group": "win32-cli",
+      "plannedImage": "windows-latest",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "win32",
+          "entry": "cli",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15617371345,
+        "artifactDigest": "sha256:11c8776301b5013b4867a0f19a5bba8ccbb349fb9682dfb5a31ad8779020bfdb",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915839149,
+        "artifactId": 15626966839,
+        "artifactDigest": "sha256:3e0e51926252475fa4b1fc8fe2a4451433b36168f5e2cdb6126a822371facf81",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:7a47be353dfb9acece87bd634138dfdda5882de2bf07e70655c6d1bfe2320524",
+        "checkReceiptDigest": "sha256:35b31a029acf28eaf757e52f182951f4dff5dcbd273f71c135f1460d48e370b6"
+      }
+    },
+    {
+      "sampleId": "verify-11",
+      "kind": "task",
+      "group": "win32-vscode",
+      "plannedImage": "windows-latest",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "win32",
+          "entry": "vscode",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15617010721,
+        "artifactDigest": "sha256:0a0a393a476595ddb786d0e5949a8a9e3e98528d5631ae30188216ea6bcd5672",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915839149,
+        "artifactId": 15627187939,
+        "artifactDigest": "sha256:6284b80a3aaba72a61e2169727830561e0f0f76e2835d1511d5efb019565f388",
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "mutant failure must include an assertion, not a syntax/import/runner error",
+        "setupReceiptDigest": "sha256:84b7f06f0a7f07e632ca461062eb39836222a82ed2d17de800e50de53c0681be",
+        "checkReceiptDigest": "sha256:e2c10efad7681ff4a96cd69ff7cc94d74e6b69c19dcc1b43892322d08a2f2be2"
+      }
+    },
+    {
+      "sampleId": "verify-12",
+      "kind": "task",
+      "group": "win32-jetbrains",
+      "plannedImage": "windows-latest",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "win32",
+          "entry": "jetbrains",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15621015378,
+        "artifactDigest": "sha256:2d489488b138d20c90c6796d00bdc02198a536e9a56dbafd655924470755aec5",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915839149,
+        "artifactId": 15628919203,
+        "artifactDigest": "sha256:9909777ea90df155b3999028556b4f8bac1db2800ac50833b05eef5332944c81",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:d5da1e8b1a65edb67f4fe4caeb37c4ba9e850df073d63fccbeab43f88bcf93b9",
+        "checkReceiptDigest": "sha256:7ab6174cd5064245bfdd278a5563a8aee23f870423376ae3e73a5888652fb27f"
+      }
+    },
+    {
+      "sampleId": "verify-13",
+      "kind": "task",
+      "group": "linux-cli",
+      "plannedImage": "ubuntu-24.04",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "linux",
+          "entry": "cli",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15617832945,
+        "artifactDigest": "sha256:31364de296e8d23ef8b03ef0d1dcb491eabd11367af60c50aee8dff811abcfab",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915837295,
+        "artifactId": 15627281034,
+        "artifactDigest": "sha256:00d3668e372a1b70702c355df0bb7dda8af7e6c64b0c73ce5cb2e10251d7f566",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:492f600ad82cdb80ab2db85d7949e7f0f9ccc3edb555204d17dc1d8b10931b6d",
+        "checkReceiptDigest": "sha256:9e3651b1e6a682cd43c254b5641ce248eda5d48e51a4949f5c279778a78bded7"
+      }
+    },
+    {
+      "sampleId": "verify-14",
+      "kind": "task",
+      "group": "linux-vscode",
+      "plannedImage": "ubuntu-24.04",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "linux",
+          "entry": "vscode",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15620815497,
+        "artifactDigest": "sha256:3a976a7277717ed9bc7c6b4aafbd0e940518a4347d2586339e2601989c5ad12f",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915837295,
+        "artifactId": 15625387596,
+        "artifactDigest": "sha256:5679d352e4ee3e9b42a913c3cb8c4715eabaeb1732217fd552a20080a0a71b83",
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate or baseline regression failed",
+        "setupReceiptDigest": "sha256:1f1193f72436b597f570a35c426faffce9b618b7454fbf4a0dfbc92f3b9460e7",
+        "checkReceiptDigest": "sha256:9d6a94809948210eb3426a98fad28c591e4a51a339ca538a62b66cbb027bbf64"
+      }
+    },
+    {
+      "sampleId": "verify-15",
+      "kind": "task",
+      "group": "linux-jetbrains",
+      "plannedImage": "ubuntu-24.04",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "linux",
+          "entry": "jetbrains",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": false,
+        "artifactId": 15622241423,
+        "artifactDigest": "sha256:94bbcab704b5205b8125fe4f03d7dbabf84d9d5da04e892ac7876c29b966c38a",
+        "failure": "native UI preparation retry exited 1/null",
+        "failureCode": "no-result-event"
+      },
+      "acceptance": {
+        "runId": 46915837295,
+        "artifactId": 15629482674,
+        "artifactDigest": "sha256:c21c86aa2e7f4a28b2952256641b03e5a6584dea035a0dd15474a9dd87ee7f1f",
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-15.test.js",
+        "setupReceiptDigest": "sha256:9f2a0b659a8bd7d51b37b5e01fc838186d22b0419400afe68554e69b8d9f8957",
+        "checkReceiptDigest": null
+      }
+    },
+    {
+      "sampleId": "verify-16",
+      "kind": "task",
+      "group": "darwin-cli",
+      "plannedImage": "macos-15",
+      "coverage": "functional-substitute",
+      "generation": {
+        "runId": 46932811593,
+        "host": {
+          "platform": "win32",
+          "entry": "cli",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15636561292,
+        "artifactDigest": "sha256:85e254d3952f0786621c9682e72b80b55c81659b6aa80a763a9adcd19ed3ef28",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46932811593,
+        "artifactId": 15637095856,
+        "artifactDigest": "sha256:0e44f95070ff06a506c3b0de81d150a548b73c8d0aaa03982f85194930a21298",
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate tests did not reject the behavioral mutant",
+        "setupReceiptDigest": "sha256:c555be0d488be14842a235913299c7f4e8e4a5ab5efcac5a772e741b5e9a7af5",
+        "checkReceiptDigest": "sha256:403e20280f95aab116749f99f074914b74dc7215cfd03883a842e956d20006d2"
+      }
+    },
+    {
+      "sampleId": "verify-17",
+      "kind": "task",
+      "group": "darwin-vscode",
+      "plannedImage": "macos-15",
+      "coverage": "functional-substitute",
+      "generation": {
+        "runId": 46932811707,
+        "host": {
+          "platform": "linux",
+          "entry": "vscode",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15635200767,
+        "artifactDigest": "sha256:fc78478836cc3fe1af03293606c7a8c68d473dbe9fc79c638260c17ed4903bb6",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46932811707,
+        "artifactId": 15636531615,
+        "artifactDigest": "sha256:c292d591db2cd1c7cb76f0ccd9ca1d03e0ffd5f58602c2f6d15778f811f70f65",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:9eb0c9b46e8cb9f77a6c59aa827dee4a321e4e7b3ec098f92a6eb320ebdcc413",
+        "checkReceiptDigest": "sha256:cf3d4b56b192ab51bf719f99f01de555938012ce4148999d059bd694c6597df0"
+      }
+    },
+    {
+      "sampleId": "verify-18",
+      "kind": "task",
+      "group": "darwin-jetbrains",
+      "plannedImage": "macos-15",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46916596395,
+        "host": {
+          "platform": "darwin",
+          "entry": "jetbrains",
+          "arch": "x64"
+        },
+        "image": "macos-15-intel",
+        "passed": true,
+        "artifactId": 15633912992,
+        "artifactDigest": "sha256:b4344b6a1ed62e6a7cee98d5f9a179408c73f474b99054e26babe35df178d0db",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46916596395,
+        "artifactId": 15635943369,
+        "artifactDigest": "sha256:278586f050929f276007d01c78cd7d9624d17f3111ebd1cc68957e36fdd594f2",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:4eeed318bbfadaa49c5b6435116a7e89ea90740ac2ceea3ec2b8946403b30048",
+        "checkReceiptDigest": "sha256:921db2bbfb03dcc4895add277009e784b796595b51aeeb1a11a66c436408b993"
+      }
+    },
+    {
+      "sampleId": "verify-19",
+      "kind": "task",
+      "group": "win32-cli",
+      "plannedImage": "windows-latest",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "win32",
+          "entry": "cli",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15617476349,
+        "artifactDigest": "sha256:0a5b0e519e53d63dc5d7c0bf42c9d0ea6356a68fcd633189ecaf9588ec16afa6",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915839149,
+        "artifactId": 15626104109,
+        "artifactDigest": "sha256:54023b3fbb7ae3e3092dad5644094eeecaacbd6fbd55e8df03a6232373ef5eb5",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:eb6cb666c2ec8e20c75a003784a8a615ba88567005e02f8d291f2467cfe3cc54",
+        "checkReceiptDigest": "sha256:4246f8649609461bdd08dd3029717851c5cfe8834265333e426a509366e1170e"
+      }
+    },
+    {
+      "sampleId": "verify-20",
+      "kind": "task",
+      "group": "win32-vscode",
+      "plannedImage": "windows-latest",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "win32",
+          "entry": "vscode",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15616292545,
+        "artifactDigest": "sha256:deb6952dc73e32aa6d77e3ab89ef3708e1896afa75ad440b56c89aad7f64f088",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915839149,
+        "artifactId": 15628216460,
+        "artifactDigest": "sha256:294ec5b210b40c4eb0a3be8b67cff3427797acf1b72e27bb63eaea189c033866",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:d4589712afc9d21d4dd2af6b4870e6aa53ad79dee415b3c3a6589ef05ac3e17e",
+        "checkReceiptDigest": "sha256:eba0b50b41ad6810b6c5720c405ec7be4c7dff974f0d1f668f3b043d7ef221a4"
+      }
+    },
+    {
+      "sampleId": "verify-21",
+      "kind": "task",
+      "group": "win32-jetbrains",
+      "plannedImage": "windows-latest",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "win32",
+          "entry": "jetbrains",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": false,
+        "artifactId": 15618844606,
+        "artifactDigest": "sha256:d054d77f92fbedb39bab62fb8ca1d1a4312ed917c2a403598125ad123a805d05",
+        "failure": "model task failed before a restartable result; see real protocol",
+        "failureCode": "agent-error"
+      },
+      "acceptance": {
+        "runId": 46915839149,
+        "artifactId": 15630003091,
+        "artifactDigest": "sha256:50dc0cbc8d9ced8c567c16d1375c52bc524dfafd3709bc314a54d43c8923e493",
+        "passed": false,
+        "candidatePassed": true,
+        "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "setupReceiptDigest": "sha256:771692a7f6a239d467a8e6b604e2e2bd3464ce5df30c9632773afa1ddae928b2",
+        "checkReceiptDigest": "sha256:dcf73676180faa669662e3d0a95acab5f7f7c7be6190c3cfe3fcfbcffff716f7"
+      }
+    },
+    {
+      "sampleId": "verify-22",
+      "kind": "task",
+      "group": "linux-cli",
+      "plannedImage": "ubuntu-24.04",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "linux",
+          "entry": "cli",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15617358201,
+        "artifactDigest": "sha256:78c5fb237bd862bf9ffe3fc930d6e8e09a19e9e1103bda57f3c7f9c14d7d64f0",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915837295,
+        "artifactId": 15626298860,
+        "artifactDigest": "sha256:e199e6ee0f806fec61ad5f63cea9f94a2ed1636d2e86eb47f48b2aaad58db40f",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:86db9fc15f6b191750fb71d1e9efb3b570011e0144cbc095c9911b4ceec984e7",
+        "checkReceiptDigest": "sha256:a4633826d852b36dbd0407e9e8217e6f139942b4cad780f49d2282eec8fedae2"
+      }
+    },
+    {
+      "sampleId": "verify-23",
+      "kind": "task",
+      "group": "linux-vscode",
+      "plannedImage": "ubuntu-24.04",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "linux",
+          "entry": "vscode",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15619872199,
+        "artifactDigest": "sha256:22437daed3044646b7c91c77fbf03ccb36db2f652e1fa32f4f5950431282422a",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915837295,
+        "artifactId": 15626755889,
+        "artifactDigest": "sha256:11f63bcf6971c03a9b942ff1c4af376e2ea61bc0203391c04251a20b4f81a81a",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:01f6d5de194dbc5477b02360959f9d0b46b5184a893b5ed1c2a8d676f8cdb9d7",
+        "checkReceiptDigest": "sha256:ef2266113c5cbca071c7cf16cf2a8653a63b4a08d1fb75ed626aee6dd1f04b9e"
+      }
+    },
+    {
+      "sampleId": "verify-24",
+      "kind": "task",
+      "group": "linux-jetbrains",
+      "plannedImage": "ubuntu-24.04",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "linux",
+          "entry": "jetbrains",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": false,
+        "artifactId": 15623945042,
+        "artifactDigest": "sha256:f2ba14b16cff51228fef78fba56544678adbf75331b802b82d67367e01c8ce3b",
+        "failure": "native UI preparation exited 1/null",
+        "failureCode": "no-result-event"
+      },
+      "acceptance": {
+        "runId": 46915837295,
+        "artifactId": 15630608246,
+        "artifactDigest": "sha256:af3478c5f992199bc09f8574eaa66edb7d6de2ab792522e415cf4a3d5c53f178",
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-24.test.js",
+        "setupReceiptDigest": "sha256:aa0404974c7bc7714ccd384ba7608909e51f70421f7445858a9e6b67f5c37a66",
+        "checkReceiptDigest": null
+      }
+    },
+    {
+      "sampleId": "verify-25",
+      "kind": "task",
+      "group": "darwin-cli",
+      "plannedImage": "macos-15",
+      "coverage": "functional-substitute",
+      "generation": {
+        "runId": 46932811593,
+        "host": {
+          "platform": "win32",
+          "entry": "cli",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15635295889,
+        "artifactDigest": "sha256:a68a6a2c34d609ad0296a137133f4d1a5b56fae1972c6494717e761ff2cecd30",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46932811593,
+        "artifactId": 15636142603,
+        "artifactDigest": "sha256:1c6ca1181c826d7db4e405a80ec0926b4e54eea2f1cee12c45644c76d71a2f47",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:6ca94623cd44a9181e3a9df193149c0371c47b05081b0918f68de0992d0536a6",
+        "checkReceiptDigest": "sha256:8c7b2a6ef43ca8473685c53cf87d1580ec581e8dc6d5f5adcb421bfa6062261c"
+      }
+    },
+    {
+      "sampleId": "verify-26",
+      "kind": "task",
+      "group": "darwin-vscode",
+      "plannedImage": "macos-15",
+      "coverage": "functional-substitute",
+      "generation": {
+        "runId": 46932811707,
+        "host": {
+          "platform": "linux",
+          "entry": "vscode",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15634876055,
+        "artifactDigest": "sha256:2049d8bc6847a39d69f0695b767139bb6aeb5ef399167c7a0acf08ed8a0f0de3",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46932811707,
+        "artifactId": 15634961223,
+        "artifactDigest": "sha256:86ec5ecdf9e1a445f02874c26708afa2f2e53f7b8833386a27128352b6796b05",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:2454657a9694fb48d8221078e726e1d71e1b58baf4fdb643e7c2c20a8f90458a",
+        "checkReceiptDigest": "sha256:298302a39ac597cbce45e6741c9dbf9415c1aa363717b782f06c22f6c40e1349"
+      }
+    },
+    {
+      "sampleId": "verify-27",
+      "kind": "task",
+      "group": "darwin-jetbrains",
+      "plannedImage": "macos-15",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46916596395,
+        "host": {
+          "platform": "darwin",
+          "entry": "jetbrains",
+          "arch": "x64"
+        },
+        "image": "macos-15-intel",
+        "passed": true,
+        "artifactId": 15629812644,
+        "artifactDigest": "sha256:1e4d5d6ee3ef155c40371319a955926dcf2f3082c24f8018526a59c9fee96f68",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46916596395,
+        "artifactId": 15635016761,
+        "artifactDigest": "sha256:45ce1bebeb1fc4b9f5419627ff41cd9861d3f120f5616b210d994d2652958056",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:44f9355ac3d314cb1d113b3e615d73ea8cca090b1780e10c4faff2e989dacd3e",
+        "checkReceiptDigest": "sha256:42d9b839f2af7cd20008e81290a0860cc7a23d3ce08e25d33cdb674edc16dea0"
+      }
+    },
+    {
+      "sampleId": "verify-28",
+      "kind": "task",
+      "group": "win32-cli",
+      "plannedImage": "windows-latest",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "win32",
+          "entry": "cli",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15617425092,
+        "artifactDigest": "sha256:7caf4d1346362d2ea01d6e637419ab5a9fd9dc466c0e07add619b532d805dfc3",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915839149,
+        "artifactId": 15627442127,
+        "artifactDigest": "sha256:5917269c36029617f7c928c50f3b45acc88e8d5f6c59689e0d1177ec4b590570",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:9896ca7faf9b06338ba4a79d3cd141afb330a749c466c4ebd05e8cc7bde50afd",
+        "checkReceiptDigest": "sha256:6f029085dade058411c02590355eb358d4b2bf3958fd07111ea0e673e093e78d"
+      }
+    },
+    {
+      "sampleId": "verify-29",
+      "kind": "task",
+      "group": "win32-vscode",
+      "plannedImage": "windows-latest",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "win32",
+          "entry": "vscode",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15618840577,
+        "artifactDigest": "sha256:792a00c23c85615f550909d568cc45b8c54d011fc2ec591df5dae7dfe5e2d3a0",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915839149,
+        "artifactId": 15628833539,
+        "artifactDigest": "sha256:cd1f2967b79b0f1c1bc47eaf5f9b7ef8668af33027537444fd3dfc281a91a73f",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:8328cc81301510f3cd9d897d2f51513ea6a9e5e8424e48b0e268d0090e3894ba",
+        "checkReceiptDigest": "sha256:9a7a9c3bf9bc47fc6ac3799666854cb6d65a3c3ee530a1c51abc35c58155f3ab"
+      }
+    },
+    {
+      "sampleId": "verify-30",
+      "kind": "task",
+      "group": "win32-jetbrains",
+      "plannedImage": "windows-latest",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "win32",
+          "entry": "jetbrains",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15622420723,
+        "artifactDigest": "sha256:a804192a1c8ddded6cb6b65786e70de2581f8b8f0872294d7d880e7ab9e691aa",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915839149,
+        "artifactId": 15631259579,
+        "artifactDigest": "sha256:01313ebf6534d0a8e4dafc0b5e5e09c32dbeea9b60135dcaf5e88f724126e2d9",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:7ea920cef92daed9b52d189c4de1cc4a8fb8cfc9d95a112184c2788df40d679f",
+        "checkReceiptDigest": "sha256:79d5c45d7898ebb37ccb26d456cb568fe3ffddbe2bbf2e4945c3830cf359d2e4"
+      }
+    },
+    {
+      "sampleId": "verify-31",
+      "kind": "task",
+      "group": "linux-cli",
+      "plannedImage": "ubuntu-24.04",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "linux",
+          "entry": "cli",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15620371384,
+        "artifactDigest": "sha256:1b83e41ad33c513b5d323550f1b492d0aa349ef85147bb7d1aad745d031b4333",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915837295,
+        "artifactId": 15626666066,
+        "artifactDigest": "sha256:805e188f0c35dd3cc1cca49e71898ce954038e7ae5149d32c6a2e37152016394",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:114ef08a759ca8b94de3b80c8ae44d9887a89c9fb011165e9ac9b950d85c0867",
+        "checkReceiptDigest": "sha256:290b6cd3d94e98494bbb63a6523ee0b9872b8a3050691c7cb325ae88bcbf052f"
+      }
+    },
+    {
+      "sampleId": "verify-32",
+      "kind": "task",
+      "group": "linux-vscode",
+      "plannedImage": "ubuntu-24.04",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "linux",
+          "entry": "vscode",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": false,
+        "artifactId": 15619678508,
+        "artifactDigest": "sha256:28884dbdcfcdbb0639d201374a6a921083ee32ec191f1c71c3890e313ec41777",
+        "failure": "CLI model task failed: unsuccessful terminal result",
+        "failureCode": "agent-error"
+      },
+      "acceptance": {
+        "runId": 46915837295,
+        "artifactId": 15629637489,
+        "artifactDigest": "sha256:4c50a21c7970b9bdfc9170d46ea4d4da39e511258bae4262c9e9c4d760b8f7a3",
+        "passed": false,
+        "candidatePassed": true,
+        "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "setupReceiptDigest": "sha256:cbe9596809f6594ce5b91f2358c0abcd2b69c08b24d9745f26f72442fc4e6b7f",
+        "checkReceiptDigest": "sha256:5c8d85bfc6b86c13b36f9ff7d506609868fbb370f5b93f23a141c1a39777169f"
+      }
+    },
+    {
+      "sampleId": "verify-33",
+      "kind": "task",
+      "group": "linux-jetbrains",
+      "plannedImage": "ubuntu-24.04",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "linux",
+          "entry": "jetbrains",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15624966539,
+        "artifactDigest": "sha256:bacf90be3b6ff83f58d7be678b342cc2b3a8b4b988f3eb75ee73e0d0dab96cb1",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915837295,
+        "artifactId": 15630967173,
+        "artifactDigest": "sha256:8412260d7b2c84867e82539867663da95dbc48051bbcfaca39d959872184ebe2",
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "acceptance requires executed test cases",
+        "setupReceiptDigest": "sha256:1d322b1af59d0dde2bfcbcf07742b287ee1134f23743b902e586a0d06a971b6e",
+        "checkReceiptDigest": "sha256:d812a97e316b4140f108ad06d439c4a5c26eb7a2de8383c950e2f08c026897c4"
+      }
+    },
+    {
+      "sampleId": "verify-34",
+      "kind": "task",
+      "group": "darwin-cli",
+      "plannedImage": "macos-15",
+      "coverage": "functional-substitute",
+      "generation": {
+        "runId": 46932811593,
+        "host": {
+          "platform": "win32",
+          "entry": "cli",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15636185568,
+        "artifactDigest": "sha256:81fbe020048e9cea799148ee011651547049dbea74406fe0b4b038963eb931e4",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46932811593,
+        "artifactId": 15637061895,
+        "artifactDigest": "sha256:b2d0fb26aaa8aee64026e8ecb8ccf106586064421a0b3c40b402755db04163bb",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:631a982a6e527e468b34d57b0c340f7082e8cb3d7f50aa01e4637aac09abf34d",
+        "checkReceiptDigest": "sha256:3735064d3fef8f82213eec973adfcd4d2db46889cc400b4f58cec1c70de8697d"
+      }
+    },
+    {
+      "sampleId": "verify-35",
+      "kind": "task",
+      "group": "darwin-vscode",
+      "plannedImage": "macos-15",
+      "coverage": "functional-substitute",
+      "generation": {
+        "runId": 46932811707,
+        "host": {
+          "platform": "linux",
+          "entry": "vscode",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15636436265,
+        "artifactDigest": "sha256:298b41749cc93328a7ebffa00861d31c10670f3dcc1284c8c214390d64878354",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46932811707,
+        "artifactId": 15636007552,
+        "artifactDigest": "sha256:d8d43c442a0a81292eb4dc0eeb7be9086ccd540d4af898a1b45ceb8ede1b3922",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:0aba6157e30db0567c0e12d9a5f8d921ace42f7195d89ece26195991b14528ff",
+        "checkReceiptDigest": "sha256:fc1e6488cbff2a639b117e791ed689a96db1a4f2cfd21e1585941afc92f1a617"
+      }
+    },
+    {
+      "sampleId": "verify-36",
+      "kind": "task",
+      "group": "darwin-jetbrains",
+      "plannedImage": "macos-15",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46916596395,
+        "host": {
+          "platform": "darwin",
+          "entry": "jetbrains",
+          "arch": "x64"
+        },
+        "image": "macos-15-intel",
+        "passed": false,
+        "artifactId": 15635176459,
+        "artifactDigest": "sha256:f4ab0ae588ec8f0e3f261bda021c3cf6d3687c07f4e52fe24217d4b013b885c8",
+        "failure": "model task failed before a restartable result; see real protocol",
+        "failureCode": "DIAGNOSTIC_TIMEOUT_USAGE_UNKNOWN"
+      },
+      "acceptance": {
+        "runId": 46916596395,
+        "artifactId": 15634951885,
+        "artifactDigest": "sha256:285b64cf6e9a93cbb4e09c8198e90a5ed0726ddf89522a5e5a9a7361e1db88ad",
+        "passed": false,
+        "candidatePassed": true,
+        "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "setupReceiptDigest": "sha256:cc5fa562a4b8e34e2c5f9952c2adfb41849d80637b7496f10bdb55d3a06b2d96",
+        "checkReceiptDigest": "sha256:e170767392460bc420139ec2887daaf44fa9571b10a335f4bdab92d17e51104f"
+      }
+    },
+    {
+      "sampleId": "first-run-win32-cli",
+      "kind": "first-run",
+      "group": "win32-cli",
+      "plannedImage": "windows-latest",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "win32",
+          "entry": "cli",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15616700539,
+        "artifactDigest": "sha256:fcb2e2b14ed51b8d8c0c0a496340d16ced9a1c951b241f20d66d093c6db8f71c",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915839149,
+        "artifactId": 15628676261,
+        "artifactDigest": "sha256:8235882f95f7bd31ef315435e46ca23689b5ff19295e8b99208b9d0b6ade2724",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:dcaa651c88e8be2534057821510b2ba946a5ac71d956d36dfb04d698ef5c0e33",
+        "checkReceiptDigest": "sha256:e73e3277ad3a39cce3535995d7002f1ba0d401ecf3d38fe4eed0ca1f92dcc1bd"
+      }
+    },
+    {
+      "sampleId": "first-run-win32-vscode",
+      "kind": "first-run",
+      "group": "win32-vscode",
+      "plannedImage": "windows-latest",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "win32",
+          "entry": "vscode",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15616426851,
+        "artifactDigest": "sha256:afa747696c31547f7261569583d5b1c0a697ebe8121055d027d8823bf716ce93",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915839149,
+        "artifactId": 15627438066,
+        "artifactDigest": "sha256:2b95e2073a6212ae75a903d6d699b2563235ec4f85002f52f02aa8e2f452984b",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:238dcbd9bcc43a13ecdb820efb28b470c1775909bc12132c1c5c66179315cd5d",
+        "checkReceiptDigest": "sha256:01999f2281b6210adfd089ab7b1c6ed116765d390af8bab118c41262de37017c"
+      }
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "kind": "first-run",
+      "group": "win32-jetbrains",
+      "plannedImage": "windows-latest",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "win32",
+          "entry": "jetbrains",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15617813532,
+        "artifactDigest": "sha256:49691c3ca7c99b9c2579e3bea764a9f3c3cc5e41211a2e3543cc2e585897f659",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915839149,
+        "artifactId": 15629798800,
+        "artifactDigest": "sha256:7ba7d77cf86768136f8e141e64a5f86c214f553599eefdf20f91a519eb6f0262",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:40fe1917767ed62c37d94d3b6e5bd21d5907c6e77470eb80835a07e5e3da3a82",
+        "checkReceiptDigest": "sha256:1ac4d696a8bb9c8b3adaf0a7e4c73170502109b82ccdd381f1a30cbf75dd3a7e"
+      }
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "kind": "first-run",
+      "group": "linux-cli",
+      "plannedImage": "ubuntu-24.04",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "linux",
+          "entry": "cli",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15619091875,
+        "artifactDigest": "sha256:13d10a6fc89439c7b396d022bfe42d1e260fdf5796701c2eabd82357a59e6900",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915837295,
+        "artifactId": 15625834154,
+        "artifactDigest": "sha256:a1cbbf0803c0b8daad6920b6d835113ceee573028a5777a8010629d96dcd8538",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:1eed825ef9f73e3ee8a240dd75bef7a74482cca9fe995ec5b03aaeb7162d884b",
+        "checkReceiptDigest": "sha256:894070be6801a357bd6b239996af307ed0f711ddc7949104788193ed294da590"
+      }
+    },
+    {
+      "sampleId": "first-run-linux-vscode",
+      "kind": "first-run",
+      "group": "linux-vscode",
+      "plannedImage": "ubuntu-24.04",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "linux",
+          "entry": "vscode",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15620705610,
+        "artifactDigest": "sha256:61a2e8065254b6ce775bed30665069e3b1c2c71c85c795c6c1c46b59dad6806f",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915837295,
+        "artifactId": 15625357029,
+        "artifactDigest": "sha256:052260270b50fb812b71e936cf5e65600306db892794bfa12831c6b77dcb33b7",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:7ff53c367419f24932d90f83532029fe0069f762ae43632979844c8d4594ab75",
+        "checkReceiptDigest": "sha256:a4c9003552de85dcaa64b14cd77d3bedc6d4a46f04b4c690e9ed787b201b5593"
+      }
+    },
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "kind": "first-run",
+      "group": "linux-jetbrains",
+      "plannedImage": "ubuntu-24.04",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46900235363,
+        "host": {
+          "platform": "linux",
+          "entry": "jetbrains",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15624155438,
+        "artifactDigest": "sha256:f8118ccb1fdc7bf6935f512d061cc4b687bb030a110467fa6576e7e8ed2ab34f",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46915837295,
+        "artifactId": 15630932551,
+        "artifactDigest": "sha256:f8859acf2a363db77aad89654e0def9a5f5e365a051d472a08f782d0eb0cf104",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:3c0e39b1f52c71382496e33b9b3e79f4ee747d0913294cd46dd9b787f8926d40",
+        "checkReceiptDigest": "sha256:094e891173d7755e55f59488c6173e9625bdcf6659fbde815bf603ab3fbb4a6b"
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-cli",
+      "kind": "first-run",
+      "group": "darwin-cli",
+      "plannedImage": "macos-15",
+      "coverage": "functional-substitute",
+      "generation": {
+        "runId": 46932811593,
+        "host": {
+          "platform": "win32",
+          "entry": "cli",
+          "arch": "x64"
+        },
+        "image": "windows-latest",
+        "passed": true,
+        "artifactId": 15636871536,
+        "artifactDigest": "sha256:43b0ed5b8109f2b758ca73da946eee320d39962742b4dad3f66129767391a101",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46932811593,
+        "artifactId": 15635261171,
+        "artifactDigest": "sha256:7a56d52fe85b15f6a5e0178ae3781998ed37e8f1f3d4d717d69cd4b022bff283",
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:e61865cc98a3e6ab1b4f1f5ecfa51b66377a9747234e4cde3cd2593119d4712c",
+        "checkReceiptDigest": "sha256:9bc935b2e5c414596c12d329065d1b9f2d44f731d39756f61c71d516a9ad336d"
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-vscode",
+      "kind": "first-run",
+      "group": "darwin-vscode",
+      "plannedImage": "macos-15",
+      "coverage": "functional-substitute",
+      "generation": {
+        "runId": 46932811707,
+        "host": {
+          "platform": "linux",
+          "entry": "vscode",
+          "arch": "x64"
+        },
+        "image": "ubuntu-24.04",
+        "passed": true,
+        "artifactId": 15634846095,
+        "artifactDigest": "sha256:41a0fd614ab185d9205ffaff1213090f88638f70e2fa3b558f3523b2864484c6",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46932811707,
+        "artifactId": 15635617128,
+        "artifactDigest": "sha256:82f012be80102aa8111747da302089c41ee17cda8ec1264298d93aee3753bafa",
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate tests did not reject the behavioral mutant",
+        "setupReceiptDigest": "sha256:7a9aeecb00a38fd09cb030fb04d49e6c6a03107b39c22ec656ff701ac2b65a9d",
+        "checkReceiptDigest": "sha256:1cce17188058f82dbfacec1b3c5763c2cafbfd943087190768ef7155d348613c"
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-jetbrains",
+      "kind": "first-run",
+      "group": "darwin-jetbrains",
+      "plannedImage": "macos-15",
+      "coverage": "native-observed",
+      "generation": {
+        "runId": 46916596395,
+        "host": {
+          "platform": "darwin",
+          "entry": "jetbrains",
+          "arch": "x64"
+        },
+        "image": "macos-15-intel",
+        "passed": true,
+        "artifactId": 15629603147,
+        "artifactDigest": "sha256:0f3e8a5d1eb2220a3ab458b30764eec128929c2dbaa2872effdc9d69121e2373",
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46916596395,
+        "artifactId": 15635896709,
+        "artifactDigest": "sha256:572c3d48300e72bd7af889a66cf5d1ab9e0f8889b161bca3bc81a585aaab6ed1",
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate tests did not reject the behavioral mutant",
+        "setupReceiptDigest": "sha256:07f8322f29794d0d01e3a5fc0618fe111488d043d061fc825ee8c4d05a753069",
+        "checkReceiptDigest": "sha256:55755d5f792844a3e8e7668748e3dbca77658fb6829479bd6769464754ae3201"
+      }
+    }
+  ]
+}

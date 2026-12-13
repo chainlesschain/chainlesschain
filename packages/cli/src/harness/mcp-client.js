@@ -23,12 +23,14 @@ import {
   readMcpStdioCwd,
 } from "../lib/mcp-sandbox-policy.js";
 import { EventRuntimeProducer } from "../lib/event-runtime-producer.js";
+import { snapshotMcpJsonRpcInput } from "../lib/mcp-call-ledger.js";
 import { currentHostHooksV2WorkspaceBinding } from "../lib/hooks-v2-workspace-context.js";
 import {
   admitMcpToolList,
   isMcpToolMetadataError,
 } from "../lib/mcp-tool-metadata.js";
 import { admitMcpToolResult } from "../lib/mcp-tool-result.js";
+import { McpServerHandle } from "../lib/mcp-server-handle.js";
 import {
   mcpTaskError,
   mcpTaskId,
@@ -38,6 +40,7 @@ import {
   admitMcpTaskResponse,
   MCP_STATELESS_PROTOCOL_VERSION,
 } from "../lib/mcp-tasks.js";
+import { validateMcpInputSchema } from "../lib/mcp-stateless-protocol.js";
 import {
   statelessMcpRequest,
   admitStatelessMcpTask,
@@ -413,7 +416,7 @@ function boundedPositiveInt(value, fallback, maximum) {
   return Math.min(maximum, Math.floor(value));
 }
 
-function discoveryCachePolicy(config = {}) {
+export function discoveryCachePolicy(config = {}) {
   const configured = config?.discoveryCache;
   if (configured !== true && (!configured || typeof configured !== "object")) {
     return { enabled: false };
@@ -890,6 +893,49 @@ function mcpTransportError(code, message, details = {}) {
   return error;
 }
 
+/** Check the advertised argument shape without evaluating server-provided patterns. */
+function matchesMcpArgumentShape(args, schema) {
+  if (!schema) return true;
+  if (args === null || typeof args !== "object" || Array.isArray(args))
+    return false;
+  return matchesMcpValueShape(args, schema);
+}
+
+function matchesMcpValueShape(value, schema) {
+  if (typeof schema === "boolean") return schema;
+  if (!schema) return true;
+  const type =
+    value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
+  if (schema.type) {
+    const types = Array.isArray(schema.type) ? schema.type : [schema.type];
+    if (
+      !types.includes(type) &&
+      !(types.includes("integer") && Number.isInteger(value))
+    )
+      return false;
+  }
+  if (type === "array") {
+    const prefix = Array.isArray(schema.prefixItems) ? schema.prefixItems : [];
+    const items = Array.isArray(schema.items) ? undefined : schema.items;
+    return value.every((item, index) =>
+      matchesMcpValueShape(item, prefix[index] ?? items),
+    );
+  }
+  if (type !== "object") return true;
+  if (schema.required?.some((name) => !Object.hasOwn(value, name)))
+    return false;
+  const properties = schema.properties || {};
+  const additional = Object.keys(schema.patternProperties || {}).length
+    ? undefined
+    : schema.additionalProperties;
+  return Object.entries(value).every(([name, item]) =>
+    matchesMcpValueShape(
+      item,
+      Object.hasOwn(properties, name) ? properties[name] : additional,
+    ),
+  );
+}
+
 function pendingToolFailure(error, entry, method, dispatched) {
   const httpStatus = safeRpcProperty(error, "status");
   if (
@@ -1230,6 +1276,7 @@ const MCP_NON_RETRYABLE_PROTOCOL_ERROR_CODES = new Set([
   "CC_MCP_RPC_MESSAGE_INVALID",
   "CC_MCP_TOOL_CATALOG_STALE",
   "CC_MCP_TOOL_NOT_ADVERTISED",
+  "CC_MCP_INPUT_SCHEMA_INVALID",
 ]);
 
 function isMcpNonRetryableProtocolError(error) {
@@ -3711,10 +3758,47 @@ export class MCPClient extends EventEmitter {
     return disconnecting;
   }
 
-  /**
-   * Disconnect from all servers.
-   */
+  _getSharedTransport() {
+    if (!this._sharedTransport) {
+      const transport = { shutdown: null };
+      transport.handle = new McpServerHandle("MCP client transports", {
+        shutdown: async () => {
+          try {
+            await this._disconnectAllTransports();
+            transport.shutdown.resolve();
+          } catch (error) {
+            transport.shutdown.reject(error);
+          } finally {
+            this._sharedTransport = null;
+          }
+        },
+      });
+      transport.handle.acquire("host");
+      this._sharedTransport = transport;
+    }
+    return this._sharedTransport;
+  }
+
+  /** Retain the host-owned transports for a running subagent. */
+  retainSubagentTransport() {
+    const { handle, shutdown } = this._getSharedTransport();
+    if (shutdown) throw new Error("The MCP client is shutting down");
+    const id = randomUUID();
+    handle.acquire(id);
+    return () => handle.release(id);
+  }
+
+  /** Disconnect once the last subagent has released the shared client. */
   async disconnectAll() {
+    const transport = this._getSharedTransport();
+    if (!transport.shutdown) {
+      transport.shutdown = Promise.withResolvers();
+      void transport.handle.release("host");
+    }
+    return transport.shutdown.promise;
+  }
+
+  async _disconnectAllTransports() {
     const names = new Set([
       ...this.servers.keys(),
       ...this._lifecycleAttempts.keys(),
@@ -3742,6 +3826,25 @@ export class MCPClient extends EventEmitter {
     const admitted = admitMcpToolList(serverName, tools, entry?.config, {
       clientBytesUsed,
     });
+    for (const tool of admitted.tools) {
+      if (tool.inputSchema === undefined) continue;
+      const schema = validateMcpInputSchema(tool.inputSchema, {
+        toolName: tool.name,
+      });
+      const issue = schema.errors[0];
+      if (issue) {
+        throw Object.assign(
+          new Error(
+            `MCP tool ${tool.name} inputSchema at ${issue.path}: ${issue.message}`,
+          ),
+          {
+            code: "CC_MCP_INPUT_SCHEMA_INVALID",
+            toolName: tool.name,
+            schemaErrors: schema.errors,
+          },
+        );
+      }
+    }
     entry.tools = admitted.tools;
     entry._toolInventoryReady = true;
     entry._toolMetadataBytes = admitted.metadataBytes;
@@ -4304,13 +4407,19 @@ export class MCPClient extends EventEmitter {
         { transport: entry.transportKind, dispatched: false },
       );
     }
-    if (
-      entry._toolInventoryReady &&
-      !entry.tools.some((tool) => tool.name === toolName)
-    ) {
+    const advertisedTool = entry.tools?.find((tool) => tool.name === toolName);
+    if (entry._toolInventoryReady && !advertisedTool) {
       throw mcpTransportError(
         "CC_MCP_TOOL_NOT_ADVERTISED",
         `MCP tool "${toolName}" is not advertised by server "${serverName}"`,
+        { transport: entry.transportKind, dispatched: false },
+      );
+    }
+    const wireArguments = snapshotMcpJsonRpcInput(args);
+    if (!matchesMcpArgumentShape(wireArguments, advertisedTool?.inputSchema)) {
+      throw mcpTransportError(
+        "CC_MCP_TOOL_ARGUMENT_SCHEMA_MISMATCH",
+        `Arguments for MCP tool "${toolName}" do not match its current schema. Read the current schema and correct the arguments before calling it.`,
         { transport: entry.transportKind, dispatched: false },
       );
     }
@@ -4350,7 +4459,7 @@ export class MCPClient extends EventEmitter {
         "tools/call",
         {
           name: toolName,
-          arguments: args,
+          arguments: wireArguments,
           ...(task === undefined || entry.statelessHttp ? {} : { task }),
           _meta: { progressToken },
         },
@@ -6110,6 +6219,16 @@ export class MCPClient extends EventEmitter {
         }
       }
     }
+    return refreshed && this.servers.get(serverName) === entry;
+  }
+
+  /** Refresh discovery for an existing connection, without restarting it. */
+  async refreshTools(serverName) {
+    const entry = this.servers.get(serverName);
+    if (!entry || entry._listRefresh?.toolsRunning) return false;
+    if (entry._discoveryCacheKey)
+      this._discoveryCache.delete(entry._discoveryCacheKey);
+    return this._refreshServerList(serverName, "tools");
   }
 
   /**

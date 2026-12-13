@@ -19,11 +19,150 @@ import {
   throwIfAborted,
 } from "./abort-utils.js";
 import { isFormalBudgetError } from "./formal-budget-errors.js";
+import { isLkEndpoint } from "./llm-channel-presets.js";
+import {
+  providerRequestWasNotSent,
+  snapshotProviderFailure,
+  transportErrorDetails,
+} from "./transport-error-details.js";
 
 /** Bounded auto-retry budget for streaming connection drops (Claude-Code 2.1.181). */
 export const STREAM_RETRY_MAX = 2;
 export const STREAM_RETRY_BASE_MS = 400;
 export const STREAM_RETRY_MAX_DELAY_MS = 60_000;
+export const CHAT_COMPLETIONS_STREAM_FAILED =
+  "CC_CHAT_COMPLETIONS_STREAM_FAILED";
+
+const providerStreamErrors = new WeakMap();
+const earlyUpstreamErrors = new WeakSet();
+const modelResponseTimeouts = new WeakSet();
+
+export function createModelResponseTimeout(message) {
+  const error = Object.assign(new Error(message), { code: "ETIMEDOUT" });
+  modelResponseTimeouts.add(error);
+  return error;
+}
+
+export function isModelResponseTimeout(error) {
+  if (modelResponseTimeouts.has(error)) return true;
+  const transport = transportErrorDetails(error);
+  return ["UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT"].includes(
+    transport?.causeCode || transport?.code,
+  );
+}
+
+export function chatCompletionsFrameHasResponseEvidence(frame) {
+  return (
+    frame?.usage != null ||
+    (Array.isArray(frame?.choices) &&
+      frame.choices.some(
+        (choice) =>
+          choice?.finish_reason != null ||
+          Boolean(choice?.delta?.content || choice?.delta?.tool_calls?.length),
+      ))
+  );
+}
+
+export function chatCompletionsFrameError(frame, recognizeUnavailable = true) {
+  const error = frame?.error;
+  if (
+    recognizeUnavailable &&
+    error?.type === "new_api_error" &&
+    error.code === "upstream_unavailable"
+  )
+    return { type: "upstream_error" };
+  if (error) return error;
+  if (
+    frame?.type === "proxy.upstream_error" &&
+    typeof frame.req_id === "string" &&
+    typeof frame.message === "string" &&
+    frame.choices === undefined
+  )
+    return { type: "upstream_error" };
+  return null;
+}
+
+export function createChatCompletionsStreamError(
+  payload,
+  outputReceived = false,
+  beforeSettlement = false,
+) {
+  const identifiers = [payload?.code, payload?.type];
+  let category = "unknown";
+  let message = "OpenAI-compatible stream returned a provider error";
+  // Only recognized protocol identifiers become diagnostics. Gateway text and
+  // unrecognized identifiers may include secrets or request content.
+  if (
+    identifiers.includes("insufficient_quota") ||
+    identifiers.includes("billing_hard_limit_reached")
+  ) {
+    category = "quota_exhausted";
+    message =
+      "Model provider quota exhausted. Check the provider account balance and spending limits.";
+  } else if (
+    identifiers.includes("rate_limit_exceeded") ||
+    identifiers.includes("rate_limit_error")
+  ) {
+    category = "rate_limited";
+    message =
+      "Model provider rate limit reached. Wait before retrying explicitly.";
+  } else if (
+    identifiers.includes("server_error") ||
+    identifiers.includes("internal_server_error") ||
+    identifiers.includes("upstream_error") ||
+    identifiers.includes("overloaded_error") ||
+    (payload?.type === "new_api_error" &&
+      typeof payload.message === "string" &&
+      /\bupstream stream ended before the response\b/i.test(
+        payload.message.slice(0, 256),
+      ))
+  ) {
+    category = "upstream_failure";
+    message =
+      "Model provider reported an upstream failure. Check provider status before retrying explicitly.";
+  }
+  const error = Object.assign(
+    new Error(
+      `${message} Usage could not be confirmed. This request was not retried.`,
+    ),
+    {
+      code: CHAT_COMPLETIONS_STREAM_FAILED,
+      noReplay: true,
+    },
+  );
+  if (
+    beforeSettlement &&
+    !outputReceived &&
+    category === "upstream_failure" &&
+    identifiers.includes("upstream_error")
+  ) {
+    earlyUpstreamErrors.add(error);
+  }
+  providerStreamErrors.set(
+    error,
+    Object.freeze({
+      kind: "provider_stream",
+      code: CHAT_COMPLETIONS_STREAM_FAILED,
+      category,
+      outputReceived: outputReceived === true,
+      usageSettlement: "unconfirmed",
+      noReplay: true,
+    }),
+  );
+  return error;
+}
+
+export function providerStreamErrorDetails(error) {
+  return providerStreamErrors.get(error);
+}
+
+export function cancelProviderStreamReader(reader) {
+  try {
+    void Promise.resolve(reader.cancel?.()).catch(() => {});
+  } catch {
+    // Preserve the provider error even if the transport cannot be cancelled.
+  }
+}
 
 function isFailureStatus(status) {
   return Number.isInteger(status) && status >= 400 && status <= 599;
@@ -168,6 +307,82 @@ export function resolveStreamRetryDelay(error, attempt, options = {}) {
     : null;
 }
 
+export function resolveLkOutageRetryInterval(baseUrl, env = process.env) {
+  if (!isLkEndpoint(baseUrl)) return null;
+  return String(env.CC_LK_RETRY_SECONDS ?? "").trim() === "20"
+    ? 20_000
+    : 60_000;
+}
+
+export function resolveLkOutageRetryLimit(env = process.env) {
+  // Keep an explicitly configured retry budget, including zero.
+  const raw = env.CC_MAX_RETRIES ?? env.CLAUDE_CODE_MAX_RETRIES;
+  return raw?.trim() ? resolveStreamRetryMax(env) : Infinity;
+}
+
+export function formatLkRetryNotice(delayMs, lkBackup = false) {
+  const destination = lkBackup ? " on the LK backup endpoint" : "";
+  return Number.isFinite(delayMs)
+    ? `LK temporarily unavailable. Retrying${destination} in ${Math.ceil(delayMs / 1000)}s`
+    : null;
+}
+
+export function isLkUnsettledResponseFailure(error) {
+  return isModelResponseTimeout(error) || earlyUpstreamErrors.has(error);
+}
+
+export function isEarlyLkUpstreamError(error) {
+  return earlyUpstreamErrors.has(error);
+}
+
+export function resolveLkOutageRetryDelay(
+  error,
+  intervalMs,
+  signal,
+  now,
+  unsettledResponseRetried = false,
+) {
+  const earlyUpstreamError = earlyUpstreamErrors.has(error);
+  if (
+    !error ||
+    signal?.aborted ||
+    isAbortError(error) ||
+    isFormalBudgetError(error) ||
+    [error, error.cause].some(
+      (cause) =>
+        (cause?.noReplay && !(cause === error && earlyUpstreamError)) ||
+        cause?.streamOutputVisible ||
+        cause?.isOutputBackpressureFailure,
+    )
+  ) {
+    return null;
+  }
+  const statuses = [
+    error.status,
+    error.statusCode,
+    error.cause?.status,
+    error.cause?.statusCode,
+  ].filter(isFailureStatus);
+  const unavailable =
+    statuses.length > 0 &&
+    statuses.every((status) => status === 503 || status === 529);
+  // Both failures can leave usage unknown. Share one replay allowance for
+  // them and honor any explicit HTTP verdict instead of the response hint.
+  const retryResponse =
+    !unsettledResponseRetried && isLkUnsettledResponseFailure(error);
+  if (
+    !unavailable &&
+    (statuses.length || (!providerRequestWasNotSent(error) && !retryResponse))
+  ) {
+    return null;
+  }
+  return resolveStreamRetryDelay(error, 1, {
+    baseDelayMs: intervalMs,
+    maxDelayMs: 2_147_483_647,
+    now,
+  });
+}
+
 /** Wait without keeping an obsolete backoff alive after user cancellation. */
 export async function waitForStreamRetry(ms, signal, { sleep } = {}) {
   throwIfAborted(signal);
@@ -297,11 +512,25 @@ export function isRetryableStreamError(err, signal) {
  * error message: it can contain a request URL, tenant id, or proxy details.
  */
 export function classifyStreamRetryReason(err) {
+  if (
+    err?.status === 503 ||
+    err?.status === 529 ||
+    earlyUpstreamErrors.has(err)
+  ) {
+    return "service_unavailable";
+  }
   const code = String(err?.code || err?.cause?.code || "").toUpperCase();
-  if (code === "ETIMEDOUT") return "timeout";
+  if (
+    code === "ETIMEDOUT" ||
+    code === "UND_ERR_CONNECT_TIMEOUT" ||
+    isModelResponseTimeout(err)
+  )
+    return "timeout";
   if (["EAI_AGAIN", "ENOTFOUND"].includes(code)) return "dns";
   if (code === "ECONNREFUSED") return "connection_refused";
-  if (code === "ENETUNREACH") return "network_unreachable";
+  if (code === "ENETUNREACH" || code === "EHOSTUNREACH") {
+    return "network_unreachable";
+  }
   if (["ECONNRESET", "EPIPE", "UND_ERR_SOCKET"].includes(code)) {
     return "connection_reset";
   }
@@ -318,4 +547,20 @@ export function classifyStreamRetryReason(err) {
     return "connection_reset";
   }
   return "unknown";
+}
+
+export function streamRetryObservation(attempt, error, telemetry, defaults) {
+  const { retryDelayMs, lkBackup } = telemetry;
+  return {
+    attempt,
+    durationMs: telemetry.durationMs,
+    provider: telemetry.provider || defaults.provider,
+    model: telemetry.model || defaults.model,
+    ...(telemetry.callId ? { callId: telemetry.callId } : {}),
+    reason: classifyStreamRetryReason(error),
+    ...(lkBackup === true ? { retryTarget: "lk_backup" } : {}),
+    ...(retryDelayMs != null
+      ? { retryDelayMs, failure: snapshotProviderFailure(error) }
+      : {}),
+  };
 }

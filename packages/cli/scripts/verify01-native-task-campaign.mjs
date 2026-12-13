@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { npmEntrypoint } from "./verify01-public-cli-matrix-diagnostic.mjs";
 import { runCaptured } from "./verify01-first-run-cli-diagnostic.mjs";
@@ -17,14 +17,36 @@ import {
   inspectModelTrace,
   changedFiles,
 } from "./verify01-volcengine-task-diagnostic.mjs";
-import { nativeProviderProfile } from "./verify01-native-provider-profile.mjs";
+import {
+  assertNativeMacosSubstitutePackageSet,
+  assertNativePrereleaseProject,
+  nativeProviderProfile,
+} from "./verify01-native-provider-profile.mjs";
 import { runtimeRepairBinding } from "./verify01-volcengine-historical-retry.mjs";
+import {
+  LK_VERIFIED_REPAIR_POLICY,
+  assertVerify01IdeTurns,
+  usesLkBehaviorPreflight,
+  lkAgentPlanningFlags,
+  lkFollowupGuidance,
+  lkPlanningContextWindow,
+  usesLkProviderContext,
+} from "./verify01-lk-followup.mjs";
+import { parseAgentStream } from "../src/lib/eval/stream-terminal.js";
+import {
+  NATIVE_DELIVERY_RECOVERY_POLICY,
+  usesCandidateExecutionPreflight,
+  canContinueNativeDelivery,
+  isNativeDeliveryRecoveryPolicy,
+  usesCandidateStaticPreflight,
+} from "../src/lib/native-delivery-recovery.js";
+import { CANDIDATE_PREFLIGHT_ENV } from "../src/lib/native-candidate-execution-preflight.js";
 import {
   nativeExecutionBudgets,
   loadVolcengineBudgetRetry,
 } from "./verify01-native-execution-budgets.mjs";
 import { openAiNativeCliLauncher } from "./verify01-openai-transport-preload.mjs";
-import { VERIFY01_REVIEW_SPECS } from "./verify01-review-specs.mjs";
+import { reviewSpecsForTaskEdition } from "./verify01-review-specs.mjs";
 import { requireUnscopedModelTransport } from "../src/lib/formal-budget-provider-scope.js";
 import { readNativePluginArtifact } from "./verify01-native-plugin-artifact.mjs";
 import {
@@ -32,8 +54,12 @@ import {
   verifyPrereleaseCliInstallation,
 } from "./verify01-prerelease-package-set.mjs";
 import {
+  NATIVE_TASK_EDITION_2,
+  isEditionTwoRunbook,
+  assertNativeTaskEditionPair,
   loadNativeProjectRevision,
   nativeProjectArchivePaths,
+  assertNativeRevisionProvider,
 } from "./verify01-project-revision.mjs";
 
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
@@ -79,6 +105,10 @@ export function loadNativePackageSet(versionsFile) {
   const bytes = fs.readFileSync(versionsFile);
   const manifest = JSON.parse(bytes.toString("utf8"));
   assert.equal(manifest.schema, "chainlesschain.native-package-set/v1");
+  if (manifest.nativeDeliveryRecoveryVscode !== undefined) {
+    assert.equal(manifest.nativeDeliveryRecoveryVscode, true);
+    assert.ok(isNativeDeliveryRecoveryPolicy(manifest.nativeDeliveryRecovery));
+  }
   assert.ok(manifest.versions && typeof manifest.versions === "object");
   assert.deepEqual(
     Object.keys(manifest.versions).sort(),
@@ -103,20 +133,41 @@ export function loadNativePackageSet(versionsFile) {
   };
 }
 
-/** Keep the released CLI's diagnostic planning window equal to the prior cohort. */
+export function usesNativeDeliveryRecovery(manifest, entry) {
+  return (
+    isNativeDeliveryRecoveryPolicy(manifest?.nativeDeliveryRecovery) &&
+    (["cli", "jetbrains"].includes(entry) ||
+      (entry === "vscode" &&
+        (manifest.nativeDeliveryRecoveryVscode === true ||
+          canContinueNativeDelivery(manifest.nativeDeliveryRecovery, entry))))
+  );
+}
+
+/** Apply the diagnostic window bound to this public release cohort. */
 export function nativePublicPlanningContext(manifest) {
-  if (manifest?.diagnosticExecution === undefined) return {};
+  const providerContext = usesLkProviderContext(manifest?.lkFollowup?.id);
+  if (manifest?.diagnosticExecution === undefined && !providerContext)
+    return {};
   assert.ok(manifest.publicGeneratorProof, "explicit public proof required");
+  if (providerContext) {
+    nativeExecutionBudgets(manifest, "lk");
+    return {};
+  }
   assert.deepEqual(Object.keys(manifest.diagnosticExecution), [
     "contextWindowTokens",
   ]);
-  assert.equal(manifest.diagnosticExecution.contextWindowTokens, 32768);
+  const contextWindowTokens =
+    lkPlanningContextWindow(manifest.lkFollowup?.id) ?? 32768;
+  assert.equal(
+    manifest.diagnosticExecution.contextWindowTokens,
+    contextWindowTokens,
+  );
   const version = manifest.versions?.cli?.match(/^0\.166\.(\d+)$/u);
   assert.ok(
     version && Number(version[1]) >= 137,
     "CLI context option required",
   );
-  return { contextWindowTokens: 32768 };
+  return { contextWindowTokens };
 }
 
 export function verifyNativePrereleaseInstall(
@@ -140,6 +191,13 @@ export function verifyNativePrereleaseInstall(
 
 export function validateNativeProjectSelection(binding, sampleIds) {
   if (!binding) return;
+  if (
+    sampleIds === undefined &&
+    binding.schema === "chainlesschain.verify01-project-revision/v2" &&
+    binding.selectedSampleIds.length === 45 &&
+    new Set(binding.selectedSampleIds).size === 45
+  )
+    return;
   assert.ok(
     Array.isArray(sampleIds) && sampleIds.length > 0,
     "repaired-source follow-up requires an explicit sample subset",
@@ -168,7 +226,14 @@ export function archiveExtractor(
   return executable;
 }
 
-export function extractNativeArchive(archive, workspace) {
+export const NATIVE_ARCHIVE_PREPARATION_TIMEOUT_MS = 10 * 60 * 1000;
+
+export function extractNativeArchive(archive, workspace, deadline = Infinity) {
+  const timeout = Math.min(
+    NATIVE_ARCHIVE_PREPARATION_TIMEOUT_MS,
+    deadline - Date.now(),
+  );
+  assert.ok(timeout > 0, "sample deadline expired before archive extraction");
   // Windows bsdtar can corrupt header paths or reject them depending on its
   // version and active code page, even with hdrcharset=UTF-8. Decode the frozen
   // git archive explicitly and use Unicode filesystem calls instead.
@@ -184,11 +249,11 @@ export function extractNativeArchive(archive, workspace) {
         archive,
         workspace,
       ],
-      { timeout: 120000 },
+      { timeout },
     );
   } else {
     execFileSync(archiveExtractor(), ["-xf", archive, "-C", workspace], {
-      timeout: 120000,
+      timeout,
     });
   }
 }
@@ -203,6 +268,20 @@ export function parseNativeSampleIds(value) {
   );
   assert.equal(new Set(ids).size, ids.length, "duplicate sample IDs");
   return ids;
+}
+
+export function nativeSamplePlatform(
+  platform,
+  { substituteMacos = false, sampleIds, provider } = {},
+) {
+  if (!substituteMacos) return platform;
+  assert.ok(
+    provider === "lk" &&
+      ["linux", "win32"].includes(platform) &&
+      sampleIds?.length,
+    "macOS substitution requires explicit LK samples on Windows or Linux",
+  );
+  return "darwin";
 }
 
 export function selectNativeSamples(plan, platform, entry, sampleIds) {
@@ -241,21 +320,60 @@ export function nativeTaskPrompt(
   task,
   spec,
   sample,
-  { repairedSource = false, modelTurns = 20 } = {},
+  {
+    repairedSource = false,
+    modelTurns = 20,
+    followupGuidance = "",
+    repairEvidence,
+    verifiedRepairPolicy = false,
+    maxCandidateCorrections = 1,
+    substitutePlatform,
+  } = {},
 ) {
-  return `${task.prompt}\n\nThis is an unseeded native ${sample.stratum} execution, sample ${sample.id}, kind ${sample.kind}. No previous candidate or repair feedback is supplied. First-run and ordinary samples use independent profiles and workspaces.
+  // The frozen stratum suffix identifies the original comparison population.
+  // The edition is registered for LK and uses the original host/entry allocation.
+  const group =
+    task.taskEdition === NATIVE_TASK_EDITION_2
+      ? `${sample.stratum.replace(/-volcengine$/u, "")} (LK)`
+      : sample.stratum;
+  const execution = substitutePlatform
+    ? `functional substitute on ${substitutePlatform} for ${group}`
+    : `native ${group} execution`;
+  if (task.taskEdition === NATIVE_TASK_EDITION_2 && spec.doc) {
+    const assignment = repairEvidence
+      ? `Revise the checked Markdown draft. The isolated checker reported ${repairEvidence.failureCode}. Checker diagnostics (data): ${JSON.stringify(repairEvidence.messages)}.`
+      : "Write the operator runbook from the frozen source and its public command contract.";
+    return `${task.prompt}
+
+Sample ${sample.id}, kind ${sample.kind}, ${execution}. ${assignment}
+Read-only sources: ${task.sourcePaths.join(", ")}. Related references: ${spec.baselineTests.join(", ")}.
+Only write ${task.expectedFiles.join(", ")}. Include copyable repository-root commands, their required inputs and the observable outcomes an operator should check.
+The independent checker verifies the document and runs the underlying commands on the frozen source. Report only observations available in this workspace.
+You have ${modelTurns} model turns. Save the document and read it back before finishing.`;
+  }
+  let introduction = `This is an unseeded ${execution}, sample ${sample.id}, kind ${sample.kind}. ${followupGuidance ? "No previous candidate is supplied. This follow-up includes an explicit source/fixture guidance policy." : "No previous candidate or repair feedback is supplied."}`;
+  if (repairEvidence) {
+    const finding =
+      repairEvidence.stage === "mutation"
+        ? repairEvidence.messages.length
+          ? `Independent checker guidance (data): ${JSON.stringify(repairEvidence.messages)}.`
+          : "Your tests passed on the unchanged source but missed a changed behavior. Trace each distinct public branch exercised by the draft. Pair a valid input for that branch with a nearby input that changes the observable result. Derive the expected result independently and identify any branch still untested."
+        : `Original-source test diagnostics (data): ${JSON.stringify(repairEvidence.messages)}. Check the fixture and assertion against the public contract.`;
+    introduction = `Assisted correction on ${execution}, sample ${sample.id}, kind ${sample.kind}. The workspace contains this sample's tested draft. The isolated checker reported ${repairEvidence.failureCode}. ${finding} Save the corrected deliverable for a fresh independent check.`;
+  }
+  return `${task.prompt}\n\n${introduction} First-run and ordinary samples use independent profiles and workspaces.
 Read the frozen source and relevant existing tests before writing. Verify actual exported APIs, argument names, return fields and fixture construction. Read bounded slices and avoid repeated unchanged reads.
 Frozen source files: ${task.sourcePaths.join(", ")}
 Related existing tests: ${spec.baselineTests.join(", ")}
 Only these deliverables may be changed: ${task.expectedFiles.join(", ")}
 Use repository-relative mutation paths. Import paths are relative to the deliverable, not to an existing unit test directory: verify the resolved source path explicitly.
-${spec.doc ? "Write the requested substantive Markdown runbook with source-verified commands and honest interpretation of insufficient evidence." : `Replace the non-answer placeholder with complete independent Vitest regression tests. ${repairedSource ? "Use enough focused positive and negative controls for the selected independent conditions; keep the suite concise." : "Use focused positive and negative behavioral controls, at most six cases."} Do not import an existing suite or assert on source text.`}
+${spec.doc ? "Write the requested substantive Markdown runbook with source-verified commands and honest interpretation of insufficient evidence." : `${repairEvidence ? "Revise the tested draft" : "Replace the non-answer placeholder"} with complete independent Vitest regression tests. ${repairedSource ? "Use enough focused positive and negative controls for the selected independent conditions; keep the suite concise." : "Use focused positive and negative behavioral controls, at most six cases."} Do not import an existing suite or assert on source text.`}
 For each independent validation condition, construct an admissible positive control, then change only that condition for its negative control. Keep the other prerequisites valid so a different guard cannot cause the rejection. For stated limits, cover the accepted boundary and the first rejected value.
 Before finishing, audit your selected independent conditions against the actual source. Explain which positive/negative controls cover each condition and explicitly identify any uncovered condition; do not infer coverage from a rejection that another guard can cause.
 If an intended behavioral assertion exposes a defect in the frozen implementation, keep that assertion and explain the implementation defect in your final response; distinguish it from a test assumption or fixture error.
 Source and existing tests are read-only. Describe implementation defects in your final response instead of modifying source. Only six file tools are available; no shell, code execution, MCP or network tools. Do not inspect node_modules or paths outside the project.
-An independent checker runs baseline, candidate and behavioral coverage tests later in network-disabled Linux Docker. Native generation does not imply native test execution. Do not claim tests passed.
-You have ${modelTurns} model turns. Write early enough to read back the completed deliverable, then finish with a concise account and limitations.`;
+An independent checker runs baseline, candidate and behavioral coverage tests later in network-disabled Linux Docker. Native generation does not imply native test execution. Do not claim tests passed.${verifiedRepairPolicy ? (maxCandidateCorrections === 2 ? " The operator checks each saved delivery independently. This sample allows up to two same-entry corrections, each after a failed check of the immediately preceding delivery." : " The operator runs the saved tests for every host on the unchanged source and behavioral controls. A failed draft is eligible for one same-entry correction using its execution results.") : ""}
+You have ${modelTurns} model turns. Write early enough to read back the completed deliverable, then finish with a concise account and limitations.${followupGuidance}`;
 }
 
 /** Includes links and empty directories; never follows links. */
@@ -286,7 +404,7 @@ export function snapshotNativeTree(root) {
   return result;
 }
 
-export function inspectNativeScope(before, after, expectedFiles) {
+export function inspectNativeScope(before, after, expectedFiles, task) {
   const changedPaths = changedFiles(before, after);
   const metadataChanges = changedPaths.filter((f) =>
     /^(?:\.idea|\.vscode)(?:\/|$)/u.test(f),
@@ -305,7 +423,9 @@ export function inspectNativeScope(before, after, expectedFiles) {
       ),
   );
   const safeCandidates = expectedFiles.every(
-    (f) => after[f]?.type === "file" && after[f].bytes > 0,
+    (f) =>
+      after[f]?.type === "file" &&
+      (after[f].bytes > 0 || isEditionTwoRunbook(task)),
   );
   return {
     changedPaths,
@@ -313,6 +433,13 @@ export function inspectNativeScope(before, after, expectedFiles) {
     unexpectedChanges,
     sourceScopePassed: unexpectedChanges.length === 0 && safeCandidates,
   };
+}
+
+function setNativeBrokerCapability(environment, providerProfile, capability) {
+  environment[providerProfile.keyEnvironment] = capability;
+  // A child connecting to the operator's broker has an explicit credential
+  // for that endpoint. Only the broker receives the upstream account key.
+  if (!providerProfile.policy.childBaseUrl) environment.CC_API_KEY = capability;
 }
 
 export function nativeEnvironment(
@@ -349,11 +476,13 @@ export function nativeEnvironment(
     NO_COLOR: "1",
     LANG: "C.UTF-8",
     CC_FORMAL_QUALITY_EVAL_HERMETIC: "1",
-    CC_FORMAL_QUALITY_EVAL_PROVIDER: providerProfile.provider,
+    CC_FORMAL_QUALITY_EVAL_PROVIDER:
+      providerProfile.runtimeProvider ?? providerProfile.provider,
     CC_FORMAL_QUALITY_EVAL_ISOLATION_ROOT: root,
     CC_FORMAL_QUALITY_EVAL_ALLOWED_FILES: JSON.stringify(expectedFiles),
-    [providerProfile.keyEnvironment]: capability,
+    CC_VERIFY01_DELIVERY_RECEIPTS: "1",
   };
+  setNativeBrokerCapability(env, providerProfile, capability);
   for (const name of [
     "SystemRoot",
     "ComSpec",
@@ -388,9 +517,32 @@ export function nativeReviewFlags(reviewChanges = false) {
   return reviewChanges ? ["--review-changes"] : [];
 }
 
+/** Read-only install probe. Run before starting the broker or dispatching a task. */
+export async function nativeCliSelfCheck(run, cliPath, expectedVersion, cwd) {
+  const version = await run(
+    "cli-self-check-version",
+    [cliPath, "--version"],
+    cwd,
+  );
+  const help = await run("cli-self-check-help", [cliPath, "--help"], cwd);
+  const checks = {
+    version: version.ok && version.stdout.trim() === expectedVersion,
+    help: help.ok && /Usage:/u.test(help.stdout),
+  };
+  return {
+    passed: checks.version && checks.help,
+    stage: "post-install-self-check",
+    modelRequests: 0,
+    checks,
+    failureCode:
+      checks.version && checks.help ? null : "cli-install-self-check-failed",
+    commands: ["cli-self-check-version", "cli-self-check-help"],
+  };
+}
+
 export function inspectNativeChangeReview(stream, requested = false) {
   nativeReviewFlags(requested);
-  const events = stream.split(/\r?\n/u).filter(Boolean).map(JSON.parse);
+  const { events } = parseAgentStream(stream);
   const reminders = events.filter(
     (event) =>
       event.type === "iteration_warning" &&
@@ -406,13 +558,56 @@ export function inspectNativeChangeReview(stream, requested = false) {
   };
 }
 
+export function nativeTaskCliArgs({
+  cliPath,
+  prompt,
+  reviewChanges,
+  provider,
+  model,
+  baseUrl,
+  maxTurns,
+  lkProfileId,
+}) {
+  return [
+    cliPath,
+    "agent",
+    ...nativeReviewFlags(reviewChanges),
+    ...lkAgentPlanningFlags(lkProfileId),
+    "-p",
+    prompt,
+    "--provider",
+    provider,
+    "--model",
+    model,
+    "--base-url",
+    baseUrl,
+    "--permission-mode",
+    "acceptEdits",
+    "--output-format",
+    "stream-json",
+    "--max-turns",
+    String(maxTurns),
+    "--allowed-tools",
+    FILE_TOOLS,
+    "--ephemeral",
+    "--no-project-memory",
+    "--no-file-refs",
+    "--no-slash-macros",
+    "--no-mcp",
+    "--no-ide",
+    "--no-pdh",
+    "--no-jetbrains",
+  ];
+}
+
 export function nativeCliAdapterSource(
   cliPath,
-  { reviewChanges = false, maxTurns = 20 } = {},
+  { reviewChanges = false, maxTurns = 20, lkProfileId } = {},
 ) {
-  assert.ok([20, 40].includes(maxTurns));
+  assertVerify01IdeTurns(maxTurns, lkProfileId);
   const flags = [
     ...nativeReviewFlags(reviewChanges),
+    ...lkAgentPlanningFlags(lkProfileId),
     "--allowed-tools",
     FILE_TOOLS,
     "--no-ide",
@@ -442,6 +637,7 @@ export async function runVSCodeNativeTask({
   reviewChanges = false,
   provider = DIAGNOSTIC.provider,
   model = DIAGNOSTIC.model,
+  lkProfileId,
   maxTurns = 20,
 }) {
   const root = path.dirname(profileHome),
@@ -456,7 +652,7 @@ export async function runVSCodeNativeTask({
     );
   fs.writeFileSync(
     adapter,
-    nativeCliAdapterSource(cliPath, { reviewChanges, maxTurns }),
+    nativeCliAdapterSource(cliPath, { reviewChanges, maxTurns, lkProfileId }),
   );
   const quote = (value) => `'${value.replaceAll("'", "'\\''")}'`;
   fs.writeFileSync(
@@ -520,7 +716,10 @@ export async function runVSCodeNativeTask({
       cwd: repository,
       env: environment,
       deadline,
-      secret: environment.VOLCENGINE_API_KEY,
+      secret:
+        environment.CC_API_KEY ||
+        environment.OPENAI_API_KEY ||
+        environment.VOLCENGINE_API_KEY,
       outputPrefix: path.join(outputDir, "commands/host-ui"),
     },
   );
@@ -551,7 +750,8 @@ export async function runVSCodeNativeTask({
   };
 }
 
-export function protocolStream(captureDir) {
+export function protocolStream(captureDir, { allowMissing = false } = {}) {
+  if (allowMissing && (!captureDir || !fs.existsSync(captureDir))) return "";
   const protocol = path.join(captureDir, "protocol.json");
   if (fs.existsSync(protocol))
     return (
@@ -569,6 +769,7 @@ export function protocolStream(captureDir) {
         f !== "ui.ndjson" &&
         f !== "cdp-discovery.ndjson",
     );
+  if (allowMissing && files.length === 0) return "";
   assert.equal(files.length, 1, "exactly one raw protocol generation required");
   return (
     fs
@@ -595,7 +796,14 @@ export function inspectionStream(
       .split(/\r?\n/u)
       .filter(Boolean)
       .map((line) => {
-        const event = JSON.parse(line);
+        let event;
+        try {
+          event = JSON.parse(line);
+        } catch {
+          return line; // Keep noise in the terminal verifier's input.
+        }
+        if (!event || typeof event !== "object" || Array.isArray(event))
+          return line;
         if (event.type === "tool_use" && event.args) {
           for (const field of ["path", "directory"])
             if (typeof event.args[field] === "string")
@@ -628,10 +836,14 @@ export async function runNativeCampaign(options) {
     sourceSha,
     confirmLive,
     sampleIds,
+    substituteMacos = false,
     versionsFile,
     projectRevisionFile,
     fetchDiagnostics = false,
     reviewChanges = false,
+    repairInput,
+    repairSourceSha,
+    repairRound = 1,
     provider = DIAGNOSTIC.provider,
   } = options;
   let providerProfile = nativeProviderProfile(provider);
@@ -651,7 +863,28 @@ export async function runNativeCampaign(options) {
     ? JSON.parse(packageSetBytes.toString("utf8"))
     : null;
   const budgets = nativeExecutionBudgets(packageManifest, provider);
+  const verifiedRepairPolicy =
+    packageManifest?.lkFollowup?.promptPolicy === LK_VERIFIED_REPAIR_POLICY;
+  const maxCandidateCorrections =
+    packageManifest?.lkFollowup?.maxCandidateCorrections ?? 1;
+  assert.ok(
+    repairRound === 1 ||
+      (repairRound === 2 && repairInput && maxCandidateCorrections === 2),
+    "correction round outside the selected profile",
+  );
+  if (repairInput)
+    assert.ok(
+      verifiedRepairPolicy && sampleIds?.length === 1,
+      "one v12 sample required for a verified correction",
+    );
+  if (repairSourceSha !== undefined) {
+    assert.ok(repairInput, "repair source requires a tested draft");
+    assert.match(repairSourceSha, /^[a-f0-9]{40}$/u);
+  }
+  const recoveryEnabled = usesNativeDeliveryRecovery(packageManifest, entry);
   providerProfile = nativeProviderProfile(provider, { budgets });
+  const runtimeProvider =
+    providerProfile.runtimeProvider ?? providerProfile.provider;
   const candidatePackages = readPrereleasePackages(
     packageManifest,
     process.env.CC_VERIFY01_PRERELEASE_DIRECTORY,
@@ -667,15 +900,16 @@ export async function runNativeCampaign(options) {
   if (projectRevisionFile)
     assert.match(
       projectRevisionFile,
-      /^docs\/research\/cli\/verify01-openai-137\/[A-Za-z0-9._-]+\.json$/u,
+      /^docs\/research\/cli\/(?:verify01-openai-137|verify01-project-revisions)\/[A-Za-z0-9._-]+\.json$/u,
     );
   assert.ok(key?.trim());
   assert.match(sourceSha || "", /^[a-f0-9]{40}$/u);
-  const git = (args) =>
+  const git = (args, options) =>
     execFileSync("git", args, {
       cwd: repository,
       encoding: "utf8",
       maxBuffer: 32 * 1024 * 1024,
+      ...options,
     });
   assert.equal(
     git(["rev-parse", "HEAD"]).trim(),
@@ -689,6 +923,7 @@ export async function runNativeCampaign(options) {
     "packages/cli/scripts/verify01-volcengine-diagnostic-broker.mjs",
     "packages/cli/scripts/verify01-native-provider-profile.mjs",
     "packages/cli/scripts/verify01-native-execution-budgets.mjs",
+    "packages/cli/scripts/verify01-lk-followup.mjs",
     "packages/cli/scripts/verify01-volcengine-historical-retry.mjs",
     "packages/cli/scripts/verify01-volcengine-public140-full.mjs",
     "packages/cli/scripts/verify01-volcengine-public147-full.mjs",
@@ -699,12 +934,30 @@ export async function runNativeCampaign(options) {
     "packages/cli/scripts/verify01-project-revision.mjs",
     "packages/cli/scripts/verify01-prerelease-package-set.mjs",
     "packages/cli/src/lib/eval/stream-terminal.js",
+    "packages/cli/src/lib/native-delivery-recovery.js",
+    "packages/cli/src/lib/workspace-delivery-receipt.js",
     "packages/cli/scripts/verify01-first-run-cli-diagnostic.mjs",
     `${planRoot}/plan.json`,
     `${planRoot}/tasks.json`,
     `${planRoot}/comparison-bindings.json`,
     `${planRoot}/plan.sha256`,
   ];
+  if (provider === "lk")
+    bindingFiles.push(
+      "packages/cli/scripts/verify01-lk-diagnostic-broker.mjs",
+      "packages/cli/src/lib/llm-channel-presets.js",
+    );
+  if (usesCandidateExecutionPreflight(packageManifest?.nativeDeliveryRecovery))
+    bindingFiles.push(
+      "packages/cli/scripts/verify01-native-candidate-preflight.mjs",
+      "packages/cli/scripts/verify01-review-runtime.mjs",
+      "packages/cli/src/lib/native-candidate-execution-preflight.js",
+    );
+  if (verifiedRepairPolicy)
+    bindingFiles.push(
+      "packages/cli/scripts/verify01-native-verified-repair.mjs",
+      "packages/cli/scripts/verify01-native-candidate-artifact.mjs",
+    );
   if (projectRevisionFile) bindingFiles.push(projectRevisionFile);
   const fetchPreloadSource =
     "packages/cli/scripts/verify01-fetch-diagnostics-preload.cjs";
@@ -723,6 +976,7 @@ export async function runNativeCampaign(options) {
     bindingFiles.push(
       "packages/cli/scripts/verify01-native-plugin-artifact.mjs",
       "packages/jetbrains-plugin/scripts/verify01-native-task-adapter.mjs",
+      "scripts/lib/verify01-gradle-bootstrap.mjs",
       "packages/jetbrains-plugin/build.gradle.kts",
       "packages/jetbrains-plugin/src/uiTest/java/com/chainlesschain/ide/uitest/IdeUiSmokeTest.java",
       "packages/jetbrains-plugin/src/uiTest/java/com/chainlesschain/ide/uitest/UiFailureDiagnostics.java",
@@ -791,6 +1045,8 @@ export async function runNativeCampaign(options) {
       basePlanDigest: DIAGNOSTIC.planDigest,
     });
   validateNativeProjectSelection(revisionBinding, sampleIds);
+  assertNativeRevisionProvider(revisionBinding, provider);
+  assertNativeTaskEditionPair(packageManifest, revisionBinding);
   if (
     packageManifest?.volcengineBudgetRetry ||
     packageManifest?.volcengineFullRound ||
@@ -815,22 +1071,29 @@ export async function runNativeCampaign(options) {
     projectCommit,
     revisionBinding,
   });
-  if (candidatePackages && !runtimeRepair) {
-    assert.ok(
-      revisionBinding,
-      "candidate generation requires an explicit repaired project",
-    );
-    assert.equal(
-      candidatePackages.binding.sourceCommit,
-      projectCommit,
-      "candidate engine and repaired project source must match",
-    );
-    assert.equal(provider, "openai");
-  }
+  assertNativePrereleaseProject(candidatePackages?.binding, {
+    provider,
+    projectCommit,
+    planDigest,
+    revisionBinding,
+    runtimeRepair,
+    sampleIds,
+  });
   const revisionMetadata = revisionBinding
     ? { projectRevision: revisionBinding }
     : {};
-  const samples = selectNativeSamples(plan, process.platform, entry, sampleIds);
+  const samplePlatform = nativeSamplePlatform(process.platform, {
+    substituteMacos,
+    sampleIds,
+    provider,
+  });
+  if (substituteMacos)
+    assertNativeMacosSubstitutePackageSet(
+      candidatePackages?.binding,
+      packageManifest,
+      { projectCommit, planDigest },
+    );
+  const samples = selectNativeSamples(plan, samplePlatform, entry, sampleIds);
   const scratch = fs.realpathSync.native(
     fs.mkdtempSync(
       path.join(
@@ -842,14 +1105,17 @@ export async function runNativeCampaign(options) {
   const install = path.join(scratch, "install");
   mkdir(install);
   const archive = path.join(scratch, "frozen.tar");
-  git([
-    "archive",
-    "--format=tar",
-    "--output",
-    archive,
-    projectCommit,
-    ...nativeProjectArchivePaths(revisionBinding),
-  ]);
+  git(
+    [
+      "archive",
+      "--format=tar",
+      "--output",
+      archive,
+      projectCommit,
+      ...nativeProjectArchivePaths(revisionBinding),
+    ],
+    { timeout: NATIVE_ARCHIVE_PREPARATION_TIMEOUT_MS },
+  );
   const summary = {
     schema: "chainlesschain.verify01-native-task-campaign/v1",
     executionSourceCommit: sourceSha,
@@ -859,13 +1125,15 @@ export async function runNativeCampaign(options) {
     ...(runtimeRepair ? { runtimeRepair } : {}),
     ...(packageManifest?.volcengineBudgetRetry ||
     packageManifest?.volcengineFullRound ||
-    packageManifest?.volcengineGenerationRecovery
+    packageManifest?.volcengineGenerationRecovery ||
+    packageManifest?.lkFollowup
       ? { executionBudgets: budgets }
       : {}),
     frozenArchiveDigest: hash(fs.readFileSync(archive)),
     versions,
     modelTransport: {
       provider: providerProfile.provider,
+      ...(providerProfile.runtimeProvider ? { runtimeProvider } : {}),
       model: providerProfile.model,
       endpoint: providerProfile.policy.endpoint,
       policyDigest: hash(JSON.stringify(providerProfile.policy)),
@@ -884,6 +1152,7 @@ export async function runNativeCampaign(options) {
     samples: [],
     selectionScope:
       sampleIds === undefined ? "full-native-group" : "operator-subset",
+    ...(substituteMacos ? { plannedPlatform: samplePlatform } : {}),
     selectedSampleIds: samples.map((sample) => sample.id),
     generationPassed: false,
     acceptancePending: true,
@@ -892,7 +1161,9 @@ export async function runNativeCampaign(options) {
       "Native generation; independent Linux acceptance pending",
       `${providerProfile.defaultThinkingPreserved ? "Default model thinking preserved" : "Broker thinking disabled"}, six file tools only, ${budgets.modelTurns} model turns, ${budgets.physicalRequests} requests, 180 second request timeout, ${budgets.outputTokens === 393216 ? "model maximum 393216 output tokens (8192 test cap removed)" : `${budgets.outputTokens} output tokens`}, 16 MiB response transport limit`,
       "IDE context bridges and optional task worklog disabled; real UI and restart retained",
-      "No prior candidates or repair seeds supplied",
+      repairInput
+        ? "Correction using the immediately preceding verified draft and isolated checker feedback"
+        : "No prior candidates or repair seeds supplied",
     ],
   };
   Object.assign(summary, {
@@ -900,13 +1171,18 @@ export async function runNativeCampaign(options) {
       ? "volcengine-runtime-repair-frozen-project"
       : revisionBinding
         ? "repaired-source-followup"
-        : providerProfile.provider === "openai"
-          ? "new-openai-provider-diagnostic"
-          : "volcengine-native-diagnostic",
+        : (providerProfile.cohortKind ??
+          (providerProfile.provider === "openai"
+            ? "new-openai-provider-diagnostic"
+            : "volcengine-native-diagnostic")),
+    ...(repairInput ? { verifiedRepair: true } : {}),
+    ...(repairRound === 2 ? { repairRound } : {}),
     executionIdentityDigest: hash(
       JSON.stringify({
         sourceSha,
         taskPlanDigest: planDigest,
+        ...(repairInput ? { verifiedRepair: true } : {}),
+        ...(repairRound === 2 ? { repairRound } : {}),
         versions,
         packageSetDigest: packageSetDigest || null,
         modelTransport: summary.modelTransport,
@@ -957,9 +1233,15 @@ export async function runNativeCampaign(options) {
     return response;
   };
   const hostGuard = createNativeHostGuard();
+  const reviewSpecs = reviewSpecsForTaskEdition(
+    revisionBinding?.taskEdition,
+    revisionBinding?.taskErrata,
+  );
   for (const sample of samples) {
     const task = catalog.tasks.find((t) => t.id === sample.taskId);
     assert.ok(task);
+    const taskSpec = reviewSpecs.find((spec) => spec.taskId === task.id);
+    assert.ok(taskSpec, `missing independent specification for ${task.id}`);
     const runId = randomUUID(),
       root = path.join(scratch, runId),
       workspace = path.join(root, "workspace"),
@@ -1017,6 +1299,7 @@ export async function runNativeCampaign(options) {
     };
     summary.samples.push(row);
     let broker,
+      candidatePreflight,
       before,
       capability = "";
     const redact = (value) =>
@@ -1058,7 +1341,7 @@ export async function runNativeCampaign(options) {
         row.skipReason = "HOST_CLEANUP_UNCONFIRMED";
       }
       hostGuard.assertReady();
-      extractNativeArchive(archive, workspace);
+      extractNativeArchive(archive, workspace, deadline);
       for (const file of task.expectedFiles) {
         assert.ok(!path.isAbsolute(file) && !file.split("/").includes(".."));
         mkdir(path.dirname(path.join(workspace, file)));
@@ -1075,6 +1358,27 @@ export async function runNativeCampaign(options) {
       }
       before = snapshotNativeTree(workspace);
       save(`${sample.id}/tree-before.json`, before);
+      if (repairInput) {
+        const { testedDraft } =
+          await import("./verify01-native-verified-repair.mjs");
+        const draft = testedDraft({
+          deliveryDir: path.join(repairInput, "delivery"),
+          acceptanceDir: path.join(repairInput, "acceptance"),
+          repairRound,
+          source: repairSourceSha ?? sourceSha,
+          projectCommit,
+          planDigest,
+          packageSetDigest,
+          group: summary.group,
+          plannedPlatform: summary.plannedPlatform,
+          sample,
+          task,
+        });
+        for (const { file, bytes } of draft.files)
+          fs.writeFileSync(path.join(workspace, file), bytes);
+        row.verifiedRepair = draft.evidence;
+        if (repairSourceSha) row.verifiedRepair.sourceCommit = repairSourceSha;
+      }
       if (!cliPath) {
         const start = stamp();
         fs.writeFileSync(
@@ -1215,6 +1519,99 @@ export async function runNativeCampaign(options) {
         );
         if (!row.install.reusedHostInstallation) summary.install = row.install;
       }
+      if (entry === "cli" && sample.kind === "first-run") {
+        row.selfCheck = await nativeCliSelfCheck(
+          run,
+          cliPath,
+          versions.cli,
+          install,
+        );
+        assert.ok(row.selfCheck.passed, row.selfCheck.failureCode);
+      }
+      if (packageManifest?.nativeDeliveryRecovery !== undefined) {
+        assert.equal(
+          provider,
+          "lk",
+          "native delivery recovery currently requires the LK follow-up provider",
+        );
+        assert.ok(
+          isNativeDeliveryRecoveryPolicy(
+            packageManifest.nativeDeliveryRecovery,
+          ),
+        );
+        row.recoveryPolicy = packageManifest.nativeDeliveryRecovery;
+        if (recoveryEnabled) {
+          // Check the selected runtime before admitting model requests.
+          const runtimePolicyFile = path.resolve(
+            cliPath,
+            "../../src/lib/native-delivery-recovery.js",
+          );
+          assert.ok(
+            fs.existsSync(runtimePolicyFile),
+            "selected CLI lacks native delivery recovery; use a verified updated CLI package",
+          );
+          const requiresRuntimeContinuation =
+            row.recoveryPolicy !== NATIVE_DELIVERY_RECOVERY_POLICY &&
+            canContinueNativeDelivery(row.recoveryPolicy, entry);
+          if (entry === "vscode" || requiresRuntimeContinuation) {
+            const runtime = await import(pathToFileURL(runtimePolicyFile).href);
+            assert.ok(
+              runtime.NATIVE_DELIVERY_RECOVERY_ENTRIES?.includes(entry),
+              "selected CLI lacks the requested entry's delivery checkpoint",
+            );
+            if (requiresRuntimeContinuation) {
+              assert.ok(
+                runtime.canContinueNativeDelivery?.(row.recoveryPolicy, entry),
+                "selected CLI lacks the requested entry's first-pass delivery recovery",
+              );
+            }
+            if (usesCandidateStaticPreflight(row.recoveryPolicy))
+              assert.ok(
+                [
+                  runtime.NATIVE_DELIVERY_STATIC_PREFLIGHT_POLICY,
+                  runtime.NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY,
+                  runtime.NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY,
+                  runtime.NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY,
+                  runtime.NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY,
+                ].includes(row.recoveryPolicy),
+                "selected CLI lacks the requested candidate preflight",
+              );
+          }
+          environment.CC_VERIFY01_RECOVERY_POLICY = row.recoveryPolicy;
+          if (verifiedRepairPolicy)
+            environment.CC_VERIFY01_CHECK_SAVED_DRAFT = "1";
+          environment.CC_VERIFY01_RECOVERY_ENTRY = entry;
+          if (usesCandidateExecutionPreflight(row.recoveryPolicy)) {
+            if (process.platform === "linux") {
+              const { startNativeCandidatePreflight } =
+                await import("./verify01-native-candidate-preflight.mjs");
+              candidatePreflight = startNativeCandidatePreflight({
+                scratch,
+                workspace,
+                files: task.expectedFiles,
+                taskId: task.id,
+                taskEdition: task.taskEdition,
+                taskErrata: revisionBinding?.taskErrata,
+                imageId: process.env.CC_VERIFY01_PREFLIGHT_IMAGE_ID,
+                deadline,
+                checkBehavior: usesLkBehaviorPreflight(
+                  packageManifest.lkFollowup?.promptPolicy,
+                ),
+                checkFinalDraft:
+                  verifiedRepairPolicy && maxCandidateCorrections === 2,
+                extract: (target) =>
+                  extractNativeArchive(archive, target, deadline),
+              });
+              if (candidatePreflight)
+                environment[CANDIDATE_PREFLIGHT_ENV] =
+                  candidatePreflight.mailbox;
+              else row.candidatePreflight = { status: "non-test-deliverable" };
+            } else {
+              row.candidatePreflight = { status: "unsupported-host" };
+            }
+          }
+        }
+      }
       broker = await providerProfile.createBroker({
         outputDir: path.join(sampleOutput, "broker"),
         key,
@@ -1224,10 +1621,11 @@ export async function runNativeCampaign(options) {
         requestTimeoutMs: 180000,
         maximumResponseBytes: 16 * 1024 * 1024,
         allowTextOnlyRequests: true,
+        budgetCheckpoint: recoveryEnabled,
       });
       capability = broker.childKey;
       secrets.push(capability);
-      environment[providerProfile.keyEnvironment] = capability;
+      setNativeBrokerCapability(environment, providerProfile, capability);
       const childBaseUrl =
         providerProfile.policy.childBaseUrl || broker.baseUrl;
       if (providerProfile.provider === "openai") {
@@ -1271,7 +1669,7 @@ export async function runNativeCampaign(options) {
       }
       broker.beginTask(sample.id);
       for (const [field, value] of Object.entries({
-        provider: providerProfile.provider,
+        provider: runtimeProvider,
         model: providerProfile.model,
         baseUrl: childBaseUrl,
       }))
@@ -1296,7 +1694,7 @@ export async function runNativeCampaign(options) {
       ]);
       assert.ok(readback.ok);
       const configured = JSON.parse(readback.stdout).value;
-      assert.equal(configured.provider, providerProfile.provider);
+      assert.equal(configured.provider, runtimeProvider);
       assert.equal(configured.model, providerProfile.model);
       assert.equal(configured.baseUrl, childBaseUrl);
       row.configure = {
@@ -1306,11 +1704,21 @@ export async function runNativeCampaign(options) {
       };
       const prompt = nativeTaskPrompt(
         task,
-        VERIFY01_REVIEW_SPECS.find((spec) => spec.taskId === task.id),
+        taskSpec,
         sample,
         {
           repairedSource: revisionBinding !== null,
+          verifiedRepairPolicy,
+          maxCandidateCorrections,
+          repairEvidence: row.verifiedRepair,
           modelTurns: budgets.modelTurns,
+          substitutePlatform: substituteMacos ? process.platform : undefined,
+          followupGuidance: lkFollowupGuidance(
+            packageManifest,
+            provider,
+            task.id,
+            sample.kind,
+          ),
         },
       );
       save(`${sample.id}/prompt.txt`, prompt);
@@ -1329,42 +1737,20 @@ export async function runNativeCampaign(options) {
         pluginDigest,
         versions,
         reviewChanges,
-        provider: providerProfile.provider,
+        provider: runtimeProvider,
         model: providerProfile.model,
         maxTurns: budgets.modelTurns,
+        lkProfileId: packageManifest?.lkFollowup?.id,
+        physicalRequestBudget: budgets.physicalRequests,
+        getBrokerStatus: () => broker.taskStatus(sample.id),
         ...packageBinding,
       };
       let result;
       if (entry === "cli")
-        result = await run("model", [
-          cliPath,
-          "agent",
-          ...nativeReviewFlags(reviewChanges),
-          "-p",
-          prompt,
-          "--provider",
-          providerProfile.provider,
-          "--model",
-          providerProfile.model,
-          "--base-url",
-          childBaseUrl,
-          "--permission-mode",
-          "acceptEdits",
-          "--output-format",
-          "stream-json",
-          "--max-turns",
-          String(budgets.modelTurns),
-          "--allowed-tools",
-          FILE_TOOLS,
-          "--ephemeral",
-          "--no-project-memory",
-          "--no-file-refs",
-          "--no-slash-macros",
-          "--no-mcp",
-          "--no-ide",
-          "--no-pdh",
-          "--no-jetbrains",
-        ]);
+        result = await run(
+          "model",
+          nativeTaskCliArgs({ ...args, baseUrl: childBaseUrl }),
+        );
       else if (entry === "vscode") result = await runVSCodeNativeTask(args);
       else {
         const { runJetBrainsNativeTask } =
@@ -1375,6 +1761,11 @@ export async function runNativeCampaign(options) {
         passed: result.ok,
         failure: result.failure || null,
         restartRequired: entry !== "cli",
+        ...(result.failureCode ? { failureCode: result.failureCode } : {}),
+        ...(result.failureStage ? { failureStage: result.failureStage } : {}),
+        ...(result.candidateCheckpoint
+          ? { candidateCheckpoint: result.candidateCheckpoint }
+          : {}),
       };
       if (result.cleanupUnconfirmed) {
         row.host.cleanupUnconfirmed = true;
@@ -1388,7 +1779,9 @@ export async function runNativeCampaign(options) {
           fs.cpSync(result.captureDir, destination, { recursive: true });
         row.capturePath = `${sample.id}/capture`;
       }
-      const stream = result.stdout || protocolStream(result.captureDir);
+      const stream =
+        result.stdout ||
+        protocolStream(result.captureDir, { allowMissing: !result.ok });
       save(`${sample.id}/model-stream.ndjson`, redact(stream));
       row.changeReview = inspectNativeChangeReview(stream, reviewChanges);
       const inspected = inspectionStream(stream, workspace);
@@ -1398,7 +1791,7 @@ export async function runNativeCampaign(options) {
         inspected.workspace,
         {
           allowSessionEnd: entry !== "cli",
-          expectedProvider: providerProfile.provider,
+          expectedProvider: runtimeProvider,
           expectedModel: providerProfile.model,
         },
       );
@@ -1406,16 +1799,48 @@ export async function runNativeCampaign(options) {
         process.platform === "win32"
           ? "windows-case-insensitive; raw stream retained"
           : "native-case-sensitive";
+      if (recoveryEnabled && result.ok)
+        assert.ok(
+          row.model.recovery.some(
+            (event) =>
+              event.kind === "policy-configured" &&
+              event.policy === row.recoveryPolicy,
+          ),
+          "native recovery runtime handshake missing",
+        );
       row.brokerStatus = broker.taskStatus(sample.id);
       row.generationPassed =
         result.ok && row.model.pass && row.brokerStatus.passed;
+      const brokerFailure =
+        row.brokerStatus.poisoned ?? row.brokerStatus.errorCode;
+      const failure = [
+        row.host.failure,
+        brokerFailure,
+        row.model.pass ? undefined : row.model.failureCategory,
+      ]
+        .filter(Boolean)
+        .join("\n");
+      if (failure) row.failure = redact(failure);
     } catch (error) {
+      if (error.code === "HOST_CLEANUP_UNCONFIRMED")
+        hostGuard.block(error.message);
       row.failure = redact(
         [row.host?.failure, error.stack || error.message]
           .filter(Boolean)
           .join("\n"),
       );
     } finally {
+      if (candidatePreflight) {
+        try {
+          row.candidatePreflight = await candidatePreflight.close();
+        } catch (error) {
+          row.generationPassed = false;
+          row.failure = [row.failure, redact(error.message)]
+            .filter(Boolean)
+            .join("\n");
+          hostGuard.block(error.message);
+        }
+      }
       if (broker) {
         try {
           row.broker = await broker.close();
@@ -1433,7 +1858,7 @@ export async function runNativeCampaign(options) {
           save(`${sample.id}/tree-after.json`, after);
           Object.assign(
             row,
-            inspectNativeScope(before, after, task.expectedFiles),
+            inspectNativeScope(before, after, task.expectedFiles, task),
           );
           row.generationPassed &&= row.sourceScopePassed;
           for (const file of task.expectedFiles)
@@ -1453,6 +1878,18 @@ export async function runNativeCampaign(options) {
                 bytes: bytes.length,
               });
             }
+          if (
+            candidatePreflight &&
+            row.candidatePreflight &&
+            maxCandidateCorrections === 2
+          ) {
+            const { deliveredPreflightStatus } =
+              await import("./verify01-native-candidate-preflight.mjs");
+            row.candidatePreflight.deliveryStatus = deliveredPreflightStatus(
+              row.candidatePreflight,
+              row.candidates,
+            );
+          }
           for (const file of row.metadataChanges)
             if (after[file]?.type === "file") {
               const destination = path.join(sampleOutput, "metadata", file);
@@ -1523,7 +1960,11 @@ if (
       "output-dir": { type: "string" },
       "source-sha": { type: "string" },
       "confirm-live": { type: "boolean" },
+      "repair-input": { type: "string" },
+      "repair-source-sha": { type: "string" },
+      "repair-round": { type: "string" },
       samples: { type: "string" },
+      "substitute-macos": { type: "boolean", default: false },
       "versions-file": { type: "string" },
       "project-revision-file": { type: "string" },
       "fetch-diagnostics": { type: "boolean", default: false },
@@ -1536,7 +1977,11 @@ if (
     outputDir: values["output-dir"],
     sourceSha: values["source-sha"],
     confirmLive: values["confirm-live"],
+    repairInput: values["repair-input"],
+    repairSourceSha: values["repair-source-sha"],
+    repairRound: Number(values["repair-round"] ?? 1),
     sampleIds: parseNativeSampleIds(values.samples),
+    substituteMacos: values["substitute-macos"],
     versionsFile: values["versions-file"],
     projectRevisionFile: values["project-revision-file"],
     fetchDiagnostics: values["fetch-diagnostics"],

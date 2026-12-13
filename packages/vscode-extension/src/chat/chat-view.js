@@ -31,6 +31,7 @@ const { AgentChatSession } = require("./agent-session");
 const {
   boundedErrorCode,
   isSessionReviewResult,
+  isProviderStreamUsageUnknownResult,
   errorDiagnostic,
 } = require("./agent-diagnostics");
 const {
@@ -45,6 +46,14 @@ const {
   hostDomTokensEqual,
   validateHostDomRequest,
 } = require("./host-dom-relay");
+
+function historyFailureMessage(error) {
+  const message = error?.message;
+  if (typeof message !== "string" || !message.trim())
+    return "unknown history error";
+  const compact = message.replace(/[\r\n]+/gu, " ").trim();
+  return compact.length <= 240 ? compact : compact.slice(0, 240) + "…";
+}
 const {
   ConversationManager,
   deriveTabTitle,
@@ -270,7 +279,7 @@ class ChatViewProvider {
         draftKey: this._draftKey(c),
         sessionId: c.sessionId || null,
         title: c.title,
-        mode: c.mode || "default",
+        ...(c.explicitMode ? { mode: c.mode } : {}),
         thinking: c.thinking || "off",
         modelOverride: c.modelOverride || "",
         goalCondition: c.goalCondition || "",
@@ -292,7 +301,10 @@ class ChatViewProvider {
     return conv.draftKey;
   }
 
-  async _restoreDraft(conv, { composer = true, reconcile = false } = {}) {
+  async _restoreDraft(
+    conv,
+    { composer = true, reconcile = false, clientMessageId } = {},
+  ) {
     if (!this._draftStore || !conv) return;
     const key = this._draftKey(conv);
     const token = this._asyncToken(conv);
@@ -306,6 +318,8 @@ class ChatViewProvider {
           includeComposer: false,
         });
         for (const p of current.pending) {
+          if (clientMessageId !== undefined && p.id !== clientMessageId)
+            continue;
           if (
             this._convs.get(conv.id) !== conv ||
             conv.draftKey !== key ||
@@ -317,6 +331,12 @@ class ChatViewProvider {
           if (p.status !== "unknown") continue;
           try {
             const receipt = await this._readInputReceipt(p.sessionId, p.id);
+            if (
+              this._convs.get(conv.id) !== conv ||
+              conv.draftKey !== key ||
+              conv._asyncToken !== token
+            )
+              return;
             if (receipt.accepted)
               await this._draftStore.settle(
                 key,
@@ -511,17 +531,20 @@ class ChatViewProvider {
     let dispatched = false;
     try {
       if (
-        conv.session?.running &&
-        ((conv.inputInitError && conv.inputInitErrorReported) ||
-          (!conv.turnActive &&
-            !this._convs.pendingInteractions(conv.id).length &&
-            (conv.modelOverride || "") !== (conv.appliedModelOverride || "")))
+        (conv.stoppingSession?.status === "failed" &&
+          conv.stoppingSession.session.stopAndWait) ||
+        (conv.session?.running &&
+          ((conv.inputInitError && conv.inputInitErrorReported) ||
+            (!conv.turnActive &&
+              !this._convs.pendingInteractions(conv.id).length &&
+              (conv.modelOverride || "") !==
+                (conv.appliedModelOverride || ""))))
       ) {
-        // Retire a failed initializer or an idle child with an older model
-        // before preparing the draft. A later Stop still cancels this input.
         this._stopSession(conv, { requireConfirmation: true });
         this._lastCallUsage.delete(conv.id);
         inputCancelRevision = conv.inputCancelRevision || 0;
+      }
+      if (conv.stoppingSession) {
         await conv.stoppingSession?.completion;
         assertInputNotCancelled();
         if (conv.stoppingSession)
@@ -590,6 +613,7 @@ class ChatViewProvider {
         draftKey: key,
         clientMessageId: id,
         stored: prepared,
+        acceptanceUnknown: dispatched,
         text: error.message,
       });
       if (conv.draftKey === key)
@@ -760,7 +784,7 @@ class ChatViewProvider {
       nonce,
       hostDomToken: this._hostDomToken,
       // Localized in the host (the webview can't call vscode.l10n.t) and
-      // injected as CC_L10N for the setup card.
+      // injected as CC_L10N.
       l10n: {
         setupFailed: this.vscode.l10n.t(
           "LLM connection failed: {0} — configure the model first",
@@ -769,6 +793,10 @@ class ChatViewProvider {
           "No model configured yet — a one-minute guide gets you chatting (written to config.json, shared by the CLI and the panel)",
         ),
         configureLlmBtn: this.vscode.l10n.t("Configure LLM"),
+        send: this.vscode.l10n.t("Send"),
+        queueMessage: this.vscode.l10n.t("Queue message"),
+        steerTurn: this.vscode.l10n.t("Steer current turn"),
+        stopTurn: this.vscode.l10n.t("Stop"),
       },
     });
   }
@@ -1236,7 +1264,15 @@ class ChatViewProvider {
         return;
       this._postFrom(conv.id, {
         kind: "info",
-        text: `Saved conversation could not be loaded: ${String(error.message).slice(0, 500)}`,
+        text:
+          "Saved conversation could not be loaded: " +
+          historyFailureMessage(error) +
+          ([
+            "SESSION_TRANSCRIPT_HISTORY_LIMIT",
+            "SESSION_TRANSCRIPT_UNAVAILABLE",
+          ].includes(error?.code)
+            ? "."
+            : ". Select Latest messages to retry."),
       });
     }
   }
@@ -1272,11 +1308,14 @@ class ChatViewProvider {
   _stopSession(conv, { requireConfirmation = false } = {}) {
     if (!conv) return false;
     this._cancelPendingInput(conv);
+    if (!conv.session && conv.stoppingSession?.status === "pending")
+      return true;
     appendTranscript(conv, { kind: "exited" });
     this._questions.archiveConversation(conv);
     for (const waiter of conv.inputInitWaiters || [])
       waiter.reject(new Error("Agent stopped; input was not dispatched"));
     conv.inputReceiptVersion = undefined;
+    conv.userDeliverySupported = false;
     conv.inputInitError = null;
     conv.inputInitErrorReported = false;
     if (conv.worklogHandoff) {
@@ -1301,29 +1340,29 @@ class ChatViewProvider {
       const stopping = { session, status: "pending" };
       conv.stoppingSession = stopping;
       conv.modeStatus = "pending";
+      conv.modeError = "";
+      const onStopped = () => {
+        if (conv.stoppingSession !== stopping) return;
+        conv.stoppingSession = null;
+        conv.effectiveMode = null;
+        conv.policyRevision = null;
+        conv.modeStatus = "pending";
+        conv.modeError = "";
+        this._updateModeStatus();
+      };
       // Reserve the barrier before invoking stop: a child can close synchronously.
       try {
-        stopping.completion = Promise.resolve(session.stopAndWait()).then(
-          () => {
-            if (conv.stoppingSession !== stopping) return;
-            conv.stoppingSession = null;
-            conv.effectiveMode = null;
-            conv.policyRevision = null;
-            conv.modeStatus = "pending";
-            this._updateModeStatus();
-          },
-          (error) => {
-            if (conv.stoppingSession !== stopping) return;
-            stopping.status = "failed";
-            conv.modeStatus = "failed";
-            conv.modeError = String(error.message || error);
-            this._updateModeStatus();
-            this._postFrom(conv.id, {
-              kind: "error",
-              text: `Approval mode change is blocked: ${conv.modeError}`,
-            });
-          },
-        );
+        const wait = session.stopAndWait();
+        // A wait deadline does not invalidate confirmation from the old child.
+        session.stopConfirmation?.then(onStopped, () => {});
+        stopping.completion = Promise.resolve(wait).then(onStopped, (error) => {
+          if (conv.stoppingSession !== stopping) return;
+          stopping.status = "failed";
+          conv.modeStatus = "failed";
+          conv.modeError = String(error.message || error);
+          this._updateModeStatus();
+          this._postFrom(conv.id, { kind: "error", text: conv.modeError });
+        });
       } catch (error) {
         stopping.status = "failed";
         conv.modeStatus = "failed";
@@ -1395,7 +1434,17 @@ class ChatViewProvider {
       activeId: this._convs.activeId(),
     });
     this._updateModeStatus(); // the active tab (hence its mode) may have changed
+    this._postUserDelivery(this._activeConv());
     this._persistTabs(); // every tab mutation flows through here
+  }
+
+  _postUserDelivery(conv) {
+    if (!conv || this._convs.activeId() !== conv.id) return;
+    this._post({
+      kind: "userDelivery",
+      supported: conv.userDeliverySupported === true,
+      active: conv.turnActive === true,
+    });
   }
 
   /** Event handler bound to one conversation: routes to ITS reducer state and
@@ -1417,7 +1466,12 @@ class ChatViewProvider {
       if (
         evt?.type === "session_error" ||
         isSessionReviewResult(evt) ||
-        (evt?.type === "result" && evt.acceptance === "unknown")
+        isProviderStreamUsageUnknownResult(evt) ||
+        (evt?.type === "result" &&
+          (evt.subtype === "error_max_turns" ||
+            evt.acceptance === "unknown" ||
+            (evt.failure?.stage === "request_transport" &&
+              evt.failure.request_state === "unknown")))
       ) {
         this._pauseLoopForSessionReview(convId);
       }
@@ -1433,19 +1487,29 @@ class ChatViewProvider {
       }
       if (evt?.type === "system" && evt.subtype === "init") {
         conv.inputReceiptVersion = evt.input_receipts?.version === 1 ? 1 : 0;
+        conv.userDeliverySupported =
+          Boolean(this._draftStore) && evt.user_delivery?.version === 1;
+        this._postUserDelivery(conv);
         for (const waiter of conv.inputInitWaiters || [])
           waiter.resolve(conv.inputReceiptVersion);
       }
       if (
-        evt?.type === "system" &&
-        evt.subtype === "input_accepted" &&
+        ((evt?.type === "system" && evt.subtype === "input_accepted") ||
+          (evt?.type === "result" &&
+            evt.subtype === "error_input_receipt" &&
+            evt.acceptance === "rejected")) &&
         this._draftStore &&
         sessionToken &&
         evt.session_id === conv.sessionId
       ) {
         const key = this._draftKey(conv);
         this._draftStore
-          .settle(key, evt.client_message_id, "accepted", evt.receipt)
+          .settle(
+            key,
+            evt.client_message_id,
+            evt.type === "system" ? "accepted" : "rejected",
+            evt.receipt,
+          )
           .then(() => {
             if (conv.draftKey === key)
               this._restoreDraft(conv, { composer: false });
@@ -1493,7 +1557,9 @@ class ChatViewProvider {
       // Turn flags can drift after plan acknowledgements or rejected sends.
       // Actual activity from the current process is stronger evidence.
       if (["stream_event", "tool_use"].includes(evt?.type)) {
+        const wasActive = conv.turnActive;
         conv.turnActive = true;
+        if (!wasActive) this._postUserDelivery(conv);
       }
       if (evt?.type === "system" && evt.subtype === "init") {
         acceptModeAcknowledgement(conv, evt);
@@ -1529,10 +1595,20 @@ class ChatViewProvider {
           this._persistTabs(); // resume id changed without a tab-bar repost
           this._indexConversation(conv, "running");
         }
-        if (evt.resumed_messages > 0) {
+        const sessionState = evt.session_state;
+        const restoredSummary =
+          sessionState?.version === 1 &&
+          sessionState.source === "verified-transcript" &&
+          typeof sessionState.summary === "string" &&
+          sessionState.summary.length <= 500
+            ? sessionState.summary
+            : null;
+        if (restoredSummary || evt.resumed_messages > 0) {
           this._postFrom(convId, {
             kind: "info",
-            text: `resumed previous conversation (${evt.resumed_messages} messages)`,
+            text:
+              restoredSummary ||
+              `resumed previous conversation (${evt.resumed_messages} messages)`,
           });
         }
       }
@@ -1585,6 +1661,7 @@ class ChatViewProvider {
         this._lastCallUsage.set(convId, {
           ...evt.usage,
           contextWindow: evt.contextWindow,
+          windowSource: evt.windowSource,
         });
       }
       if (
@@ -1628,7 +1705,22 @@ class ChatViewProvider {
             }
           : ui,
       );
-      if (evt?.type === "result" && evt.subtype === "error_max_turns") {
+      if (
+        evt?.type === "result" &&
+        !evt.is_error &&
+        evt.delivery?.status === "verified" &&
+        evt.delivery.checks === "not_verified"
+      ) {
+        this._postFrom(convId, {
+          kind: "info",
+          text: "Delivery files verified. Checks are unverified.",
+        });
+      }
+      if (
+        evt?.type === "result" &&
+        evt.subtype === "error_max_turns" &&
+        !ui?.budgetRecovery
+      ) {
         this._postFrom(convId, {
           kind: "info",
           text:
@@ -1723,6 +1815,7 @@ class ChatViewProvider {
         const consumedImages = imageTurns?.shift() || [];
         this._cleanupImageTemps(convId, consumedImages);
         if (imageTurns?.length === 0) this._imgTurns.delete(convId);
+        this._postUserDelivery(conv);
         // Refresh the persistent context-window indicator for the active tab
         // (best-effort; reuses the CLI's authoritative window math).
         if (this._convs.activeId() === convId)
@@ -2375,6 +2468,7 @@ class ChatViewProvider {
     const sessionToken = {};
     conv._sessionToken = sessionToken;
     conv.inputReceiptVersion = undefined;
+    conv.userDeliverySupported = false;
     conv.inputInitError = null;
     conv.inputInitErrorReported = false;
     conv.modeRequestId = crypto.randomUUID();
@@ -2422,6 +2516,7 @@ class ChatViewProvider {
           CC_INTERACTIVE_QUESTIONS: "1",
           CC_IDE_MODE_REQUEST_ID: conv.modeRequestId,
           CC_IDE_REQUESTED_MODE: conv.mode || "default",
+          CC_IDE_DEFAULT_PERMISSION_MODE: conv.explicitMode ? "" : "1",
           CC_TASK_WORKLOG: "1",
           CC_TOOL_ADMISSION: JSON.stringify(
             buildIdeToolAdmission("vscode-extension"),
@@ -2500,11 +2595,13 @@ class ChatViewProvider {
           for (const waiter of current.inputInitWaiters || [])
             waiter.reject(new Error("Agent exited; input was not dispatched"));
           current.inputReceiptVersion = undefined;
+          current.userDeliverySupported = false;
           current.inputInitError = null;
           current._sessionToken = null;
           current.sessionSlashCommands = null;
           current.unconfirmedSessionSlashCommands = [];
           current.turnActive = false;
+          this._postUserDelivery(current);
           current.effectiveMode = null;
           current.policyRevision = null;
           current.modeStatus = code === 0 ? "pending" : "failed";
@@ -2989,6 +3086,12 @@ class ChatViewProvider {
     else this._pendingNewTab = true;
   }
 
+  /** Open a persisted conversation while keeping the source tab live. */
+  openSessionInNewTab(sessionId) {
+    this._openNewTab(sessionId);
+    this.vscode.commands.executeCommand("chainlesschainIdeChat.focus");
+  }
+
   /** Save at a completed tool boundary before opening a fresh task context. */
   continueInNewConversation() {
     const conv = this._activeConv();
@@ -3130,8 +3233,15 @@ class ChatViewProvider {
       sendingConv.worklogSource && !sendingConv.worklogSourceSent
         ? sendingConv.worklogSource
         : null;
+    const queuedBehindTurn = sendingConv.turnActive;
+    const delivery =
+      dispatch &&
+      sendingConv.userDeliverySupported &&
+      ["queue", "steer"].includes(m.delivery)
+        ? m.delivery
+        : null;
     const ok =
-      images.length || history || dispatch
+      images.length || history || dispatch || delivery
         ? session.sendEvent({
             type: "user",
             text: String(m.text || ""),
@@ -3140,6 +3250,7 @@ class ChatViewProvider {
               ? { client_message_id: dispatch.id }
               : {}),
             ...(history ? { worklog_session_id: history } : {}),
+            ...(delivery ? { delivery } : {}),
           })
         : session.send(m.text);
     if (ok === true) {
@@ -3160,9 +3271,12 @@ class ChatViewProvider {
           draftKey: sendingConv.draftKey,
           clientMessageId: dispatch.id,
           receiptSupported: dispatch.version === 1,
+          queuedBehindTurn,
+          delivery,
         });
       if (history) sendingConv.worklogSourceSent = true;
       sendingConv.turnActive = true;
+      this._postUserDelivery(sendingConv);
       if (!this._imgTurns) this._imgTurns = new Map();
       const turns = this._imgTurns.get(id) || [];
       turns.push(dispatch ? [] : images);
@@ -3806,6 +3920,10 @@ class ChatViewProvider {
       "chainlesschain.chat",
     );
     if (chatCfg.get("contextIndicator") === false) return;
+    const contextUsageThreshold = Math.max(
+      0,
+      Math.min(100, Number(chatCfg.get("contextUsageThreshold")) || 0),
+    );
     const introspect = require("./introspect-commands");
     const { model, provider, baseUrl } = this._conversationLlm(conv, chatCfg);
     const cacheKey = JSON.stringify([provider, model, baseUrl]);
@@ -3814,10 +3932,17 @@ class ChatViewProvider {
       usage,
       usage?.contextWindow,
     );
-    if (requestStatus) {
+    const visible = (status) =>
+      status && Number(status.pct) >= contextUsageThreshold;
+    if (visible(requestStatus)) {
       this._postFrom(
         convId,
-        { kind: "ctxStatus", ...requestStatus, source: "provider" },
+        {
+          kind: "ctxStatus",
+          ...requestStatus,
+          source: "provider",
+          windowSource: usage.windowSource,
+        },
         asyncToken,
       );
       return;
@@ -3827,7 +3952,7 @@ class ChatViewProvider {
         usage,
         this._ctxWindowCache.window,
       );
-      if (status) {
+      if (visible(status)) {
         this._postFrom(
           convId,
           { kind: "ctxStatus", ...status, source: "provider" },
@@ -3875,6 +4000,7 @@ class ChatViewProvider {
           this._lastCallUsage.get(convId),
           status.window,
         );
+        if (!visible(live || status)) return;
         this._postFrom(
           convId,
           {
@@ -4743,8 +4869,33 @@ class ChatViewProvider {
       ].includes(m.type)
     ) {
       const conv = this._convs.get(m.convId);
-      if (!this._draftStore || !conv || m.draftKey !== this._draftKey(conv))
-        return false;
+      if (!conv || m.draftKey !== this._draftKey(conv)) return false;
+      if (!this._draftStore) {
+        if (
+          m.type !== "draftUpdate" ||
+          !Array.isArray(m.images) ||
+          !m.webviewInstance ||
+          m.webviewInstance !== this._draftWebviewInstance ||
+          !Number.isSafeInteger(m.revision) ||
+          m.revision < 1
+        )
+          return false;
+        const receipt = {
+          kind: "draftImagesChecked",
+          webviewInstance: m.webviewInstance,
+          convId: conv.id,
+          draftKey: conv.draftKey,
+          revision: m.revision,
+        };
+        try {
+          require("./image-attachments").validateImageBatch(m.images);
+        } catch (error) {
+          this._post({ ...receipt, ok: false, text: error.message });
+          return false;
+        }
+        this._post({ ...receipt, ok: true });
+        return true;
+      }
       const key = conv.draftKey;
       const operation = async () => {
         const assertCurrent = () => {
@@ -4810,6 +4961,7 @@ class ChatViewProvider {
           await this._restoreDraft(conv, {
             composer: m.type === "draftReload",
             reconcile: m.type === "draftReconcile",
+            clientMessageId: m.clientMessageId,
           });
         }
       };

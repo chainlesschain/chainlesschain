@@ -15,6 +15,7 @@ const INSPECTION_GUIDANCE =
   "If the user asks whether a reported failure is already fixed, compare the reported failure, the relevant fix and its actual validation once, then answer. " +
   "A CLI CI success is not a different workflow's success; a cancelled run is not a pass. Do not infer resolution from a package version alone. " +
   "When the requested evidence is sufficient, give the conclusion or perform the already-authorized next action and verify it. " +
+  "After recovery guidance, resume the user's original task in the same turn using retained findings; do not stop at the warning, repeat the stalled reads, or wait for another user prompt. " +
   "For command errors, read stderr and correct the arguments once: prefer plain supported gh --json fields without jq/templates on Windows; gh workflow list has no --search and gh run view uses --json jobs, not --json-jobs. " +
   "Quote a git --format value containing spaces or pipes as one argument; never append shell echo to a Git predicate. " +
   "Do not keep announcing that evidence is complete and then re-read the same commits, runs or workflow lists. " +

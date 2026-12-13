@@ -1,0 +1,38 @@
+{
+  "source": "c1748d7362235e04e0117ea325a4f3f8af67dc11",
+  "runId": 46210595677,
+  "conclusion": "success",
+  "artifactId": 15289333521,
+  "artifactDigest": "sha256:35ed080741cd26d1e8723b592d8c62e954953af49296b34d8de02059d0c8387b",
+  "manifest": {
+    "schema": 1,
+    "artifact": "chainlesschain-ide.vsix",
+    "bytes": 783686,
+    "sha256": "d7ba0c191528c9078bbed5b33fedaf132bd766b3d6a94acfadafdcb57514466a",
+    "sha512": "4a8cb42087111e86ab8e5c31d67fca5e0fbfd94663e91f6483e5d482d77128db29d7ccdff849bca7b37d3ddd1626bce1c3eb272664fb1dacb0f67fcbfce445e7",
+    "package": "chainlesschain-ide",
+    "publisher": "chainlesschain",
+    "version": "0.37.203",
+    "vsixmanifestIdentity": {
+      "id": "chainlesschain-ide",
+      "publisher": "chainlesschain",
+      "version": "0.37.203"
+    },
+    "commit": "c1748d7362235e04e0117ea325a4f3f8af67dc11",
+    "workflowRun": "https://github.com/longfa/chainlesschain/actions/runs/46210595677",
+    "createdAt": "2026-11-29T01:20:15.121Z"
+  },
+  "public": {
+    "channel": "open-vsx",
+    "endpoint": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide",
+    "status": "ready",
+    "version": "0.37.203",
+    "latest": "0.37.203",
+    "downloadable": true,
+    "listed": true,
+    "registryArchiveSha256": "d7ba0c191528c9078bbed5b33fedaf132bd766b3d6a94acfadafdcb57514466a",
+    "localArchiveSha256": "d7ba0c191528c9078bbed5b33fedaf132bd766b3d6a94acfadafdcb57514466a",
+    "contentSha256": "51969b94d2f9ef2189ae8ae153f405010673fc4b59028de186a1bbadcf56b899"
+  },
+  "observedAt": "2026-11-29T04:01:07.966Z"
+}

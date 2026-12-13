@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { lkFollowupBudgets } from "./verify01-lk-followup.mjs";
 import {
   isHistoricalRetry,
   loadHistoricalRetry,
@@ -77,6 +78,8 @@ function readBoundEvidence(
 }
 
 export function nativeExecutionBudgets(manifest, provider = "volcengine") {
+  const lkBudgets = lkFollowupBudgets(manifest, provider);
+  if (lkBudgets) return lkBudgets;
   if (isPublic147FullRound(manifest))
     return public147FullBudgets(manifest, provider);
   if (manifest?.volcengineGenerationRecovery !== undefined)

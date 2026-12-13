@@ -75,11 +75,16 @@ function validateConfig(config) {
     ),
     "permissionMode must be default, acceptEdits, or bypassPermissions; CLI aliases are not supported by the IDE panel",
   );
+  const modelTurns = config.modelTurns ?? 20;
+  assert.ok(
+    [20, 40, 60].includes(modelTurns),
+    "unsupported VERIFY01 model-turn budget",
+  );
+  const deadlineLimitMs = modelTurns * 90_000;
   assert.ok(
     Number.isSafeInteger(config.deadline) &&
       config.deadline > Date.now() &&
-      config.deadline - Date.now() <=
-        (config.modelTurns === 40 ? 3600000 : 1800000),
+      config.deadline - Date.now() <= deadlineLimitMs,
   );
   for (const key of [
     "workspace",
@@ -189,6 +194,9 @@ async function main(argv = process.argv.slice(2)) {
       cachePath,
       timeout: Math.min(15000, config.deadline - Date.now()),
       spawn: {
+        // The Linux launcher also sees a Microsoft kernel in Docker Desktop.
+        // The operator has explicitly selected this isolated Linux host.
+        env: { ...process.env, DONT_PROMPT_WSL_INSTALL: "1" },
         timeout: Math.max(1, config.deadline - Date.now()),
         windowsHide: true,
       },

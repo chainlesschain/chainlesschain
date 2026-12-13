@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { priceRollup } from "../src/lib/llm-pricing.js";
+import { aggregateUsage } from "../src/lib/session-usage.js";
 import {
   mergeUsagePricingBucket,
   projectUsagePricingContext,
@@ -42,6 +44,38 @@ const bucketTokenTotals = (entry) =>
   );
 
 describe("request-level pricing context (verify-04)", () => {
+  it("applies the cache-dependent threshold after aggregating real usage events", () => {
+    const events = [72_000, 72_001].map((cached) => ({
+      type: "token_usage",
+      data: {
+        provider: "openai",
+        model: "gpt-6-sol",
+        usage: {
+          input_tokens: 200_000,
+          output_tokens: 1000,
+          cache_read_input_tokens: cached,
+        },
+      },
+    }));
+    const aggregate = aggregateUsage(events);
+    expect(aggregate.byModel).toHaveLength(1);
+    expect(
+      aggregate.byModel[0].pricingBuckets.map((bucket) => ({
+        requestInputTokens: bucket.requestInputTokens,
+        calls: bucket.calls,
+      })),
+    ).toEqual([
+      { requestInputTokens: 272_000, calls: 1 },
+      { requestInputTokens: 272_001, calls: 1 },
+    ]);
+    const [priced] = priceRollup(aggregate).byModel;
+    expect(priced.matched).toBe(true);
+    expect(priced.inputCost).toBeCloseTo(1.2, 8);
+    expect(priced.outputCost).toBeCloseTo(0.025, 8);
+    expect(priced.cacheReadCost).toBeCloseTo(0.0432004, 8);
+    expect(priced.cost).toBeCloseTo(1.2682004, 8);
+  });
+
   it("prices identical total tokens differently when the long-context boundary is crossed per request", () => {
     // Two short requests vs one long request carry the SAME total tokens.
     const short = makeEntry();

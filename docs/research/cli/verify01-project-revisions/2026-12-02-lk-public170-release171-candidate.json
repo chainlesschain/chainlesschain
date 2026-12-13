@@ -1,0 +1,15 @@
+{
+  "schema": "chainlesschain.verify01-project-revision/v2",
+  "cohortId": "repaired-source-followup-lk-public170-release171-candidate-20261202",
+  "parentProjectCommit": "b2aa3aba082873570e85dce39b00754e5504ff37",
+  "parentPlanDigest": "sha256:04b90d1a93cfd6556f91688a39508c69e4423671a7b6bcb85fac4dc7e82c0e13",
+  "projectCommit": "cffb5260f7b044ee115f71ac4d3b06b2d72d2f34",
+  "selectedSampleIds": ["verify-32", "verify-18"],
+  "taskDeliverables": {
+    "verify-32": [
+      "packages/vscode-extension/__tests__/verify-followup-32.test.js"
+    ],
+    "verify-18": ["packages/cli/__tests__/verify-followup-18.test.js"]
+  },
+  "reason": "Repeat original samples against the same-commit CLI and IDE recovery fix candidates."
+}

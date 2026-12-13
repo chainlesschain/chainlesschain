@@ -1,0 +1,351 @@
+{
+  "observedOn": "2026-12-05",
+  "mainReviewed": "b164ee17a8570a3579e2bb8446c9f842d53ebaea",
+  "cli": {
+    "version": "0.166.174",
+    "sourceCommit": "d066d5656400f0d45563eb1eec8f52d7c6886c26",
+    "tag": "v-npm-0-166-174",
+    "publishRun": 47381593989,
+    "independentReadbackRun": 47388437284,
+    "archiveBytes": 9730585,
+    "archiveSha256": "75f7a69e75f658a02afc150741a917ffbc342d0b63e013202c4f263e3262675f",
+    "integrity": "sha512-Cu+C5VldbtNuK36jR1P54jcbGqLjLSbR4iVoJxN1sXreNSdZznONfMgNGFwoAl/W+BdpLgiWSEuNuYLwanNUzg==",
+    "directChildPinsVerified": 10,
+    "childPackagesDownloaded": 13,
+    "gateArtifact": {
+      "id": 15865546344,
+      "name": "cli-release-gate-d066d5656400f0d45563eb1eec8f52d7c6886c26",
+      "digest": "sha256:de7824af9357fc433ae461c50b3c8b22df01dedff214c1c9f609f98498ab4646"
+    },
+    "hostedPublishReceipt": {
+      "id": 15868102593,
+      "name": "chainlesschain-npm-readback-d066d5656400f0d45563eb1eec8f52d7c6886c26",
+      "digest": "sha256:a569429c7d93827ac5cb6d5c8ee698b54f71ca992742e6c44b68e3dd8b34aa45"
+    },
+    "independentReadbackArtifact": {
+      "id": 15869539222,
+      "name": "cli-npm-public-readback-d066d5656400f0d45563eb1eec8f52d7c6886c26",
+      "digest": "sha256:9803cc2a436c375186ec0fb058fae6ab63c53b3edd24f496069f3cfb8b6be04f"
+    },
+    "gates": [
+      {
+        "workflow": "cli-ci.yml",
+        "name": "CLI CI",
+        "sha": "d066d5656400f0d45563eb1eec8f52d7c6886c26",
+        "runId": 47357411916,
+        "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/47357411916",
+        "conclusion": "success",
+        "platforms": ["linux", "windows"],
+        "deferredPlatforms": ["macos"],
+        "deferredJobs": [
+          "test-macos",
+          "Test-only PM exploration recovery three-OS aggregate"
+        ]
+      },
+      {
+        "workflow": "cli-strict-sandbox.yml",
+        "name": "CLI Strict Sandbox",
+        "sha": "d066d5656400f0d45563eb1eec8f52d7c6886c26",
+        "runId": 47357412759,
+        "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/47357412759",
+        "conclusion": "success",
+        "platforms": ["linux", "windows"],
+        "deferredPlatforms": ["macos"],
+        "deferredJobs": ["macOS native capability (macos-15)"]
+      }
+    ],
+    "macosCapacity": {
+      "source": "d066d5656400f0d45563eb1eec8f52d7c6886c26",
+      "observedAt": "2026-12-04T14:45:56.0786583Z",
+      "nativeMatrixObservations": {
+        "value": [
+          {
+            "runId": 47353498500,
+            "status": "queued",
+            "source": "d066d5656400f0d45563eb1eec8f52d7c6886c26",
+            "observedAt": "2026-12-04T14:40:43.5909448Z",
+            "jobs": [
+              {
+                "id": 145111795946,
+                "name": "Scoped documentation check / Detect and validate scoped documentation",
+                "status": "completed",
+                "conclusion": "success",
+                "labels": ["ubuntu-latest"],
+                "runner_id": 1000029845,
+                "created_at": "2026-12-04T14:23:54Z",
+                "started_at": "2026-12-04T14:38:00Z",
+                "completed_at": "2026-12-04T14:38:36Z",
+                "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47353498500/job/145111795946"
+              },
+              {
+                "id": 145120947357,
+                "name": "PDH native release tests (macos-15)",
+                "status": "queued",
+                "conclusion": null,
+                "labels": ["macos-15"],
+                "runner_id": 0,
+                "created_at": "2026-12-04T14:38:37Z",
+                "started_at": "2026-12-04T14:38:37Z",
+                "completed_at": null,
+                "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47353498500/job/145120947357"
+              },
+              {
+                "id": 145120947421,
+                "name": "Build and audit reviewed runtime sources before test fan-out",
+                "status": "queued",
+                "conclusion": null,
+                "labels": ["ubuntu-latest"],
+                "runner_id": 0,
+                "created_at": "2026-12-04T14:38:37Z",
+                "started_at": "2026-12-04T14:38:37Z",
+                "completed_at": null,
+                "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47353498500/job/145120947421"
+              },
+              {
+                "id": 145120947567,
+                "name": "PDH native release tests (windows-latest)",
+                "status": "in_progress",
+                "conclusion": null,
+                "labels": ["windows-latest"],
+                "runner_id": 1000029852,
+                "created_at": "2026-12-04T14:38:37Z",
+                "started_at": "2026-12-04T14:38:55Z",
+                "completed_at": null,
+                "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47353498500/job/145120947567"
+              },
+              {
+                "id": 145120947634,
+                "name": "PDH native release tests (ubuntu-latest)",
+                "status": "queued",
+                "conclusion": null,
+                "labels": ["ubuntu-latest"],
+                "runner_id": 0,
+                "created_at": "2026-12-04T14:38:37Z",
+                "started_at": "2026-12-04T14:38:37Z",
+                "completed_at": null,
+                "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47353498500/job/145120947634"
+              },
+              {
+                "id": 145120947675,
+                "name": "linux-subreaper / Linux packaged subreaper (arm64)",
+                "status": "completed",
+                "conclusion": "success",
+                "labels": ["ubuntu-24.04-arm"],
+                "runner_id": 1000029853,
+                "created_at": "2026-12-04T14:38:37Z",
+                "started_at": "2026-12-04T14:39:02Z",
+                "completed_at": "2026-12-04T14:39:47Z",
+                "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47353498500/job/145120947675"
+              },
+              {
+                "id": 145120947816,
+                "name": "linux-subreaper / Linux packaged subreaper (x64)",
+                "status": "completed",
+                "conclusion": "success",
+                "labels": ["ubuntu-24.04"],
+                "runner_id": 1000029851,
+                "created_at": "2026-12-04T14:38:37Z",
+                "started_at": "2026-12-04T14:38:43Z",
+                "completed_at": "2026-12-04T14:39:43Z",
+                "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47353498500/job/145120947816"
+              }
+            ]
+          },
+          {
+            "runId": 47353498741,
+            "status": "queued",
+            "source": "d066d5656400f0d45563eb1eec8f52d7c6886c26",
+            "observedAt": "2026-12-04T14:40:47.4983274Z",
+            "jobs": [
+              {
+                "id": 145111796302,
+                "name": "Scoped documentation check / Detect and validate scoped documentation",
+                "status": "completed",
+                "conclusion": "success",
+                "labels": ["ubuntu-latest"],
+                "runner_id": 1000029847,
+                "created_at": "2026-12-04T14:23:54Z",
+                "started_at": "2026-12-04T14:38:13Z",
+                "completed_at": "2026-12-04T14:38:51Z",
+                "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47353498741/job/145111796302"
+              },
+              {
+                "id": 145121103690,
+                "name": "macOS native capability (macos-15)",
+                "status": "queued",
+                "conclusion": null,
+                "labels": ["macos-15"],
+                "runner_id": 0,
+                "created_at": "2026-12-04T14:38:52Z",
+                "started_at": "2026-12-04T14:38:52Z",
+                "completed_at": null,
+                "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47353498741/job/145121103690"
+              },
+              {
+                "id": 145121103720,
+                "name": "strict native boundary (ubuntu-24.04-arm)",
+                "status": "in_progress",
+                "conclusion": null,
+                "labels": ["ubuntu-24.04-arm"],
+                "runner_id": 1000029862,
+                "created_at": "2026-12-04T14:38:52Z",
+                "started_at": "2026-12-04T14:40:08Z",
+                "completed_at": null,
+                "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47353498741/job/145121103720"
+              },
+              {
+                "id": 145121103866,
+                "name": "strict native boundary (macos-15)",
+                "status": "queued",
+                "conclusion": null,
+                "labels": ["macos-15"],
+                "runner_id": 0,
+                "created_at": "2026-12-04T14:38:52Z",
+                "started_at": "2026-12-04T14:38:52Z",
+                "completed_at": null,
+                "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47353498741/job/145121103866"
+              },
+              {
+                "id": 145121103965,
+                "name": "strict native boundary (ubuntu-24.04)",
+                "status": "in_progress",
+                "conclusion": null,
+                "labels": ["ubuntu-24.04"],
+                "runner_id": 1000029856,
+                "created_at": "2026-12-04T14:38:52Z",
+                "started_at": "2026-12-04T14:39:40Z",
+                "completed_at": null,
+                "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47353498741/job/145121103965"
+              },
+              {
+                "id": 145121104046,
+                "name": "strict native boundary (windows-latest)",
+                "status": "in_progress",
+                "conclusion": null,
+                "labels": ["windows-latest"],
+                "runner_id": 1000029857,
+                "created_at": "2026-12-04T14:38:52Z",
+                "started_at": "2026-12-04T14:39:45Z",
+                "completed_at": null,
+                "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47353498741/job/145121104046"
+              }
+            ]
+          }
+        ],
+        "Count": 2
+      },
+      "unassignedExactCommitMacOSJob": {
+        "id": 145111795485,
+        "name": "Accessibility/Performance macos",
+        "labels": ["macos-15"],
+        "head_sha": "d066d5656400f0d45563eb1eec8f52d7c6886c26",
+        "runner_id": 0,
+        "conclusion": "cancelled",
+        "created_at": "2026-12-04T14:23:54Z",
+        "completed_at": "2026-12-04T14:44:07Z",
+        "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47353498168/job/145111795485"
+      },
+      "priorCapacityObservation": {
+        "releaseSource": "f67b2be66ef71be98764582095c4ec1790b3ae1f",
+        "capacityObservedOnSource": "8def1226813b2fe1bd428d8dd223f715f0fa4e76",
+        "sameProductTree": true,
+        "observedAt": "2026-12-04T08:08:45.1336151Z",
+        "fullMatrixMacOSJobs": [
+          {
+            "id": 144856688060,
+            "name": "PDH native release tests (macos-15)",
+            "labels": ["macos-15"],
+            "status": "completed",
+            "conclusion": "cancelled",
+            "runner_id": 0,
+            "started_at": "2026-12-04T06:01:14Z",
+            "completed_at": "2026-12-04T08:03:20Z",
+            "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47270549262/job/144856688060",
+            "head_sha": "8def1226813b2fe1bd428d8dd223f715f0fa4e76"
+          },
+          {
+            "id": 144844102662,
+            "name": "macOS native capability (macos-15)",
+            "labels": ["macos-15"],
+            "status": "completed",
+            "conclusion": "cancelled",
+            "runner_id": 0,
+            "started_at": "2026-12-04T05:29:45Z",
+            "completed_at": "2026-12-04T08:03:20Z",
+            "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47270548765/job/144844102662",
+            "head_sha": "8def1226813b2fe1bd428d8dd223f715f0fa4e76"
+          },
+          {
+            "id": 144844102706,
+            "name": "strict native boundary (macos-15)",
+            "labels": ["macos-15"],
+            "status": "completed",
+            "conclusion": "cancelled",
+            "runner_id": 0,
+            "started_at": "2026-12-04T05:29:45Z",
+            "completed_at": "2026-12-04T08:03:20Z",
+            "html_url": "https://github.com/longfa/chainlesschain/actions/runs/47270548765/job/144844102706",
+            "head_sha": "8def1226813b2fe1bd428d8dd223f715f0fa4e76"
+          }
+        ]
+      }
+    }
+  },
+  "sdk": {
+    "name": "@chainlesschain/agent-sdk",
+    "version": "0.2.18",
+    "bytes": 90570,
+    "integrity": "sha512-VqTqzKFtHLLVPaGzyrJ8E5253HHOBc98aSJs7oXmxHbCkgvsmLGfZcVOd5xaQgRyfs4MJVf6/I/p2BguE6T4yw==",
+    "verifiedDependencyVersions": 0,
+    "sourceCommit": "daafda2cf7790580467dae8ce006ceaa1285d3b4",
+    "publishRun": 42758119265,
+    "reuseVerifiedBy": 47381593989
+  },
+  "openVsx": {
+    "channel": "open-vsx",
+    "version": "0.37.210",
+    "recommendedCli": "0.166.174",
+    "source": "d066d5656400f0d45563eb1eec8f52d7c6886c26",
+    "workflow": "https://github.com/longfa/chainlesschain/actions/runs/47389000658",
+    "artifactId": 15870255391,
+    "artifactDigest": "sha256:a43895228a080f0daa925ce36aa3921c24539787abfcf5baecdbb16eb22d01ee",
+    "public": {
+      "channel": "open-vsx",
+      "endpoint": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide",
+      "status": "ready",
+      "version": "0.37.210",
+      "latest": "0.37.210",
+      "downloadable": true,
+      "listed": true,
+      "registryArchiveSha256": "b2d03f7ffa78fc25d3ae628ede8e647905f67d249526aa3dc531474ba029dcee",
+      "localArchiveSha256": "b2d03f7ffa78fc25d3ae628ede8e647905f67d249526aa3dc531474ba029dcee",
+      "contentSha256": "f2b02d660e4d70bc40f889c8e2909cfae2569f2989652273f72753d1d091e2be"
+    },
+    "sourceCommit": "d066d5656400f0d45563eb1eec8f52d7c6886c26",
+    "publishRun": 47389000658
+  },
+  "jetBrains": {
+    "channel": "jetbrains",
+    "version": "0.4.222",
+    "recommendedCli": "0.166.174",
+    "source": "d066d5656400f0d45563eb1eec8f52d7c6886c26",
+    "workflow": "https://github.com/longfa/chainlesschain/actions/runs/47389255253",
+    "artifactId": 15873384275,
+    "artifactDigest": "sha256:f5161cee5fc30cfa5f7213c66c66ced6f68613f4e2de1e0ff64c7a7a5f01fd03",
+    "upload": {
+      "completedAt": "2026-12-04T18:38:52Z",
+      "officialArchiveSha256": "171613b89e8539b862e14f8b8eb5024ce5cc180af5c656a13d7e13d6acb0009d"
+    },
+    "public": {
+      "updateId": 1232330,
+      "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1232330",
+      "approved": true,
+      "listed": true,
+      "matchedEntries": 635,
+      "officialArchiveSha256": "171613b89e8539b862e14f8b8eb5024ce5cc180af5c656a13d7e13d6acb0009d",
+      "publicArchiveSha256": "e32c92d54dff80adfd16a84d985d0e5bd656e626c5f487bd49dba4c594e723eb"
+    },
+    "sourceCommit": "d066d5656400f0d45563eb1eec8f52d7c6886c26",
+    "publishRun": 47389255253
+  }
+}

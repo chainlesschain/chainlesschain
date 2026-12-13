@@ -1,0 +1,14 @@
+{
+  "schema": "chainlesschain.verify01-project-revision/v2",
+  "cohortId": "repaired-source-followup-lk-public170-fix-candidate-20261202",
+  "parentProjectCommit": "b2aa3aba082873570e85dce39b00754e5504ff37",
+  "parentPlanDigest": "sha256:04b90d1a93cfd6556f91688a39508c69e4423671a7b6bcb85fac4dc7e82c0e13",
+  "projectCommit": "704219f7aab198287c6430fbd41134a6e636566a",
+  "selectedSampleIds": ["verify-02", "verify-03", "verify-18"],
+  "taskDeliverables": {
+    "verify-02": ["packages/cli/__tests__/verify-followup-02.test.js"],
+    "verify-03": ["packages/cli/__tests__/verify-followup-03.test.js"],
+    "verify-18": ["packages/cli/__tests__/verify-followup-18.test.js"]
+  },
+  "reason": "Repeat original samples against the same-commit CLI and IDE recovery fix candidates."
+}

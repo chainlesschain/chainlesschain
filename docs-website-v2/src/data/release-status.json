@@ -1,43 +1,43 @@
 {
-  "checkedAt": "2026-11-15",
-  "recommendedCliVersion": "0.166.150",
-  "npmLatestCliVersion": "0.166.150",
-  "sourceMainCliVersion": "0.166.150",
-  "cliReleaseTag": "v-npm-0-166-150",
-  "cliReleaseCommit": "b2af25c65d34f1ee34cdddf308b5a8e57bb4f198",
-  "npmLatestReleaseTag": "v-npm-0-166-150",
-  "npmLatestReleaseCommit": "b2af25c65d34f1ee34cdddf308b5a8e57bb4f198",
-  "npmLatestGateStatus": "Exact-source CLI CI 76/76 and Strict Sandbox 6/6 passed. Actions OIDC publication, official registry bytes/provenance and independent exact public archive byte comparison succeeded.",
+  "checkedAt": "2026-12-12",
+  "recommendedCliVersion": "0.166.185",
+  "npmLatestCliVersion": "0.166.185",
+  "sourceMainCliVersion": "0.166.185",
+  "cliReleaseTag": "v-npm-0-166-185",
+  "cliReleaseCommit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+  "npmLatestReleaseTag": "v-npm-0-166-185",
+  "npmLatestReleaseCommit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+  "npmLatestGateStatus": "CLI CI and CLI Strict Sandbox passed on Linux and Windows for the exact release commit. The npm gate records the macOS runner capacity deferral for both workflows.",
   "cliReleaseGateConclusion": "success",
-  "sourceCandidateCommit": "b2af25c65d34f1ee34cdddf308b5a8e57bb4f198",
-  "sourceHeadCommit": "7b3899b8e5584d8b1428632811981eb00681ff81",
+  "sourceCandidateCommit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+  "sourceHeadCommit": "207b937bfe30c92a502da256ebd1d57033a04d73",
   "documentedDesktopCommit": "93917e15d6fd65a4a0147f2e5b5aace1bc87294a",
   "postReleaseDesktopGovernanceCommit": "3fa3a4b258bbcb60b23b4298cec375661ad6f410",
-  "sourceMainStatus": "Retained-history reports recheck genuine original catalog/head directory boundaries after final journal verification. This checks local directory metadata; full runtime graphs, installer/pins, A/B/C evaluation and automatic promotion remain incomplete. Production authority/runtime evidence remain false and promotion remains HOLD.",
+  "sourceMainStatus": "CLI 0.166.185 reports background command failures with exit information and paginated output. The paired IDEs show failure details in chat. VERIFY01 can return a failed draft to the original entry point for one correction and independent recheck.",
   "agentSdkVersion": "0.2.18",
   "pythonAgentSdkVersion": "0.2.9",
   "agentProtocolVersion": "0.1.13",
-  "openVsxVersion": "0.37.189",
-  "sourceVsCodeVersion": "0.37.189",
-  "vsCodeCandidateVersion": "0.37.189",
-  "vsCodeCandidateCommit": "b2af25c65d34f1ee34cdddf308b5a8e57bb4f198",
-  "vsCodeCandidateStatus": "Open VSX 0.37.189 is public, listed and downloadable, recommends CLI 0.166.150, and is byte-identical to its official candidate.",
-  "developmentCheckedAt": "2026-11-15",
-  "openVsxRecommendedCliVersion": "0.166.150",
-  "openVsxDownloadsMilestone": "70,000+",
-  "openVsxDownloadsDisplayZh": "7 万+",
-  "openVsxDownloadsDisplayEn": "70K+",
-  "jetBrainsMarketplaceVersion": "0.4.204",
-  "sourceJetBrainsVersion": "0.4.204",
-  "vsCodeReleaseCommit": "b2af25c65d34f1ee34cdddf308b5a8e57bb4f198",
-  "lastFullyGatedVsCodeVersion": "0.37.189",
-  "lastFullyGatedJetBrainsVersion": "0.4.204",
+  "openVsxVersion": "0.37.221",
+  "sourceVsCodeVersion": "0.37.221",
+  "vsCodeCandidateVersion": "0.37.221",
+  "vsCodeCandidateCommit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+  "vsCodeCandidateStatus": "Open VSX 0.37.221 is public and recommends CLI 0.166.185.",
+  "developmentCheckedAt": "2026-12-12",
+  "openVsxRecommendedCliVersion": "0.166.185",
+  "openVsxDownloadsMilestone": "80,000+",
+  "openVsxDownloadsDisplayZh": "8 万+",
+  "openVsxDownloadsDisplayEn": "80K+",
+  "jetBrainsMarketplaceVersion": "0.4.235",
+  "sourceJetBrainsVersion": "0.4.235",
+  "vsCodeReleaseCommit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+  "lastFullyGatedVsCodeVersion": "0.37.221",
+  "lastFullyGatedJetBrainsVersion": "0.4.235",
   "sessionCoreVersion": "0.3.27",
   "contextMemoryKernelVersion": "0.1.12",
   "personalDataHubVersion": "0.4.66",
   "coreDbVersion": "0.1.5",
-  "jetBrainsRecommendedCliVersion": "0.166.150",
-  "jetBrainsReleaseCommit": "b2af25c65d34f1ee34cdddf308b5a8e57bb4f198",
+  "jetBrainsRecommendedCliVersion": "0.166.185",
+  "jetBrainsReleaseCommit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
   "unpublishedCliVersions": [
     "0.166.23",
     "0.166.27",
@@ -55,31 +55,47 @@
     "0.166.134",
     "0.166.137"
   ],
-  "jetBrainsCandidateStatus": "JetBrains 0.4.204 passed the official workflow and is approved, listed and publicly downloadable; ZIP entry contents match the official archive.",
+  "jetBrainsCandidateStatus": "JetBrains 0.4.235 is public and recommends CLI 0.166.185.",
+  "jetBrainsCandidateStatusZh": "JetBrains 0.4.235 已公开并完成下载核验，推荐 CLI 0.166.185。",
   "sourceSessionCoreVersion": "0.3.27",
   "sourcePersonalDataHubVersion": "0.4.66",
   "productVersion": "v5.0.3.145",
   "sourceContextMemoryKernelVersion": "0.1.12",
-  "productReleaseWorkflowStatus": "Public product145 at source93917e15d6fd65a4a0147f2e5b5aace1bc87294a; official Release run41961242898 attempt2 succeeded. Public metadata lists22 assets. Product source predates new native v6 task creation/model drafts in CLI143 source.",
-  "jetBrainsCandidateVersion": "0.4.204",
-  "jetBrainsCandidateRecommendedCliVersion": "0.166.150",
-  "jetBrainsCandidateCommit": "b2af25c65d34f1ee34cdddf308b5a8e57bb4f198",
-  "jetBrainsPublicationStatus": "verified-public",
+  "productReleaseWorkflowStatus": "Historical verified product v5.0.3.145 at source 93917e15d6fd65a4a0147f2e5b5aace1bc87294a. Original GitHub release and sampled Windows/Android download URLs returned 404 on 2026-11-19. No new native installer release or current availability is claimed.",
+  "jetBrainsCandidateVersion": "0.4.235",
+  "jetBrainsCandidateRecommendedCliVersion": "0.166.185",
+  "jetBrainsCandidateCommit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+  "jetBrainsPublicationStatus": "public-verified",
   "taskRetestStatus": "COMPLETE_VERIFIED_HISTORICAL_PUBLIC140_CORRECTED_ROUND",
   "taskRetestRecords": 45,
   "taskRetestNewAccepted": 1,
   "cumulativeAcceptedDeliveries": 41,
   "totalTaskSamples": 45,
   "remainingUnaccepted": 4,
-  "releaseEvidence": "https://github.com/chainlesschain/chainlesschain/blob/main/docs/research/cli/evidence/release150-public/publication.json",
+  "releaseEvidence": "https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release185-public/publication.json",
   "taskEvidence": "https://github.com/chainlesschain/chainlesschain/blob/df9295e33ad04aec0aa74cab4dd242766d5556a4/docs/research/cli/verify01-36-plus-9-task-list.md",
-  "sourceSnapshotStatus": "Reviewed main 7b3899b8e5584d8b1428632811981eb00681ff81. CLI 0.166.150, Open VSX 0.37.189 and JetBrains 0.4.204 are verified public from source b2af25c65d34f1ee34cdddf308b5a8e57bb4f198. No additional model-task acceptance.",
-  "currentReleaseModelTaskRetest": "NOT_RUN_NO_ADDITIONAL_MODEL_TASK_RETEST",
+  "sourceSnapshotStatus": "CLI 0.166.185, Open VSX 0.37.221, and JetBrains 0.4.235 are public and verified.",
+  "currentReleaseModelTaskRetest": "OFFLINE_REGRESSION_ONLY",
+  "verify01PaidRetest": {
+    "cliVersion": "0.166.182",
+    "total": 45,
+    "generated": 39,
+    "strictAccepted": 27,
+    "firstRunAccepted": 3,
+    "firstRunTotal": 9,
+    "previousFirstAttemptAccepted": 30,
+    "matchedHostPreviousAccepted": 27,
+    "matchedHostAccepted": 25,
+    "matchedHostTotal": 41,
+    "reportUrl": "https://github.com/longfa/chainlesschain/blob/06ea303477d5137af69ef0e220107214ffd95812/docs/research/cli/verify01-lk-public182-20261209/failure-summary.md",
+    "linuxSubstitutes": 10,
+    "windowsSubstitutes": 1
+  },
   "currentReleaseLimits": {
     "paidReadiness": "NOT_PAID_READY",
     "nativeAdmission": "NOT_ADMITTED",
     "automaticPromotion": "HOLD",
-    "modelTaskRetest": "NOT_RUN_NO_ADDITIONAL_MODEL_TASK_RETEST",
+    "modelTaskRetest": "OFFLINE_REGRESSION_ONLY",
     "historical138ModelTaskRetest": "2/4",
     "originalProjectHistoricalAcceptance": "41/45; Sol original frozen project",
     "solCrossRevisionCoverage": "45/45; includes repaired project sources, not one same-source cohort",
@@ -89,7 +105,8 @@
     "volcengineLatest140CorrectedRound": "generation39/45;strict24/45;run41638188839",
     "solLatest140RepairedFour": "2/4;other41 samples not run in this cohort",
     "productionAuthority": "DISABLED",
-    "runtimeEvidence": "NOT_VERIFIED"
+    "runtimeEvidence": "NOT_VERIFIED",
+    "nativeDownloads": "HISTORICAL_145_SOURCE_CURRENTLY_UNAVAILABLE"
   },
   "release108Channels": {
     "cli": {
@@ -126,11 +143,11 @@
       "receiptUrl": "https://github.com/chainlesschain/chainlesschain/blob/08ffc589ec0f0c7ad5af87eb54c5efcce739a2f9/docs/research/cli/evidence/release108-public/publication.json"
     }
   },
-  "jetBrainsUpdateId": null,
+  "jetBrainsUpdateId": 1235884,
   "historicalTaskRetestRelease": "0.166.138",
-  "upgradeGuide": "https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-11-14-150.html",
+  "upgradeGuide": "https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-12-185.html",
   "recoveryGuide": "https://docs.chainlesschain.com/chainlesschain/agent-input-and-recovery.html",
-  "runtimeDesign": "https://design.chainlesschain.com/modules/112-governed-skill-evolution-design.html",
+  "runtimeDesign": "https://design.chainlesschain.com/release-runtime-update-2026-12-12-185.html",
   "release117Channels": {
     "cli": {
       "version": "0.166.117",
@@ -289,8 +306,9 @@
     }
   },
   "documentationReview": {
-    "checkedAt": "2026-11-11",
-    "evidenceUrl": "https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-11-10-146.html"
+    "checkedAt": "2026-12-12",
+    "sourceCommit": "207b937bfe30c92a502da256ebd1d57033a04d73",
+    "evidenceUrl": "https://github.com/longfa/chainlesschain/blob/main/docs/design/release-runtime-update-2026-12-12-185.md"
   },
   "release129Channels": {
     "cli": {
@@ -493,7 +511,7 @@
       "publicListingVerified": true
     }
   },
-  "jetBrainsCandidateArtifactsUrl": "https://github.com/chainlesschain/chainlesschain/actions/runs/43646453588#artifacts",
+  "jetBrainsCandidateArtifactsUrl": "https://github.com/longfa/chainlesschain/actions/runs/48895170069/artifacts/16585205530",
   "historical138Limits": {
     "paidReadiness": "NOT_PAID_READY",
     "nativeAdmission": "NOT_ADMITTED",
@@ -563,7 +581,7 @@
     "originalFrozenProjectAccepted": 41,
     "manuallyAssistedRepairsIncluded": false,
     "evidenceSha256": "bdef63a1002820fcb94ad6ec01726d66c28073319f4cb266c17870eacb57e060",
-    "evidenceUrl": "https://github.com/chainlesschain/chainlesschain/blob/d62866538c1988258b93998f9705c2cdd76ee105/docs/research/cli/verify01-volcengine-139-20261103/sol-comparison/cumulative-coverage.json"
+    "evidenceUrl": "https://github.com/longfa/chainlesschain/blob/d62866538c1988258b93998f9705c2cdd76ee105/docs/research/cli/verify01-volcengine-139-20261103/sol-comparison/cumulative-coverage.json"
   },
   "historicalDocumentationReview20261103": {
     "reviewedSourceCommit": "d62866538c1988258b93998f9705c2cdd76ee105",
@@ -641,11 +659,11 @@
     }
   },
   "productCandidateVersion": "v5.0.3.146",
-  "productCandidateCommit": "2ae832f9054ac834b06d00a38ce1a95038ff43bb",
-  "productCandidateStatus": "build-blocked-android-cli-bundle",
-  "productCandidateWorkflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/42831809359",
-  "productCandidateStatusZh": "客户端公开版仍为 v5.0.3.145；v5.0.3.146 的 Windows、Linux、iOS 构建通过，macOS 仍在运行，Android 因固定包内 CLI .145 与要求 .146 不符而被拦截。CLI 包刷新已启动，但不代表客户端已发布。",
-  "productCandidateStatusEn": "Public clients remain v5.0.3.145. Product .146 Windows, Linux and iOS builds passed; macOS is still running, and Android was blocked because its fixed bundle contains CLI .145 instead of .146. Bundle refresh has started; clients are not yet published.",
+  "productCandidateCommit": "e4d59aea1483b9cfb6fa203e15014288e886af5a",
+  "productCandidateStatus": "source-only-no-new-native-publication",
+  "productCandidateWorkflow": "",
+  "productCandidateStatusZh": "客户端源码版本为 v5.0.3.146；本轮未发布或核验新的原生安装包。",
+  "productCandidateStatusEn": "The native source version is v5.0.3.146; no new native installer was published or verified in this update.",
   "release142Channels": {
     "cli": {
       "version": "0.166.142",
@@ -739,9 +757,11 @@
     "includedInPublic145": true
   },
   "openVsxDownloadsMilestoneSource": {
-    "reportedAt": "2026-11-09",
+    "reportedAt": "2026-12-06",
     "source": "repository owner report in this task",
-    "publicApiObserved": 69550,
+    "publicApiObserved": 79504,
+    "publicApiObservedAt": "2026-12-06T14:01:01Z",
+    "publicApiUrl": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide",
     "note": "Milestone display follows owner-confirmed total; API snapshot is retained separately without alteration."
   },
   "release145Channels": {
@@ -795,7 +815,9 @@
       "sourceSha": "b2af25c65d34f1ee34cdddf308b5a8e57bb4f198",
       "gatesPassed": true,
       "publicReadbackVerified": true,
-      "workflowUrls": ["https://github.com/chainlesschain/chainlesschain/actions/runs/43642085522"],
+      "workflowUrls": [
+        "https://github.com/chainlesschain/chainlesschain/actions/runs/43642085522"
+      ],
       "receiptUrl": "https://github.com/chainlesschain/chainlesschain/blob/main/docs/research/cli/evidence/release150-public/publication.json"
     },
     "openVsx": {
@@ -804,7 +826,9 @@
       "sourceSha": "b2af25c65d34f1ee34cdddf308b5a8e57bb4f198",
       "gatesPassed": true,
       "publicReadbackVerified": true,
-      "workflowUrls": ["https://github.com/chainlesschain/chainlesschain/actions/runs/43646453630"],
+      "workflowUrls": [
+        "https://github.com/chainlesschain/chainlesschain/actions/runs/43646453630"
+      ],
       "receiptUrl": "https://github.com/chainlesschain/chainlesschain/blob/main/docs/research/cli/evidence/release150-public/publication.json"
     },
     "jetbrains": {
@@ -816,7 +840,9 @@
       "marketplaceUpdateId": 1220887,
       "archiveBytesIdentical": false,
       "zipEntryContentsIdentical": true,
-      "workflowUrls": ["https://github.com/chainlesschain/chainlesschain/actions/runs/43646453588"],
+      "workflowUrls": [
+        "https://github.com/chainlesschain/chainlesschain/actions/runs/43646453588"
+      ],
       "receiptUrl": "https://github.com/chainlesschain/chainlesschain/blob/main/docs/research/cli/evidence/release150-public/publication.json"
     }
   },
@@ -854,5 +880,142 @@
       ],
       "receiptUrl": "https://github.com/chainlesschain/chainlesschain/blob/main/docs/research/cli/evidence/release149-public/publication.json"
     }
+  },
+  "nativeDownloadsAvailable": false,
+  "productDownloadStatus": "historical-release-source-unavailable",
+  "productDownloadCheckedAt": "2026-11-19",
+  "productDownloadNoteZh": "最后已核验客户端为 v5.0.3.145；当前旧安装包下载源返回 404，暂不可下载。本次只更新网站与文档，CLI / Web / IDE 可正常使用。",
+  "productDownloadNoteEn": "The last verified native-client release is v5.0.3.145. Its previous installer source currently returns 404. This update deploys websites and documentation; CLI, Web and IDE releases remain available.",
+  "lkChannel": {
+    "primary": "https://api.vv666.ai",
+    "backup": "https://api.lk666.ai",
+    "defaultOpenAiModel": "gpt-6.1-sol",
+    "modelCount": 205,
+    "chatModels": 89,
+    "imageModels": 26,
+    "videoModels": 83,
+    "audioModels": 7,
+    "catalogAccountVerified": false,
+    "allModelGenerationVerified": false
+  },
+  "release156Channels": {
+    "cli": {
+      "version": "0.166.156",
+      "status": "verified-public",
+      "sourceSha": "a8cae89288d3a6119b152e04b750e10d726a5c5f",
+      "gatesPassed": true,
+      "publicReadbackVerified": true,
+      "workflowUrls": [
+        "https://github.com/longfa/chainlesschain/actions/runs/44222103142"
+      ],
+      "receiptUrl": "https://github.com/longfa/chainlesschain/blob/b4ce98696/docs/research/cli/evidence/release156-public/publication.json"
+    },
+    "openVsx": {
+      "version": "0.37.192",
+      "status": "verified-public",
+      "sourceSha": "a8cae89288d3a6119b152e04b750e10d726a5c5f",
+      "gatesPassed": true,
+      "publicReadbackVerified": true,
+      "workflowUrls": [
+        "https://github.com/longfa/chainlesschain/actions/runs/44308435592"
+      ],
+      "receiptUrl": "https://github.com/longfa/chainlesschain/blob/b4ce98696/docs/research/cli/evidence/release156-public/publication.json"
+    },
+    "jetbrains": {
+      "version": "0.4.207",
+      "status": "verified-public",
+      "sourceSha": "a8cae89288d3a6119b152e04b750e10d726a5c5f",
+      "gatesPassed": true,
+      "publicReadbackVerified": true,
+      "workflowUrls": [
+        "https://github.com/longfa/chainlesschain/actions/runs/44308436365"
+      ],
+      "receiptUrl": "https://github.com/longfa/chainlesschain/blob/b4ce98696/docs/research/cli/evidence/release156-public/publication.json",
+      "marketplaceUpdateId": 1223726,
+      "archiveBytesIdentical": false,
+      "zipEntryContentsIdentical": true
+    }
+  },
+  "jetBrainsPublicRecommendedCliVersion": "0.166.185",
+  "jetBrainsCandidatePublicationStatus": "uploaded-pending-review",
+  "release167Channels": {
+    "cli": {
+      "version": "0.166.167",
+      "sourceSha": "d50c557204cd0a390037f81129ef99beccd0a67c",
+      "status": "public-verified",
+      "gateRuns": [46212661724, 46212661646],
+      "publicationRun": 46220283123,
+      "readbackRun": 46222395221
+    },
+    "openVsx": {
+      "version": "0.37.203",
+      "recommendedCli": "0.166.167",
+      "sourceSha": "c1748d7362235e04e0117ea325a4f3f8af67dc11",
+      "status": "public-verified",
+      "publicationRun": 46210595677,
+      "sha256": "d7ba0c191528c9078bbed5b33fedaf132bd766b3d6a94acfadafdcb57514466a"
+    },
+    "jetbrains": {
+      "version": "0.4.216",
+      "recommendedCli": "0.166.166",
+      "sourceSha": "b5b5a6aac952fb0f976728863b35e0aa4c247380",
+      "status": "public-verified",
+      "publicationRun": 46054329426,
+      "updateId": 1229477,
+      "contentEntriesMatched": 634,
+      "rawZipEqual": false
+    },
+    "jetbrainsCandidate": {
+      "version": "0.4.217",
+      "recommendedCli": "0.166.167",
+      "sourceSha": "c1748d7362235e04e0117ea325a4f3f8af67dc11",
+      "status": "unpublished-source-candidate"
+    }
+  },
+  "release168Channels": {
+    "cli": {
+      "version": "0.166.168",
+      "sourceSha": "53c6bf14167284cf51ebbdd8cf69ae9701bfb914",
+      "status": "public-verified",
+      "publicationRun": 46698889862,
+      "readbackRun": 46706850424
+    },
+    "openVsx": {
+      "version": "0.37.204",
+      "recommendedCli": "0.166.168",
+      "sourceSha": "53c6bf14167284cf51ebbdd8cf69ae9701bfb914",
+      "status": "public-verified",
+      "publicationRun": 46706745552
+    },
+    "jetbrains": {
+      "version": "0.4.217",
+      "recommendedCli": "0.166.168",
+      "sourceSha": "53c6bf14167284cf51ebbdd8cf69ae9701bfb914",
+      "status": "public-verified",
+      "publicationRun": 46706747309,
+      "updateId": 1230917,
+      "contentEntriesMatched": 634
+    }
+  },
+  "verify01PrereleaseRetest": {
+    "cliVersion": "0.166.176",
+    "completed": 45,
+    "total": 45,
+    "strictAccepted": 28,
+    "firstRunsCompleted": 9,
+    "firstRunsStrictAccepted": 3,
+    "evidence": "https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release176-public/public-readback.json"
+  },
+  "verify01PublicRetest": {
+    "cliVersion": "0.166.184",
+    "total": 45,
+    "strictAccepted": 28,
+    "maintenanceAccepted": 25,
+    "maintenanceTotal": 36,
+    "firstRunAccepted": 3,
+    "firstRunTotal": 9,
+    "linuxSubstitutes": 1,
+    "reportUrl": "https://github.com/longfa/chainlesschain/blob/39a4dacc43ca9bd9886961b4678e199f3760df58/docs/research/cli/verify01-lk-public184-20261211/README.md",
+    "repairUrl": "https://github.com/longfa/chainlesschain/blob/138a698812/docs/research/cli/verify01-lk-public184-20261211/repair-20261212.md"
   }
 }

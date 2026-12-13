@@ -130,6 +130,25 @@ describe("CodingAgentBridge", () => {
     });
   });
 
+  it("connects when cold startup exceeds 15 seconds", async () => {
+    _deps.WebSocket = function () {
+      const socket = new MockWebSocket();
+      setImmediate(() => {
+        if (_deps.wait.mock.calls.length < 76) {
+          socket.emit("error", new Error("ECONNREFUSED"));
+        } else {
+          socket.triggerOpen();
+        }
+      });
+      return socket;
+    };
+    const bridge = new CodingAgentBridge({ cwd: "/repo" });
+
+    await expect(bridge.ensureReady()).resolves.toMatchObject({ port: 4399 });
+    expect(_deps.wait).toHaveBeenCalledTimes(76);
+    expect(_deps.spawn).toHaveBeenCalledTimes(1);
+  });
+
   it("memoizes ensureReady and avoids restart when already connected", async () => {
     const bridge = new CodingAgentBridge({ cwd: "/repo" });
     await bridge.ensureReady();

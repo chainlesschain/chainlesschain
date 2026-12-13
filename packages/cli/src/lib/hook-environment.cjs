@@ -1,5 +1,9 @@
 "use strict";
 
+const {
+  carryInheritedWindowsPath,
+} = require("./process-execution-broker/windows-inherited-path.cjs");
+
 /**
  * Environment boundary shared by every CLI hook surface.
  *
@@ -46,10 +50,13 @@ function buildManagedHookEnvironment({
     if (managed.has(key) && source[key] != null) env[key] = source[key];
   }
 
+  let overridesPath = false;
   for (const [key, value] of Object.entries(values || {})) {
-    if (value != null) env[key] = String(value);
+    if (value == null) continue;
+    env[key] = String(value);
+    if (key.toUpperCase() === "PATH") overridesPath = true;
   }
-  return env;
+  return overridesPath ? env : carryInheritedWindowsPath(source, env);
 }
 
 module.exports = {

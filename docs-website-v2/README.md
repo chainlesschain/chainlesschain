@@ -1,8 +1,34 @@
 # ChainlessChain 官方网站
 
+## 2026-12-10 网站与文档同步
+
+CLI **0.166.183**、Open VSX **0.37.219** 和 JetBrains **0.4.233** 均已公开并完成下载核验。两个插件都推荐 CLI **0.166.183**。官网中英文首页与 IDE 页面已同步公开版本和核验范围。正式发布提交为 `b8922b06be`。 [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-10-183.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-10-183.html) · [发布核验](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release183-public/publication.json)
+
+## 2026-12-09 网站与文档同步
+
+官网中英文页面记录 CLI **0.166.182**、Open VSX **0.37.218** 的公开下载核验，以及 JetBrains **0.4.232** 公开下载核验。发布源码为 `1ca0bf1604`，主线任务资料检索来源为 `2370a82ce3`。三站的 `/deployment-source.json` 记录网站构建提交和归档校验值。 [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-09-182.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-09-182.html)
+
+## 2026-11-29 网站与文档同步
+
+CLI **0.166.167** 与 Open VSX **0.37.203** 已公开，插件推荐 CLI **0.166.167**。JetBrains **0.4.216** 已上架，推荐 CLI **0.166.166**；源码 **0.4.217** 推荐 CLI **0.166.167**，尚未发布。 本轮增加会话执行范围检查、路径授权与 I/O 共用 10 秒期限的可取消读取，以及历史错误详情保留。
+
+文档按主线 `e4d59aea1483b9cfb6fa203e15014288e886af5a` 与 Git 记录核对。本轮增加会话执行范围检查、路径授权与 I/O 共用 10 秒期限的可取消读取，以及历史错误详情保留。JetBrains **0.4.216** 已公开，推荐 CLI **0.166.166**，包内 634 项与正式构建一致；**0.4.217** 仍是源码候选。[用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-11-29-167.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-11-29-167.html)。
+
+三站从同一已提交快照构建，通过 `scripts/deploy-docs-snapshot.ps1` 原子部署；线上 `deployment-source.json` 记录实际部署提交。历史模型验收范围和 NOT_PAID_READY / NOT_ADMITTED / HOLD 不变。
+
+## 2026-11-25 文档与网站同步
+
+官网记录了 `b06b3bfe0f1bf91d40617f3a0c83d918795d4fe6` 的 CLI **0.166.163** 与 Open VSX **0.37.198** 公开状态。JetBrains **0.4.213** 通过三平台实机矩阵，商店发布进行中。官网中英文首页说明了文件读取恢复、压缩预算和中断审批的变化。 [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-11-25-163.html) · [设计与验证](https://design.chainlesschain.com/release-runtime-update-2026-11-25-163.html)
+
+## 2026-11-19 文档与网站同步
+
+按最新源码 `8c937cbe9bc4b82f87479c124375401fa2fb3a72` 与 Git 记录核对。CLI **0.166.156**、Open VSX **0.37.192**、JetBrains **0.4.207** 均已公开验证，两款 IDE 推荐 CLI .156；发行来源为 `a8cae89288d3a6119b152e04b750e10d726a5c5f`，与网站部署提交分别记录。LK 主备为 `api.vv666.ai` / `api.lk666.ai`，默认 OpenAI 兼容模型 `gpt-6.1-sol`，目录为 **202 项 / 86 项对话模型**，支持动态算力价格与实际 API 账单。
+
+安装 `npm i -g chainlesschain@0.166.156 --registry https://registry.npmjs.org`，重启宿主并核对 `cc --version`。历史客户端最后核验为 **v5.0.3.145**，当前旧下载源返回 404，本轮不发新 PC/mobile 安装包。**NOT_PAID_READY / NOT_ADMITTED / HOLD** 与历史模型任务成绩范围保留。[用户指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-11-19-156.html) · [设计说明](https://design.chainlesschain.com/release-runtime-update-2026-11-19-156.html)。下列带日期记录保留历史范围。
+
 ## 2026-11-15 官网发布状态
 
-官网当前公开版本为 CLI **0.166.150**、Open VSX **0.37.189**、JetBrains **0.4.204**，两款 IDE 推荐 CLI .150；准确发行源码 `b2af25c65d34f1ee34cdddf308b5a8e57bb4f198`。LK 渠道公开 197 项模型目录，其中 83 项对话模型可按协议筛选用于聊天；主备字母域名共用 Key，各渠道（含火山）保存后可切回恢复。动态价格、余额、Key 额度和真实 API 账单以平台算力计，账单没有 Token 数。桌面源码支持账户查询，公开客户端仍为 **v5.0.3.145**。[发行证据](https://github.com/chainlesschain/chainlesschain/blob/main/docs/research/cli/evidence/release150-public/publication.json) · [本轮设计](https://design.chainlesschain.com/release-runtime-update-2026-11-15-150.html)。
+官网当前公开版本为 CLI **0.166.150**、Open VSX **0.37.189**、JetBrains **0.4.204**，两款 IDE 推荐 CLI .150；准确发行源码 `b2af25c65d34f1ee34cdddf308b5a8e57bb4f198`。LK 渠道公开 197 项模型目录，其中 83 项对话模型可按协议筛选用于聊天；主备字母域名共用 Key，各渠道（含火山）保存后可切回恢复。动态价格、余额、Key 额度和真实 API 账单以平台算力计，账单没有 Token 数。桌面源码支持账户查询，公开客户端仍为 **v5.0.3.145**。[发行证据](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release150-public/publication.json) · [本轮设计](https://design.chainlesschain.com/release-runtime-update-2026-11-15-150.html)。
 
 ## 2026-11-13 官网发布状态
 

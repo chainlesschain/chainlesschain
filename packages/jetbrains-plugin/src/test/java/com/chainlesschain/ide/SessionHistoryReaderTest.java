@@ -18,9 +18,13 @@ class SessionHistoryReaderTest {
                 case "huge" -> { System.out.write(new byte[3 * 1024 * 1024]); System.out.flush(); Thread.sleep(30_000); }
                 case "bad" -> { System.err.print("history generation changed"); System.exit(7); }
                 case "utf8" -> System.out.write(new byte[]{(byte) 0xc3});
-                case "stale", "corrupt", "wrong-session", "stale-utf8" -> {
+                case "stale", "corrupt", "wrong-session", "stale-utf8", "history-limit" -> {
                     String sid = "wrong-session".equals(args[0]) ? "other" : SessionTranscriptChangesTest.SESSION;
-                    String code = "corrupt".equals(args[0]) ? "SESSION_TRANSCRIPT_INTEGRITY_ERROR" : "SESSION_TRANSCRIPT_CURSOR_STALE";
+                    String code = switch (args[0]) {
+                        case "corrupt" -> "SESSION_TRANSCRIPT_INTEGRITY_ERROR";
+                        case "history-limit" -> "SESSION_TRANSCRIPT_HISTORY_LIMIT";
+                        default -> "SESSION_TRANSCRIPT_CURSOR_STALE";
+                    };
                     System.out.write(MiniJson.stringify(java.util.Map.of("schema", "chainlesschain.session-transcript-changes-error/v1", "sessionId", sid, "code", code)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                     if ("stale-utf8".equals(args[0])) System.out.write(new byte[]{(byte) 0xc3});
                     System.exit(7);
@@ -45,6 +49,9 @@ class SessionHistoryReaderTest {
     @Test void onlyExplicitValidStaleStdoutFromExpectedSessionAllowsBaselineFallback() throws Exception {
         String cursor = SessionTranscriptChangesTest.baseline("baseline").syncCursor();
         assertThrows(SessionHistoryReader.CursorExpired.class, () -> SessionHistoryReader.readChanges(command("stale", null), SessionTranscriptChangesTest.SESSION, cursor, null, () -> false));
+        IOException historyLimit = assertThrows(SessionHistoryReader.HistoryUnavailable.class, () ->
+                SessionHistoryReader.readChanges(command("history-limit", null), SessionTranscriptChangesTest.SESSION, cursor, null, () -> false));
+        assertTrue(historyLimit.getMessage().contains("cc session verify " + SessionTranscriptChangesTest.SESSION));
         for (String mode : List.of("corrupt", "wrong-session", "stale-utf8", "bad")) {
             IOException failure = assertThrows(IOException.class, () -> SessionHistoryReader.readChanges(command(mode, null), SessionTranscriptChangesTest.SESSION, cursor, null, () -> false));
             assertFalse(failure instanceof SessionHistoryReader.CursorExpired, mode);

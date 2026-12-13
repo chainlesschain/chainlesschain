@@ -7,6 +7,7 @@ import {
   startSession,
   appendCompactEvent,
   appendAuthorityEvent,
+  readVerifiedEvents,
   readVerifiedMessages,
 } from "../../src/harness/jsonl-session-store.js";
 import {
@@ -62,6 +63,40 @@ function options(binding, extra = {}) {
     ...extra,
   };
 }
+it.each([false, true])(
+  "keeps the verified head and live task identity for repeated no-drop automatic plans (callback=%s)",
+  async (callback) => {
+    const { task, binding } = fixture();
+    const messages = [
+      ...Array.from({ length: 40 }, (_, i) => ({
+        role: "assistant",
+        content: `progress ${i}`,
+      })),
+      task,
+    ];
+    const sessionId = startSession();
+    appendCompactEvent(sessionId, { messages });
+    const before = readVerifiedEvents(sessionId);
+    const opts = options(binding, {
+      sessionId,
+      persist: true,
+      trigger: "auto",
+      ...(callback ? { commit: vi.fn() } : {}),
+    });
+    opts.compressor.maxTokens = 16_384;
+    for (let iteration = 0; iteration < 2; iteration++) {
+      const result = await compactLiveMessagesCanonical(messages, opts);
+      expect(result.receipt.status).toBe("unchanged");
+      expect(result.stats).toMatchObject({ saved: 0, strategy: "none" });
+      expect(result.messages.every((m, index) => m === messages[index])).toBe(
+        true,
+      );
+    }
+    expect(opts.compressor.compress).not.toHaveBeenCalled();
+    if (callback) expect(opts.commit).not.toHaveBeenCalled();
+    expect(readVerifiedEvents(sessionId)).toEqual(before);
+  },
+);
 it.each(["memory", "callback", "jsonl", "jsonl-callback"])(
   "retains the exact early task and metadata through %s canonical compaction",
   async (mode) => {
@@ -208,7 +243,7 @@ it.each([false, true])(
       first.messages.filter((message) => message === current),
     ).toHaveLength(1);
     const second = await compactLiveMessagesCanonical(first.messages, opts);
-    expect(second.receipt.status).toBe("committed");
+    expect(second.receipt.status).toBe("unchanged");
     expect(
       second.messages.filter((message) => message === current),
     ).toHaveLength(1);

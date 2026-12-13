@@ -14,6 +14,19 @@ import {
 
 let cwd;
 let temporaryRoot;
+const archivedObservations = "Archived local observation. ".repeat(1500);
+
+function compactAfterToolRound() {
+  // The host prompt and small tool results fit; a round carrying the archive does not.
+  vi.spyOn(PromptCompressor.prototype, "shouldAutoCompact").mockImplementation(
+    (messages) => messages.some((message) => message.role === "tool"),
+  );
+  vi.spyOn(
+    PromptCompressor.prototype,
+    "getCompactionTokenBudget",
+  ).mockReturnValue(8192);
+}
+
 beforeEach(() => {
   temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "cc-compact-project-"));
   cwd = path.join(temporaryRoot, "workspace");
@@ -64,12 +77,7 @@ describe("project context around live compaction", () => {
         path.join(cwd, "evidence-b.txt"),
         "second local evidence",
       );
-      vi.spyOn(
-        PromptCompressor.prototype,
-        "shouldAutoCompact",
-      ).mockImplementation((messages) =>
-        messages.some((message) => message.role === "tool"),
-      );
+      compactAfterToolRound();
       const chatFn = async (messages) => {
         requests.push(structuredClone(messages));
         const round = requests.length;
@@ -85,7 +93,7 @@ describe("project context around live compaction", () => {
           return {
             message: {
               role: "assistant",
-              content: "Read local evidence",
+              content: `Read local evidence. ${archivedObservations}`,
               tool_calls: ["a", "b"].map((name) => ({
                 id: `unsaved-read-${round}-${name}`,
                 type: "function",
@@ -145,6 +153,11 @@ describe("project context around live compaction", () => {
       if (!hermetic)
         expect(requests[0][0].content).toContain("PROJECT_RULE_OLD_82731");
       for (const round of [1, 2]) {
+        expect(
+          requests[round].some((message) =>
+            message.content?.includes(archivedObservations),
+          ),
+        ).toBe(false);
         const base = requests[round][0];
         expect(base.role).toBe("system");
         if (hermetic) expect(base.content).toBe(requests[0][0].content);
@@ -323,12 +336,7 @@ describe("project context around live compaction", () => {
         "canonical_default",
       );
       fs.writeFileSync(path.join(cwd, "evidence.txt"), "Local task evidence.");
-      vi.spyOn(
-        PromptCompressor.prototype,
-        "shouldAutoCompact",
-      ).mockImplementation((messages) =>
-        messages.some((message) => message.role === "tool"),
-      );
+      compactAfterToolRound();
       const sessionId = "project-refresh-checkpoint";
       const requests = [];
       const call = async (resume, chatFn) => {
@@ -369,7 +377,12 @@ describe("project context around live compaction", () => {
               deps,
             );
       };
-      const result = await call(false, async (messages) => {
+      const earlier = await call(false, async () => ({
+        message: { role: "assistant", content: archivedObservations },
+        usage: { input_tokens: 10, output_tokens: 10 },
+      }));
+      expect(earlier.exitCode).toBe(0);
+      const result = await call(true, async (messages) => {
         requests.push(structuredClone(messages));
         if (requests.length === 1) {
           fs.writeFileSync(
@@ -405,9 +418,10 @@ describe("project context around live compaction", () => {
       expect(requests[0][0].content).toContain("PROJECT_MEMORY_OLD_82731");
       expect(requests[1][0].content).toContain("PROJECT_MEMORY_NEW_82731");
       expect(requests[1][0].content).toContain("PROJECT_RULE_NEW_82731");
-      expect(
-        readVerifiedEvents(sessionId).some((event) => event.type === "compact"),
-      ).toBe(true);
+      const compact = readVerifiedEvents(sessionId).find(
+        (event) => event.type === "compact",
+      );
+      expect(compact?.data.saved).toBeGreaterThan(0);
       const durable = readVerifiedMessages(sessionId);
       expect(durable.filter((message) => message.role === "tool")).toHaveLength(
         2,

@@ -1,0 +1,755 @@
+{
+  "schema": "chainlesschain.verify01-public-baselines/v1",
+  "productCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "cliVersion": "0.166.185",
+  "vitestVersion": "4.1.10",
+  "testConfig": "packages/cli/vitest.config.js",
+  "suiteCount": 31,
+  "taskCount": 36,
+  "edition": "native-maintenance-36plus9/v2",
+  "taskMap": [
+    {
+      "taskId": "verify-01",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/model-capabilities.test.js",
+        "packages/cli/__tests__/unit/model-release-contract.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-02",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/model-capabilities.test.js",
+        "packages/cli/__tests__/unit/model-release-contract.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-03",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/llm-pricing.test.js",
+        "packages/cli/__tests__/unit/model-release-contract.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-04",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/model-release-contract.test.js",
+        "packages/cli/__tests__/unit/session-usage.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-05",
+      "kind": "code",
+      "baselineSuites": ["packages/cli/__tests__/unit/agent-router.test.js"]
+    },
+    {
+      "taskId": "verify-06",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/integration/orchestrator-workflow.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-07",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/session-transcript-history.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-08",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/session-branch.test.js",
+        "packages/cli/__tests__/unit/session-transcript-history.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-09",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/session-history-origins.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-10",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/background-agent-list-index.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-11",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/background-interaction-journal.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-12",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/background-command-argv.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-13",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/image-file-boundary.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-14",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/image-input.test.js",
+        "packages/cli/__tests__/unit/image-file-boundary.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-15",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/scoped-permission-store.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-16",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/settings-source-observation.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-17",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/process-ownership-journal.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-18",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/process-ownership-quarantine.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-19",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/headless-stream-approvals.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-20",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/permission-decision.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-21",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/segmented-memory-port.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-22",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/segmented-memory-port.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-23",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/task-outcome-report.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-24",
+      "kind": "code",
+      "baselineSuites": ["packages/cli/__tests__/unit/eval-evidence.test.js"]
+    },
+    {
+      "taskId": "verify-25",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-draft-store.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-26",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-question-drafts.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-27",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-question-drafts.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-28",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-question-drafts.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-29",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-chat-mode.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-30",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-image-decode-budget.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-31",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-image-budget.test.js",
+        "packages/cli/__tests__/unit/vscode-ext-draft-store.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-32",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-image-decode-budget.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-33",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-image-budget.test.js",
+        "packages/cli/__tests__/unit/vscode-ext-chat-images.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-34",
+      "kind": "documentation",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/task-outcome-report.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-35",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/fallback-model.test.js",
+        "packages/cli/__tests__/integration/orchestrator-workflow.test.js"
+      ]
+    },
+    {
+      "taskId": "verify-36",
+      "kind": "code",
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/background-launch-profile.test.js"
+      ]
+    }
+  ],
+  "runs": {
+    "win32": {
+      "platform": "win32",
+      "architecture": "x64",
+      "node": "v22.20.0",
+      "package": "packages/cli",
+      "source": "Working-tree CLI product, public suite and configured review source blobs checked against productCommit. The pricing implementation and regression suite already matched the final commit at launch.",
+      "pricingProductBlob": "d1af39194a3e3d332eccdecd4ea1914e6d73829b",
+      "pricingSuiteBlob": "c962e2d8937de468d7daeab66a187fa4d7c2ed39",
+      "rawReportSha256": "0e33ee2aef9b255b4e129de0af93a4646279c8a161f3c13fa2e2f388da8f9474",
+      "reportSuccess": true,
+      "suiteCounts": {
+        "passed": 30,
+        "failed": 0,
+        "skipped": 1
+      },
+      "assertionCounts": {
+        "passed": 727,
+        "skipped": 14
+      },
+      "suites": [
+        {
+          "path": "packages/cli/__tests__/integration/orchestrator-workflow.test.js",
+          "outcome": "passed",
+          "passed": 31,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/agent-router.test.js",
+          "outcome": "passed",
+          "passed": 42,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/background-agent-list-index.test.js",
+          "outcome": "passed",
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/background-command-argv.test.js",
+          "outcome": "passed",
+          "passed": 20,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/background-interaction-journal.test.js",
+          "outcome": "passed",
+          "passed": 17,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/background-launch-profile.test.js",
+          "outcome": "passed",
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/eval-evidence.test.js",
+          "outcome": "passed",
+          "passed": 22,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/fallback-model.test.js",
+          "outcome": "passed",
+          "passed": 50,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/headless-stream-approvals.test.js",
+          "outcome": "passed",
+          "passed": 21,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/image-file-boundary.test.js",
+          "outcome": "passed",
+          "passed": 15,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/image-input.test.js",
+          "outcome": "passed",
+          "passed": 84,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/llm-pricing.test.js",
+          "outcome": "passed",
+          "passed": 28,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/model-capabilities.test.js",
+          "outcome": "passed",
+          "passed": 65,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/model-release-contract.test.js",
+          "outcome": "passed",
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/permission-decision.test.js",
+          "outcome": "passed",
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/process-ownership-journal.test.js",
+          "outcome": "skipped",
+          "passed": 0,
+          "failed": 0,
+          "skipped": 12
+        },
+        {
+          "path": "packages/cli/__tests__/unit/process-ownership-quarantine.test.js",
+          "outcome": "passed",
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/scoped-permission-store.test.js",
+          "outcome": "passed",
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/segmented-memory-port.test.js",
+          "outcome": "passed",
+          "passed": 23,
+          "failed": 0,
+          "skipped": 1
+        },
+        {
+          "path": "packages/cli/__tests__/unit/session-branch.test.js",
+          "outcome": "passed",
+          "passed": 19,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/session-history-origins.test.js",
+          "outcome": "passed",
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/session-transcript-history.test.js",
+          "outcome": "passed",
+          "passed": 40,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/session-usage.test.js",
+          "outcome": "passed",
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/settings-source-observation.test.js",
+          "outcome": "passed",
+          "passed": 25,
+          "failed": 0,
+          "skipped": 1
+        },
+        {
+          "path": "packages/cli/__tests__/unit/task-outcome-report.test.js",
+          "outcome": "passed",
+          "passed": 30,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/vscode-ext-chat-images.test.js",
+          "outcome": "passed",
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/vscode-ext-chat-mode.test.js",
+          "outcome": "passed",
+          "passed": 19,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/vscode-ext-draft-store.test.js",
+          "outcome": "passed",
+          "passed": 54,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/vscode-ext-image-budget.test.js",
+          "outcome": "passed",
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/vscode-ext-image-decode-budget.test.js",
+          "outcome": "passed",
+          "passed": 21,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/vscode-ext-question-drafts.test.js",
+          "outcome": "passed",
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    "linux": {
+      "platform": "linux",
+      "architecture": "x64",
+      "node": "v22.12.0",
+      "package": "packages/cli",
+      "source": "Base Git archive 22e56020554ab6ba1c877fe71bbec16bb63bc6bb excluding docs/research; overlaid the only two changes through productCommit from its Git archive.",
+      "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+      "testNetwork": "none",
+      "rawReportSha256": "dfaaafe35056688db4406dc0b896bf3e39647f828e79d0c748a3b40c41870c1f",
+      "reportSuccess": true,
+      "suiteCounts": {
+        "passed": 31,
+        "failed": 0,
+        "skipped": 0
+      },
+      "assertionCounts": {
+        "passed": 735,
+        "skipped": 6
+      },
+      "suites": [
+        {
+          "path": "packages/cli/__tests__/integration/orchestrator-workflow.test.js",
+          "outcome": "passed",
+          "passed": 31,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/agent-router.test.js",
+          "outcome": "passed",
+          "passed": 42,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/background-agent-list-index.test.js",
+          "outcome": "passed",
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/background-command-argv.test.js",
+          "outcome": "passed",
+          "passed": 20,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/background-interaction-journal.test.js",
+          "outcome": "passed",
+          "passed": 17,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/background-launch-profile.test.js",
+          "outcome": "passed",
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/eval-evidence.test.js",
+          "outcome": "passed",
+          "passed": 22,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/fallback-model.test.js",
+          "outcome": "passed",
+          "passed": 50,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/headless-stream-approvals.test.js",
+          "outcome": "passed",
+          "passed": 21,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/image-file-boundary.test.js",
+          "outcome": "passed",
+          "passed": 15,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/image-input.test.js",
+          "outcome": "passed",
+          "passed": 84,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/llm-pricing.test.js",
+          "outcome": "passed",
+          "passed": 28,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/model-capabilities.test.js",
+          "outcome": "passed",
+          "passed": 65,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/model-release-contract.test.js",
+          "outcome": "passed",
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/permission-decision.test.js",
+          "outcome": "passed",
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/process-ownership-journal.test.js",
+          "outcome": "passed",
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/process-ownership-quarantine.test.js",
+          "outcome": "passed",
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/scoped-permission-store.test.js",
+          "outcome": "passed",
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/segmented-memory-port.test.js",
+          "outcome": "passed",
+          "passed": 19,
+          "failed": 0,
+          "skipped": 5
+        },
+        {
+          "path": "packages/cli/__tests__/unit/session-branch.test.js",
+          "outcome": "passed",
+          "passed": 19,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/session-history-origins.test.js",
+          "outcome": "passed",
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/session-transcript-history.test.js",
+          "outcome": "passed",
+          "passed": 40,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/session-usage.test.js",
+          "outcome": "passed",
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/settings-source-observation.test.js",
+          "outcome": "passed",
+          "passed": 25,
+          "failed": 0,
+          "skipped": 1
+        },
+        {
+          "path": "packages/cli/__tests__/unit/task-outcome-report.test.js",
+          "outcome": "passed",
+          "passed": 30,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/vscode-ext-chat-images.test.js",
+          "outcome": "passed",
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/vscode-ext-chat-mode.test.js",
+          "outcome": "passed",
+          "passed": 19,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/vscode-ext-draft-store.test.js",
+          "outcome": "passed",
+          "passed": 54,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/vscode-ext-image-budget.test.js",
+          "outcome": "passed",
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/vscode-ext-image-decode-budget.test.js",
+          "outcome": "passed",
+          "passed": 21,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "path": "packages/cli/__tests__/unit/vscode-ext-question-drafts.test.js",
+          "outcome": "passed",
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        }
+      ]
+    }
+  },
+  "crossPlatform": {
+    "uniqueCases": 741,
+    "passedOnAtLeastOnePlatform": 741,
+    "failedOnAnyPlatform": 0,
+    "uncoveredOnBoth": []
+  }
+}

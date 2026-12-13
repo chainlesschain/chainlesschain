@@ -332,6 +332,11 @@ function buildIdeTools(editor, options = {}) {
           title: args.title,
           operation,
           targetPath: safeTargetPath,
+          requireFreshBaseline: ["sessionId", "turnId", "toolUseId"].some(
+            (key) =>
+              typeof args.reviewContext?.[key] === "string" &&
+              args.reviewContext[key].trim().length > 0,
+          ),
         });
         // Fail-safe: a facade that returns nothing is treated as "not applied".
         const result = res || { outcome: "rejected", path: safePath };

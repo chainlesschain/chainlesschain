@@ -5,6 +5,7 @@ import com.chainlesschain.ide.DeliveryWorkflow;
 import com.chainlesschain.ide.DeliveryWorkflowController;
 import com.chainlesschain.ide.SessionProjection;
 import com.chainlesschain.ide.SessionsWorkbench;
+import com.chainlesschain.ide.UiEventDiagnostics;
 import com.intellij.openapi.Disposable;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.fileChooser.FileChooser;
@@ -43,11 +44,13 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -86,6 +89,29 @@ public final class SessionsWorkbenchToolWindowFactory implements ToolWindowFacto
         }
     }
 
+    /** A projection read owns its slot until its snapshot has been applied on the EDT. */
+    static final class ProjectionRefresh {
+        private final AtomicBoolean reading = new AtomicBoolean();
+        private boolean refreshAfterAction; // EDT only
+
+        boolean beginRead() {
+            return reading.compareAndSet(false, true);
+        }
+
+        boolean beginOnEdt(boolean actionCompleted) {
+            if (beginRead()) return true;
+            refreshAfterAction |= actionCompleted;
+            return false;
+        }
+
+        boolean finishOnEdt() {
+            reading.set(false);
+            boolean pending = refreshAfterAction;
+            refreshAfterAction = false;
+            return pending;
+        }
+    }
+
     /** The workbench view: search + refresh + table + per-selection actions. */
     private static final class Panel {
         private final Project project;
@@ -97,7 +123,7 @@ public final class SessionsWorkbenchToolWindowFactory implements ToolWindowFacto
         private final JBTable table = new JBTable(model);
         private final JLabel note = new JLabel(" ");
         private final Alarm alarm;
-        private final AtomicBoolean inFlight = new AtomicBoolean(false);
+        private final ProjectionRefresh projectionRefresh = new ProjectionRefresh();
         private final AtomicBoolean deliveryInFlight = new AtomicBoolean(false);
         private final DeliveryWorkflowController deliveryController;
         private final JTextArea deliveryText = new JTextArea(7, 80);
@@ -307,35 +333,42 @@ public final class SessionsWorkbenchToolWindowFactory implements ToolWindowFacto
 
         /** Read the one CLI-owned projection; failures clear all stale actions. */
         private void load() {
-            if (!inFlight.compareAndSet(false, true)) return;
-            final File cwd = project.getBasePath() != null
-                    ? new File(project.getBasePath()) : null;
-            ApplicationManager.getApplication().executeOnPooledThread(() -> {
-                SessionProjection.Snapshot next;
+            load(false);
+        }
+
+        private void load(boolean actionCompleted) {
+            if (!projectionRefresh.beginOnEdt(actionCompleted)) return;
+            File cwd = projectDirectory();
+            ApplicationManager.getApplication().executeOnPooledThread(() -> readProjection(cwd));
+        }
+
+        private void readProjection(File cwd) {
+            SessionProjection.Snapshot next;
+            try {
+                String out = AgentChatSession.runCapture(
+                        projectionArgs(),
+                        cwd, CLI_TIMEOUT_MS);
+                next = SessionProjection.parse(out);
+            } catch (Throwable error) {
+                next = SessionProjection.parse(null);
+            }
+            final SessionProjection.Snapshot parsed = next;
+            final List<SessionsWorkbench.Row> rows =
+                    SessionsWorkbench.projectionRows(parsed);
+            ApplicationManager.getApplication().invokeLater(() -> {
                 try {
-                    String out = AgentChatSession.runCapture(
-                            projectionArgs(),
-                            cwd, CLI_TIMEOUT_MS);
-                    next = SessionProjection.parse(out);
-                } catch (Throwable error) {
-                    next = SessionProjection.parse(null);
-                }
-                final SessionProjection.Snapshot parsed = next;
-                final List<SessionsWorkbench.Row> rows =
-                        SessionsWorkbench.projectionRows(parsed);
-                ApplicationManager.getApplication().invokeLater(() -> {
-                    try {
-                        projection = parsed;
-                        all = rows;
-                        syncGroups(parsed);
-                        applyFilter();
-                        if (!parsed.connected) {
-                            note.setText("Session projection unavailable: " + parsed.error);
-                        }
-                    } finally {
-                        inFlight.set(false);
+                    projection = parsed;
+                    all = rows;
+                    syncGroups(parsed);
+                    applyFilter();
+                    if (!parsed.connected) {
+                        note.setText("Session projection unavailable: " + parsed.error);
                     }
-                });
+                } finally {
+                    if (projectionRefresh.finishOnEdt()) {
+                        load();
+                    }
+                }
             });
         }
 
@@ -887,7 +920,11 @@ public final class SessionsWorkbenchToolWindowFactory implements ToolWindowFacto
             final SessionProjection.Snapshot rendered = projection;
             final File cwd = project.getBasePath() != null
                     ? new File(project.getBasePath()) : null;
+            final Instant acceptedAt = System.getProperty(UiEventDiagnostics.PROPERTY, "").isBlank()
+                    ? null : Instant.now();
+            final long accepted = System.nanoTime();
             ApplicationManager.getApplication().executeOnPooledThread(() -> {
+                long workerStarted = System.nanoTime();
                 SessionProjection.ActionPreview preview =
                         freshPreview(rendered, row, action, cwd);
                 List<String> args = preview == null ? List.of()
@@ -897,17 +934,36 @@ public final class SessionsWorkbenchToolWindowFactory implements ToolWindowFacto
                     afterAction("Session data changed; action was not sent.");
                     return;
                 }
-                String out = AgentChatSession.runCapture(args, cwd, CLI_TIMEOUT_MS);
+                long commandStarted = System.nanoTime();
+                String out = AgentChatSession.runSessionAction(args, cwd, CLI_TIMEOUT_MS);
+                long commandFinished = System.nanoTime();
+                boolean readOnThisWorker = false;
                 if (showOutput) {
                     final String text = out == null || out.isEmpty()
                             ? "Unavailable" : out;
                     ApplicationManager.getApplication().invokeLater(() ->
                             showTextDialog("Session " + row.sourceId, text));
-                    return;
+                } else {
+                    String result = out == null || out.isEmpty()
+                            ? "cc " + String.join(" ", args) + " failed"
+                            : firstLine(out.trim());
+                    readOnThisWorker = projectionRefresh.beginRead();
+                    if (readOnThisWorker) {
+                        ApplicationManager.getApplication().invokeLater(() -> note.setText(result));
+                    } else {
+                        afterAction(result);
+                    }
                 }
-                afterAction(out == null || out.isEmpty()
-                        ? "cc " + String.join(" ", args) + " failed"
-                        : firstLine(out.trim()));
+                // Queue the UI update before writing optional host diagnostics.
+                if (acceptedAt != null) {
+                    UiEventDiagnostics.record(UiEventDiagnostics.Stage.WORKBENCH_ACTION_TIMING,
+                            Map.of("type", action, "acceptedAt", acceptedAt,
+                                    "queueMs", TimeUnit.NANOSECONDS.toMillis(workerStarted - accepted),
+                                    "previewMs", TimeUnit.NANOSECONDS.toMillis(commandStarted - workerStarted),
+                                    "commandMs", TimeUnit.NANOSECONDS.toMillis(commandFinished - commandStarted)),
+                            null, null, null);
+                }
+                if (readOnThisWorker) readProjection(cwd);
             });
         }
 
@@ -915,7 +971,7 @@ public final class SessionsWorkbenchToolWindowFactory implements ToolWindowFacto
         private void afterAction(String result) {
             ApplicationManager.getApplication().invokeLater(() -> {
                 note.setText(result);
-                load();
+                load(true);
             });
         }
 

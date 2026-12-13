@@ -126,6 +126,46 @@ test("agent spawn errors preserve only bounded machine codes", () => {
   }
 });
 
+test("a delayed Windows tree stop can confirm termination after the caller's deadline", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const child = fakeChild();
+  child.pid = 42;
+  const killer = new EventEmitter();
+  const stops = [];
+  const session = new AgentChatSession({
+    stopTimeoutMs: 10,
+    deps: {
+      platform: "win32",
+      spawn: (command, args) => {
+        if (command !== "taskkill") return child;
+        stops.push(args);
+        return killer;
+      },
+    },
+  }).start();
+
+  const wait = session.stopAndWait();
+  const expired = assert.rejects(wait, /termination was not confirmed/);
+  t.mock.timers.tick(10);
+  await expired;
+  assert.equal(session.send("old process"), false);
+
+  const retry = session.stopAndWait();
+  let confirmed = false;
+  retry.then(() => {
+    confirmed = true;
+  });
+  child.emit("exit", 1, null);
+  await Promise.resolve();
+  assert.equal(confirmed, false);
+  killer.emit("close", 0);
+  await retry;
+  assert.deepEqual(stops, [["/pid", "42", "/T", "/F"]]);
+
+  child.emit("close", 1, null);
+  await session.stopAndWait();
+});
+
 test("agent session refuses input after stdin.end before the process closes", () => {
   const child = fakeChild();
   const writes = [];

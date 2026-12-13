@@ -35,6 +35,7 @@ import { requireUnscopedDescendantControl } from "../formal-budget-provider-scop
 const require = createRequire(import.meta.url);
 
 // P0-1: 平台沙箱 + 凭据代理
+const { carryInheritedWindowsPath } = require("./windows-inherited-path.cjs");
 // platform-sandbox.js exports: applySandbox, postSpawnSandbox
 import {
   applySandbox as _applySandbox,
@@ -4843,6 +4844,7 @@ class ProcessExecutionBroker extends EventEmitter {
     }
 
     // P0-1: Platform sandbox wrapping — apply macOS/Windows/Linux sandbox
+    carryInheritedWindowsPath(options.env, spawnOpts.env);
     let sandboxPlan;
     try {
       sandboxPlan = this._prepareSandboxPlan(command, args || [], spawnOpts, {
@@ -5293,6 +5295,7 @@ class ProcessExecutionBroker extends EventEmitter {
     }
 
     // P0-1: Platform sandbox wrapping (sync path)
+    carryInheritedWindowsPath(options.env, spawnOpts.env);
     let sandboxPlan;
     try {
       sandboxPlan = this._prepareSandboxPlan(command, args || [], spawnOpts, {
@@ -5753,17 +5756,27 @@ class ProcessExecutionBroker extends EventEmitter {
     const cb = typeof options === "function" ? options : callback;
     if (this._requiresExplicitLinuxWorkspaceShell(opts.cwd || process.cwd())) {
       const invocation = this._explicitLinuxShellInvocation(command, opts);
-      return this.spawn(invocation.command, invocation.args, {
-        ...opts,
-        shell: false,
-        origin: opts.origin || "shell:exec",
-      });
+      return this.execFile(
+        invocation.command,
+        invocation.args,
+        {
+          ...opts,
+          shell: false,
+          origin: opts.origin || "shell:exec",
+        },
+        cb,
+      );
     }
-    return this.spawn(command, [], {
-      ...opts,
-      shell: true,
-      origin: opts.origin || "shell:exec",
-    });
+    return this.execFile(
+      command,
+      [],
+      {
+        ...opts,
+        shell: true,
+        origin: opts.origin || "shell:exec",
+      },
+      cb,
+    );
   }
 
   execSync(command, options = {}) {

@@ -1,6 +1,133 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const { errorDiagnostic } = require("../src/chat/agent-diagnostics");
+const { mapAgentEvent, createTurnState } = require("../src/chat/chat-events");
+
+test("the chat panel shows public preflight reasons for the matching failure type", () => {
+  const cases = [
+    [
+      "CANDIDATE_ASSERTION_FAILED",
+      "unexpected-resolution",
+      "The promise resolved when rejection was expected.",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
+      "unexpected-rejection",
+      "The promise rejected when resolution was expected.",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
+      "spy-required",
+      "The spy assertion received an ordinary function.",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
+      "spy-target-missing",
+      "The object has no property matching the spy target.",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
+      "read-only-property",
+      "The fixture assigned to a getter-only property.",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
+      "method-not-callable",
+      "Check that the fixture implements the methods called by the source.",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
+      "authenticated-dispatch-required",
+      "The dispatch requires an authenticated composition.",
+    ],
+    ["CANDIDATE_ASSERTION_FAILED", "spy-required", ""],
+    ["TEST_LOAD_FAILED", "unexpected-resolution", ""],
+    ["CANDIDATE_EXECUTION_FAILED", "private runner text", ""],
+  ];
+  for (const [code, reason, explanation] of cases) {
+    const result = mapAgentEvent(
+      {
+        type: "native_delivery_recovery",
+        kind: "candidate-correction-failed",
+        issues: [
+          {
+            code,
+            reason,
+            path: "tests/admission.js",
+            line: 45,
+            stdout: "private output",
+          },
+        ],
+      },
+      createTurnState(),
+    );
+    const message = result.text.split("tests/admission.js:45. ")[1];
+    assert.equal(
+      message,
+      (explanation && explanation + " ") + "Independent acceptance is pending.",
+    );
+  }
+});
+
+test("the chat panel shows an early static diagnostic without fixture text", () => {
+  const result = mapAgentEvent(
+    {
+      type: "native_delivery_recovery",
+      kind: "candidate-static-preflight-checkpoint",
+      issues: [
+        {
+          code: "unbound-identifier",
+          name: "dirname",
+          path: "tests/shadow.test.js",
+          line: 53,
+          stdout: "private output",
+        },
+      ],
+    },
+    createTurnState(),
+  );
+  assert.equal(
+    result.text,
+    "Candidate preflight: Missing declaration or import at tests/shadow.test.js:53. Independent acceptance is pending.",
+  );
+});
+
+test("provider stream interruption explicitly preserves unknown usage and no replay", () => {
+  const code = "CC_CHAT_COMPLETIONS_STREAM_FAILED";
+  for (const [category, explanation] of [
+    ["upstream_failure", /upstream failure/],
+    ["quota_exhausted", /quota is exhausted/],
+    ["rate_limited", /rate limit/],
+    ["private provider field", /stopped the response stream/],
+  ]) {
+    const result = errorDiagnostic({
+      type: "result",
+      is_error: true,
+      code,
+      error: "private provider response",
+      error_details: {
+        kind: "provider_stream",
+        code,
+        category,
+        usageSettlement: "unconfirmed",
+        noReplay: true,
+      },
+    });
+    assert.equal(result.code, code);
+    assert.match(result.text, explanation);
+    assert.match(result.text, /Usage could not be confirmed/);
+    assert.match(result.text, /request was not retried/);
+    assert.doesNotMatch(result.text, /private provider/);
+  }
+  const httpFailure = errorDiagnostic({
+    type: "result",
+    is_error: true,
+    error: "HTTP 403",
+    failure: { stage: "provider_request", request_state: "response_received" },
+  });
+  assert.match(httpFailure.text, /HTTP 403/);
+  assert.doesNotMatch(httpFailure.text, /request was not retried/);
+});
 
 test("compaction diagnostics explain provider failures using fixed categories", () => {
   for (const [category, guidance] of [

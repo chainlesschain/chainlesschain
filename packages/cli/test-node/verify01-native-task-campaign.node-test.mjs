@@ -6,6 +6,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import {
+  runNativeCampaign,
   selectNativeSamples,
   nativeTaskPrompt,
   nativeEnvironment,
@@ -23,6 +24,34 @@ import {
   validateNativeProjectSelection,
   createNativeHostGuard,
 } from "../scripts/verify01-native-task-campaign.mjs";
+
+test("LK revision paths reach the execution identity guard before any model request", async () => {
+  const run = (projectRevisionFile) =>
+    runNativeCampaign({
+      entry: "cli",
+      provider: "lk",
+      confirmLive: true,
+      key: "offline-regression-no-provider-request",
+      sourceSha: "0".repeat(40),
+      projectRevisionFile,
+    });
+  for (const file of [
+    "docs/research/cli/verify01-openai-137/project-revision.json",
+    "docs/research/cli/verify01-project-revisions/2026-11-30-lk-cli-ide-runtime-v2.json",
+  ]) {
+    await assert.rejects(
+      run(file),
+      /execution commit must equal checkout HEAD/u,
+    );
+  }
+  for (const file of [
+    "docs/research/cli/verify01-project-revisions/../outside.json",
+    "docs/research/cli/verify01-project-revisions/nested/revision.json",
+    "C:/revision.json",
+  ]) {
+    await assert.rejects(run(file), /did not match the regular expression/u);
+  }
+});
 
 test("an unconfirmed host cleanup prevents subsequent sample work without retry", () => {
   const guard = createNativeHostGuard();
@@ -185,6 +214,12 @@ test("native extraction preserves git archive UTF-8 paths and frozen bytes", (t)
     );
   }
 });
+test("native extraction refuses an expired sample deadline before spawning", () => {
+  assert.throws(
+    () => extractNativeArchive("unused.tar", "unused", Date.now() - 1),
+    /sample deadline expired before archive extraction/,
+  );
+});
 test("nine native strata select exactly 36 ordinary and nine independent first samples", () => {
   const all = ["win32", "linux", "darwin"].flatMap((platform) =>
     ["cli", "vscode", "jetbrains"].flatMap((entry) =>
@@ -319,7 +354,7 @@ test("native review opt-in is strict and observation requires a runtime event", 
   );
   assert.equal(evidence.observed, true);
   assert.equal(evidence.completed, null);
-  assert.throws(() => inspectNativeChangeReview("not json", true));
+  assert.equal(inspectNativeChangeReview("not json", true).observed, false);
 });
 
 test("dispatcher review opt-in preserves legacy argv and is journal-bound", (t) => {
@@ -496,6 +531,8 @@ test("failed JetBrains capture reads one raw JSONL stream and rejects ambiguous 
       .map((record) => JSON.stringify(record))
       .join("\n") + "\n";
   fs.writeFileSync(path.join(root, "unrelated.jsonl"), "not a protocol");
+  assert.equal(protocolStream(root, { allowMissing: true }), "");
+  assert.equal(protocolStream(undefined, { allowMissing: true }), "");
   assert.throws(
     () => protocolStream(root),
     /exactly one raw protocol generation/,
@@ -506,7 +543,7 @@ test("failed JetBrains capture reads one raw JSONL stream and rejects ambiguous 
   const other = path.join(root, "protocol-generation-two.jsonl");
   fs.writeFileSync(other, bytes);
   assert.throws(
-    () => protocolStream(root),
+    () => protocolStream(root, { allowMissing: true }),
     /exactly one raw protocol generation/,
   );
   fs.unlinkSync(other);
@@ -561,9 +598,8 @@ test("native child storage recognizes its isolated profile and keeps ACL verific
   const env = nativeEnvironment(root, profileHome, profile, []);
   const require = createRequire(import.meta.url);
   const storage = require.resolve("../../session-core/lib/private-storage.js");
-  const host = require.resolve(
-    "../../session-core/lib/host-storage-environment.js",
-  );
+  const host =
+    require.resolve("../../session-core/lib/host-storage-environment.js");
   const script = `
     const storage = require(${JSON.stringify(storage)});
     const host = require(${JSON.stringify(host)});

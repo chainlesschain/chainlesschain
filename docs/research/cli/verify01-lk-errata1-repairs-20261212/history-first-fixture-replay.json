@@ -1,0 +1,146 @@
+{
+  "schema": "chainlesschain.verify01-engineering-candidate-replay/v1",
+  "sampleId": "verify-09",
+  "scope": "Engineering verification on the fixed project. No provider or native generation was run; campaign scores and candidate correction counts are separate.",
+  "originalDelivery": {
+    "generationArtifactId": "16604980285",
+    "generationSummaryDigest": "sha256:41bd8c37f74e2dc80a0de2a6b4a5e11867d1c2cf6114e4f05c101af5d6d06981",
+    "platform": "darwin",
+    "nativeEntry": "jetbrains",
+    "correctionRound": 1,
+    "priorIndependentCheckDigest": "sha256:7b46dfc0274d6a9c826080ccfbc7d3b382ea4626dd5b35c3407a5d1f13601078",
+    "projectCommit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+    "deliverable": "packages/cli/__tests__/verify-followup-09.test.js",
+    "bytes": 3984,
+    "digest": "sha256:a26802dbab1afaaedd92257ae867ab199e9696fed0737cace8e4c80cf985f483"
+  },
+  "originalIndependentAcceptance": {
+    "artifactId": "16605135920",
+    "summaryDigest": "sha256:f57b4d3a2c4748e14ad6619ccb7a5c3a8bf428d919e131ae4f690d1db6aef9f3",
+    "receiptDigest": "sha256:6da0ee7808fc65d0ef4f95069d10eeddaf1a3f1d85444107c3687c220bba9b27",
+    "passed": false,
+    "baseline": {
+      "kind": "baseline",
+      "total": 13,
+      "passed": 13,
+      "failed": 0
+    },
+    "candidateExitCode": 1,
+    "candidateTests": 3,
+    "failedCount": 3,
+    "assertionFailures": 2,
+    "nonAssertionFailures": 1,
+    "diagnostics": [
+      {
+        "test": "session history origin identity integrity accepts the matching source and rejects a different source session",
+        "assertion": "AssertionError: expected null to be 2 // Object.is equality"
+      },
+      {
+        "test": "session history origin identity integrity rejects a well-formed altered source digest with item integrity intact",
+        "assertion": "TypeError: (0 , __vite_ssr_import_2__.normalizeContextItem) is not a function"
+      },
+      {
+        "test": "session history origin identity integrity accepts a matching history prefix and rejects only its source head mismatch",
+        "assertion": "AssertionError: expected null to be 2 // Object.is equality"
+      }
+    ]
+  },
+  "checker": {
+    "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+    "taskErrata": "native-maintenance-36plus9/v2-errata-1",
+    "planDigest": "sha256:625dd59ac540e0498e4ac330f648356863ea116f1c3ac6d57d209f8e461e0c36",
+    "reviewPackDigest": "sha256:fce1d011effb322ef1a9422e43f2cddf8e8d7571dadac76341079e18ac59b0f8",
+    "checkArtifact": {
+      "path": "verify-09-check.mjs",
+      "digest": "sha256:1895867a75558c4ea3261ec5c9e3c4529e5b0b60ea01052b76770b6c63c7929a"
+    },
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v22.12.0",
+    "checkerImageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+    "historySourceGitBlob": "beea3fe45ae373e4cf980d41086314c48e51fef7",
+    "baselineSuites": [
+      "packages/cli/__tests__/unit/session-history-origins.test.js"
+    ],
+    "entry": "Generated verify-09-check.mjs, invoked through the normal Linux checker command. Independent fresh network-disabled worker per check. Private product workspace with locked Linux dependencies."
+  },
+  "originalCandidateOnFixedProject": {
+    "receiptDigest": "sha256:05b64747e74be6ed89010fd8f7bccad108fdccd96d0059082f9198fc44e69fd4",
+    "passed": false,
+    "tests": [
+      {
+        "exitCode": 0,
+        "testCount": 13,
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "exitCode": 1,
+        "testCount": 3,
+        "passed": 0,
+        "failed": 3,
+        "skipped": 0
+      }
+    ],
+    "failure": {
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION",
+      "outcome": "mixed_test_failures",
+      "failedTests": [
+        {
+          "name": "session history origin identity integrity accepts the matching source and rejects a different source session",
+          "assertion": "AssertionError: expected null to be 2 // Object.is equality"
+        },
+        {
+          "name": "session history origin identity integrity rejects a well-formed altered source digest with item integrity intact",
+          "assertion": "TypeError: (0 , __vite_ssr_import_2__.normalizeContextItem) is not a function"
+        },
+        {
+          "name": "session history origin identity integrity accepts a matching history prefix and rejects only its source head mismatch",
+          "assertion": "AssertionError: expected null to be 2 // Object.is equality"
+        }
+      ]
+    }
+  },
+  "fixtureChanges": {
+    "retainedMessages": 2,
+    "sourceMessageCount": 3,
+    "firstRemovedRole": "user",
+    "expectedUnmodifiedCutoff": 2,
+    "normalizerExport": "@chainlesschain/context-memory-kernel",
+    "mismatchChanges": "Only the source digest of the contested item is replaced; the item is normalized again. Both independent replays project to identical messages while holding the authority snapshot fixed."
+  },
+  "engineeringCandidate": {
+    "artifact": "history-first-fixture-engineering.test.js",
+    "deliverable": "packages/cli/__tests__/verify-followup-09.test.js",
+    "digest": "sha256:dfccaf43c4fb6c12cdfabd3a08092f609b8d1884ebe43ed178d7fbdea436b4fc",
+    "bytes": 3967,
+    "receiptDigest": "sha256:731154c72b40b4a5692fea385c9d8a619bd38fee33ca2e8e2287092146b826aa",
+    "passed": true,
+    "baseline": {
+      "exitCode": 0,
+      "testCount": 13,
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0
+    },
+    "candidate": {
+      "exitCode": 0,
+      "testCount": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "plannedConditions": 1,
+    "detectedConditions": 1,
+    "conditions": [
+      {
+        "condition": "trust-tampered-source-digest",
+        "exitCode": 1,
+        "executed": 3,
+        "assertionFailures": 2
+      }
+    ]
+  }
+}

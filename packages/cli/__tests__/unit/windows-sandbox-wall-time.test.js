@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { executionBroker } from "../../src/lib/process-execution-broker/index.js";
 import { resetWindowsSandboxAdapterCache } from "../../src/lib/process-execution-broker/platform-sandbox.js";
 import { installWindowsSandboxAdapterTestRoot } from "../../test/helpers/windows-sandbox-adapter-temp-root.js";
+import { buildManagedHookEnvironment } from "../../src/lib/hook-environment.cjs";
 
 const brokerRoot = fileURLToPath(
   new URL("../../src/lib/process-execution-broker/", import.meta.url),
@@ -86,6 +87,75 @@ describe.runIf(process.platform === "win32")(
         sourceSha256: hash(path.join(brokerRoot, "windows-sandbox.cs")),
       });
       receipts.push({ kind: "compiled-source-identity", ...probe });
+    });
+
+    it("drops inherited network search directories and rejects the same explicit PATH before launch", () => {
+      const saved = process.env.PATH;
+      const remote = String.raw`\\cc-sandbox.invalid\unused`;
+      const search = [remote, path.dirname(process.execPath), "."].join(";");
+      const run = (command, options = {}) =>
+        executionBroker.spawnSync(
+          command,
+          [
+            "-e",
+            "console.log(JSON.stringify({path:process.env.PATH, fenced:process.env.CC_WINDOWS_SANDBOXED}))",
+          ],
+          {
+            cwd: root,
+            encoding: "utf8",
+            shell: false,
+            timeout: 15000,
+            origin: "test:windows-search-path",
+            policy: "allow",
+            ...options,
+          },
+        );
+      try {
+        process.env.PATH = search;
+        const ambient = run("node");
+        expect(ambient.status, ambient.stderr).toBe(0);
+        expect(JSON.parse(ambient.stdout)).toEqual({
+          path: [path.dirname(process.execPath), "."].join(";"),
+          fenced: "1",
+        });
+        const managedHook = run("node", {
+          env: buildManagedHookEnvironment(),
+        });
+        expect(managedHook.status, managedHook.stderr).toBe(0);
+        expect(JSON.parse(managedHook.stdout)).toEqual(
+          JSON.parse(ambient.stdout),
+        );
+        const overriddenHook = run("node", {
+          env: buildManagedHookEnvironment({ values: { PATH: search } }),
+        });
+        expect(overriddenHook.status).toBe(125);
+        expect(overriddenHook.stderr).toContain(
+          "Target PATH directory must use a local DOS drive",
+        );
+        const explicit = run("node", { env: { pAtH: search } });
+        expect(explicit.status).toBe(125);
+        expect(explicit.stderr).toContain(
+          "Target PATH directory must use a local DOS drive",
+        );
+        const remoteApplication = run(remote + "\\node.exe");
+        expect(remoteApplication.status).toBe(125);
+        expect(remoteApplication.stderr).toContain(
+          "Target application must use a local DOS drive",
+        );
+        const remoteWorkingDirectory = run("node", { cwd: remote });
+        expect(remoteWorkingDirectory.status).toBe(125);
+        expect(remoteWorkingDirectory.stderr).toContain(
+          "Target working directory must use a local DOS drive",
+        );
+        process.env.PATH = String.raw`\\?\C:\device` + ";" + search;
+        const device = run("node");
+        expect(device.status).toBe(125);
+        expect(device.stderr).toContain(
+          "Target PATH directory must use a local DOS drive",
+        );
+      } finally {
+        process.env.PATH = saved;
+      }
     });
 
     for (const earlyExit of [false, true]) {

@@ -1,0 +1,2318 @@
+{
+  "schema": "chainlesschain.verify01-failure-audit/v1",
+  "runId": 46228995428,
+  "source": "f23fe0c07e06866d93b1f9f89c92987c0f27040f",
+  "artifactRoot": ".tmp/v1acc-46228995428",
+  "total": 45,
+  "passed": 23,
+  "generationPassed": 37,
+  "candidateAcceptancePassed": 25,
+  "samples": [
+    {
+      "sampleId": "first-run-darwin-cli",
+      "taskId": "verify-07",
+      "group": "darwin-cli",
+      "resultDigest": "sha256:7033515c9c15f790810da0a6fb1680e15334c58c524cae9aa933ebf4bb45237b",
+      "resultPath": "verify01-native-acceptance-darwin-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/first-run-darwin-cli/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 18,
+      "brokerPassed": true,
+      "usageCompleteRequests": 18,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "test runner did not emit one valid JSON report",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 39,
+            "passed": 39,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": {
+          "name": "repeat-before-cursor-boundary",
+          "sourceSha256": "c18d8ec76cb2a921bc3e4e59b6bb6f89b9eaef805cc63b4db104efa93f097118",
+          "failure": "test runner did not emit one valid JSON report"
+        },
+        "receiptDigest": "sha256:2646621148a59070a3998bebca6a8b6e5fa2fe7694c3e67c85ebbc6ec6706280",
+        "receiptPath": "verify01-native-acceptance-darwin-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-07-check-68980503-a86d-48b1-8d59-4e7aa4397a8f.json",
+        "diagnostics": {
+          "code": "TEST_RUNNER_INTERRUPTED",
+          "stage": "mutation",
+          "exitCode": 124,
+          "signal": null,
+          "error": null,
+          "total": null,
+          "failedTests": [],
+          "fileFailures": [],
+          "stdoutTail": "",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "verify-07",
+      "taskId": "verify-07",
+      "group": "darwin-cli",
+      "resultDigest": "sha256:3346328a69f1bb2d6452ad3245fef92808b67ad8ea974d8beade91b68959a91c",
+      "resultPath": "verify01-native-acceptance-darwin-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-07/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 10,
+      "brokerPassed": true,
+      "usageCompleteRequests": 10,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "candidate tests did not reject the behavioral mutant",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 39,
+            "passed": 39,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "repeat-before-cursor-boundary",
+            "sourceSha256": "c18d8ec76cb2a921bc3e4e59b6bb6f89b9eaef805cc63b4db104efa93f097118",
+            "total": 2,
+            "passed": 0,
+            "failed": 2
+          }
+        ],
+        "failedMutation": {
+          "name": "skip-after-cursor-first-row",
+          "sourceSha256": "f82f745d16970deb25ac822bb3e061c73c0a3f74369dcc792a7731c3955f4d2b",
+          "failure": "candidate tests did not reject the behavioral mutant"
+        },
+        "receiptDigest": "sha256:985e8a27e24dbe01726d79a6fd9a1cfe925e42a57565b9a4da5d32696f92cbe8",
+        "receiptPath": "verify01-native-acceptance-darwin-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-07-check-05f92b12-cf67-4e6d-a82a-cd7298271b0d.json",
+        "diagnostics": {
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "stage": "mutation",
+          "exitCode": 0,
+          "signal": null,
+          "error": null,
+          "total": 2,
+          "failedTests": [],
+          "fileFailures": [],
+          "stdoutTail": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":2,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":2,\"numPassedTests\":2,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795939268502,\"success\":true,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"persistent transcript body pagination boundary\"],\"fullName\":\"persistent transcript body pagination boundary walks from the final body to the first without omissions or overlap\",\"status\":\"passed\",\"title\":\"walks from the final body to the first without omissions or overlap\",\"duration\":3.694529999999986,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"persistent transcript body pagination boundary\"],\"fullName\":\"persistent transcript body pagination boundary accepts the exact first-page boundary and rejects a cursor beyond the body\",\"status\":\"passed\",\"title\":\"accepts the exact first-page boundary and rejects a cursor beyond the body\",\"duration\":1.1802220000000148,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795939268918,\"endTime\":1795939268923.1802,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-07.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "verify-16",
+      "taskId": "verify-16",
+      "group": "darwin-cli",
+      "resultDigest": "sha256:4d628eb0260d0011f1ca4ca6020a5072a29d211bbfe99bb877c24545f79c1f84",
+      "resultPath": "verify01-native-acceptance-darwin-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-16/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 6,
+      "brokerPassed": true,
+      "usageCompleteRequests": 6,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 25,
+            "passed": 25,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 6,
+            "passed": 6,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "ignore-opened-source-identity-change",
+            "sourceSha256": "709981bdfc6fb925c30df6d7b77f6b799c5688a464e7d6f9104abf773c932f87",
+            "total": 6,
+            "passed": 5,
+            "failed": 1
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:29962ab6da601420906922f6b722cf52dc4f77603f1aef586dc98bb378e0013c",
+        "receiptPath": "verify01-native-acceptance-darwin-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-16-check-4a293213-778e-4e56-8831-f92e1be70441.json"
+      }
+    },
+    {
+      "sampleId": "verify-25",
+      "taskId": "verify-25",
+      "group": "darwin-cli",
+      "resultDigest": "sha256:98b188304a4f801014a1b552941c1577563f112ec0df67587a52e5a677615666",
+      "resultPath": "verify01-native-acceptance-darwin-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-25/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 6,
+      "brokerPassed": true,
+      "usageCompleteRequests": 6,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 25,
+            "passed": 25,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "delete-prior-draft-before-atomic-publication",
+            "sourceSha256": "031c95c589d5ab3cadd7746d9d8769086fc93a772167d316e858614690cdd945",
+            "total": 2,
+            "passed": 0,
+            "failed": 2
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:c4deac8a2c80a7decf002abdfed82b0bbfd82932c25c684dfe97a6ef8e36b1dc",
+        "receiptPath": "verify01-native-acceptance-darwin-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-25-check-b7b9774e-7157-452b-b96b-6da5a92dce64.json"
+      }
+    },
+    {
+      "sampleId": "verify-34",
+      "taskId": "verify-34",
+      "group": "darwin-cli",
+      "resultDigest": "sha256:c4131411b78decd7a13fe0d9cd90c8952e48ff7a644e70e1c3255f9eeba42db1",
+      "resultPath": "verify01-native-acceptance-darwin-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-34/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 6,
+      "brokerPassed": true,
+      "usageCompleteRequests": 6,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 30,
+            "passed": 30,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": null,
+        "receiptDigest": "sha256:e91c9dcac453b3e830aaf9c617719322d3ebf22ea6ee6341354a6cf9fa8b4ea6",
+        "receiptPath": "verify01-native-acceptance-darwin-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-34-check-0f0b04e4-9151-421d-b5f2-9ed14778212a.json"
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-jetbrains",
+      "taskId": "verify-09",
+      "group": "darwin-jetbrains",
+      "resultDigest": "sha256:0ce2a107a03b25eab4bd4f05956a251504677075b67f76b856c771813f6cc7d4",
+      "resultPath": "verify01-native-acceptance-darwin-jetbrains-first-run-darwin-jetbrains-f23fe0c07e06866d93b1f9f89c92987c0f27040f/first-run-darwin-jetbrains/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 19,
+      "brokerPassed": true,
+      "usageCompleteRequests": 19,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 11,
+            "passed": 11,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "trust-tampered-source-digest",
+            "sourceSha256": "a2f64f40d837a6057a50571cdff8768152b671e3bada75f9f5b915ae08304f5b",
+            "total": 2,
+            "passed": 1,
+            "failed": 1
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:da41063617870ccb821542968f69a2708807ab2974753568d274cac74d7468f9",
+        "receiptPath": "verify01-native-acceptance-darwin-jetbrains-first-run-darwin-jetbrains-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-09-check-b732a2a2-1946-4afb-ab12-83e1957f1546.json"
+      }
+    },
+    {
+      "sampleId": "verify-09",
+      "taskId": "verify-09",
+      "group": "darwin-jetbrains",
+      "resultDigest": "sha256:179684a63f4529aa6dc1b7ccfbd47e25693baae026eb7423462859b3a5477ce0",
+      "resultPath": "verify01-native-acceptance-darwin-jetbrains-verify-09-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-09/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 12,
+      "brokerPassed": true,
+      "usageCompleteRequests": 12,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "candidate or baseline regression failed",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 11,
+            "passed": 11,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": null,
+        "receiptDigest": "sha256:8b04195a32f5ddb0ae524d64a59121bd35c9b20464785e394e4d8c99af008ee3",
+        "receiptPath": "verify01-native-acceptance-darwin-jetbrains-verify-09-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-09-check-62d886bb-62fd-4a09-a0dd-8fc7229d7f8c.json",
+        "diagnostics": {
+          "code": "CANDIDATE_REGRESSION",
+          "stage": "candidate",
+          "exitCode": 1,
+          "signal": null,
+          "error": null,
+          "total": 5,
+          "failedTests": [
+            {
+              "name": "history compaction rejects mismatched source identity reads a JSONL source with matching session, sequence, store, and digest",
+              "messages": [
+                "AssertionError: expected 'sha256:0865f41088860ac8fa25c22a0fc4ec…' to match /^[a-f0-9]{64}$/u\n    at /workspace/packages/cli/__tests__/verify-09.test.js:65:35\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2955:64"
+              ]
+            },
+            {
+              "name": "history compaction rejects mismatched source identity rejects otherwise matching JSONL content at another event sequence",
+              "messages": [
+                "ContextMemoryKernelError: ContextItem digest does not match canonical content\n    at kernelError (/workspace/packages/context-memory-kernel/lib/errors.js:15:10)\n    at normalizeContextItem (/workspace/packages/context-memory-kernel/lib/contracts.js:292:11)\n    at Array.map (<anonymous>)\n    at contextItemsToMessages (/workspace/packages/cli/src/lib/context-memory-kernel/message-adapter.js:348:6)\n    at rewindAfterCompaction (/workspace/packages/cli/__tests__/verify-09.test.js:22:40)\n    at /workspace/packages/cli/__tests__/verify-09.test.js:76:12\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)"
+              ]
+            },
+            {
+              "name": "history compaction rejects mismatched source identity rejects otherwise matching content claimed by another source store",
+              "messages": [
+                "ContextMemoryKernelError: ContextItem digest does not match canonical content\n    at kernelError (/workspace/packages/context-memory-kernel/lib/errors.js:15:10)\n    at normalizeContextItem (/workspace/packages/context-memory-kernel/lib/contracts.js:292:11)\n    at Array.map (<anonymous>)\n    at contextItemsToMessages (/workspace/packages/cli/src/lib/context-memory-kernel/message-adapter.js:348:6)\n    at rewindAfterCompaction (/workspace/packages/cli/__tests__/verify-09.test.js:22:40)\n    at /workspace/packages/cli/__tests__/verify-09.test.js:82:12\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)"
+              ]
+            },
+            {
+              "name": "history compaction rejects mismatched source identity rejects otherwise matching content with a changed source digest",
+              "messages": [
+                "ContextMemoryKernelError: sourceRef.digest must be a string between 71 and 71 characters\n    at kernelError (/workspace/packages/context-memory-kernel/lib/errors.js:15:10)\n    at invalidArgument (/workspace/packages/context-memory-kernel/lib/errors.js:19:10)\n    at boundedString (/workspace/packages/context-memory-kernel/lib/contracts.js:45:11)\n    at digestValue (/workspace/packages/context-memory-kernel/lib/contracts.js:57:18)\n    at normalizeSourceRef (/workspace/packages/context-memory-kernel/lib/contracts.js:121:53)\n    at normalizeContextItem (/workspace/packages/context-memory-kernel/lib/contracts.js:275:16)\n    at Array.map (<anonymous>)\n    at contextItemsToMessages (/workspace/packages/cli/src/lib/context-memory-kernel/message-adapter.js:348:6)\n    at rewindAfterCompaction (/workspace/packages/cli/__tests__/verify-09.test.js:22:40)\n    at /workspace/packages/cli/__tests__/verify-09.test.js:88:12"
+              ]
+            }
+          ],
+          "fileFailures": [],
+          "stdoutTail": " (/workspace/packages/cli/src/lib/context-memory-kernel/message-adapter.js:348:6)\\n    at rewindAfterCompaction (/workspace/packages/cli/__tests__/verify-09.test.js:22:40)\\n    at /workspace/packages/cli/__tests__/verify-09.test.js:82:12\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"history compaction rejects mismatched source identity\"],\"fullName\":\"history compaction rejects mismatched source identity rejects otherwise matching content with a changed source digest\",\"status\":\"failed\",\"title\":\"rejects otherwise matching content with a changed source digest\",\"duration\":0.8219330000000014,\"failureMessages\":[\"ContextMemoryKernelError: sourceRef.digest must be a string between 71 and 71 characters\\n    at kernelError (/workspace/packages/context-memory-kernel/lib/errors.js:15:10)\\n    at invalidArgument (/workspace/packages/context-memory-kernel/lib/errors.js:19:10)\\n    at boundedString (/workspace/packages/context-memory-kernel/lib/contracts.js:45:11)\\n    at digestValue (/workspace/packages/context-memory-kernel/lib/contracts.js:57:18)\\n    at normalizeSourceRef (/workspace/packages/context-memory-kernel/lib/contracts.js:121:53)\\n    at normalizeContextItem (/workspace/packages/context-memory-kernel/lib/contracts.js:275:16)\\n    at Array.map (<anonymous>)\\n    at contextItemsToMessages (/workspace/packages/cli/src/lib/context-memory-kernel/message-adapter.js:348:6)\\n    at rewindAfterCompaction (/workspace/packages/cli/__tests__/verify-09.test.js:22:40)\\n    at /workspace/packages/cli/__tests__/verify-09.test.js:88:12\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938664893,\"endTime\":1795938664909.822,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-09.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "verify-18",
+      "taskId": "verify-18",
+      "group": "darwin-jetbrains",
+      "resultDigest": "sha256:7f683e6aecdaa88254377598b6b7472fdcced3e19c2a1fcf00d08adb1956cde3",
+      "resultPath": "verify01-native-acceptance-darwin-jetbrains-verify-18-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-18/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 4,
+      "brokerPassed": true,
+      "usageCompleteRequests": 4,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "ignore-unresolved-in-memory-owner",
+            "sourceSha256": "3cb4e78f5ba587f705a9760cf119077875b612d91e4f4ead7b018315991ccf1d",
+            "total": 2,
+            "passed": 1,
+            "failed": 1
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:e8232c82e03433a0e2025a81e15df72768ca8fcf8855a962292f9cabc03eddc9",
+        "receiptPath": "verify01-native-acceptance-darwin-jetbrains-verify-18-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-18-check-6289406d-776f-4bd6-8dcb-647ff8088d43.json"
+      }
+    },
+    {
+      "sampleId": "verify-27",
+      "taskId": "verify-27",
+      "group": "darwin-jetbrains",
+      "resultDigest": "sha256:e2d3f0198fb9bdc1beb731b7f45a2762a4dfda3a3c791c4267764f97d411e4a4",
+      "resultPath": "verify01-native-acceptance-darwin-jetbrains-verify-27-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-27/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 15,
+      "brokerPassed": true,
+      "usageCompleteRequests": 15,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "candidate or baseline regression failed",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 14,
+            "passed": 14,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": null,
+        "receiptDigest": "sha256:43ab537e8a69b7f809b73960534acd5cd25fbb93e0703f6cc925d1b773c730c2",
+        "receiptPath": "verify01-native-acceptance-darwin-jetbrains-verify-27-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-27-check-12c2a702-fdec-45e0-aee3-790a8ed31de2.json",
+        "diagnostics": {
+          "code": "CANDIDATE_REGRESSION",
+          "stage": "candidate",
+          "exitCode": 1,
+          "signal": null,
+          "error": null,
+          "total": 4,
+          "failedTests": [
+            {
+              "name": "question draft recovery exact binding restores fields for an exact request resend in a fresh live host",
+              "messages": [
+                "AssertionError: expected { kind: 'questionDraftSnapshot', …(7) } to match object { kind: 'questionDraftSnapshot', …(2) }\n(5 matching properties omitted from actual)\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1283:10)\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\n    at /workspace/packages/vscode-extension/__tests__/verify-27.test.js:81:34\n    at processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20"
+              ]
+            }
+          ],
+          "fileFailures": [],
+          "stdoutTail": ":\"failed\",\"title\":\"restores fields for an exact request resend in a fresh live host\",\"duration\":13.814430999999985,\"failureMessages\":[\"AssertionError: expected { kind: 'questionDraftSnapshot', …(7) } to match object { kind: 'questionDraftSnapshot', …(2) }\\n(5 matching properties omitted from actual)\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1283:10)\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\\n    at /workspace/packages/vscode-extension/__tests__/verify-27.test.js:81:34\\n    at processTicksAndRejections (node:internal/process/task_queues:105:5)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"question draft recovery exact binding\"],\"fullName\":\"question draft recovery exact binding does not restore fields when only the request id changes\",\"status\":\"passed\",\"title\":\"does not restore fields when only the request id changes\",\"duration\":0.8489999999999895,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"question draft recovery exact binding\"],\"fullName\":\"question draft recovery exact binding does not restore fields when only the session identity changes\",\"status\":\"passed\",\"title\":\"does not restore fields when only the session identity changes\",\"duration\":0.6324649999999963,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"question draft recovery exact binding\"],\"fullName\":\"question draft recovery exact binding does not restore fields when only the question schema changes\",\"status\":\"passed\",\"title\":\"does not restore fields when only the question schema changes\",\"duration\":0.7202680000000043,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795938684429,\"endTime\":1795938684444.7202,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/vscode-extension/__tests__/verify-27.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "verify-36",
+      "taskId": "verify-36",
+      "group": "darwin-jetbrains",
+      "resultDigest": "sha256:f49824ff0807b2d32f7b2b0b97ad958586f62f5265090d9faf5a4ce35ee97842",
+      "resultPath": "verify01-native-acceptance-darwin-jetbrains-verify-36-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-36/result.json",
+      "generationPassed": false,
+      "candidateAcceptancePassed": true,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": "iteration-budget-exhausted",
+      "resultSubtype": "error_max_turns",
+      "requests": 20,
+      "brokerPassed": true,
+      "usageCompleteRequests": 20,
+      "unexpectedChanges": [],
+      "hostFailure": "model task failed before a restartable result; see real protocol",
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 7,
+            "passed": 7,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 6,
+            "passed": 6,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "restore-more-permissive-mode",
+            "sourceSha256": "4861630648ad30f771326cab64194dfd8a8d8c79ba18c73cfa8020350461e239",
+            "total": 6,
+            "passed": 5,
+            "failed": 1
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:f8c582c87f3014779f35e47bec619d1479dce1ec7fde8eb5bf7a8438786ace1f",
+        "receiptPath": "verify01-native-acceptance-darwin-jetbrains-verify-36-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-36-check-3ba4f609-e2a3-4be9-934a-aff25a03a59f.json"
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-vscode",
+      "taskId": "verify-08",
+      "group": "darwin-vscode",
+      "resultDigest": "sha256:1ad2dd1ed9a436b4a98112af644b55e170bd6e93f7d25cd4aeec3ca124e0d0df",
+      "resultPath": "verify01-native-acceptance-darwin-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/first-run-darwin-vscode/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 19,
+      "brokerPassed": true,
+      "usageCompleteRequests": 19,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 58,
+            "passed": 58,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 6,
+            "passed": 6,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "accept-history-capability-from-wrong-parent",
+            "sourceSha256": "b027cb66824de4c42d9b71b8b2c7f2de1b45eda1533601bea1e8a16ea6c38b68",
+            "total": 6,
+            "passed": 5,
+            "failed": 1
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:dfee7df388581cd161102712dab5e63c2b87da842d4458e3af5291eb26d404fb",
+        "receiptPath": "verify01-native-acceptance-darwin-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-08-check-04ef3eac-f280-4985-965d-aa246790f446.json"
+      }
+    },
+    {
+      "sampleId": "verify-08",
+      "taskId": "verify-08",
+      "group": "darwin-vscode",
+      "resultDigest": "sha256:d248a36debd0fbb80fa8daaedae2d622d267563c176d022ceb241dcbfd397f89",
+      "resultPath": "verify01-native-acceptance-darwin-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-08/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 20,
+      "brokerPassed": true,
+      "usageCompleteRequests": 20,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 58,
+            "passed": 58,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 5,
+            "passed": 5,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "accept-history-capability-from-wrong-parent",
+            "sourceSha256": "b027cb66824de4c42d9b71b8b2c7f2de1b45eda1533601bea1e8a16ea6c38b68",
+            "total": 5,
+            "passed": 4,
+            "failed": 1
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:e60ea06ac4b5bed88f9bcd9bcd9839d6ffa8f93166ad852cb67cdd512bbf5cbb",
+        "receiptPath": "verify01-native-acceptance-darwin-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-08-check-44dc6dff-7e25-40ab-b414-ef38e4207df6.json"
+      }
+    },
+    {
+      "sampleId": "verify-17",
+      "taskId": "verify-17",
+      "group": "darwin-vscode",
+      "resultDigest": "sha256:e6c77c6cb43e953a24b8aed453fc51ca2b74dde24cdddedb1b6bada7b8ef35ee",
+      "resultPath": "verify01-native-acceptance-darwin-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-17/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 7,
+      "brokerPassed": true,
+      "usageCompleteRequests": 7,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 11,
+            "passed": 11,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 6,
+            "passed": 6,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "treat-corrupt-journal-as-empty",
+            "sourceSha256": "c8405ec23dc28d5758506f34d80bbde6032b4be3d36809a1a7f30314b559527c",
+            "total": 6,
+            "passed": 5,
+            "failed": 1
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:db992d5598775f9425cadfdb04d5f57aa5448721264df60d75ca02f0af8f161d",
+        "receiptPath": "verify01-native-acceptance-darwin-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-17-check-b7437f9a-f7bc-40fc-b20d-58edc9efa357.json"
+      }
+    },
+    {
+      "sampleId": "verify-26",
+      "taskId": "verify-26",
+      "group": "darwin-vscode",
+      "resultDigest": "sha256:e7d2bd57773a9c33d46817645821b6ee4ff54c10f6fef939379eed16b6e4ba08",
+      "resultPath": "verify01-native-acceptance-darwin-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-26/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 18,
+      "brokerPassed": true,
+      "usageCompleteRequests": 18,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 14,
+            "passed": 14,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 5,
+            "passed": 5,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "persist-write-only-property",
+            "sourceSha256": "31c508872908f1b049756a8f3638e199f86a5a7470d62c1391c4bfb95533b758",
+            "total": 5,
+            "passed": 3,
+            "failed": 2
+          },
+          {
+            "name": "persist-unknown-schema-fallback",
+            "sourceSha256": "fb50ce78659ac9ba5f5463d08e5e7659e2b44a4472a707c5745e339eb4094470",
+            "total": 5,
+            "passed": 4,
+            "failed": 1
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:b84bf8a82bc4c918eb70e5c60c1ad904c1fc1428b68f756b63acc7808d3dcce7",
+        "receiptPath": "verify01-native-acceptance-darwin-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-26-check-32f0d7d3-f0e6-471e-a3ee-ddd6169ce239.json"
+      }
+    },
+    {
+      "sampleId": "verify-35",
+      "taskId": "verify-35",
+      "group": "darwin-vscode",
+      "resultDigest": "sha256:656e4285918f3237a3ce4e35fbe48449a45978e9389f74f96982ebcfe4fe6ebf",
+      "resultPath": "verify01-native-acceptance-darwin-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-35/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 10,
+      "brokerPassed": true,
+      "usageCompleteRequests": 10,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 77,
+            "passed": 77,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 6,
+            "passed": 6,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "retry-governance-rejection-as-provider-outage",
+            "sourceSha256": "0e2b5fdba66f6dc19d0885640a068ee04df7aa112a00db33473260128f705881",
+            "total": 6,
+            "passed": 4,
+            "failed": 2
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:b40eca2a6041e9b5c5b0c68171b13d5fb021e0c7a5bb33ee239984964eaff449",
+        "receiptPath": "verify01-native-acceptance-darwin-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-35-check-4a0aa126-5934-4cdf-9ff3-7004929aa6a3.json"
+      }
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "taskId": "verify-04",
+      "group": "linux-cli",
+      "resultDigest": "sha256:9957b902f59001b8af48285060bf48980bb36d7febec25f1386f4537ccaeca41",
+      "resultPath": "verify01-native-acceptance-linux-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/first-run-linux-cli/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 14,
+      "brokerPassed": true,
+      "usageCompleteRequests": 14,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "candidate or baseline regression failed",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 22,
+            "passed": 22,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": null,
+        "receiptDigest": "sha256:aa42221b641b234c3bdaadcc011e25873a7e3c82e3088007f7cd28cd85738cb5",
+        "receiptPath": "verify01-native-acceptance-linux-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-04-check-3b58ce49-114e-4f8e-b547-50723f9c7979.json",
+        "diagnostics": {
+          "code": "CANDIDATE_REGRESSION",
+          "stage": "candidate",
+          "exitCode": 1,
+          "signal": null,
+          "error": null,
+          "total": 2,
+          "failedTests": [
+            {
+              "name": "request-level cache and tiered pricing keeps per-request long-context thresholds despite equal aggregate totals",
+              "messages": [
+                "AssertionError: expected { inputTokens: 400000, …(5) } to deeply equal { inputTokens: 400000, …(5) }\n    at /workspace/packages/cli/__tests__/verify-04.test.js:51:39\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2955:64"
+              ]
+            }
+          ],
+          "fileFailures": [],
+          "stdoutTail": "ilesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938434491,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"request-level cache and tiered pricing\"],\"fullName\":\"request-level cache and tiered pricing prices identical token totals differently when cache allocation differs\",\"status\":\"passed\",\"title\":\"prices identical token totals differently when cache allocation differs\",\"duration\":2.594405999999992,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"request-level cache and tiered pricing\"],\"fullName\":\"request-level cache and tiered pricing keeps per-request long-context thresholds despite equal aggregate totals\",\"status\":\"failed\",\"title\":\"keeps per-request long-context thresholds despite equal aggregate totals\",\"duration\":6.143485999999996,\"failureMessages\":[\"AssertionError: expected { inputTokens: 400000, …(5) } to deeply equal { inputTokens: 400000, …(5) }\\n    at /workspace/packages/cli/__tests__/verify-04.test.js:51:39\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\\n    at new Promise (<anonymous>)\\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2955:64\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938434950,\"endTime\":1795938434958.1436,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-04.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "verify-04",
+      "taskId": "verify-04",
+      "group": "linux-cli",
+      "resultDigest": "sha256:82fa97b03d47da531fdf418a9d91381fadcb1a55a090b0f9ab57ea1b49acc101",
+      "resultPath": "verify01-native-acceptance-linux-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-04/result.json",
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": "iteration-budget-exhausted",
+      "resultSubtype": "error_max_turns",
+      "requests": 20,
+      "brokerPassed": true,
+      "usageCompleteRequests": 20,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "candidate or baseline regression failed",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 22,
+            "passed": 22,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": null,
+        "receiptDigest": "sha256:de3e8bed6c8a6947b4e845b30d7ec2009638a178566a61745824cc3a1fd6f046",
+        "receiptPath": "verify01-native-acceptance-linux-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-04-check-08e4cde2-b0cb-4d94-8b6d-6914e5f10cc9.json",
+        "diagnostics": {
+          "code": "CANDIDATE_REGRESSION",
+          "stage": "candidate",
+          "exitCode": 1,
+          "signal": null,
+          "error": null,
+          "total": 3,
+          "failedTests": [
+            {
+              "name": "request-level usage pricing buckets charges long-context rates per request when aggregate token totals match",
+              "messages": [
+                "AssertionError: expected [ { inputTokens: 300000, …(8) }, …(1) ] to have a length of 1 but got 2\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1389:20)\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\n    at /workspace/packages/cli/__tests__/verify-04.test.js:91:44\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20"
+              ]
+            },
+            {
+              "name": "request-level usage pricing buckets keeps requests on opposite sides of the long-context threshold in separate price buckets",
+              "messages": [
+                "AssertionError: expected 0.554 to be close to 0.559, received difference is 0.0050000000000000044, but expected 5e-10\n    at /workspace/packages/cli/__tests__/verify-04.test.js:118:38\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2955:64"
+              ]
+            }
+          ],
+          "fileFailures": [],
+          "stdoutTail": "hai/index.js:1700:25)\\n    at /workspace/packages/cli/__tests__/verify-04.test.js:91:44\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"request-level usage pricing buckets\"],\"fullName\":\"request-level usage pricing buckets keeps requests on opposite sides of the long-context threshold in separate price buckets\",\"status\":\"failed\",\"title\":\"keeps requests on opposite sides of the long-context threshold in separate price buckets\",\"duration\":0.948063999999988,\"failureMessages\":[\"AssertionError: expected 0.554 to be close to 0.559, received difference is 0.0050000000000000044, but expected 5e-10\\n    at /workspace/packages/cli/__tests__/verify-04.test.js:118:38\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\\n    at new Promise (<anonymous>)\\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2955:64\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938488951,\"endTime\":1795938488960.948,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-04.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "verify-13",
+      "taskId": "verify-13",
+      "group": "linux-cli",
+      "resultDigest": "sha256:2f16b663f972a2b66c493ad7e7e708a04ad8ad83a4cc8f1959466f20c6d155cc",
+      "resultPath": "verify01-native-acceptance-linux-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-13/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 5,
+      "brokerPassed": true,
+      "usageCompleteRequests": 5,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "candidate tests did not reject the behavioral mutant",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 13,
+            "passed": 13,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 3,
+            "passed": 3,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": {
+          "name": "ignore-image-change-on-pinned-handle",
+          "sourceSha256": "e0cd0906e581ae0516fbb93f51b6cb9b157cf0c7175abb9d8e702733ce8c432b",
+          "failure": "candidate tests did not reject the behavioral mutant"
+        },
+        "receiptDigest": "sha256:b4c58a1c3b35aad9918431d69272f8faf791aa99986a69b5aef3bd8ba7ba0f32",
+        "receiptPath": "verify01-native-acceptance-linux-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-13-check-69368d6c-fd57-4ab9-941a-bc11be0e6ca8.json",
+        "diagnostics": {
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "stage": "mutation",
+          "exitCode": 0,
+          "signal": null,
+          "error": null,
+          "total": 3,
+          "failedTests": [],
+          "fileFailures": [],
+          "stdoutTail": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":2,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":3,\"numPassedTests\":3,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938543660,\"success\":true,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"attachment same-handle read boundary\"],\"fullName\":\"attachment same-handle read boundary reads a small image and closes its descriptor\",\"status\":\"passed\",\"title\":\"reads a small image and closes its descriptor\",\"duration\":7.705290999999988,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"attachment same-handle read boundary\"],\"fullName\":\"attachment same-handle read boundary rejects content replaced on the already-open handle and closes it\",\"status\":\"passed\",\"title\":\"rejects content replaced on the already-open handle and closes it\",\"duration\":1.232024000000024,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"attachment same-handle read boundary\"],\"fullName\":\"attachment same-handle read boundary accepts the exact byte limit and rejects the first byte over it\",\"status\":\"passed\",\"title\":\"accepts the exact byte limit and rejects the first byte over it\",\"duration\":34.89217400000001,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795938543848,\"endTime\":1795938543891.892,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-13.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "verify-22",
+      "taskId": "verify-22",
+      "group": "linux-cli",
+      "resultDigest": "sha256:b0ad8632fa86992e91b402e7e1bf794106a6f6080e77fd57bb3736b6637f976a",
+      "resultPath": "verify01-native-acceptance-linux-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-22/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 6,
+      "brokerPassed": true,
+      "usageCompleteRequests": 6,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 19,
+            "passed": 19,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 6,
+            "passed": 6,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "published-commit-reported-uncommitted",
+            "sourceSha256": "515e1028de9a8d6e6e676fa85e70ccae48f8812267d97e1a20906f59e2530512",
+            "total": 6,
+            "passed": 4,
+            "failed": 2
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:5228be5d78da5d104b3427f9296a2bf9b99e1ad855b37b892c2f8e4237ca2448",
+        "receiptPath": "verify01-native-acceptance-linux-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-22-check-15ce8dc9-72af-4b5b-8660-71872d8fd3be.json"
+      }
+    },
+    {
+      "sampleId": "verify-31",
+      "taskId": "verify-31",
+      "group": "linux-cli",
+      "resultDigest": "sha256:16cfc178ad5bff259e954bc6a4c88d3f5e6ea8d5e97d696ef6efa6cb61184152",
+      "resultPath": "verify01-native-acceptance-linux-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-31/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 9,
+      "brokerPassed": true,
+      "usageCompleteRequests": 9,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 31,
+            "passed": 31,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 3,
+            "passed": 3,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "leak-read-handle-on-failure",
+            "sourceSha256": "85b4d79f7c3f29a92887d408c99545fbe431416b47b6b582b4a5c32066dc8049",
+            "total": 3,
+            "passed": 0,
+            "failed": 3
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:ed5efbc5dfbcb6314676f3bc6fd1fc0dfb1384c69da6393d78944bbfcab3b7c1",
+        "receiptPath": "verify01-native-acceptance-linux-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-31-check-d9abe538-ce54-4fc0-8863-d3e7f920d039.json"
+      }
+    },
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "taskId": "verify-06",
+      "group": "linux-jetbrains",
+      "resultDigest": "sha256:6975b5155090d9f4ea2850947f8abd66491d7bc2fbecbc162e55e4a1b58b4a13",
+      "resultPath": "verify01-native-acceptance-linux-jetbrains-first-run-linux-jetbrains-f23fe0c07e06866d93b1f9f89c92987c0f27040f/first-run-linux-jetbrains/result.json",
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": "iteration-budget-exhausted",
+      "resultSubtype": "error_max_turns",
+      "requests": 21,
+      "brokerPassed": true,
+      "usageCompleteRequests": 21,
+      "unexpectedChanges": [],
+      "hostFailure": "model task failed before a restartable result; see real protocol",
+      "failure": null,
+      "check": {
+        "detail": "candidate or baseline regression failed",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 31,
+            "passed": 31,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": null,
+        "receiptDigest": "sha256:5d029c36fd5c680b4d770f76ef452878bed4a5e13afcd78e02546f378cdfd045",
+        "receiptPath": "verify01-native-acceptance-linux-jetbrains-first-run-linux-jetbrains-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-06-check-9e0f7086-d68f-402f-af2e-63e00e4c6b99.json",
+        "diagnostics": {
+          "code": "CANDIDATE_REGRESSION",
+          "stage": "candidate",
+          "exitCode": 1,
+          "signal": null,
+          "error": null,
+          "total": 4,
+          "failedTests": [
+            {
+              "name": "paid decomposition preflight allows an admissible backend through preflight to reach decomposition",
+              "messages": [
+                "Error: promise resolved \"{ …(19) }\" instead of rejecting\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\n    at /workspace/packages/cli/__tests__/verify-06.test.js:44:43\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)"
+              ]
+            }
+          ],
+          "fileFailures": [],
+          "stdoutTail": " rejects a blocked backend before decomposition and notification ('notifications enabled explicitly')\",\"status\":\"passed\",\"title\":\"rejects a blocked backend before decomposition and notification ('notifications enabled explicitly')\",\"duration\":0.5418669999999111,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"paid decomposition preflight\"],\"fullName\":\"paid decomposition preflight rejects a blocked backend before decomposition and notification ('notifications disabled')\",\"status\":\"passed\",\"title\":\"rejects a blocked backend before decomposition and notification ('notifications disabled')\",\"duration\":0.5297890000000507,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"paid decomposition preflight\"],\"fullName\":\"paid decomposition preflight allows an admissible backend through preflight to reach decomposition\",\"status\":\"failed\",\"title\":\"allows an admissible backend through preflight to reach decomposition\",\"duration\":5.5812329999999974,\"failureMessages\":[\"Error: promise resolved \\\"{ …(19) }\\\" instead of rejecting\\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\\n    at Reflect.get (<anonymous>)\\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\\n    at /workspace/packages/cli/__tests__/verify-06.test.js:44:43\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938516885,\"endTime\":1795938516896.5813,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-06.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "verify-06",
+      "taskId": "verify-06",
+      "group": "linux-jetbrains",
+      "resultDigest": "sha256:c7a2524f0508dc5c9af4b28c081970be2d6f0ff2f3fa4a98570a36ca6191bf92",
+      "resultPath": "verify01-native-acceptance-linux-jetbrains-verify-06-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-06/result.json",
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": "iteration-budget-exhausted",
+      "resultSubtype": "error_max_turns",
+      "requests": 20,
+      "brokerPassed": true,
+      "usageCompleteRequests": 20,
+      "unexpectedChanges": [],
+      "hostFailure": "model task failed before a restartable result; see real protocol",
+      "failure": null,
+      "check": {
+        "detail": "candidate or baseline regression failed",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 31,
+            "passed": 31,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": null,
+        "receiptDigest": "sha256:cf3e0cf4f86a31fcf62d4d6288c450eefa5a108de0ed3073d782c7be308fa3ff",
+        "receiptPath": "verify01-native-acceptance-linux-jetbrains-verify-06-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-06-check-3c13592c-beab-4146-834f-0a1d639d2546.json",
+        "diagnostics": {
+          "code": "CANDIDATE_REGRESSION",
+          "stage": "candidate",
+          "exitCode": 1,
+          "signal": null,
+          "error": null,
+          "total": 6,
+          "failedTests": [
+            {
+              "name": "orchestrate preflight before paid decomposition and notifications rejects claude-only after removing just the API backend",
+              "messages": [
+                "Error: expected Error: External Claude/Codex CLIs are blo… { …(2) } to match object { Object (code) }\n(1 matching property omitted from actual)\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\n    at rejected (/workspace/packages/cli/__tests__/verify-06.test.js:46:61)\n    at /workspace/packages/cli/__tests__/verify-06.test.js:69:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2027:60\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20"
+              ]
+            },
+            {
+              "name": "orchestrate preflight before paid decomposition and notifications rejects codex-only after removing just the API backend",
+              "messages": [
+                "Error: expected Error: External Claude/Codex CLIs are blo… { …(2) } to match object { Object (code) }\n(1 matching property omitted from actual)\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\n    at rejected (/workspace/packages/cli/__tests__/verify-06.test.js:46:61)\n    at /workspace/packages/cli/__tests__/verify-06.test.js:69:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2027:60\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20"
+              ]
+            }
+          ],
+          "fileFailures": [],
+          "stdoutTail": "ndex.js:1659:22)\\n    at rejected (/workspace/packages/cli/__tests__/verify-06.test.js:46:61)\\n    at /workspace/packages/cli/__tests__/verify-06.test.js:69:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2027:60\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"orchestrate preflight before paid decomposition and notifications\"],\"fullName\":\"orchestrate preflight before paid decomposition and notifications rejects codex-only after removing just the API backend\",\"status\":\"failed\",\"title\":\"rejects codex-only after removing just the API backend\",\"duration\":1.4857649999999012,\"failureMessages\":[\"Error: expected Error: External Claude/Codex CLIs are blo… { …(2) } to match object { Object (code) }\\n(1 matching property omitted from actual)\\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\\n    at Reflect.get (<anonymous>)\\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\\n    at rejected (/workspace/packages/cli/__tests__/verify-06.test.js:46:61)\\n    at /workspace/packages/cli/__tests__/verify-06.test.js:69:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2027:60\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938552686,\"endTime\":1795938552704.4858,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-06.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "verify-15",
+      "taskId": "verify-15",
+      "group": "linux-jetbrains",
+      "resultDigest": "sha256:b28e2cf2a3f4fe22599034c1eb19d1e4730a4e0c6107bb0ad11033278a769149",
+      "resultPath": "verify01-native-acceptance-linux-jetbrains-verify-15-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-15/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 16,
+      "brokerPassed": true,
+      "usageCompleteRequests": 16,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "acceptance requires executed test cases",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 12,
+            "passed": 12,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": null,
+        "receiptDigest": "sha256:0cbdb50b69d97036cf3a2295a369ce2e1a26614e2c542f50de894a359de5bc71",
+        "receiptPath": "verify01-native-acceptance-linux-jetbrains-verify-15-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-15-check-b21cc2e4-5bd9-4c73-8e30-5691ac053b6c.json",
+        "diagnostics": {
+          "code": "TEST_LOAD_FAILED",
+          "stage": "candidate",
+          "exitCode": 1,
+          "signal": null,
+          "error": null,
+          "total": 0,
+          "failedTests": [],
+          "fileFailures": [
+            {
+              "name": "/workspace/packages/cli/__tests__/verify-15.test.js",
+              "message": "Cannot find module '../../src/lib/scoped-permission-store.js' imported from /workspace/packages/cli/__tests__/verify-15.test.js"
+            }
+          ],
+          "stdoutTail": "{\"numTotalTestSuites\":1,\"numPassedTestSuites\":0,\"numFailedTestSuites\":1,\"numPendingTestSuites\":0,\"numTotalTests\":0,\"numPassedTests\":0,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938525027,\"success\":false,\"testResults\":[{\"assertionResults\":[],\"startTime\":1795938525027,\"endTime\":1795938525027,\"status\":\"failed\",\"message\":\"Cannot find module '../../src/lib/scoped-permission-store.js' imported from /workspace/packages/cli/__tests__/verify-15.test.js\",\"name\":\"/workspace/packages/cli/__tests__/verify-15.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "verify-24",
+      "taskId": "verify-24",
+      "group": "linux-jetbrains",
+      "resultDigest": "sha256:0816d4982d4d5cec5f18b096e83a953d32bfb6da9f8ed66e4333340d3aaf73dc",
+      "resultPath": "verify01-native-acceptance-linux-jetbrains-verify-24-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-24/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 6,
+      "brokerPassed": true,
+      "usageCompleteRequests": 6,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 22,
+            "passed": 22,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 4,
+            "passed": 4,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "compare-different-runtime-identities",
+            "sourceSha256": "8b289918121a57dc4d30c53fe4315e3103f178d7c169c493be8b6374a226941e",
+            "total": 4,
+            "passed": 1,
+            "failed": 3
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:3cb595dfca394c60464b2f27d98540043c304889af25dcf4a247763120ffe8f7",
+        "receiptPath": "verify01-native-acceptance-linux-jetbrains-verify-24-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-24-check-51ba0b95-3d15-4f76-b0b1-f9277c0c478b.json"
+      }
+    },
+    {
+      "sampleId": "verify-33",
+      "taskId": "verify-33",
+      "group": "linux-jetbrains",
+      "resultDigest": "sha256:6ee2f0d438d969adb09de89cca95e349cc218df3591e11cc99ce97208b653dd8",
+      "resultPath": "verify01-native-acceptance-linux-jetbrains-verify-33-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-33/result.json",
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": "iteration-budget-exhausted",
+      "resultSubtype": "error_max_turns",
+      "requests": 20,
+      "brokerPassed": true,
+      "usageCompleteRequests": 20,
+      "unexpectedChanges": [],
+      "hostFailure": "model task failed before a restartable result; see real protocol",
+      "failure": null,
+      "check": {
+        "detail": "candidate or baseline regression failed",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 18,
+            "passed": 18,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": null,
+        "receiptDigest": "sha256:1a98060064ea5e7d220edd424e88332900b41fc9ac1f5072015f57100d08ba2f",
+        "receiptPath": "verify01-native-acceptance-linux-jetbrains-verify-33-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-33-check-a5c14458-4c40-49b0-ab71-14db54f9bd84.json",
+        "diagnostics": {
+          "code": "CANDIDATE_REGRESSION",
+          "stage": "candidate",
+          "exitCode": 1,
+          "signal": null,
+          "error": null,
+          "total": 3,
+          "failedTests": [
+            {
+              "name": "rapid multi-image attachment budget accepts an image at the per-image byte limit and retains its written bytes",
+              "messages": [
+                "AssertionError: expected [Function] to not throw an error but 'Error: Image 1: exceeds the 20 MiB li…' was thrown\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1552:16)\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\n    at /workspace/packages/vscode-extension/__tests__/verify-33.test.js:26:54\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20"
+              ]
+            },
+            {
+              "name": "rapid multi-image attachment budget accepts the exact total budget across consecutive items",
+              "messages": [
+                "AssertionError: expected [Function] to not throw an error but 'Error: Image 2: total attachments exc…' was thrown\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1552:16)\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\n    at /workspace/packages/vscode-extension/__tests__/verify-33.test.js:45:49\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20"
+              ]
+            }
+          ],
+          "fileFailures": [],
+          "stdoutTail": "vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"rapid multi-image attachment budget\"],\"fullName\":\"rapid multi-image attachment budget accepts the exact total budget across consecutive items\",\"status\":\"failed\",\"title\":\"accepts the exact total budget across consecutive items\",\"duration\":15.182961000000006,\"failureMessages\":[\"AssertionError: expected [Function] to not throw an error but 'Error: Image 2: total attachments exc…' was thrown\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1552:16)\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\\n    at /workspace/packages/vscode-extension/__tests__/verify-33.test.js:45:49\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"rapid multi-image attachment budget\"],\"fullName\":\"rapid multi-image attachment budget rejects the first item that pushes a consecutive batch over budget and preserves earlier valid attachments\",\"status\":\"passed\",\"title\":\"rejects the first item that pushes a consecutive batch over budget and preserves earlier valid attachments\",\"duration\":13.94349299999999,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795938529888,\"endTime\":1795938529933.9436,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/vscode-extension/__tests__/verify-33.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "first-run-linux-vscode",
+      "taskId": "verify-05",
+      "group": "linux-vscode",
+      "resultDigest": "sha256:240597c307cb80135d2b02332a5e8c9c0411aab9ce9f92d8e9346355ca6a1342",
+      "resultPath": "verify01-native-acceptance-linux-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/first-run-linux-vscode/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 20,
+      "brokerPassed": true,
+      "usageCompleteRequests": 20,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 42,
+            "passed": 42,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 4,
+            "passed": 4,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "installed-cli-passes-dispatch-preflight",
+            "sourceSha256": "699f4327571313f3b5f4990692feeb1ea7e521a2ec593d86f8733c7a33ecc8b1",
+            "total": 4,
+            "passed": 2,
+            "failed": 2
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:615fdcd60cb1165fca766ef68f8de83c6a8d0d36f86fa64b8928e0de8abbb3aa",
+        "receiptPath": "verify01-native-acceptance-linux-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-05-check-c7e06f54-acef-4045-83c0-93ab076d2185.json"
+      }
+    },
+    {
+      "sampleId": "verify-05",
+      "taskId": "verify-05",
+      "group": "linux-vscode",
+      "resultDigest": "sha256:3455cb8a0c77ab35984799ac398b95fce05638a788fe05c8306de5c7cf61be76",
+      "resultPath": "verify01-native-acceptance-linux-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-05/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 20,
+      "brokerPassed": true,
+      "usageCompleteRequests": 20,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "candidate or baseline regression failed",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 42,
+            "passed": 42,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": null,
+        "receiptDigest": "sha256:a65c74742edf535f4eb30792fe672171e7750368117b8b4db530a412cfba36f7",
+        "receiptPath": "verify01-native-acceptance-linux-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-05-check-5fb9a8f2-f51c-4458-8ba0-a80b775f20ef.json",
+        "diagnostics": {
+          "code": "CANDIDATE_REGRESSION",
+          "stage": "candidate",
+          "exitCode": 1,
+          "signal": null,
+          "error": null,
+          "total": 2,
+          "failedTests": [
+            {
+              "name": "AgentRouter installation and execution admission are separate keeps an installed CLI backend visible but refuses to run it",
+              "messages": [
+                "Error: expected Error: AgentRouter model dispatch require… { code: '…' } to match object { Object (code) }\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\n    at /workspace/packages/cli/__tests__/verify-05.test.js:25:6\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)"
+              ]
+            },
+            {
+              "name": "AgentRouter installation and execution admission are separate does not let an installed CLI prevent API backend admission",
+              "messages": [
+                "Error: expected TypeError: a branded Agent evolution ingr… to match object { Object (code) }\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\n    at /workspace/packages/cli/__tests__/verify-05.test.js:47:8\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)"
+              ]
+            }
+          ],
+          "fileFailures": [],
+          "stdoutTail": "    at Reflect.get (<anonymous>)\\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\\n    at /workspace/packages/cli/__tests__/verify-05.test.js:25:6\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"AgentRouter installation and execution admission are separate\"],\"fullName\":\"AgentRouter installation and execution admission are separate does not let an installed CLI prevent API backend admission\",\"status\":\"failed\",\"title\":\"does not let an installed CLI prevent API backend admission\",\"duration\":1.7439459999999372,\"failureMessages\":[\"Error: expected TypeError: a branded Agent evolution ingr… to match object { Object (code) }\\n    at _Assertion.__VITEST_REJECTS__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1747:17)\\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\\n    at Reflect.get (<anonymous>)\\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\\n    at /workspace/packages/cli/__tests__/verify-05.test.js:47:8\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938461892,\"endTime\":1795938461901.744,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-05.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "verify-14",
+      "taskId": "verify-14",
+      "group": "linux-vscode",
+      "resultDigest": "sha256:b5dc7ce3386fb685922264e278d1ff2fd610f7bdedbf8c3e535aee38b687c67d",
+      "resultPath": "verify01-native-acceptance-linux-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-14/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 9,
+      "brokerPassed": true,
+      "usageCompleteRequests": 9,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 41,
+            "passed": 41,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "attribute-error-to-wrong-image",
+            "sourceSha256": "9ba8b77c526e3f46c47a092af149dbba8690a5723dcc230165b649b790f4849d",
+            "total": 2,
+            "passed": 1,
+            "failed": 1
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:651a61a944192f097763f7e144fd7840402bdac4b6a78e0cd205be48540dc62a",
+        "receiptPath": "verify01-native-acceptance-linux-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-14-check-92e2a317-e349-4568-a541-08e283632f07.json"
+      }
+    },
+    {
+      "sampleId": "verify-23",
+      "taskId": "verify-23",
+      "group": "linux-vscode",
+      "resultDigest": "sha256:954dcc6a55310eb31d9a648879d1f27f964937a3359d6dd15b50b65bceb3a71b",
+      "resultPath": "verify01-native-acceptance-linux-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-23/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 6,
+      "brokerPassed": true,
+      "usageCompleteRequests": 6,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 30,
+            "passed": 30,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 6,
+            "passed": 6,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "remove-missing-samples-from-denominator",
+            "sourceSha256": "6f041e6b788021b60fa38e8d460bc32d9b4db80a710695f0e8e08ecccf639c3e",
+            "total": 6,
+            "passed": 4,
+            "failed": 2
+          },
+          {
+            "name": "unknown-cost-becomes-zero",
+            "sourceSha256": "a7353b3a3c1a92a9cc4ece217e1b9413f6b1768bf41849591a89e5b4d7028d2b",
+            "total": 6,
+            "passed": 3,
+            "failed": 3
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:49df2bff3543f28ab396e41c4a23e10e1b10266a4b2ef585f0ac5e189be85f40",
+        "receiptPath": "verify01-native-acceptance-linux-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-23-check-df1606a4-923d-498e-925d-e7ed260d9b39.json"
+      }
+    },
+    {
+      "sampleId": "verify-32",
+      "taskId": "verify-32",
+      "group": "linux-vscode",
+      "resultDigest": "sha256:ddac858d9d3d69af695046fe34db3bd7bdf2c4aac4e2615bd8fdb0e21beaa7a0",
+      "resultPath": "verify01-native-acceptance-linux-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-32/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 4,
+      "brokerPassed": true,
+      "usageCompleteRequests": 4,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "candidate or baseline regression failed",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 13,
+            "passed": 13,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": null,
+        "receiptDigest": "sha256:98c83748c79632f20a66c96f8316990e3502cffdda245983293cc3e7746baa2b",
+        "receiptPath": "verify01-native-acceptance-linux-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-32-check-768821f7-92bc-4698-b7b7-ea391c7b0bdd.json",
+        "diagnostics": {
+          "code": "CANDIDATE_REGRESSION",
+          "stage": "candidate",
+          "exitCode": 1,
+          "signal": null,
+          "error": null,
+          "total": 2,
+          "failedTests": [
+            {
+              "name": "image preview page lifecycle does not render a replaced page's late preview and renders the current page",
+              "messages": [
+                "Error: promise rejected \"TypeError: Cannot read properties of unde…\" instead of resolving\n    at _Assertion.__VITEST_RESOLVES__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1710:17)\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\n    at /workspace/packages/vscode-extension/__tests__/verify-32.test.js:72:30\n    at processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20"
+              ]
+            }
+          ],
+          "fileFailures": [],
+          "stdoutTail": "assedTestSuites\":0,\"numFailedTestSuites\":2,\"numPendingTestSuites\":0,\"numTotalTests\":2,\"numPassedTests\":1,\"numFailedTests\":1,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938594926,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"image preview page lifecycle\"],\"fullName\":\"image preview page lifecycle closes a completion that arrives after cancellation and accepts an active completion\",\"status\":\"passed\",\"title\":\"closes a completion that arrives after cancellation and accepts an active completion\",\"duration\":2.9616979999999984,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"image preview page lifecycle\"],\"fullName\":\"image preview page lifecycle does not render a replaced page's late preview and renders the current page\",\"status\":\"failed\",\"title\":\"does not render a replaced page's late preview and renders the current page\",\"duration\":6.048939000000004,\"failureMessages\":[\"Error: promise rejected \\\"TypeError: Cannot read properties of unde…\\\" instead of resolving\\n    at _Assertion.__VITEST_RESOLVES__ (file:///workspace/node_modules/@vitest/expect/dist/index.js:1710:17)\\n    at _Assertion.propertyGetter (file:///workspace/node_modules/chai/index.js:1570:27)\\n    at Reflect.get (<anonymous>)\\n    at Object.proxyGetter [as get] (file:///workspace/node_modules/chai/index.js:1659:22)\\n    at /workspace/packages/vscode-extension/__tests__/verify-32.test.js:72:30\\n    at processTicksAndRejections (node:internal/process/task_queues:105:5)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938595078,\"endTime\":1795938595087.0488,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/vscode-extension/__tests__/verify-32.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "first-run-win32-cli",
+      "taskId": "verify-01",
+      "group": "win32-cli",
+      "resultDigest": "sha256:9dbc36793950b3341090b02bf3f4b26b7b65a57c3540f0917b811e39b719af4e",
+      "resultPath": "verify01-native-acceptance-win32-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/first-run-win32-cli/result.json",
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": null,
+      "generationFailure": "agent-error",
+      "resultSubtype": "error_deliverable_unverified",
+      "requests": 5,
+      "brokerPassed": true,
+      "usageCompleteRequests": 5,
+      "unexpectedChanges": null,
+      "hostFailure": null,
+      "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-01.test.js"
+    },
+    {
+      "sampleId": "verify-01",
+      "taskId": "verify-01",
+      "group": "win32-cli",
+      "resultDigest": "sha256:1e0f153b26ecfe6a9f4842cabc6828654c736ea6f23612fbb4d5b6fd3989f4bf",
+      "resultPath": "verify01-native-acceptance-win32-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-01/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 6,
+      "brokerPassed": true,
+      "usageCompleteRequests": 6,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 75,
+            "passed": 75,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "custom-endpoint-inherits-official-profile",
+            "sourceSha256": "7b9f578314b4856f00231a9a88e69385cedfc29ce9b393e613d72f5dcca757b9",
+            "total": 2,
+            "passed": 1,
+            "failed": 1
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:2ce9aaa86078bfed4e4ff6d91b913966e0ec46190c704f9b6c60ced6e1a3f5fe",
+        "receiptPath": "verify01-native-acceptance-win32-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-01-check-0f46e035-d76c-4925-8227-804778bab3b4.json"
+      }
+    },
+    {
+      "sampleId": "verify-10",
+      "taskId": "verify-10",
+      "group": "win32-cli",
+      "resultDigest": "sha256:27f15a57ade93e9aba21d04834090c6aa04dfb9f4cb2136c6decf344114c718a",
+      "resultPath": "verify01-native-acceptance-win32-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-10/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 5,
+      "brokerPassed": true,
+      "usageCompleteRequests": 5,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "candidate tests did not reject the behavioral mutant",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": {
+          "name": "reuse-index-after-state-update",
+          "sourceSha256": "3217f66247957bb1f3f43ce6547313e47ac4c1f0a219b2e09365091f2b550d7c",
+          "failure": "candidate tests did not reject the behavioral mutant"
+        },
+        "receiptDigest": "sha256:7d4f4ffad1ca63315a2dfb78d2817e66de99f50a76f743189096854ca0cebfeb",
+        "receiptPath": "verify01-native-acceptance-win32-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-10-check-2bdd152a-7b08-415f-9d9d-eeec08fe72a4.json",
+        "diagnostics": {
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "stage": "mutation",
+          "exitCode": 0,
+          "signal": null,
+          "error": null,
+          "total": 2,
+          "failedTests": [],
+          "fileFailures": [],
+          "stdoutTail": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":2,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":2,\"numPassedTests\":2,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938453012,\"success\":true,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"background agent list index pagination regression\"],\"fullName\":\"background agent list index pagination regression uses the cached pages for an unchanged snapshot as the positive control\",\"status\":\"passed\",\"title\":\"uses the cached pages for an unchanged snapshot as the positive control\",\"duration\":10.078430000000012,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"background agent list index pagination regression\"],\"fullName\":\"background agent list index pagination regression keeps every page, including the last, aligned with the full list after writes and deletion\",\"status\":\"passed\",\"title\":\"keeps every page, including the last, aligned with the full list after writes and deletion\",\"duration\":2.081924000000015,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795938453169,\"endTime\":1795938453182.082,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-10.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "verify-19",
+      "taskId": "verify-19",
+      "group": "win32-cli",
+      "resultDigest": "sha256:4f0413aa9c26dee5398426156f8ca99349a7e8a3ff0e4f0024716279ccbc743d",
+      "resultPath": "verify01-native-acceptance-win32-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-19/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 9,
+      "brokerPassed": true,
+      "usageCompleteRequests": 9,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "candidate tests did not reject the behavioral mutant",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 17,
+            "passed": 17,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 1,
+            "passed": 1,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": {
+          "name": "cancellation-grants-pending-approval",
+          "sourceSha256": "83a8e91d3a03e1e9c1d3ac03eed6551565de7d3fdbd53f7c05f29e127a017f57",
+          "failure": "candidate tests did not reject the behavioral mutant"
+        },
+        "receiptDigest": "sha256:90926373229febc7dc3ed2271b16a8b253838383406c3e990f5ffb1ed8715fb4",
+        "receiptPath": "verify01-native-acceptance-win32-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-19-check-42a14189-824c-4720-b300-ab1c8dc57290.json",
+        "diagnostics": {
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "stage": "mutation",
+          "exitCode": 0,
+          "signal": null,
+          "error": null,
+          "total": 1,
+          "failedTests": [],
+          "fileFailures": [],
+          "stdoutTail": "{\"numTotalTestSuites\":2,\"numPassedTestSuites\":2,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":1,\"numPassedTests\":1,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938508648,\"success\":true,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"cancelled approval callbacks\"],\"fullName\":\"cancelled approval callbacks ignores a late accept for a cancelled request and accepts only its own request\",\"status\":\"passed\",\"title\":\"ignores a late accept for a cancelled request and accepts only its own request\",\"duration\":237.80111000000034,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795938511133,\"endTime\":1795938511370.801,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-19.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "verify-28",
+      "taskId": "verify-28",
+      "group": "win32-cli",
+      "resultDigest": "sha256:fe3660a28a992cc9b4e751c28743093686bdd9c3154c278302ab8a65fed6a2d1",
+      "resultPath": "verify01-native-acceptance-win32-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-28/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 5,
+      "brokerPassed": true,
+      "usageCompleteRequests": 5,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "candidate or baseline regression failed",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 14,
+            "passed": 14,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": null,
+        "receiptDigest": "sha256:9f5e0600c02c969fedc5c6fe3c5bbe36304069f9be946b77f173c185ea14566d",
+        "receiptPath": "verify01-native-acceptance-win32-cli-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-28-check-6f674f41-59ca-4c82-a756-7d08b83728b3.json",
+        "diagnostics": {
+          "code": "CANDIDATE_REGRESSION",
+          "stage": "candidate",
+          "exitCode": 1,
+          "signal": null,
+          "error": null,
+          "total": 2,
+          "failedTests": [
+            {
+              "name": "question form delayed draft recovery preserves a newer edit when the delayed snapshot arrives",
+              "messages": [
+                "TypeError: Failed to execute 'dispatchEvent' on 'EventTarget': parameter 1 is not of type 'Event'.\n    at HTMLSelectElement.dispatchEvent (file:///workspace/node_modules/happy-dom/lib/event/EventTarget.js:93:19)\n    at /workspace/packages/vscode-extension/__tests__/verify-28.test.js:65:12\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)"
+              ]
+            }
+          ],
+          "fileFailures": [],
+          "stdoutTail": "\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938555556,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"question form delayed draft recovery\"],\"fullName\":\"question form delayed draft recovery accepts a delayed snapshot while clean and maps select and checkbox in declaration order\",\"status\":\"passed\",\"title\":\"accepts a delayed snapshot while clean and maps select and checkbox in declaration order\",\"duration\":10.986244999999997,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"question form delayed draft recovery\"],\"fullName\":\"question form delayed draft recovery preserves a newer edit when the delayed snapshot arrives\",\"status\":\"failed\",\"title\":\"preserves a newer edit when the delayed snapshot arrives\",\"duration\":6.761923999999965,\"failureMessages\":[\"TypeError: Failed to execute 'dispatchEvent' on 'EventTarget': parameter 1 is not of type 'Event'.\\n    at HTMLSelectElement.dispatchEvent (file:///workspace/node_modules/happy-dom/lib/event/EventTarget.js:93:19)\\n    at /workspace/packages/vscode-extension/__tests__/verify-28.test.js:65:12\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\\n    at new Promise (<anonymous>)\\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938555913,\"endTime\":1795938555930.762,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/vscode-extension/__tests__/verify-28.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "taskId": "verify-03",
+      "group": "win32-jetbrains",
+      "resultDigest": "sha256:3c73dfa14f7ea176b990aaf3131a91772faa817c284c8901b825c2828500aba8",
+      "resultPath": "verify01-native-acceptance-win32-jetbrains-first-run-win32-jetbrains-f23fe0c07e06866d93b1f9f89c92987c0f27040f/first-run-win32-jetbrains/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 6,
+      "brokerPassed": true,
+      "usageCompleteRequests": 6,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "candidate or baseline regression failed",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 31,
+            "passed": 31,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": null,
+        "receiptDigest": "sha256:f4b2dba489edface20dc3dac10d0cff996388f188e82be214f2a03aaf7c32953",
+        "receiptPath": "verify01-native-acceptance-win32-jetbrains-first-run-win32-jetbrains-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-03-check-7d069180-37bb-4bc4-8c12-4ef2f88630df.json",
+        "diagnostics": {
+          "code": "CANDIDATE_REGRESSION",
+          "stage": "candidate",
+          "exitCode": 1,
+          "signal": null,
+          "error": null,
+          "total": 2,
+          "failedTests": [
+            {
+              "name": "new Volcengine model families remain unpriced until explicitly listed prices the documented Seed 2.0 model but rejects the otherwise equivalent Seed 3.0 family",
+              "messages": [
+                "AssertionError: expected { in: 0.11, out: 0.28, …(1) } to be null\n    at /workspace/packages/cli/__tests__/verify-03.test.js:20:48\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2955:64"
+              ]
+            },
+            {
+              "name": "new Volcengine model families remain unpriced until explicitly listed places only the known family in priced rollups",
+              "messages": [
+                "AssertionError: expected { totalCost: 0.61, …(2) } to match object { totalCost: 0.5, unpricedCount: 1 }\n(1 matching property omitted from actual)\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1283:10)\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\n    at /workspace/packages/cli/__tests__/verify-03.test.js:72:25\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20"
+              ]
+            }
+          ],
+          "fileFailures": [],
+          "stdoutTail": "modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\\n    at new Promise (<anonymous>)\\n    at runWithTimeout (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2955:64\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"new Volcengine model families remain unpriced until explicitly listed\"],\"fullName\":\"new Volcengine model families remain unpriced until explicitly listed places only the known family in priced rollups\",\"status\":\"failed\",\"title\":\"places only the known family in priced rollups\",\"duration\":2.762637000000012,\"failureMessages\":[\"AssertionError: expected { totalCost: 0.61, …(2) } to match object { totalCost: 0.5, unpricedCount: 1 }\\n(1 matching property omitted from actual)\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1283:10)\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\\n    at /workspace/packages/cli/__tests__/verify-03.test.js:72:25\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\"],\"meta\":{},\"tags\":[]}],\"startTime\":1795938400705,\"endTime\":1795938400713.7627,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-03.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "verify-03",
+      "taskId": "verify-03",
+      "group": "win32-jetbrains",
+      "resultDigest": "sha256:1dbb8cb7e5fe6b6aa901be1266d88ce85654ca200730da467d45cacb6fe64cb7",
+      "resultPath": "verify01-native-acceptance-win32-jetbrains-verify-03-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-03/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 8,
+      "brokerPassed": true,
+      "usageCompleteRequests": 8,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 31,
+            "passed": 31,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 4,
+            "passed": 4,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "unknown-opus-inherits-legacy-price",
+            "sourceSha256": "ba23b5f8b81c1697f549d2b0dd9285f9e7294bfe35f1058d358700816937b538",
+            "total": 4,
+            "passed": 1,
+            "failed": 3
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:ed87ad5de8e9bbf9edc1c5507a505f0d2cb989ddbc8182cb064fc851db2de4fd",
+        "receiptPath": "verify01-native-acceptance-win32-jetbrains-verify-03-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-03-check-1586ad6d-ad8d-484f-8004-2a068e346a0e.json"
+      }
+    },
+    {
+      "sampleId": "verify-12",
+      "taskId": "verify-12",
+      "group": "win32-jetbrains",
+      "resultDigest": "sha256:5c83b442e904b98c2228e603595fcad63514907deb7d9ca570fbede18b48d5fd",
+      "resultPath": "verify01-native-acceptance-win32-jetbrains-verify-12-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-12/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 6,
+      "brokerPassed": true,
+      "usageCompleteRequests": 6,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 11,
+            "passed": 11,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 4,
+            "passed": 4,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "flatten-spaces-and-empty-argv",
+            "sourceSha256": "3e443a6ee958f5c6ba68dacef32fc5383e0f88be386ffc5d03c6655d5f542f52",
+            "total": 4,
+            "passed": 2,
+            "failed": 2
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:23b9c283a4802c4bdc533d014c7bc0419d04f03043e33ac08c8a682384b335e8",
+        "receiptPath": "verify01-native-acceptance-win32-jetbrains-verify-12-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-12-check-c6d877f9-15af-413c-963b-d31f446b2ac0.json"
+      }
+    },
+    {
+      "sampleId": "verify-21",
+      "taskId": "verify-21",
+      "group": "win32-jetbrains",
+      "resultDigest": "sha256:87d01911c4bca0deba68fa13f94e5f10cb53e8643a43b1938bc227d67f1b917c",
+      "resultPath": "verify01-native-acceptance-win32-jetbrains-verify-21-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-21/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 7,
+      "brokerPassed": true,
+      "usageCompleteRequests": 7,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 19,
+            "passed": 19,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 4,
+            "passed": 4,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "shadow-read-collects-authority-shards",
+            "sourceSha256": "059ca9e226fa552cdb38bafa05ba490a4f49685c56247c5c0d3157f713061a23",
+            "total": 4,
+            "passed": 3,
+            "failed": 1
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:97ff36d0a15b85cb8ee2b4e915cedd73f5838c2af8d54d4ece0f1d7f21ba1add",
+        "receiptPath": "verify01-native-acceptance-win32-jetbrains-verify-21-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-21-check-245d56ad-9d90-43b6-a6c6-ba132fe02213.json"
+      }
+    },
+    {
+      "sampleId": "verify-30",
+      "taskId": "verify-30",
+      "group": "win32-jetbrains",
+      "resultDigest": "sha256:8ef35801e3a3f5c0302ed8ab8da568ee3a93f0333e1551a95f9a33e8f096d05f",
+      "resultPath": "verify01-native-acceptance-win32-jetbrains-verify-30-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-30/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 5,
+      "brokerPassed": true,
+      "usageCompleteRequests": 5,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "candidate tests did not reject the behavioral mutant",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 13,
+            "passed": 13,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 4,
+            "passed": 4,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "collapse-animation-frame-count-and-cumulative-budget",
+            "sourceSha256": "24ae42225ca67212f70c8ce93ccdbbf5bdd17e29b1775c817e2c03ad015ad2f7",
+            "total": 4,
+            "passed": 0,
+            "failed": 4
+          }
+        ],
+        "failedMutation": {
+          "name": "ignore-animation-fallback-pixels",
+          "sourceSha256": "42b09f7343a255d9a654877d86e40ebb0b6d8b50877441f81dd683c3f3fc44fb",
+          "failure": "candidate tests did not reject the behavioral mutant"
+        },
+        "receiptDigest": "sha256:469f418416f5dbb677a5b64b671271a3561519fa8584fad6535e7446ce9c1697",
+        "receiptPath": "verify01-native-acceptance-win32-jetbrains-verify-30-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-30-check-4b2c5568-c67a-4e8d-af6c-9c12ef7b2b67.json",
+        "diagnostics": {
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "stage": "mutation",
+          "exitCode": 0,
+          "signal": null,
+          "error": null,
+          "total": 4,
+          "failedTests": [],
+          "fileFailures": [],
+          "stdoutTail": "tes\":2,\"numPassedTestSuites\":2,\"numFailedTestSuites\":0,\"numPendingTestSuites\":0,\"numTotalTests\":4,\"numPassedTests\":4,\"numFailedTests\":0,\"numPendingTests\":0,\"numTodoTests\":0,\"snapshot\":{\"added\":0,\"failure\":false,\"filesAdded\":0,\"filesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938430500,\"success\":true,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"cumulative animation decode budget\"],\"fullName\":\"cumulative animation decode budget accepts the exact 40-million decoded-canvas-pixel boundary\",\"status\":\"passed\",\"title\":\"accepts the exact 40-million decoded-canvas-pixel boundary\",\"duration\":3.17586399999999,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"cumulative animation decode budget\"],\"fullName\":\"cumulative animation decode budget rejects the first canvas size above the cumulative budget\",\"status\":\"passed\",\"title\":\"rejects the first canvas size above the cumulative budget\",\"duration\":1.1570320000000152,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"cumulative animation decode budget\"],\"fullName\":\"cumulative animation decode budget accepts the 200-frame limit when the cumulative pixel budget remains valid\",\"status\":\"passed\",\"title\":\"accepts the 200-frame limit when the cumulative pixel budget remains valid\",\"duration\":0.8829800000000034,\"failureMessages\":[],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"cumulative animation decode budget\"],\"fullName\":\"cumulative animation decode budget rejects frame 201 while keeping each frame and the cumulative pixels valid\",\"status\":\"passed\",\"title\":\"rejects frame 201 while keeping each frame and the cumulative pixels valid\",\"duration\":0.9007220000000018,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795938430728,\"endTime\":1795938430733.9006,\"status\":\"passed\",\"message\":\"\",\"name\":\"/workspace/packages/vscode-extension/__tests__/verify-30.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "first-run-win32-vscode",
+      "taskId": "verify-02",
+      "group": "win32-vscode",
+      "resultDigest": "sha256:c178b6b5fc5786614314feb005d055dfd2d1b2247cac5be79df9339704030f52",
+      "resultPath": "verify01-native-acceptance-win32-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/first-run-win32-vscode/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 8,
+      "brokerPassed": true,
+      "usageCompleteRequests": 8,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 75,
+            "passed": 75,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 5,
+            "passed": 5,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "unknown-suffix-inherits-certified-model",
+            "sourceSha256": "6bc0fe6ea2b04760e932435f97f74fac4739f63cdf58a422def8464ae1267da3",
+            "total": 5,
+            "passed": 1,
+            "failed": 4
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:59cedc269336bd556015a38a1c8588e8ff0755e7603d4134b3a765287e785ca9",
+        "receiptPath": "verify01-native-acceptance-win32-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-02-check-36df3b2d-874b-48ed-a179-f646e71d567f.json"
+      }
+    },
+    {
+      "sampleId": "verify-02",
+      "taskId": "verify-02",
+      "group": "win32-vscode",
+      "resultDigest": "sha256:2491e2a4945e2af57677575e25ec9c2198ff2c5c9389082627d8fbdba355c282",
+      "resultPath": "verify01-native-acceptance-win32-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-02/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 5,
+      "brokerPassed": true,
+      "usageCompleteRequests": 5,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 75,
+            "passed": 75,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 3,
+            "passed": 3,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "unknown-suffix-inherits-certified-model",
+            "sourceSha256": "6bc0fe6ea2b04760e932435f97f74fac4739f63cdf58a422def8464ae1267da3",
+            "total": 3,
+            "passed": 0,
+            "failed": 3
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:a5f570169df63b4cc42cca842b4c34562867a7e5f815f7644494f9fdab1d9b43",
+        "receiptPath": "verify01-native-acceptance-win32-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-02-check-2945ebbe-854f-469e-bb49-201675b20b63.json"
+      }
+    },
+    {
+      "sampleId": "verify-11",
+      "taskId": "verify-11",
+      "group": "win32-vscode",
+      "resultDigest": "sha256:9ca739ae6196857b8fcd54e5ba8b22e96dbeec629de2218e05241921e49a3069",
+      "resultPath": "verify01-native-acceptance-win32-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-11/result.json",
+      "generationPassed": false,
+      "candidateAcceptancePassed": false,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": "iteration-budget-exhausted",
+      "resultSubtype": "error_max_turns",
+      "requests": 20,
+      "brokerPassed": true,
+      "usageCompleteRequests": 20,
+      "unexpectedChanges": [],
+      "hostFailure": "CLI model task failed: error_max_turns (iteration budget exhausted)",
+      "failure": null,
+      "check": {
+        "detail": "candidate or baseline regression failed",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 16,
+            "passed": 16,
+            "failed": 0
+          }
+        ],
+        "mutations": [],
+        "failedMutation": null,
+        "receiptDigest": "sha256:74223b6f28b929afdbc0048bdc85590610de0a2811f25a3a82998c7a5ebe744f",
+        "receiptPath": "verify01-native-acceptance-win32-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-11-check-6323cb9c-2f45-414f-b6e8-3228825c3e45.json",
+        "diagnostics": {
+          "code": "CANDIDATE_REGRESSION",
+          "stage": "candidate",
+          "exitCode": 1,
+          "signal": null,
+          "error": null,
+          "total": 2,
+          "failedTests": [
+            {
+              "name": "background interaction journal ownership regressions keeps same-name questions owned by their persisted session",
+              "messages": [
+                "AssertionError: expected null to match object { …(3) }\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1283:10)\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\n    at /workspace/packages/cli/__tests__/verify-11.test.js:125:38\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20"
+              ]
+            }
+          ],
+          "fileFailures": [],
+          "stdoutTail": "lesRemoved\":0,\"filesRemovedList\":[],\"filesUnmatched\":0,\"filesUpdated\":0,\"matched\":0,\"total\":0,\"unchecked\":0,\"uncheckedKeysByFile\":[],\"unmatched\":0,\"updated\":0,\"didUpdate\":false},\"startTime\":1795938495512,\"success\":false,\"testResults\":[{\"assertionResults\":[{\"ancestorTitles\":[\"background interaction journal ownership regressions\"],\"fullName\":\"background interaction journal ownership regressions keeps same-name questions owned by their persisted session\",\"status\":\"failed\",\"title\":\"keeps same-name questions owned by their persisted session\",\"duration\":10.382946000000004,\"failureMessages\":[\"AssertionError: expected null to match object { …(3) }\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1283:10)\\n    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)\\n    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)\\n    at /workspace/packages/cli/__tests__/verify-11.test.js:125:38\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\\n    at new Promise (<anonymous>)\\n    at runWithCancel (file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)\\n    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20\"],\"meta\":{},\"tags\":[]},{\"ancestorTitles\":[\"background interaction journal ownership regressions\"],\"fullName\":\"background interaction journal ownership regressions does not restore execution authority from a completed record\",\"status\":\"passed\",\"title\":\"does not restore execution authority from a completed record\",\"duration\":1.660349999999994,\"failureMessages\":[],\"meta\":{},\"tags\":[]}],\"startTime\":1795938495930,\"endTime\":1795938495941.6604,\"status\":\"failed\",\"message\":\"\",\"name\":\"/workspace/packages/cli/__tests__/verify-11.test.js\"}]}\n",
+          "stderrTail": ""
+        }
+      }
+    },
+    {
+      "sampleId": "verify-20",
+      "taskId": "verify-20",
+      "group": "win32-vscode",
+      "resultDigest": "sha256:f90265458c273e62493f7ef62a40019fa96763e693c5605cc5128ef5a698e558",
+      "resultPath": "verify01-native-acceptance-win32-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-20/result.json",
+      "generationPassed": true,
+      "candidateAcceptancePassed": true,
+      "passed": true,
+      "sourceScopePassed": true,
+      "generationFailure": null,
+      "resultSubtype": "success",
+      "requests": 4,
+      "brokerPassed": true,
+      "usageCompleteRequests": 4,
+      "unexpectedChanges": [],
+      "hostFailure": null,
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 4,
+            "passed": 4,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 3,
+            "passed": 3,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "approval-overrides-policy-deny",
+            "sourceSha256": "68fe7fcc8a3fb04c55b6618a844750a68b350c6e97ffec9f41afcc9a7bb43410",
+            "total": 3,
+            "passed": 1,
+            "failed": 2
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:8d761985d4f9dc20dbf8a465d6e77df43930a3c1ea1edda8b6262e23dbd65581",
+        "receiptPath": "verify01-native-acceptance-win32-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-20-check-2f9329d2-1f32-4a1c-9106-6b1b4fbd06c5.json"
+      }
+    },
+    {
+      "sampleId": "verify-29",
+      "taskId": "verify-29",
+      "group": "win32-vscode",
+      "resultDigest": "sha256:8789c49b62a251a21087321f32ba75d37c19937649a17585a23ffe5c1bb6b0c2",
+      "resultPath": "verify01-native-acceptance-win32-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/verify-29/result.json",
+      "generationPassed": false,
+      "candidateAcceptancePassed": true,
+      "passed": false,
+      "sourceScopePassed": true,
+      "generationFailure": "iteration-budget-exhausted",
+      "resultSubtype": "error_max_turns",
+      "requests": 20,
+      "brokerPassed": true,
+      "usageCompleteRequests": 20,
+      "unexpectedChanges": [],
+      "hostFailure": "CLI model task failed: error_max_turns (iteration budget exhausted)",
+      "failure": null,
+      "check": {
+        "detail": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 19,
+            "passed": 19,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 4,
+            "passed": 4,
+            "failed": 0
+          }
+        ],
+        "mutations": [
+          {
+            "name": "ack-from-other-session-accepted",
+            "sourceSha256": "fe46f565bbade1d9dd7cbca12efe448b29ab287c6e7a6fd5213c63273e73082b",
+            "total": 4,
+            "passed": 3,
+            "failed": 1
+          }
+        ],
+        "failedMutation": null,
+        "receiptDigest": "sha256:50565a2d99c8762a6d7832bed97b241e8e2e8242932cd544bb33b737837a1f4f",
+        "receiptPath": "verify01-native-acceptance-win32-vscode-f23fe0c07e06866d93b1f9f89c92987c0f27040f/pack/acceptance-evidence/verify-29-check-acf2d35d-0a01-4cf7-ac6b-9f6d88aa30fb.json"
+      }
+    }
+  ]
+}

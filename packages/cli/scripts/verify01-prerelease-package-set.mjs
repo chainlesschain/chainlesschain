@@ -1,6 +1,11 @@
 #!/usr/bin/env node
 /** Explicit prepublication artifacts. Public package selection never falls back here. */
 import assert from "node:assert/strict";
+import { isNativeDeliveryRecoveryPolicy } from "../src/lib/native-delivery-recovery.js";
+import {
+  lkFollowupBudgets,
+  usesLkProviderContext,
+} from "./verify01-lk-followup.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -8,7 +13,10 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 
-const repository = "chainlesschain/chainlesschain";
+const repositories = new Map([
+  ["chainlesschain/chainlesschain", null],
+  ["longfa/chainlesschain", 1113474176],
+]);
 const schema = "chainlesschain.verify01-prerelease-package-set/v1";
 const workflow = ".github/workflows/verify01-prerelease-packages.yml";
 const digest = (bytes) =>
@@ -19,7 +27,10 @@ export function prereleasePackageBinding(manifest) {
   const binding = manifest?.prepublication;
   if (binding === undefined) return null;
   assert.equal(binding.schema, schema);
-  assert.equal(binding.repository, repository);
+  assert.ok(
+    repositories.has(binding.repository),
+    "untrusted candidate repository",
+  );
   assert.equal(binding.workflow, workflow);
   assert.equal(binding.distribution, "prerelease-actions-artifact");
   assert.match(binding.sourceCommit ?? "", /^[a-f0-9]{40}$/u);
@@ -30,8 +41,24 @@ export function prereleasePackageBinding(manifest) {
   assert.match(binding.artifactDigest ?? "", /^sha256:[a-f0-9]{64}$/u);
   for (const key of ["runId", "artifactId"])
     assert.ok(Number.isSafeInteger(binding[key]) && binding[key] > 0);
-  assert.equal(binding.contextWindowTokens, 32768);
+  if (usesLkProviderContext(manifest.lkFollowup?.id)) {
+    lkFollowupBudgets(manifest, "lk");
+    assert.ok(
+      !Object.hasOwn(binding, "contextWindowTokens"),
+      "LK provider-context candidates must omit the diagnostic context limit",
+    );
+  } else {
+    assert.equal(binding.contextWindowTokens, 32768);
+  }
   assert.equal(binding.published, false);
+  if (binding.comparisonProject !== undefined) {
+    const comparison = binding.comparisonProject;
+    assert.equal(manifest.cohort?.provider, "lk");
+    assert.equal(manifest.cohort?.samples, 45);
+    assert.match(comparison?.commit ?? "", /^[a-f0-9]{40}$/u);
+    assert.equal(comparison.commit, manifest.cohort.projectCommit);
+    assert.match(comparison.planDigest ?? "", /^sha256:[a-f0-9]{64}$/u);
+  }
   assert.deepEqual(Object.keys(binding.files).sort(), [
     "cli",
     "jetbrains",
@@ -72,17 +99,30 @@ export function prereleasePackageBinding(manifest) {
     "src/lib/coding-change-review-context.js",
   ])
     assert.ok(paths.has(required));
+  if (manifest.nativeDeliveryRecovery !== undefined) {
+    assert.ok(isNativeDeliveryRecoveryPolicy(manifest.nativeDeliveryRecovery));
+    assert.ok(
+      paths.has("src/lib/native-delivery-recovery.js"),
+      "candidate recovery runtime requires a bound module digest",
+    );
+  }
   return structuredClone(binding);
 }
 
 export function verifyPrereleaseArtifactMetadata(binding, run, artifact) {
+  assert.ok(
+    repositories.has(binding.repository),
+    "untrusted candidate repository",
+  );
   assert.equal(run.id, binding.runId);
   assert.equal(run.head_sha, binding.sourceCommit);
   assert.equal(run.path, workflow);
   assert.equal(run.event, "workflow_dispatch");
   assert.equal(run.status, "completed");
   assert.equal(run.conclusion, "success");
-  assert.equal(run.repository.full_name, repository);
+  assert.equal(run.repository.full_name, binding.repository);
+  const repositoryId = repositories.get(binding.repository);
+  if (repositoryId !== null) assert.equal(run.repository.id, repositoryId);
   assert.equal(artifact.id, binding.artifactId);
   assert.equal(artifact.name, binding.artifactName);
   assert.equal(artifact.digest, binding.artifactDigest);
@@ -176,6 +216,7 @@ async function download(manifestFile, outputDirectory) {
   const manifest = JSON.parse(fs.readFileSync(manifestFile, "utf8"));
   const binding = prereleasePackageBinding(manifest);
   if (!binding) return;
+  const { repository } = binding;
   const runCommand = promisify(execFile);
   const execute = async (args) => {
     try {
@@ -298,6 +339,11 @@ export function createPrereleaseBundle(
     "src/lib/context-memory-kernel/task-binding.js",
     "src/lib/context-memory-kernel/jsonl-session-context-port.js",
     "src/runtime/message-roles.js",
+    ...(fs.existsSync(
+      path.join(root, "packages/cli/src/lib/native-delivery-recovery.js"),
+    )
+      ? ["src/lib/native-delivery-recovery.js"]
+      : []),
     ...(fs.existsSync(
       path.join(root, "packages/cli/src/runtime/tool-argument-recovery.js"),
     )

@@ -1,0 +1,1063 @@
+{
+  "schema": "chainlesschain.verify01-functional-coverage/v1",
+  "provider": "lk",
+  "model": "gpt-6.2-sol",
+  "packageVersions": {
+    "cli": "0.166.168",
+    "vscode": "0.37.204",
+    "jetbrains": "0.4.217"
+  },
+  "packageSetDigest": "sha256:ba924b64e1dde43e2e36c81ae9adbf015090857ee516971b2b482fa22568f202",
+  "projectCommit": "53c6bf14167284cf51ebbdd8cf69ae9701bfb914",
+  "originalRun": 46766136917,
+  "total": 45,
+  "originallyAccepted": 23,
+  "native": {
+    "scheduled": 33,
+    "acceptedReceipts": 33,
+    "generationPassed": 28,
+    "strictPassed": 18
+  },
+  "functionalSubstitutes": {
+    "scheduled": 12,
+    "acceptedReceipts": 12,
+    "generationPassed": 11,
+    "strictPassed": 5
+  },
+  "ordinary": {
+    "scheduled": 36,
+    "acceptedReceipts": 36,
+    "generationPassed": 31,
+    "strictPassed": 17
+  },
+  "firstRun": {
+    "scheduled": 9,
+    "acceptedReceipts": 9,
+    "generationPassed": 8,
+    "strictPassed": 6
+  },
+  "passedAfterAcceptanceOnlyRechecks": 25,
+  "formalSample": false,
+  "samples": [
+    {
+      "sampleId": "verify-01",
+      "taskId": "verify-01",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15551463916,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777429865,
+        "artifactId": 15555398521,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-02",
+      "taskId": "verify-02",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15549948923,
+        "passed": false,
+        "failure": "CLI model task failed: error_max_turns (iteration budget exhausted)",
+        "failureCode": "iteration-budget-exhausted"
+      },
+      "acceptance": {
+        "runId": 46777429865,
+        "artifactId": 15556060944,
+        "passed": false,
+        "candidatePassed": true,
+        "failure": "Independent operator checks passed; this is not a provider or task-outcome sample."
+      }
+    },
+    {
+      "sampleId": "verify-03",
+      "taskId": "verify-03",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15552673149,
+        "passed": false,
+        "failure": "budget-exhausted-without-checkpoint: model task failed before a restartable result; see real protocol",
+        "failureCode": "budget-exhausted-without-checkpoint"
+      },
+      "acceptance": {
+        "runId": 46777429865,
+        "artifactId": 15554388854,
+        "passed": false,
+        "candidatePassed": true,
+        "failure": "Independent operator checks passed; this is not a provider or task-outcome sample."
+      }
+    },
+    {
+      "sampleId": "verify-04",
+      "taskId": "verify-04",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15553367703,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777463112,
+        "artifactId": 15555184606,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate or baseline regression failed"
+      }
+    },
+    {
+      "sampleId": "verify-05",
+      "taskId": "verify-05",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15553389467,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777463112,
+        "artifactId": 15554403632,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-06",
+      "taskId": "verify-06",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15553658770,
+        "passed": false,
+        "failure": "native UI preparation exited 1/null",
+        "failureCode": "no-result-event"
+      },
+      "acceptance": {
+        "runId": 46777463112,
+        "artifactId": 15555394240,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate unchanged from initial workspace: packages/cli/__tests__/verify-followup-06.test.js"
+      }
+    },
+    {
+      "sampleId": "verify-07",
+      "taskId": "verify-07",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "win32-cli",
+      "coverage": "functional-substitute",
+      "delivery": {
+        "runId": 46781422765,
+        "artifactId": 15560075173,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46781422765,
+        "artifactId": 15559244020,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate or baseline regression failed"
+      }
+    },
+    {
+      "sampleId": "verify-08",
+      "taskId": "verify-08",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "linux-vscode",
+      "coverage": "functional-substitute",
+      "delivery": {
+        "runId": 46781422718,
+        "artifactId": 15558404989,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46781422718,
+        "artifactId": 15560342463,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate or baseline regression failed"
+      }
+    },
+    {
+      "sampleId": "verify-09",
+      "taskId": "verify-09",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "darwin-jetbrains",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15557027292,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46782206602,
+        "artifactId": 15559083949,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate tests did not reject the behavioral mutant"
+      }
+    },
+    {
+      "sampleId": "verify-10",
+      "taskId": "verify-10",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15550702868,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777429865,
+        "artifactId": 15555651025,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-11",
+      "taskId": "verify-11",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15550254132,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777429865,
+        "artifactId": 15556010019,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-12",
+      "taskId": "verify-12",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15552304201,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777429865,
+        "artifactId": 15555169625,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-13",
+      "taskId": "verify-13",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15552148411,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777463112,
+        "artifactId": 15555363989,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-14",
+      "taskId": "verify-14",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15553329727,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777463112,
+        "artifactId": 15553953861,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-15",
+      "taskId": "verify-15",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15554306241,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777463112,
+        "artifactId": 15554478988,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-16",
+      "taskId": "verify-16",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "darwin-cli",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15554156983,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46781635157,
+        "artifactId": 15559417672,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "skipped, pending, todo or empty tests cannot pass acceptance"
+      },
+      "acceptanceOnlyRecheck": {
+        "runId": 46787742648,
+        "artifactId": 15559972906,
+        "baselinePassed": true,
+        "candidatePassed": false,
+        "passed": false,
+        "failure": "candidate tests did not reject the behavioral mutant",
+        "setupReceiptDigest": "sha256:658dacd5397d1e1c94faa177ce755bf49911bc653213a8b3fe766f069d0f2d2c",
+        "checkReceiptDigest": "sha256:b40b13a9faa2e1085ba13b05a96504f8a754bb1ff2471b1b1a7041f44d7d4283"
+      }
+    },
+    {
+      "sampleId": "verify-17",
+      "taskId": "verify-17",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "linux-vscode",
+      "coverage": "functional-substitute",
+      "delivery": {
+        "runId": 46781422718,
+        "artifactId": 15559436429,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46781422718,
+        "artifactId": 15559214003,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate tests did not reject the behavioral mutant"
+      }
+    },
+    {
+      "sampleId": "verify-18",
+      "taskId": "verify-18",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "coverage": "functional-substitute",
+      "delivery": {
+        "runId": 46781423551,
+        "artifactId": 15559758182,
+        "passed": false,
+        "failure": "budget-exhausted-without-checkpoint: model task failed before a restartable result; see real protocol",
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46781423551,
+        "artifactId": 15560800398,
+        "passed": false,
+        "candidatePassed": true,
+        "failure": "Independent operator checks passed; this is not a provider or task-outcome sample."
+      }
+    },
+    {
+      "sampleId": "verify-19",
+      "taskId": "verify-19",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15552166966,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777429865,
+        "artifactId": 15556060963,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-20",
+      "taskId": "verify-20",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15552735224,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777429865,
+        "artifactId": 15554263744,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-21",
+      "taskId": "verify-21",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15553488628,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777429865,
+        "artifactId": 15554703728,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "skipped, pending, todo or empty tests cannot pass acceptance"
+      },
+      "acceptanceOnlyRecheck": {
+        "runId": 46787740669,
+        "artifactId": 15560655367,
+        "baselinePassed": true,
+        "candidatePassed": true,
+        "passed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:e4294328e8bbe165ead9157d8220e8d10552b682534f672f72921bef2fcc07e4",
+        "checkReceiptDigest": "sha256:099c097ff38f8a47e27ad3e75efb8c6bbb05f03d0dc510a5eaab51eccda8dee5"
+      }
+    },
+    {
+      "sampleId": "verify-22",
+      "taskId": "verify-22",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15552448018,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777463112,
+        "artifactId": 15554244067,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "skipped, pending, todo or empty tests cannot pass acceptance"
+      },
+      "acceptanceOnlyRecheck": {
+        "runId": 46787740495,
+        "artifactId": 15561445254,
+        "baselinePassed": true,
+        "candidatePassed": true,
+        "passed": true,
+        "failure": null,
+        "setupReceiptDigest": "sha256:4660a9cb23597d6eb2954646a6d5037444d7f731ed78b348dd5162d45aec0c74",
+        "checkReceiptDigest": "sha256:bc136d3c672afd679cfc2454355bd0cd9a74739e905e6a780e25efd1f03925cb"
+      }
+    },
+    {
+      "sampleId": "verify-23",
+      "taskId": "verify-23",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15552608829,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777463112,
+        "artifactId": 15556056357,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-24",
+      "taskId": "verify-24",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15552958848,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777463112,
+        "artifactId": 15555821274,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-25",
+      "taskId": "verify-25",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "win32-cli",
+      "coverage": "functional-substitute",
+      "delivery": {
+        "runId": 46781422765,
+        "artifactId": 15560307061,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46781422765,
+        "artifactId": 15558489272,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-26",
+      "taskId": "verify-26",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "linux-vscode",
+      "coverage": "functional-substitute",
+      "delivery": {
+        "runId": 46781422718,
+        "artifactId": 15559008797,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46781422718,
+        "artifactId": 15557954698,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate or baseline regression failed"
+      }
+    },
+    {
+      "sampleId": "verify-27",
+      "taskId": "verify-27",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "coverage": "functional-substitute",
+      "delivery": {
+        "runId": 46781423551,
+        "artifactId": 15560299364,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46781423551,
+        "artifactId": 15559698143,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-28",
+      "taskId": "verify-28",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15551576023,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777429865,
+        "artifactId": 15554518288,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate or baseline regression failed"
+      }
+    },
+    {
+      "sampleId": "verify-29",
+      "taskId": "verify-29",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15552156990,
+        "passed": false,
+        "failure": "CLI model task failed: unsuccessful terminal result",
+        "failureCode": "provider-fetch-failed"
+      },
+      "acceptance": {
+        "runId": 46777429865,
+        "artifactId": 15556260974,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate unchanged from initial workspace: packages/vscode-extension/__tests__/verify-followup-29.test.js"
+      }
+    },
+    {
+      "sampleId": "verify-30",
+      "taskId": "verify-30",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15552653023,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777429865,
+        "artifactId": 15555546603,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "mutant failure must include an assertion, not a syntax/import/runner error"
+      }
+    },
+    {
+      "sampleId": "verify-31",
+      "taskId": "verify-31",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15553651603,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777463112,
+        "artifactId": 15555058252,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate or baseline regression failed"
+      }
+    },
+    {
+      "sampleId": "verify-32",
+      "taskId": "verify-32",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15552653421,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777463112,
+        "artifactId": 15555058575,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-33",
+      "taskId": "verify-33",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15554745867,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777463112,
+        "artifactId": 15555068393,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate or baseline regression failed"
+      }
+    },
+    {
+      "sampleId": "verify-34",
+      "taskId": "verify-34",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "win32-cli",
+      "coverage": "functional-substitute",
+      "delivery": {
+        "runId": 46781422765,
+        "artifactId": 15559725531,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46781422765,
+        "artifactId": 15559343378,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-35",
+      "taskId": "verify-35",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "linux-vscode",
+      "coverage": "functional-substitute",
+      "delivery": {
+        "runId": 46781422718,
+        "artifactId": 15558099170,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46781422718,
+        "artifactId": 15558229128,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "verify-36",
+      "taskId": "verify-36",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "coverage": "functional-substitute",
+      "delivery": {
+        "runId": 46781423551,
+        "artifactId": 15560268278,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46781423551,
+        "artifactId": 15560925387,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate or baseline regression failed"
+      }
+    },
+    {
+      "sampleId": "first-run-win32-cli",
+      "taskId": "verify-01",
+      "kind": "first-run",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15550427137,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777429865,
+        "artifactId": 15553834155,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "first-run-win32-vscode",
+      "taskId": "verify-02",
+      "kind": "first-run",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15552715542,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777429865,
+        "artifactId": 15555900361,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "taskId": "verify-03",
+      "kind": "first-run",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15552168328,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777429865,
+        "artifactId": 15555985438,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate or baseline regression failed"
+      }
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "taskId": "verify-04",
+      "kind": "first-run",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15553300120,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777463112,
+        "artifactId": 15554853399,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "first-run-linux-vscode",
+      "taskId": "verify-05",
+      "kind": "first-run",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15551139861,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777463112,
+        "artifactId": 15556250482,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "taskId": "verify-06",
+      "kind": "first-run",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15554595232,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46777463112,
+        "artifactId": 15555364383,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-cli",
+      "taskId": "verify-07",
+      "kind": "first-run",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "win32-cli",
+      "coverage": "functional-substitute",
+      "delivery": {
+        "runId": 46781422765,
+        "artifactId": 15559741990,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46781422765,
+        "artifactId": 15558663941,
+        "passed": true,
+        "candidatePassed": true,
+        "failure": null
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-vscode",
+      "taskId": "verify-08",
+      "kind": "first-run",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "linux-vscode",
+      "coverage": "functional-substitute",
+      "delivery": {
+        "runId": 46781422718,
+        "artifactId": 15559622321,
+        "passed": true,
+        "failure": null,
+        "failureCode": null
+      },
+      "acceptance": {
+        "runId": 46781422718,
+        "artifactId": 15559757708,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate or baseline regression failed"
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-jetbrains",
+      "taskId": "verify-09",
+      "kind": "first-run",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "darwin-jetbrains",
+      "coverage": "native-original",
+      "delivery": {
+        "runId": 46766136917,
+        "artifactId": 15557281997,
+        "passed": false,
+        "failure": "budget-exhausted-without-checkpoint: model task failed before a restartable result; see real protocol",
+        "failureCode": "budget-exhausted-without-checkpoint"
+      },
+      "acceptance": {
+        "runId": 46782206602,
+        "artifactId": 15559607683,
+        "passed": false,
+        "candidatePassed": false,
+        "failure": "candidate tests did not reject the behavioral mutant"
+      }
+    }
+  ]
+}

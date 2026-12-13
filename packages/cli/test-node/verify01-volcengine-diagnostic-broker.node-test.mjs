@@ -873,3 +873,18 @@ test("response limit remains unknown usage and poisons further dispatch", async 
     assert.equal(summary.actualBilledCostCny, null);
   }
 });
+
+test("the recorded upstream HTTP status identifies an externally blocked request", async (t) => {
+  const { broker, send } = await fixture(t, async () => ({
+    status: 429,
+    raw: Buffer.from("rate limited"),
+  }));
+  try {
+    await send();
+    const task = broker.taskStatus("verify-04");
+    assert.equal(task.passed, false);
+    assert.equal(task.failedHttpStatus, 429);
+  } finally {
+    await broker.close();
+  }
+});

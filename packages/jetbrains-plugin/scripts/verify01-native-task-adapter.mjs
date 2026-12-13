@@ -5,6 +5,11 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  LK_LONG_RUN_BUDGETS,
+  assertVerify01IdeTurns,
+  lkAgentPlanningFlags,
+} from "../../cli/scripts/verify01-lk-followup.mjs";
 import { cliShim } from "./verify01-public-first-run.mjs";
 import {
   launchLogged,
@@ -17,10 +22,184 @@ import {
   waitForPortFree,
 } from "../../../scripts/lib/verify01-diagnostic-port.mjs";
 import { verifyDiagnosticCapture } from "../../../scripts/lib/verify01-diagnostic-evidence.mjs";
+import { isGradlePreparationRateLimit } from "../../../scripts/lib/verify01-gradle-bootstrap.mjs";
+import {
+  parseAgentStream,
+  verifyAgentTerminal,
+} from "../../cli/src/lib/eval/stream-terminal.js";
+import {
+  sameFileStatIdentity,
+  samePathHandleFileIdentity,
+  withTrustedFileParentSync,
+} from "../../cli/src/lib/secure-file-identity.js";
 
 const pkg = fileURLToPath(new URL("../", import.meta.url));
+const GRADLE_RATE_LIMIT = "gradle-classpath-http-429";
 const digest = (bytes) =>
   "sha256:" + createHash("sha256").update(bytes).digest("hex");
+
+export async function prepareNativeUi({
+  launchPreparation,
+  deadline,
+  outputDir,
+  wait = delay,
+}) {
+  const labels = ["prepare", "prepare-retry", "prepare-retry-2"];
+  for (const [index, label] of labels.entries()) {
+    const preparation = launchPreparation(label);
+    const stage = index
+      ? "native UI preparation retry"
+      : "native UI preparation";
+    try {
+      await requireSuccess(preparation, deadline, stage);
+      return;
+    } catch (error) {
+      const code = preparation.child.exitCode;
+      const log = path.join(outputDir, `${label}.log`);
+      const delayMs = (index + 1) * 30000;
+      if (
+        error.cleanupUnconfirmed ||
+        !preparation.closed ||
+        !Number.isInteger(code) ||
+        code === 0 ||
+        preparation.child.signalCode !== null ||
+        error.message !== `${stage} exited ${code}/null` ||
+        (fs.statSync(log, { throwIfNoEntry: false })?.size ?? Infinity) >
+          512 * 1024 ||
+        !isGradlePreparationRateLimit(fs.readFileSync(log, "utf8"), {
+          includeKotlinCompiler: true,
+          includeUiTestClasspath: true,
+        })
+      )
+        throw error;
+      if (index < labels.length - 1 && Date.now() + delayMs < deadline) {
+        await wait(delayMs);
+        if (Date.now() < deadline) continue;
+      }
+      throw Object.assign(
+        new Error(
+          `${error.message}: Gradle classpath dependency download returned HTTP 429 (see ${label}.log)`,
+          { cause: error },
+        ),
+        { code: GRADLE_RATE_LIMIT },
+      );
+    }
+  }
+}
+
+export function jetBrainsCheckpointFailureCode({
+  ok,
+  stdout = "",
+  brokerStatus,
+  physicalRequestBudget,
+}) {
+  if (
+    ok ||
+    verifyAgentTerminal(stdout, { allowSessionEnd: true }).terminalVerified
+  )
+    return null;
+  const turnsExhausted = parseAgentStream(stdout).events.some(
+    (event) => event.type === "result" && event.subtype === "error_max_turns",
+  );
+  const requestsExhausted =
+    Number.isSafeInteger(physicalRequestBudget) &&
+    physicalRequestBudget > 0 &&
+    Number.isSafeInteger(brokerStatus?.physicalRequestsStarted) &&
+    brokerStatus.physicalRequestsStarted >= physicalRequestBudget;
+  return turnsExhausted || requestsExhausted
+    ? "budget-exhausted-without-checkpoint"
+    : null;
+}
+
+/** Preserve bounded, regular candidate files even when restart never occurs. */
+export function snapshotNativeCandidates(
+  workspace,
+  expectedFiles,
+  outputDir,
+  secrets = [],
+) {
+  const root = fs.realpathSync(workspace);
+  const files = [];
+  for (const file of expectedFiles) {
+    let failureStage = "resolve";
+    try {
+      assert.ok(
+        typeof file === "string" &&
+          !/[\\:\0]/u.test(file) &&
+          file
+            .split("/")
+            .every((part) => part && part !== "." && part !== ".."),
+      );
+      const absolute = path.resolve(root, file);
+      assert.equal(fs.realpathSync(absolute), absolute);
+      failureStage = "inspect";
+      const bytes = withTrustedFileParentSync(
+        fs,
+        absolute,
+        ({ canonicalPath, parentDevice }) => {
+          assert.equal(canonicalPath, absolute);
+          const before = fs.lstatSync(canonicalPath, { bigint: true });
+          assert.ok(
+            before.isFile() &&
+              !before.isSymbolicLink() &&
+              before.nlink === 1n &&
+              before.size <= 4n * 1024n * 1024n,
+          );
+          failureStage = "open";
+          const fd = fs.openSync(
+            canonicalPath,
+            fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0),
+          );
+          try {
+            failureStage = "identity";
+            const opened = fs.fstatSync(fd, { bigint: true });
+            assert.ok(
+              opened.isFile() &&
+                samePathHandleFileIdentity(before, opened, parentDevice),
+            );
+            failureStage = "read";
+            const size = Number(opened.size);
+            const buffer = Buffer.alloc(size + 1);
+            const count = fs.readSync(fd, buffer, 0, buffer.length, 0);
+            failureStage = "stability";
+            const after = fs.fstatSync(fd, { bigint: true });
+            assert.ok(count === size && sameFileStatIdentity(opened, after));
+            assert.equal(fs.realpathSync(canonicalPath), canonicalPath);
+            return buffer.subarray(0, count);
+          } finally {
+            fs.closeSync(fd);
+          }
+        },
+      );
+      failureStage = "credentials";
+      assert.ok(
+        !secrets
+          .filter(Boolean)
+          .some((secret) => bytes.includes(Buffer.from(secret))),
+      );
+      const relative = path.posix.join("pre-restart-candidate", file);
+      const destination = path.join(outputDir, relative);
+      failureStage = "save";
+      fs.mkdirSync(path.dirname(destination), { recursive: true });
+      fs.writeFileSync(destination, bytes, { flag: "wx", mode: 0o600 });
+      files.push({
+        file,
+        path: relative,
+        digest: digest(bytes),
+        bytes: bytes.length,
+      });
+    } catch (error) {
+      files.push({
+        file,
+        failureCode: "candidate-snapshot-unavailable",
+        failureStage,
+        errorCode: error?.code ?? null,
+      });
+    }
+  }
+  return { stage: "before-restart", files };
+}
+
 async function robotReady() {
   try {
     return (
@@ -218,10 +397,10 @@ function captureCliStderr(node, cli, args, options) {
 export function adapterArgv(
   cliPath,
   capture,
-  { reviewChanges = false, maxTurns = 20 } = {},
+  { reviewChanges = false, maxTurns = 20, lkProfileId } = {},
 ) {
   assert.equal(typeof reviewChanges, "boolean");
-  assert.ok([20, 40].includes(maxTurns));
+  assertVerify01IdeTurns(maxTurns, lkProfileId);
   if (capture) {
     const options = {
       maxBytes: 1024 * 1024,
@@ -232,13 +411,21 @@ export function adapterArgv(
     for (const key of ["maxBytes", "maxLineBytes"])
       assert.ok(Number.isSafeInteger(options[key]) && options[key] > 0);
     return (
-      adapterArgv(cliPath, undefined, { reviewChanges, maxTurns }).replace(
+      adapterArgv(cliPath, undefined, {
+        reviewChanges,
+        maxTurns,
+        lkProfileId,
+      }).replace(
         "const child=spawn(",
         `if(args[0]==='agent'){(${captureCliStderr.toString()})(${JSON.stringify(process.execPath)},${JSON.stringify(cliPath)},args,${JSON.stringify(options)});}else{const child=spawn(`,
       ) + "}"
     );
   }
-  return `const {spawn}=require('node:child_process');const args=process.argv.slice(2);if(args[0]==='agent')args.push('--allowed-tools','read_file,search_files,list_dir,write_file,edit_file,edit_file_hashed','--no-ide','--no-mcp','--no-pdh','--no-jetbrains','--no-project-memory','--no-file-refs','--no-slash-macros','--max-turns','${maxTurns}');${reviewChanges ? "if(args[0]==='agent')args.push('--review-changes');" : ""}const child=spawn(${JSON.stringify(process.execPath)},[${JSON.stringify(cliPath)},...args],{stdio:'inherit',env:{...process.env,CC_TASK_WORKLOG:'0'}});child.on('error',e=>{console.error(e.message);process.exitCode=1});child.on('exit',code=>{process.exitCode=code??1});`;
+  const flags = lkAgentPlanningFlags(lkProfileId);
+  const planning = flags.length
+    ? `if(args[0]==='agent')args.push(...${JSON.stringify(flags)});`
+    : "";
+  return `const {spawn}=require('node:child_process');const args=process.argv.slice(2);${planning}if(args[0]==='agent')args.push('--allowed-tools','read_file,search_files,list_dir,write_file,edit_file,edit_file_hashed','--no-ide','--no-mcp','--no-pdh','--no-jetbrains','--no-project-memory','--no-file-refs','--no-slash-macros','--max-turns','${maxTurns}');${reviewChanges ? "if(args[0]==='agent')args.push('--review-changes');" : ""}const child=spawn(${JSON.stringify(process.execPath)},[${JSON.stringify(cliPath)},...args],{stdio:'inherit',env:{...process.env,CC_TASK_WORKLOG:'0'}});child.on('error',e=>{console.error(e.message);process.exitCode=1});child.on('exit',code=>{process.exitCode=code??1});`;
 }
 
 export async function runJetBrainsNativeTask({
@@ -257,14 +444,21 @@ export async function runJetBrainsNativeTask({
   versions,
   reviewChanges = false,
   maxTurns = 20,
+  lkProfileId,
+  physicalRequestBudget,
+  getBrokerStatus,
 }) {
   assert.equal(profile, path.join(profileHome, ".chainlesschain"));
-  assert.ok([20, 40].includes(maxTurns));
-  assert.ok(
-    deadline > Date.now() &&
-      deadline - Date.now() <= (maxTurns === 40 ? 60 : 30) * 60 * 1000,
-  );
-  const uiDeadline = Math.min(deadline, Date.now() + maxTurns * 60 * 1000);
+  assertVerify01IdeTurns(maxTurns, lkProfileId);
+  const now = Date.now();
+  const uiLimitMs =
+    maxTurns === 60
+      ? LK_LONG_RUN_BUDGETS.firstRunDeadlineMs
+      : maxTurns * 60_000;
+  const hostLimitMs =
+    maxTurns === 60 ? uiLimitMs : (maxTurns === 40 ? 60 : 30) * 60_000;
+  assert.ok(deadline > now && deadline - now <= hostLimitMs);
+  const uiDeadline = Math.min(deadline, now + uiLimitMs);
   assert.equal(digest(fs.readFileSync(pluginArchive)), pluginDigest);
   const captureDir = path.join(outputDir, "capture");
   fs.mkdirSync(captureDir);
@@ -286,7 +480,7 @@ export async function runJetBrainsNativeTask({
       {
         captureDir: path.join(outputDir, "cli-stderr-diagnostics"),
       },
-      { reviewChanges, maxTurns },
+      { reviewChanges, maxTurns, lkProfileId },
     ),
     { flag: "wx" },
   );
@@ -317,6 +511,7 @@ export async function runJetBrainsNativeTask({
   const buildEnv = { ...env };
   delete buildEnv.VOLCENGINE_API_KEY;
   delete buildEnv.OPENAI_API_KEY;
+  delete buildEnv.CC_API_KEY;
   const gradle = path.join(
     pkg,
     process.platform === "win32" ? "gradlew.bat" : "gradlew",
@@ -364,17 +559,26 @@ export async function runJetBrainsNativeTask({
     publicPluginDigest: pluginDigest,
     cliAdapterDigest: digest(fs.readFileSync(adapter)),
   };
+  const stopHost = async () => {
+    await stopOwned(active, {
+      requireRunningOwner: true,
+      gracefulStop: requestIdeExit,
+      gracefulDeadline: Math.min(deadline, Date.now() + 30000),
+    });
+    active = null;
+  };
+  let stage = "host_preparation";
   try {
     await assertPortFree({ port: 8082 });
-    await requireSuccess(
-      launch(
-        ["buildPlugin", "compileUiTestJava", ...base],
-        "prepare",
-        buildEnv,
-      ),
+    const prepareArgs = ["buildPlugin", "compileUiTestJava", ...base];
+    await prepareNativeUi({
+      launchPreparation: (label) => {
+        if (label !== "prepare") result.preparationRetry = true;
+        return launch(prepareArgs, label, buildEnv);
+      },
       deadline,
-      "native UI preparation",
-    );
+      outputDir,
+    });
     await requireSuccess(
       launch(
         [
@@ -389,6 +593,7 @@ export async function runJetBrainsNativeTask({
       deadline,
       "offline native driver contracts",
     );
+    stage = "task_execution";
     for (const phase of ["initial", "restart"]) {
       active = launch(["runIdeForUiTests", ...params], `ide-${phase}`);
       await preserveFailureDuringCleanup(
@@ -413,12 +618,20 @@ export async function runJetBrainsNativeTask({
           );
         },
         async () => {
-          await stopOwned(active, {
-            requireRunningOwner: true,
-            gracefulStop: requestIdeExit,
-            gracefulDeadline: Math.min(deadline, Date.now() + 30000),
-          });
-          active = null;
+          if (phase === "initial") {
+            const secrets = Object.entries(environment)
+              .filter(([name]) =>
+                /KEY|TOKEN|SECRET|PASSWORD|CAPABILITY/u.test(name),
+              )
+              .map(([, value]) => value);
+            result.candidateCheckpoint = snapshotNativeCandidates(
+              workspace,
+              task.expectedFiles,
+              outputDir,
+              secrets,
+            );
+          }
+          await stopHost();
         },
       );
       await waitForPortFree({
@@ -437,6 +650,8 @@ export async function runJetBrainsNativeTask({
     result.ok = true;
   } catch (error) {
     result.failure = error.message;
+    result.failureStage = stage;
+    if (error.code === GRADLE_RATE_LIMIT) result.failureCode = error.code;
     if (error.cleanupUnconfirmed) {
       result.cleanupUnconfirmed = true;
       result.cleanupFailure = error.cleanupFailure || error.message;
@@ -458,7 +673,8 @@ export async function runJetBrainsNativeTask({
     const protocol = path.join(captureDir, "protocol.json");
     if (fs.existsSync(protocol)) {
       try {
-        result.stdout = JSON.parse(fs.readFileSync(protocol, "utf8"))
+        const rows = JSON.parse(fs.readFileSync(protocol, "utf8"));
+        result.stdout = rows
           .filter((row) => row.direction === "output")
           .map((row) => JSON.stringify(row.event))
           .join("\n");
@@ -466,6 +682,21 @@ export async function runJetBrainsNativeTask({
         result.ok = false;
         result.failure ||= "invalid native protocol capture";
       }
+    }
+    let brokerStatus;
+    try {
+      brokerStatus = getBrokerStatus?.();
+    } catch {
+      /* The primary host failure remains authoritative. */
+    }
+    const failureCode = jetBrainsCheckpointFailureCode({
+      ...result,
+      brokerStatus,
+      physicalRequestBudget,
+    });
+    if (failureCode) {
+      result.failureCode = failureCode;
+      result.failure = `${failureCode}: ${result.failure || "no restartable result"}`;
     }
   }
   return result;

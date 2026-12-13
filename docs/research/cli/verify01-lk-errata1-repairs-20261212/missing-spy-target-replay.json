@@ -1,0 +1,126 @@
+{
+  "schema": "verify01-missing-spy-target-engineering-replay/v1",
+  "scope": "Offline operator and shared native diagnostic replay on the original-candidate failure. No new model call, correction or scoring. Native events are archived; the patched outgoing model request is verified using the real recovery loop with a mocked transport.",
+  "deliveryArtifact": "16606299465",
+  "acceptanceArtifact": "16607316214",
+  "sample": "first-run-linux-jetbrains",
+  "task": "verify-06",
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "packageSetDigest": "sha256:6786763ca5b7e05f5b0fc5a37834cacbed55cec21eb53ba99d50acbeb6d1e0c4",
+  "executionSourceCommit": "ec75e48b7ab42b7ad1aa8d8ee105a8726bec7024",
+  "deliverySummaryDigest": "sha256:e69f02a9a8e8de84ba1bd67b07472668f980edcf562474bdda5cdccf1bf991bf",
+  "acceptanceSummaryDigest": "sha256:f8bdc2cddc0ff304bfba4792d7494721200c20e49bcf80e04f51d23b8c1b1b42",
+  "originalCandidateFile": "first-run-linux-jetbrains/candidate/packages/cli/__tests__/verify-followup-06.test.js",
+  "candidateDigest": "sha256:f073f27df153549615304f778b9b11b2b386f100915e8e00a9156fa4b05e7ca1",
+  "receiptFile": "pack/acceptance-evidence/verify-06-check-95a35497-629f-4d90-801a-ce27b8cad348.json",
+  "receiptDigest": "sha256:8e50d308d5af0db869c9e96308bd9bc7b4532313587466e3a477cccb1bed8e20",
+  "originalBaseline": [
+    {
+      "kind": "baseline",
+      "total": 31,
+      "passed": 31,
+      "failed": 0
+    }
+  ],
+  "originalIndependentFailedCases": 2,
+  "recordedFinalNativeDiagnostic": {
+    "kind": "candidate-unresolved-at-completion",
+    "seq": 430,
+    "remainingModelTurns": 3,
+    "candidateDigest": "sha256:f073f27df153549615304f778b9b11b2b386f100915e8e00a9156fa4b05e7ca1",
+    "issue": {
+      "code": "CANDIDATE_EXECUTION_FAILED",
+      "path": "packages/cli/__tests__/verify-followup-06.test.js",
+      "line": 18
+    }
+  },
+  "archivedOperatorProjection": {
+    "status": "candidate-failed",
+    "code": "CANDIDATE_EXECUTION_FAILED",
+    "path": "packages/cli/__tests__/verify-followup-06.test.js",
+    "line": 18
+  },
+  "previousFixtureClassifierProjection": {
+    "status": "candidate-failed",
+    "code": "CANDIDATE_EXECUTION_FAILED",
+    "path": "packages/cli/__tests__/verify-followup-06.test.js",
+    "line": 18
+  },
+  "fixedProjection": {
+    "status": "candidate-failed",
+    "code": "CANDIDATE_EXECUTION_FAILED",
+    "path": "packages/cli/__tests__/verify-followup-06.test.js",
+    "line": 18,
+    "reason": "spy-target-missing"
+  },
+  "fixedProjectionsPerFailedTest": [
+    {
+      "status": "candidate-failed",
+      "code": "CANDIDATE_EXECUTION_FAILED",
+      "path": "packages/cli/__tests__/verify-followup-06.test.js",
+      "line": 18,
+      "reason": "spy-target-missing"
+    },
+    {
+      "status": "candidate-failed",
+      "code": "CANDIDATE_EXECUTION_FAILED",
+      "path": "packages/cli/__tests__/verify-followup-06.test.js",
+      "line": 18,
+      "reason": "spy-target-missing"
+    }
+  ],
+  "authenticatedInputs": {
+    "archived": {
+      "commit": "ec75e48b7ab42b7ad1aa8d8ee105a8726bec7024",
+      "operator": "sha256:cb979462acb92e0e75880ea1c2410438cb1056a1b6096b06a6d9d955e0deb861",
+      "protocol": "sha256:fe5577565952f7b95dd33042e4011f2ee6c113d7de52c3ef10c626452c02be77"
+    },
+    "previousFixtureFix": {
+      "commit": "289ca2adde3a6eeb667b245f67c77120e6d7e6fe",
+      "operator": "sha256:01cdf98f310fbd3fa9bdcb270d41427f6db4a56f7213f60ec38a1c1ffdd9bdf1",
+      "protocol": "sha256:0e49fe4fc9fa0d6d77cfb54a153c124e3b83c1181b6435e9749b868ea952644b"
+    },
+    "patchedWorkingTree": {
+      "base": "fc60993840141465c33b1d7f114144546dce2d08",
+      "operator": "sha256:25188850022f37cccf324f021da63d815c33121919478231636604d08d7f5568",
+      "protocol": "sha256:318189513ff9ca42291a4be5fd953cd53e3e470e1553d253874984905f756146"
+    },
+    "localVitestSpy": {
+      "version": "4.1.10",
+      "lockedImplementation": "sha256:125bd25008172821d8d88c96fa2ebd189d52bf1494302486669dde9a4bc5c62d"
+    }
+  },
+  "classification": "Exact missing-property headline with the official assert and spyOn frames immediately followed by a delivery-file call site. Only a fixed category, file and line are forwarded.",
+  "boundaryReplay": {
+    "differentRunnerSuppressed": true,
+    "indirectCallerSuppressed": true,
+    "missingAssertionFrameSuppressed": true,
+    "unsupportedHeadlineSuppressed": true,
+    "mutationSuppressed": true,
+    "cleanupSuppressed": true,
+    "originalCandidateOnly": true,
+    "untrustedPayloadStripped": true
+  },
+  "tests": {
+    "node": {
+      "passed": 78,
+      "suites": [
+        "verify01-cli-ide-improvements",
+        "verify01-native-preflight",
+        "verify01-native-task-campaign",
+        "verify01-native-task-checker",
+        "verify01-native-verified-repair",
+        "verify01-native-acceptance-report",
+        "verify01-failure-diagnostics"
+      ]
+    },
+    "vitest": {
+      "passed": 85,
+      "suites": [
+        "native-delivery-recovery.test.js",
+        "native-delivery-preflight-mailbox.test.js",
+        "verify01-review-pack-diagnostic.test.js"
+      ]
+    }
+  }
+}

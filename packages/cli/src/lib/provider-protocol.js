@@ -4,6 +4,33 @@ export function normalizeProviderBaseUrl(baseUrl) {
   return String(baseUrl || "").replace(/\/+$/u, "");
 }
 
+/** A provider's implicit environment key belongs to its registered endpoint. */
+export function providerEnvironmentKey(definition, baseUrl, env = process.env) {
+  const name = definition?.apiKeyEnv;
+  const key = name && env?.[name];
+  if (typeof key !== "string" || !key.trim()) return null;
+  // CC_API_KEY is an explicit override for the selected connection.
+  if (name === "CC_API_KEY") return key;
+  try {
+    const registered = new URL(definition.baseUrl);
+    const selected = new URL(baseUrl || definition.baseUrl);
+    if (
+      !["http:", "https:"].includes(registered.protocol) ||
+      selected.username ||
+      selected.password ||
+      selected.search ||
+      selected.hash
+    )
+      return null;
+    return normalizeProviderBaseUrl(selected.href) ===
+      normalizeProviderBaseUrl(registered.href)
+      ? key
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Validate custom targets without assuming a vendor, path, model, or key. */
 export function assertCustomProviderConnection(provider, { baseUrl, model }) {
   if (provider !== "custom") return;

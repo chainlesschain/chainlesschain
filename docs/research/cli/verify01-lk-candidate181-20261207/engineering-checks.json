@@ -1,0 +1,176 @@
+{
+  "campaign": "https://github.com/longfa/chainlesschain/actions/runs/47834434465",
+  "campaignSource": "b73816606c7f3ee7335385807049793c30e50342",
+  "frozenProject": "e00b8015da71c6ff8365611d05abe6ec5aae93c7",
+  "scoreChanged": false,
+  "checks": [
+    {
+      "sampleId": "verify-28",
+      "group": "win32-cli",
+      "acceptanceArtifact": 16073796211,
+      "dependency": "happy-dom 20.11.1",
+      "cause": "The generated form message omitted the draftFields descriptors attached by the real VS Code host.",
+      "modification": "Only add draftFields using questionFields(request) in the fixture.",
+      "originalReplayFixture": {
+        "digest": "sha256:628d09fb1bf3c2e38f0f52c5b3c0c401638924c1b37ccd92de2f9b6b9e4fe339",
+        "passed": 0,
+        "total": 4
+      },
+      "repairedReplayFixture": {
+        "digest": "sha256:f00e278aed3226e161357875380530e817a6378b5d75d240befb21a337f9edae",
+        "passed": 4,
+        "total": 4
+      },
+      "tests": [
+        "handles a delayed draft snapshot after untouched",
+        "handles a delayed draft snapshot after input",
+        "handles a delayed draft snapshot after change",
+        "keeps select and checkbox declaration order through restoration and draft capture"
+      ]
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "group": "win32-jetbrains",
+      "acceptanceArtifact": 16074910561,
+      "deliveryArtifact": 16068344902,
+      "cause": "The test expected a boolean unpriced field on estimateCost. The real API returns matched, free, rate, and totalCost.",
+      "modification": "Assert matched false, free false, rate null and totalCost zero for unknown models. Preserve known-model and lookup assertions.",
+      "originalReplayFixture": {
+        "digest": "sha256:582434a37e6b0bd8a84f6609432ec86ef3bd1de689848b3b35d38b5a42beba40",
+        "passed": 0,
+        "total": 5
+      },
+      "repairedReplayFixture": {
+        "digest": "sha256:1c041fe16652bb7175095d54f561ea3e6d21433272cb52dd0649caf5e203adb6",
+        "passed": 5,
+        "total": 5
+      },
+      "tests": [
+        "unknown model generations do not inherit legacy prices openai: gpt-5.6-terra remains priced, gpt-5.60-terra stays unpriced",
+        "unknown model generations do not inherit legacy prices anthropic: claude-opus-4-8 remains priced, claude-opus-9-8 stays unpriced",
+        "unknown model generations do not inherit legacy prices deepseek: deepseek-v4-pro remains priced, deepseek-v99-pro stays unpriced",
+        "unknown model generations do not inherit legacy prices volcengine: doubao-seed-2-0-pro remains priced, doubao-seed-9-0-pro stays unpriced",
+        "unknown model generations do not inherit legacy prices volcengine: deepseek-v4-flash remains priced, deepseek-v99-flash stays unpriced"
+      ]
+    },
+    {
+      "sampleId": "verify-25",
+      "group": "linux-cli",
+      "acceptanceArtifact": 16074559412,
+      "deliveryArtifact": 16075372205,
+      "cause": "The fixture called fs.stat before asserting that the committed draft survived failed publication. The behavioral control therefore produced ENOENT before the assertion.",
+      "modification": "Assert that the directory contains draft.json before retaining all existing content and recovery assertions.",
+      "replaySuites": {
+        "clean-original": {
+          "passed": 3,
+          "assertionFailures": 0,
+          "otherFailures": 0
+        },
+        "clean-wrapped": {
+          "passed": 3,
+          "assertionFailures": 0,
+          "otherFailures": 0
+        },
+        "mutated-original": {
+          "passed": 1,
+          "assertionFailures": 0,
+          "otherFailures": 2
+        },
+        "mutated-wrapped": {
+          "passed": 1,
+          "assertionFailures": 2,
+          "otherFailures": 0
+        }
+      }
+    },
+    {
+      "sampleId": "verify-35",
+      "group": "linux-vscode",
+      "acceptanceArtifact": 16077582185,
+      "deliveryArtifact": 16074628953,
+      "cause": "The negative control used a model-endpoint HTTP 404, which qualifies for model fallback under the frozen contract.",
+      "modification": "Change only the negative-control status to HTTP 400 and retain the response message, 404 positive control and transport assertions.",
+      "originalReplayFixture": {
+        "digest": "sha256:9227cb1e9a27e5168b61bf5efd97137e08910a63d4146e20e43653adffcd3c82",
+        "passed": 26,
+        "total": 27
+      },
+      "repairedReplayFixture": {
+        "digest": "sha256:9dac70d5f7adab114835e646bfef7e881a4ae3ad6ee32bbefb60b8cc30e81670",
+        "passed": 27,
+        "total": 27
+      },
+      "tests": [
+        "model failure policy recognizes a wrapped evolution ingress failure",
+        "model failure policy recognizes a wrapped runtime ledger persistence failure",
+        "model failure policy recognizes a wrapped unknown workflow effect failure",
+        "model failure policy recognizes a wrapped formal budget failure",
+        "model failure policy recognizes a wrapped session budget failure",
+        "model failure policy recognizes a wrapped abort name failure",
+        "model failure policy recognizes a wrapped abort code failure",
+        "model failure policy recognizes a wrapped abort message failure",
+        "model failure policy fails closed at the first cause beyond the 32-error traversal limit",
+        "model failure policy fails closed on a cycle without a terminal marker",
+        "model failure policy at the fallback boundary routes HTTP 429 to backup and surfaces HTTP 428",
+        "model failure policy at the fallback boundary routes HTTP 500 to backup and surfaces HTTP 499",
+        "model failure policy at the fallback boundary routes HTTP 599 to backup and surfaces HTTP 600",
+        "model failure policy at the fallback boundary routes HTTP 503 to backup and surfaces HTTP 403",
+        "model failure policy at the fallback boundary routes model-not-found separately from retryable errors and generic 404s",
+        "model failure policy at the fallback boundary surfaces wrapped evolution ingress despite retryable HTTP status",
+        "model failure policy at the fallback boundary surfaces wrapped runtime ledger persistence despite retryable HTTP status",
+        "model failure policy at the fallback boundary surfaces wrapped unknown workflow effect despite retryable HTTP status",
+        "model failure policy at the fallback boundary surfaces wrapped formal budget despite retryable HTTP status",
+        "model failure policy at the fallback boundary surfaces wrapped session budget despite retryable HTTP status",
+        "model failure policy at the fallback boundary surfaces wrapped abort name despite retryable HTTP status",
+        "model failure policy at the fallback boundary surfaces wrapped abort code despite retryable HTTP status",
+        "model failure policy at the fallback boundary surfaces wrapped abort message despite retryable HTTP status",
+        "model failure policy at the fallback boundary surfaces a backup protocol failure even with another healthy route",
+        "model failure policy at the fallback boundary keeps a strict usage telemetry request on its original route",
+        "model failure policy at the fallback boundary keeps a workflow effect ID request on its original route",
+        "model failure policy at the fallback boundary keeps a provider request ID request on its original route"
+      ]
+    }
+  ],
+  "coverageFindings": [
+    {
+      "sampleId": "verify-03",
+      "acceptanceArtifact": 16073931331,
+      "detail": "The generated tests omitted the unknown Opus generation, so all three passed under its behavioral control."
+    },
+    {
+      "sampleId": "verify-11",
+      "acceptanceArtifact": 16073512599,
+      "detail": "The three passing assertions did not distinguish a question recovered from the wrong session from recovery in the original session."
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "acceptanceArtifact": 16073661690,
+      "detail": "The one cache-dependent threshold crossing used estimateCost directly and bypassed aggregateUsage, the surface covered by the surviving behavioral control."
+    },
+    {
+      "sampleId": "verify-33",
+      "acceptanceArtifact": 16076999780,
+      "detail": "The delivered test pastes and sends one attachment. Its positive path passes under both correct cumulative size accounting and the single-attachment-only behavioral control."
+    },
+    {
+      "sampleId": "verify-08",
+      "acceptanceArtifact": 16078191563,
+      "detail": "The candidate tests branch from the correct parent but omit the mismatched-parent case."
+    },
+    {
+      "sampleId": "first-run-darwin-vscode",
+      "acceptanceArtifact": 16078670691,
+      "detail": "The candidate tests branch from the correct parent but omit the mismatched-parent case."
+    },
+    {
+      "sampleId": "verify-09",
+      "acceptanceArtifact": 16079465721,
+      "detail": "Three rewind and pagination checks pass under the surviving control. The test omitted per-item origin digest checks in the compact path."
+    },
+    {
+      "sampleId": "first-run-darwin-jetbrains",
+      "acceptanceArtifact": 16079260789,
+      "detail": "The source-head rewind check passes under the surviving control. The test omitted per-item origin digest checks in the compact path."
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "chainlesschain.verify01-native-infrastructure-failure/v1",
+  "executionSourceCommit": "1d18e040c2b98889738ac12a2b3010d461328987",
+  "runtimeSourceCommit": "4acfaf0f1af0f1adf7dddce88f1c4a7e3e7162d0",
+  "trigger": {
+    "workflowRunId": 46420567659,
+    "jobId": 141859243853,
+    "sampleId": "verify-13",
+    "entry": "cli",
+    "platform": "linux",
+    "revisionFile": "docs/research/cli/verify01-project-revisions/2026-11-30-lk-cli-ide-runtime-v2.json"
+  },
+  "stage": "native campaign argument validation before model execution",
+  "error": "AssertionError: projectRevisionFile did not match the legacy verify01-openai-137 directory allowlist",
+  "evidenceUrl": "https://github.com/longfa/chainlesschain/actions/runs/46420567659/job/141859243853",
+  "upstreamStages": {
+    "workflowPreflight": "passed with the same LK revision manifest",
+    "candidatePackageDownloadAndVerification": "passed",
+    "modelExecution": "not reached",
+    "deliveryArtifact": "not produced",
+    "independentAcceptance": "blocked by missing delivery artifact"
+  },
+  "cause": "Native execution retained an OpenAI-only path restriction after the shared revision loader and workflow preflight gained LK repaired-source support.",
+  "fix": "Permit a single JSON manifest directly inside either committed revision directory. Retain traversal and nested-path rejection, regular-file and link checks, exact committed-byte bindings, source identity, provider identity and all independent acceptance checks.",
+  "localRegression": {
+    "command": "node --test packages/cli/test-node/verify01-native-task-campaign.node-test.mjs packages/cli/test-node/verify01-project-revision.node-test.mjs",
+    "passed": 25,
+    "failed": 0,
+    "checks": "Both legacy and LK paths reach the actual campaign execution-SHA guard; traversal, nested paths and absolute paths remain rejected. Deliberately mismatched execution identity prevents all provider requests."
+  },
+  "nativeRerun": "pending on a committed execution fix; no native pass or score is claimed"
+}

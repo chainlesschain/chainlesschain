@@ -51,16 +51,77 @@ export function isDistributionNetworkFailure(log, distributionUrl) {
   );
 }
 
-/** Only bootstrap the unchanged project wrapper. Never retry build or IDE tasks. */
+export function isGradlePreparationRateLimit(
+  log,
+  { includeKotlinCompiler = false, includeUiTestClasspath = false } = {},
+) {
+  const rootClasspath =
+    log.includes("A problem occurred configuring root project") &&
+    log.includes(
+      "Could not resolve all artifacts for configuration ':classpath'",
+    ) &&
+    !/^> Task\b/mu.test(log);
+  const kotlinCompilerClasspath =
+    includeKotlinCompiler &&
+    /(?:Execution failed for task ':compileKotlin'|(?:Execution failed for task|Could not determine the dependencies of task) ':warmVerify01KotlinCompiler')/u.test(
+      log,
+    ) &&
+    /Could not resolve all files for configuration ':(?:kotlinCompilerClasspath|kotlinCompilerPluginClasspathMain)'/u.test(
+      log,
+    ) &&
+    !/^> Task (?!:(?:compileKotlin|warmVerify01KotlinCompiler) )\S+ FAILED\s*$/mu.test(
+      log,
+    );
+  const uiTestClasspath =
+    includeUiTestClasspath &&
+    log.includes("Execution failed for task ':compileUiTestJava'.") &&
+    log.includes(
+      "Could not resolve all files for configuration ':uiTestCompileClasspath'.",
+    ) &&
+    !/^> Task (?!:compileUiTestJava )\S+ FAILED\s*$/mu.test(log);
+  if (
+    (!rootClasspath && !kotlinCompilerClasspath && !uiTestClasspath) ||
+    /Could not find |PKIX|certificate|checksum|verification failed|compilation (?:failed|error)|^e: /imu.test(
+      log,
+    )
+  )
+    return false;
+  const errors = log
+    .split(/\r?\n/u)
+    .filter((line) =>
+      /Could not (?:GET|HEAD)|Received status code/u.test(line),
+    );
+  return (
+    errors.length > 0 &&
+    errors.every((line) =>
+      /^\s*(?:>|Caused by: org\.gradle\.internal\.resource\.transport\.http\.HttpErrorStatusCodeException:) Could not (?:GET|HEAD) 'https:\/\/(?:repo\.maven\.apache\.org\/maven2|plugins\.gradle\.org\/m2)\/[^'\s]+'\. Received status code 429 from server: Too Many Requests\s*$/u.test(
+        line,
+      ),
+    )
+  );
+}
+
+/** Bootstrap the pinned wrapper and optionally resolve the Gradle build classpath. */
 export async function prepareGradle({
   projectDir,
   artifactDir,
   launch = launchLogged,
   attemptTimeoutMs = 90000,
   retryDelayMs = 3000,
+  configureProject = false,
+  warmKotlinCompiler = false,
+  configurationTimeoutMs = 240000,
+  configurationRetryDelayMs = 30000,
 }) {
   assert(Number.isSafeInteger(attemptTimeoutMs) && attemptTimeoutMs > 0);
   assert(Number.isSafeInteger(retryDelayMs) && retryDelayMs >= 0);
+  assert(
+    Number.isSafeInteger(configurationTimeoutMs) && configurationTimeoutMs > 0,
+  );
+  assert(
+    Number.isSafeInteger(configurationRetryDelayMs) &&
+      configurationRetryDelayMs >= 0,
+  );
   const properties = fs.readFileSync(
     path.join(projectDir, "gradle/wrapper/gradle-wrapper.properties"),
     "utf8",
@@ -78,15 +139,27 @@ export async function prepareGradle({
   const result = {
     distributionUrl,
     version: match[1],
-    scope: "wrapper --version only; build and IDE journeys are not retried",
+    scope: warmKotlinCompiler
+      ? "wrapper --version and exact native Kotlin compiler classpath"
+      : configureProject
+        ? "wrapper --version and project help; build and IDE journeys are not retried"
+        : "wrapper --version only; build and IDE journeys are not retried",
     passed: false,
     attempts: [],
   };
-  try {
+  async function runStage({
+    label,
+    args,
+    attempts,
+    logPrefix,
+    canRetry,
+    backoffMs,
+    timeoutMs = attemptTimeoutMs,
+  }) {
     for (let attempt = 1; attempt <= 3; attempt++) {
-      const logFile = path.join(artifactDir, `attempt-${attempt}.log`);
+      const logFile = path.join(artifactDir, `${logPrefix}-${attempt}.log`);
       const record = { attempt, startedAt: new Date().toISOString() };
-      result.attempts.push(record);
+      attempts.push(record);
       let handle;
       let failure;
       try {
@@ -95,14 +168,10 @@ export async function prepareGradle({
             projectDir,
             process.platform === "win32" ? "gradlew.bat" : "gradlew",
           ),
-          ["--version"],
+          args,
           { cwd: projectDir, env: process.env, logFile },
         );
-        await requireSuccess(
-          handle,
-          Date.now() + attemptTimeoutMs,
-          "Gradle distribution bootstrap",
-        );
+        await requireSuccess(handle, Date.now() + timeoutMs, label);
       } catch (error) {
         failure = error;
         record.error = error.message;
@@ -119,26 +188,54 @@ export async function prepareGradle({
           ? createHash("sha256").update(bytes).digest("hex")
           : null,
       });
-      if (!failure) {
-        assert(
-          log.split(/\r?\n/u).includes(`Gradle ${match[1]}`),
-          "Wrapper output did not confirm the pinned Gradle version",
-        );
-        result.passed = true;
-        return result;
-      }
+      if (!failure) return log;
       record.retryable = Boolean(
         handle?.closed &&
         Number.isInteger(handle.child.exitCode) &&
         handle.child.exitCode !== 0 &&
         handle.child.signalCode === null &&
-        failure.message ===
-          `Gradle distribution bootstrap exited ${handle.child.exitCode}/null` &&
-        isDistributionNetworkFailure(log, distributionUrl),
+        failure.message === `${label} exited ${handle.child.exitCode}/null` &&
+        canRetry(log),
       );
       if (!record.retryable || attempt === 3) throw failure;
-      await delay(retryDelayMs);
+      await delay(backoffMs * attempt);
     }
+  }
+
+  try {
+    const versionLog = await runStage({
+      label: "Gradle distribution bootstrap",
+      args: ["--version"],
+      attempts: result.attempts,
+      logPrefix: "attempt",
+      canRetry: (log) => isDistributionNetworkFailure(log, distributionUrl),
+      backoffMs: retryDelayMs,
+    });
+    assert(
+      versionLog.split(/\r?\n/u).includes(`Gradle ${match[1]}`),
+      "Wrapper output did not confirm the pinned Gradle version",
+    );
+    if (configureProject || warmKotlinCompiler) {
+      result.configurationAttempts = [];
+      await runStage({
+        label: "Gradle project configuration",
+        args: [
+          warmKotlinCompiler ? "warmVerify01KotlinCompiler" : "help",
+          "--no-daemon",
+          "--console=plain",
+        ],
+        attempts: result.configurationAttempts,
+        logPrefix: "configuration-attempt",
+        canRetry: (log) =>
+          isGradlePreparationRateLimit(log, {
+            includeKotlinCompiler: warmKotlinCompiler,
+          }),
+        backoffMs: configurationRetryDelayMs,
+        timeoutMs: configurationTimeoutMs,
+      });
+    }
+    result.passed = true;
+    return result;
   } catch (error) {
     result.error = error.message;
     throw error;
@@ -159,11 +256,15 @@ if (
     options: {
       "project-dir": { type: "string" },
       "artifact-dir": { type: "string" },
+      "configure-project": { type: "boolean" },
+      "warm-kotlin-compiler": { type: "boolean" },
     },
   });
   prepareGradle({
     projectDir: path.resolve(values["project-dir"]),
     artifactDir: path.resolve(values["artifact-dir"]),
+    configureProject: values["configure-project"],
+    warmKotlinCompiler: values["warm-kotlin-compiler"],
   }).then(
     (result) => console.log(JSON.stringify(result)),
     (error) => {

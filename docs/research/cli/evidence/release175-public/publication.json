@@ -1,0 +1,155 @@
+{
+  "observedOn": "2026-12-05",
+  "cli": {
+    "version": "0.166.175",
+    "sourceCommit": "8673199f997a8699e057c6c2634c5546e442bb21",
+    "tag": "v-npm-0-166-175",
+    "publishRun": 47499252810,
+    "independentReadbackRun": 47501202511,
+    "archiveBytes": 9732576,
+    "archiveSha256": "b11ceba073b3f75938ce4a79dd144c16eede5ad9f3d16aed015f855ef88d40f2",
+    "integrity": "sha512-tBC1peH+XZnQQgjnlA3PToF9I1moKQvlubV5Wad3I0KsIdUu5CinIz31zJPIHaw2GTEtaBF6nG12X6SbjcwrBA==",
+    "directChildPinsVerified": 10,
+    "childPackagesDownloaded": 13,
+    "gateArtifact": {
+      "id": 15923912407,
+      "name": "cli-release-gate-8673199f997a8699e057c6c2634c5546e442bb21",
+      "digest": "sha256:cfd9c682e069481aced99414972f82d5ad01697c4b13abb155139aa66ff6f2bf"
+    },
+    "independentReadbackArtifact": {
+      "id": 15924732487,
+      "name": "cli-npm-public-readback-8673199f997a8699e057c6c2634c5546e442bb21",
+      "digest": "sha256:4583f76ddf9d40a3ce8c08964a559176944a0eeb08e4c13f90da66900acd5d36"
+    },
+    "gates": [
+      {
+        "workflow": "cli-ci.yml",
+        "name": "CLI CI",
+        "sha": "8673199f997a8699e057c6c2634c5546e442bb21",
+        "runId": 47490521620,
+        "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/47490521620",
+        "conclusion": "success",
+        "platforms": [
+          "linux",
+          "macos",
+          "windows"
+        ]
+      },
+      {
+        "workflow": "cli-strict-sandbox.yml",
+        "name": "CLI Strict Sandbox",
+        "sha": "8673199f997a8699e057c6c2634c5546e442bb21",
+        "runId": 47490591376,
+        "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/47490591376",
+        "conclusion": "success",
+        "platforms": [
+          "linux",
+          "macos",
+          "windows"
+        ]
+      }
+    ]
+  },
+  "sdk": {
+    "name": "@chainlesschain/agent-sdk",
+    "version": "0.2.18",
+    "bytes": 90570,
+    "integrity": "sha512-VqTqzKFtHLLVPaGzyrJ8E5253HHOBc98aSJs7oXmxHbCkgvsmLGfZcVOd5xaQgRyfs4MJVf6/I/p2BguE6T4yw==",
+    "verifiedDependencyVersions": 0
+  },
+  "openVsx": {
+    "channel": "open-vsx",
+    "version": "0.37.211",
+    "recommendedCli": "0.166.175",
+    "source": "8673199f997a8699e057c6c2634c5546e442bb21",
+    "workflow": "https://github.com/longfa/chainlesschain/actions/runs/47501415812",
+    "artifactId": 15924318638,
+    "artifactDigest": "sha256:eea75eb951527b4166584472b0f8960b8abdd149c786074af2cca99dc77d0ae2",
+    "public": {
+      "channel": "open-vsx",
+      "endpoint": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide",
+      "status": "ready",
+      "version": "0.37.211",
+      "latest": "0.37.211",
+      "downloadable": true,
+      "listed": true,
+      "registryArchiveSha256": "efbcee6bd63889c9f373451c4143557abadd9c226585a3336b2796d544390f2f",
+      "localArchiveSha256": "efbcee6bd63889c9f373451c4143557abadd9c226585a3336b2796d544390f2f",
+      "contentSha256": "5d473f042e43a61ddc8db560133c594bf6343f84e6c1f5f722af8a0e762e4f0c"
+    },
+    "publishRun": 47501415812,
+    "sourceCommit": "8673199f997a8699e057c6c2634c5546e442bb21"
+  },
+  "jetBrains": {
+    "channel": "jetbrains",
+    "version": "0.4.223",
+    "recommendedCli": "0.166.175",
+    "source": "8673199f997a8699e057c6c2634c5546e442bb21",
+    "workflow": "https://github.com/longfa/chainlesschain/actions/runs/47501415511",
+    "artifactId": 15927276079,
+    "artifactDigest": "sha256:125df2d200c06b7d72585c1a87c852e78274b565534f944b2382438400e92ee9",
+    "upload": {
+      "completedAt": "2026-12-05T09:56:03Z",
+      "officialArchiveSha256": "f6ded5e685d1f3793f7ba2f4812afae5aebc934af3d044880ddbec2c6a4a8b79"
+    },
+    "public": {
+      "updateId": 1232700,
+      "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1232700",
+      "approved": true,
+      "listed": true,
+      "matchedEntries": 635,
+      "officialArchiveSha256": "f6ded5e685d1f3793f7ba2f4812afae5aebc934af3d044880ddbec2c6a4a8b79",
+      "publicArchiveSha256": "89a3d49706f70a5c200845dc7d4a4922431756bb56ff3c0f21c9d3004004ea97"
+    },
+    "publishRun": 47501415511,
+    "sourceCommit": "8673199f997a8699e057c6c2634c5546e442bb21"
+  },
+  "preReleaseFixtureRepair": {
+    "source": "3e01a765dc0e8b55dc685a3cdb6491441b5f5176",
+    "cliCi": 47476079504,
+    "job": 145550843944,
+    "report": 15917031149,
+    "smokeFixed": 28,
+    "reason": "Temporary-directory alias in the test fixture",
+    "macosRecheck": {
+      "source": "ba57e5165ee0bb7fd512be2db74cba62b125b032",
+      "run": 47482661390,
+      "job": 145562694855,
+      "fixtureCasesPassed": 28,
+      "shardConclusion": "success"
+    },
+    "finalMacosRecheck": {
+      "source": "8673199f997a8699e057c6c2634c5546e442bb21",
+      "run": 47490521620,
+      "job": 145587765438,
+      "fixtureCasesPassed": 28,
+      "shardConclusion": "success"
+    }
+  },
+  "packReadmeCorrection": {
+    "pullRequest": 75,
+    "previousSource": "ba57e5165ee0bb7fd512be2db74cba62b125b032",
+    "source": "8673199f997a8699e057c6c2634c5546e442bb21",
+    "changedPath": "packages/cli/README.md",
+    "archive": {
+      "artifactId": 15924161647,
+      "sha256": "b11ceba073b3f75938ce4a79dd144c16eede5ad9f3d16aed015f855ef88d40f2",
+      "verifiedReadme": true
+    }
+  },
+  "jetBrainsHostRetry": {
+    "run": 47501415511,
+    "originalAttempt": 1,
+    "failedJob": 145616199174,
+    "diagnosticArtifact": 15926060727,
+    "retryAttempt": 2,
+    "retryJob": 145624667887,
+    "symptom": "Resume rejected because previous agent exit was unconfirmed after Stop; no resume command on fixture protocol",
+    "originalFailureStageRecheck": {
+      "step": "Run deterministic chat/control/resume journey (Windows/macOS)",
+      "conclusion": "success",
+      "completedAt": "2026-12-05T09:41:54Z"
+    },
+    "retryConclusion": "success"
+  }
+}

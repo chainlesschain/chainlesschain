@@ -403,10 +403,19 @@ export async function stopOwned(
               (entry) =>
                 entry.pid === child.pid && entry.created === owned[0].created,
             )
-          )
-            throw cleanupUnconfirmed(
-              "Windows owner exited during graceful shutdown but known descendants remain; tree termination ownership is unavailable",
-            );
+          ) {
+            // The departed owner cannot authorize termination. A previously
+            // observed child may still exit normally within the cleanup budget.
+            while (evidence.remaining.length) {
+              const remaining = cleanupDeadline - Date.now();
+              if (remaining <= 0)
+                throw cleanupUnconfirmed(
+                  "Windows owner exited during graceful shutdown but known descendants remain; tree termination ownership is unavailable",
+                );
+              await delay(Math.min(100, remaining));
+              if (Date.now() < cleanupDeadline) observeRemaining();
+            }
+          }
         }
         if (!evidence.remaining || evidence.remaining.length) {
           if (Date.now() >= cleanupDeadline)

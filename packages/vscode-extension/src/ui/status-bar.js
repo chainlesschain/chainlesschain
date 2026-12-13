@@ -77,27 +77,41 @@ function createModeStatusBar(vscode, commandId) {
       return;
     }
     if (state) mode = state.effective;
+    item.backgroundColor = mode === "bypassPermissions" ? warnBg : undefined;
     if (mode === "bypassPermissions") {
       item.text = "$(unlock) bypass approvals";
       item.tooltip = vscode.l10n.t(
         "ChainlessChain chat: skip all approvals (dangerous) · /normal to restore",
       );
-      item.backgroundColor = warnBg;
     } else if (mode === "acceptEdits") {
       item.text = "$(check) auto-accept edits";
       item.tooltip = vscode.l10n.t(
         "ChainlessChain chat: auto-accept edits · /normal to restore",
       );
-      item.backgroundColor = undefined;
+    } else if (mode === "plan") {
+      item.text = `$(list-ordered) ${vscode.l10n.t("plan mode")}`;
+      item.tooltip = vscode.l10n.t(
+        "ChainlessChain chat: plan mode · write tools are blocked",
+      );
+    } else if (mode === "auto") {
+      item.text = `$(check) ${vscode.l10n.t("automatic approvals")}`;
+      item.tooltip = vscode.l10n.t(
+        "ChainlessChain chat: the automatic approval policy evaluates tool requests",
+      );
+    } else if (mode === "dontAsk") {
+      item.text = `$(shield) ${vscode.l10n.t("approvals without prompts")}`;
+      item.tooltip = vscode.l10n.t(
+        "ChainlessChain chat: requests that require approval are denied without prompting",
+      );
     } else {
       item.text = "$(shield) approvals";
       item.tooltip = vscode.l10n.t(
         "ChainlessChain chat: normal approvals (confirm each step) · /auto · /bypass",
       );
-      item.backgroundColor = undefined;
     }
-    if (state)
-      item.tooltip += `\nRequested: ${state.requested}\nPolicy revision: ${state.policyRevision}`;
+    if (state) {
+      item.tooltip += `\n${vscode.l10n.t("Requested: {0}", state.requested)}\n${vscode.l10n.t("Effective: {0}", state.effective)}\n${vscode.l10n.t("Policy revision: {0}", state.policyRevision)}`;
+    }
     item.show();
   }
 

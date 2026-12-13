@@ -1,0 +1,15 @@
+{
+  "version": "0.166.168",
+  "source": "74a9ea88a71fe6b02fb65a3f762f0ac956d1e1db",
+  "runs": {
+    "cli-ci.yml": {
+      "id": 46633593006,
+      "attempt": 2,
+      "macosCapacityDeferred": true
+    },
+    "cli-strict-sandbox.yml": {
+      "id": 46491314390,
+      "attempt": 3
+    }
+  }
+}

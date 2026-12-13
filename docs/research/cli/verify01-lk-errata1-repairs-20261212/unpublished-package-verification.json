@@ -1,0 +1,72 @@
+{
+  "scope": "Unpublished post-campaign CLI and IDE packaging and source verification",
+  "published": false,
+  "modelRequests": 0,
+  "sourceCommit": "776ab890e734fd1ffeed49973a4dd196cfb7ec0a",
+  "runId": 48952624578,
+  "url": "https://github.com/longfa/chainlesschain/actions/runs/48952624578",
+  "artifactId": 16608340272,
+  "archiveDigest": "sha256:8e996bef9be94144ff82c9f7cf311b728c9ccff0e5cfe4afdf5fa3c1b7d264e5",
+  "files": {
+    "cli": {
+      "file": "chainlesschain-0.166.185.tgz",
+      "digest": "sha256:7953329b44e12781bb0f2c17356e56accb4925c2d16b68bfba9c2f05a1b14c7e",
+      "integrity": "sha512-JugE4gEtfEg3gzqnI4KleUyNXisLXJpXZ/R9IXRYJiVkjVD8wPW1iCbzs7WqKZxwmHlocwdPi5ksqDALIPnNSQ==",
+      "bytes": 9757634
+    },
+    "vscode": {
+      "file": "chainlesschain-ide-0.37.221.vsix",
+      "digest": "sha256:12d4bef6a7c442258136c6f29dc542e9fd47e65b09e3c1f2c012f6ebdc2338ff",
+      "integrity": "sha512-wH1g/370S/stjHKxC3UQT1x9koXNN/C0j6VLDQyfBtEbQgZ1T3GFK+R0f/0PDEsOc2r8hbdhVQ6frnGmH5b/6w==",
+      "bytes": 790866
+    },
+    "jetbrains": {
+      "file": "chainlesschain-ide-bridge-0.4.235.zip",
+      "digest": "sha256:6d30fd7fad5875a19f9a47319f84d541b0be7c0df6c673e25091e6a787221c3c",
+      "integrity": "sha512-vOKJaPEpT31ZJYA1smYAoBkhSEkFg6LTaLjGmrTlNti+nCnRr8bhqPelQFV5zZKT37NmF0zvE0HYWDuBTQowcA==",
+      "bytes": 1636556
+    }
+  },
+  "versions": {
+    "cli": "0.166.185",
+    "vscode": "0.37.221",
+    "jetbrains": "0.4.235",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "comparedCliSource": {
+    "src/lib/read-file-loop-guard.js": "sha256:42d3e3d252a3015f94924ccd300dbbc9e4b5e0b63694d57ac0070ae90e6cab06",
+    "src/lib/native-candidate-execution-preflight.js": "sha256:318189513ff9ca42291a4be5fd953cd53e3e470e1553d253874984905f756146",
+    "src/runtime/agent-core.js": "sha256:5b77ab3eddbcd7957068eba5537e492aac476a3000bf2abc813a390bec691276"
+  },
+  "comparedVSCodeSource": {
+    "src/chat/agent-diagnostics.js": "sha256:3a5a444f3f6852586d3000171614bb747afdd8f8584e00d24ea9074993df763d",
+    "src/chat/chat-events.js": "sha256:c5df645e6ea9749888fbafd5422ba8bbe87a1e98d36e3c0ffb33d4ee7e22db5c",
+    "src/vendor/agent-sdk/generated/app-protocol.js": "sha256:8301ed2d6adeb6071ae31fa9a55b360885d1fdcb24a62bed06d1218ebff7dbe3"
+  },
+  "packagedJetBrainsClassDigest": "sha256:857c0163b6f916ec72022e23de44c6e8cac944c915b221456027e78a8d6e90b6",
+  "verifiedJobs": [
+    {
+      "name": "package-jetbrains",
+      "conclusion": "success"
+    },
+    {
+      "name": "linux-subreaper / Linux packaged subreaper (x64)",
+      "conclusion": "success"
+    },
+    {
+      "name": "linux-subreaper / Linux packaged subreaper (arm64)",
+      "conclusion": "success"
+    },
+    {
+      "name": "package-candidates",
+      "conclusion": "success"
+    }
+  ],
+  "packagedPanelReplay": {
+    "checkedEvents": 4,
+    "agree": true,
+    "source": "ide-notice-replay.json",
+    "referenceDigest": "sha256:0efe08835ed67eb8be882ad84a01e75912c0e2cdce311f1851d45523f1979226"
+  }
+}

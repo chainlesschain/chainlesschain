@@ -42,6 +42,90 @@ async function drain(iterable) {
 }
 
 describe("agentLoop headless auto-compaction", () => {
+  it.each(["committed", "degraded"])(
+    "hands off input received during %s compaction before dispatch",
+    async (status) => {
+      const messages = seedLargeHistory();
+      let queued = false;
+      const chatFn = vi.fn(finalReplyChatFn());
+      const events = await drain(
+        agentLoop(messages, {
+          chatFn,
+          autoMicroCompact: false,
+          shouldYieldToUser: () => queued,
+          _autoCompactor: {
+            shouldAutoCompact: () => true,
+            compress: async () => {
+              queued = true;
+              return {
+                messages: [messages[0], messages.at(-1)],
+                stats: {
+                  saved: 0,
+                  canonicalAlreadySettled: true,
+                  canonicalReceipt: { status },
+                },
+              };
+            },
+          },
+        }),
+      );
+      expect(events.some(({ type }) => type === "compaction")).toBe(true);
+      expect(events.at(-1)).toMatchObject({
+        type: "run-ended",
+        reason: "user-input-pending",
+      });
+      expect(events.some(({ type }) => type === "model-usage-started")).toBe(
+        false,
+      );
+      expect(chatFn).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["committed", "degraded"])(
+    "applies a %s canonical replacement with zero estimated savings before the next model call",
+    async (status) => {
+      const messages = seedLargeHistory();
+      const retained = [
+        messages[0],
+        { role: "assistant", content: "durable summary" },
+        messages.at(-1),
+      ];
+      const providerInputs = [];
+      const onCompaction = vi.fn();
+      const events = await drain(
+        agentLoop(messages, {
+          chatFn: async (input) => {
+            providerInputs.push(structuredClone(input));
+            return finalReplyChatFn()();
+          },
+          autoMicroCompact: false,
+          onCompaction,
+          _autoCompactor: {
+            shouldAutoCompact: () => true,
+            compress: async () => ({
+              messages: retained,
+              stats: {
+                saved: 0,
+                canonicalAlreadySettled: true,
+                canonicalReceipt: { status },
+              },
+            }),
+          },
+        }),
+      );
+      expect(providerInputs).toHaveLength(1);
+      expect(providerInputs[0]).toContainEqual(retained[1]);
+      expect(messages).toContainEqual(retained[1]);
+      expect(messages).not.toContainEqual({
+        role: "user",
+        content: "question 0 with filler words here",
+      });
+      expect(
+        events.find(({ type }) => type === "compaction")?.stats.saved,
+      ).toBe(0);
+      expect(onCompaction).not.toHaveBeenCalled();
+    },
+  );
   it("propagates a budget refusal before trying the main model or replacing history", async () => {
     const messages = seedLargeHistory();
     const original = structuredClone(messages);

@@ -1,0 +1,2597 @@
+{
+  "run": "https://github.com/longfa/chainlesschain/actions/runs/47834434465",
+  "source": "b73816606c7f3ee7335385807049793c30e50342",
+  "project": "e00b8015da71c6ff8365611d05abe6ec5aae93c7",
+  "planDigest": "sha256:f695291239360554e032f4158dbfeacac82b3a36874f8516b67e648056425107",
+  "packageSet": "docs/research/cli/verify01-package-sets/2026-12-07-lk-candidate181.json",
+  "packageSetDigest": "sha256:289fe88576b1759b73a56d893ddc852009f127ae468123b4da9cd2b09e04e3a9",
+  "acceptanceReport": {
+    "id": 16078072899,
+    "digest": "sha256:758208f5f9f4ecd32b6af24d59b259814d5bab79b068675f8caaabcb8efa3865",
+    "status": "INSUFFICIENT_EVIDENCE"
+  },
+  "supplements": [
+    {
+      "run": 47850053328,
+      "source": "36468ad571034103e427fe99ae4f0cca9eaf925d",
+      "runner": "ubuntu-24.04",
+      "samples": [
+        "first-run-darwin-cli",
+        "verify-07",
+        "verify-16",
+        "verify-25",
+        "verify-34"
+      ],
+      "plannedPlatform": "darwin",
+      "actualPlatform": "linux",
+      "rejectedValidationRun": 47848173487
+    },
+    {
+      "run": 47850069086,
+      "source": "36468ad571034103e427fe99ae4f0cca9eaf925d",
+      "runner": "ubuntu-24.04",
+      "samples": [
+        "first-run-darwin-vscode",
+        "verify-08",
+        "verify-17",
+        "verify-26",
+        "verify-35"
+      ],
+      "plannedPlatform": "darwin",
+      "actualPlatform": "linux",
+      "rejectedValidationRun": 47848275109
+    },
+    {
+      "run": 47850084934,
+      "source": "36468ad571034103e427fe99ae4f0cca9eaf925d",
+      "runner": "windows-latest",
+      "samples": [
+        "first-run-darwin-jetbrains",
+        "verify-09",
+        "verify-18",
+        "verify-27",
+        "verify-36"
+      ],
+      "plannedPlatform": "darwin",
+      "actualPlatform": "win32",
+      "rejectedValidationRun": 47848289859
+    }
+  ],
+  "recoveryRuns": [
+    {
+      "run": 47844578274,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/47844578274",
+      "sampleId": "verify-30",
+      "originalFailure": "DIAGNOSTIC_LK_PROVIDER_ERROR",
+      "originalRequest": 12,
+      "passed": false,
+      "acceptanceDiagnostic": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "failure": "mutant failure must include an assertion, not a syntax/import/runner error",
+      "acceptance": {
+        "sampleId": "verify-30",
+        "artifactId": 16073161639,
+        "digest": "sha256:3ec50734d6639a3cbf5d307f9fed6b2e947787afcdd1c1fab53dca8a8de55a97"
+      },
+      "deliveryArtifact": 16072343110,
+      "requests": [
+        {
+          "sequence": 1,
+          "inputTokens": 10122,
+          "outputTokens": 189,
+          "totalTokens": 10311,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 2,
+          "inputTokens": 19335,
+          "outputTokens": 146,
+          "totalTokens": 19481,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 3,
+          "inputTokens": 12698,
+          "outputTokens": 36,
+          "totalTokens": 12734,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 4,
+          "inputTokens": 21573,
+          "outputTokens": 136,
+          "totalTokens": 21709,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 5,
+          "inputTokens": 19694,
+          "outputTokens": 282,
+          "totalTokens": 19976,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 6,
+          "inputTokens": 21746,
+          "outputTokens": 153,
+          "totalTokens": 21899,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 7,
+          "inputTokens": 21575,
+          "outputTokens": 191,
+          "totalTokens": 21766,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 8,
+          "inputTokens": 21830,
+          "outputTokens": 1532,
+          "totalTokens": 23362,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 9,
+          "inputTokens": 19617,
+          "outputTokens": 263,
+          "totalTokens": 19880,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 90,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 10,
+          "inputTokens": 22035,
+          "outputTokens": 81,
+          "totalTokens": 22116,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 11,
+          "inputTokens": 15370,
+          "outputTokens": 145,
+          "totalTokens": 15515,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 12,
+          "inputTokens": 16344,
+          "outputTokens": 217,
+          "totalTokens": 16561,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 13,
+          "inputTokens": 17676,
+          "outputTokens": 39,
+          "totalTokens": 17715,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 14,
+          "inputTokens": 18908,
+          "outputTokens": 156,
+          "totalTokens": 19064,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 15,
+          "inputTokens": 22114,
+          "outputTokens": 36,
+          "totalTokens": 22150,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 16,
+          "inputTokens": 21710,
+          "outputTokens": 216,
+          "totalTokens": 21926,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 17,
+          "inputTokens": 21621,
+          "outputTokens": 147,
+          "totalTokens": 21768,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 18,
+          "inputTokens": 21591,
+          "outputTokens": 160,
+          "totalTokens": 21751,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 19,
+          "inputTokens": 21927,
+          "outputTokens": 153,
+          "totalTokens": 22080,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 20,
+          "inputTokens": 22493,
+          "outputTokens": 68,
+          "totalTokens": 22561,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 21,
+          "inputTokens": 21770,
+          "outputTokens": 48,
+          "totalTokens": 21818,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 22,
+          "inputTokens": 22334,
+          "outputTokens": 337,
+          "totalTokens": 22671,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 197,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 23,
+          "inputTokens": 21127,
+          "outputTokens": 297,
+          "totalTokens": 21424,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        }
+      ]
+    },
+    {
+      "run": 47844596891,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/47844596891",
+      "sampleId": "first-run-linux-vscode",
+      "originalFailure": "DIAGNOSTIC_LK_PROVIDER_ERROR",
+      "originalRequest": 35,
+      "passed": true,
+      "acceptanceDiagnostic": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptance": {
+        "sampleId": "first-run-linux-vscode",
+        "artifactId": 16072842513,
+        "digest": "sha256:08958c04fbd36dbcfe8dca662000aeed6efd9a652cb30563d2ac7ffd5151d2a8"
+      },
+      "deliveryArtifact": 16073376186,
+      "requests": [
+        {
+          "sequence": 1,
+          "inputTokens": 10158,
+          "outputTokens": 206,
+          "totalTokens": 10364,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 2,
+          "inputTokens": 16380,
+          "outputTokens": 158,
+          "totalTokens": 16538,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 3,
+          "inputTokens": 19428,
+          "outputTokens": 218,
+          "totalTokens": 19646,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 4,
+          "inputTokens": 19539,
+          "outputTokens": 138,
+          "totalTokens": 19677,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 5,
+          "inputTokens": 22564,
+          "outputTokens": 128,
+          "totalTokens": 22692,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 6,
+          "inputTokens": 20032,
+          "outputTokens": 129,
+          "totalTokens": 20161,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 7,
+          "inputTokens": 33143,
+          "outputTokens": 163,
+          "totalTokens": 33306,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 8,
+          "inputTokens": 21480,
+          "outputTokens": 219,
+          "totalTokens": 21699,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 9,
+          "inputTokens": 20537,
+          "outputTokens": 284,
+          "totalTokens": 20821,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 104,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 10,
+          "inputTokens": 19588,
+          "outputTokens": 140,
+          "totalTokens": 19728,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 11,
+          "inputTokens": 20577,
+          "outputTokens": 38,
+          "totalTokens": 20615,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 12,
+          "inputTokens": 22270,
+          "outputTokens": 37,
+          "totalTokens": 22307,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 13,
+          "inputTokens": 15714,
+          "outputTokens": 124,
+          "totalTokens": 15838,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 14,
+          "inputTokens": 20188,
+          "outputTokens": 38,
+          "totalTokens": 20226,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 15,
+          "inputTokens": 21015,
+          "outputTokens": 250,
+          "totalTokens": 21265,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 72,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 16,
+          "inputTokens": 21796,
+          "outputTokens": 135,
+          "totalTokens": 21931,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 17,
+          "inputTokens": 21727,
+          "outputTokens": 153,
+          "totalTokens": 21880,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 18,
+          "inputTokens": 16870,
+          "outputTokens": 174,
+          "totalTokens": 17044,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 28,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 19,
+          "inputTokens": 20908,
+          "outputTokens": 197,
+          "totalTokens": 21105,
+          "providerError": null,
+          "cachedInputTokens": 20736,
+          "reasoningTokens": 32,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 20,
+          "inputTokens": 15791,
+          "outputTokens": 89,
+          "totalTokens": 15880,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 21,
+          "inputTokens": 21836,
+          "outputTokens": 265,
+          "totalTokens": 22101,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 74,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 22,
+          "inputTokens": 19749,
+          "outputTokens": 243,
+          "totalTokens": 19992,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 76,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 23,
+          "inputTokens": 17649,
+          "outputTokens": 175,
+          "totalTokens": 17824,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 24,
+          "inputTokens": 21493,
+          "outputTokens": 151,
+          "totalTokens": 21644,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 25,
+          "inputTokens": 21871,
+          "outputTokens": 46,
+          "totalTokens": 21917,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 26,
+          "inputTokens": 35281,
+          "outputTokens": 35,
+          "totalTokens": 35316,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 27,
+          "inputTokens": 21349,
+          "outputTokens": 238,
+          "totalTokens": 21587,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 41,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 28,
+          "inputTokens": 22322,
+          "outputTokens": 250,
+          "totalTokens": 22572,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 44,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 29,
+          "inputTokens": 18973,
+          "outputTokens": 37,
+          "totalTokens": 19010,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 30,
+          "inputTokens": 19307,
+          "outputTokens": 109,
+          "totalTokens": 19416,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 31,
+          "inputTokens": 20414,
+          "outputTokens": 113,
+          "totalTokens": 20527,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 32,
+          "inputTokens": 18202,
+          "outputTokens": 163,
+          "totalTokens": 18365,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 33,
+          "inputTokens": 16295,
+          "outputTokens": 139,
+          "totalTokens": 16434,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 34,
+          "inputTokens": 21541,
+          "outputTokens": 56,
+          "totalTokens": 21597,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 35,
+          "inputTokens": 21761,
+          "outputTokens": 75,
+          "totalTokens": 21836,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 21,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 36,
+          "inputTokens": 21722,
+          "outputTokens": 949,
+          "totalTokens": 22671,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 431,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 37,
+          "inputTokens": 22420,
+          "outputTokens": 34,
+          "totalTokens": 22454,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 38,
+          "inputTokens": 21947,
+          "outputTokens": 1186,
+          "totalTokens": 23133,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 1116,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 39,
+          "inputTokens": 22316,
+          "outputTokens": 1700,
+          "totalTokens": 24016,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 1408,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 40,
+          "inputTokens": 22500,
+          "outputTokens": 506,
+          "totalTokens": 23006,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 185,
+          "httpStatus": 200
+        }
+      ]
+    },
+    {
+      "run": 47846037435,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/47846037435",
+      "sampleId": "first-run-linux-jetbrains",
+      "originalFailure": "JETBRAINS_GRADLE_DEPENDENCY_HTTP_429",
+      "originalRequest": 0,
+      "passed": false,
+      "acceptanceDiagnostic": "CANDIDATE_REGRESSION",
+      "failure": "candidate or baseline regression failed",
+      "acceptance": {
+        "sampleId": "first-run-linux-jetbrains",
+        "artifactId": 16073767883,
+        "digest": "sha256:9334b78e0bfa3d697e0dfd642b2e5c066e0b1e2f75c61a083830bcc9dc3623f1"
+      },
+      "deliveryArtifact": 16074160136,
+      "requests": [
+        {
+          "sequence": 1,
+          "inputTokens": 10154,
+          "outputTokens": 160,
+          "totalTokens": 10314,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 2,
+          "inputTokens": 16854,
+          "outputTokens": 159,
+          "totalTokens": 17013,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 3,
+          "inputTokens": 22584,
+          "outputTokens": 163,
+          "totalTokens": 22747,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 4,
+          "inputTokens": 19495,
+          "outputTokens": 223,
+          "totalTokens": 19718,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 5,
+          "inputTokens": 21157,
+          "outputTokens": 34,
+          "totalTokens": 21191,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 6,
+          "inputTokens": 21092,
+          "outputTokens": 55,
+          "totalTokens": 21147,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 7,
+          "inputTokens": 17292,
+          "outputTokens": 175,
+          "totalTokens": 17467,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 8,
+          "inputTokens": 22654,
+          "outputTokens": 146,
+          "totalTokens": 22800,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 9,
+          "inputTokens": 19772,
+          "outputTokens": 938,
+          "totalTokens": 20710,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 74,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 10,
+          "inputTokens": 23085,
+          "outputTokens": 380,
+          "totalTokens": 23465,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 214,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 11,
+          "inputTokens": 19269,
+          "outputTokens": 186,
+          "totalTokens": 19455,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 12,
+          "inputTokens": 21642,
+          "outputTokens": 253,
+          "totalTokens": 21895,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 77,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 13,
+          "inputTokens": 20950,
+          "outputTokens": 142,
+          "totalTokens": 21092,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 14,
+          "inputTokens": 21146,
+          "outputTokens": 144,
+          "totalTokens": 21290,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 15,
+          "inputTokens": 21123,
+          "outputTokens": 64,
+          "totalTokens": 21187,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 16,
+          "inputTokens": 22321,
+          "outputTokens": 380,
+          "totalTokens": 22701,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 106,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 17,
+          "inputTokens": 21670,
+          "outputTokens": 110,
+          "totalTokens": 21780,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 18,
+          "inputTokens": 20067,
+          "outputTokens": 312,
+          "totalTokens": 20379,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 15,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 19,
+          "inputTokens": 15556,
+          "outputTokens": 141,
+          "totalTokens": 15697,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 20,
+          "inputTokens": 21211,
+          "outputTokens": 524,
+          "totalTokens": 21735,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 239,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 21,
+          "inputTokens": 14172,
+          "outputTokens": 49,
+          "totalTokens": 14221,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 22,
+          "inputTokens": 21954,
+          "outputTokens": 494,
+          "totalTokens": 22448,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 259,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 23,
+          "inputTokens": 21409,
+          "outputTokens": 38,
+          "totalTokens": 21447,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 24,
+          "inputTokens": 21859,
+          "outputTokens": 67,
+          "totalTokens": 21926,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 25,
+          "inputTokens": 18842,
+          "outputTokens": 289,
+          "totalTokens": 19131,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 20,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 26,
+          "inputTokens": 22687,
+          "outputTokens": 428,
+          "totalTokens": 23115,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 243,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 27,
+          "inputTokens": 22524,
+          "outputTokens": 85,
+          "totalTokens": 22609,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 26,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 28,
+          "inputTokens": 21966,
+          "outputTokens": 279,
+          "totalTokens": 22245,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 24,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 29,
+          "inputTokens": 22230,
+          "outputTokens": 34,
+          "totalTokens": 22264,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 30,
+          "inputTokens": 22073,
+          "outputTokens": 163,
+          "totalTokens": 22236,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 31,
+          "inputTokens": 21848,
+          "outputTokens": 196,
+          "totalTokens": 22044,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 34,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 32,
+          "inputTokens": 22482,
+          "outputTokens": 38,
+          "totalTokens": 22520,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 33,
+          "inputTokens": 22169,
+          "outputTokens": 181,
+          "totalTokens": 22350,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 34,
+          "inputTokens": 18265,
+          "outputTokens": 132,
+          "totalTokens": 18397,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 35,
+          "inputTokens": 22322,
+          "outputTokens": 38,
+          "totalTokens": 22360,
+          "providerError": null,
+          "cachedInputTokens": 2304,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 36,
+          "inputTokens": 15962,
+          "outputTokens": 44,
+          "totalTokens": 16006,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 37,
+          "inputTokens": 22080,
+          "outputTokens": 251,
+          "totalTokens": 22331,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 68,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 38,
+          "inputTokens": 22489,
+          "outputTokens": 57,
+          "totalTokens": 22546,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": null,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 39,
+          "inputTokens": 17087,
+          "outputTokens": 400,
+          "totalTokens": 17487,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 288,
+          "httpStatus": 200
+        },
+        {
+          "sequence": 40,
+          "inputTokens": 22525,
+          "outputTokens": 248,
+          "totalTokens": 22773,
+          "providerError": null,
+          "cachedInputTokens": null,
+          "reasoningTokens": 24,
+          "httpStatus": 200
+        }
+      ]
+    }
+  ],
+  "versions": {
+    "cli": "0.166.181",
+    "vscode": "0.37.217",
+    "jetbrains": "0.4.231",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "model": "gpt-6.2-sol",
+  "budgets": {
+    "modelTurns": 40,
+    "physicalRequests": 48,
+    "outputTokens": 10240,
+    "ordinaryDeadlineMs": 2400000,
+    "firstRunDeadlineMs": 3600000,
+    "contextPolicy": "provider"
+  },
+  "overall": {
+    "total": 45,
+    "observed": 45,
+    "generated": 42,
+    "accepted": 30
+  },
+  "ordinary": {
+    "total": 36,
+    "observed": 36,
+    "generated": 35,
+    "accepted": 27
+  },
+  "firstRun": {
+    "total": 9,
+    "observed": 9,
+    "generated": 7,
+    "accepted": 3
+  },
+  "comparable": {
+    "samples": 30,
+    "currentAccepted": 21,
+    "previousAccepted": 20
+  },
+  "byGroup": {
+    "linux-cli": {
+      "total": 10,
+      "observed": 10,
+      "generated": 10,
+      "accepted": 8
+    },
+    "linux-jetbrains": {
+      "total": 5,
+      "observed": 5,
+      "generated": 4,
+      "accepted": 3
+    },
+    "linux-vscode": {
+      "total": 10,
+      "observed": 10,
+      "generated": 9,
+      "accepted": 6
+    },
+    "win32-cli": {
+      "total": 5,
+      "observed": 5,
+      "generated": 5,
+      "accepted": 4
+    },
+    "win32-jetbrains": {
+      "total": 10,
+      "observed": 10,
+      "generated": 9,
+      "accepted": 5
+    },
+    "win32-vscode": {
+      "total": 5,
+      "observed": 5,
+      "generated": 5,
+      "accepted": 4
+    }
+  },
+  "usage": {
+    "receiptSamples": 45,
+    "receipts": 1453,
+    "metered": 1451,
+    "peak": {
+      "sampleId": "verify-04",
+      "sequence": 29,
+      "inputTokens": 38986,
+      "outputTokens": 36,
+      "totalTokens": 39022,
+      "providerError": null,
+      "cachedInputTokens": null,
+      "reasoningTokens": null,
+      "httpStatus": 200
+    },
+    "providerErrors": {
+      "DIAGNOSTIC_LK_PROVIDER_ERROR": 2
+    }
+  },
+  "samples": [
+    {
+      "sampleId": "verify-01",
+      "taskId": "verify-01",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "win32-cli",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16067612119,
+        "digest": "sha256:865087528f73e003d464dd6d41618809a8b7c58fa2088998851f0978591212da",
+        "physicalRequests": 39,
+        "meteredRequests": 39
+      },
+      "checkReceiptDigest": "sha256:b4763bf9353edc2ed432e9fcf3904fb3ae5da98c47daf338943ae4fab59be364"
+    },
+    {
+      "sampleId": "verify-02",
+      "taskId": "verify-02",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "win32-vscode",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16069720299,
+        "digest": "sha256:83c07cc6a3627fd7a076248f3980a894bee62c450444a1b7ef56239497e1fedb",
+        "physicalRequests": 39,
+        "meteredRequests": 39
+      },
+      "checkReceiptDigest": "sha256:17e3c9cb3df55e8de4f6690b61a0f8a2167dcc3de3e5af3f0e50aa71442a8527"
+    },
+    {
+      "sampleId": "verify-03",
+      "taskId": "verify-03",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": false,
+      "passed": false,
+      "previousActualGroup": "win32-jetbrains",
+      "previousPassed": false,
+      "stage": "independent acceptance",
+      "generationFailure": null,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "acceptanceDiagnostic": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16070325171,
+        "digest": "sha256:7eb0dca822fd1d2008358be068864be2ca0ad3d145a0fea656914343c30364f2",
+        "physicalRequests": 35,
+        "meteredRequests": 35
+      },
+      "checkReceiptDigest": "sha256:b5ea79b7c2a57bbc1ba8fe3a2674d437b0443a376c0f45089ca82df5cac975a7"
+    },
+    {
+      "sampleId": "verify-04",
+      "taskId": "verify-04",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "linux-cli",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16069910961,
+        "digest": "sha256:a4b95e89144c8094c13a408f34cbf408b948e2fbd5733b723c8c8bf6aa5f8c52",
+        "physicalRequests": 39,
+        "meteredRequests": 39
+      },
+      "checkReceiptDigest": "sha256:869328421ae9e4af08ea4f21885cbae6cea87e93f28f84066e99621302564197"
+    },
+    {
+      "sampleId": "verify-05",
+      "taskId": "verify-05",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "linux-vscode",
+      "previousPassed": false,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16071951256,
+        "digest": "sha256:97dbbfa7de0f7beca18ccad4b00ab5fddc2e669aefe6fd43e8556bdcc0d9db31",
+        "physicalRequests": 40,
+        "meteredRequests": 40
+      },
+      "checkReceiptDigest": "sha256:48ef1907eb7e8585114974f2ea04759c58665516f4233571b1843dd0d34a3ff7"
+    },
+    {
+      "sampleId": "verify-06",
+      "taskId": "verify-06",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "linux-jetbrains",
+      "previousPassed": false,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16071632639,
+        "digest": "sha256:4f3c8802d5e656ae007500c5b0d345e3d0c8f08c0833fbb0c328c3ddecde77b1",
+        "physicalRequests": 39,
+        "meteredRequests": 39
+      },
+      "checkReceiptDigest": "sha256:1e3a55b1a76bca012881bfb70272968bde659fa77a9028e23bd4007b7e9d1b00"
+    },
+    {
+      "sampleId": "verify-07",
+      "taskId": "verify-07",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "linux-cli",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "darwin-cli",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "nativeJob": 146718313337,
+      "nativeJobConclusion": "cancelled",
+      "delivery": {
+        "run": 47850053328,
+        "artifactId": 16075835265,
+        "digest": "sha256:868d6b381e80c4190fd162d594c48b90ffbfc8f2c7191f7465a27e87ba8041ed",
+        "physicalRequests": 31,
+        "meteredRequests": 31
+      },
+      "supplement": {
+        "run": 47850053328,
+        "runner": "ubuntu-24.04",
+        "acceptance": {
+          "sampleId": "verify-07",
+          "artifactId": 16077510610,
+          "digest": "sha256:b9e40bca3b0cb05483f309391c718cf4e7b6d33660a9f57e428fdcf03da1d91c"
+        }
+      },
+      "checkReceiptDigest": "sha256:c1acdc0c361350cf5b521d00cd169357e4bc966d6e16ebde480b07372cfda9d0"
+    },
+    {
+      "sampleId": "verify-08",
+      "taskId": "verify-08",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "linux-vscode",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": false,
+      "passed": false,
+      "previousActualGroup": "darwin-vscode",
+      "previousPassed": false,
+      "stage": "independent acceptance",
+      "generationFailure": null,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "acceptanceDiagnostic": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "providerErrors": [],
+      "nativeJob": 146723931629,
+      "nativeJobConclusion": "cancelled",
+      "delivery": {
+        "run": 47850069086,
+        "artifactId": 16075905897,
+        "digest": "sha256:58c77c501d059ca2d5fdd25cbf4523f8b4098c9b930387939bf74b00463304b8",
+        "physicalRequests": 25,
+        "meteredRequests": 25
+      },
+      "supplement": {
+        "run": 47850069086,
+        "runner": "ubuntu-24.04",
+        "acceptance": {
+          "sampleId": "verify-08",
+          "artifactId": 16078191563,
+          "digest": "sha256:ef19754ab64fa089f61d40900c0d51b15a16a8add9635538becc2086da229887"
+        }
+      },
+      "checkReceiptDigest": "sha256:ac094bf8e4f33d84524f2aa1dd02bc8e1c5b1c15680564a80eed72cf067ec5d8"
+    },
+    {
+      "sampleId": "verify-09",
+      "taskId": "verify-09",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": false,
+      "passed": false,
+      "previousActualGroup": "darwin-jetbrains",
+      "previousPassed": false,
+      "stage": "independent acceptance",
+      "generationFailure": null,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "acceptanceDiagnostic": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "providerErrors": [],
+      "nativeJob": 146729263635,
+      "nativeJobConclusion": "cancelled",
+      "delivery": {
+        "run": 47850084934,
+        "artifactId": 16076690951,
+        "digest": "sha256:b8a03b2e8ffa87b85e502b3a3e0f30eddc91cd234d96671a66bcf2071f8935a6",
+        "physicalRequests": 38,
+        "meteredRequests": 38
+      },
+      "supplement": {
+        "run": 47850084934,
+        "runner": "windows-latest",
+        "acceptance": {
+          "sampleId": "verify-09",
+          "artifactId": 16079465721,
+          "digest": "sha256:9cf849025b729228a58f278757735210bb4289109b2889f8e79eff7978761a68"
+        }
+      },
+      "checkReceiptDigest": "sha256:bcb019702efd482646280cac280cf2fcb2e80e90caf32f5ffc30c7178c9d2362"
+    },
+    {
+      "sampleId": "verify-10",
+      "taskId": "verify-10",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "win32-cli",
+      "previousPassed": false,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16066702977,
+        "digest": "sha256:6115cd52c27f55ac452f9516eb0426fe83005549edeed6c968d50013753b8879",
+        "physicalRequests": 25,
+        "meteredRequests": 25
+      },
+      "checkReceiptDigest": "sha256:859051fb27e31145e9a1ea6a15066d0683c69abed8d1b4cc5c3027b0b6fa80d1"
+    },
+    {
+      "sampleId": "verify-11",
+      "taskId": "verify-11",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": false,
+      "passed": false,
+      "previousActualGroup": "win32-vscode",
+      "previousPassed": false,
+      "stage": "independent acceptance",
+      "generationFailure": null,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "acceptanceDiagnostic": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16066274878,
+        "digest": "sha256:1dbcd20a634f431126a3c7b719dfe773927111a841b250e2c79483943fed411a",
+        "physicalRequests": 39,
+        "meteredRequests": 39
+      },
+      "checkReceiptDigest": "sha256:6ef1b954369d9e2a482fdeccfdcab5ffa24007722561602521f6752f241c151a"
+    },
+    {
+      "sampleId": "verify-12",
+      "taskId": "verify-12",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "win32-jetbrains",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16070496146,
+        "digest": "sha256:594b12110c74c1b085534b7bb025f5c41aac92f18483af0caea8ec00057161ea",
+        "physicalRequests": 39,
+        "meteredRequests": 39
+      },
+      "checkReceiptDigest": "sha256:135e78b33c0491af0d7155a80cf16e986c8c8cba07a0802558481aff8eb4ee4f"
+    },
+    {
+      "sampleId": "verify-13",
+      "taskId": "verify-13",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "linux-cli",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16069528364,
+        "digest": "sha256:3883bf7b6f1af3b9bcb44cda14970768048afe2b3d5476ba55c121d1b4da39e3",
+        "physicalRequests": 13,
+        "meteredRequests": 13
+      },
+      "checkReceiptDigest": "sha256:3dae6fe4694f5e6140974fc520f65586adafb58a3ba7181827c8b7bd9e9d76e7"
+    },
+    {
+      "sampleId": "verify-14",
+      "taskId": "verify-14",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "linux-vscode",
+      "previousPassed": false,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16069989270,
+        "digest": "sha256:c4c34a1d536200b32b9d7a733fd34213e5e3511e32a7c48a53940a3fd36a0641",
+        "physicalRequests": 39,
+        "meteredRequests": 39
+      },
+      "checkReceiptDigest": "sha256:356d5c584db439a1565a017c7a9e75667e3838a2db0f83783f8e9ba9e6054bf7"
+    },
+    {
+      "sampleId": "verify-15",
+      "taskId": "verify-15",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "linux-jetbrains",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16072461077,
+        "digest": "sha256:d6c8c9bffff9a39bdd99bf2a040bdba377cf85c7ed0b0dd4a504f4e35c0c029c",
+        "physicalRequests": 39,
+        "meteredRequests": 39
+      },
+      "checkReceiptDigest": "sha256:198f3bdf19a8167385354d3d81af7f4970342b98119a4efb36bfb6ef36008337"
+    },
+    {
+      "sampleId": "verify-16",
+      "taskId": "verify-16",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "linux-cli",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "darwin-cli",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "nativeJob": 146718645325,
+      "nativeJobConclusion": "cancelled",
+      "delivery": {
+        "run": 47850053328,
+        "artifactId": 16072154910,
+        "digest": "sha256:3e84964c72d6c6be5ee665d0bc26442c8a0db79488c16ce0d84c84f0a1416d37",
+        "physicalRequests": 14,
+        "meteredRequests": 14
+      },
+      "supplement": {
+        "run": 47850053328,
+        "runner": "ubuntu-24.04",
+        "acceptance": {
+          "sampleId": "verify-16",
+          "artifactId": 16076673664,
+          "digest": "sha256:1364adf06151977d48f423ff8b397b888d82712dedde2fb609db2fd1484830d5"
+        }
+      },
+      "checkReceiptDigest": "sha256:8fd4187d9f70f40bbbfaa61ce393b801077866ee5d1d4e1f15fce8115a7c6d5b"
+    },
+    {
+      "sampleId": "verify-17",
+      "taskId": "verify-17",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "linux-vscode",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "darwin-vscode",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "nativeJob": 146726814566,
+      "nativeJobConclusion": "cancelled",
+      "delivery": {
+        "run": 47850069086,
+        "artifactId": 16075024037,
+        "digest": "sha256:a7241220b42b64484ee2a13145c1a47615eeeb28b12eae74fa05e558a18a2eb2",
+        "physicalRequests": 24,
+        "meteredRequests": 24
+      },
+      "supplement": {
+        "run": 47850069086,
+        "runner": "ubuntu-24.04",
+        "acceptance": {
+          "sampleId": "verify-17",
+          "artifactId": 16076143777,
+          "digest": "sha256:ab9d1e079cc9e573b765c260a738f7dbf56b5c8ab2db49055d31b7d92c2b70e1"
+        }
+      },
+      "checkReceiptDigest": "sha256:8d40a6a88eced1b6d52d759ab50f44a8d93f4fb44815d498dc247ba7ad680ea1"
+    },
+    {
+      "sampleId": "verify-18",
+      "taskId": "verify-18",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "darwin-jetbrains",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "nativeJob": 146729266182,
+      "nativeJobConclusion": "cancelled",
+      "delivery": {
+        "run": 47850084934,
+        "artifactId": 16077941560,
+        "digest": "sha256:1d9a5139122afacdd639480d4be9cdb082e6a960cdf279e820541be933663a82",
+        "physicalRequests": 32,
+        "meteredRequests": 32
+      },
+      "supplement": {
+        "run": 47850084934,
+        "runner": "windows-latest",
+        "acceptance": {
+          "sampleId": "verify-18",
+          "artifactId": 16079425753,
+          "digest": "sha256:c48cb7a6e42287d515b7c1cd0211a9086b199a249f8a593c102fa5a39468c27a"
+        }
+      },
+      "checkReceiptDigest": "sha256:5c87bdff03f54d66f24791e74880d8875260d6f2704d34327dc93d224054215a"
+    },
+    {
+      "sampleId": "verify-19",
+      "taskId": "verify-19",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "win32-cli",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16066454769,
+        "digest": "sha256:70eef7e2951c904818ead6102e5690464d691981ca2b7cda72e9c73325500659",
+        "physicalRequests": 39,
+        "meteredRequests": 39
+      },
+      "checkReceiptDigest": "sha256:a6c64c50c7843093a56da99b23befd8845bb1900edd45240c8d41c964553e86f"
+    },
+    {
+      "sampleId": "verify-20",
+      "taskId": "verify-20",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "win32-vscode",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16068635753,
+        "digest": "sha256:19a5d7466732d5a4ea9809e510aafae70efb8cd0d2d3cde857af5f306bf3e68f",
+        "physicalRequests": 20,
+        "meteredRequests": 20
+      },
+      "checkReceiptDigest": "sha256:df09ede37bd05b398f48787b0466952572d10eaccced3ed937557bdf2668f1e5"
+    },
+    {
+      "sampleId": "verify-21",
+      "taskId": "verify-21",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "win32-jetbrains",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16069298210,
+        "digest": "sha256:c037dd5588781f9a0507b01e0f102a1bbd9921aa83e884eeebec46cbea5220f9",
+        "physicalRequests": 35,
+        "meteredRequests": 35
+      },
+      "checkReceiptDigest": "sha256:4c0b54e4f16e6627bd9686696e588de91e0cb1208288466d902c94e754537da9"
+    },
+    {
+      "sampleId": "verify-22",
+      "taskId": "verify-22",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "linux-cli",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16069393284,
+        "digest": "sha256:595d2a91e2dfe314f25c0ca88069d75359e3b0cd949df3631d62663e33453149",
+        "physicalRequests": 25,
+        "meteredRequests": 25
+      },
+      "checkReceiptDigest": "sha256:a1083fd338cd4530cdd0fade9807c8fb15892a3f92c81d428bce5b7d6e597cdf"
+    },
+    {
+      "sampleId": "verify-23",
+      "taskId": "verify-23",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "linux-vscode",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16069089304,
+        "digest": "sha256:4e19831be841939502e4ec8f361c2f3c990adfa66b737f6b9f7bca4e04a6427f",
+        "physicalRequests": 38,
+        "meteredRequests": 38
+      },
+      "checkReceiptDigest": "sha256:d002e4866a26d60870166b4426746d54c7b0267e4778aa42d7bec45f4c8cf4fe"
+    },
+    {
+      "sampleId": "verify-24",
+      "taskId": "verify-24",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "linux-jetbrains",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16070034335,
+        "digest": "sha256:975308e21ac23bbc52c89868301da0af186c731b5600b39b14df6653335fba60",
+        "physicalRequests": 35,
+        "meteredRequests": 35
+      },
+      "checkReceiptDigest": "sha256:7f0589cd3918d4ad9c12997748c77da1f6a3cbbaa811b97bdfd64ef13bf6411b"
+    },
+    {
+      "sampleId": "verify-25",
+      "taskId": "verify-25",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "linux-cli",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": false,
+      "passed": false,
+      "previousActualGroup": "darwin-cli",
+      "previousPassed": true,
+      "stage": "independent acceptance",
+      "generationFailure": null,
+      "failure": "mutant failure must include an assertion, not a syntax/import/runner error",
+      "acceptanceDiagnostic": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "providerErrors": [],
+      "nativeJob": 146718787284,
+      "nativeJobConclusion": "cancelled",
+      "delivery": {
+        "run": 47850053328,
+        "artifactId": 16075372205,
+        "digest": "sha256:2674915e3b5c74c3ce650eb4dc451da82283c4f6705f5510d7171b9eb6692fa1",
+        "physicalRequests": 31,
+        "meteredRequests": 31
+      },
+      "supplement": {
+        "run": 47850053328,
+        "runner": "ubuntu-24.04",
+        "acceptance": {
+          "sampleId": "verify-25",
+          "artifactId": 16074559412,
+          "digest": "sha256:1f01a5c3f8f61995cfdc11534ac05820159767203f5195a77a04030daaa2e833"
+        }
+      },
+      "checkReceiptDigest": "sha256:8348281e893702cdc71825bc0e33ec4d18ab01d36882a78119164c9a14a32cc4"
+    },
+    {
+      "sampleId": "verify-26",
+      "taskId": "verify-26",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "linux-vscode",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "darwin-vscode",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "nativeJob": 146728960090,
+      "nativeJobConclusion": "cancelled",
+      "delivery": {
+        "run": 47850069086,
+        "artifactId": 16075666248,
+        "digest": "sha256:0bdcc81afe2b2b932b53c9b5be4d069670a291b69401ff0371d1504804d1405a",
+        "physicalRequests": 25,
+        "meteredRequests": 25
+      },
+      "supplement": {
+        "run": 47850069086,
+        "runner": "ubuntu-24.04",
+        "acceptance": {
+          "sampleId": "verify-26",
+          "artifactId": 16078461195,
+          "digest": "sha256:a086c84e535d0bb1aae7af01f4c1964bd47683f4c3e6f8452e5e62e7ded05515"
+        }
+      },
+      "checkReceiptDigest": "sha256:f593b0b8ec55cc12ec33a0587eea1c5e8ce9bc9b13504347bce33a1f14e17311"
+    },
+    {
+      "sampleId": "verify-27",
+      "taskId": "verify-27",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "darwin-jetbrains",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "nativeJob": 146729267599,
+      "nativeJobConclusion": "cancelled",
+      "delivery": {
+        "run": 47850084934,
+        "artifactId": 16077792482,
+        "digest": "sha256:c27b3016e47aab4669ba0c8e008def3b251573bb5b5fdee83813dcf061bfbf1d",
+        "physicalRequests": 38,
+        "meteredRequests": 38
+      },
+      "supplement": {
+        "run": 47850084934,
+        "runner": "windows-latest",
+        "acceptance": {
+          "sampleId": "verify-27",
+          "artifactId": 16078164686,
+          "digest": "sha256:b52ec037d082844e6ff040326ab1548ae777d5ec0be9a9cb258aae57299ea933"
+        }
+      },
+      "checkReceiptDigest": "sha256:2cb7f8957c4a87dc9e9803deb7cd801b480a0beb2eab33b8304be38489d0d128"
+    },
+    {
+      "sampleId": "verify-28",
+      "taskId": "verify-28",
+      "kind": "task",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": false,
+      "passed": false,
+      "previousActualGroup": "win32-cli",
+      "previousPassed": false,
+      "stage": "independent acceptance",
+      "generationFailure": null,
+      "failure": "candidate or baseline regression failed",
+      "acceptanceDiagnostic": "CANDIDATE_REGRESSION",
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16068107475,
+        "digest": "sha256:d04eddb09bdf68f3fb02282caf11f93b2f257cc010a41896731fa11631750972",
+        "physicalRequests": 39,
+        "meteredRequests": 39
+      },
+      "checkReceiptDigest": "sha256:826ff50e5d77e852ce6fc51743cfab6ef0201a87732d950abd33357d862a0be3"
+    },
+    {
+      "sampleId": "verify-29",
+      "taskId": "verify-29",
+      "kind": "task",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "win32-vscode",
+      "previousPassed": false,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16069237436,
+        "digest": "sha256:734304899368f7e9ed6cb6154b6e2e7f7778180f8ed5bf58f3e55d1c2037b000",
+        "physicalRequests": 37,
+        "meteredRequests": 37
+      },
+      "checkReceiptDigest": "sha256:80022e5e283954102982a127ec6c91f738fbeb4b7d7dd8b460d5b033e8476d2a"
+    },
+    {
+      "sampleId": "verify-30",
+      "taskId": "verify-30",
+      "kind": "task",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "observed": true,
+      "generationPassed": false,
+      "independentAcceptancePassed": false,
+      "passed": false,
+      "previousActualGroup": "win32-jetbrains",
+      "previousPassed": true,
+      "stage": "generation",
+      "generationFailure": "agent-error",
+      "failure": "initial native UI task exited 1/null DIAGNOSTIC_LK_PROVIDER_ERROR agent-error",
+      "acceptanceDiagnostic": null,
+      "providerErrors": ["DIAGNOSTIC_LK_PROVIDER_ERROR"],
+      "infrastructure": {
+        "code": "DIAGNOSTIC_LK_PROVIDER_ERROR",
+        "physicalRequest": 12,
+        "replayRun": 47844578274
+      },
+      "nativeJob": 146695468840,
+      "nativeJobConclusion": "failure",
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16071585176,
+        "digest": "sha256:41f70c15c4dee731cc59fd5abe1104a6767c87332063ff75d6928fb8ef8d38ab",
+        "physicalRequests": 12,
+        "meteredRequests": 11
+      }
+    },
+    {
+      "sampleId": "verify-31",
+      "taskId": "verify-31",
+      "kind": "task",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "linux-cli",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16071261037,
+        "digest": "sha256:2d29bc3a6694c37736ba6dc598510c9862e7d6169621089bfd017951c2ad87d9",
+        "physicalRequests": 39,
+        "meteredRequests": 39
+      },
+      "checkReceiptDigest": "sha256:b463b5999e09d0817eb771ff4b436286527a386e8a83fda9f4b1ebb687c57301"
+    },
+    {
+      "sampleId": "verify-32",
+      "taskId": "verify-32",
+      "kind": "task",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "linux-vscode",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16071103207,
+        "digest": "sha256:092dede721a87f68b77620aa8cba52e6070dce393bafd968b140897ee7de8893",
+        "physicalRequests": 39,
+        "meteredRequests": 39
+      },
+      "checkReceiptDigest": "sha256:c0b0a6ec3255e97aba9730e6750e0636b7039ca8e7956d921c9c075ab3b74a0b"
+    },
+    {
+      "sampleId": "verify-33",
+      "taskId": "verify-33",
+      "kind": "task",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": false,
+      "passed": false,
+      "previousActualGroup": "linux-jetbrains",
+      "previousPassed": false,
+      "stage": "independent acceptance",
+      "generationFailure": null,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "acceptanceDiagnostic": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16070903745,
+        "digest": "sha256:13ac43c48f6966c57907d268ee8e997b9bdd5a33364e676cc5feef3dc274d600",
+        "physicalRequests": 39,
+        "meteredRequests": 39
+      },
+      "checkReceiptDigest": "sha256:2d0bd0ded1253cd27d8d2c4207c208128b4f47cdaddef03ed6f8a3b299a961c6"
+    },
+    {
+      "sampleId": "verify-34",
+      "taskId": "verify-34",
+      "kind": "task",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "linux-cli",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "darwin-cli",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "nativeJob": 146719036879,
+      "nativeJobConclusion": "cancelled",
+      "delivery": {
+        "run": 47850053328,
+        "artifactId": 16075305624,
+        "digest": "sha256:73ac85613f12a8d0f7a2883391c87ee12c4e202bed0bcdd5245aadf7c784de08",
+        "physicalRequests": 40,
+        "meteredRequests": 40
+      },
+      "supplement": {
+        "run": 47850053328,
+        "runner": "ubuntu-24.04",
+        "acceptance": {
+          "sampleId": "verify-34",
+          "artifactId": 16076941597,
+          "digest": "sha256:376fd69ce38427af84ef600e61856a849aa48547bfc8b2adc3c812b3fc9e4cd2"
+        }
+      },
+      "checkReceiptDigest": "sha256:a275bcc40f262b854276d201749f2e430ff8aad1f2bad7cbca90845e89eb4dee"
+    },
+    {
+      "sampleId": "verify-35",
+      "taskId": "verify-35",
+      "kind": "task",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "linux-vscode",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": false,
+      "passed": false,
+      "previousActualGroup": "darwin-vscode",
+      "previousPassed": false,
+      "stage": "independent acceptance",
+      "generationFailure": null,
+      "failure": "candidate or baseline regression failed",
+      "acceptanceDiagnostic": "CANDIDATE_REGRESSION",
+      "providerErrors": [],
+      "nativeJob": 146729262185,
+      "nativeJobConclusion": "cancelled",
+      "delivery": {
+        "run": 47850069086,
+        "artifactId": 16074628953,
+        "digest": "sha256:4d28b82404e78e7f311a2874f556d5d1df287a5673c183f4e0ce7478a20eb78d",
+        "physicalRequests": 40,
+        "meteredRequests": 40
+      },
+      "supplement": {
+        "run": 47850069086,
+        "runner": "ubuntu-24.04",
+        "acceptance": {
+          "sampleId": "verify-35",
+          "artifactId": 16077582185,
+          "digest": "sha256:4ea4c1511526e7072b5ae2fae75c6571c12e097f65d604ad667ec9ff0e5d0a4d"
+        }
+      },
+      "checkReceiptDigest": "sha256:abda901a1b3785a64caba84e03abafe9ced7ed57e0fd24ac987d2b574684f30e"
+    },
+    {
+      "sampleId": "verify-36",
+      "taskId": "verify-36",
+      "kind": "task",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "darwin-jetbrains",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "nativeJob": 146729267573,
+      "nativeJobConclusion": "cancelled",
+      "delivery": {
+        "run": 47850084934,
+        "artifactId": 16077582257,
+        "digest": "sha256:a2a675e0c79e6e7815b7b3ac399b604ec7de3e98a4c2df7481003bd61053b38f",
+        "physicalRequests": 25,
+        "meteredRequests": 25
+      },
+      "supplement": {
+        "run": 47850084934,
+        "runner": "windows-latest",
+        "acceptance": {
+          "sampleId": "verify-36",
+          "artifactId": 16079475016,
+          "digest": "sha256:19c95154292cc31af3004a9033ef8b789d2bbae491f7d951939f8b0cbde44abf"
+        }
+      },
+      "checkReceiptDigest": "sha256:c786850cd232f237d230f8385fe11e247f35f7659024b054fa4e1dee407f2c8b"
+    },
+    {
+      "sampleId": "first-run-win32-cli",
+      "taskId": "verify-01",
+      "kind": "first-run",
+      "plannedGroup": "win32-cli",
+      "actualGroup": "win32-cli",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "win32-cli",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16068927002,
+        "digest": "sha256:e92ea9fc923ab4efa758bc5b21439babb8b984a65f939c6fe98c40fb6cdb9eca",
+        "physicalRequests": 39,
+        "meteredRequests": 39
+      },
+      "checkReceiptDigest": "sha256:3380128736b7fd072e9d5083e545e5ebc79d1dd9eb11254f9cbc427098a8c3d4"
+    },
+    {
+      "sampleId": "first-run-win32-vscode",
+      "taskId": "verify-02",
+      "kind": "first-run",
+      "plannedGroup": "win32-vscode",
+      "actualGroup": "win32-vscode",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "win32-vscode",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16067442840,
+        "digest": "sha256:eeefc88864fe485cbdeae702698fbc65a0272681933a1f95857494ef71410f27",
+        "physicalRequests": 27,
+        "meteredRequests": 27
+      },
+      "checkReceiptDigest": "sha256:fa5794a561ddcc1bb405c06b29b28bb634ef63278fd6f8ad00dc4d5760b0b1e9"
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "taskId": "verify-03",
+      "kind": "first-run",
+      "plannedGroup": "win32-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": false,
+      "passed": false,
+      "previousActualGroup": "win32-jetbrains",
+      "previousPassed": false,
+      "stage": "independent acceptance",
+      "generationFailure": null,
+      "failure": "candidate or baseline regression failed",
+      "acceptanceDiagnostic": "CANDIDATE_REGRESSION",
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16068344902,
+        "digest": "sha256:792f060aab54683cb863282ee1cb3c29fcfde152cabbdd252c8623e10b11c6c1",
+        "physicalRequests": 37,
+        "meteredRequests": 37
+      },
+      "checkReceiptDigest": "sha256:8c3156d046e2345dddcf66dd1ae2d666caa558e7167bb3fb7c73a2d80cdf0630"
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "taskId": "verify-04",
+      "kind": "first-run",
+      "plannedGroup": "linux-cli",
+      "actualGroup": "linux-cli",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": false,
+      "passed": false,
+      "previousActualGroup": "linux-cli",
+      "previousPassed": true,
+      "stage": "independent acceptance",
+      "generationFailure": null,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "acceptanceDiagnostic": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "providerErrors": [],
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16070410830,
+        "digest": "sha256:23c61a60f399727d0491dcfd120e2c9c077f2f5857a3ac83121853cd09cb02a3",
+        "physicalRequests": 38,
+        "meteredRequests": 38
+      },
+      "checkReceiptDigest": "sha256:14a61dba99280adf357e772312c8e5ef07c15e48ab1007e4d279bbddb82eb42c"
+    },
+    {
+      "sampleId": "first-run-linux-vscode",
+      "taskId": "verify-05",
+      "kind": "first-run",
+      "plannedGroup": "linux-vscode",
+      "actualGroup": "linux-vscode",
+      "observed": true,
+      "generationPassed": false,
+      "independentAcceptancePassed": false,
+      "passed": false,
+      "previousActualGroup": "linux-vscode",
+      "previousPassed": true,
+      "stage": "generation",
+      "generationFailure": "agent-error",
+      "failure": "CLI model task failed: unsuccessful terminal result DIAGNOSTIC_LK_PROVIDER_ERROR agent-error",
+      "acceptanceDiagnostic": null,
+      "providerErrors": ["DIAGNOSTIC_LK_PROVIDER_ERROR"],
+      "infrastructure": {
+        "code": "DIAGNOSTIC_LK_PROVIDER_ERROR",
+        "physicalRequest": 35,
+        "replayRun": 47844596891
+      },
+      "nativeJob": 146708293364,
+      "nativeJobConclusion": "failure",
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16069844144,
+        "digest": "sha256:47b1727e872c09959767ec486ccbd6bc9b7b3f68b04289be131e16e1a9af9073",
+        "physicalRequests": 35,
+        "meteredRequests": 34
+      }
+    },
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "taskId": "verify-06",
+      "kind": "first-run",
+      "plannedGroup": "linux-jetbrains",
+      "actualGroup": "linux-jetbrains",
+      "observed": true,
+      "generationPassed": false,
+      "independentAcceptancePassed": false,
+      "passed": false,
+      "previousActualGroup": "linux-jetbrains",
+      "previousPassed": true,
+      "stage": "generation",
+      "generationFailure": "no-result-event",
+      "failure": "native UI preparation retry exited 1/null no-result-event",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "infrastructure": {
+        "code": "JETBRAINS_GRADLE_DEPENDENCY_HTTP_429",
+        "physicalRequest": 0,
+        "replayRun": 47846037435
+      },
+      "nativeJob": 146711056865,
+      "nativeJobConclusion": "failure",
+      "delivery": {
+        "run": 47834434465,
+        "artifactId": 16071870829,
+        "digest": "sha256:be36fe9016182aba7c1b2bc27376202898af2371badd401d0c849111ba75182f",
+        "physicalRequests": 0,
+        "meteredRequests": 0
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-cli",
+      "taskId": "verify-07",
+      "kind": "first-run",
+      "plannedGroup": "darwin-cli",
+      "actualGroup": "linux-cli",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": true,
+      "passed": true,
+      "previousActualGroup": "darwin-cli",
+      "previousPassed": true,
+      "stage": "accepted",
+      "generationFailure": null,
+      "failure": "Independent operator checks passed; this is not a provider or task-outcome sample.",
+      "acceptanceDiagnostic": null,
+      "providerErrors": [],
+      "nativeJob": 146717642653,
+      "nativeJobConclusion": "cancelled",
+      "delivery": {
+        "run": 47850053328,
+        "artifactId": 16074196468,
+        "digest": "sha256:4b683550435c8c9ed4e730c052563fe76311ca82c5092cfff73a874b170eeba0",
+        "physicalRequests": 27,
+        "meteredRequests": 27
+      },
+      "supplement": {
+        "run": 47850053328,
+        "runner": "ubuntu-24.04",
+        "acceptance": {
+          "sampleId": "first-run-darwin-cli",
+          "artifactId": 16076999029,
+          "digest": "sha256:59edf80ad6e5a70d7c47aaa1391dd833fb07941256a19a55c3eb2c9a765e1684"
+        }
+      },
+      "checkReceiptDigest": "sha256:fe2511a397a9e8607b483f20a9e5dcc6a69064e2d998f9a4814b203303770e36"
+    },
+    {
+      "sampleId": "first-run-darwin-vscode",
+      "taskId": "verify-08",
+      "kind": "first-run",
+      "plannedGroup": "darwin-vscode",
+      "actualGroup": "linux-vscode",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": false,
+      "passed": false,
+      "previousActualGroup": "darwin-vscode",
+      "previousPassed": false,
+      "stage": "independent acceptance",
+      "generationFailure": null,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "acceptanceDiagnostic": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "providerErrors": [],
+      "nativeJob": 146723331059,
+      "nativeJobConclusion": "cancelled",
+      "delivery": {
+        "run": 47850069086,
+        "artifactId": 16074942697,
+        "digest": "sha256:bf1c487651c9cf103ba18f8b735690052d2c8c7aff90992a1315fc028fe9bc23",
+        "physicalRequests": 26,
+        "meteredRequests": 26
+      },
+      "supplement": {
+        "run": 47850069086,
+        "runner": "ubuntu-24.04",
+        "acceptance": {
+          "sampleId": "first-run-darwin-vscode",
+          "artifactId": 16078670691,
+          "digest": "sha256:a824a37c6920146769416e9427df1372b3eb8a99aa6bd0527cfd5cf5382c9eb4"
+        }
+      },
+      "checkReceiptDigest": "sha256:b2f49ad1e10c6a7bf2c39cbf2327bc5a94a11bbc5f8c1dce3cf88493fc26b0f7"
+    },
+    {
+      "sampleId": "first-run-darwin-jetbrains",
+      "taskId": "verify-09",
+      "kind": "first-run",
+      "plannedGroup": "darwin-jetbrains",
+      "actualGroup": "win32-jetbrains",
+      "observed": true,
+      "generationPassed": true,
+      "independentAcceptancePassed": false,
+      "passed": false,
+      "previousActualGroup": "darwin-jetbrains",
+      "previousPassed": false,
+      "stage": "independent acceptance",
+      "generationFailure": null,
+      "failure": "candidate tests did not reject the behavioral mutant",
+      "acceptanceDiagnostic": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "providerErrors": [],
+      "nativeJob": 146729263148,
+      "nativeJobConclusion": "cancelled",
+      "delivery": {
+        "run": 47850084934,
+        "artifactId": 16077207780,
+        "digest": "sha256:5a687f7bbeada1524cc3d54ba5ba388a4dbf6f736abef0ce2866d12a701f3581",
+        "physicalRequests": 39,
+        "meteredRequests": 39
+      },
+      "supplement": {
+        "run": 47850084934,
+        "runner": "windows-latest",
+        "acceptance": {
+          "sampleId": "first-run-darwin-jetbrains",
+          "artifactId": 16079260789,
+          "digest": "sha256:18329671e82903a826043483c6107f85746c7475982fcf17b1a591b2252546f5"
+        }
+      },
+      "checkReceiptDigest": "sha256:eaaf6b73254e0ddb4ac917f2b3f842e2f1a2c0644cb369b41180d3b2b8e0e0a3"
+    }
+  ]
+}

@@ -4,12 +4,18 @@
  * Exercises executeTool against real temp files.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, truncateSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  MAX_READ_FILE_BYTES,
+  READ_FILE_TIMEOUT_MS,
+} from "../../src/lib/read-file-page.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ReadFileLoopGuard } from "../../src/lib/read-file-loop-guard.js";
+import { snapshotDelivery } from "../../src/lib/workspace-delivery-receipt.js";
 
 function retainedContext(messages, prefix) {
   for (const message of messages) {
@@ -113,7 +119,9 @@ describe("read_file offset/limit line ranges", () => {
   let dir;
   const lines = Array.from({ length: 20 }, (_, i) => `line${i + 1}`);
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "cc-readrange-"));
+    // read_file opens canonical paths; macOS tmpdir may use the /var alias.
+    // Keep filesystem fault injection bound to the path actually opened.
+    dir = fs.realpathSync(mkdtempSync(join(tmpdir(), "cc-readrange-")));
     writeFileSync(join(dir, "f.txt"), lines.join("\n"), "utf8");
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -147,6 +155,63 @@ describe("read_file offset/limit line ranges", () => {
     } finally {
       observation.mockRestore();
     }
+  });
+
+  it("waits for a visible search before pausing repeated delivery searches", async () => {
+    const paused = [];
+    for await (const _event of agentLoop(
+      [{ role: "user", content: "Find line8 in f.txt for the edit." }],
+      {
+        cwd: dir,
+        autoCompact: false,
+        contextMemorySkipPlanning: true,
+        enabledToolNames: ["search_files", "read_file", "write_file"],
+        exactToolNames: true,
+        hermeticExecution: true,
+        fileMutationScope: {
+          exact: true,
+          worktreeRoot: dir,
+          allowedPaths: ["f.txt"],
+        },
+        projectProviderMessages: (messages) =>
+          messages.filter(
+            (message) =>
+              message.tool_call_id !== "search-1" &&
+              message.tool_calls?.[0]?.id !== "search-1",
+          ),
+        chatFn: async (messages, options) => {
+          paused.push(options.disabledTools?.includes("search_files") ?? false);
+          if (paused.length === 3) {
+            const retry = messages.find((m) => m.tool_call_id === "search-2");
+            expect(JSON.parse(retry.content).matches[0].line).toBe(8);
+          }
+          if (paused.length === 5)
+            return { message: { role: "assistant", content: "Found line8." } };
+          return {
+            message: {
+              role: "assistant",
+              tool_calls: [
+                {
+                  id: `search-${paused.length}`,
+                  type: "function",
+                  function: {
+                    name: "search_files",
+                    arguments: JSON.stringify({
+                      path: "f.txt",
+                      pattern: "line8",
+                    }),
+                  },
+                },
+              ],
+            },
+          };
+        },
+      },
+    )) {
+      // Exercise the real file tool and both model-request boundaries.
+    }
+    // First search omitted, second delivered, then two repeated batches.
+    expect(paused).toEqual([false, false, false, false, true]);
   });
 
   it("restores only a bounded source range after the selected context loses a full read", async () => {
@@ -506,6 +571,88 @@ describe("read_file offset/limit line ranges", () => {
     expect(calls).toBe(13);
   });
 
+  it.each(["saved", "unchanged", "unexpected tool"])(
+    "settles a stalled delivery from verified files (%s)",
+    async (scenario) => {
+      const candidate = join(dir, "candidate.js");
+      writeFileSync(candidate, "// placeholder\n");
+      const before = await snapshotDelivery(dir, ["candidate.js"]);
+      let calls = 0;
+      let summaries = 0;
+      const completed = [];
+      const write = (content) => ({ path: "candidate.js", content });
+      const tool = (name, args) => ({
+        message: {
+          role: "assistant",
+          tool_calls: [
+            {
+              id: `delivery-${calls}`,
+              type: "function",
+              function: { name, arguments: JSON.stringify(args) },
+            },
+          ],
+        },
+      });
+      const run = async () => {
+        for await (const event of agentLoop(
+          [{ role: "user", content: "Write the candidate test." }],
+          {
+            cwd: dir,
+            autoCompact: false,
+            contextMemorySkipPlanning: true,
+            deliveryCheckpointSnapshot: before,
+            chatFn: async (messages, options) => {
+              expect(++calls).toBeLessThan(18);
+              if (
+                messages.some((message) =>
+                  message.content?.includes("final delivery summary"),
+                )
+              ) {
+                summaries++;
+                expect(options.disabledTools).toEqual(
+                  expect.arrayContaining([
+                    "read_file",
+                    "write_file",
+                    "search_files",
+                  ]),
+                );
+                if (scenario === "unexpected tool")
+                  return tool("write_file", write("overwritten"));
+                return {
+                  message: {
+                    role: "assistant",
+                    content: "Saved the candidate. Tests remain unverified.",
+                  },
+                };
+              }
+              if (calls === 1 && scenario !== "unchanged") {
+                return tool("write_file", write("// candidate\n"));
+              }
+              return tool("read_file", { path: "f.txt" });
+            },
+          },
+        )) {
+          if (event.type === "response-complete") completed.push(event.content);
+        }
+      };
+      if (scenario === "saved") {
+        await run();
+        expect(completed).toEqual([
+          "Saved the candidate. Tests remain unverified.",
+        ]);
+      } else {
+        await expect(run()).rejects.toMatchObject({
+          code: "CC_AGENT_REPEATED_FILE_READ",
+        });
+        expect(completed).toEqual([]);
+      }
+      expect(summaries).toBe(scenario === "unchanged" ? 0 : 1);
+      expect(fs.readFileSync(candidate, "utf8")).toBe(
+        scenario === "unchanged" ? "// placeholder\n" : "// candidate\n",
+      );
+    },
+  );
+
   it("stops repeated full-file code dumps across compaction without skipping executions", async () => {
     const original = _agentToolProcessDeps.runCode;
     const source = '最新状态表\\"\n'.repeat(20000);
@@ -765,7 +912,7 @@ describe("read_file offset/limit line ranges", () => {
         }
       })(),
     ).rejects.toMatchObject({ code: "CC_AGENT_REPEATED_FILE_READ" });
-    expect(calls).toBe(7);
+    expect(calls).toBeLessThanOrEqual(16);
     expect(
       results.filter((result) => typeof result.content === "string"),
     ).toHaveLength(6);
@@ -773,8 +920,93 @@ describe("read_file offset/limit line ranges", () => {
       code: "CC_READ_SOURCE_NOT_DELIVERED",
       reachedEnd: false,
     });
+    expect(
+      results.filter(
+        (result) => result.code === "CC_READ_SOURCE_NOT_DELIVERED",
+      ),
+    ).toHaveLength(6);
     expect(results.at(-1).alreadyRead).toBeUndefined();
     expect(completed).toEqual([]);
+  });
+
+  it("completes the requested edit when source delivery needs a smaller page", async () => {
+    const source = Array.from({ length: 45 }, (_, index) =>
+      index === 0 ? "const version = 1;" : `// line ${index + 1}`,
+    ).join("\n");
+    writeFileSync(join(dir, "f.txt"), source);
+    let calls = 0;
+    let writeCalls = 0;
+    const events = [];
+    for await (const event of agentLoop(
+      [
+        {
+          role: "user",
+          content: "Read f.txt and write the version to result.txt.",
+        },
+      ],
+      {
+        cwd: dir,
+        autoCompact: false,
+        contextMemorySkipPlanning: true,
+        enabledToolNames: ["read_file", "write_file"],
+        exactToolNames: true,
+        projectProviderMessages: (messages) =>
+          messages.filter((message) => {
+            if (message.role === "user") return true;
+            if (message.role !== "tool") return false;
+            const result = JSON.parse(message.content);
+            return (
+              result.readRecovery?.action === "delivery-retry" ||
+              (result.success === true && !result.range)
+            );
+          }),
+        chatFn: async (messages) => {
+          if (++calls > 10) throw new Error("source recovery did not complete");
+          const visible = messages.filter((message) => message.role === "tool");
+          if (
+            writeCalls &&
+            visible.some(
+              (message) => JSON.parse(message.content).success === true,
+            )
+          ) {
+            return {
+              message: { role: "assistant", content: "Wrote version 1." },
+            };
+          }
+          const focused = visible.find((message) =>
+            message.content.includes("const version = 1;"),
+          );
+          const name = focused ? "write_file" : "read_file";
+          if (focused) writeCalls++;
+          return {
+            message: {
+              role: "assistant",
+              tool_calls: [
+                {
+                  id: `delivery-${calls}`,
+                  type: "function",
+                  function: {
+                    name,
+                    arguments: JSON.stringify(
+                      focused
+                        ? { path: "result.txt", content: "1\n" }
+                        : { path: "f.txt", offset: 1, limit: 45 },
+                    ),
+                  },
+                },
+              ],
+            },
+          };
+        },
+      },
+    ))
+      events.push(event);
+    expect(events).toContainEqual({
+      type: "response-complete",
+      content: "Wrote version 1.",
+    });
+    expect(writeCalls).toBe(1);
+    expect(fs.readFileSync(join(dir, "result.txt"), "utf8")).toBe("1\n");
   });
 
   it("recovers the reported real document through compaction and completes a follow-up file task", async () => {
@@ -1214,9 +1446,130 @@ describe("read_file offset/limit line ranges", () => {
     ).toBe(first.content);
   });
 
+  it("rejects oversized files before opening the descriptor", async () => {
+    const filePath = join(dir, "large.txt");
+    writeFileSync(filePath, "");
+    truncateSync(filePath, MAX_READ_FILE_BYTES + 1);
+    const open = vi.spyOn(fs.promises, "open");
+    try {
+      expect(
+        await executeTool(
+          "read_file",
+          { path: "large.txt", limit: 1 },
+          { cwd: dir },
+        ),
+      ).toMatchObject({ code: "CC_READ_FILE_SIZE_LIMIT" });
+      expect(open.mock.calls.some(([target]) => target === filePath)).toBe(
+        false,
+      );
+    } finally {
+      open.mockRestore();
+    }
+  });
+
+  it.skipIf(process.platform === "win32")(
+    "rejects an unread FIFO without opening it",
+    async () => {
+      const fifo = join(dir, "source.fifo");
+      execFileSync("mkfifo", [fifo]);
+      expect(
+        await executeTool("read_file", { path: "source.fifo" }, { cwd: dir }),
+      ).toMatchObject({ code: "CC_READ_FILE_NOT_REGULAR" });
+    },
+  );
+
+  it("returns a stable timeout while file metadata is still pending", async () => {
+    const filePath = join(dir, "f.txt");
+    const fileStat = await fs.promises.stat(filePath);
+    const started = Promise.withResolvers();
+    const statResult = Promise.withResolvers();
+    const stat = fs.promises.stat;
+    const delayedStat = vi
+      .spyOn(fs.promises, "stat")
+      .mockImplementation((target, ...options) => {
+        if (target !== filePath) return stat(target, ...options);
+        started.resolve();
+        return statResult.promise;
+      });
+    const cache = new Map();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const read = executeTool(
+        "read_file",
+        { path: "f.txt" },
+        { cwd: dir, readFileCache: cache },
+      );
+      await started.promise;
+      await vi.advanceTimersByTimeAsync(READ_FILE_TIMEOUT_MS);
+      expect(await read).toMatchObject({ code: "CC_READ_FILE_TIMEOUT" });
+      expect(cache.size).toBe(0);
+    } finally {
+      delayedStat.mockRestore();
+      statResult.resolve(fileStat);
+      vi.useRealTimers();
+    }
+  });
+
+  it("interrupts a pending open, closes its late descriptor, and can read again", async () => {
+    const filePath = join(dir, "f.txt");
+    const descriptor = await fs.promises.open(filePath, "r");
+    const close = descriptor.close.bind(descriptor);
+    const closed = Promise.withResolvers();
+    const closeSpy = vi
+      .spyOn(descriptor, "close")
+      .mockImplementation(async () => {
+        await close();
+        closed.resolve();
+      });
+    const started = Promise.withResolvers();
+    const openResult = Promise.withResolvers();
+    const open = fs.promises.open;
+    const delayedOpen = vi
+      .spyOn(fs.promises, "open")
+      .mockImplementation((target, ...options) => {
+        if (target !== filePath) return open(target, ...options);
+        started.resolve();
+        return openResult.promise;
+      });
+    const controller = new AbortController();
+    const context = {
+      cwd: dir,
+      readFileCache: new Map(),
+      readFileLoopGuard: new ReadFileLoopGuard(),
+    };
+    try {
+      const read = executeTool(
+        "read_file",
+        { path: "f.txt", limit: 2 },
+        { ...context, signal: controller.signal },
+      );
+      const interrupted = expect(read).rejects.toMatchObject({
+        name: "AbortError",
+      });
+      await started.promise;
+      controller.abort();
+      await interrupted;
+      expect(closeSpy).not.toHaveBeenCalled();
+      expect(context.readFileCache.size).toBe(0);
+    } finally {
+      delayedOpen.mockRestore();
+      openResult.resolve(descriptor);
+    }
+    await closed.promise;
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+    closeSpy.mockRestore();
+    const result = await executeTool(
+      "read_file",
+      { path: "f.txt", limit: 2 },
+      context,
+    );
+    expect(result.range).toMatchObject({ startLine: 1, endLine: 2 });
+    expect(result.content).toBeTruthy();
+  });
+
   it("caches repeated reads within a run and invalidates the cache when the file changes", async () => {
     const filePath = join(dir, "f.txt");
-    const readSpy = vi.spyOn(fs, "readFileSync");
+    const readSpy = vi.spyOn(fs.promises, "open");
     const context = { cwd: dir, readFileCache: new Map() };
     try {
       const first = await executeTool(

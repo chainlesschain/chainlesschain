@@ -21,11 +21,27 @@ plugins {
 }
 
 group = "com.chainlesschain"
-version = "0.4.204"
+version = "0.4.237"
 val ideVersion = providers.gradleProperty("ideVersion").orElse("2024.2")
 val hostIdeVersion = providers.gradleProperty("hostIdeVersion").orElse(ideVersion)
 val hostIdeLocalPath = providers.gradleProperty("hostIdeLocalPath")
 val uiJourneyRunId = providers.gradleProperty("uiJourneyRunId")
+// Resolve both inputs to compileKotlin before saving the native journey cache.
+tasks.register("warmVerify01KotlinCompiler") {
+    val classpaths = listOf("kotlinCompilerClasspath", "kotlinCompilerPluginClasspathMain")
+        .associateWith { files(configurations.named(it)) }
+    inputs.files(classpaths.values)
+    doLast {
+        classpaths.forEach { (name, classpath) ->
+            val artifacts = classpath.files
+            check(artifacts.isNotEmpty() && artifacts.all { it.isFile }) {
+                "Expected $name to resolve to local files"
+            }
+            logger.lifecycle("Resolved ${artifacts.size} $name artifacts for native tasks")
+        }
+    }
+}
+
 if (uiJourneyRunId.isPresent) require(uiJourneyRunId.get().matches(Regex("[A-Za-z0-9-]{1,80}"))) {
     "uiJourneyRunId must be a bounded directory name"
 }
@@ -308,6 +324,8 @@ tasks.register<Test>("uiSmokeTest") {
     systemProperty("ui.onboarding.root", System.getProperty("ui.onboarding.root") ?: "")
     systemProperty("ui.cold.root", System.getProperty("ui.cold.root") ?: "")
     systemProperty("ui.cold.boundaries", System.getProperty("ui.cold.boundaries") ?: "false")
+    systemProperty("ui.diff.enabled", System.getProperty("ui.diff.enabled") ?: "false")
+    System.getProperty("ui.steering.trace")?.let { systemProperty("ui.steering.trace", it) }
     systemProperty("ui.plugin.archive", System.getProperty("ui.plugin.archive") ?: "")
     for (name in listOf("captureRoot", "sampleId", "promptFile", "deadlineMs", "modelTurns", "permissionMode", "workspace", "pluginVersion")) {
         System.getProperty("ui.verify01.$name")?.let { systemProperty("ui.verify01.$name", it) }

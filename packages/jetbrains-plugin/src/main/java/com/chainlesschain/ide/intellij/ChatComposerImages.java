@@ -30,9 +30,11 @@ final class ChatComposerImages {
     private long attachedBytes;
     private String lastError = "";
     private Runnable onChange = () -> {};
+    private java.util.function.Consumer<String> errorAnnouncer = ignored -> {};
     private boolean editable = true;
 
     void setOnChange(Runnable listener) { onChange = listener; }
+    void onError(java.util.function.Consumer<String> announce) { errorAnnouncer = announce; }
     void setEditable(boolean value) { editable = value; }
     /** Restore already validated store snapshots; the composer does not own/delete them. */
     void restore(List<String> paths, long bytes) {
@@ -73,6 +75,8 @@ final class ChatComposerImages {
     private void showError(String message) {
         lastError = message;
         updateIndicator();
+        errorAnnouncer.accept("Attach at most 4 images per message".equals(message)
+                ? message : "Attachment could not be added.");
     }
 
     /** Copy of the pending paths (what a send should attach). */

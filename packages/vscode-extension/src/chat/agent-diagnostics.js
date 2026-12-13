@@ -14,6 +14,36 @@ const PERSISTENCE_PHASES = new Set([
   "after-model",
   "unspecified",
 ]);
+const PROVIDER_STREAM_CODE = "CC_CHAT_COMPLETIONS_STREAM_FAILED";
+const PREFLIGHT_PROMISE_REASONS = new Map([
+  [
+    "unexpected-resolution",
+    "The promise resolved when rejection was expected.",
+  ],
+  [
+    "unexpected-rejection",
+    "The promise rejected when resolution was expected.",
+  ],
+]);
+const PREFLIGHT_EXECUTION_REASONS = new Map([
+  ...PREFLIGHT_PROMISE_REASONS,
+  ["spy-required", "The spy assertion received an ordinary function."],
+  ["spy-target-missing", "The object has no property matching the spy target."],
+  ["read-only-property", "The fixture assigned to a getter-only property."],
+  [
+    "method-not-callable",
+    "Check that the fixture implements the methods called by the source.",
+  ],
+  [
+    "authenticated-dispatch-required",
+    "The dispatch requires an authenticated composition.",
+  ],
+]);
+const PROVIDER_STREAM_REASONS = {
+  quota_exhausted: "The model provider reported that its quota is exhausted.",
+  rate_limited: "The model provider reported a rate limit.",
+  upstream_failure: "The model provider reported an upstream failure.",
+};
 
 function boundedErrorCode(value) {
   return typeof value === "string" &&
@@ -46,9 +76,120 @@ function isSessionReviewResult(event) {
   return isPersistenceResult(event) || isCompactionUsageUnknownResult(event);
 }
 
+function isProviderStreamUsageUnknownResult(event) {
+  const stream = event?.error_details;
+  return (
+    event?.type === "result" &&
+    event.is_error === true &&
+    event.code === PROVIDER_STREAM_CODE &&
+    stream?.kind === "provider_stream" &&
+    stream.code === PROVIDER_STREAM_CODE &&
+    stream.usageSettlement === "unconfirmed" &&
+    stream.noReplay === true
+  );
+}
+
+function isWorkspaceFile(path) {
+  return (
+    typeof path === "string" &&
+    path.length <= 1024 &&
+    !/[:\\]/u.test(path) &&
+    !Array.from(path).some((character) => {
+      const code = character.charCodeAt(0);
+      return code < 32 || (code >= 127 && code <= 159);
+    }) &&
+    path.split("/").every((part) => part && part !== "." && part !== "..")
+  );
+}
+
+function unverifiedDelivery(event) {
+  if (
+    event.is_error !== true ||
+    event.code !== "CC_DELIVERABLE_UNVERIFIED" ||
+    event.delivery?.status !== "unverified"
+  )
+    return null;
+
+  const files = Array.isArray(event.delivery.files)
+    ? event.delivery.files
+        .slice(0, 16)
+        .flatMap((file) =>
+          isWorkspaceFile(file?.path) &&
+          ["missing", "unchanged", "unavailable"].includes(file.status)
+            ? [`${file.path} (${file.status})`]
+            : [],
+        )
+    : [];
+  const details = files.length ? `\nExpected files: ${files.join(", ")}` : "";
+  return {
+    code: event.code,
+    deliveryStatus: "delivery unverified",
+    ...(typeof event.result === "string" ? { finalText: event.result } : {}),
+    text: `Expected deliverables still need verification.${details}`,
+  };
+}
+
+function candidateCheckNotice(event) {
+  const issue = event.issues?.[0];
+  if (
+    ![
+      "candidate-execution-preflight-continuation",
+      "candidate-static-preflight-checkpoint",
+      "candidate-correction-failed",
+      "candidate-unresolved-at-completion",
+    ].includes(event.kind) ||
+    !isWorkspaceFile(issue?.path)
+  )
+    return null;
+  const reasons = {
+    "javascript-syntax": "JavaScript syntax issue",
+    "unbound-identifier": "Missing declaration or import",
+    "vitest-commonjs-require": "Vitest requires an import",
+    CANDIDATE_ASSERTION_FAILED: "Assertion failed",
+    CANDIDATE_EXECUTION_FAILED: "Test execution failed",
+    CANDIDATE_BEHAVIOR_NOT_DETECTED: "Tests missed a behavior change",
+    TEST_LOAD_FAILED: "Test load failed",
+    TEST_CASES_MISSING: "No tests ran",
+    TEST_CASES_SKIPPED: "Some tests did not run",
+  };
+  if (typeof issue.code !== "string" || !Object.hasOwn(reasons, issue.code))
+    return null;
+  const line =
+    Number.isSafeInteger(issue.line) && issue.line > 0 && issue.line <= 131072
+      ? `:${issue.line}`
+      : "";
+  const lengths = issue.lengths;
+  let explanation;
+  if (issue.code === "CANDIDATE_EXECUTION_FAILED")
+    explanation = PREFLIGHT_EXECUTION_REASONS.get(issue.reason);
+  if (issue.code === "CANDIDATE_ASSERTION_FAILED")
+    explanation = PREFLIGHT_PROMISE_REASONS.get(issue.reason);
+  const detail =
+    issue.code === "CANDIDATE_ASSERTION_FAILED" &&
+    [lengths?.expected, lengths?.actual].every(
+      (n) => Number.isSafeInteger(n) && n >= 0,
+    )
+      ? ` Expected length ${lengths.expected}, got ${lengths.actual}.`
+      : "";
+  return {
+    kind: "info",
+    text: `Candidate preflight: ${reasons[issue.code]} at ${issue.path}${line}.${explanation ? " " + explanation : ""}${detail} Independent acceptance is pending.`,
+  };
+}
+
 function errorDiagnostic(event) {
   const code = boundedErrorCode(event.code);
   const identifier = code ? { code } : {};
+  if (isProviderStreamUsageUnknownResult(event)) {
+    const stream = event.error_details;
+    const reason = Object.hasOwn(PROVIDER_STREAM_REASONS, stream.category)
+      ? PROVIDER_STREAM_REASONS[stream.category]
+      : "The model provider stopped the response stream.";
+    return {
+      code,
+      text: `${reason} [${code}] Usage could not be confirmed. This request was not retried. Review the provider's usage before sending again.`,
+    };
+  }
   if (isCompactionUsageUnknownResult(event)) {
     const hints = {
       authentication:
@@ -79,9 +220,26 @@ function errorDiagnostic(event) {
     };
   }
   if (!isPersistenceResult(event)) {
+    const failure = event.failure;
+    const hint =
+      failure?.stage === "provider_request" &&
+      failure.request_state === "response_received"
+        ? "Provider responded with an error. Review the provider details before retrying."
+        : failure?.stage === "request_transport"
+          ? failure.request_state === "not_sent"
+            ? "The request did not reach the provider. Check the connection and retry."
+            : failure.request_state === "unknown"
+              ? "Request outcome is unknown. Review the saved session and provider usage before retrying."
+              : ""
+          : "";
     // Ordinary provider/configuration errors still need their actionable reason.
     const reason = event.error || event.result || "turn failed";
-    return { ...identifier, text: code ? `${reason} [${code}]` : reason };
+    return {
+      ...identifier,
+      text: [code ? `${reason} [${code}]` : reason, hint]
+        .filter(Boolean)
+        .join(" "),
+    };
   }
   // Persistence failures can wrap a provider request. Only project the known
   // protocol fields; do not infer the failure phase from arbitrary prose.
@@ -95,10 +253,30 @@ function errorDiagnostic(event) {
   };
 }
 
+function budgetRecovery(event) {
+  const recovery = event.budget_recovery;
+  if (
+    event.subtype !== "error_max_turns" ||
+    recovery?.reason !== "turn_budget_exhausted"
+  )
+    return null;
+  const files = Array.isArray(recovery.saved_files)
+    ? recovery.saved_files
+        .slice(0, 16)
+        .map((file) => file?.path)
+        .filter(isWorkspaceFile)
+    : [];
+  return { files, canResume: recovery.can_resume === true };
+}
+
 module.exports = {
+  candidateCheckNotice,
   boundedErrorCode,
   isPersistenceResult,
   isCompactionUsageUnknownResult,
   isSessionReviewResult,
+  isProviderStreamUsageUnknownResult,
   errorDiagnostic,
+  budgetRecovery,
+  unverifiedDelivery,
 };

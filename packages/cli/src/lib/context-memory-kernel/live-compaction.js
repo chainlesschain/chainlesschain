@@ -9,8 +9,17 @@ import {
   canonicalDigest,
   InMemorySessionContextPort,
   getCompactionPlanRejection,
+  planContext,
 } from "@chainlesschain/context-memory-kernel";
 import { sessionExists } from "../../harness/jsonl-session-store.js";
+import {
+  estimateMessagesTokens,
+  isLocalCompactionResult,
+} from "../../harness/prompt-compressor.js";
+import {
+  buildExtractiveHandoff,
+  formatStructuredHandoff,
+} from "../../harness/structured-handoff.js";
 import {
   contextItemsToMessages,
   createSummaryContextItem,
@@ -18,7 +27,7 @@ import {
 } from "./message-adapter.js";
 import { JsonlSessionContextPort } from "./jsonl-session-context-port.js";
 import { createCliContextMemoryRuntime } from "./runtime.js";
-import { imageTransportEstimate } from "../image-token-estimate.js";
+import { fileReadProgressBody } from "../read-file-page.js";
 import { projectRuntimeTokenUsage } from "../runtime-usage-ledger.js";
 import { isCompactionHostBase } from "../compaction-host-provenance.js";
 import {
@@ -37,34 +46,14 @@ export function getRejectedCompactionUsage(error) {
     : null;
 }
 
-function estimatedTokens(messages) {
-  return Math.max(
-    0,
-    (Array.isArray(messages) ? messages : []).reduce((total, message) => {
-      const content =
-        typeof message?.content === "string"
-          ? message.content
-          : JSON.stringify(message?.content ?? "");
-      const image = imageTransportEstimate([message]);
-      return (
-        total +
-        Math.max(
-          1,
-          Math.ceil((Buffer.byteLength(content, "utf8") - image.bytes) / 4) +
-            image.tokens,
-        )
-      );
-    }, 0),
-  );
+function contextTokens(items) {
+  return items.reduce((total, item) => total + item.tokenEstimate, 0);
 }
 
 function compactionStats(event, outputMessages, summaryStats, trigger) {
   const originalMessages = Number(event.metadata?.inputMessageCount) || 0;
   const originalTokens = Number(event.metadata?.originalTokens) || 0;
-  const compressedTokens = event.outputItems.reduce(
-    (total, item) => total + item.tokenEstimate,
-    0,
-  );
+  const compressedTokens = estimateMessagesTokens(outputMessages);
   return {
     ...(summaryStats || {}),
     strategy: event.strategy,
@@ -186,11 +175,56 @@ function kernelBudget(compressor, ephemeralTokens = 0, messages = []) {
     // Live host policy/retry text still consumes the provider window even
     // though it is deliberately absent from the durable authority partition.
     safetyMarginTokens: ephemeralTokens,
+    // Match provider planning for conversation and complete tool rounds. A
+    // smaller tool-evidence ceiling can evict a new batch while retaining old
+    // results, even when the new batch fits the global budget.
+    partitionCeilings: {
+      conversation: Math.max(0, inputBudget - ephemeralTokens),
+      "tool-evidence": Math.max(0, inputBudget - ephemeralTokens),
+    },
     recoveryReserveTokens: Math.min(
       256,
       Math.max(1, Math.floor(inputBudget * 0.05)),
     ),
   };
+}
+
+function boundLocalHandoff(
+  item,
+  { items, planRequest, summaryOptions, droppedMessages, compressedMessages },
+) {
+  const droppedIds = new Set(
+    summaryOptions.parents.map(({ itemId }) => itemId),
+  );
+  const retained = items.filter(({ itemId }) => !droppedIds.has(itemId));
+  if (retained.length + droppedIds.size !== items.length) return item;
+
+  // Run the same planner as settlement so an already admissible handoff
+  // keeps its full contents. This preview has no write or provider effects.
+  const plan = planContext({ ...planRequest, items: [...retained, item] });
+  const omission = plan.dropped.find(({ itemId }) => itemId === item.itemId);
+  if (
+    !omission ||
+    !["input_budget", "partition_ceiling"].includes(omission.reason)
+  ) {
+    return item;
+  }
+
+  const handoff = formatStructuredHandoff(
+    buildExtractiveHandoff(droppedMessages, {
+      maxContentChars: Math.min(4000, plan.selectableBudget * 2),
+    }),
+  );
+  const bounded = createSummaryContextItem({
+    ...summaryOptions,
+    messages: [
+      { role: "assistant", content: `[Conversation Summary]\n${handoff}` },
+      ...compressedMessages.filter(
+        (message) => fileReadProgressBody(message) !== null,
+      ),
+    ],
+  });
+  return bounded.tokenEstimate < item.tokenEstimate ? bounded : item;
 }
 
 function usageReceipt(stats, provider, model) {
@@ -403,20 +437,14 @@ export async function compactLiveMessagesCanonical(
     throw error;
   }
   if (persistentSession) {
-    const authority =
-      verifiedAuthoritySnapshot ||
-      (await runtime.sessionPort.readSnapshot(sessionId));
-    const inputItems = messagesToContextItems(messages, {
-      sessionId,
-      allowExternalization: true,
-      requiredUserMessages,
-    });
+    verifiedAuthoritySnapshot ??=
+      await runtime.sessionPort.readSnapshot(sessionId);
     const inputDigest = canonicalDigest(
-      inputItems.map((item) => item.digest),
+      initialItems.map((item) => item.digest),
       "chainlesschain.cli-live-message-set/v1",
     );
     const authorityDigest = canonicalDigest(
-      authority.items.map((item) => item.digest),
+      verifiedAuthoritySnapshot.items.map((item) => item.digest),
       "chainlesschain.cli-live-message-set/v1",
     );
     if (inputDigest !== authorityDigest) {
@@ -431,6 +459,72 @@ export async function compactLiveMessagesCanonical(
   const provider = options.provider || "provider.local";
   const model = options.model || "default";
   const memoryRevision = await runtime.memoryPort.getRevision();
+  const originalTokens = estimateMessagesTokens(messages);
+  const ephemeralTokens = contextTokens(
+    messagesToContextItems(
+      ephemeralMessages.map(({ message }) => message),
+      {
+        sessionId,
+        allowExternalization: false,
+      },
+    ),
+  );
+  const compactionPolicy = {
+    ...kernelBudget(compressor, ephemeralTokens, messages),
+    sink: provider,
+    scopeAdmissions: [{ scope: "session", scopeId: sessionId }],
+    policyVersion: "cli-context-policy-v1",
+    modelProfile: model,
+    memoryRevision,
+    now: operationNow,
+  };
+  // A message-count trigger can fire even when every context item fits.
+  // Preserve previously recorded operations (including pending paid usage)
+  // and use the same planner as settlement before skipping a fresh write.
+  if (
+    trigger === "auto" &&
+    contextTokens(initialItems) + ephemeralTokens <=
+      compactionPolicy.modelWindowTokens -
+        compactionPolicy.reservedOutputTokens &&
+    !(await runtime.sessionPort.readCompactionOperation(operationId))
+  ) {
+    const snapshot =
+      verifiedAuthoritySnapshot ||
+      (await runtime.sessionPort.readSnapshot(sessionId));
+    const plan = planContext({
+      ...compactionPolicy,
+      items: initialItems,
+      sessionHead: snapshot.head,
+    });
+    if (
+      plan.dropped.length === 0 &&
+      isDeepStrictEqual(
+        contextItemsToMessages(plan.selected, { sessionId }),
+        messages,
+      )
+    ) {
+      for (const binding of requiredUserBindings)
+        resolveTaskBinding(messagesInput, binding);
+      const liveTokens = estimateMessagesTokens(liveMessages);
+      return {
+        messages: liveMessages,
+        stats: {
+          strategy: "none",
+          originalMessages: liveMessages.length,
+          compressedMessages: liveMessages.length,
+          originalTokens: liveTokens,
+          compressedTokens: liveTokens,
+          saved: 0,
+        },
+        receipt: {
+          status: "unchanged",
+          operationId,
+          sessionId,
+          inputHead: snapshot.head,
+        },
+      };
+    }
+  }
   let settledOutputItems = null;
   {
     const appendCompaction = runtime.sessionPort.appendCompaction.bind(
@@ -495,24 +589,11 @@ export async function compactLiveMessagesCanonical(
     receipt = await runtime.kernel.compactContext({
       operationId,
       sessionId,
-      ...kernelBudget(
-        compressor,
-        messagesToContextItems(
-          ephemeralMessages.map(({ message }) => message),
-          { sessionId, allowExternalization: false },
-        ).reduce((total, item) => total + item.tokenEstimate, 0),
-        messages,
-      ),
-      sink: provider,
-      scopeAdmissions: [{ scope: "session", scopeId: sessionId }],
-      policyVersion: "cli-context-policy-v1",
-      modelProfile: model,
-      memoryRevision,
+      ...compactionPolicy,
       allowFallback: false,
-      now: operationNow,
       metadata: {
         inputMessageCount: messages.length,
-        originalTokens: estimatedTokens(messages),
+        originalTokens,
         trigger,
         provider,
         model,
@@ -530,15 +611,43 @@ export async function compactLiveMessagesCanonical(
         const reduced =
           Number(summaryStats.saved || 0) > 0 ||
           result.messages.length < droppedMessages.length;
-        const item = reduced
+        const summaryOptions = {
+          parents: droppedItems,
+          operationId: context.operationId,
+          now: operationNow,
+          allowExternalization: persistentSession,
+        };
+        let item = reduced
           ? createSummaryContextItem({
+              ...summaryOptions,
               messages: result.messages,
-              parents: droppedItems,
-              operationId: context.operationId,
-              now: operationNow,
-              allowExternalization: persistentSession,
             })
           : null;
+        if (
+          item &&
+          summaryReceipt.outcome === "not_metered" &&
+          isLocalCompactionResult(result)
+        ) {
+          const bounded = boundLocalHandoff(item, {
+            items: initialItems,
+            planRequest: {
+              ...compactionPolicy,
+              sessionHead: context.inputHead,
+            },
+            summaryOptions,
+            droppedMessages,
+            compressedMessages: result.messages,
+          });
+          if (bounded !== item) {
+            item = bounded;
+            summaryStats = {
+              ...summaryStats,
+              summaryMode: "extractive-fallback",
+              degraded: true,
+              degradedReason: "local_handoff_over_budget",
+            };
+          }
+        }
         return {
           items: item ? [item] : [],
           usageReceipt: summaryReceipt,
@@ -644,6 +753,8 @@ export async function compactLiveMessagesCanonical(
   requiredUserBindings.forEach((_, index) => {
     advanceTaskBinding(options.requiredUserBindings[index], restoredMessages);
   });
+  const liveTokens = estimateMessagesTokens(liveMessages);
+  const compressedTokens = estimateMessagesTokens(restoredMessages);
   return {
     messages: restoredMessages,
     stats: {
@@ -652,12 +763,9 @@ export async function compactLiveMessagesCanonical(
         receipt.status === "degraded" ? "deterministic-fallback" : "canonical",
       originalMessages: liveMessages.length,
       compressedMessages: restoredMessages.length,
-      originalTokens: estimatedTokens(liveMessages),
-      compressedTokens: estimatedTokens(restoredMessages),
-      saved: Math.max(
-        0,
-        estimatedTokens(liveMessages) - estimatedTokens(restoredMessages),
-      ),
+      originalTokens: liveTokens,
+      compressedTokens,
+      saved: Math.max(0, liveTokens - compressedTokens),
       canonicalAlreadySettled: true,
       canonicalReceipt: receipt,
     },

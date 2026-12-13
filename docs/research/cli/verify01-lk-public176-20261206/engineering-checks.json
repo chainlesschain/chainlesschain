@@ -1,0 +1,1408 @@
+{
+  "scope": "Offline engineering replays on the same frozen project, outside the original GitHub Actions acceptance totals",
+  "campaign": "https://github.com/longfa/chainlesschain/actions/runs/47620900493",
+  "source": "463bfa423dd8a402ef262e605f792b6bda3ccbf8",
+  "frozenProject": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+  "planDigest": "sha256:7095d1ad79732fa885768fdb4d3f2aba98c71001e721d469a899d87b29f5e062",
+  "offlineModelRequests": 0,
+  "repairedCandidates": [
+    {
+      "sample": "verify-23",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15976634070",
+      "deliveryDigest": "sha256:6939b330d07b168b5ce29d52e288fa560a7153720264abf7e13b68cbafe9578c",
+      "cause": "The generated test asserted aggregate costs only. It omitted the null cost on the individual unobserved sample, so recording zero there survived independent acceptance.",
+      "change": "Assert all three row identities and observation states, with costs of zero, a known positive amount and null respectively.",
+      "originalCandidateDigest": "sha256:e24fc5db3a2da30efc7089b25dfdc164e58e8e66d98bf4a38cb1dcf21d3c4d6d",
+      "repairedCandidateDigest": "sha256:cd81b21476d7613e40c01712e551caa948407069fad56f99e4139b6dced1af27",
+      "original": {
+        "digest": "sha256:d091f1b63e172158e801d5fbbae7717fbb5780d03715515aee49182c93063603",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 30,
+            "passed": 30,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["remove-missing-samples-from-denominator"],
+        "failedControl": {
+          "name": "unknown-cost-becomes-zero",
+          "sourceSha256": "8d382bb1225de1271fd4b5fddb7e9326454429f72a06c2a4903dc9b9ce1dfb44",
+          "failure": "candidate tests did not reject the behavioral mutant"
+        },
+        "failure": {
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "outcome": "behavior_change_survived"
+        }
+      },
+      "replay": {
+        "digest": "sha256:698e1ee6d91e99c76448e5188e830e2f3cd38e6470a45928d38e5b2a28d446fb",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 30,
+            "passed": 30,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [
+          "remove-missing-samples-from-denominator",
+          "unknown-cost-becomes-zero"
+        ],
+        "failure": null
+      }
+    },
+    {
+      "sample": "first-run-linux-jetbrains",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15977123670",
+      "deliveryDigest": "sha256:1c8e72317b3f433a585e30f8e2be25fecbd47d58584a6f62b1d513cbfa240087",
+      "cause": "The generated notification stubs returned undefined while the actual notification methods return promises. The valid backend assertion failed before decomposition.",
+      "change": "Use async notification stubs and exercise admission with the optional CI command disabled.",
+      "originalCandidateDigest": "sha256:b861f623441d52024256324d6f2d4c3e33a5ff7b62ca73d1a5a838dcfbd3a53b",
+      "repairedCandidateDigest": "sha256:35af0feac0a05e49c4d5f878798b1d8119ec8fc5f2b526341a68c96899468a31",
+      "original": {
+        "digest": "sha256:e4b24b1e92f4a81c7ab3256efd92b09c54ffa6771182d83ff974160d1f84928e",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 31,
+            "passed": 31,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failure": {
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "non_assertion_failure"
+        }
+      },
+      "replay": {
+        "digest": "sha256:fe7c961820e8d1f7610f8edec786557c34dc5e5e0d66565a56ace9ea4f160cea",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 31,
+            "passed": 31,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["decomposition-before-backend-admission"],
+        "failure": null
+      }
+    },
+    {
+      "sample": "verify-33",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47626298039/artifacts/15978382076",
+      "deliveryDigest": "sha256:e061f00286d2a2ee4968014985dd27b085460aaf27a52e9dc89b5f907d5de8d8",
+      "cause": "The retry candidate exercised UI attachment counting and limits, but omitted the extension host validation that adds the decoded sizes for each attachment.",
+      "change": "Keep the two UI cases and check the host attachment envelope at the exact aggregate limit and one byte above it.",
+      "originalCandidateDigest": "sha256:03c4e2de815c7449694bd5c35aab7040715854b007706b8681d272761d72251d",
+      "repairedCandidateDigest": "sha256:5ca8f4ac007f3faa870f5453163abeab4d4d5d7974e8504142f7d92aa85d5d1e",
+      "original": {
+        "digest": "sha256:2099084f458cf610722b87d2a173657b932b38b026f9bfbbf3a68c47c3b318f3",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 18,
+            "passed": 18,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failedControl": {
+          "name": "reset-byte-budget-for-each-image",
+          "sourceSha256": "21c9965eaaf44ed5f91f192e2ac9073aa2affeca369fa41e33d5998b3685cafe",
+          "failure": "candidate tests did not reject the behavioral mutant"
+        },
+        "failure": {
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "outcome": "behavior_change_survived"
+        }
+      },
+      "replay": {
+        "digest": "sha256:df46ceaacc180de2cad7b81cc24e5729f30aefecb6002c6103f11ca6681f5dd8",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 18,
+            "passed": 18,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 3,
+            "passed": 3,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["reset-byte-budget-for-each-image"],
+        "failure": null
+      }
+    },
+    {
+      "sample": "first-run-linux-cli",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15976257509",
+      "deliveryDigest": "sha256:15b68fdfd9c1d5903d3bed9c2b0af6767fe6fe8f0d809341657f67aea44d8aa1",
+      "cause": "The assertions priced a short-only rollup and a long-only rollup, leaving combined short and long request buckets unchecked. They also stopped at the cache threshold.",
+      "change": "Compare mixed-tier pricing in the same rollup and cover adjacent prompt sizes with an unchanged total of cached tokens across requests.",
+      "originalCandidateDigest": "sha256:1c08b13b72437ae120afa2253007c5fee4971e0644e1ae725883f94a91614d3c",
+      "repairedCandidateDigest": "sha256:2c71481857d016542c9b17b77090236453e517e65876e14fe2538a36e6d2c4df",
+      "original": {
+        "digest": "sha256:09e06ee3c24b042b4968724433bfb532fcd4a12f5c39c71c99d3690869395aaa",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 22,
+            "passed": 22,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failedControl": {
+          "name": "merge-short-and-long-request-price-buckets",
+          "sourceSha256": "66759410c562762d7a928f5bcf789df8d025963bcee25a151ba7d6c92a88330c",
+          "failure": "candidate tests did not reject the behavioral mutant"
+        },
+        "failure": {
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "outcome": "behavior_change_survived"
+        }
+      },
+      "replay": {
+        "digest": "sha256:e4db5bec5340d32b4068959e74f8029edbc8d35902409a8c758f09c2f48e6fed",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 22,
+            "passed": 22,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 3,
+            "passed": 3,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [
+          "merge-short-and-long-request-price-buckets",
+          "drop-cache-tokens-from-request-threshold"
+        ],
+        "failure": null
+      }
+    },
+    {
+      "sample": "verify-32",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15976828643",
+      "deliveryDigest": "sha256:39a695f10de8fc3d27a27d5ac39aedb436d9b8d02623e28cfa96573b5c0cc912",
+      "cause": "An unexpected successful cancellation invoked the drawing function with no decoded image. A TypeError stopped the test before its explicit rejection assertions.",
+      "change": "Render only a provided decoded image so the cancelled case can assert the error result and whether the render callback ran.",
+      "originalCandidateDigest": "sha256:90b9032d48ca4d7fed3cc75530db41583e2c0360f5a18348a047d2027c79563a",
+      "repairedCandidateDigest": "sha256:3dc5dfc71fd29353321ade39c6fb91b08297259703c1ba00e668d4bfaddb488c",
+      "original": {
+        "digest": "sha256:519a3b009f628bc25a97262c9a394b82fcbb423abdf560bc98413da023b1569d",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 21,
+            "passed": 21,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failedControl": {
+          "name": "cancelled-preview-resolves-successfully",
+          "sourceSha256": "0fc78bdc4c0c64003240f870ab9c638f48b2cd04aedf58416cb7bbcbca284b1d",
+          "failure": "mutant failure must include an assertion, not a syntax/import/runner error"
+        },
+        "failure": {
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "outcome": "non_assertion_failure"
+        }
+      },
+      "replay": {
+        "digest": "sha256:df8323e2733a565aea139885bf81f836662a521845fbaae412c57adaec6625a9",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 21,
+            "passed": 21,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["cancelled-preview-resolves-successfully"],
+        "failure": null
+      }
+    },
+    {
+      "sample": "first-run-win32-vscode",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15976192487",
+      "deliveryDigest": "sha256:b58d42f0e8c89cf95053c6c2510efe82d65efa5930a4709caab233be70d0db9c",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15978629511",
+      "cause": "The nested matcher required a reasoningEfforts key with an undefined value. The unsupported model fallback omits the key.",
+      "change": "Assert that the optional key is absent while retaining the exact model identities, fallback budget and runtime protocol checks.",
+      "originalCandidateDigest": "sha256:e0cd755b6a8aa935cefbf40bb181af8feb374e58faa01b4f327f0f64ffb9c757",
+      "repairedCandidateDigest": "sha256:7f7d6a8a4a419cac654620958f7bf2d6be5fe0a8a88a1124a8e84e54b3546a49",
+      "original": {
+        "digest": "sha256:6849861a86f7175815f1af713469015ae385702168013c91bfce636044a84933",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 75,
+            "passed": 75,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failure": {
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure"
+        }
+      },
+      "replay": {
+        "digest": "sha256:c41de57d79fa5e68b603b12ef300143835de6eb62d300246c90cb9d51ec6c94e",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 75,
+            "passed": 75,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 3,
+            "passed": 3,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["unknown-suffix-inherits-certified-model"],
+        "failure": null
+      }
+    },
+    {
+      "sample": "verify-11",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15976236791",
+      "deliveryDigest": "sha256:6718665c5aea65118e00370bbd0b66d1a799a3594fcc05a4b87fd54ccd3357b5",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15978799019",
+      "cause": "The candidate asserted ownership and preserved settlement data, which still pass if resolved records are included in pending().",
+      "change": "Assert the request ID is listed before settlement and absent from pending() after settlement.",
+      "originalCandidateDigest": "sha256:529791b30b2d4e01c80a9a98062e96549e232010d120be560e24639e53a969a6",
+      "repairedCandidateDigest": "sha256:c6069f924e9ed9ebc857ddd37fb27f364802a9910969a88f04b6be76f4b9eeb0",
+      "original": {
+        "digest": "sha256:f595d6bdc399a6425f6b41cf8d2a634ee316b1874023470fe0a4f5317eabbf0a",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 17,
+            "passed": 17,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["recover-same-question-from-other-session"],
+        "failedControl": {
+          "name": "expose-completed-records-as-pending",
+          "sourceSha256": "45a998120326582d1784e13b1f0d54ecb3d6b1486df75e832bbf302e1759a8f4",
+          "failure": "candidate tests did not reject the behavioral mutant"
+        },
+        "failure": {
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "outcome": "behavior_change_survived"
+        }
+      },
+      "replay": {
+        "digest": "sha256:45a520789bffa7c37c4435cb30ae0f0634dfea3627d14a839c14fe9cb97740d9",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 17,
+            "passed": 17,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [
+          "recover-same-question-from-other-session",
+          "expose-completed-records-as-pending"
+        ],
+        "failure": null
+      }
+    },
+    {
+      "sample": "verify-28",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15975484175",
+      "deliveryDigest": "sha256:869b943bae91ee8c5c5c07c6bda325776f884978c9b1272ced99a3763ba5f520",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15978979827",
+      "cause": "The synthetic question carried no field descriptors, so the draft receiver had no keys with which to restore its controls.",
+      "change": "Populate the field descriptors through the same schema contract as the extension host.",
+      "originalCandidateDigest": "sha256:0a70597dabdfe8db680ef6b86326d5e1b314ee1021b1017ba015645a76288a6f",
+      "repairedCandidateDigest": "sha256:e2a3b7f7bba0eff791b7fafcb9242efcc74bfe3ae362d87ec0b21b21be2d199b",
+      "original": {
+        "digest": "sha256:1e10fa834659b3f0c56014ed576a315aa3d68afefed08aea29919a7b47045693",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 14,
+            "passed": 14,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failure": {
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure"
+        }
+      },
+      "replay": {
+        "digest": "sha256:9551aab15d03195d83117900a3a00c227ca3106c43982a3ff03dde214eee5d3f",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 14,
+            "passed": 14,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 3,
+            "passed": 3,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["late-snapshot-overwrites-new-input"],
+        "failure": null
+      }
+    },
+    {
+      "sample": "first-run-win32-jetbrains",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15975674849",
+      "deliveryDigest": "sha256:43283c4edd53ddbba1d9a7228724cace5bb9f4d0ff6680b7fe68a71f256c0cda",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15979915737",
+      "cause": "The generated test assumed exact Anthropic model IDs are absent even though the frozen catalog contains explicit terms for them.",
+      "change": "Use genuinely absent model IDs while retaining the known-price and unpriced-rollup controls.",
+      "originalCandidateDigest": "sha256:b083bc02d65740ea96825b953169a13dae6a5a1f344b03cd24395f9f1a38019b",
+      "repairedCandidateDigest": "sha256:1f08bcec0b87407179f17bb1f85e64e2bf7026516c89173ade8039b97e245dff",
+      "original": {
+        "digest": "sha256:a85fc21484b718b0b71df396b668f9e2f9f31ef3baafd2c75f77c03990b7a2e7",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 34,
+            "passed": 34,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failure": {
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure"
+        }
+      },
+      "replay": {
+        "digest": "sha256:48dfbc33afb76846061696fd9933b1046d1e1c60ac302a2eac1a3a0763ff516c",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 34,
+            "passed": 34,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 5,
+            "passed": 5,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["unknown-opus-inherits-legacy-price"],
+        "failure": null
+      }
+    },
+    {
+      "sample": "verify-29",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15976521784",
+      "deliveryDigest": "sha256:f675a16f0df82f4cc23c0f5cce33ea2803e97627b9154b4c6fe1a617db4d9105",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15979323644",
+      "cause": "The helper accepts one argument. The old session ID was passed in a second argument that was ignored, leaving a valid current-session event.",
+      "change": "Set the outer session_id on the synthetic stale acknowledgement.",
+      "originalCandidateDigest": "sha256:b4a13923ce2744ded06091f3fa5c1cb769185f257d876854019bf4f51ae5432b",
+      "repairedCandidateDigest": "sha256:4c362b50478013c49e7dbad60054ae4e935eefa1c9461c4a4de5e054a59b6451",
+      "original": {
+        "digest": "sha256:9a0aae391d5e2d1485b3dbb469ed4b951df470bcb8d6e22fe51fd191db1fa45d",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 19,
+            "passed": 19,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failure": {
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure"
+        }
+      },
+      "replay": {
+        "digest": "sha256:3711cdc6803d7d1933f9064af30069270609ccc85035d4c24c00a01372231f56",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 19,
+            "passed": 19,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 4,
+            "passed": 4,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["ack-from-other-session-accepted"],
+        "failure": null
+      }
+    },
+    {
+      "sample": "verify-30",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15977336024",
+      "deliveryDigest": "sha256:c61804de896b7afb2e5e98948f83e356a8d50c3ef69d9bbbac443388d865ba91",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15979616722",
+      "cause": "The generated GIF builder corrupted the frame block, and its coverage omitted the separate APNG fallback canvas.",
+      "change": "Keep the original valid GIF frame blocks and add boundary checks for the separately decoded APNG fallback.",
+      "originalCandidateDigest": "sha256:9adbfc7b248858154fcb5bf53ff660535a46f1a21a592171b189a13f6d751dcc",
+      "repairedCandidateDigest": "sha256:b81a97fecfdac041308f82dc696addee02430230c132cadac3f56f3f94acfa57",
+      "original": {
+        "digest": "sha256:fbe4a841478e3287428f6e20abe4adc22934e592894dd5f20df7f71d2840bc4b",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 21,
+            "passed": 21,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failure": {
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "non_assertion_failure"
+        }
+      },
+      "replay": {
+        "digest": "sha256:e729d23d308502b95feb794c57fab7784d24306dd6a1cee0dac54fd9f47dea8e",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 21,
+            "passed": 21,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 3,
+            "passed": 3,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [
+          "collapse-animation-frame-count-and-cumulative-budget",
+          "ignore-animation-fallback-pixels"
+        ],
+        "failure": null
+      }
+    },
+    {
+      "sample": "first-run-linux-vscode",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15977036918",
+      "deliveryDigest": "sha256:b8d1c1eab55569440b14ee235dbae8e0512eca3a525159382d86f2b7669c847e",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15980205205",
+      "cause": "The candidate used await in a synchronous test callback. Its unbranded dispatch control also assumed the error structure of the later admission check.",
+      "change": "Make the callback async, verify the CLI-only admission rejection at its public entrypoint, and assert the actual contract for the unbranded control.",
+      "originalCandidateDigest": "sha256:f93a265e41ff5c35405a480c26fa5842d3d2cc99b27e28dc3bad4e308766ac80",
+      "repairedCandidateDigest": "sha256:c6373dbf99b006b905a632234ff4f5d5f1c507b00a35b494c920879d677dd345",
+      "original": {
+        "digest": "sha256:ff18929a3b2eae4e147a555e405894b658203bebed1a2b2751825ba3806aea06",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 42,
+            "passed": 42,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failure": {
+          "code": "TEST_LOAD_FAILED"
+        }
+      },
+      "replay": {
+        "digest": "sha256:c12b9fe4b5d52e70fe7b91dafc287ad3024ac5583e52af4e315106e8fcdbf19b",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 42,
+            "passed": 42,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["installed-cli-passes-dispatch-preflight"],
+        "failure": null
+      }
+    },
+    {
+      "sample": "verify-19",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15976071879",
+      "deliveryDigest": "sha256:c3dd0feef09472638f3ae4c0b6a6452374f85664d0a9b1439671e3669e7037c8",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15979074638",
+      "cause": "The candidate waited for two user turns but submitted only one. Its branch condition also never advanced to the second mocked turn.",
+      "change": "Separate test turn sequencing from decision outcomes. Submit the second turn after the first terminates and assert recorded cancellation and the independent follow-up decision.",
+      "originalCandidateDigest": "sha256:bcde7ec12282829bcac7a9d770da528409e4e1b2812416277e0e7d4837b7c66b",
+      "repairedCandidateDigest": "sha256:4045865d1f9fa7f11715119aab3913c84c45ca046c920ff7a3897d0461f7cf84",
+      "original": {
+        "digest": "sha256:29a863c606f0545f31864c00ff8757722cc12d6adfdfc563efeb6cea96c9a9c6",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 21,
+            "passed": 21,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failure": {
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "non_assertion_failure"
+        }
+      },
+      "replay": {
+        "digest": "sha256:6aeb79834592c17d9daf34d951121d0bd3a4c3ead3f6d06689b7af1d4901fc10",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 21,
+            "passed": 21,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["cancellation-grants-pending-approval"],
+        "failure": null
+      }
+    },
+    {
+      "sample": "verify-21",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15976219176",
+      "deliveryDigest": "sha256:604dee87e842fdf6dc99a221d04c736a3dad1cac1c3685beb584b978febcf3b8",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15979189703",
+      "cause": "The v1 test tried to list a shard directory that must not exist, and the v2 test attempted an initial import into an existing authority file.",
+      "change": "Seed the v1 snapshot directly and check absence of the shard directory. Import the v2 snapshot into a fresh authority and verify that a read-only shadow leaves an orphan shard intact.",
+      "originalCandidateDigest": "sha256:345d7b7bcb0451e6859fe79b65db4be7c150d5b008deaec5c743b56003dda250",
+      "repairedCandidateDigest": "sha256:03e7f6ae3a3c99d84c7e23d69f4f3876de015a542f641ca254b95176474336ce",
+      "original": {
+        "digest": "sha256:b90acee52869a7ab38c7a634e625c6d482f163e5b4230a74be8ed29538a391ec",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 24,
+            "passed": 19,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failure": {
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "non_assertion_failure"
+        }
+      },
+      "replay": {
+        "digest": "sha256:c04c5bba4032db539b108a0138d33697b9dfb0c1ed7f073706dae10efc6d2e60",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 24,
+            "passed": 19,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["shadow-read-collects-authority-shards"],
+        "failure": null
+      }
+    },
+    {
+      "sample": "first-run-darwin-jetbrains",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47629546997/artifacts/15979259881",
+      "deliveryDigest": "sha256:201527d517bc99cbe71f724b417d6d2bfb9448a86ebd268abf41163f5507c25b",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47629546997/artifacts/15980725321",
+      "cause": "The Windows substitute tested rewind-event metadata but never checked the source digest on compacted history.",
+      "change": "Keep the rewind tests and check authentic and mismatched source digests in compacted history with equivalent messages.",
+      "originalCandidateDigest": "sha256:aaf7ab0430319d5e59b90404df06e0e1f625197d50bfc9f9361e020a3536aecc",
+      "repairedCandidateDigest": "sha256:6cfa5827b9f536dea5ea442f20a0a8b08dbdac477e338befb00b46df0d362096",
+      "original": {
+        "digest": "sha256:0b21130628e56ff4fe8c447dffd4d38c6ebaf87ae7f0c7ca6c45fbba271b4775",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 12,
+            "passed": 12,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 3,
+            "passed": 3,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failedControl": {
+          "name": "trust-tampered-source-digest",
+          "sourceSha256": "014c8969a9bb939f0832484e5bdaa3455445b6eacf65038cd120b4a1b8f9bce7",
+          "failure": "candidate tests did not reject the behavioral mutant"
+        },
+        "failure": {
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "outcome": "behavior_change_survived"
+        }
+      },
+      "replay": {
+        "digest": "sha256:25a392ec8178f9f5a5e82692a37842292daa0e6809c0992857d9577e54c4a00b",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 12,
+            "passed": 12,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 4,
+            "passed": 4,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["trust-tampered-source-digest"],
+        "failure": null
+      }
+    },
+    {
+      "sample": "verify-34",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15977837037",
+      "deliveryDigest": "sha256:904be1dc60d17e4a3b196703562fbd68e060848ddbc3c65661dd92cd56ab353d",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15979902135",
+      "cause": "The runbook described insufficient evidence but did not explicitly prohibit marking it as an improvement PASS in the required form.",
+      "change": "State the prohibition explicitly and retain the real CLI command checks for the missing observations and unknown cost.",
+      "originalCandidateDigest": "sha256:05eb84906190ab2f890a16e269db6cff9bbcaed027b83887d1cc8e63072df922",
+      "repairedCandidateDigest": "sha256:62fd67d808db8fdfe3a71db510b38210e19e0da82731ae872eb4e0bdd6d834e3",
+      "original": {
+        "digest": "sha256:a0998686c90c966f5eb85f416d4f42f985205d4e11b1cd0997fb8ca8b74cc103",
+        "passed": false,
+        "tests": [],
+        "rejectedControls": [],
+        "failure": null
+      },
+      "replay": {
+        "digest": "sha256:80886511eeb4526e3dbfd8548eb61e328a101e48ff2ccae1f70ffb793e6d6966",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 30,
+            "passed": 30,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failure": null
+      }
+    },
+    {
+      "sample": "verify-07",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15977810782",
+      "deliveryDigest": "sha256:c872cb7298cf915ba9e8199760f6345f237a61cb258e06c66ab3a06ac78562d5",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15980305369",
+      "cause": "The forward paging assertion treated the initial anchor as every page's starting cursor, and reused the final page's starting cursor for the exhaustion check.",
+      "change": "Check the advancing cursor per page and request the next page from the returned terminal cursor.",
+      "originalCandidateDigest": "sha256:678c985bd838468ffa85fe1dd34cdc676d79af67825ca37bd79806bf365ffb6a",
+      "repairedCandidateDigest": "sha256:edfa9f37f046a064ea37d10f1c61606aef93c5222c061fbe479395d3370e2fe3",
+      "original": {
+        "digest": "sha256:317dfb70f3ed06270f4bda33a2b4370571bd1fb99a0d7f7df0fd50593b301100",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 40,
+            "passed": 40,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failure": {
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure"
+        }
+      },
+      "replay": {
+        "digest": "sha256:1f6cab09612dfc4e2a20363ee043065924e76beee42b389b1cb0c1a4bf4fb654",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 40,
+            "passed": 40,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [
+          "repeat-before-cursor-boundary",
+          "skip-after-cursor-first-row"
+        ],
+        "failure": null
+      }
+    },
+    {
+      "sample": "verify-08",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15977458947",
+      "deliveryDigest": "sha256:7937bfd10bcd2bba2a60563721381d7cca66091a216f8efc362f1ef56f7182dc",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15979419977",
+      "cause": "The generated test expected a null lookup for a deleted session, although the session store reports its tombstone with SESSION_DELETED.",
+      "change": "Assert the real tombstone error and retain the scoped fork/history checks.",
+      "originalCandidateDigest": "sha256:f8c22da5a6949b6467b14c713cd556dc9d169119d807cd038af581fa02fd5657",
+      "repairedCandidateDigest": "sha256:830f3fb2b4076ca71042f71d5da06ca8d707c583377a22fe4d1df6507e5ace75",
+      "original": {
+        "digest": "sha256:b536fad091cc0ed5b8737b245276a71c4ecc925d37b8bffdba8c72dc45ff741f",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 59,
+            "passed": 59,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failure": {
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "non_assertion_failure"
+        }
+      },
+      "replay": {
+        "digest": "sha256:0e63f8ffb9fd7ce4c896f10a54d842d48d7e249a5b44d2909f14228476a14922",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 59,
+            "passed": 59,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["accept-history-capability-from-wrong-parent"],
+        "failure": null
+      }
+    },
+    {
+      "sample": "verify-16",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15977561409",
+      "deliveryDigest": "sha256:92d199286393c665851eaea030b6352aae6de796cc6147b60400755919f7d07d",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15980096770",
+      "cause": "The candidate compared two separate reads and did not exercise an identity change while a single read was underway.",
+      "change": "Control the identity metadata within a single isolated read while preserving the contents and before/after equivalence control.",
+      "originalCandidateDigest": "sha256:3571c54ea0972a95bd62a55ae69c3927c8cd9b675b63f3312ccf00f722f06710",
+      "repairedCandidateDigest": "sha256:80925535baf79bec8b75f86cf38f1dd8dca916662a95b7d79ccce7296d101b93",
+      "original": {
+        "digest": "sha256:08c3ef841d7dc9a3279dd50697f742002b6225242059bcd22b186c4c86981bf6",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 26,
+            "passed": 25,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 3,
+            "passed": 3,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failedControl": {
+          "name": "ignore-opened-source-identity-change",
+          "sourceSha256": "48587dcb6ef895cef0d5ac7bcf20ec61e0dc466d9b39e218496a2a84e13eb53f",
+          "failure": "candidate tests did not reject the behavioral mutant"
+        },
+        "failure": {
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "outcome": "behavior_change_survived"
+        }
+      },
+      "replay": {
+        "digest": "sha256:df2174f6f7bb7b85120f40308dd23af84431f4b6be5622964b33125bfeb8458f",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 26,
+            "passed": 25,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 4,
+            "passed": 4,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["ignore-opened-source-identity-change"],
+        "failure": null
+      }
+    },
+    {
+      "sample": "first-run-darwin-cli",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15977780812",
+      "deliveryDigest": "sha256:1acf8ddb94ec9401d0f8b9a8253fe9cd6a2e181dec6fdad8ada8164244890b63",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15979512977",
+      "cause": "The candidate reversed page traversal without accounting for chronological ordering and started a forward fetch at an already exhausted cursor.",
+      "change": "Verify chronological assembly for reverse pages and use a valid initial forward cursor with advancing positions.",
+      "originalCandidateDigest": "sha256:49c741eb40f525fb803239bf314e12a360292e9539e66030dfca1b21ec84b019",
+      "repairedCandidateDigest": "sha256:72e0d5e4f656412c616d44a35dee97e7cb1a2cd9eeac99aa1dba44a06a733f43",
+      "original": {
+        "digest": "sha256:59796733b473446d3d18daa109f809b4e52ca2a8dbf07cc1dbd0ba78856d6ced",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 40,
+            "passed": 40,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failure": {
+          "code": "CANDIDATE_REGRESSION",
+          "outcome": "assertion_failure"
+        }
+      },
+      "replay": {
+        "digest": "sha256:30f07b0a80d2da8239d455c565b29a2a18767d3973e0e78a6e9380226b15678a",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 40,
+            "passed": 40,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 1,
+            "passed": 1,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [
+          "repeat-before-cursor-boundary",
+          "skip-after-cursor-first-row"
+        ],
+        "failure": null
+      }
+    },
+    {
+      "sample": "first-run-darwin-vscode",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15977664725",
+      "deliveryDigest": "sha256:ca30de07f643042d1097c421d67818aa2f2c143a0ceac1148c9392278c79d4af",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15979084606",
+      "cause": "The candidate changed the history contents while keeping the same parent, leaving a mismatched parent with identical content untested.",
+      "change": "Use identical history content for authentic and wrong-parent capability checks.",
+      "originalCandidateDigest": "sha256:dba21094dc20e46ab9307db653c7f684cb675cb53fcd1a545e9a7911c12002b5",
+      "repairedCandidateDigest": "sha256:bd31f7dd1f2387fbe78aef1195cd9c1e4caca6a51c545218a153c1c5d64c1e87",
+      "original": {
+        "digest": "sha256:bb21268c07f4dafc1c11d93043fdc06e7563698d1cc2bb90bc26856421753f65",
+        "passed": false,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 59,
+            "passed": 59,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": [],
+        "failedControl": {
+          "name": "accept-history-capability-from-wrong-parent",
+          "sourceSha256": "b027cb66824de4c42d9b71b8b2c7f2de1b45eda1533601bea1e8a16ea6c38b68",
+          "failure": "candidate tests did not reject the behavioral mutant"
+        },
+        "failure": {
+          "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+          "outcome": "behavior_change_survived"
+        }
+      },
+      "replay": {
+        "digest": "sha256:c28584e93b351e7a634914ebe3d84f2a9e6421f48506ff245b9c56c040ee35a4",
+        "passed": true,
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 59,
+            "passed": 59,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 3,
+            "passed": 3,
+            "failed": 0
+          }
+        ],
+        "rejectedControls": ["accept-history-capability-from-wrong-parent"],
+        "failure": null
+      }
+    }
+  ],
+  "infrastructure": {
+    "sample": "verify-33",
+    "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15977169398",
+    "deliveryDigest": "sha256:df18e16241696fd76a191504adde4e63424eaf1e456dc2d7b7bf815c8893ee65",
+    "stage": "Gradle root classpath dependency resolution before the JetBrains native editor started",
+    "physicalRequests": 0,
+    "attempts": [
+      {
+        "name": "prepare.log",
+        "digest": "sha256:6caee085f108ac7cccdba156f233c638e6505ac11c18937c875312cb8b97b3c3",
+        "http429": 25
+      },
+      {
+        "name": "prepare-retry.log",
+        "digest": "sha256:b57b70b390f650a1bc746e49991c40c081114163e7253b791a64be1b4562f4ec",
+        "http429": 25
+      }
+    ],
+    "fixCommit": "267b0b20f8",
+    "localTestsPassed": 20,
+    "replayedProductionBackoffSeconds": [30, 60],
+    "controlledHostedRetry": "https://github.com/longfa/chainlesschain/actions/runs/47626298039",
+    "controlledHostedRetryDelivery": {
+      "source": "cb2f4afbba109a02588d91c23876e28cfadf712c",
+      "artifact": "https://github.com/longfa/chainlesschain/actions/runs/47626298039/artifacts/15978382076",
+      "archiveDigest": "sha256:e061f00286d2a2ee4968014985dd27b085460aaf27a52e9dc89b5f907d5de8d8",
+      "generated": true,
+      "physicalRequests": 33,
+      "usageCompleteRequests": 33
+    },
+    "controlledHostedRetryAcceptance": {
+      "artifact": "https://github.com/longfa/chainlesschain/actions/runs/47626298039/artifacts/15978977512",
+      "archiveDigest": "sha256:a96f46e1f1ca6349bdb5f3698c42bc717c3a8641af9305610213d55db3b82594",
+      "generationPassed": true,
+      "candidateAcceptancePassed": false,
+      "receiptDigest": "sha256:cd9d5f8d68342a0f5eebcf683276dbed2d6c31e4fd196e9a625e78bd3c9d26ee",
+      "failedControl": "reset-byte-budget-for-each-image"
+    }
+  },
+  "unchangedPublicCandidatesChecked": [
+    {
+      "sample": "verify-03",
+      "group": "win32-jetbrains",
+      "arch": "x64",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15976538493",
+      "deliveryDigest": "sha256:29ebb5f56b03338cfa587f2a90fa6af2b9d14a3fe1bf1d298d5c9ee6d71c8365",
+      "previousPublicAcceptance": false,
+      "offlineReplayPassed": true,
+      "receiptDigest": "sha256:ec855ad713acf9c812b2ed09546a7f9bae1be9c2758e91190392fca1c20179f4",
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 34,
+          "passed": 34,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 6,
+          "passed": 6,
+          "failed": 0
+        }
+      ],
+      "rejectedControls": ["unknown-opus-inherits-legacy-price"]
+    },
+    {
+      "sample": "verify-04",
+      "group": "linux-cli",
+      "arch": "x64",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15976946044",
+      "deliveryDigest": "sha256:b19653f5ccfe3bb336335c0faa8a571e09d81d5b62211ff3e1593cb434b75f24",
+      "previousPublicAcceptance": false,
+      "offlineReplayPassed": true,
+      "receiptDigest": "sha256:00e3a383388408efc180996bbc2dff6ac88cacdf7c04200978ac734e583e4b50",
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 22,
+          "passed": 22,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 2,
+          "passed": 2,
+          "failed": 0
+        }
+      ],
+      "rejectedControls": [
+        "merge-short-and-long-request-price-buckets",
+        "drop-cache-tokens-from-request-threshold"
+      ]
+    },
+    {
+      "sample": "verify-05",
+      "group": "linux-vscode",
+      "arch": "x64",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15976728519",
+      "deliveryDigest": "sha256:2a0d3a823adfd2a647558cf00b9b87389c8d6e8350f699c8270950c18732a307",
+      "previousPublicAcceptance": false,
+      "offlineReplayPassed": true,
+      "receiptDigest": "sha256:5a37eff92d73b02661388a3ef92d25f23eaac5ed288cac0bba6f00dbbf2524d6",
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 42,
+          "passed": 42,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 4,
+          "passed": 4,
+          "failed": 0
+        }
+      ],
+      "rejectedControls": ["installed-cli-passes-dispatch-preflight"]
+    },
+    {
+      "sample": "verify-06",
+      "group": "linux-jetbrains",
+      "arch": "x64",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15977765782",
+      "deliveryDigest": "sha256:df9f422e19476f95cb236cd340ccda79bb69a54ff75daf0f3556638d72cfbc33",
+      "previousPublicAcceptance": false,
+      "offlineReplayPassed": true,
+      "receiptDigest": "sha256:0600d4ab737e839ec0dd41d9e3445300bd59efb4deb8ac73af45a0f44fb4ac99",
+      "tests": [
+        {
+          "kind": "baseline",
+          "total": 31,
+          "passed": 31,
+          "failed": 0
+        },
+        {
+          "kind": "candidate",
+          "total": 5,
+          "passed": 5,
+          "failed": 0
+        }
+      ],
+      "rejectedControls": ["decomposition-before-backend-admission"]
+    }
+  ],
+  "productFindings": [
+    {
+      "sample": "first-run-linux-vscode",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15977036918",
+      "deliveryDigest": "sha256:b8d1c1eab55569440b14ee235dbae8e0512eca3a525159382d86f2b7669c847e",
+      "hostedAcceptance": "https://github.com/longfa/chainlesschain/actions/runs/47620900493/artifacts/15980205205",
+      "hostedCheckDigest": "sha256:ff18929a3b2eae4e147a555e405894b658203bebed1a2b2751825ba3806aea06",
+      "reportedIssue": {
+        "path": "packages/cli/__tests__/verify-followup-05.test.js",
+        "code": "javascript-syntax",
+        "line": 48
+      },
+      "candidateDigestBeforeCorrection": "sha256:f93a265e41ff5c35405a480c26fa5842d3d2cc99b27e28dc3bad4e308766ac80",
+      "finalCandidateDigest": "sha256:f93a265e41ff5c35405a480c26fa5842d3d2cc99b27e28dc3bad4e308766ac80",
+      "physicalRequests": 40,
+      "prompts": [
+        {
+          "request": 39,
+          "digest": "sha256:8546ab7cd3b96bdde46ad530b6855237483f7489e8656d3deff2cf4088ff0c81",
+          "candidateRepair": true,
+          "stopAndSummarize": false
+        },
+        {
+          "request": 40,
+          "digest": "sha256:f0f37915f3b31a8e798dd4fd196665a9993064bb9e09b1087624fcfb586ce201",
+          "candidateRepair": true,
+          "stopAndSummarize": true
+        }
+      ],
+      "cause": "A generic budget checkpoint still asked the model to stop and summarize after a candidate correction had been requested.",
+      "regressionReplay": {
+        "oldRequestAtTwoTurns": "candidate-static-preflight-continuation",
+        "oldRequestAtOneTurn": "budget-checkpoint-requested",
+        "fixedRequestAtTwoTurns": "candidate-static-preflight-continuation",
+        "fixedRequestAtOneTurn": null,
+        "windowsRecoveryTestsPassed": 33
+      },
+      "archivedTriggerReplay": {
+        "candidateDigest": "sha256:f93a265e41ff5c35405a480c26fa5842d3d2cc99b27e28dc3bad4e308766ac80",
+        "old": [
+          {
+            "remaining": 4,
+            "kind": null,
+            "issues": null
+          },
+          {
+            "remaining": 3,
+            "kind": null,
+            "issues": null
+          },
+          {
+            "remaining": 2,
+            "kind": "candidate-static-preflight-continuation",
+            "issues": [
+              {
+                "path": "verify-followup-05.test.js",
+                "code": "javascript-syntax",
+                "line": 48
+              }
+            ]
+          },
+          {
+            "remaining": 1,
+            "kind": "budget-checkpoint-requested",
+            "issues": null
+          }
+        ],
+        "new": [
+          {
+            "remaining": 4,
+            "kind": "candidate-static-preflight-continuation",
+            "issues": [
+              {
+                "path": "verify-followup-05.test.js",
+                "code": "javascript-syntax",
+                "line": 48,
+                "hint": "Use an async function for the callback that awaits this operation."
+              }
+            ]
+          },
+          {
+            "remaining": 3,
+            "kind": null,
+            "issues": null
+          },
+          {
+            "remaining": 2,
+            "kind": null,
+            "issues": null
+          },
+          {
+            "remaining": 1,
+            "kind": null,
+            "issues": null
+          }
+        ],
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "vitest-global-false-positive",
+      "sourceFile": "packages/cli/src/lib/native-candidate-static-preflight.js",
+      "cause": "The static saved-test inspector omitted five globals exposed by the locked Vitest runtime with global APIs enabled.",
+      "reproduction": {
+        "vitestVersion": "4.1.10",
+        "validTestPassed": true,
+        "oldStaticIssue": {
+          "code": "unbound-identifier",
+          "name": "chai",
+          "line": 1
+        }
+      },
+      "recognizedGlobals": [
+        "chai",
+        "expectTypeOf",
+        "assertType",
+        "aroundEach",
+        "aroundAll"
+      ],
+      "regression": {
+        "validFixtureStaticIssues": 0,
+        "unboundIdentifierControl": {
+          "code": "unbound-identifier",
+          "name": "chii",
+          "line": 4
+        },
+        "vitestGlobalFixturePassed": true
+      }
+    }
+  ],
+  "budgetReadback": {
+    "modelTurns": 40,
+    "physicalRequests": 48,
+    "outputTokens": 8192,
+    "ordinaryDeadlineMs": 2400000,
+    "firstRunDeadlineMs": 3600000,
+    "diagnosticContextWindowTokens": 32768,
+    "verifiedProviderReceipts": 897,
+    "highestSingleResponseOutputTokens": 2449,
+    "highestMeasuredInputTokens": 48074,
+    "outputTruncations": 0,
+    "providerErrors": 0,
+    "samplesWith40ModelRequests": [
+      {
+        "sample": "verify-04",
+        "accepted": true
+      },
+      {
+        "sample": "first-run-linux-vscode",
+        "accepted": false
+      }
+    ],
+    "samplesAtPhysicalRequestLimit": []
+  },
+  "remediationVerification": {
+    "strictFirstAttemptPassed": 24,
+    "failedSamples": 21,
+    "replayedPassed": 21,
+    "verifiedSampleIds": [
+      "first-run-darwin-cli",
+      "first-run-darwin-jetbrains",
+      "first-run-darwin-vscode",
+      "first-run-linux-cli",
+      "first-run-linux-jetbrains",
+      "first-run-linux-vscode",
+      "first-run-win32-jetbrains",
+      "first-run-win32-vscode",
+      "verify-07",
+      "verify-08",
+      "verify-11",
+      "verify-16",
+      "verify-19",
+      "verify-21",
+      "verify-23",
+      "verify-28",
+      "verify-29",
+      "verify-30",
+      "verify-32",
+      "verify-33",
+      "verify-34"
+    ],
+    "offlineModelRequests": 0
+  }
+}

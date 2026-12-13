@@ -1,0 +1,2177 @@
+{
+  "scope": "Verified failed first-attempt samples and engineering reproductions for public 0.166.178",
+  "campaign": "https://github.com/longfa/chainlesschain/actions/runs/47704060390",
+  "source": "2d84197f36b74468835f165b182369aa295aaae2",
+  "frozenProject": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+  "planDigest": "sha256:7095d1ad79732fa885768fdb4d3f2aba98c71001e721d469a899d87b29f5e062",
+  "offlineModelRequests": 0,
+  "sharedFixes": [
+    {
+      "commit": "a389dbee37b4e77867eefc1607084ed30c61361f",
+      "change": "Calibrate input planning with settled observations from the same run and explicit custom connection."
+    },
+    {
+      "commit": "4eeccc451c96ca623c650d2f3a65e90f27e10f24",
+      "change": "Offer a separately named LK profile with explicit 32768 context and 10240 output arguments across native CLI and IDE launchers."
+    },
+    {
+      "commit": "ac6e05726a7466554759b32ca8a8352d29db18d0",
+      "change": "Shared CLI coding and review guidance checks legal state transitions, protocol completion, and contract-level assertions."
+    },
+    {
+      "commit": "a6f86a9ace31fdf5abae7aa02cbe9974daf5cbb4",
+      "change": "Opt-in 40960 metered LK context from one package manifest across the three launchers, operator broker and independent acceptance. The existing physical and output limits still apply. Preserve current-request completion and verify persistence and ownership as separate test behaviors."
+    },
+    {
+      "commit": "54b81eb6c8547ae54be57d26d967e568c20824ab",
+      "change": "Guide all three entry points to build admissible fixtures with repository constructors and digest helpers and verify the actual operation is reached."
+    }
+  ],
+  "replayLimits": "Context replays recalculate local estimates, preserving systems, schemas and complete retained tool groups. Some optional read history is excluded. The replay makes no live acceptance claim. Candidate fixes use the frozen test environment and cannot change original results.",
+  "failures": [
+    {
+      "sampleId": "first-run-darwin-cli",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "14",
+        "input": 32916,
+        "total": 33064
+      },
+      "actualPlatform": "darwin",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146268705835",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16012654282",
+      "deliveryDigest": "sha256:4aa3fc7d992ea2f67986d9b3fbe40d73d701eddab106986d6904d8ba7448d69e",
+      "engineeringReplay": {
+        "sampleId": "first-run-darwin-cli",
+        "artifactId": 16012654282,
+        "request": 14,
+        "measuredInput": 32916,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 24491,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bbdda6e133bd8e04979128e8fcc33ecc3108966bee4c4b55365b65b84c01a7b9",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:dbb4f4331b35005963e4e6e96b115cc07a196ea4ebe9221a630d8f412e95b4e4",
+          "toolOutputs": 15,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 2551,
+          "maxOutputTokens": null,
+          "inputBudget": 24483,
+          "selectedTokens": 19568,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bbdda6e133bd8e04979128e8fcc33ecc3108966bee4c4b55365b65b84c01a7b9",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:dbb4f4331b35005963e4e6e96b115cc07a196ea4ebe9221a630d8f412e95b4e4",
+          "toolOutputs": 10,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 2551,
+          "maxOutputTokens": 10240,
+          "inputBudget": 18339,
+          "selectedTokens": 17238,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bbdda6e133bd8e04979128e8fcc33ecc3108966bee4c4b55365b65b84c01a7b9",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:dbb4f4331b35005963e4e6e96b115cc07a196ea4ebe9221a630d8f412e95b4e4",
+          "toolOutputs": 6,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 2551,
+          "maxOutputTokens": 10240,
+          "inputBudget": 26121,
+          "selectedTokens": 24491,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bbdda6e133bd8e04979128e8fcc33ecc3108966bee4c4b55365b65b84c01a7b9",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:dbb4f4331b35005963e4e6e96b115cc07a196ea4ebe9221a630d8f412e95b4e4",
+          "toolOutputs": 15,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-jetbrains",
+      "stage": "independent-acceptance",
+      "cause": "The candidate changed both correlated history heads in a test intended to change only one. It also expected a Boolean return from the compact operation, which updates the stored origins.",
+      "repair": "Keep the authoritative history head fixed, then read projected origins through the public API after compacting. The isolated checker detects the planned behavior difference.",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47710897356/job/146289322088",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47710897356/artifacts/16014179378",
+      "acceptanceDigest": "sha256:1481f431cc5915bd753e97d9c30faed39248775c589086076ee54957377707be",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47710897356/artifacts/16014895923",
+      "hosted": {
+        "digest": "sha256:5463b78f7b14633ec0edd1e8a644bd2247077aa3c03bc3d167923b11012b2289",
+        "pass": false,
+        "imageId": "sha256:344dbe71e1c47a59db0e94bebdcc94ef3a7bc8bd828393c820168993539048da",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 12,
+            "passed": 12,
+            "failed": 0
+          }
+        ],
+        "controls": [],
+        "failureCode": "CANDIDATE_REGRESSION"
+      },
+      "originalReplay": {
+        "digest": "sha256:73ae028f1847a7af2151f307527bd59a1bb6284212b15003e646c407bc49e306",
+        "pass": false,
+        "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 12,
+            "passed": 12,
+            "failed": 0
+          }
+        ],
+        "controls": [],
+        "failureCode": "CANDIDATE_REGRESSION"
+      },
+      "engineeringReplay": {
+        "digest": "sha256:61b09556e60bc83af3d7147ca27b0091fe4f8764c01c53e7855165daeed614dd",
+        "pass": true,
+        "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 12,
+            "passed": 12,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "controls": ["trust-tampered-source-digest"],
+        "failureCode": null
+      }
+    },
+    {
+      "sampleId": "first-run-darwin-vscode",
+      "stage": "independent-acceptance",
+      "cause": "The candidate observed branch content isolation while all fixtures shared a parent identity. It omitted the separate observable parent identity validation.",
+      "repair": "Shared coding guidance now asks for separate identity and content checks using synthetic ownership fixtures. Archived source and acceptance establish the coverage gap. No repaired candidate acceptance was observed.",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47710897556/job/146284139285",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47710897556/artifacts/16014787273",
+      "acceptanceDigest": "sha256:e2bd3048d456d29f52310ca2f1b47f2a0d9066afa6443f36acdb64cdeef770da",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47710897556/artifacts/16013963487",
+      "hosted": {
+        "digest": "sha256:798082340588aa50993192c990c8da3e123009224a641a6acf64e4816aacfab8",
+        "pass": false,
+        "imageId": "sha256:344dbe71e1c47a59db0e94bebdcc94ef3a7bc8bd828393c820168993539048da",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 59,
+            "passed": 59,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 1,
+            "passed": 1,
+            "failed": 0
+          }
+        ],
+        "controls": [],
+        "failureCode": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+      },
+      "engineeringReplay": null
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "6",
+        "input": 35070,
+        "total": 35254
+      },
+      "actualPlatform": "linux",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146260320904",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16010923217",
+      "deliveryDigest": "sha256:1d90eb74e2b0af9af483b1a168c4887f20bad518b0ddd7844aac34d873d101ba",
+      "engineeringReplay": {
+        "sampleId": "first-run-linux-cli",
+        "artifactId": 16010923217,
+        "request": 6,
+        "measuredInput": 35070,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 25080,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:e9508114226334f679304d3dff8e5281cc01b6ce99484cfc0c75c126f723ae6b",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:4d9c14922f4c4dd27724aa8fe4cf855b25cd4131242730aa5b0cef21813d4677",
+          "toolOutputs": 11,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 1333,
+          "maxOutputTokens": null,
+          "inputBudget": 25701,
+          "selectedTokens": 14345,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:e9508114226334f679304d3dff8e5281cc01b6ce99484cfc0c75c126f723ae6b",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:4d9c14922f4c4dd27724aa8fe4cf855b25cd4131242730aa5b0cef21813d4677",
+          "toolOutputs": 6,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 1333,
+          "maxOutputTokens": 10240,
+          "inputBudget": 19557,
+          "selectedTokens": 14345,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:e9508114226334f679304d3dff8e5281cc01b6ce99484cfc0c75c126f723ae6b",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:4d9c14922f4c4dd27724aa8fe4cf855b25cd4131242730aa5b0cef21813d4677",
+          "toolOutputs": 6,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 1333,
+          "maxOutputTokens": 10240,
+          "inputBudget": 27339,
+          "selectedTokens": 25080,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:e9508114226334f679304d3dff8e5281cc01b6ce99484cfc0c75c126f723ae6b",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:4d9c14922f4c4dd27724aa8fe4cf855b25cd4131242730aa5b0cef21813d4677",
+          "toolOutputs": 11,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "11",
+        "input": 33542,
+        "total": 33777
+      },
+      "actualPlatform": "linux",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146265344735",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16011643842",
+      "deliveryDigest": "sha256:4ced49a7c569750fe9cd89d24e486d81ce1ea174db1eb3a31203d082f35e8058",
+      "engineeringReplay": {
+        "sampleId": "first-run-linux-jetbrains",
+        "artifactId": 16011643842,
+        "request": 11,
+        "measuredInput": 33542,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 25007,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:9aa9886e484eca4c96edf430b2e42df37b40d79160004e28d0a18d6b29462c06",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:6d34e4a6fc49e4c0d87d8eb6deaac37a45312c6d4dff199da3d603abc566a7e9",
+          "toolOutputs": 11,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 2471,
+          "maxOutputTokens": null,
+          "inputBudget": 24563,
+          "selectedTokens": 22730,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:9aa9886e484eca4c96edf430b2e42df37b40d79160004e28d0a18d6b29462c06",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:6d34e4a6fc49e4c0d87d8eb6deaac37a45312c6d4dff199da3d603abc566a7e9",
+          "toolOutputs": 10,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 2471,
+          "maxOutputTokens": 10240,
+          "inputBudget": 18419,
+          "selectedTokens": 16817,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:9aa9886e484eca4c96edf430b2e42df37b40d79160004e28d0a18d6b29462c06",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:6d34e4a6fc49e4c0d87d8eb6deaac37a45312c6d4dff199da3d603abc566a7e9",
+          "toolOutputs": 6,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 2471,
+          "maxOutputTokens": 10240,
+          "inputBudget": 26201,
+          "selectedTokens": 24069,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:9aa9886e484eca4c96edf430b2e42df37b40d79160004e28d0a18d6b29462c06",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:6d34e4a6fc49e4c0d87d8eb6deaac37a45312c6d4dff199da3d603abc566a7e9",
+          "toolOutputs": 10,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "first-run-linux-vscode",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "21",
+        "input": 33065,
+        "total": 33113
+      },
+      "actualPlatform": "linux",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146262817267",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16011669863",
+      "deliveryDigest": "sha256:5e61943a55668b09abc64a915afa75f3f1af72ceea720ecb246bce9bc67cf306",
+      "engineeringReplay": {
+        "sampleId": "first-run-linux-vscode",
+        "artifactId": 16011669863,
+        "request": 21,
+        "measuredInput": 33065,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 24899,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:19b44720a91000673a82af276be2caeb32bb36c3d3710d4a9be7b465f29f4e59",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:d7f1d09eeb0227cc06a0321dbf151c0d0cd1441e7f17ecb835b48e164085e951",
+          "toolOutputs": 18,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 1733,
+          "maxOutputTokens": null,
+          "inputBudget": 25301,
+          "selectedTokens": 23728,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:19b44720a91000673a82af276be2caeb32bb36c3d3710d4a9be7b465f29f4e59",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:d7f1d09eeb0227cc06a0321dbf151c0d0cd1441e7f17ecb835b48e164085e951",
+          "toolOutputs": 16,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 1733,
+          "maxOutputTokens": 10240,
+          "inputBudget": 19157,
+          "selectedTokens": 17968,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:19b44720a91000673a82af276be2caeb32bb36c3d3710d4a9be7b465f29f4e59",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:d7f1d09eeb0227cc06a0321dbf151c0d0cd1441e7f17ecb835b48e164085e951",
+          "toolOutputs": 9,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 1733,
+          "maxOutputTokens": 10240,
+          "inputBudget": 26939,
+          "selectedTokens": 24899,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:19b44720a91000673a82af276be2caeb32bb36c3d3710d4a9be7b465f29f4e59",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:d7f1d09eeb0227cc06a0321dbf151c0d0cd1441e7f17ecb835b48e164085e951",
+          "toolOutputs": 18,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "first-run-win32-cli",
+      "stage": "independent-acceptance",
+      "cause": "The candidate required the official model source list to contain exactly one URL. The frozen catalog includes the official model documentation and the Responses migration guide.",
+      "repair": "Check membership for the official source and retain the empty list assertion for custom endpoints.",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146275834040",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16013695720",
+      "acceptanceDigest": "sha256:12dbdd937c9f29b212aa3c5fbe6fa4f5d34888eb6db2dd22ed6106842430219a",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16010603047",
+      "hosted": {
+        "digest": "sha256:8e6880d84b37767b82ad9bcdda14b04936b93adf6f8b59ac89193f080a58ada5",
+        "pass": false,
+        "imageId": "sha256:344dbe71e1c47a59db0e94bebdcc94ef3a7bc8bd828393c820168993539048da",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 75,
+            "passed": 75,
+            "failed": 0
+          }
+        ],
+        "controls": [],
+        "failureCode": "CANDIDATE_REGRESSION"
+      },
+      "originalReplay": {
+        "digest": "sha256:f1b7d2154a985449a7673f27fc1d3c990e203ceb02fa2bf8938237d2fc334c80",
+        "pass": false,
+        "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 75,
+            "passed": 75,
+            "failed": 0
+          }
+        ],
+        "controls": [],
+        "failureCode": "CANDIDATE_REGRESSION"
+      },
+      "engineeringReplay": {
+        "digest": "sha256:cc29dd59f64b1c17e2011aa4d21b1cec4f5717322b33cb68247cb6ba46e233e8",
+        "pass": true,
+        "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 75,
+            "passed": 75,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 3,
+            "passed": 3,
+            "failed": 0
+          }
+        ],
+        "controls": ["custom-endpoint-inherits-official-profile"],
+        "failureCode": null
+      }
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "5",
+        "input": 32665,
+        "total": 32870
+      },
+      "actualPlatform": "win32",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146257792215",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16011508063",
+      "deliveryDigest": "sha256:da3ae6251dcb5487e007e2c42c3f885e1aa03ff3253ae22f91bd39b65530ca88",
+      "engineeringReplay": {
+        "sampleId": "first-run-win32-jetbrains",
+        "artifactId": 16011508063,
+        "request": 5,
+        "measuredInput": 32665,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 22830,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bdf8c50de4ca74e43ae5bc1fdfec822971e18329ebccc51e8a9355facd88a431",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:9b36a8a525e6d203dae10d88b75779b55d48c55e3a7c45cdf8ce3ca92edfcc4c",
+          "toolOutputs": 10,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 22830,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bdf8c50de4ca74e43ae5bc1fdfec822971e18329ebccc51e8a9355facd88a431",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:9b36a8a525e6d203dae10d88b75779b55d48c55e3a7c45cdf8ce3ca92edfcc4c",
+          "toolOutputs": 10,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": 10240,
+          "inputBudget": 20890,
+          "selectedTokens": 16696,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bdf8c50de4ca74e43ae5bc1fdfec822971e18329ebccc51e8a9355facd88a431",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:9b36a8a525e6d203dae10d88b75779b55d48c55e3a7c45cdf8ce3ca92edfcc4c",
+          "toolOutputs": 6,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 0,
+          "maxOutputTokens": 10240,
+          "inputBudget": 28672,
+          "selectedTokens": 22830,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bdf8c50de4ca74e43ae5bc1fdfec822971e18329ebccc51e8a9355facd88a431",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:9b36a8a525e6d203dae10d88b75779b55d48c55e3a7c45cdf8ce3ca92edfcc4c",
+          "toolOutputs": 10,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": false,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "first-run-win32-vscode",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "5",
+        "input": 34716,
+        "total": 34884
+      },
+      "actualPlatform": "win32",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146255252457",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16011057385",
+      "deliveryDigest": "sha256:7e415164a2c2c6aef896a9d0473ce96f99a675ce26bd910988e76a0afc4c7f2c",
+      "engineeringReplay": {
+        "sampleId": "first-run-win32-vscode",
+        "artifactId": 16011057385,
+        "request": 5,
+        "measuredInput": 34716,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 25371,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:f9a8143019b919a89e0bf75c559dce0219f4441fd0fd48ad56d0d6998332045d",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:f17888a73ee64a52193ac6be129e798e247e4c04c5936e206f0ceacd5cafaf1a",
+          "toolOutputs": 10,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 5294,
+          "maxOutputTokens": null,
+          "inputBudget": 21740,
+          "selectedTokens": 17406,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:f9a8143019b919a89e0bf75c559dce0219f4441fd0fd48ad56d0d6998332045d",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:f17888a73ee64a52193ac6be129e798e247e4c04c5936e206f0ceacd5cafaf1a",
+          "toolOutputs": 6,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 5294,
+          "maxOutputTokens": 10240,
+          "inputBudget": 15596,
+          "selectedTokens": 11252,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:f9a8143019b919a89e0bf75c559dce0219f4441fd0fd48ad56d0d6998332045d",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:f17888a73ee64a52193ac6be129e798e247e4c04c5936e206f0ceacd5cafaf1a",
+          "toolOutputs": 2,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 5294,
+          "maxOutputTokens": 10240,
+          "inputBudget": 23378,
+          "selectedTokens": 17406,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:f9a8143019b919a89e0bf75c559dce0219f4441fd0fd48ad56d0d6998332045d",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:f17888a73ee64a52193ac6be129e798e247e4c04c5936e206f0ceacd5cafaf1a",
+          "toolOutputs": 6,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-01",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "7",
+        "input": 33017,
+        "total": 33149
+      },
+      "actualPlatform": "win32",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146255252425",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16010338317",
+      "deliveryDigest": "sha256:fe51cccc10963db954cafe8e92ad2b66a82e9fd5d56fd7f8c64b9907131a1a08",
+      "engineeringReplay": {
+        "sampleId": "verify-01",
+        "artifactId": 16010338317,
+        "request": 7,
+        "measuredInput": 33017,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 23897,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:a71091f5b2f14618bb397501c9325ed5098807d4e9483e84b583d768e8b87160",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:2ce14294adb9d51f8001ffb9e576f447fe7cd87a6449e36cf936f9d80afd936e",
+          "toolOutputs": 11,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 7299,
+          "maxOutputTokens": null,
+          "inputBudget": 19735,
+          "selectedTokens": 17269,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:a71091f5b2f14618bb397501c9325ed5098807d4e9483e84b583d768e8b87160",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:2ce14294adb9d51f8001ffb9e576f447fe7cd87a6449e36cf936f9d80afd936e",
+          "toolOutputs": 7,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 7299,
+          "maxOutputTokens": 10240,
+          "inputBudget": 13591,
+          "selectedTokens": 12581,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:a71091f5b2f14618bb397501c9325ed5098807d4e9483e84b583d768e8b87160",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:2ce14294adb9d51f8001ffb9e576f447fe7cd87a6449e36cf936f9d80afd936e",
+          "toolOutputs": 3,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 7299,
+          "maxOutputTokens": 10240,
+          "inputBudget": 21373,
+          "selectedTokens": 19600,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:a71091f5b2f14618bb397501c9325ed5098807d4e9483e84b583d768e8b87160",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:2ce14294adb9d51f8001ffb9e576f447fe7cd87a6449e36cf936f9d80afd936e",
+          "toolOutputs": 8,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-03",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "6",
+        "input": 33092,
+        "total": 33267
+      },
+      "actualPlatform": "win32",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146258208004",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16011498219",
+      "deliveryDigest": "sha256:db1158384432bdf3b5d2daefe8fcdb4f615c318ac786cda2141d41f6e59e49d3",
+      "engineeringReplay": {
+        "sampleId": "verify-03",
+        "artifactId": 16011498219,
+        "request": 6,
+        "measuredInput": 33092,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 22827,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bdf8c50de4ca74e43ae5bc1fdfec822971e18329ebccc51e8a9355facd88a431",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:d7436309c2a274996d22ea2568c162ed884c6499de0b5be92fdcb175640ec217",
+          "toolOutputs": 7,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 2798,
+          "maxOutputTokens": null,
+          "inputBudget": 24236,
+          "selectedTokens": 22827,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bdf8c50de4ca74e43ae5bc1fdfec822971e18329ebccc51e8a9355facd88a431",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:d7436309c2a274996d22ea2568c162ed884c6499de0b5be92fdcb175640ec217",
+          "toolOutputs": 7,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 2798,
+          "maxOutputTokens": 10240,
+          "inputBudget": 18092,
+          "selectedTokens": 10261,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bdf8c50de4ca74e43ae5bc1fdfec822971e18329ebccc51e8a9355facd88a431",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:d7436309c2a274996d22ea2568c162ed884c6499de0b5be92fdcb175640ec217",
+          "toolOutputs": 2,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 2798,
+          "maxOutputTokens": 10240,
+          "inputBudget": 25874,
+          "selectedTokens": 22827,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bdf8c50de4ca74e43ae5bc1fdfec822971e18329ebccc51e8a9355facd88a431",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:d7436309c2a274996d22ea2568c162ed884c6499de0b5be92fdcb175640ec217",
+          "toolOutputs": 7,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": false,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-04",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "17",
+        "input": 33625,
+        "total": 33900
+      },
+      "actualPlatform": "linux",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146261019463",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16011935003",
+      "deliveryDigest": "sha256:a90fc5a50e8c477470b1a007b7bd8cbe432f32cbd0c0e25c07da6c3657a8f8a9",
+      "engineeringReplay": {
+        "sampleId": "verify-04",
+        "artifactId": 16011935003,
+        "request": 17,
+        "measuredInput": 33625,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 23564,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:e9508114226334f679304d3dff8e5281cc01b6ce99484cfc0c75c126f723ae6b",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:8b13139fa11be1154a1d9411675ddbbee1c6ab9549d5a8e4d385e26c66f451bc",
+          "toolOutputs": 16,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 4491,
+          "maxOutputTokens": null,
+          "inputBudget": 22543,
+          "selectedTokens": 17526,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:e9508114226334f679304d3dff8e5281cc01b6ce99484cfc0c75c126f723ae6b",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:8b13139fa11be1154a1d9411675ddbbee1c6ab9549d5a8e4d385e26c66f451bc",
+          "toolOutputs": 10,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 4491,
+          "maxOutputTokens": 10240,
+          "inputBudget": 16399,
+          "selectedTokens": 14891,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:e9508114226334f679304d3dff8e5281cc01b6ce99484cfc0c75c126f723ae6b",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:8b13139fa11be1154a1d9411675ddbbee1c6ab9549d5a8e4d385e26c66f451bc",
+          "toolOutputs": 9,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 4491,
+          "maxOutputTokens": 10240,
+          "inputBudget": 24181,
+          "selectedTokens": 22816,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:e9508114226334f679304d3dff8e5281cc01b6ce99484cfc0c75c126f723ae6b",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:8b13139fa11be1154a1d9411675ddbbee1c6ab9549d5a8e4d385e26c66f451bc",
+          "toolOutputs": 15,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-06",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "6",
+        "input": 33134,
+        "total": 33378
+      },
+      "actualPlatform": "linux",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146265628571",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16012307623",
+      "deliveryDigest": "sha256:2f526a19b9f57a46b3c7cc80a4f1a526ff52f5af4cb1c0aafe0bff34546f508b",
+      "engineeringReplay": {
+        "sampleId": "verify-06",
+        "artifactId": 16012307623,
+        "request": 6,
+        "measuredInput": 33134,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 24505,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:9aa9886e484eca4c96edf430b2e42df37b40d79160004e28d0a18d6b29462c06",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:c0991528bb9ac579358f1129515d3bd8ded14fe9edf3a86ebee87107d6bed3a5",
+          "toolOutputs": 10,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 2338,
+          "maxOutputTokens": null,
+          "inputBudget": 24696,
+          "selectedTokens": 15953,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:9aa9886e484eca4c96edf430b2e42df37b40d79160004e28d0a18d6b29462c06",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:c0991528bb9ac579358f1129515d3bd8ded14fe9edf3a86ebee87107d6bed3a5",
+          "toolOutputs": 6,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 2338,
+          "maxOutputTokens": 10240,
+          "inputBudget": 18552,
+          "selectedTokens": 15953,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:9aa9886e484eca4c96edf430b2e42df37b40d79160004e28d0a18d6b29462c06",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:c0991528bb9ac579358f1129515d3bd8ded14fe9edf3a86ebee87107d6bed3a5",
+          "toolOutputs": 6,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 2338,
+          "maxOutputTokens": 10240,
+          "inputBudget": 26334,
+          "selectedTokens": 24505,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:9aa9886e484eca4c96edf430b2e42df37b40d79160004e28d0a18d6b29462c06",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:c0991528bb9ac579358f1129515d3bd8ded14fe9edf3a86ebee87107d6bed3a5",
+          "toolOutputs": 10,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-07",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "15",
+        "input": 33638,
+        "total": 33708
+      },
+      "actualPlatform": "win32",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47710896853/job/146278538894",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47710896853/artifacts/16013179460",
+      "deliveryDigest": "sha256:a28c4cacaa2bf921d417f5c136e979aff1bf0b597a56c8424bef912c2392973d",
+      "engineeringReplay": {
+        "sampleId": "verify-07",
+        "artifactId": 16013179460,
+        "request": 15,
+        "measuredInput": 33638,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 25373,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bbdda6e133bd8e04979128e8fcc33ecc3108966bee4c4b55365b65b84c01a7b9",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:ea986a709a9ec4a090a294fb7c477aff557f9ad4b02c219df81741976599c6fb",
+          "toolOutputs": 11,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 2352,
+          "maxOutputTokens": null,
+          "inputBudget": 24682,
+          "selectedTokens": 23242,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bbdda6e133bd8e04979128e8fcc33ecc3108966bee4c4b55365b65b84c01a7b9",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:ea986a709a9ec4a090a294fb7c477aff557f9ad4b02c219df81741976599c6fb",
+          "toolOutputs": 9,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 2352,
+          "maxOutputTokens": 10240,
+          "inputBudget": 18538,
+          "selectedTokens": 17097,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bbdda6e133bd8e04979128e8fcc33ecc3108966bee4c4b55365b65b84c01a7b9",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:ea986a709a9ec4a090a294fb7c477aff557f9ad4b02c219df81741976599c6fb",
+          "toolOutputs": 6,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 2352,
+          "maxOutputTokens": 10240,
+          "inputBudget": 26320,
+          "selectedTokens": 23558,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:bbdda6e133bd8e04979128e8fcc33ecc3108966bee4c4b55365b65b84c01a7b9",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:ea986a709a9ec4a090a294fb7c477aff557f9ad4b02c219df81741976599c6fb",
+          "toolOutputs": 10,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-08",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "35",
+        "input": 33952,
+        "total": 34106
+      },
+      "actualPlatform": "win32",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47710897556/job/146278552325",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47710897556/artifacts/16013974906",
+      "deliveryDigest": "sha256:1daaeb964a4b56abb9bf5309419a829b9a8c3f392a9a81f737b36880dd3c9e1e",
+      "engineeringReplay": {
+        "sampleId": "verify-08",
+        "artifactId": 16013974906,
+        "request": 35,
+        "measuredInput": 33952,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 25592,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:a60da7b86141db2c303d4dbc06799e8278ffc895cdcea40de831d67bf5ee1b5c",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:8cd6ab43de9e0a842db2250ccb49e984c24af8e7f1209c25bb2d86498837ae87",
+          "toolOutputs": 13,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 25592,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:a60da7b86141db2c303d4dbc06799e8278ffc895cdcea40de831d67bf5ee1b5c",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:8cd6ab43de9e0a842db2250ccb49e984c24af8e7f1209c25bb2d86498837ae87",
+          "toolOutputs": 13,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": 10240,
+          "inputBudget": 20890,
+          "selectedTokens": 17791,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:a60da7b86141db2c303d4dbc06799e8278ffc895cdcea40de831d67bf5ee1b5c",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:8cd6ab43de9e0a842db2250ccb49e984c24af8e7f1209c25bb2d86498837ae87",
+          "toolOutputs": 4,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 0,
+          "maxOutputTokens": 10240,
+          "inputBudget": 28672,
+          "selectedTokens": 25592,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:a60da7b86141db2c303d4dbc06799e8278ffc895cdcea40de831d67bf5ee1b5c",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:8cd6ab43de9e0a842db2250ccb49e984c24af8e7f1209c25bb2d86498837ae87",
+          "toolOutputs": 13,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": false,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-09",
+      "stage": "independent-acceptance",
+      "cause": "A source reference used a 64-character string. The frozen contract requires a canonical 71-character SHA-256 digest, so setup stopped before the compact or rewind operations.",
+      "repair": "Use a canonical digest produced by an existing helper and confirm that fixture setup reaches the operation under test. The frozen original reproduced the validation failure. No revised candidate was accepted.",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47710897356/job/146289322131",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47710897356/artifacts/16014874488",
+      "acceptanceDigest": "sha256:67d0a90c7b37b0faac57ded6559c38005573cfb9361f94219ba80a43cf8e201f",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47710897356/artifacts/16014731467",
+      "hosted": {
+        "digest": "sha256:be42ebff9887e04a4d4c99df477a4628bc518658ee75fb379e2e0318ea40756d",
+        "pass": false,
+        "imageId": "sha256:344dbe71e1c47a59db0e94bebdcc94ef3a7bc8bd828393c820168993539048da",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 12,
+            "passed": 12,
+            "failed": 0
+          }
+        ],
+        "controls": [],
+        "failureCode": "CANDIDATE_REGRESSION"
+      },
+      "originalReplay": {
+        "digest": "sha256:d4922cedaaf4fae968c5bb8c2a1091da840ca6db84406f107786fbf6fb16b34f",
+        "pass": false,
+        "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 12,
+            "passed": 12,
+            "failed": 0
+          }
+        ],
+        "controls": [],
+        "failureCode": "CANDIDATE_REGRESSION"
+      },
+      "engineeringReplay": null
+    },
+    {
+      "sampleId": "verify-10",
+      "stage": "independent-acceptance",
+      "cause": "The candidate expected an existing completed background task to transition back to running. The frozen merge retains terminal status.",
+      "repair": "Rename a completed task through its public operation and assert the updated title, preserved terminal state, and rebuilt first index read. Retain the independent full pagination snapshot.",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146275834103",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16013018931",
+      "acceptanceDigest": "sha256:ebb96b4c0845e3ee37edca3ea0561795bad8fd9780cb601dfc240a9983829173",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16010074249",
+      "hosted": {
+        "digest": "sha256:e1c6edcfc2f5d523bdedcff3f3ef0e3399d68dbfc3dd57cb1f91fa98810aaf37",
+        "pass": false,
+        "imageId": "sha256:344dbe71e1c47a59db0e94bebdcc94ef3a7bc8bd828393c820168993539048da",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "controls": [],
+        "failureCode": "CANDIDATE_REGRESSION"
+      },
+      "originalReplay": {
+        "digest": "sha256:33176b5fb7f7c30c1bb60d415984faa98223d4fc2cb5cc4e7de4e05855c4ec01",
+        "pass": false,
+        "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "controls": [],
+        "failureCode": "CANDIDATE_REGRESSION"
+      },
+      "engineeringReplay": {
+        "digest": "sha256:783aa90fd8cba86f5ecd4e6c5840e4b4bcdb729b58cf79d6bf16ffeb4d64d45b",
+        "pass": true,
+        "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 1,
+            "passed": 1,
+            "failed": 0
+          }
+        ],
+        "controls": ["reuse-index-after-state-update"],
+        "failureCode": null
+      }
+    },
+    {
+      "sampleId": "verify-11",
+      "stage": "independent-acceptance",
+      "cause": "The candidate checked cross-session recovery but omitted the pending projection after completion, leaving the completed-as-pending behavior undetected.",
+      "repair": "Assert that the initial pending projection contains the request and that it is empty after completion and snapshot restore.",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146275834055",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16014025011",
+      "acceptanceDigest": "sha256:fe36bddde65aebca30d24f628881ba8d3d676472d1bb0a6d7ba606632ae8cfd5",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16011052708",
+      "hosted": {
+        "digest": "sha256:ae4cb932ffeb2be6d6d518dc086bffd65783a68232728a79e230bf18cc34b076",
+        "pass": false,
+        "imageId": "sha256:344dbe71e1c47a59db0e94bebdcc94ef3a7bc8bd828393c820168993539048da",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 17,
+            "passed": 17,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "controls": ["recover-same-question-from-other-session"],
+        "failureCode": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+      },
+      "engineeringReplay": {
+        "digest": "sha256:9e2fdaa1a8363fb6f3c1e8124b55a5d444cc5c5e687991e4d19a881224b50eeb",
+        "pass": true,
+        "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 17,
+            "passed": 17,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "controls": [
+          "recover-same-question-from-other-session",
+          "expose-completed-records-as-pending"
+        ],
+        "failureCode": null
+      }
+    },
+    {
+      "sampleId": "verify-12",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "17",
+        "input": 33872,
+        "total": 34062
+      },
+      "actualPlatform": "win32",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146259162386",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16012280354",
+      "deliveryDigest": "sha256:f4160f430a6369ba0d5cf802d1ea2097a333003765d7f11048f2e2330039e4b5",
+      "engineeringReplay": {
+        "sampleId": "verify-12",
+        "artifactId": 16012280354,
+        "request": 17,
+        "measuredInput": 33872,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 25490,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:71cf0813d728d3a6cec1417281684315741829a5642043b60ec2d2ca1e71bffc",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:08f97b4ce8626c9e22d3bf49393db3efe52e3fcffd3c57345437b88c13246b24",
+          "toolOutputs": 13,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 2222,
+          "maxOutputTokens": null,
+          "inputBudget": 24812,
+          "selectedTokens": 20604,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:71cf0813d728d3a6cec1417281684315741829a5642043b60ec2d2ca1e71bffc",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:08f97b4ce8626c9e22d3bf49393db3efe52e3fcffd3c57345437b88c13246b24",
+          "toolOutputs": 10,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 2222,
+          "maxOutputTokens": 10240,
+          "inputBudget": 18668,
+          "selectedTokens": 17211,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:71cf0813d728d3a6cec1417281684315741829a5642043b60ec2d2ca1e71bffc",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:08f97b4ce8626c9e22d3bf49393db3efe52e3fcffd3c57345437b88c13246b24",
+          "toolOutputs": 5,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 2222,
+          "maxOutputTokens": 10240,
+          "inputBudget": 26450,
+          "selectedTokens": 24496,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:71cf0813d728d3a6cec1417281684315741829a5642043b60ec2d2ca1e71bffc",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:08f97b4ce8626c9e22d3bf49393db3efe52e3fcffd3c57345437b88c13246b24",
+          "toolOutputs": 12,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-14",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "8",
+        "input": 33922,
+        "total": 33962
+      },
+      "actualPlatform": "linux",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146263708513",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16012286471",
+      "deliveryDigest": "sha256:f60a4c74a7ff3739d53f1286e959c727d8e2869efe1e0f41a23c80fe239e7523",
+      "engineeringReplay": {
+        "sampleId": "verify-14",
+        "artifactId": 16012286471,
+        "request": 8,
+        "measuredInput": 33922,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 24129,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:2ca4a784df3c80695a7ad13408d3608baa1c931375c8cc34e7ee35838d2fbfc2",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:6406a48eae6bf740decaaee98ad5121f0f09acfb2b099b9104886a241eb070cd",
+          "toolOutputs": 12,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 4736,
+          "maxOutputTokens": null,
+          "inputBudget": 22298,
+          "selectedTokens": 17864,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:2ca4a784df3c80695a7ad13408d3608baa1c931375c8cc34e7ee35838d2fbfc2",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:6406a48eae6bf740decaaee98ad5121f0f09acfb2b099b9104886a241eb070cd",
+          "toolOutputs": 8,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 4736,
+          "maxOutputTokens": 10240,
+          "inputBudget": 16154,
+          "selectedTokens": 11459,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:2ca4a784df3c80695a7ad13408d3608baa1c931375c8cc34e7ee35838d2fbfc2",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:6406a48eae6bf740decaaee98ad5121f0f09acfb2b099b9104886a241eb070cd",
+          "toolOutputs": 4,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 4736,
+          "maxOutputTokens": 10240,
+          "inputBudget": 23936,
+          "selectedTokens": 17864,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:2ca4a784df3c80695a7ad13408d3608baa1c931375c8cc34e7ee35838d2fbfc2",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:6406a48eae6bf740decaaee98ad5121f0f09acfb2b099b9104886a241eb070cd",
+          "toolOutputs": 8,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-15",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "10",
+        "input": 34433,
+        "total": 34540
+      },
+      "actualPlatform": "linux",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146265735966",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16013265195",
+      "deliveryDigest": "sha256:bd71201c1000b4b4cbf8ac14dcd1e174fdb995ab068446a8d3666ccec9698656",
+      "engineeringReplay": {
+        "sampleId": "verify-15",
+        "artifactId": 16013265195,
+        "request": 10,
+        "measuredInput": 34433,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 25170,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:3d75ee460388a59540228cec31d2d5a851515574649f2421819d75e6caf54549",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:6363029e079d331ec02d00538fa4dc20fd335e5ad69ce3844bbcea8d1162f44b",
+          "toolOutputs": 12,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 2071,
+          "maxOutputTokens": null,
+          "inputBudget": 24963,
+          "selectedTokens": 22585,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:3d75ee460388a59540228cec31d2d5a851515574649f2421819d75e6caf54549",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:6363029e079d331ec02d00538fa4dc20fd335e5ad69ce3844bbcea8d1162f44b",
+          "toolOutputs": 10,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 2071,
+          "maxOutputTokens": 10240,
+          "inputBudget": 18819,
+          "selectedTokens": 16714,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:3d75ee460388a59540228cec31d2d5a851515574649f2421819d75e6caf54549",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:6363029e079d331ec02d00538fa4dc20fd335e5ad69ce3844bbcea8d1162f44b",
+          "toolOutputs": 7,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 2071,
+          "maxOutputTokens": 10240,
+          "inputBudget": 26601,
+          "selectedTokens": 25170,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:3d75ee460388a59540228cec31d2d5a851515574649f2421819d75e6caf54549",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:6363029e079d331ec02d00538fa4dc20fd335e5ad69ce3844bbcea8d1162f44b",
+          "toolOutputs": 12,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-16",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "24",
+        "input": 34278,
+        "total": 34350
+      },
+      "actualPlatform": "win32",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47710896853/job/146278538841",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47710896853/artifacts/16013363030",
+      "deliveryDigest": "sha256:5d21ee5148e28a3701338d2a7a7c5617c34c15907ba00ca08e867246662c9669",
+      "engineeringReplay": {
+        "sampleId": "verify-16",
+        "artifactId": 16013363030,
+        "request": 24,
+        "measuredInput": 34278,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 25651,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:f98f435fbe158984bf1650ff3814550eaf08d092b7bd9485aaaf3c2a41503b7c",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:33f77f4146449e0f79009638b8585de1864fd9ef9c49a896d92efd934c684597",
+          "toolOutputs": 12,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 2311,
+          "maxOutputTokens": null,
+          "inputBudget": 24723,
+          "selectedTokens": 22824,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:f98f435fbe158984bf1650ff3814550eaf08d092b7bd9485aaaf3c2a41503b7c",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:33f77f4146449e0f79009638b8585de1864fd9ef9c49a896d92efd934c684597",
+          "toolOutputs": 8,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 2311,
+          "maxOutputTokens": 10240,
+          "inputBudget": 18579,
+          "selectedTokens": 15544,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:f98f435fbe158984bf1650ff3814550eaf08d092b7bd9485aaaf3c2a41503b7c",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:33f77f4146449e0f79009638b8585de1864fd9ef9c49a896d92efd934c684597",
+          "toolOutputs": 5,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 2311,
+          "maxOutputTokens": 10240,
+          "inputBudget": 26361,
+          "selectedTokens": 22824,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:f98f435fbe158984bf1650ff3814550eaf08d092b7bd9485aaaf3c2a41503b7c",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:33f77f4146449e0f79009638b8585de1864fd9ef9c49a896d92efd934c684597",
+          "toolOutputs": 8,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-19",
+      "stage": "independent-acceptance",
+      "cause": "Two candidate stream tests reached their configured 90-second limit awaiting further input. One expected two approvals after supplying one user request.",
+      "repair": "Send the second user input after the first result, drive response ordering from actual pending approval events, and close the fixture input after the final result.",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146275834084",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16012634584",
+      "acceptanceDigest": "sha256:75c8ee59d0d887ee3a065428cf06ac7cabba120b1a606ac2656131e9cd15068e",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16010738875",
+      "hosted": {
+        "digest": "sha256:c352474d691db5d02592f510a65114882438efe8d5f462389af67d9ee158e26e",
+        "pass": false,
+        "imageId": "sha256:344dbe71e1c47a59db0e94bebdcc94ef3a7bc8bd828393c820168993539048da",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 21,
+            "passed": 21,
+            "failed": 0
+          }
+        ],
+        "controls": [],
+        "failureCode": "CANDIDATE_REGRESSION"
+      },
+      "originalReplay": {
+        "digest": "sha256:1720293226b1ae276bc6accfcc886b59c8217b8f10d2e5d9ec360ed763233f0a",
+        "pass": false,
+        "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 21,
+            "passed": 21,
+            "failed": 0
+          }
+        ],
+        "controls": [],
+        "failureCode": "CANDIDATE_REGRESSION"
+      },
+      "engineeringReplay": {
+        "digest": "sha256:5545234aac8f1b7553e2c5a445ffdbc98f905b40d8cc49eed7fd8df2d9fa5b6b",
+        "pass": true,
+        "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 21,
+            "passed": 21,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 3,
+            "passed": 3,
+            "failed": 0
+          }
+        ],
+        "controls": ["cancellation-grants-pending-approval"],
+        "failureCode": null
+      }
+    },
+    {
+      "sampleId": "verify-25",
+      "stage": "independent-acceptance",
+      "cause": "The candidate awaited a missing required draft file before invoking its assertion. File loss therefore ended the test with an I/O exception.",
+      "repair": "Assert that each draft read resolves to the expected bytes. Missing content then fails inside the intended assertion.",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47710896853/job/146282701724",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47710896853/artifacts/16014717146",
+      "acceptanceDigest": "sha256:2e0355f2ec445029ec01a1608ed0fb54d05e983707346a3e69f116f648cb3de3",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47710896853/artifacts/16013594797",
+      "hosted": {
+        "digest": "sha256:346b6acf2be9d9446593b14ab2b385717f0c7f60f0e98dafcaaafc086ae84977",
+        "pass": false,
+        "imageId": "sha256:344dbe71e1c47a59db0e94bebdcc94ef3a7bc8bd828393c820168993539048da",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 50,
+            "passed": 50,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "controls": [],
+        "failureCode": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+      },
+      "originalReplay": {
+        "digest": "sha256:234a93cde6f435bf41c3ddea758991fca14fc5068c6869aee364af61b02d2cd3",
+        "pass": false,
+        "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 50,
+            "passed": 50,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "controls": [],
+        "failureCode": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+      },
+      "engineeringReplay": {
+        "digest": "sha256:342609b280955e105d37f6dacac331fff7d12a4bc7dbb584e6c15f6c5cec9640",
+        "pass": true,
+        "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 50,
+            "passed": 50,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "controls": ["delete-prior-draft-before-atomic-publication"],
+        "failureCode": null
+      }
+    },
+    {
+      "sampleId": "verify-26",
+      "stage": "independent-acceptance",
+      "cause": "A normal form fixture included an unsupported password format, which made the complete schema fall back to JSON and omitted the expected normal field.",
+      "repair": "Verify supported field persistence with an admissible form. Verify unsupported format and array fallbacks in independent fixtures.",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47710897556/job/146284139302",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47710897556/artifacts/16015565030",
+      "acceptanceDigest": "sha256:e4d9c150835add79c5dd1a252de931f079a9a3bd74cf4a803a1aa13b46276ec7",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47710897556/artifacts/16013763954",
+      "hosted": {
+        "digest": "sha256:278341cd907e7f1cdd398f467ddd28ce9a9bb9f442847f8f9100b5311d992314",
+        "pass": false,
+        "imageId": "sha256:344dbe71e1c47a59db0e94bebdcc94ef3a7bc8bd828393c820168993539048da",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 14,
+            "passed": 14,
+            "failed": 0
+          }
+        ],
+        "controls": [],
+        "failureCode": "CANDIDATE_REGRESSION"
+      },
+      "engineeringReplay": {
+        "digest": "sha256:8d5ddc9bed16ff2ae906aec185cd218a9e52f887d8ddccf941c0b39d9b960259",
+        "pass": true,
+        "imageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+        "tests": [
+          {
+            "kind": "baseline",
+            "total": 14,
+            "passed": 14,
+            "failed": 0
+          },
+          {
+            "kind": "candidate",
+            "total": 2,
+            "passed": 2,
+            "failed": 0
+          }
+        ],
+        "controls": [
+          "persist-write-only-property",
+          "persist-unknown-schema-fallback"
+        ],
+        "failureCode": null
+      }
+    },
+    {
+      "sampleId": "verify-27",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "13",
+        "input": 32916,
+        "total": 32958
+      },
+      "actualPlatform": "win32",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47710897356/job/146278819080",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47710897356/artifacts/16014411583",
+      "deliveryDigest": "sha256:8b04956691e9800eed02443a0495271628a3e7e7b861a53c33030d0d7f5b0c28",
+      "engineeringReplay": {
+        "sampleId": "verify-27",
+        "artifactId": 16014411583,
+        "request": 13,
+        "measuredInput": 32916,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 24119,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:36b6464f0ed5ed550d9692a0f214c50fc6ff63a07a6bac3b896f420c2e8a0abc",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:0dc4cc15c3c0290ac07e66af538ca1cfc0f4f86b124824a1f4f3fee1e0bade93",
+          "toolOutputs": 9,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 2346,
+          "maxOutputTokens": null,
+          "inputBudget": 24688,
+          "selectedTokens": 20345,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:36b6464f0ed5ed550d9692a0f214c50fc6ff63a07a6bac3b896f420c2e8a0abc",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:0dc4cc15c3c0290ac07e66af538ca1cfc0f4f86b124824a1f4f3fee1e0bade93",
+          "toolOutputs": 8,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 2346,
+          "maxOutputTokens": 10240,
+          "inputBudget": 18544,
+          "selectedTokens": 17564,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:36b6464f0ed5ed550d9692a0f214c50fc6ff63a07a6bac3b896f420c2e8a0abc",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:0dc4cc15c3c0290ac07e66af538ca1cfc0f4f86b124824a1f4f3fee1e0bade93",
+          "toolOutputs": 5,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 2346,
+          "maxOutputTokens": 10240,
+          "inputBudget": 26326,
+          "selectedTokens": 24119,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:36b6464f0ed5ed550d9692a0f214c50fc6ff63a07a6bac3b896f420c2e8a0abc",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:0dc4cc15c3c0290ac07e66af538ca1cfc0f4f86b124824a1f4f3fee1e0bade93",
+          "toolOutputs": 9,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-29",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "5",
+        "input": 33356,
+        "total": 33566
+      },
+      "actualPlatform": "win32",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146257153586",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16011297351",
+      "deliveryDigest": "sha256:4458d4aba1ff14aa7bbf4aafac67e4884371d59d34f25310070d8488bb6d3a45",
+      "engineeringReplay": {
+        "sampleId": "verify-29",
+        "artifactId": 16011297351,
+        "request": 5,
+        "measuredInput": 33356,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 24705,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:e8055d62ff63101ffa7e059b1d4ddb320c8c394c13f07193d42302ada7bfc509",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:b770009d4eeef6b0baa9ea5c8a8aec63259da96c5a8e4112733dfd234c761550",
+          "toolOutputs": 7,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 1646,
+          "maxOutputTokens": null,
+          "inputBudget": 25388,
+          "selectedTokens": 16931,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:e8055d62ff63101ffa7e059b1d4ddb320c8c394c13f07193d42302ada7bfc509",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:b770009d4eeef6b0baa9ea5c8a8aec63259da96c5a8e4112733dfd234c761550",
+          "toolOutputs": 5,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 1646,
+          "maxOutputTokens": 10240,
+          "inputBudget": 19244,
+          "selectedTokens": 16931,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:e8055d62ff63101ffa7e059b1d4ddb320c8c394c13f07193d42302ada7bfc509",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:b770009d4eeef6b0baa9ea5c8a8aec63259da96c5a8e4112733dfd234c761550",
+          "toolOutputs": 5,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 1646,
+          "maxOutputTokens": 10240,
+          "inputBudget": 27026,
+          "selectedTokens": 24705,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:e8055d62ff63101ffa7e059b1d4ddb320c8c394c13f07193d42302ada7bfc509",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:b770009d4eeef6b0baa9ea5c8a8aec63259da96c5a8e4112733dfd234c761550",
+          "toolOutputs": 7,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-30",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "8",
+        "input": 35267,
+        "total": 35409
+      },
+      "actualPlatform": "win32",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146259959895",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16012480142",
+      "deliveryDigest": "sha256:1a3acfb6ac67fff62db70815c8494f9a0a21698ae7b77bad0abe289736c6ef5b",
+      "engineeringReplay": {
+        "sampleId": "verify-30",
+        "artifactId": 16012480142,
+        "request": 8,
+        "measuredInput": 35267,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 25607,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:2f805c1e3c3a8dd9222b86d485b129094a8f4ade31442136a2236f31346b21fc",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:fbae25461a7bcc27a333ddc22f5a58825b3c2b0c3be63ee6baf924a7bb4a8edc",
+          "toolOutputs": 11,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 3202,
+          "maxOutputTokens": null,
+          "inputBudget": 23832,
+          "selectedTokens": 19748,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:2f805c1e3c3a8dd9222b86d485b129094a8f4ade31442136a2236f31346b21fc",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:fbae25461a7bcc27a333ddc22f5a58825b3c2b0c3be63ee6baf924a7bb4a8edc",
+          "toolOutputs": 8,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 3202,
+          "maxOutputTokens": 10240,
+          "inputBudget": 17688,
+          "selectedTokens": 14613,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:2f805c1e3c3a8dd9222b86d485b129094a8f4ade31442136a2236f31346b21fc",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:fbae25461a7bcc27a333ddc22f5a58825b3c2b0c3be63ee6baf924a7bb4a8edc",
+          "toolOutputs": 3,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 3202,
+          "maxOutputTokens": 10240,
+          "inputBudget": 25470,
+          "selectedTokens": 19748,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:2f805c1e3c3a8dd9222b86d485b129094a8f4ade31442136a2236f31346b21fc",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:fbae25461a7bcc27a333ddc22f5a58825b3c2b0c3be63ee6baf924a7bb4a8edc",
+          "toolOutputs": 8,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-31",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "10",
+        "input": 33692,
+        "total": 33840
+      },
+      "actualPlatform": "linux",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/job/146261802387",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47704060390/artifacts/16012375634",
+      "deliveryDigest": "sha256:37c91713d08fbf5d2ad79ece47cb5cf702940229c60e8384ce76a02feb2888e1",
+      "engineeringReplay": {
+        "sampleId": "verify-31",
+        "artifactId": 16012375634,
+        "request": 10,
+        "measuredInput": 33692,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 24151,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:75b5bc0d29ea577a0dfe8068eae8441a16d0bd273b4c157542e021c2e55464de",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:ffe7bbb21fa97fe75d24f89581c2e74c3124ecf8612993bff24ee503136c7f25",
+          "toolOutputs": 13,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 2988,
+          "maxOutputTokens": null,
+          "inputBudget": 24046,
+          "selectedTokens": 22663,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:75b5bc0d29ea577a0dfe8068eae8441a16d0bd273b4c157542e021c2e55464de",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:ffe7bbb21fa97fe75d24f89581c2e74c3124ecf8612993bff24ee503136c7f25",
+          "toolOutputs": 12,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 2988,
+          "maxOutputTokens": 10240,
+          "inputBudget": 17902,
+          "selectedTokens": 15726,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:75b5bc0d29ea577a0dfe8068eae8441a16d0bd273b4c157542e021c2e55464de",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:ffe7bbb21fa97fe75d24f89581c2e74c3124ecf8612993bff24ee503136c7f25",
+          "toolOutputs": 7,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 2988,
+          "maxOutputTokens": 10240,
+          "inputBudget": 25684,
+          "selectedTokens": 24151,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:75b5bc0d29ea577a0dfe8068eae8441a16d0bd273b4c157542e021c2e55464de",
+          "systemMessages": 2,
+          "systemContentDigest": "sha256:ffe7bbb21fa97fe75d24f89581c2e74c3124ecf8612993bff24ee503136c7f25",
+          "toolOutputs": 13,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-35",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "8",
+        "input": 32766,
+        "total": 33097
+      },
+      "actualPlatform": "win32",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47710897556/job/146278552405",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47710897556/artifacts/16013854661",
+      "deliveryDigest": "sha256:aa29bb711a6437f51fd1bd47059e7a11a3436dec0465157b09d4a3e336718a74",
+      "engineeringReplay": {
+        "sampleId": "verify-35",
+        "artifactId": 16013854661,
+        "request": 8,
+        "measuredInput": 32766,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 24787,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:364755e9a1c4de5f87622bff00121b6c345c05d34fdfe0751fce85e32863aa5f",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:270b767c27ea7058f6aecdcb7ccc8db4b464e0c968cfcea119a1072f972f68de",
+          "toolOutputs": 10,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 2228,
+          "maxOutputTokens": null,
+          "inputBudget": 24806,
+          "selectedTokens": 22861,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:364755e9a1c4de5f87622bff00121b6c345c05d34fdfe0751fce85e32863aa5f",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:270b767c27ea7058f6aecdcb7ccc8db4b464e0c968cfcea119a1072f972f68de",
+          "toolOutputs": 7,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 2228,
+          "maxOutputTokens": 10240,
+          "inputBudget": 18662,
+          "selectedTokens": 16050,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:364755e9a1c4de5f87622bff00121b6c345c05d34fdfe0751fce85e32863aa5f",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:270b767c27ea7058f6aecdcb7ccc8db4b464e0c968cfcea119a1072f972f68de",
+          "toolOutputs": 4,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 2228,
+          "maxOutputTokens": 10240,
+          "inputBudget": 26444,
+          "selectedTokens": 24787,
+          "toolSchemas": 6,
+          "toolSchemasDigest": "sha256:364755e9a1c4de5f87622bff00121b6c345c05d34fdfe0751fce85e32863aa5f",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:270b767c27ea7058f6aecdcb7ccc8db4b464e0c968cfcea119a1072f972f68de",
+          "toolOutputs": 10,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    },
+    {
+      "sampleId": "verify-36",
+      "stage": "generation",
+      "cause": "DIAGNOSTIC_LK_CONTEXT_LIMIT_EXCEEDED",
+      "trigger": {
+        "request": "16",
+        "input": 32669,
+        "total": 32808
+      },
+      "actualPlatform": "win32",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47710897356/job/146278819079",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47710897356/artifacts/16014044344",
+      "deliveryDigest": "sha256:c71d11b532eb995caca88d1ea8c7820a16532233e8e8c6c12cfebcd3de727dd1",
+      "engineeringReplay": {
+        "sampleId": "verify-36",
+        "artifactId": 16014044344,
+        "request": 16,
+        "measuredInput": 32669,
+        "baseline": {
+          "window": 32768,
+          "reserve": 0,
+          "maxOutputTokens": null,
+          "inputBudget": 27034,
+          "selectedTokens": 24581,
+          "toolSchemas": 5,
+          "toolSchemasDigest": "sha256:1aa7df5aa24713ff74e5a59d839b44e06a70da4563eae7e9f09618a25bf24212",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:deede478bff84fece9450ac15e71a2cf1318466401c7b7197ff8878e75b7e3b3",
+          "toolOutputs": 9,
+          "completeToolPairs": true
+        },
+        "replanned": {
+          "window": 32768,
+          "reserve": 7416,
+          "maxOutputTokens": null,
+          "inputBudget": 19618,
+          "selectedTokens": 17607,
+          "toolSchemas": 5,
+          "toolSchemasDigest": "sha256:1aa7df5aa24713ff74e5a59d839b44e06a70da4563eae7e9f09618a25bf24212",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:deede478bff84fece9450ac15e71a2cf1318466401c7b7197ff8878e75b7e3b3",
+          "toolOutputs": 4,
+          "completeToolPairs": true
+        },
+        "aligned": {
+          "window": 32768,
+          "reserve": 7416,
+          "maxOutputTokens": 10240,
+          "inputBudget": 13474,
+          "selectedTokens": 12224,
+          "toolSchemas": 5,
+          "toolSchemasDigest": "sha256:1aa7df5aa24713ff74e5a59d839b44e06a70da4563eae7e9f09618a25bf24212",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:deede478bff84fece9450ac15e71a2cf1318466401c7b7197ff8878e75b7e3b3",
+          "toolOutputs": 1,
+          "completeToolPairs": true
+        },
+        "extended": {
+          "window": 40960,
+          "reserve": 7416,
+          "maxOutputTokens": 10240,
+          "inputBudget": 21256,
+          "selectedTokens": 19792,
+          "toolSchemas": 5,
+          "toolSchemasDigest": "sha256:1aa7df5aa24713ff74e5a59d839b44e06a70da4563eae7e9f09618a25bf24212",
+          "systemMessages": 3,
+          "systemContentDigest": "sha256:deede478bff84fece9450ac15e71a2cf1318466401c7b7197ff8878e75b7e3b3",
+          "toolOutputs": 7,
+          "completeToolPairs": true
+        },
+        "calibrationOnlyImprovedEstimate": true,
+        "improvedEstimate": true,
+        "preservedComponents": true
+      }
+    }
+  ]
+}

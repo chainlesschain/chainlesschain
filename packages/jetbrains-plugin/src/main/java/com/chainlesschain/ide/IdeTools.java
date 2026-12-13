@@ -158,13 +158,19 @@ public final class IdeTools {
                         safeTargetPath = target.resolved;
                     }
                 }
+                Map<?, ?> reviewContext = args.get("reviewContext") instanceof Map
+                        ? (Map<?, ?>) args.get("reviewContext") : Map.of();
+                boolean requireFreshBaseline = List.of("sessionId", "turnId", "toolUseId")
+                        .stream().map(reviewContext::get)
+                        .anyMatch(value -> value instanceof String && !((String) value).isBlank());
                 Map<String, Object> res = editor.openDiff(
                         safePath,
                         (String) modified,
                         (String) args.get("originalText"),
                         (String) args.get("title"),
                         operation,
-                        safeTargetPath);
+                        safeTargetPath,
+                        requireFreshBaseline);
                 Map<String, Object> output = res != null
                         ? new LinkedHashMap<String, Object>(res)
                         : new LinkedHashMap<String, Object>();
@@ -183,8 +189,7 @@ public final class IdeTools {
                         auditBaseline,
                         (String) modified,
                         output,
-                        args.get("reviewContext") instanceof Map
-                                ? (Map<?, ?>) args.get("reviewContext") : null,
+                        reviewContext,
                         "jetbrains",
                         "local-user",
                         Instant.now()));

@@ -839,64 +839,84 @@ test(
   },
 );
 
-test(
-  "Windows graceful owner exit cannot confirm a surviving detached descendant",
-  { skip: process.platform !== "win32", timeout: 30000 },
-  async (t) => {
-    const directory = root(t);
-    const stopFile = path.join(directory, "stop-child");
-    const exitFile = path.join(directory, "exit-owner");
-    const pidFile = path.join(directory, "child.pid");
-    const descendant = `const fs=require('node:fs');setInterval(()=>{if(fs.existsSync(process.argv[1]))process.exit(0)},25);setTimeout(()=>process.exit(0),25000);`;
-    const leader = `const cp=require('node:child_process'),fs=require('node:fs');const c=cp.spawn(process.execPath,['-e',process.argv[4],process.argv[1]],{windowsHide:true,detached:true,stdio:'ignore'});fs.writeFileSync(process.argv[3],String(c.pid));setInterval(()=>{if(fs.existsSync(process.argv[2]))process.exit(0)},25);`;
-    const handle = launchLogged(
-      process.execPath,
-      ["-e", leader, stopFile, exitFile, pidFile, descendant],
-      { logFile: path.join(directory, "orphan-graceful.log") },
-    );
-    let pid;
-    try {
-      while (!fs.existsSync(pidFile)) await delay(25);
-      pid = Number(fs.readFileSync(pidFile, "utf8"));
-      captureOwnedProcessTree(handle);
-      await assert.rejects(
-        stopOwned(handle, {
+for (const drainsNaturally of [false, true])
+  test(
+    drainsNaturally
+      ? "Windows observes a departed graceful owner's descendant finish before the cleanup deadline"
+      : "Windows graceful owner exit cannot confirm a surviving detached descendant",
+    { skip: process.platform !== "win32", timeout: 35000 },
+    async (t) => {
+      const directory = root(t);
+      const stopFile = path.join(directory, "stop-child");
+      const exitFile = path.join(directory, "exit-owner");
+      const pidFile = path.join(directory, "child.pid");
+      const descendant = `const fs=require('node:fs');setInterval(()=>{if(fs.existsSync(process.argv[1]))process.exit(0)},25);setTimeout(()=>process.exit(0),25000);`;
+      const leader = `const cp=require('node:child_process'),fs=require('node:fs');const c=cp.spawn(process.execPath,['-e',process.argv[4],process.argv[1]],{windowsHide:true,detached:true,stdio:'ignore'});fs.writeFileSync(process.argv[3],String(c.pid));setInterval(()=>{if(fs.existsSync(process.argv[2]))process.exit(0)},25);`;
+      const handle = launchLogged(
+        process.execPath,
+        ["-e", leader, stopFile, exitFile, pidFile, descendant],
+        { logFile: path.join(directory, "orphan-graceful.log") },
+      );
+      let pid;
+      let stopTimer;
+      try {
+        while (!fs.existsSync(pidFile)) await delay(25);
+        pid = Number(fs.readFileSync(pidFile, "utf8"));
+        captureOwnedProcessTree(handle);
+        const clock = Date.now();
+        const cleanup = stopOwned(handle, {
           requireRunningOwner: true,
-          gracefulDeadline: Date.now() + 6000,
+          gracefulDeadline: clock + (drainsNaturally ? 500 : 6000),
+          cleanupDeadline: clock + 14000,
           gracefulStop: async () => {
             fs.writeFileSync(exitFile, "exit");
+            if (drainsNaturally)
+              stopTimer = setTimeout(
+                () => fs.writeFileSync(stopFile, "stop"),
+                2500,
+              );
           },
-        }),
-        { code: "CC_DIAGNOSTIC_CLEANUP_UNCONFIRMED" },
-      );
-      assert.equal(handle.cleanupEvidence.confirmed, false);
-      assert.equal(handle.cleanupEvidence.taskkill, null);
-      assert.ok(
-        handle.cleanupEvidence.remaining.some(
-          (entry) =>
-            entry.pid === pid && /node\.exe$/iu.test(entry.executablePath),
-        ),
-      );
-      process.kill(pid, 0);
-    } finally {
-      fs.writeFileSync(stopFile, "stop");
-      fs.writeFileSync(exitFile, "exit");
-      await withinDeadline(
-        handle.done,
-        Date.now() + 5000,
-        "fixture owner exit",
-      );
-      const deadline = Date.now() + 5000;
-      while (pid) {
-        try {
-          process.kill(pid, 0);
-        } catch (error) {
-          assert.equal(error.code, "ESRCH");
-          break;
+        });
+        if (drainsNaturally) {
+          await cleanup;
+          assert.equal(handle.cleanupEvidence.confirmed, true);
+          assert.equal(handle.cleanupEvidence.taskkill, null);
+          assert.deepEqual(handle.cleanupEvidence.remaining, []);
+          assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
+          return;
         }
-        assert.ok(Date.now() < deadline, "fixture descendant did not exit");
-        await delay(25);
+        await assert.rejects(cleanup, {
+          code: "CC_DIAGNOSTIC_CLEANUP_UNCONFIRMED",
+        });
+        assert.equal(handle.cleanupEvidence.confirmed, false);
+        assert.equal(handle.cleanupEvidence.taskkill, null);
+        assert.ok(
+          handle.cleanupEvidence.remaining.some(
+            (entry) =>
+              entry.pid === pid && /node\.exe$/iu.test(entry.executablePath),
+          ),
+        );
+        process.kill(pid, 0);
+      } finally {
+        clearTimeout(stopTimer);
+        fs.writeFileSync(stopFile, "stop");
+        fs.writeFileSync(exitFile, "exit");
+        await withinDeadline(
+          handle.done,
+          Date.now() + 5000,
+          "fixture owner exit",
+        );
+        const deadline = Date.now() + 5000;
+        while (pid) {
+          try {
+            process.kill(pid, 0);
+          } catch (error) {
+            assert.equal(error.code, "ESRCH");
+            break;
+          }
+          assert.ok(Date.now() < deadline, "fixture descendant did not exit");
+          await delay(25);
+        }
       }
-    }
-  },
-);
+    },
+  );

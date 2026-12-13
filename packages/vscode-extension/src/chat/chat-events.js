@@ -19,7 +19,12 @@
 const {
   CC_AGENT_STREAM_EVENT_TYPES,
 } = require("../vendor/agent-sdk/generated/app-protocol.js");
-const { errorDiagnostic } = require("./agent-diagnostics");
+const {
+  budgetRecovery,
+  candidateCheckNotice,
+  errorDiagnostic,
+  unverifiedDelivery,
+} = require("./agent-diagnostics");
 
 const KNOWN_AGENT_STREAM_EVENT_TYPES = new Set(CC_AGENT_STREAM_EVENT_TYPES);
 const GOAL_STATUS = {
@@ -127,6 +132,8 @@ function requestedApprovalPermissions(evt) {
  * @returns {object|null} a UI message, or null when the event is UI-silent
  */
 function mapAgentEvent(evt, state) {
+  if (evt?.type === "native_delivery_recovery")
+    return candidateCheckNotice(evt);
   if (evt && Object.hasOwn(GOAL_STATUS, evt.type)) {
     const status = GOAL_STATUS[evt.type];
     const reason =
@@ -209,23 +216,37 @@ function mapAgentEvent(evt, state) {
             : evt.error?.message || evt.result?.error?.message || null;
       const benign =
         errText === "user_not_reachable" || errText === "user_timeout";
+      const shellPollFailed =
+        evt.tool === "check_shell" && evt.result?.status === "failed";
+      const isError = !benign && (evt.is_error === true || shellPollFailed);
+      const commandFailure =
+        shellPollFailed && Number.isInteger(evt.result?.exitCode)
+          ? `Background command exited with code ${evt.result.exitCode}`
+          : null;
+      const error =
+        typeof errText === "string" && errText ? errText : commandFailure;
+      const output =
+        isError && ["run_shell", "check_shell"].includes(evt.tool)
+          ? [
+              evt.result?.stdout_diagnostics || evt.result?.stdout,
+              evt.result?.stderr_diagnostics || evt.result?.stderr,
+            ]
+              .filter((v) => typeof v === "string" && v.trim())
+              .map((v) => v.trim().slice(-600))
+              .join("\n")
+          : "";
       return {
         kind: "tool_done",
         tool: evt.tool || "?",
-        isError: evt.is_error === true && !benign,
-        ...(evt.is_error === true && !benign
-          ? {
-              ...(typeof errText === "string" && errText
-                ? { error: errText.slice(0, 1200) }
-                : {}),
-              ...(typeof evt.result?.code === "string"
-                ? { errorCode: evt.result.code.slice(0, 120) }
-                : {}),
-              ...(typeof evt.result?.hint === "string"
-                ? { hint: evt.result.hint.slice(0, 1200) }
-                : {}),
-            }
+        isError,
+        ...(isError && error ? { error: error.slice(0, 1200) } : {}),
+        ...(isError && typeof evt.result?.code === "string"
+          ? { errorCode: evt.result.code.slice(0, 120) }
           : {}),
+        ...(isError && typeof evt.result?.hint === "string"
+          ? { hint: evt.result.hint.slice(0, 1200) }
+          : {}),
+        ...(output ? { commandOutput: output } : {}),
         note: benign
           ? evt.tool === "ask_user_question"
             ? "couldn't ask interactively in the panel — proceeding autonomously"
@@ -269,26 +290,35 @@ function mapAgentEvent(evt, state) {
           usage: null,
         };
       }
-      // Budget stops (error_max_turns / error_max_budget) carry the FULL
-      // final text in evt.result — repainting it as the error would duplicate
-      // everything that already streamed, in red. Show the stop reason
-      // instead (the dedicated budget events above carry the figures).
+      // Keep the partial assistant reply separate from the stop diagnostic.
       if (
         evt.subtype === "error_max_turns" ||
         evt.subtype === "error_max_budget"
       ) {
-        const reason =
+        const budgetStatus =
           evt.subtype === "error_max_turns"
-            ? "⏹ stopped: turn budget exhausted"
-            : "⏹ stopped: cost budget exhausted";
+            ? "turn budget exhausted"
+            : "cost budget exhausted";
+        const stopText = `⏹ stopped: ${budgetStatus}`;
+        const recovery = budgetRecovery(evt);
+        const deliveryNotice = recovery?.files.length
+          ? `Saved deliverables: ${recovery.files.join(", ")}`
+          : "Review the workspace for work saved before the stop.";
+        const diagnosticText = recovery
+          ? `${stopText}\n${deliveryNotice}`
+          : stopText;
+        const finalText = typeof evt.result === "string" ? evt.result : null;
         return {
           kind: "turn_end",
           isError: true,
-          text: sawDelta
-            ? reason
-            : evt.result
-              ? `${evt.result}\n${reason}`
-              : reason,
+          budgetStatus,
+          ...(finalText !== null ? { finalText } : {}),
+          ...(recovery ? { budgetRecovery: recovery } : {}),
+          text:
+            !sawDelta && finalText
+              ? `${finalText}\n${diagnosticText}`
+              : diagnosticText,
+          diagnosticText,
           usage: evt.usage || null,
         };
       }
@@ -297,7 +327,7 @@ function mapAgentEvent(evt, state) {
         isError: evt.is_error === true,
         // If text streamed via deltas, the final result repeats it — drop it.
         ...(evt.is_error === true
-          ? errorDiagnostic(evt)
+          ? (unverifiedDelivery(evt) ?? errorDiagnostic(evt))
           : { text: sawDelta ? null : evt.result || null }),
         usage: evt.usage || null,
       };

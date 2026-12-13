@@ -12,18 +12,33 @@ export function searchTextFile(file, options = {}) {
     timeout = 5000,
     encoding = "utf8",
   } = options;
+  if (typeof pattern !== "string" || !pattern) {
+    return Promise.resolve({
+      error: "A nonempty pattern is required for text search",
+      code: "ERR_TEXT_SEARCH_OPTIONS",
+      hint: "Supply the text you want to find as pattern. To inspect a known file without a search term, use read_file with path, offset, and limit.",
+    });
+  }
+  if (!Number.isSafeInteger(contextChars) || contextChars < 0) {
+    const corrected = Number.isSafeInteger(contextChars) ? 0 : 150;
+    const received = Number.isFinite(contextChars)
+      ? ` (received ${contextChars})`
+      : "";
+    return Promise.resolve({
+      error: "Invalid text search options",
+      code: "ERR_TEXT_SEARCH_OPTIONS",
+      invalidOption: "contextChars",
+      hint: `contextChars requires a nonnegative safe integer${received}. Retry with contextChars set to ${corrected}, or omit it for the default of 150.`,
+      suggestedArguments: { contextChars: corrected },
+    });
+  }
   if (
-    typeof pattern !== "string" ||
-    !pattern ||
     pattern.length > 2048 ||
     !Number.isSafeInteger(offset) ||
     offset < 0 ||
     !Number.isSafeInteger(maxMatches) ||
     maxMatches < 1 ||
     maxMatches > 100 ||
-    !Number.isSafeInteger(contextChars) ||
-    contextChars < 0 ||
-    contextChars > 1000 ||
     !Number.isSafeInteger(timeout) ||
     timeout < 1 ||
     timeout > 30000 ||
@@ -32,7 +47,7 @@ export function searchTextFile(file, options = {}) {
     return Promise.resolve({
       error: "Invalid text search options",
       code: "ERR_TEXT_SEARCH_OPTIONS",
-      hint: "Use a nonempty pattern (at most 2048 characters), offset as a nonnegative integer character position (default 0), maxMatches 1..100 (default 20), contextChars 0..1000 (default 150), timeout 1..30000 milliseconds (default 5000), and encoding utf8 or utf16le. Omit optional values to use defaults; do not pass null or numeric strings. For a directory use directory plus content_search:true instead of path.",
+      hint: "Use a nonempty pattern (at most 2048 characters), offset as a nonnegative integer character position (default 0), maxMatches 1..100 (default 20), nonnegative integer contextChars (default 150), timeout 1..30000 milliseconds (default 5000), and encoding utf8 or utf16le. Omit optional values to use defaults; do not pass null or numeric strings. For a directory use directory plus content_search:true instead of path.",
     });
   }
   let toolLease = null;

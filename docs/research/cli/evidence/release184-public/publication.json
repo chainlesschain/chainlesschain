@@ -1,0 +1,52 @@
+{
+  "observedAt": "2026-12-11T13:04:39.267Z",
+  "cli": {
+    "status": "verified-public",
+    "version": "0.166.184",
+    "source": "f50dda1a2b4ac543755a0fe43dc0ffd621a0005d",
+    "publishRun": 48595130896,
+    "independentReadbackRun": 48621284916,
+    "readbackArtifactId": 16440738163,
+    "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.184.tgz",
+    "integrity": "sha512-OB+isC/Cz2V5N4bJ0L81V77zsqRTkPig54VjHOTX1UMgizMPwbD+eVE9LpCWezGOH38Tc7/nt/BIq9Nzt7nK3g==",
+    "archiveSha256": "fbc7095b4d33f9f1466df319b2fda96f96c7b703ac043228654fb250dcfd49cc",
+    "archiveBytes": 9752598
+  },
+  "ide": {
+    "vscode": {
+      "status": "verified-public",
+      "channel": "open-vsx",
+      "version": "0.37.220",
+      "source": "f50dda1a2b4ac543755a0fe43dc0ffd621a0005d",
+      "recommendedCli": "0.166.184",
+      "publishRun": 48621594559,
+      "artifactId": 16440988611,
+      "public": {
+        "downloadUrl": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.220/file/chainlesschain.chainlesschain-ide-0.37.220.vsix",
+        "archiveSha256": "81dcb6a1e7cc71420e8dbadc9b682fb9a5bf54f7cd9feedd96b5461e1056022c",
+        "bytes": 789714,
+        "officialArchiveByteIdentical": true
+      }
+    },
+    "jetbrains": {
+      "status": "verified-public",
+      "channel": "jetbrains",
+      "version": "0.4.234",
+      "source": "f50dda1a2b4ac543755a0fe43dc0ffd621a0005d",
+      "recommendedCli": "0.166.184",
+      "publishRun": 48621593942,
+      "artifactId": 16453355917,
+      "public": {
+        "updateId": 1235465,
+        "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1235465",
+        "approved": true,
+        "listed": true,
+        "archiveSha256": "8315317f1d753033fe98ca3011ea7da5568554b44148266ed77c01b760dd3ffc",
+        "bytes": 1639450,
+        "officialArchiveSha256": "4f64052b62f78f70f489fd6e27875455b73e94f8d6799f7e8b0855b0adda5d61",
+        "matchingOfficialFiles": 2,
+        "addedMarketplaceFiles": []
+      }
+    }
+  }
+}

@@ -23,6 +23,31 @@ import { buildChatHtml } from "../../../vscode-extension/src/chat/chat-html.js";
 // ─── chat-events ─────────────────────────────────────────────────────────────
 
 describe("mapAgentEvent", () => {
+  it("shows the rejected candidate location from preflight without forwarding runner output", () => {
+    const issue = {
+      path: "tests/example.js",
+      line: 44,
+      code: "CANDIDATE_ASSERTION_FAILED",
+      stdout: "private",
+    };
+    const project = (issue) =>
+      mapAgentEvent(
+        {
+          type: "native_delivery_recovery",
+          kind: "candidate-correction-failed",
+          issues: [issue],
+        },
+        createTurnState(),
+      );
+    expect(project(issue)).toEqual({
+      kind: "info",
+      text: "Candidate preflight: Assertion failed at tests/example.js:44. Independent acceptance is pending.",
+    });
+    expect(project({ ...issue, path: "../outside" })).toBeNull();
+    expect(
+      project({ ...issue, lengths: { expected: 2, actual: 1 } }).text,
+    ).toContain("Expected length 2, got 1.");
+  });
   it("maps init / delta / tool / tool_done / info", () => {
     const st = createTurnState();
     expect(
@@ -731,10 +756,15 @@ describe("panel slash commands (P1)", async () => {
     const { buildChatHtml: htmlS } =
       await import("../../../vscode-extension/src/chat/chat-html.js");
     const page = htmlS({ cspSource: "x:", nonce: "N" });
-    const sendStart = page.indexOf("function send()");
+    const sendStart = page.indexOf("function send(");
+    expect(sendStart).toBeGreaterThanOrEqual(0);
     const sendEnd = page.indexOf(
-      'document.getElementById("send").addEventListener',
+      'const sendButton = document.getElementById("send");',
       sendStart,
+    );
+    expect(sendEnd).toBeGreaterThan(sendStart);
+    expect(page.slice(sendEnd)).toContain(
+      'sendButton.addEventListener("click", () => send());',
     );
     const sendBody = page.slice(sendStart, sendEnd);
 

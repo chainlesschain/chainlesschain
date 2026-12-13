@@ -10,18 +10,18 @@ import {
   inspectNativeReviewAdmission,
   assertNativeReviewReady,
 } from "../scripts/verify01-native-review-admission.mjs";
+import { loadNativeProjectRevision } from "../scripts/verify01-project-revision.mjs";
 import { generateReviewPack } from "../scripts/verify01-review-pack.mjs";
 import { evalDigest } from "../src/lib/eval/evidence.js";
 
 const bundle = readNativeReviewBundle();
-const volcengineBundle = readNativeReviewBundle(
-  fileURLToPath(
-    new URL(
-      "../../../docs/research/cli/verify01-plan-2026-10-13-volcengine/",
-      import.meta.url,
-    ),
+const volcenginePlanDir = fileURLToPath(
+  new URL(
+    "../../../docs/research/cli/verify01-plan-2026-10-13-volcengine/",
+    import.meta.url,
   ),
 );
+const volcengineBundle = readNativeReviewBundle(volcenginePlanDir);
 // Operator input fixture, not an attestation that this test runs on Windows 11.
 const host = {
   platform: "win32",
@@ -428,6 +428,60 @@ test("explicit Windows generation fails before creating scripts and rejects Dock
     assert.equal(fs.realpathSync.native(root), path.resolve(root));
     fs.rmSync(root, { recursive: true });
   }
+});
+
+// This integration test reads frozen Git blobs. CLI CI checks out full history.
+test("review packs bind each errata's own controls and apply the registered plan to the runbook", (t) => {
+  const root = fs.realpathSync.native(
+    fs.mkdtempSync(path.join(os.tmpdir(), "cc-native-review-pack-")),
+  );
+  t.after(() => {
+    assert.equal(fs.realpathSync.native(root), path.resolve(root));
+    fs.rmSync(root, { recursive: true });
+  });
+  const revisionsDir = "docs/research/cli/verify01-project-revisions";
+  const reviews = [
+    "2026-12-12-lk-pricing-fix-task-edition-2-errata-5.json",
+    "2026-12-13-lk-task-edition-2-errata-6.json",
+  ].map((file, index) => {
+    const projectRevisionFile = `${revisionsDir}/${file}`;
+    const project = loadNativeProjectRevision({
+      ...volcengineBundle,
+      revisionFile: projectRevisionFile,
+      baseProjectCommit: volcengineBundle.plan.commitSha,
+      basePlanDigest: volcengineBundle.expectedPlanDigest,
+    });
+    const outputDir = path.join(root, `pack-${index}`);
+    const pack = generateReviewPack({
+      outputDir,
+      planDir: volcenginePlanDir,
+      projectRevisionFile,
+      imageId: `sha256:${"b".repeat(64)}`,
+    });
+    assert.equal(pack.specsDigest, project.revisionBinding.taskReviewDigest);
+    assert.equal(pack.planDigest, project.planDigest);
+    const runbookCheck = fs.readFileSync(
+      path.join(outputDir, "verify-34-check.mjs"),
+      "utf8",
+    );
+    const [, specLine] = runbookCheck.match(/^const spec = (.+);$/mu);
+    const { frozenPlan, ...contract } = JSON.parse(specLine);
+    assert.deepEqual(frozenPlan, project.plan);
+    return {
+      tasks: JSON.parse(fs.readFileSync(path.join(outputDir, "review.json")))
+        .tasks,
+      runbook: runbookCheck.replace(specLine, JSON.stringify(contract)),
+    };
+  });
+  assert.equal(reviews[1].runbook, reviews[0].runbook);
+  assert.deepEqual(
+    reviews[1].tasks
+      .filter(
+        (task, i) => task.check.digest !== reviews[0].tasks[i].check.digest,
+      )
+      .map(({ taskId }) => taskId),
+    ["verify-05", "verify-08", "verify-11", "verify-34"],
+  );
 });
 
 test("real CLI exposes Windows admission without generating a Docker pack or starting a native task", () => {

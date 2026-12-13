@@ -21,15 +21,14 @@ function pngChunk(type, data) {
   return chunk;
 }
 
-// A complete grayscale APNG with a separate default image and one animation
-// frame. Both have valid compressed scanlines, including each row's filter byte.
-function apngWithFallback(width, height) {
+// Each grayscale canvas has valid compressed scanlines with row filter bytes.
+function apngWithFallback(width, height, frameCount = 1) {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width);
   header.writeUInt32BE(height, 4);
   header[8] = 8;
   const animation = Buffer.alloc(8);
-  animation.writeUInt32BE(1);
+  animation.writeUInt32BE(frameCount);
   const control = Buffer.alloc(26);
   control.writeUInt32BE(width, 4);
   control.writeUInt32BE(height, 8);
@@ -37,17 +36,19 @@ function apngWithFallback(width, height) {
   control.writeUInt16BE(10, 22);
   const pixels = deflateSync(Buffer.alloc((width + 1) * height));
   const frameData = Buffer.alloc(pixels.length + 4);
-  frameData.writeUInt32BE(1);
   pixels.copy(frameData, 4);
-  return Buffer.concat([
+  const chunks = [
     Buffer.from("89504e470d0a1a0a", "hex"),
     pngChunk("IHDR", header),
     pngChunk("acTL", animation),
     pngChunk("IDAT", pixels),
-    pngChunk("fcTL", control),
-    pngChunk("fdAT", frameData),
-    pngChunk("IEND", Buffer.alloc(0)),
-  ]);
+  ];
+  for (let frame = 0; frame < frameCount; frame++) {
+    control.writeUInt32BE(frame * 2);
+    frameData.writeUInt32BE(frame * 2 + 1);
+    chunks.push(pngChunk("fcTL", control), pngChunk("fdAT", frameData));
+  }
+  return Buffer.concat([...chunks, pngChunk("IEND", Buffer.alloc(0))]);
 }
 
 test("admits exactly 40 million decoded pixels including the APNG fallback", () => {
@@ -73,6 +74,21 @@ test("rejects an APNG whose fallback alone pushes total decoded pixels over budg
   // One declared frame and one fallback are below the 200-canvas limit;
   // neither dimensions nor animation-only pixels exceed their limits.
   assert.throws(() => inspectImageBudget(image), {
+    message:
+      "Animation and fallback exceed 200 frames or 40 million decoded canvas pixels",
+  });
+});
+
+test("counts the APNG fallback against the 200-canvas limit independently of pixels", () => {
+  const boundary = apngWithFallback(1, 1, 199);
+  let info;
+  assert.doesNotThrow(() => {
+    info = inspectImageBudget(boundary);
+  }, "The complete, in-budget animation must reach the image-info result");
+  assert.equal(info.frames, 199);
+  assert.equal(info.extraCanvases, 1);
+  assert.equal(info.decodedPixels, 200);
+  assert.throws(() => inspectImageBudget(apngWithFallback(1, 1, 200)), {
     message:
       "Animation and fallback exceed 200 frames or 40 million decoded canvas pixels",
   });

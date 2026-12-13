@@ -21,6 +21,7 @@ final class ChatComposerDrafts {
     private final BooleanSupplier busy;
     private final Supplier<AgentChatSession> live;
     private final Consumer<String> notice;
+    private Consumer<String> errorAnnouncer = ignored -> {};
     private final JLabel status = new JLabel("Loading saved input…");
     private final javax.swing.Timer timer;
     private boolean loaded, restoring, badImages, conflict, disposed;
@@ -54,6 +55,7 @@ final class ChatComposerDrafts {
         }));
     }
     JLabel label() { return status; }
+    void onError(Consumer<String> announce) { errorAnnouncer = announce; }
     long revision() { return revision; }
     boolean ready() { return loaded && !badImages && !conflict && !disposed; }
     private void changed() {
@@ -66,7 +68,10 @@ final class ChatComposerDrafts {
         while (error.getCause() != null) error = error.getCause();
         return error.getMessage() == null ? "Draft operation failed" : error.getMessage();
     }
-    private void showError(Throwable error) { status.setText("Saved input: " + message(error)); }
+    private void showError(Throwable error) {
+        status.setText("Saved input: " + message(error));
+        errorAnnouncer.accept("Saved input could not be loaded or saved.");
+    }
     private void save() {
         if (!loaded || conflict || disposed || busy.getAsBoolean()) return;
         long captured = revision;

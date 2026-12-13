@@ -22,6 +22,29 @@ afterEach(() => {
 });
 
 describe("long text file keyword search", () => {
+  it("distinguishes invalid directory content patterns from native no-match results", async () => {
+    const { dir } = fixture("needle");
+    const searchDirectory = (pattern) =>
+      executeTool(
+        "search_files",
+        { directory: dir, pattern, content_search: true, regex: true },
+        { cwd: dir },
+      );
+
+    expect(await searchDirectory("needle")).toMatchObject({
+      matches: [expect.stringContaining("long.txt")],
+    });
+    expect(await searchDirectory("absent-word")).toMatchObject({
+      files: [],
+      message: "No matches found",
+    });
+    expect(await searchDirectory("[")).toMatchObject({
+      code: "ERR_SEARCH_INCOMPLETE",
+      matches: [],
+      failures: [expect.objectContaining({ exitCode: 2 })],
+    });
+  });
+
   it("does not report a timed-out directory search as no matches", async () => {
     const { dir } = fixture("needle");
     const spy = vi
@@ -101,6 +124,107 @@ describe("long text file keyword search", () => {
     expect(result.hint).toContain("maxMatches 1..100");
     expect(result.hint).toContain("do not pass null");
     expect((await searchTextFile(file, { pattern: "needle" })).count).toBe(1);
+  });
+
+  it.each([1200, 2000, 3500])(
+    "returns the requested context across scan windows (%i)",
+    async (contextChars) => {
+      const text =
+        "x".repeat(65530) +
+        "needle" +
+        "x".repeat(20) +
+        "needle" +
+        "y".repeat(70000);
+      const { file } = fixture(text);
+      const args = { pattern: "needle", contextChars };
+      const result = await searchTextFile(file, args);
+      expect(result.count).toBe(2);
+      for (const hit of result.matches)
+        expect(hit.context).toBe(
+          text.slice(hit.offset - contextChars, hit.offset + 6 + contextChars),
+        );
+    },
+  );
+
+  it("directs empty single-file searches to paged reads without searching", async () => {
+    const { dir } = fixture("needle");
+    const result = await executeTool(
+      "search_files",
+      { path: "long.txt", pattern: "" },
+      { cwd: dir },
+    );
+    expect(result).toMatchObject({
+      code: "ERR_TEXT_SEARCH_OPTIONS",
+      hint: expect.stringContaining(
+        "use read_file with path, offset, and limit",
+      ),
+    });
+    expect(result.matches).toBeUndefined();
+  });
+
+  it("uses bounded excerpts in the same single-file tool call when the requested context is oversized", async () => {
+    const { dir } = fixture(
+      "x".repeat(2500) + "needle" + "y".repeat(2500) + "needle",
+    );
+    const search = (contextChars) =>
+      executeTool(
+        "search_files",
+        { path: "long.txt", pattern: "needle", maxMatches: 1, contextChars },
+        { cwd: dir },
+      );
+    const oversized = await search(1800);
+    expect(oversized.matches[0].context).toHaveLength(3606);
+    expect(oversized.nextOffset).toBe(2506);
+    for (const value of [null, -1, "1800", 1800.5]) {
+      expect((await search(value)).code).toBe("ERR_TEXT_SEARCH_OPTIONS");
+    }
+  });
+
+  it("continues a page-sized excerpt at the requested start, including escaped text", async () => {
+    const prefix = "abc\n".repeat(20000) + "x".repeat(120);
+    const text = prefix + "needle" + "\u0001".repeat(50000);
+    const { dir } = fixture(text);
+    for (const radius of [50008, Number.MAX_SAFE_INTEGER]) {
+      const result = await executeTool(
+        "search_files",
+        { path: "long.txt", pattern: "needle", contextChars: radius },
+        { cwd: dir },
+      );
+      const [hit] = result.matches;
+      expect(hit.contextTruncated).toBe(true);
+      expect(JSON.stringify(hit).length).toBeLessThanOrEqual(24000);
+      const start = Math.max(0, prefix.length - radius);
+      expect(hit.contextStartOffset).toBe(start);
+      const page = await executeTool("read_file", hit.nextRead, { cwd: dir });
+      expect(page.readSpan.start).toBe(start);
+      expect(page.content.startsWith(text.slice(start, start + 30))).toBe(true);
+    }
+  });
+
+  it("can follow a search cursor in a file larger than the whole-file read limit", async () => {
+    const { dir } = fixture(
+      "z".repeat(9 * 1024 * 1024) +
+        "\n" +
+        "a".repeat(60_000) +
+        "needle" +
+        "b".repeat(60_000),
+    );
+    const run = (tool, args) => executeTool(tool, args, { cwd: dir });
+    const result = await run("search_files", {
+      path: "long.txt",
+      pattern: "needle",
+      contextChars: 55_000,
+    });
+    const [hit] = result.matches;
+    expect(hit.nextRead).toMatchObject({ offset: 2, column: 5001, raw: true });
+    let page = await run("read_file", hit.nextRead),
+      content = page.content;
+    while (page.nextRead) {
+      expect(page.content.length).toBeGreaterThan(0);
+      page = await run("read_file", page.nextRead);
+      content += page.content;
+    }
+    expect(content).toBe("a".repeat(55_000) + "needle" + "b".repeat(60_000));
   });
 
   it("explains literal alternation misses without silently changing search semantics", async () => {

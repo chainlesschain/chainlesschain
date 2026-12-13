@@ -5,6 +5,7 @@ import path from "node:path";
 import http from "node:http";
 import https from "node:https";
 import { createHash, randomBytes } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { requireUnscopedModelTransport } from "../src/lib/formal-budget-provider-scope.js";
 
 export const BROKER = Object.freeze({
@@ -674,6 +675,8 @@ export async function createBoundedDiagnosticBroker(options, profile) {
   requireUnscopedModelTransport();
   const { outputDir, key, requestImpl = profile.request } = options;
   const { policy } = profile;
+  const retries = policy.retries ?? 0;
+  const waitBeforeRetry = options.waitBeforeRetry ?? delay;
   const allowedTaskIds = options.allowedTaskIds || ["verify-04", "verify-22"];
   const maximumRequestsPerTask =
     options.maximumRequestsPerTask ?? policy.maximumRequestsPerTask;
@@ -697,8 +700,8 @@ export async function createBoundedDiagnosticBroker(options, profile) {
       Number.isSafeInteger(maximumRequestsPerTask) &&
       maximumRequestsPerTask > 0 &&
       (maximumRequestsPerTask <= 32 ||
-        (profile.maximumRequestAllowance === 48 &&
-          maximumRequestsPerTask <= 48)),
+        ([48, 72].includes(profile.maximumRequestAllowance) &&
+          maximumRequestsPerTask <= profile.maximumRequestAllowance)),
     "DIAGNOSTIC_TASK_POLICY_INVALID",
   );
   check(
@@ -809,53 +812,39 @@ export async function createBoundedDiagnosticBroker(options, profile) {
       reservedTotalTokens: inputTokenUpperBound + maximumOutputTokens,
     };
   }
-  const server = http.createServer(async (req, res) => {
-    const rejectLocal = (code) => {
-      if (!res.destroyed) {
-        res.writeHead(403, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ error: { message: code } }));
-      }
-    };
-    if (
-      req.method !== "POST" ||
-      req.url !== profile.route ||
-      req.headers.authorization !== `Bearer ${token}`
-    ) {
-      rejectLocal("DIAGNOSTIC_BROKER_ACCESS_DENIED");
-      return;
-    }
-    if (
-      pending ||
-      poisoned ||
-      active?.errorCode ||
-      !active ||
-      active.requests >= maximumRequestsPerTask
-    ) {
-      rejectLocal(
-        poisoned ||
-          active?.errorCode ||
-          "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED",
-      );
-      return;
-    }
-    pending = true;
+  async function dispatch(req, res, request, retryOf) {
     let row = null,
-      captured = null;
+      captured = null,
+      streamError = null,
+      retry = false;
     try {
-      const chunks = [];
-      let bytes = 0;
-      for await (const chunk of req) {
-        bytes += chunk.length;
-        check(
-          bytes <= policy.maximumRequestBytes,
-          "DIAGNOSTIC_REQUEST_BYTES_LIMIT",
+      if (!request.effective) {
+        const chunks = [];
+        let bytes = 0;
+        for await (const chunk of req) {
+          bytes += chunk.length;
+          check(
+            bytes <= policy.maximumRequestBytes,
+            "DIAGNOSTIC_REQUEST_BYTES_LIMIT",
+          );
+          chunks.push(chunk);
+        }
+        const original = parseDiagnosticJson(
+          new TextDecoder("utf-8", { fatal: true }).decode(
+            Buffer.concat(chunks),
+          ),
         );
-        chunks.push(chunk);
+        const checkpointRequested =
+          options.budgetCheckpoint === true &&
+          !active.checkpointRequested &&
+          maximumRequestsPerTask - active.requests <= 2;
+        const effective = profile.body(original, {
+          allowTextOnlyRequests,
+          budgetCheckpoint: checkpointRequested,
+        });
+        Object.assign(request, { original, effective, checkpointRequested });
       }
-      const original = parseDiagnosticJson(
-        new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)),
-      );
-      const effective = profile.body(original, { allowTextOnlyRequests });
+      const { original, effective, checkpointRequested } = request;
       const tokenReservation = tokenBudgetEnabled
         ? reserveTaskTokens(effective)
         : null;
@@ -863,6 +852,7 @@ export async function createBoundedDiagnosticBroker(options, profile) {
       save(`request-${id}.original.json`, original);
       save(`request-${id}.effective.json`, effective);
       active.requests += 1;
+      if (checkpointRequested) active.checkpointRequested = true;
       row = {
         id,
         taskId: active.taskId,
@@ -872,13 +862,27 @@ export async function createBoundedDiagnosticBroker(options, profile) {
         [profile.billedField]: null,
         errorCode: null,
         responseMode: effective.stream ? "sse" : "json",
+        ...(retryOf ? { retryOf } : {}),
+        ...(checkpointRequested
+          ? {
+              budgetCheckpoint: {
+                requested: true,
+                remainingRequestsIncludingCurrent:
+                  maximumRequestsPerTask - active.requests + 1,
+              },
+            }
+          : {}),
         ...(tokenReservation ? { tokenReservation } : {}),
       };
       // Persist the physical dispatch slot before network egress.
       save(`request-${id}.dispatch.json`, row);
       receipts.push(row);
       captured = await requestImpl(effective, key, {
-        timeoutMs: requestTimeoutMs,
+        // Fit the initial attempt, outage wait, and replay inside the
+        // installed client's loopback HTTP headers deadline (300 seconds).
+        timeoutMs: retryOf
+          ? Math.min(requestTimeoutMs, 90_000)
+          : requestTimeoutMs,
         maximumResponseBytes,
       });
       check(captured.status === 200, "DIAGNOSTIC_NON_200_NO_RETRY");
@@ -889,6 +893,8 @@ export async function createBoundedDiagnosticBroker(options, profile) {
           effective,
         ),
       );
+      // Record validated provider usage even when a policy violation blocks delivery.
+      profile.checkUsagePolicy?.(row, effective);
       if (tokenBudgetEnabled) {
         check(
           row.usage.prompt_tokens <= row.tokenReservation.inputTokenUpperBound,
@@ -956,7 +962,27 @@ export async function createBoundedDiagnosticBroker(options, profile) {
               ? error.message
               : "DIAGNOSTIC_INVALID_RESPONSE_USAGE_UNKNOWN";
       }
-      if (row) row.errorCode = poisoned || active.errorCode;
+      if (row) {
+        row.errorCode = poisoned || active.errorCode;
+        if (row.responseMode === "sse" && captured?.status === 200) {
+          streamError = profile.safeStreamError?.(error);
+          if (streamError) row.providerStreamError = streamError;
+          const providerReportedUsage = retries
+            ? profile.reportedUsageAfterFailure?.(error)
+            : null;
+          if (providerReportedUsage)
+            row.providerReportedUsage = providerReportedUsage;
+        }
+        retry = Boolean(
+          poisoned &&
+          retries === 1 &&
+          !tokenBudgetEnabled &&
+          !active.retryUsed &&
+          active.requests < maximumRequestsPerTask &&
+          !res.destroyed &&
+          profile.retryableResponse?.(error, captured),
+        );
+      }
     } finally {
       try {
         if (row) {
@@ -981,21 +1007,91 @@ export async function createBoundedDiagnosticBroker(options, profile) {
         }
       } catch {
         poisoned = "DIAGNOSTIC_EVIDENCE_FAILURE";
+        retry = false;
       }
-      pending = false;
-      // Never expose a successful terminal to the product until both raw
-      // response and complete receipt have been durably written.
-      if (poisoned || active?.errorCode)
-        rejectLocal(poisoned || active.errorCode);
-      else if (!res.destroyed) {
-        res.writeHead(200, {
-          "Content-Type":
-            row.responseMode === "sse"
-              ? "text/event-stream"
-              : "application/json",
-        });
-        res.end(redact(captured.raw.toString("utf8")));
+    }
+    return { row, captured, streamError, retry };
+  }
+
+  async function waitForReplay(res) {
+    const cancellation = new AbortController();
+    const cancel = () => cancellation.abort();
+    res.once("close", cancel);
+    try {
+      if (res.destroyed) return false;
+      await waitBeforeRetry(20_000, undefined, { signal: cancellation.signal });
+      return !res.destroyed;
+    } catch {
+      return false;
+    } finally {
+      res.off("close", cancel);
+    }
+  }
+
+  const server = http.createServer(async (req, res) => {
+    // Give every client request a fresh loopback connection across tool calls.
+    res.setHeader("Connection", "close");
+    const rejectLocal = (code) => {
+      if (!res.destroyed) {
+        res.writeHead(403, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: { message: code } }));
       }
+    };
+    if (
+      req.method !== "POST" ||
+      req.url !== profile.route ||
+      req.headers.authorization !== `Bearer ${token}`
+    ) {
+      rejectLocal("DIAGNOSTIC_BROKER_ACCESS_DENIED");
+      return;
+    }
+    if (
+      pending ||
+      poisoned ||
+      active?.errorCode ||
+      !active ||
+      active.requests >= maximumRequestsPerTask
+    ) {
+      rejectLocal(
+        poisoned ||
+          active?.errorCode ||
+          "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED",
+      );
+      return;
+    }
+    pending = true;
+    const request = {};
+    let { row, captured, streamError, retry } = await dispatch(
+      req,
+      res,
+      request,
+    );
+    // Both broker responses are buffered. The first receipt must be durable
+    // before another attempt can use the same request and consume a slot.
+    if (retry && (await waitForReplay(res))) {
+      active.retryUsed = true;
+      poisoned = null;
+      ({ row, captured, streamError } = await dispatch(
+        req,
+        res,
+        request,
+        row.id,
+      ));
+    }
+    pending = false;
+    // Never expose a successful terminal to the product until both raw
+    // response and complete receipt have been durably written.
+    if (streamError && poisoned === row?.errorCode && !res.destroyed) {
+      res.writeHead(200, { "Content-Type": "text/event-stream" });
+      res.end(`data: ${JSON.stringify({ error: { type: streamError } })}\n\n`);
+    } else if (poisoned || active?.errorCode)
+      rejectLocal(poisoned || active.errorCode);
+    else if (!res.destroyed) {
+      res.writeHead(200, {
+        "Content-Type":
+          row.responseMode === "sse" ? "text/event-stream" : "application/json",
+      });
+      res.end(redact(captured.raw.toString("utf8")));
     }
   });
   await new Promise((resolve, reject) => {
@@ -1009,7 +1105,7 @@ export async function createBoundedDiagnosticBroker(options, profile) {
     timeoutMs: requestTimeoutMs,
     maximumResponseBytes,
     allowTextOnlyRequests,
-    retries: 0,
+    retries,
     redirects: false,
     fallback: false,
     credentialsInModelChild: false,
@@ -1036,6 +1132,13 @@ export async function createBoundedDiagnosticBroker(options, profile) {
     taskStatus(taskId) {
       const rows = receipts.filter((r) => r.taskId === taskId);
       const task = tasks.find((item) => item.taskId === taskId);
+      const completed = rows.filter((r) => r.usage !== null && !r.errorCode);
+      const recovered = new Set(
+        completed.flatMap((r) => (r.retryOf ? [r.retryOf] : [])),
+      );
+      const httpFailure = rows.findLast(
+        (r) => r.errorCode && !recovered.has(r.id) && r.response?.status >= 400,
+      );
       return {
         physicalRequestsStarted: rows.length,
         usageCompleteRequests: rows.filter((r) => r.usage !== null).length,
@@ -1044,15 +1147,25 @@ export async function createBoundedDiagnosticBroker(options, profile) {
           !poisoned &&
           !task?.errorCode &&
           rows.length > 0 &&
-          rows.every((r) => r.usage !== null && r.errorCode === null),
+          completed.length + rows.filter((r) => recovered.has(r.id)).length ===
+            rows.length,
         poisoned,
         errorCode: task?.errorCode || null,
+        ...(httpFailure
+          ? { failedHttpStatus: httpFailure.response.status }
+          : {}),
+        ...(retries ? { recoveredRequests: recovered.size } : {}),
         ...(tokenBudgetEnabled ? { tokenBudget: taskTokenStatus(taskId) } : {}),
       };
     },
     async close() {
       await new Promise((resolve) => server.close(resolve));
       const known = receipts.filter((r) => r.usage !== null);
+      const knownEstimate = known.every((r) =>
+        Number.isFinite(r[profile.estimateField]),
+      )
+        ? known.reduce((s, r) => s + r[profile.estimateField], 0)
+        : null;
       const result = {
         formalSample: false,
         physicalRequestsStarted: receipts.length,
@@ -1062,14 +1175,11 @@ export async function createBoundedDiagnosticBroker(options, profile) {
         [profile.billedField]: null,
         [profile.estimateField]:
           known.length === receipts.length && receipts.length > 0
-            ? known.reduce((s, r) => s + r[profile.estimateField], 0)
+            ? knownEstimate
             : null,
         [profile.estimateField === "tokenOnlyEstimateCny"
           ? "knownTokenOnlyEstimateCny"
-          : "knownTokenOnlyEstimateUsd"]: known.reduce(
-          (s, r) => s + r[profile.estimateField],
-          0,
-        ),
+          : "knownTokenOnlyEstimateUsd"]: knownEstimate,
         fxRate: null,
       };
       save("summary.json", result);

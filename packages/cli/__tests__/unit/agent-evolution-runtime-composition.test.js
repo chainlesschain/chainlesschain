@@ -642,8 +642,9 @@ describe("Agent evolution runtime production composition", () => {
         await import("../../src/repl/agent-repl.js");
       const { messagesToContextItems } =
         await import("../../src/lib/context-memory-kernel/message-adapter.js");
-      const sessionId = "wire-delivery-" + crypto.randomUUID();
-      const localId = crypto.randomUUID();
+      // Each case has an isolated session store. Use IDs that cannot match PII filters.
+      const sessionId = `wire-delivery-${host}-${provider}`;
+      const localId = "affabbed-acde-4cab-abba-faebcafebabc";
       const at = new Date().toISOString();
       const evidence = "MCP_DELIVERY_ARTIFACT_EVIDENCE";
       const user = "Complete the original export task.";

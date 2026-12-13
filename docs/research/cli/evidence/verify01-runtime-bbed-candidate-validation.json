@@ -1,0 +1,228 @@
+{
+  "schema": "chainlesschain.verify01-runtime-candidate-admission/v1",
+  "checkedAt": "2026-11-30T12:22:09.973Z",
+  "sourceCommit": "bbed2dd6dbea711b763a87654d35fef174a96175",
+  "manifestPath": "docs/research/cli/verify01-package-sets/2026-11-30-lk-runtime-candidate.json",
+  "manifestDigest": "sha256:540f146e0ca2c03cd71a362c4870c49a55ea6185bda0b4902eb6c0935fa50d0d",
+  "revisionPath": "docs/research/cli/verify01-project-revisions/2026-11-30-lk-runtime-recovery.json",
+  "revisionDigest": "sha256:6239d1d017a49bdc8ea3278ce444ddcfe339fde2f0dcb218275fcec05d34c897",
+  "planDigest": "sha256:ff0711481754b650d22208886aab4d2a57ae4f465368782a41cd50e65216f47e",
+  "build": {
+    "runId": 46414791109,
+    "url": "https://github.com/longfa/chainlesschain/actions/runs/46414791109",
+    "conclusion": "success",
+    "artifactId": 15377150760,
+    "artifactDigest": "sha256:e3ce35d72490357e284e144a528a7cd98773a708347f09f42b7b5840814a1ed5",
+    "packageFilesVerified": ["cli", "vscode", "jetbrains"],
+    "cliSourceFilesVerifiedAgainstCommit": 18,
+    "recoveryModuleDigest": "sha256:6207ef3c8174bd1d726f0a4d44fa49d7b8f8d674382e93e39bc3c7145c0d1a6d"
+  },
+  "versions": {
+    "cli": "0.166.167",
+    "vscode": "0.37.203",
+    "jetbrains": "0.4.217",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "cohort": {
+    "tasks": 36,
+    "samples": 45,
+    "mutationAnchorsVerified": 42,
+    "budgets": {
+      "modelTurns": 40,
+      "physicalRequests": 48,
+      "outputTokens": 8192,
+      "ordinaryDeadlineMs": 2400000,
+      "firstRunDeadlineMs": 3600000
+    }
+  },
+  "modelRequests": 0,
+  "liveRoundStarted": false,
+  "published": false,
+  "limitations": [
+    "Artifact build and local admission are supplementary checks, not a three-OS release gate.",
+    "This frozen bbed2dd6db candidate does not include later 4acfaf0f1a response-size and quota-checkpoint diagnostics.",
+    "No new model-generation or native-acceptance score is claimed."
+  ],
+  "localInstallation": {
+    "schema": "chainlesschain.verify01-candidate-local-install/v1",
+    "sourceCommit": "bbed2dd6dbea711b763a87654d35fef174a96175",
+    "buildRunId": 46414791109,
+    "artifactId": 15377150760,
+    "host": "win32",
+    "node": "v22.20.0",
+    "versions": {
+      "cli": "0.166.167",
+      "vscode": "0.37.203",
+      "jetbrains": "0.4.217",
+      "vscodeHost": "1.132.0",
+      "jetbrainsHost": "2025.2"
+    },
+    "sourceFilesVerified": 18,
+    "recoveryModuleVerified": true,
+    "commands": {
+      "version": {
+        "passed": true,
+        "exitCode": 0
+      },
+      "help": {
+        "passed": true,
+        "exitCode": 0
+      }
+    },
+    "lifecycleScriptsExecuted": false,
+    "nativeOptionalModulesBuilt": false,
+    "modelRequests": 0,
+    "published": false,
+    "install": {
+      "startedAt": "2026-11-30T12:15:22.132Z",
+      "finishedAt": "2026-11-30T12:22:48.340Z",
+      "exitCode": 0,
+      "timedOut": false,
+      "arguments": [
+        "install",
+        "--omit=dev",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
+        "--registry=https://registry.npmjs.org",
+        "bound candidate tarball"
+      ],
+      "isolatedHomeAndProfile": true,
+      "providerCredentialsPresent": false
+    }
+  },
+  "installedSeedTrigger": {
+    "sampleId": "first-run-win32-jetbrains",
+    "passed": 2,
+    "failed": 0,
+    "basis": "Original two candidate tests reconstructed from successful tool writes/edits; only the import path changed to the actual installed candidate package. No independent full mutation acceptance claimed.",
+    "reportPath": ".tmp/verify01-runtime-bbed-local/seed-trigger.json",
+    "reportDigest": "sha256:64225ff7101025fe8de1515a0a82f433a93ad197c3a19d3920ac301621530aff"
+  },
+  "releaseGates": {
+    "observedAt": "2026-11-30T12:23:56.927Z",
+    "allPassed": false,
+    "runs": [
+      {
+        "runId": 46415856146,
+        "name": "CLI CI",
+        "sourceCommit": "bbed2dd6dbea711b763a87654d35fef174a96175",
+        "url": "https://github.com/longfa/chainlesschain/actions/runs/46415856146",
+        "status": "queued",
+        "conclusion": "",
+        "jobs": [
+          {
+            "name": "Scoped documentation check / Detect and validate scoped documentation",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "PDH native release tests (windows-latest)",
+            "status": "queued",
+            "conclusion": ""
+          },
+          {
+            "name": "Build and audit reviewed runtime sources before test fan-out",
+            "status": "queued",
+            "conclusion": ""
+          },
+          {
+            "name": "PDH native release tests (macos-15)",
+            "status": "queued",
+            "conclusion": ""
+          },
+          {
+            "name": "PDH native release tests (ubuntu-latest)",
+            "status": "queued",
+            "conclusion": ""
+          },
+          {
+            "name": "linux-subreaper / Linux packaged subreaper (x64)",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "linux-subreaper / Linux packaged subreaper (arm64)",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "runId": 46415856047,
+        "name": "CLI Strict Sandbox",
+        "sourceCommit": "bbed2dd6dbea711b763a87654d35fef174a96175",
+        "url": "https://github.com/longfa/chainlesschain/actions/runs/46415856047",
+        "status": "queued",
+        "conclusion": "",
+        "jobs": [
+          {
+            "name": "Scoped documentation check / Detect and validate scoped documentation",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "strict native boundary (ubuntu-24.04)",
+            "status": "in_progress",
+            "conclusion": ""
+          },
+          {
+            "name": "strict native boundary (macos-15)",
+            "status": "queued",
+            "conclusion": ""
+          },
+          {
+            "name": "strict native boundary (ubuntu-24.04-arm)",
+            "status": "in_progress",
+            "conclusion": ""
+          },
+          {
+            "name": "macOS native capability (macos-15)",
+            "status": "queued",
+            "conclusion": ""
+          },
+          {
+            "name": "strict native boundary (windows-latest)",
+            "status": "queued",
+            "conclusion": ""
+          }
+        ]
+      }
+    ]
+  },
+  "rawReceipts": [
+    {
+      "path": ".tmp/verify01-runtime-bbed-local/install-probe.process.json",
+      "digest": "sha256:bb0c46fd7c2efa29c8d2d3987a6c068adc34675479112262abd2f52a23c952f1"
+    },
+    {
+      "path": ".tmp/verify01-runtime-bbed-local/install-probe.stdout.log",
+      "digest": "sha256:8b1352226413f5cf26c2bc35def264feb84894eac5f22589684c9a92b639e75f"
+    },
+    {
+      "path": ".tmp/verify01-runtime-bbed-local/install-probe.stderr.log",
+      "digest": "sha256:9709a16bf9b3fac3e5da3651b8f9c880e522aa42ad483ea71050c1d00fadcd2b"
+    },
+    {
+      "path": ".tmp/verify01-runtime-bbed-local/cli-version.process.json",
+      "digest": "sha256:aeefd065abe7df2bf2cc352d84fca3c8adbb8e9908d68507c1e4a58eece7ad1e"
+    },
+    {
+      "path": ".tmp/verify01-runtime-bbed-local/cli-version.stdout.log",
+      "digest": "sha256:85841680d339cec265bb50095e8eb3d39d6c86e5eaa02588398ee7af29cb2cc6"
+    },
+    {
+      "path": ".tmp/verify01-runtime-bbed-local/cli-help.process.json",
+      "digest": "sha256:4093e4c323baf934c5491660386099665f2c3e7a182d3c0fbc43d3b81eabc677"
+    },
+    {
+      "path": ".tmp/verify01-runtime-bbed-local/cli-help.stdout.log",
+      "digest": "sha256:39694412c11d4d8578f18d7bd417d81e69692f881da53fcebd838e4116e8964c"
+    },
+    {
+      "path": ".tmp/verify01-runtime-bbed-local/result.json",
+      "digest": "sha256:207230d047cce99d662954f67aab870b75e89879bc6a4e513eaa280645a3eeef"
+    }
+  ]
+}

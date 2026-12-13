@@ -1,0 +1,98 @@
+{
+  "observedAt": "2026-12-07T18:14:39.071Z",
+  "cli": {
+    "status": "verified-public",
+    "version": "0.166.181",
+    "source": "d31a31cc57d18b267b8094396fc0843803598f12",
+    "tag": "v-npm-0-166-181",
+    "publishRun": 47873850278,
+    "independentReadbackRun": 47878408962,
+    "archiveSha256": "b84678911aa6644a5dc4c8195a7db81ce2fff52534e14c390263c7a997151f9f",
+    "archiveBytes": 9738864,
+    "integrity": "sha512-IyH4YG8qbLnVlJRpUN2m2C8iz2dUfscenlNlw3MnYSg7ID6i8VrwJYAojzYO9tlM6lGH6KcO3P/NRBtPGajYCg==",
+    "directChildPinsVerified": {
+      "@chainlesschain/context-memory-kernel": "0.1.12",
+      "@chainlesschain/core-config": "0.1.2",
+      "@chainlesschain/core-db": "0.1.5",
+      "@chainlesschain/core-env": "0.1.2",
+      "@chainlesschain/core-infra": "0.1.1",
+      "@chainlesschain/core-mtc": "0.2.3",
+      "@chainlesschain/core-multisig": "0.1.4",
+      "@chainlesschain/personal-data-hub": "0.4.66",
+      "@chainlesschain/session-core": "0.3.27",
+      "@chainlesschain/shared-logger": "0.1.1"
+    },
+    "childPackagesDownloaded": 13,
+    "gateArtifact": {
+      "id": 16084467360,
+      "name": "cli-release-gate-d31a31cc57d18b267b8094396fc0843803598f12",
+      "digest": "sha256:8a5a21bcb2397e2990ea9b2723d41ace573e77a1d05a98001341d372450642e6"
+    },
+    "independentReadbackArtifact": {
+      "id": 16086331108,
+      "name": "cli-npm-public-readback-d31a31cc57d18b267b8094396fc0843803598f12",
+      "digest": "sha256:b5a314262ac624609e80c9dff462963b001ab5e594278744eb763826db32e2f3"
+    },
+    "gates": [
+      {
+        "workflow": "cli-ci.yml",
+        "name": "CLI CI",
+        "sha": "d31a31cc57d18b267b8094396fc0843803598f12",
+        "runId": 47843458182,
+        "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/47843458182",
+        "conclusion": "success",
+        "platforms": ["linux", "windows"],
+        "deferredPlatforms": ["macos"],
+        "deferredJobs": [
+          "test-macos",
+          "Test-only PM exploration recovery three-OS aggregate"
+        ]
+      },
+      {
+        "workflow": "cli-strict-sandbox.yml",
+        "name": "CLI Strict Sandbox",
+        "sha": "d31a31cc57d18b267b8094396fc0843803598f12",
+        "runId": 47843471306,
+        "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/47843471306",
+        "conclusion": "success",
+        "platforms": ["linux", "windows"],
+        "deferredPlatforms": ["macos"],
+        "deferredJobs": ["macOS native capability (macos-15)"]
+      }
+    ]
+  },
+  "ide": {
+    "vscode": {
+      "status": "verified-public",
+      "version": "0.37.217",
+      "source": "d31a31cc57d18b267b8094396fc0843803598f12",
+      "recommendedCli": "0.166.181",
+      "runId": 47879354211,
+      "artifactId": 16087321656,
+      "archiveSha256": "5340b009eb0b04eb4b3cd91e0bad8307806447e557693eb8e206996454f32054"
+    },
+    "jetbrains": {
+      "status": "verified-public",
+      "version": "0.4.231",
+      "source": "d31a31cc57d18b267b8094396fc0843803598f12",
+      "recommendedCli": "0.166.181",
+      "runId": 47879353311,
+      "tag": "ide-jetbrains-v0.4.231",
+      "artifactId": 16087244998,
+      "marketplaceUploaded": true,
+      "uploadJob": "https://github.com/longfa/chainlesschain/actions/runs/47879353311/job/146861773910",
+      "uploadCompletedAt": "2026-12-07T18:06:29Z",
+      "officialArchiveSha256": "f5017775563c2f8c4e4dab1ac60fd8ce1c08a8e0c68488810ad369b23c8a1716",
+      "officialArchiveBytes": 1634179,
+      "public": {
+        "updateId": 1233689,
+        "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1233689",
+        "approved": true,
+        "listed": true,
+        "matchedEntries": 637,
+        "officialArchiveSha256": "f5017775563c2f8c4e4dab1ac60fd8ce1c08a8e0c68488810ad369b23c8a1716",
+        "publicArchiveSha256": "a8317ef7277d273292c34a3a0cb91e5959147fc4facc575423c128f871b4b3d5"
+      }
+    }
+  }
+}

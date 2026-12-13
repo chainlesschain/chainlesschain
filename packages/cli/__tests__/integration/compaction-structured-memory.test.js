@@ -9,8 +9,11 @@ import { PromptCompressor } from "../../src/harness/prompt-compressor.js";
 import { createCliContextMemoryRuntime } from "../../src/lib/context-memory-kernel/runtime.js";
 import { CliCanonicalMemoryService } from "../../src/lib/context-memory-kernel/memory-service.js";
 import {
+  appendAssistantMessage,
+  appendUserMessage,
   readVerifiedEvents,
   readVerifiedMessages,
+  startSession,
 } from "../../src/harness/jsonl-session-store.js";
 
 const parent = fs.realpathSync.native(os.tmpdir());
@@ -49,6 +52,20 @@ describe("structured Memory around real compaction and resume", () => {
       `${entry} recalls current authority after %s and resumes without persisting recalled text`,
       async (change) => {
         const sessionId = `structured-recovery-${entry}-${change}`;
+        startSession(sessionId, {
+          cwd,
+          provider: "ollama",
+          model: "qwen2.5:7b",
+        });
+        // Give the planner older conversation to trim while retaining the live
+        // tool round. Forcing the trigger alone can legitimately be a no-op.
+        for (let index = 0; index < 8; index++) {
+          appendUserMessage(sessionId, `Earlier inspection ${index}`);
+          appendAssistantMessage(
+            sessionId,
+            `Earlier result ${index}: ${"old context ".repeat(500)}`,
+          );
+        }
         const runtime = createCliContextMemoryRuntime({
           sessionId,
           purgePorts: [],
@@ -101,16 +118,21 @@ describe("structured Memory around real compaction and resume", () => {
         ).mockImplementation((messages) =>
           messages.some((message) => message.role === "tool"),
         );
-        const call = async (resume, chatFn) => {
+        vi.spyOn(
+          PromptCompressor.prototype,
+          "getCompactionTokenBudget",
+        ).mockReturnValue(8192);
+        const call = async (chatFn) => {
           const options = {
             cwd,
             sessionId,
+            resume: sessionId,
             provider: "ollama",
             model: "qwen2.5:7b",
             projectMemory: false,
             useRegisteredMcp: false,
             expandFileRefs: false,
-            ...(resume ? { resume: sessionId } : { persistSession: true }),
+            contextMemoryModelWindowTokens: 65_536,
           };
           const deps = {
             bootstrap: async () => ({ db: null }),
@@ -135,7 +157,7 @@ describe("structured Memory around real compaction and resume", () => {
                 deps,
               );
         };
-        const result = await call(false, async (messages) => {
+        const result = await call(async (messages) => {
           requests.push(structuredClone(messages));
           if (requests.length === 1) {
             if (change === "supersede") {
@@ -175,10 +197,10 @@ describe("structured Memory around real compaction and resume", () => {
         });
         expect(result.exitCode, JSON.stringify(result)).toBe(0);
         expect(requests).toHaveLength(2);
-        expect(JSON.stringify(requests[0])).toContain(oldContent);
-        expect(JSON.stringify(requests[1])).not.toContain(oldContent);
+        expect(JSON.stringify(requests[0]).includes(oldContent)).toBe(true);
+        expect(JSON.stringify(requests[1]).includes(oldContent)).toBe(false);
         if (change === "supersede")
-          expect(JSON.stringify(requests[1])).toContain(newContent);
+          expect(JSON.stringify(requests[1]).includes(newContent)).toBe(true);
         expect(plans.map((plan) => plan.memoryRevision)).toEqual([
           initialRevision,
           changedRevision,
@@ -189,11 +211,10 @@ describe("structured Memory around real compaction and resume", () => {
           expect(text).not.toContain("FORBIDDEN_SINK_44003");
         }
         const durable = readVerifiedMessages(sessionId);
-        expect(
-          readVerifiedEvents(sessionId).some(
-            (event) => event.type === "compact",
-          ),
-        ).toBe(true);
+        const compact = readVerifiedEvents(sessionId).find(
+          (event) => event.type === "compact",
+        );
+        expect(compact?.data.saved).toBeGreaterThan(0);
         expect(
           durable.filter((message) => message.role === "tool"),
         ).toHaveLength(2);
@@ -205,7 +226,7 @@ describe("structured Memory around real compaction and resume", () => {
         await seed("memory-resumed", resumedContent);
         const resumedRevision = await runtime.memoryPort.getRevision();
         const resumedRequests = [];
-        const resumed = await call(true, async (messages) => {
+        const resumed = await call(async (messages) => {
           resumedRequests.push(structuredClone(messages));
           return {
             message: { role: "assistant", content: "Resumed" },

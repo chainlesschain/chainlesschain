@@ -1,0 +1,890 @@
+{
+  "edition": "native-maintenance-36plus9/v2",
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "planDigest": "sha256:89d646fed09d804e366afcf7a61c055bcc0a48d609648fe387b69ab2bf875bc8",
+  "catalogDigest": "sha256:213f980f858b435e0847abe73ce3d89b6680bc1b3a9cfe26ce6f13ac4f07de6e",
+  "reviewDigest": "sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7",
+  "previousPlanDigest": "sha256:b2da8540eef71234f32b28c337beacfa8080574f678af0e7104ed6435ba9df2f",
+  "totals": {
+    "tasks": 36,
+    "samples": 45,
+    "baselines": 31,
+    "behavioralControls": 50
+  },
+  "tasks": [
+    {
+      "taskId": "verify-01",
+      "title": "官方 endpoint 与同名自定义网关隔离",
+      "deliverable": "packages/cli/__tests__/verify-followup-01.test.js",
+      "samples": [
+        {
+          "id": "verify-01",
+          "kind": "task",
+          "stratum": "win32-cli-volcengine",
+          "promptDigest": "sha256:a588885b2a218cfc96063ff60cb97473ba5d04514ccb15eef5191cda65ef68b9"
+        },
+        {
+          "id": "first-run-win32-cli",
+          "kind": "first-run",
+          "stratum": "win32-cli-volcengine",
+          "promptDigest": "sha256:519f43c08faa3be128b3498ff1ccc3aa332b9a283e73b49e2eb0050a5772820f"
+        }
+      ],
+      "publicSources": [
+        "packages/cli/src/lib/model-context-catalog.js",
+        "packages/cli/src/lib/model-capabilities.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/model-capabilities.test.js",
+        "packages/cli/__tests__/unit/model-release-contract.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [
+        "packages/cli/src/lib/model-capabilities.js"
+      ],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-02",
+      "title": "精确模型能力查找",
+      "deliverable": "packages/cli/__tests__/verify-followup-02.test.js",
+      "samples": [
+        {
+          "id": "verify-02",
+          "kind": "task",
+          "stratum": "win32-vscode-volcengine",
+          "promptDigest": "sha256:26df66122a417a809a3c9a8615c9f0f8005d214e133439b6eb7d3d6c899710f8"
+        },
+        {
+          "id": "first-run-win32-vscode",
+          "kind": "first-run",
+          "stratum": "win32-vscode-volcengine",
+          "promptDigest": "sha256:5f9710c1e60b64e3f4c4faa31a383419fb6fd5dc59dc39a96c67dd3a1aab0d44"
+        }
+      ],
+      "publicSources": [
+        "packages/cli/src/lib/model-capabilities.js",
+        "packages/cli/src/lib/model-context-catalog.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/model-capabilities.test.js",
+        "packages/cli/__tests__/unit/model-release-contract.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [
+        "packages/cli/src/lib/model-context-catalog.js"
+      ],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-03",
+      "title": "新家族未知计价",
+      "deliverable": "packages/cli/__tests__/verify-followup-03.test.js",
+      "samples": [
+        {
+          "id": "verify-03",
+          "kind": "task",
+          "stratum": "win32-jetbrains-volcengine",
+          "promptDigest": "sha256:022bf67749dd91e75ca7b0612e08dda2d17f487183bbc5319cdfeaf6d1c95b11"
+        },
+        {
+          "id": "first-run-win32-jetbrains",
+          "kind": "first-run",
+          "stratum": "win32-jetbrains-volcengine",
+          "promptDigest": "sha256:3b52159e9db0f577fa53afe05bf8382f3cc731c137588c2073d0d6c115b6d661"
+        }
+      ],
+      "publicSources": [
+        "packages/cli/src/lib/llm-pricing.js",
+        "packages/cli/src/lib/model-context-catalog.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/llm-pricing.test.js",
+        "packages/cli/__tests__/unit/model-release-contract.test.js"
+      ],
+      "independentControls": 9,
+      "documentConditions": 0,
+      "additionalReadReferences": [
+        "packages/cli/src/lib/model-context-catalog.js"
+      ],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-04",
+      "title": "请求级缓存与阶梯费用",
+      "deliverable": "packages/cli/__tests__/verify-followup-04.test.js",
+      "samples": [
+        {
+          "id": "verify-04",
+          "kind": "task",
+          "stratum": "linux-cli-volcengine",
+          "promptDigest": "sha256:2a2b4aff7d5637b262921eb5b01916d49137d55ef0edfefcec968b69a4579f2f"
+        },
+        {
+          "id": "first-run-linux-cli",
+          "kind": "first-run",
+          "stratum": "linux-cli-volcengine",
+          "promptDigest": "sha256:4f0aac929f105c33c7e96ac7707d5499603adc5865a85c64121e6a9d94007166"
+        }
+      ],
+      "publicSources": ["packages/cli/src/lib/usage-pricing-context.js"],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/model-release-contract.test.js",
+        "packages/cli/__tests__/unit/session-usage.test.js"
+      ],
+      "independentControls": 2,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-05",
+      "title": "安装与准入分离",
+      "deliverable": "packages/cli/__tests__/verify-followup-05.test.js",
+      "samples": [
+        {
+          "id": "verify-05",
+          "kind": "task",
+          "stratum": "linux-vscode-volcengine",
+          "promptDigest": "sha256:88bd41e0a14cc3b840a63c28285beade2ff8cdc66cc66236d94d36b40ea1c6d7"
+        },
+        {
+          "id": "first-run-linux-vscode",
+          "kind": "first-run",
+          "stratum": "linux-vscode-volcengine",
+          "promptDigest": "sha256:bd9535f9993bdaafc4909ade4fe337c60844f20b56b5acfd3ede56fc9815ad98"
+        }
+      ],
+      "publicSources": ["packages/cli/src/lib/agent-router.js"],
+      "baselineSuites": ["packages/cli/__tests__/unit/agent-router.test.js"],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-06",
+      "title": "付费分解前预检",
+      "deliverable": "packages/cli/__tests__/verify-followup-06.test.js",
+      "samples": [
+        {
+          "id": "verify-06",
+          "kind": "task",
+          "stratum": "linux-jetbrains-volcengine",
+          "promptDigest": "sha256:da47ec1af1c8ad93e61b10a6010dec395dee97c582d8b8a6f8991f6c76a78ee2"
+        },
+        {
+          "id": "first-run-linux-jetbrains",
+          "kind": "first-run",
+          "stratum": "linux-jetbrains-volcengine",
+          "promptDigest": "sha256:1e5443d30da6126e359705faae3deca7199c397cc9d531b2395cbc2ddeab4d66"
+        }
+      ],
+      "publicSources": [
+        "packages/cli/src/commands/orchestrate.js",
+        "packages/cli/src/lib/orchestrator.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/integration/orchestrator-workflow.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": ["packages/cli/src/lib/orchestrator.js"],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-07",
+      "title": "持久正文分页边界",
+      "deliverable": "packages/cli/__tests__/verify-followup-07.test.js",
+      "samples": [
+        {
+          "id": "verify-07",
+          "kind": "task",
+          "stratum": "darwin-cli-volcengine",
+          "promptDigest": "sha256:30afc42f364f8a73b0cb3df8855117ec57d9c9d3532b4aa3a4c5def4cde3d63e"
+        },
+        {
+          "id": "first-run-darwin-cli",
+          "kind": "first-run",
+          "stratum": "darwin-cli-volcengine",
+          "promptDigest": "sha256:48e177b26c49777e665bab69d75f8ad76788b33f2fac51227e1d322a70cfa431"
+        }
+      ],
+      "publicSources": ["packages/cli/src/lib/session-transcript-history.js"],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/session-transcript-history.test.js"
+      ],
+      "independentControls": 2,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-08",
+      "title": "fork 历史归属",
+      "deliverable": "packages/cli/__tests__/verify-followup-08.test.js",
+      "samples": [
+        {
+          "id": "verify-08",
+          "kind": "task",
+          "stratum": "darwin-vscode-volcengine",
+          "promptDigest": "sha256:338fb1dba31c9209dde2749e15cd03b7855b1dbfbdff199a1cd52b344fdceda5"
+        },
+        {
+          "id": "first-run-darwin-vscode",
+          "kind": "first-run",
+          "stratum": "darwin-vscode-volcengine",
+          "promptDigest": "sha256:bb81b9a6cb0524c59d2e8f570fee4100d6ccccb0f67d815487e9f358e005e57b"
+        }
+      ],
+      "publicSources": ["packages/cli/src/lib/session-branch-history.js"],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/session-branch.test.js",
+        "packages/cli/__tests__/unit/session-transcript-history.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-09",
+      "title": "历史来源篡改拒绝",
+      "deliverable": "packages/cli/__tests__/verify-followup-09.test.js",
+      "samples": [
+        {
+          "id": "verify-09",
+          "kind": "task",
+          "stratum": "darwin-jetbrains-volcengine",
+          "promptDigest": "sha256:cefa2ae4dc50ca0f273a8c3c7cf4bbb33cd67b305851327f1b22f792fc8641eb"
+        },
+        {
+          "id": "first-run-darwin-jetbrains",
+          "kind": "first-run",
+          "stratum": "darwin-jetbrains-volcengine",
+          "promptDigest": "sha256:3251fe5eb1b8e45a5ebcf2b191142b99f03290f046f22c8dea07c53eb1bf3b2a"
+        }
+      ],
+      "publicSources": ["packages/cli/src/lib/session-history-origins.js"],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/session-history-origins.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-10",
+      "title": "分页索引失效回归",
+      "deliverable": "packages/cli/__tests__/verify-followup-10.test.js",
+      "samples": [
+        {
+          "id": "verify-10",
+          "kind": "task",
+          "stratum": "win32-cli-volcengine",
+          "promptDigest": "sha256:ca5c120510fcff4da38b075515ed4d0b545358888ed19153348f93d775f92d6f"
+        }
+      ],
+      "publicSources": ["packages/cli/src/lib/background-agent-list-index.js"],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/background-agent-list-index.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-11",
+      "title": "问题持久记录归属",
+      "deliverable": "packages/cli/__tests__/verify-followup-11.test.js",
+      "samples": [
+        {
+          "id": "verify-11",
+          "kind": "task",
+          "stratum": "win32-vscode-volcengine",
+          "promptDigest": "sha256:47e95274abefe3266f358ba96bc48b54c1c1bae16f9453f7fd1b3a386518aec3"
+        }
+      ],
+      "publicSources": [
+        "packages/cli/src/lib/background-interaction-journal.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/background-interaction-journal.test.js"
+      ],
+      "independentControls": 2,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-12",
+      "title": "含空格参数完整性",
+      "deliverable": "packages/cli/__tests__/verify-followup-12.test.js",
+      "samples": [
+        {
+          "id": "verify-12",
+          "kind": "task",
+          "stratum": "win32-jetbrains-volcengine",
+          "promptDigest": "sha256:6fbcb4acc021367f714a2138743ef2461a1bd82e383dda770c869f8fcd118f18"
+        }
+      ],
+      "publicSources": ["packages/cli/src/lib/background-command-argv.js"],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/background-command-argv.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-13",
+      "title": "附件同句柄读取边界",
+      "deliverable": "packages/cli/__tests__/verify-followup-13.test.js",
+      "samples": [
+        {
+          "id": "verify-13",
+          "kind": "task",
+          "stratum": "linux-cli-volcengine",
+          "promptDigest": "sha256:7b24e2c3bfd05d972a882e84b71673f36a17637518ed24503e1b7f6d5e3ec396"
+        }
+      ],
+      "publicSources": ["packages/cli/src/lib/image-file-boundary.js"],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/image-file-boundary.test.js"
+      ],
+      "independentControls": 2,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-14",
+      "title": "图片逐项错误",
+      "deliverable": "packages/cli/__tests__/verify-followup-14.test.js",
+      "samples": [
+        {
+          "id": "verify-14",
+          "kind": "task",
+          "stratum": "linux-vscode-volcengine",
+          "promptDigest": "sha256:73303a860dad7d074a1b1640593c85e565ccdd92c8e76a1ce63128f9d1d42e8e"
+        }
+      ],
+      "publicSources": ["packages/cli/src/lib/image-input.js"],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/image-input.test.js",
+        "packages/cli/__tests__/unit/image-file-boundary.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-15",
+      "title": "权限修订溢出拒绝",
+      "deliverable": "packages/cli/__tests__/verify-followup-15.test.js",
+      "samples": [
+        {
+          "id": "verify-15",
+          "kind": "task",
+          "stratum": "linux-jetbrains-volcengine",
+          "promptDigest": "sha256:a091e123f6da6347f1ec155625cf77685d977a8d2e986cdccca4b143c22315b6"
+        }
+      ],
+      "publicSources": ["packages/cli/src/lib/scoped-permission-store.js"],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/scoped-permission-store.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-16",
+      "title": "无效设置来源保守失败",
+      "deliverable": "packages/cli/__tests__/verify-followup-16.test.js",
+      "samples": [
+        {
+          "id": "verify-16",
+          "kind": "task",
+          "stratum": "darwin-cli-volcengine",
+          "promptDigest": "sha256:866ca1558a6b9b2232ee75f49a19ef3731f4cf3ed519f665d2b827971ce552e9"
+        }
+      ],
+      "publicSources": [
+        "packages/cli/src/lib/settings-source-observation.cjs",
+        "packages/cli/src/lib/settings-permission-authority.cjs"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/settings-source-observation.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [
+        "packages/cli/src/lib/settings-permission-authority.cjs"
+      ],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-17",
+      "title": "持久进程所有权记录",
+      "deliverable": "packages/cli/__tests__/verify-followup-17.test.js",
+      "samples": [
+        {
+          "id": "verify-17",
+          "kind": "task",
+          "stratum": "darwin-vscode-volcengine",
+          "promptDigest": "sha256:03f8f0b76b86abf2587e0a6875d2a8ce2f76a59e00cbe8110888cd366b8681af"
+        }
+      ],
+      "publicSources": [
+        "packages/cli/src/lib/process-execution-broker/process-ownership-journal.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/process-ownership-journal.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-18",
+      "title": "所有权未知保持阻断",
+      "deliverable": "packages/cli/__tests__/verify-followup-18.test.js",
+      "samples": [
+        {
+          "id": "verify-18",
+          "kind": "task",
+          "stratum": "darwin-jetbrains-volcengine",
+          "promptDigest": "sha256:1a0f5b925b8b16e76558c7d7ae50bc4ad8aebc85c61399590c4a020c4a7acee5"
+        }
+      ],
+      "publicSources": [
+        "packages/cli/src/lib/process-execution-broker/process-ownership-quarantine.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/process-ownership-quarantine.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-19",
+      "title": "取消审批迟到回调",
+      "deliverable": "packages/cli/__tests__/verify-followup-19.test.js",
+      "samples": [
+        {
+          "id": "verify-19",
+          "kind": "task",
+          "stratum": "win32-cli-volcengine",
+          "promptDigest": "sha256:1ccaee89bd6bde1642fe0f9687e7ecfeaa6f94c416e0762785a440fee14ef29c"
+        }
+      ],
+      "publicSources": [
+        "packages/cli/src/lib/permission-request.js",
+        "packages/cli/src/runtime/headless-stream.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/headless-stream-approvals.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [
+        "packages/cli/src/runtime/headless-stream.js"
+      ],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-20",
+      "title": "deny 决策不降级",
+      "deliverable": "packages/cli/__tests__/verify-followup-20.test.js",
+      "samples": [
+        {
+          "id": "verify-20",
+          "kind": "task",
+          "stratum": "win32-vscode-volcengine",
+          "promptDigest": "sha256:7c299909ed66db16462f14d37829ac162031fb85a2afd39a1cd97c6d8023afe3"
+        }
+      ],
+      "publicSources": ["packages/cli/src/lib/permission-decision.js"],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/permission-decision.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-21",
+      "title": "Memory 影子读取无写入",
+      "deliverable": "packages/cli/__tests__/verify-followup-21.test.js",
+      "samples": [
+        {
+          "id": "verify-21",
+          "kind": "task",
+          "stratum": "win32-jetbrains-volcengine",
+          "promptDigest": "sha256:e729f4eae56f8900f44089882ba9ced67c33d16e3286c7a13187cdc8761e7099"
+        }
+      ],
+      "publicSources": [
+        "packages/cli/src/lib/context-memory-kernel/segmented-memory-port.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/segmented-memory-port.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-22",
+      "title": "Memory 发布后故障语义",
+      "deliverable": "packages/cli/__tests__/verify-followup-22.test.js",
+      "samples": [
+        {
+          "id": "verify-22",
+          "kind": "task",
+          "stratum": "linux-cli-volcengine",
+          "promptDigest": "sha256:f950c2f237b2fa57b5d3b2214e7c8c9993b9024bcb198d63e68733852ee4a5bc"
+        }
+      ],
+      "publicSources": [
+        "packages/cli/src/lib/context-memory-kernel/segmented-memory-port.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/segmented-memory-port.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-23",
+      "title": "缺失样本固定分母",
+      "deliverable": "packages/cli/__tests__/verify-followup-23.test.js",
+      "samples": [
+        {
+          "id": "verify-23",
+          "kind": "task",
+          "stratum": "linux-vscode-volcengine",
+          "promptDigest": "sha256:ed5ac680e608ab68e812c61b4d16309c6afb8ad0cc63f3acbe94cbe11d6c15aa"
+        }
+      ],
+      "publicSources": ["packages/cli/src/lib/eval/outcomes.js"],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/task-outcome-report.test.js"
+      ],
+      "independentControls": 2,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-24",
+      "title": "比较身份严格隔离",
+      "deliverable": "packages/cli/__tests__/verify-followup-24.test.js",
+      "samples": [
+        {
+          "id": "verify-24",
+          "kind": "task",
+          "stratum": "linux-jetbrains-volcengine",
+          "promptDigest": "sha256:8bb495604b68b40e78b5484ac891380122ffd4616294acd2dbab3fa016469725"
+        }
+      ],
+      "publicSources": ["packages/cli/src/lib/eval/evidence.js"],
+      "baselineSuites": ["packages/cli/__tests__/unit/eval-evidence.test.js"],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-25",
+      "title": "草稿写失败保留旧记录",
+      "deliverable": "packages/vscode-extension/__tests__/verify-followup-25.test.js",
+      "samples": [
+        {
+          "id": "verify-25",
+          "kind": "task",
+          "stratum": "darwin-cli-volcengine",
+          "promptDigest": "sha256:9e9b639b29a5cb129ae02ec03f19805dd466ba5431e8b8a9b59e876780e69a89"
+        }
+      ],
+      "publicSources": ["packages/vscode-extension/src/chat/draft-store.js"],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-draft-store.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-26",
+      "title": "敏感问题字段排除",
+      "deliverable": "packages/vscode-extension/__tests__/verify-followup-26.test.js",
+      "samples": [
+        {
+          "id": "verify-26",
+          "kind": "task",
+          "stratum": "darwin-vscode-volcengine",
+          "promptDigest": "sha256:bcefea63b1d01ffd8fbab459294969d2798f5ba38a66a4f1a3268c208c737941"
+        }
+      ],
+      "publicSources": [
+        "packages/vscode-extension/src/chat/question-draft-contract.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-question-drafts.test.js"
+      ],
+      "independentControls": 2,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-27",
+      "title": "重载问题精确绑定",
+      "deliverable": "packages/vscode-extension/__tests__/verify-followup-27.test.js",
+      "samples": [
+        {
+          "id": "verify-27",
+          "kind": "task",
+          "stratum": "darwin-jetbrains-volcengine",
+          "promptDigest": "sha256:69e20cd2e1c404491768e7180c11f70c7c542f39999f8e64662ff3e5aabf4fba"
+        }
+      ],
+      "publicSources": [
+        "packages/vscode-extension/src/chat/question-drafts.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-question-drafts.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-28",
+      "title": "迟到加载不覆盖编辑",
+      "deliverable": "packages/vscode-extension/__tests__/verify-followup-28.test.js",
+      "samples": [
+        {
+          "id": "verify-28",
+          "kind": "task",
+          "stratum": "win32-cli-volcengine",
+          "promptDigest": "sha256:4d1f75d5cacadc80648a8beb4315237922e977ffbd4149c3a874025a4392c878"
+        }
+      ],
+      "publicSources": [
+        "packages/vscode-extension/src/chat/question-form-drafts.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-question-drafts.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-29",
+      "title": "模式 ACK 关联",
+      "deliverable": "packages/vscode-extension/__tests__/verify-followup-29.test.js",
+      "samples": [
+        {
+          "id": "verify-29",
+          "kind": "task",
+          "stratum": "win32-vscode-volcengine",
+          "promptDigest": "sha256:80605d80e0c5cb67789dd4909a992b9d11c355d4e5c7182c52a74db7b2d8f873"
+        }
+      ],
+      "publicSources": [
+        "packages/vscode-extension/src/chat/permission-mode-state.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-chat-mode.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-30",
+      "title": "累计动画帧预算",
+      "deliverable": "packages/vscode-extension/__tests__/verify-followup-30.test.js",
+      "samples": [
+        {
+          "id": "verify-30",
+          "kind": "task",
+          "stratum": "win32-jetbrains-volcengine",
+          "promptDigest": "sha256:a2a47c6a672b6880e0f8ebdc7622c418cb1d09e3a19471bd7135a3bb64d95d2f"
+        }
+      ],
+      "publicSources": [
+        "packages/vscode-extension/src/chat/image-decode-budget.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-image-decode-budget.test.js"
+      ],
+      "independentControls": 2,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-31",
+      "title": "快照失败资源清理",
+      "deliverable": "packages/vscode-extension/__tests__/verify-followup-31.test.js",
+      "samples": [
+        {
+          "id": "verify-31",
+          "kind": "task",
+          "stratum": "linux-cli-volcengine",
+          "promptDigest": "sha256:461b1167a76068619eb6226a0b136efd855b799c513b70804055b3c33ded7cd5"
+        }
+      ],
+      "publicSources": [
+        "packages/vscode-extension/src/chat/image-file-snapshot.js",
+        "packages/vscode-extension/src/chat/image-attachments.js",
+        "packages/vscode-extension/src/chat/draft-store.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-image-budget.test.js",
+        "packages/cli/__tests__/unit/vscode-ext-draft-store.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [
+        "packages/vscode-extension/src/chat/image-attachments.js",
+        "packages/vscode-extension/src/chat/draft-store.js"
+      ],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-32",
+      "title": "预览取消失效",
+      "deliverable": "packages/vscode-extension/__tests__/verify-followup-32.test.js",
+      "samples": [
+        {
+          "id": "verify-32",
+          "kind": "task",
+          "stratum": "linux-vscode-volcengine",
+          "promptDigest": "sha256:902ecacb0ab4a33bace5715cde750d7b2dbf086d7ef8ce557b652c99bb62d332"
+        }
+      ],
+      "publicSources": [
+        "packages/vscode-extension/src/chat/image-preview-gate.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-image-decode-budget.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-33",
+      "title": "快速多图添加预算",
+      "deliverable": "packages/vscode-extension/__tests__/verify-followup-33.test.js",
+      "samples": [
+        {
+          "id": "verify-33",
+          "kind": "task",
+          "stratum": "linux-jetbrains-volcengine",
+          "promptDigest": "sha256:4fc42bcf54a09fbdc594c72baf848edde942dd4538c73796afb1dbef0a0cb840"
+        }
+      ],
+      "publicSources": [
+        "packages/vscode-extension/src/chat/image-attachments.js"
+      ],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/vscode-ext-image-budget.test.js",
+        "packages/cli/__tests__/unit/vscode-ext-chat-images.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-34",
+      "title": "冻结计划操作说明",
+      "deliverable": "docs/development/verify-followup-34.md",
+      "samples": [
+        {
+          "id": "verify-34",
+          "kind": "task",
+          "stratum": "darwin-cli-volcengine",
+          "promptDigest": "sha256:5b2adf543f4608753772d9d680ed0f5956174a753f03fcfd6d301f92aa823481"
+        }
+      ],
+      "publicSources": ["packages/cli/scripts/task-outcome-report.mjs"],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/task-outcome-report.test.js"
+      ],
+      "independentControls": 0,
+      "documentConditions": 4,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-35",
+      "title": "模型失败分类回归",
+      "deliverable": "packages/cli/__tests__/verify-followup-35.test.js",
+      "samples": [
+        {
+          "id": "verify-35",
+          "kind": "task",
+          "stratum": "darwin-vscode-volcengine",
+          "promptDigest": "sha256:4305c90cbd713801839a9c06cfd005dd098ab3da28f648e9b05293e2ccc78862"
+        }
+      ],
+      "publicSources": ["packages/cli/src/lib/model-failure-policy.js"],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/fallback-model.test.js",
+        "packages/cli/__tests__/integration/orchestrator-workflow.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    },
+    {
+      "taskId": "verify-36",
+      "title": "启动配置身份保真",
+      "deliverable": "packages/cli/__tests__/verify-followup-36.test.js",
+      "samples": [
+        {
+          "id": "verify-36",
+          "kind": "task",
+          "stratum": "darwin-jetbrains-volcengine",
+          "promptDigest": "sha256:e59eeb02bede027d4b7e6d4713f7856c369ab8fd9917580fe91dc967cf19ca8e"
+        }
+      ],
+      "publicSources": ["packages/cli/src/lib/background-launch-profile.js"],
+      "baselineSuites": [
+        "packages/cli/__tests__/unit/background-launch-profile.test.js"
+      ],
+      "independentControls": 1,
+      "documentConditions": 0,
+      "additionalReadReferences": [],
+      "publicRequirementsChanged": true
+    }
+  ]
+}

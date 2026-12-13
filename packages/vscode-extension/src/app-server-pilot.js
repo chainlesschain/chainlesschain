@@ -279,6 +279,10 @@ class IdeAppServerPilot extends EventEmitter {
     return result;
   }
 
+  turnSteer(params) {
+    return this._getClient().turnSteer(params);
+  }
+
   turnInterrupt(params) {
     this.questions.interrupt(this.questionOwner, params);
     return this._getClient().turnInterrupt(params);

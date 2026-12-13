@@ -92,6 +92,17 @@ public interface EditorFacade {
         return openDiff(path, modifiedText, originalText, title);
     }
 
+    default Map<String, Object> openDiff(
+            String path,
+            String modifiedText,
+            String originalText,
+            String title,
+            String operation,
+            String targetPath,
+            boolean requireFreshBaseline) {
+        return openDiff(path, modifiedText, originalText, title, operation, targetPath);
+    }
+
     /**
      * §4: open a native multi-file diff for a changeset and BLOCK until the user
      * decides — accept all, pick a subset, or reject. Chosen files are written.

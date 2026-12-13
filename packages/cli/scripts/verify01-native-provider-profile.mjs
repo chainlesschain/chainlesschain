@@ -10,8 +10,14 @@ import {
   OPENAI_BROKER,
   createOpenAiDiagnosticBroker,
 } from "./verify01-openai-diagnostic-broker.mjs";
+import {
+  lkDiagnosticPolicy,
+  createLkDiagnosticBroker,
+} from "./verify01-lk-diagnostic-broker.mjs";
+import { LK_VERIFIED_REPAIR_POLICY } from "./verify01-lk-followup.mjs";
 import { nativeExecutionBudgets } from "./verify01-native-execution-budgets.mjs";
 import { runtimeRepairBinding } from "./verify01-volcengine-historical-retry.mjs";
+import { assertNativeRevisionProvider } from "./verify01-project-revision.mjs";
 
 /** Operator selection only; existing Volcengine cohorts retain their policy. */
 export function nativeProviderProfile(
@@ -19,9 +25,22 @@ export function nativeProviderProfile(
   { budgets } = {},
 ) {
   assert.ok(
-    ["volcengine", "openai"].includes(provider),
+    ["volcengine", "openai", "lk"].includes(provider),
     "unsupported diagnostic provider",
   );
+  if (provider === "lk") {
+    const policy = lkDiagnosticPolicy(budgets);
+    return Object.freeze({
+      provider,
+      runtimeProvider: "custom",
+      cohortKind: "lk-native-diagnostic",
+      model: policy.model,
+      keyEnvironment: "CC_API_KEY",
+      policy,
+      createBroker: createLkDiagnosticBroker,
+      defaultThinkingPreserved: true,
+    });
+  }
   return provider === "openai"
     ? Object.freeze({
         provider,
@@ -49,6 +68,106 @@ export function nativeProviderProfile(
       });
 }
 
+export function assertNativePrereleaseProject(
+  candidate,
+  {
+    provider,
+    projectCommit,
+    planDigest,
+    revisionBinding,
+    runtimeRepair,
+    sampleIds,
+  },
+) {
+  if (!candidate) return;
+  const comparison = candidate.comparisonProject;
+  if (comparison) {
+    assert.equal(provider, "lk");
+    assert.ok(!runtimeRepair, "conflicting candidate comparison and repair");
+    assert.equal(
+      revisionBinding?.schema,
+      "chainlesschain.verify01-project-revision/v2",
+    );
+  }
+  if (runtimeRepair) return;
+  if (provider === "lk") {
+    if (
+      revisionBinding?.schema === "chainlesschain.verify01-project-revision/v2"
+    ) {
+      assertNativeRevisionProvider(revisionBinding, provider);
+      assert.equal(
+        revisionBinding.parentProjectCommit,
+        DIAGNOSTIC.projectCommit,
+      );
+      assert.equal(revisionBinding.parentPlanDigest, DIAGNOSTIC.planDigest);
+      assert.equal(revisionBinding.projectCommit, projectCommit);
+      const allowed = revisionBinding.selectedSampleIds;
+      assert.ok(Array.isArray(allowed) && allowed.length > 0);
+      assert.equal(new Set(allowed).size, allowed.length);
+      if (comparison) {
+        // Keep the previously scored project and plan fixed when comparing packages.
+        assert.equal(comparison.commit, projectCommit);
+        assert.equal(comparison.planDigest, planDigest);
+        assert.equal(
+          allowed.length,
+          45,
+          "comparison requires all 45 bound samples",
+        );
+      } else {
+        assert.equal(
+          candidate.sourceCommit,
+          projectCommit,
+          "candidate engine and repaired project source must match",
+        );
+      }
+      if (sampleIds === undefined) {
+        assert.equal(
+          allowed.length,
+          45,
+          "full LK candidate round requires all 45 bound samples",
+        );
+      } else {
+        assert.ok(Array.isArray(sampleIds) && sampleIds.length > 0);
+        assert.equal(new Set(sampleIds).size, sampleIds.length);
+        assert.ok(
+          sampleIds.every((id) => allowed.includes(id)),
+          "candidate sample selection is outside the repaired-source cohort",
+        );
+      }
+      return;
+    }
+    assert.equal(revisionBinding, null);
+    assert.equal(projectCommit, DIAGNOSTIC.projectCommit);
+    assert.ok(sampleIds?.length, "LK prerelease requires explicit samples");
+    return;
+  }
+  assert.ok(
+    revisionBinding,
+    "candidate generation requires an explicit repaired project",
+  );
+  assert.equal(
+    candidate.sourceCommit,
+    projectCommit,
+    "candidate engine and repaired project source must match",
+  );
+  assert.equal(provider, "openai");
+}
+
+export function assertNativeMacosSubstitutePackageSet(
+  candidate,
+  manifest,
+  { projectCommit, planDigest },
+) {
+  assert.ok(
+    candidate
+      ? candidate.sourceCommit === projectCommit ||
+          (candidate.comparisonProject?.commit === projectCommit &&
+            candidate.comparisonProject.planDigest === planDigest)
+      : manifest?.expectedPublicArtifacts,
+    "macOS substitution requires pinned public packages or LK candidate packages bound to this project and plan",
+  );
+}
+
 /** Validate a new provider cohort before its deliveries reach acceptance. */
 export function assertNativeProviderIdentity(
   summary,
@@ -60,12 +179,22 @@ export function assertNativeProviderIdentity(
   const manifest = packageBinding?.bytes
     ? JSON.parse(packageBinding.bytes.toString("utf8"))
     : null;
+  if (summary.verifiedRepair !== undefined) {
+    assert.equal(summary.verifiedRepair, true);
+    assert.equal(manifest?.lkFollowup?.promptPolicy, LK_VERIFIED_REPAIR_POLICY);
+  }
+  if (summary.repairRound !== undefined) {
+    assert.equal(summary.repairRound, 2);
+    assert.equal(summary.verifiedRepair, true);
+    assert.equal(manifest?.lkFollowup?.maxCandidateCorrections, 2);
+  }
   const budgets = nativeExecutionBudgets(manifest, provider);
   const profile = nativeProviderProfile(provider, { budgets });
   if (
     manifest?.volcengineBudgetRetry ||
     manifest?.volcengineFullRound ||
-    manifest?.volcengineGenerationRecovery
+    manifest?.volcengineGenerationRecovery ||
+    manifest?.lkFollowup
   )
     assert.deepEqual(summary.executionBudgets, budgets);
   const hash = (value) =>
@@ -84,19 +213,23 @@ export function assertNativeProviderIdentity(
     assert.equal(summary.projectCommit, projectIdentity.projectCommit);
     assert.equal(summary.planDigest, projectIdentity.planDigest);
   }
-  if (revision) assert.equal(provider, "openai");
+  assertNativeRevisionProvider(revision, provider);
   assert.equal(
     summary.cohortKind,
     runtimeRepair
       ? "volcengine-runtime-repair-frozen-project"
       : revision
         ? "repaired-source-followup"
-        : provider === "openai"
-          ? "new-openai-provider-diagnostic"
-          : "volcengine-native-diagnostic",
+        : (profile.cohortKind ??
+          (provider === "openai"
+            ? "new-openai-provider-diagnostic"
+            : "volcengine-native-diagnostic")),
   );
   assert.deepEqual(summary.modelTransport, {
     provider: profile.provider,
+    ...(profile.runtimeProvider
+      ? { runtimeProvider: profile.runtimeProvider }
+      : {}),
     model: profile.model,
     endpoint: profile.policy.endpoint,
     policyDigest: hash(JSON.stringify(profile.policy)),
@@ -112,8 +245,17 @@ export function assertNativeProviderIdentity(
         )
       : null;
     assert.deepEqual(summary.prepublication ?? null, candidate);
-    if (candidate && !runtimeRepair)
-      assert.equal(candidate.sourceCommit, projectIdentity?.projectCommit);
+    assertNativePrereleaseProject(candidate, {
+      provider,
+      projectCommit: projectIdentity?.projectCommit,
+      planDigest: projectIdentity?.planDigest,
+      revisionBinding: revision,
+      runtimeRepair,
+      sampleIds:
+        summary.selectionScope === "operator-subset"
+          ? summary.selectedSampleIds
+          : undefined,
+    });
   }
   assert.equal(
     summary.executionIdentityDigest,
@@ -121,6 +263,8 @@ export function assertNativeProviderIdentity(
       JSON.stringify({
         sourceSha,
         taskPlanDigest: summary.planDigest,
+        ...(summary.verifiedRepair === true ? { verifiedRepair: true } : {}),
+        ...(summary.repairRound === 2 ? { repairRound: 2 } : {}),
         versions: summary.versions,
         packageSetDigest: summary.packageSetDigest || null,
         modelTransport: summary.modelTransport,

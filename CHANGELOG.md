@@ -5,11 +5,254 @@ All notable changes to ChainlessChain will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-> Public release scope checked 2026-11-14: CLI **0.166.149** is public from source `168a3d561b5a16e9d27b060944c63b2264c99df0`, with **76/76 CLI CI**, **6/6 Strict Sandbox**, Actions OIDC publication, official provenance verification and independent public archive byte equality. Open VSX **0.37.188** is public and byte-verified, recommending CLI **0.166.149**. JetBrains **0.4.203** has been uploaded and awaits Marketplace approval and public download verification; verified public JetBrains **0.4.202** retains CLI **0.166.148** pairing. See [publication evidence](docs/research/cli/evidence/release149-public/publication.json).
+> Public release scope checked 2026-11-21: CLI **0.166.159** is public from exact source `2aa00100a73f9b170b719c7f79e986470643485f`; Actions OIDC workflow `44845885665` passed the required CLI CI and Strict Sandbox gates and npm readback is `0.166.159`. Open VSX **0.37.194** is public and verified by workflow `44852489617`. JetBrains **0.4.209** uploaded successfully through workflow `44852489659` and is pending Marketplace approval/listing; **0.4.208** remains the latest listed release. See the release workflow records for publication evidence.
 >
 > `Unreleased` is a rolling source-development log retaining historical candidate labels, not a publication ledger. Engineering checks add no model-task acceptance. Full runtime producer/storage graphs, independent installer/pins, A/B/C evaluation and automatic promotion remain incomplete. **NOT_PAID_READY / NOT_ADMITTED / HOLD** remain. Microsoft Marketplace is deferred; public PC/mobile clients remain **v5.0.3.145**.
 
 ## [Unreleased]
+
+### Fixed - cc CLI 0.166.187 and IDE pairing (candidate, 2026-12-13)
+
+- Apply turn steering before the next model request and expose live controls in native IDE chat.
+- Check saved test drafts on request and report the first diagnostic against the checked files.
+- Page through workspace tasks and recheck the file baseline before applying a reviewed edit.
+- Refresh MCP tool discovery on demand and validate calls against the current argument shape.
+- Pair CLI 0.166.187 with VS Code extension 0.37.223 and JetBrains plugin 0.4.237.
+
+### Fixed - cc CLI 0.166.186 and IDE pairing (candidate, 2026-12-12)
+
+- Paginate wide source searches and restore focused ranges that have left the model context.
+- Keep unsupported Ark third-party generations unpriced when their names share a Doubao tier term.
+- Show specific candidate preflight causes and source locations in both IDE chat panels.
+- Recheck newer saved test drafts near the end of an opted-in VERIFY01 run so completion uses a verdict for the current file contents.
+- Allow up to two independently checked corrections of rejected VERIFY01 candidates.
+- Pair CLI 0.166.186 with VS Code extension 0.37.222 and JetBrains plugin 0.4.236.
+
+### Fixed - cc CLI 0.166.185 and IDE pairing (candidate, 2026-12-12)
+
+- Report failed background commands with exit information and retain their paginated output.
+- Distinguish shell launch errors from sandbox denials and show command failures in VS Code and JetBrains chat.
+- Check saved drafts earlier in opted-in VERIFY01 sessions and return failed drafts to the original CLI or IDE for one correction and independent recheck.
+- Pair CLI 0.166.185 with Open VSX 0.37.221 and JetBrains 0.4.235.
+
+### Fixed - cc CLI 0.166.184 and IDE pairing (candidate, 2026-12-10)
+
+- Let early LK upstream stream failures and timeouts share one response retry before visible output, tool calls, or usage settlement.
+- Preserve the no-replay boundary when a streaming failure reaches provider fallback.
+- Skip disk writes for identical edits and report zero replacements.
+- Return candidate preflight diagnostics for the current saved files while repair turns remain.
+- Retain separate failure and usage receipts when the opt-in VERIFY01 broker retries an LK response.
+- Keep unlisted Claude Haiku 4 minor generations unpriced while retaining explicit operator rates.
+- Pair CLI 0.166.184 with Open VSX 0.37.220 and JetBrains 0.4.234.
+
+### Fixed - cc CLI 0.166.183 and IDE pairing (candidate, 2026-12-10)
+
+- Retry an LK response timeout once before any visible output or completed model response, with usage uncertainty retained in the retry record.
+- Recover from repeated discovery during file delivery and report the invalid text-search option directly.
+- Deduplicate repeated subprocess diagnostics so task worklogs retain distinct failure evidence.
+- Add opt-in candidate fixture and assertion checks, with an extended 60-turn VERIFY01 profile.
+- Pair CLI 0.166.183 with Open VSX 0.37.219 and JetBrains 0.4.233.
+
+### Fixed - cc CLI 0.166.182 and IDE pairing (candidate, 2026-12-09)
+
+- Resume eligible LK provider requests after a configurable 20- or 60-second retry interval, with completed tool work retained.
+- Recover undelivered source with a bounded read, skip compaction that retains the same history, and reuse validated task checkpoints.
+- Preserve transport and Git outcomes in worklogs, and handle unavailable directories inherited through Windows PATH.
+- Resolve SSH deployment targets separately from the public domain and verify the requested deployment.
+- Exercise confirmed VERIFY01 failure cases and retain host preparation errors. Pair CLI 0.166.182 with Open VSX 0.37.218 and JetBrains 0.4.232.
+
+### Fixed - cc CLI 0.166.181 and IDE pairing (candidate, 2026-12-07)
+
+- Price known OpenAI GPT-5 minor versions explicitly and report unknown versions as unpriced.
+- Give VERIFY01 candidates more time to act on preflight diagnostics within the existing model-turn budget.
+- Show the confirmed approval policy in VS Code 0.37.217 and JetBrains 0.4.231.
+
+### Fixed - cc CLI 0.166.180 and IDE pairing (candidate, 2026-12-07)
+
+- Remove duplicate read-tool arguments and repeated same-page excerpts from the provider request while preserving canonical tool evidence.
+- Use the provider's context limit in the new VERIFY01 profile and record metered usage for every request.
+- Check pricing, argv, history, settings, and draft fixtures against the frozen source in the expanded profile.
+- Pair CLI 0.166.180 with Open VSX 0.37.216 and JetBrains 0.4.230.
+
+### Fixed - cc CLI 0.166.179 and IDE pairing (candidate, 2026-12-07)
+
+- Reserve response space within explicitly configured provider context limits. Calibrate subsequent input estimates with settled usage from the same custom connection and run.
+- Check legal test fixture transitions, asynchronous completion and contract-level assertions in shared coding guidance.
+- Pair CLI 0.166.179 with Open VSX 0.37.215 and JetBrains 0.4.229.
+
+### Fixed - cc CLI 0.166.178 and IDE pairing (candidate, 2026-12-07)
+
+- Preserve the final response after isolated verification confirms the exact saved candidate. Focus the remaining repair turns on the diagnosed files.
+- Keep implicit provider credentials scoped to registered endpoints. Preserve explicitly configured gateway credentials.
+- Validate image attachments in VS Code windows without workspace draft storage so users can preview and send them.
+- Pair CLI 0.166.178 with Open VSX 0.37.214 and JetBrains 0.4.227.
+
+### Fixed - cc CLI 0.166.177 and IDE pairing (candidate, 2026-12-06)
+
+- Preflight saved tests with four model turns remaining, and check drafts saved later with two turns remaining. Keep the correction instruction active through the final turn and explain how to repair `await` inside a synchronous callback.
+- Recognize standard Vitest globals during saved-test preflight so valid tests can proceed to the configured execution check.
+- Back off on JetBrains test preparation failures caused by Maven classpath rate limiting.
+- Pair CLI 0.166.177 with Open VSX 0.37.213 and JetBrains 0.4.225.
+
+### Fixed - cc CLI 0.166.176 and IDE pairing (candidate, 2026-12-05)
+
+- Detect CommonJS imports of Vitest in saved candidate tests before delivery.
+- Run opted-in candidate tests in an isolated, offline Linux container from a frozen dependency set, and allow one correction within the existing verification budget.
+- Keep independent acceptance separate from candidate test results and preserve static checks on Windows and macOS.
+- Stabilize the JetBrains diagnostic snapshot smoke test and pair CLI 0.166.176 with Open VSX 0.37.212 and JetBrains 0.4.224.
+
+### Fixed - cc CLI 0.166.175 and IDE pairing (candidate, 2026-12-05)
+
+- Explain unconfirmed usage after an upstream response stream stops on CLI, VS Code and JetBrains.
+- Pause VS Code recurring chat input when an interrupted request's usage cannot be confirmed.
+- Preserve the provider failure type in LK diagnostics and keep the interrupted request fenced.
+- Allow a Windows verification host's observed descendants to exit naturally within the cleanup deadline.
+- Add source and fixture readback guidance for opted-in VERIFY01 campaigns, and record clean candidate checks separately from behavioral acceptance.
+- Pair CLI 0.166.175 with VS Code 0.37.211 and JetBrains 0.4.223.
+- For opted-in VERIFY01 runs, check saved JavaScript test syntax and declarations before completion and give CLI and both IDE entries one correction opportunity within the original turn budget. Independent checks report coverage gaps and test exceptions separately.
+
+### Fixed - cc CLI 0.166.174 and IDE pairing (candidate, 2026-12-04)
+
+- Allow one bounded delivery continuation for opted-in CLI, VS Code and JetBrains verification sessions when expected files are unchanged.
+- Keep the partial reply visible and show which expected files still need verification in both IDEs.
+- Prepare JetBrains build dependencies with bounded retries for Maven repository rate limits.
+- Read only the selected model's credential during CLI and IDE agent startup, and reuse the connection configuration across startup stages.
+- Recover VS Code approval-mode changes when a previous agent confirms termination after the wait deadline.
+- Display queued and confirmed IDE inputs separately and look up missing acceptance receipts without resending input.
+- Pair CLI 0.166.174 with Open VSX 0.37.210 and JetBrains 0.4.222.
+
+### Fixed - cc CLI 0.166.172 and IDE pairing (candidate, 2026-12-03)
+
+- Retain complete tool rounds in live compaction when they fit the provider budget.
+- Preserve repeated-read stop diagnostics in CLI JSON and streaming output and in the JetBrains transcript.
+- Show the active turn or spend limit in VS Code and preserve partial assistant replies when reopening a conversation.
+- Pair CLI 0.166.172 with Open VSX 0.37.208 and JetBrains 0.4.220.
+
+### Fixed - cc CLI 0.166.171 and IDE pairing (candidate, 2026-12-02)
+
+- Check for unsaved deliverables again when two model rounds remain after an earlier reminder.
+- Use one request within the remaining budget to summarize verified saved files when repeated reads stall. After prolonged exploration, the final model round can also produce a tool-free delivery summary.
+- Keep saved file names visible in VS Code when switching back to a conversation. Preserve stop reasons and delivery diagnostics alongside saved replies in JetBrains.
+- Pair CLI 0.166.171 with Open VSX 0.37.207 and JetBrains 0.4.219. Both IDE candidates recommend CLI 0.166.171.
+
+### Fixed - cc CLI 0.166.170 and IDE pairing (candidate, 2026-12-02)
+
+- Request a bounded delivery checkpoint and report verified saved files when a task exhausts its turn budget.
+- Keep unknown custom-provider request outcomes visible and restrict automatic replay to confirmed connection failures before dispatch.
+- Document display-history and live cursors and surface background resume diagnostics in both IDEs.
+- Pair CLI 0.166.170 with Open VSX 0.37.206 and JetBrains 0.4.218. Both IDE candidates recommend CLI 0.166.170.
+- Refresh the root lockfile to the fixed cross-spawn versions 7.1.0 and 6.0.7.
+
+### Fixed - cc CLI 0.166.168 and IDE pairing (candidate, 2026-11-30)
+
+- Keep unknown versioned Seed-family pricing unknown instead of applying an unrelated family fallback.
+- Verify declared deliverable bytes and allow one bounded same-loop continuation in explicitly configured native CLI verification sessions.
+- Request a final handoff near the existing model-turn and physical-request caps for opted-in CLI and JetBrains verification sessions; retain failure if a valid result is still absent.
+- Record actual provider-response sizes and distinguish bounded protocol-noise, missing-result and error-result diagnostics while retaining usable usage evidence.
+- Preserve candidate file snapshots before JetBrains restart and run CLI version/help self-checks before any model request.
+- Show fullscreen Ready only after input and close handlers are installed, preserving the first submitted turn during asynchronous startup.
+- Pair CLI 0.166.168 with Open VSX 0.37.204 and JetBrains 0.4.217, both recommending CLI 0.166.168.
+- Publication remains subject to complete exact-source Actions gates, OIDC publication and public readback. NOT_PAID_READY, NOT_ADMITTED and automatic promotion HOLD remain; historical model-task scores are unchanged.
+
+### Added - cc CLI 0.166.167 and IDE pairing (candidate, 2026-11-28)
+
+- Verify workspace and sandbox scope before restoring persistent Agent sessions.
+- Show verified conversation recovery and persistence diagnostics in both IDEs.
+- Start cached optional stdio MCP servers on demand and complete terminal command arguments.
+- Pair CLI 0.166.167 with Open VSX 0.37.202 and JetBrains 0.4.217.
+
+### Fixed - cc CLI 0.166.166 and IDE pairing (candidate, 2026-11-27)
+
+- Verify declared workspace deliverables and show unverified delivery in CLI and IDE results.
+- Classify explicit provider streaming failures and keep automatic replays disabled.
+- Read regular files through a bounded descriptor and reject files above 8 MiB with a typed error.
+- Keep goal transitions atomic when a Windows reader briefly prevents replacing the goal file.
+- Pair CLI 0.166.166 with Open VSX 0.37.201 and JetBrains 0.4.216.
+
+### Fixed - cc CLI 0.166.165 and IDE pairing (candidate, 2026-11-26)
+
+- Close the model picker and interrupt a running turn with a standalone Esc reported by Node readline.
+- Pair CLI 0.166.165 with Open VSX 0.37.200 and JetBrains 0.4.215.
+
+### Added - cc CLI 0.166.164 and IDE pairing (candidate, 2026-11-26)
+
+- Open interactive Agent sessions in a terminal window with a fixed composer, searchable slash commands, and queued follow-ups.
+- Switch models with a searchable `/model` picker or an exact model ID. Selections made during a turn apply to the next turn.
+- Use automatic routine tool approvals in new CLI, VS Code and JetBrains interactive sessions while honoring managed permission policies, explicit rules, and approved plans.
+- Pair CLI 0.166.164 with Open VSX 0.37.199 and JetBrains 0.4.214.
+
+### Fixed - cc CLI 0.166.163 and IDE pairing (candidate, 2026-11-24)
+
+- Require a nonempty file search pattern and direct coding sessions to paginated reads when inspecting a file without a search term.
+- Preserve OS credential command failures and retry a timed-out Windows DPAPI read once.
+- Ask coding sessions to verify workspace changes against tool receipts before reporting delivery.
+- Let canonical compaction retain a handoff that fits the available conversation budget while enforcing the total context limit.
+- Use a bounded local handoff when a deterministic compaction summary exceeds the context budget, and retain file read positions.
+- Reset the failed file-read delivery streak when the model receives a requested source page.
+- Retire pending approvals on interruption and accept decisions only during their originating turn.
+- Report Chat Completions stream errors in the agent, chat, and token-stream commands and stop the failed response.
+- Pair with Open VSX 0.37.198 and JetBrains 0.4.213 after the exact-source release gates pass.
+
+### Fixed - cc CLI 0.166.162 and IDE pairing (candidate, 2026-11-23)
+
+- Preserve approved plan permissions across interactive and background resumes. Report headless storage failures and destructive-action denials with nonzero exit codes.
+- Record Git installer outcomes, background stop receipts, and orphan risk. Keep VS Code forks in separate tabs with independent transcripts and side-effect ledgers.
+- Return the shared install command receipt from `cc skill add --json`. Add CLI automation fields and guide links to the public IDE capability manifest.
+- Pair with Open VSX 0.37.197 and JetBrains 0.4.212 after the exact-source release gates pass.
+
+### Added - cc CLI 0.166.161 and IDE pairing (candidate, 2026-11-23)
+
+- Refresh the LK model catalog from the platform in CLI setup, Web, VS Code, JetBrains and desktop settings. Add GPT-6.2 Sol and GPT-6.2 Astra to the offline catalog.
+- Carry forward task lifecycle, session recovery and model fallback improvements. Pair with Open VSX 0.37.196 and JetBrains 0.4.211 after the exact release gates pass.
+
+### Added - cc CLI 0.166.160 and IDE pairing (candidate, 2026-11-22)
+
+- Add the unified task projection, lifecycle stop receipts, structured plugin installation outcomes, MCP schema admission and status-line task fields from the 2026-11-22 Codex / Claude Code review.
+- Add VS Code session fork and workflow-map commands with the 0.37.195 pairing, and update JetBrains to 0.4.210.
+- Publish only after the exact commit passes CLI CI, CLI Strict Sandbox, Native Validation, VS Code host/browser/Remote SSH and JetBrains host/build gates.
+
+### Released - cc CLI 0.166.159 and IDE pairing (2026-11-21)
+
+- Restore macOS 15 for the complete CLI CI and Strict Sandbox matrices. GitHub rejected macOS 14 ARM64 before assigning a runner; earlier macOS 15 attempts were cancelled by superseding branch runs.
+- Carry the DMM-09 native SQLite acceptance drill from unpublished candidate 0.166.158. Preserve its immutable failed tag while releasing the corrected exact-source build.
+- Advance the fixture clock with completed task timestamps so independent verification does not correctly reject a future source. Count rejected and falsely completed checks from stored records, and close SQLite on failure.
+- Pair public Open VSX 0.37.194 and uploaded JetBrains 0.4.209 with public CLI 0.166.159 after Actions OIDC publication and public readback. JetBrains Marketplace listing remains pending; child npm versions remain unchanged.
+
+### Added - cc CLI 0.166.158: DMM-09 independent business acceptance drill (candidate, 2026-11-20)
+
+- Add a deterministic native SQLite business acceptance drill that refuses incomplete outcomes, records independent completion evidence, survives process reopen and replays the same request idempotently.
+- Include the drill in the CLI release package and exact-source CI evidence.
+- Pair VS Code 0.37.194 and JetBrains 0.4.209 only after the CLI OIDC publication, public readback and complete IDE gates.
+
+### Added - cc CLI 0.166.157: governed evolution storage audit (candidate, 2026-11-19)
+
+- Add a read-only audit binding the original evolution journal, witnesses, manifest chain, retained segments and artifact inventory to one verified head.
+- Expose it only through authenticated deployment factories; copied objects, missing components, changed files and interrupted WAL state remain HOLD.
+- Publication requires the exact commit's CLI CI, Strict Sandbox, OIDC and public registry readback.
+
+### Fixed - cc CLI 0.166.156: LK release delivery from longfa (candidate, 2026-11-18)
+
+- Carry the corrected LK model catalog, same-family alias migration and live account query fixes from candidate 0.166.155. Candidate 0.166.155 was stopped before npm publication.
+- Use CPU ONNX installation across all release jobs. Bind the CLI package and new exact-source provenance to `longfa/chainlesschain`; retain original signed repositories and exact package-tree checks for reused child releases.
+- Pair VS Code 0.37.192 / JetBrains 0.4.207 with CLI 0.166.156 after complete exact-source CLI CI and Strict Sandbox matrices, Actions OIDC publication and public registry readback. IDE host and public channel verification follow the CLI.
+
+### Fixed - cc CLI 0.166.155: current LK model IDs and account queries (candidate, 2026-11-18)
+
+- Synchronize 202 model identities from the documented Skills API, including 86 protocol-filtered chat models. Default OpenAI-compatible setup to `gpt-6.1-sol` on `api.vv666.ai`; retain `api.lk666.ai` as the backup.
+- Migrate retired LK aliases to their corresponding model families for chat and pricing queries. Preserve unknown aliases and credential isolation. Refresh balance, usage, pricing and billing using the saved LK Key.
+- Pair CLI `0.166.155` with VS Code `0.37.192` and JetBrains `0.4.207`; require the published CLI before either IDE upload. Older uploaded versions and tags are retained.
+- A minimal `gpt-6.1-sol` Chat Completions probe and read-only account adapter query succeeded. The entire catalog has not been generation-tested. Publication requires this commit's complete CLI CI and Strict Sandbox matrices, Actions OIDC and public registry readback.
+
+### Fixed - cc CLI 0.166.154: bound repeated background output recovery (candidate, 2026-11-16)
+
+- Count repeated large `stdout` and `stderr` returned by `run_code`, `run_shell` and `check_shell` in the same bounded recovery guard as normalized output. Background polling can no longer bypass the six-batch no-progress backstop by returning the same evidence under a different field.
+- Add regression coverage for repeated `check_shell` stdout. Require complete exact-source CLI CI and Strict Sandbox matrices, Actions OIDC publication and public package/provenance readback before treating this candidate as public.
+- Pair the next IDE releases with CLI `0.166.154` only after the CLI is publicly verified.
+
+### Fixed - cc CLI 0.166.153: synchronize generated LK IDE catalogs (candidate, 2026-11-16)
+
+- Regenerate the CLI-owned LK channel catalog across the Web panel, VS Code and JetBrains outputs so the exact source digest, endpoint metadata and model compatibility arrays stay synchronized.
+- Keep the 0.166.152 immutable candidate unchanged after its exact-source release gate exposed stale generated catalogs. Publish 0.166.153 only after complete three-platform CLI CI and Strict Sandbox gates, Actions OIDC publication and public provenance readback.
 
 ### Fixed - cc CLI 0.166.152: preserve wrapped POSIX witness refusal evidence (candidate, 2026-11-15)
 

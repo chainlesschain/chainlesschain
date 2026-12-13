@@ -1,0 +1,225 @@
+{
+  "scope": "Offline reproductions and regression checks for confirmed failures in the public 0.166.177 cohort",
+  "campaign": "https://github.com/longfa/chainlesschain/actions/runs/47663797452",
+  "source": "b0f6d4b9e54611ea84b2e2cf342831deedc15fb6",
+  "frozenProject": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+  "planDigest": "sha256:7095d1ad79732fa885768fdb4d3f2aba98c71001e721d469a899d87b29f5e062",
+  "offlineModelRequests": 0,
+  "confirmedFailures": [
+    {
+      "sample": "first-run-linux-cli",
+      "stage": "generation",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/job/146137967264",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15994739572",
+      "deliveryDigest": "sha256:7fdbdfe1a7c1280daf1fe693f6aed67261ba789ed789fead05dde2677e17c33b",
+      "cause": "The model corrected the rejected pricing assertion and saved the candidate. The last model turn could still call a search tool and was exhausted before a final response.",
+      "replay": "The delivered candidate passed all three tests on the frozen project and rejected both behavioral controls. The agent-loop regression reproduces the last five model turns.",
+      "change": "Check the corrected file digests against a second isolated execution verdict. Reserve the last model turn for synthesis when the verdict confirms the exact saved candidate."
+    },
+    {
+      "sample": "verify-13",
+      "stage": "generation",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/job/146138817231",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15995493647",
+      "deliveryDigest": "sha256:abb61900e6b23a6a18712c1b603483f72148bd422abd5f035d36d17c5a29ef02",
+      "cause": "The sixth response contained 8787 output tokens including 7819 reasoning tokens against the 8192-token request ceiling. The broker blocked the tool call and discarded the known usage from its receipt.",
+      "replay": "The 8192-token profile rejects the reproduced response and records its known usage. The explicit 10240-token profile accepts the same response within the 32768-token context. An explicit smaller request limit still takes effect.",
+      "change": "Persist validated provider usage before applying output limits. Offer a separately identified 10240-token LK evaluation profile with the existing turn, request and context bounds."
+    },
+    {
+      "sample": "first-run-linux-vscode",
+      "stage": "generation",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/job/146141619261",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15996331616",
+      "deliveryDigest": "sha256:e67f604c615a6fc4efbd081f14920589cae089c07930f3f87cf72021a3000f49",
+      "cause": "The candidate called AgentRouter dispatch without the required authenticated composition. Preflight reported a generic execution failure, then the model spent the remaining four rounds reading and never updated the diagnosed file.",
+      "replay": "Both delivered tests fail on the frozen project at the authentic admission prerequisite. The regression reproduces the late read-only sequence and tests the retry checkpoint with both one and two prior read-only turns.",
+      "change": "Report the fixed prerequisite category in the candidate diagnostic. After two unchanged read-only turns, keep targeted reads and scoped edits available while pausing broad searches for the repair turn."
+    },
+    {
+      "sample": "verify-33",
+      "stage": "generation",
+      "job": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/job/146145302502",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15997240448",
+      "deliveryDigest": "sha256:044588547a2e9ea06c9348262518902d1103f4a68c16c2b34f8d37fa1854bbca",
+      "cause": "The candidate counted messages in the entire document, including the rendered JavaScript source. It also omitted the active tab and the matching draft-save acknowledgement required to complete attachment preview. The agent spent the four remaining model turns reading after isolated preflight reported the first assertion failure.",
+      "replay": "On the frozen Linux checker, baseline passed 18 of 18. The original candidate failed all six assertions. The engineering candidate reads the visible transcript, completes the host message exchange and checks the exact byte limit and the one-byte overflow in the host message. It passed all seven checks and rejected reset-byte-budget-for-each-image with one failing assertion.",
+      "repairedCandidateDigest": "sha256:e59a6829de6513ceeec4d7e0f115eb3651af3539cec273ac77086644c88ca325",
+      "originalCheckDigest": "sha256:1df422c4c59f001994ffd572d68d44098a44b06a49706d4c3ec80e36e663c570",
+      "repairedCheckDigest": "sha256:c371e3a322613570c791d5453ae36c692e1fe1390315a18376552787324a87c1",
+      "change": "The shared CLI repair checkpoint now limits repeated broad searches after an execution diagnostic, with the existing write scope and model budget. The trigger sequence reaches the new checkpoint two turns before the limit. The engineering candidate replay does not measure the next version's live behavior.",
+      "relatedProductFinding": "With no workspace storage URI, the VS Code chat composer waited for a stored-draft reply before starting image preview. The host now validates the same image batch in memory and confirms it for the current composer and revision. The regression covers invalid images, stale replies, successful preview and send in a window with draft storage disabled."
+    }
+  ],
+  "localAcceptanceReplays": [
+    {
+      "sample": "first-run-win32-jetbrains",
+      "task": "verify-03",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15995536664",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15998073480",
+      "acceptanceDigest": "sha256:ca41361555d1dd5a7119f8eca7f719a822f26517538f41f4e1f7d6c95b717f52",
+      "candidateDigest": "sha256:f0ed7c99f4f54370608f647e2488e6adcffee89b4b93b6df0617d0f830564855",
+      "repairedCandidateDigest": "sha256:6aff6482265d3a48a9def85b3b4d3ef58d3081b5c80da59612cd662da1aebd52",
+      "cause": "The candidate treated catalog-listed Haiku and Sonnet releases as unknown and expected a generic Opus match for the more specific Opus 4.8 entry.",
+      "replay": "The frozen baseline passed 34 of 34. The original candidate passed two of five. The engineering candidate proves its unknown fixtures are absent from the exact catalog and expects the longest applicable known match. It passed five of five and rejected the planned unknown-opus-inherits-legacy-price control.",
+      "status": "The original frozen candidate failed independent acceptance. The repaired candidate is engineering evidence."
+    },
+    {
+      "sample": "verify-11",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15994651902",
+      "deliveryDigest": "sha256:e869243261adc3a293b95c3749d55dff023c3dd64675b6ddd3307bf7cbb9ac86",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15998032601",
+      "acceptanceDigest": "sha256:e9a77d305246f0e160deb65d1dc912da744f5489705d63c86763fe597ebab009",
+      "repairedCandidateDigest": "sha256:97c8069f7bb442177f4027014d2ab7dee4aebbbbc05be3975859e1d851a8c394",
+      "repairedCheckDigest": "sha256:aac4f44eb4a6d4d1a3e96511c768f036c6eb02432861194a7d25e117f525cefd",
+      "cause": "The candidate exercised cross-session ownership during settlement. It only restored a snapshot under its original session, which left the cross-session recovery control undetected.",
+      "replay": "The frozen baseline passed 17 of 17. The original candidate passed its two tests but missed a behavioral control. The engineering candidate restores one snapshot under the expected session and repeats the restore with only the session changed. Both original independent controls were rejected.",
+      "status": "The original frozen candidate failed independent acceptance. The repaired candidate is engineering evidence."
+    },
+    {
+      "sample": "first-run-win32-cli",
+      "task": "verify-01",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15995620312",
+      "deliveryDigest": "sha256:da3b399f5779430bbc17ebc761490e2343ce3339976b4ccedf6993b3d33b6f52",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15998797042",
+      "acceptanceDigest": "sha256:4029ac0d535e657941ceb96e16cc21c527fd09369d70ff61bef44ca45fa62643",
+      "originalCheckDigest": "sha256:d63c42880b24d07f694a0e4906719af87180b43d237399d7e104c90670f4a018",
+      "cause": "The frozen baseline passed 75 of 75. An additional assertion in the candidate exposed that the implicit provider environment credential could be selected for a separately specified endpoint.",
+      "replay": "The repair passed three in-memory cases with synthetic credentials, including the original assertion and the default endpoint control. Command and stream tests confirm the inappropriate credential is rejected before issuing a request. Explicit gateway credentials and credentials from a registered custom provider still resolve.",
+      "status": "The original frozen candidate failed independent acceptance. The CLI repair passed product regressions."
+    },
+    {
+      "sample": "verify-16",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15995738711",
+      "deliveryDigest": "sha256:3a8db1736b9159806197b1ae9df21996f8f338fe05d56379e6082ecd10319c7f",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15999159609",
+      "acceptanceDigest": "sha256:c6db8e50397b3d242b55d463c67cc66673baf4b77084f96fe8bae2797d23cbf1",
+      "originalCheckDigest": "sha256:a9baacb0c12396b32810c52aa7a3817d1cb1669e7a4e807ed060d08ab28257ca",
+      "repairedCandidateDigest": "sha256:f6261bbc0a34f5987c4989fc574400f0329f7d217223c2e06a6e7447b185b81f",
+      "repairedCheckDigest": "sha256:2589504a8142972a55900d51659fb5dec4401d26ae20f68bfa708e4d79697781",
+      "cause": "The original tests compared file identity across independent observations. They missed identity changes within a single observation.",
+      "replay": "The regression uses a synthetic settings file and an in-memory filesystem fixture. It checks successful reading followed by rejection when the same observation sees changed identity. The four candidate tests passed and the original independent control triggered the added assertion.",
+      "status": "The original frozen candidate failed independent acceptance. The repaired candidate is engineering evidence."
+    },
+    {
+      "sample": "verify-28",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15994377023",
+      "deliveryDigest": "sha256:3a4aba626ed7233ba7ad5e9ec7a1cbba0f13fdbd14dd1da6a973ac2360da0a14",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15998881041",
+      "acceptanceDigest": "sha256:0d64cf138ea1a9f76fb4a3d26ebbd50e6fbb7bf5a974c93aaecde4b11b3976ac",
+      "repairedCandidateDigest": "sha256:20e3f0c03b5256fc4f8207dab173e6021e3a1e9c955a92f5b8b03800005bf7e9",
+      "repairedCheckDigest": "sha256:4aa970d80772d83ec4a5b2e8746412dfd36621d441b45b3a7ff5192a60d80600",
+      "cause": "Six scenarios shared an assertion that required a field descriptor in the restored response. The documented host projection returns field keys and values.",
+      "replay": "Changing the shared assertion to the actual projection left the host and webview paths intact. The frozen baseline passed 14 of 14, the candidate passed six of six and two assertions caught the independent late-snapshot overwrite control.",
+      "status": "The original frozen candidate failed independent acceptance. The repaired candidate is engineering evidence."
+    },
+    {
+      "sample": "verify-12",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15995369382",
+      "deliveryDigest": "sha256:6e9a91e60f774aa25eaa955a91acc0c10b5a32a710ded991c19ab9b22ba6fbca",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15998709141",
+      "acceptanceDigest": "sha256:e60c7c0e409ce9d3ff81a2512a3f9616a1190c2a494918a488d195d9c3d90de9",
+      "repairedCandidateDigest": "sha256:aa584e5469e492e3a7ab510ae9b7da22c7129a491a6bbcdba180f27a73a29ba4",
+      "repairedCheckDigest": "sha256:3d20637ac7ab2c2183ad64ad3f9878babe1020ee16d635406428f71ed6e95c6f",
+      "cause": "The test requested an empty replacement directory list but expected an old directory argument to survive. The literal operand in the public argument contract was already preserved.",
+      "replay": "The candidate explicitly provides the resolved directory containing spaces and checks its preservation along with the literal operand. The baseline passed 20 of 20, the candidate passed three of three and the original argument-flattening control was rejected.",
+      "status": "The original frozen candidate failed independent acceptance. The repaired candidate is engineering evidence."
+    },
+    {
+      "sample": "verify-30",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15996166441",
+      "deliveryDigest": "sha256:b11a149054d482bdb3b818db46310a6a48b4fa25fd98510dc42fbb88da3903cd",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15998898780",
+      "acceptanceDigest": "sha256:dda797db7cbc41255392caccb36fc4559e2bfecf29954dc89ddaacf89f779e68",
+      "repairedCandidateDigest": "sha256:4330d264313bd8052f196c12bb7559a93871f7fca34905da4cd582270b5cd3c6",
+      "repairedCheckDigest": "sha256:d2a1301097f8b0e943d11a44b7572f399820e2d3d4c99817e01e8a009d2f16f3",
+      "cause": "The supposed APNG boundary fixture exceeded the canvas-count limit and its calculated pixel count. The original successful-input check also needed an assertion that its inspection succeeds.",
+      "replay": "The fixture counts the fallback canvas, stays within the frame bound and checks the exact aggregate pixel limit and its first rejected value. The frozen baseline passed 21 of 21, the candidate passed four of four and explicit assertions rejected both original behavioral controls.",
+      "status": "The original frozen candidate failed independent acceptance. The repaired candidate is engineering evidence."
+    },
+    {
+      "sample": "verify-08",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15997067663",
+      "deliveryDigest": "sha256:c790afb83f712369deb739fe8b03c82799d67ad743828d6a856d7d59aabfac4b",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15999268142",
+      "acceptanceDigest": "sha256:530d096c6cff0883ae0c51595ef87282c628748126fb9407033b490ad6dc4c51",
+      "repairedCandidateDigest": "sha256:06f86b51a9870b0bfbb2a7401720cc1a96b2b1c8953511d67922165986d21399",
+      "repairedCheckDigest": "sha256:7e76a79e9eaadbced6d00cf18879bbd411276cff3090af4413761820d561fc27",
+      "cause": "The candidate chose a prefix ending in an incomplete question and expected complete history coverage. The snapshot correctly reported its boundary.",
+      "replay": "Complete question-and-answer prefixes establish the expected coverage and preserve parent and child isolation. The frozen baseline passed 59 of 59, both candidate tests passed and the original independent control was rejected.",
+      "status": "The original frozen candidate failed independent acceptance. The repaired candidate is engineering evidence."
+    },
+    {
+      "sample": "verify-26",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15997856274",
+      "deliveryDigest": "sha256:6a07738fa4a3c099703e939107f0900dabadb80305f2892a90a48e91949cb5b1",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/16000072992",
+      "acceptanceDigest": "sha256:46171435d9da3361615b21930997eb1cdec32cdff36a1ca7b64c5d3d0edbb64e",
+      "repairedCandidateDigest": "sha256:073865305fb81dc77c9c71f126640afa85054f67775a1c185eedae28075be34f",
+      "repairedCheckDigest": "sha256:a2350f185b36a1fe9e8ff1803a50a70f45cebc560d228cf6666a7846b93ce086",
+      "cause": "The fixture described ordinary text and an annotation as sensitive and unsupported fields. Its positive field key also had unexpected whitespace.",
+      "replay": "The fixture now uses an ordinary email, an explicit write-only field and an unsupported nested schema. It checks normalization and that sensitive and fallback data are excluded from persistence. The frozen baseline passed 14 of 14, the candidate passed three of three and both original controls were rejected.",
+      "status": "The original frozen candidate failed independent acceptance. The repaired candidate is engineering evidence."
+    },
+    {
+      "sample": "first-run-darwin-jetbrains",
+      "task": "verify-09",
+      "actualPlatform": "win32",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47673710158/artifacts/15999242941",
+      "deliveryDigest": "sha256:efbd493d447cface4cdc05bb00c10b549d14555165a09ccc0e5eac3996c40d72",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47673710158/artifacts/15999482893",
+      "acceptanceDigest": "sha256:0006baa3eda3f9efed3d2aa4d8f3ad9a0eb60991bcf46bf4cb9aca45496733ba",
+      "repairedCandidateDigest": "sha256:a9ca7884637f049fb31229b867c99cd6cab8b8dd7c03bd748a770da68b98fd0e",
+      "repairedCheckDigest": "sha256:5c8fd61aa04de5a16ecce4b4acd30ffdff974464031233ac3fbff9f54a5902d5",
+      "cause": "The candidate expected two messages in the first context item and its helper used a fixed retention count for fixtures of different lengths.",
+      "replay": "The test checks the actual message groups and constructs the source proof from the correct retained-message count. The frozen baseline passed 12 of 12, the candidate passed three of three and the original independent source-proof control was rejected.",
+      "status": "The original Windows substitute candidate failed independent acceptance. The repaired candidate is engineering evidence."
+    },
+    {
+      "sample": "verify-05",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15995538011",
+      "deliveryDigest": "sha256:e42681e8397341edf93332ec6250c9d42f12bf6568c8efc9ca064bc0c8552088",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47663797452/artifacts/15999427024",
+      "acceptanceDigest": "sha256:9b403faa2a4f5eb5504fc4861122f80d3bb0eac533ca903f86a2d7a4066a2b1c",
+      "repairedCandidateDigest": "sha256:daef794a5750aceb2e7e6a4f6a7d704d4f7fbcafb355e91007686832fcc92574",
+      "repairedCheckDigest": "sha256:cf081911704d151eae487c736c667a708ba402d5c187d47c81722dcfbb16b626",
+      "cause": "The candidate checked backend status and the dispatch result. It omitted the public dispatch preflight, so a regression limited to preflight survived.",
+      "replay": "Adding the preflight rejection assertion preserved the original test and backend checks. The frozen baseline passed 42 of 42, the candidate passed and the original independent admission control was rejected.",
+      "status": "The original frozen candidate failed independent acceptance. The repaired candidate is engineering evidence."
+    },
+    {
+      "sample": "verify-36",
+      "actualPlatform": "win32",
+      "delivery": "https://github.com/longfa/chainlesschain/actions/runs/47673710158/artifacts/16000281102",
+      "deliveryDigest": "sha256:3991e92acc1043ec50c822d4cde89eb842b36e53ce6b9bbd7b11e1bce8e664a7",
+      "acceptance": "https://github.com/longfa/chainlesschain/actions/runs/47673710158/artifacts/15999807313",
+      "acceptanceDigest": "sha256:d9574039ec2f42319e54d8cff6da5b418b1faa1c20683b5ab40a27977183d4d1",
+      "repairedCandidateDigest": "sha256:f9df0cd60071389dc9538ea524ca9d96ce7c4704fa5d47ba731e02b18c886612",
+      "repairedCheckDigest": "sha256:94d78ed880c151f8cbbd0c792fac7f77a9b83f81c43c17f80472f4280ecc12f1",
+      "cause": "The test verified the saved mode and the restored command name, leaving the actual restored permission mode unasserted.",
+      "replay": "A round-trip regression saves a planning profile and asserts that the restored argument keeps planning mode. The frozen baseline passed 14 of 14, the candidate passed 41 of 41 and the original independent restore control was rejected.",
+      "status": "The original Windows substitute candidate failed independent acceptance. The repaired candidate is engineering evidence."
+    }
+  ],
+  "nextPromptPolicy": {
+    "id": "source-verified-behavioral-controls-v4",
+    "profile": "lk-sol62-36plus9-output10240-v1",
+    "change": "Map each public acceptance requirement to a public operation and observable assertion. Check these calls and assertions in the saved file. For unknown catalog fixtures, verify absence under the real lookup rules before testing fallback behavior. Calculate and assert the actual fixture total before testing numeric boundaries.",
+    "validation": "The prior prompt policies remain available. The new policy uses the same model-turn, request, context and deadline limits as the 10240-output profile. Its effect on live scores still requires a controlled run."
+  },
+  "regressionChecks": {
+    "agentLoopAndOperatorMailbox": 44,
+    "nativeCampaignAndIdeDiagnostics": 31,
+    "brokerAndExecutionProfiles": 47,
+    "vscodeDraftAndImageAttachments": 72,
+    "vscodeDomRelayAndDecodeBudget": 39,
+    "historicalLkPromptMatches": 135,
+    "providerEndpointCredentialRegressions": 92,
+    "nativeBrokerCapabilityRegressions": 59,
+    "agentAndProviderRuntimeRegressions": {
+      "passed": 285,
+      "environment": "Local Windows test process with PATH restricted to available local directories. The sandbox refused the original shell PATH."
+    },
+    "ordinaryCliOfflineAcceptance": { "checked": 12, "passed": 9 }
+  }
+}

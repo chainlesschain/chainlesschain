@@ -1,6 +1,6 @@
 {
   "name": "chainlesschain",
-  "version": "0.166.152",
+  "version": "0.166.187",
   "description": "CLI for ChainlessChain - install, configure, and manage your personal AI management system",
   "type": "module",
   "bin": {
@@ -21,6 +21,7 @@
     "test:scheduler-reliability-soak": "node scripts/scheduler-reliability-soak.mjs",
     "test:evolution-ledger-reliability-soak": "node scripts/evolution-ledger-reliability-soak.mjs",
     "test:pm-exploration-recovery-drill": "node scripts/pm-exploration-recovery-drill.mjs",
+    "test:dmm-business-acceptance": "node scripts/dmm-business-acceptance-drill.mjs --json",
     "test:pm-exploration-volcengine-live": "node scripts/pm-exploration-volcengine-live-probe.mjs --confirm-live",
     "test:pm-exploration-signed-volcengine-live": "node scripts/pm-exploration-signed-volcengine-live-probe.mjs --confirm-live",
     "test:governed-learning-volcengine-pilot": "node scripts/governed-learning-volcengine-pilot.mjs",
@@ -69,6 +70,7 @@
     "src/",
     "completions/",
     "scripts/postinstall.mjs",
+    "scripts/dmm-business-acceptance-drill.mjs",
     "scripts/pm-exploration-effect.mjs",
     "scripts/repair-node-pty.mjs",
     "scripts/build-windows-sandbox-helper.ps1",
@@ -94,7 +96,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/chainlesschain/chainlesschain.git",
+    "url": "git+https://github.com/longfa/chainlesschain.git",
     "directory": "packages/cli"
   },
   "homepage": "https://www.chainlesschain.com",
@@ -119,6 +121,7 @@
     "chalk": "^5.4.1",
     "commander": "^12.1.0",
     "esbuild-wasm": "0.28.1",
+    "eslint-scope": "8.4.0",
     "js-yaml": "^3.15.1",
     "koffi": "^2.16.3",
     "ora": "^8.1.1",

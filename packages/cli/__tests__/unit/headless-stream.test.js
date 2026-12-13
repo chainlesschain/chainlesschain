@@ -1,4 +1,4 @@
-import "../helpers/test-model-egress.js";
+import { runAgentHeadless } from "../helpers/test-model-egress.js";
 /**
  * Unit tests for the streaming-input headless runner (--input-format stream-json).
  * The agent loop, bootstrap, approval gate, and stdin are all injected, so the
@@ -6,7 +6,7 @@ import "../helpers/test-model-egress.js";
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
@@ -20,7 +20,7 @@ import { TURN_BINDING_EVENT } from "../../src/lib/turn-binding-store.js";
 import { currentHostHooksV2WorkspaceRoot } from "../../src/lib/hooks-v2-workspace-context.js";
 import { HostResourceBudget } from "../../src/lib/host-resource-budget.js";
 import { createPermissionRulesProvider } from "../../src/lib/permission-authority.js";
-import { getPlanModeManager } from "../../src/lib/plan-mode.js";
+import { PlanModeManager } from "../../src/lib/plan-mode.js";
 import { prepareCanonicalProviderContext } from "../../src/lib/context-memory-kernel/provider-context.js";
 import { SideEffectLedger } from "../../src/lib/side-effect-ledger.js";
 import {
@@ -233,6 +233,50 @@ describe("runAgentHeadlessStream", () => {
     yield jsonObjs.map((o) => JSON.stringify(o)).join("\n") + "\n";
   }
 
+  it("reports unverifiable delivery on the declared IDE turn without carrying the request to later turns", async () => {
+    const cwd = mkdtempSync(path.join(tmpdir(), "cc-stream-delivery-"));
+    try {
+      writeFileSync(path.join(cwd, "candidate.js"), "placeholder");
+      const deps = baseDeps({
+        input: input(
+          { text: "Change candidate.js" },
+          { text: "Follow-up question" },
+        ),
+        agentLoop: async function* () {
+          yield { type: "response-complete", content: "The file was changed." };
+          yield { type: "run-ended", reason: "complete" };
+        },
+      });
+      const run = await runAgentHeadlessStream(
+        {
+          cwd,
+          persist: false,
+          expandFileRefs: false,
+          useRegisteredMcp: false,
+          deliveryPaths: ["candidate.js"],
+        },
+        deps,
+      );
+      const results = deps._lines
+        .map(JSON.parse)
+        .filter((event) => event.type === "result");
+      expect(run.exitCode).toBe(1);
+      expect(results[0]).toMatchObject({
+        is_error: true,
+        code: "CC_DELIVERABLE_UNVERIFIED",
+        delivery: {
+          turn_id: expect.stringMatching(/^tr-.+:1$/),
+          checks: "not_verified",
+          files: [{ path: "candidate.js", status: "unchanged" }],
+        },
+      });
+      expect(results[1]).toMatchObject({ is_error: false, subtype: "success" });
+      expect(results[1]).not.toHaveProperty("delivery");
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
   it("retains the output cap for every queued IDE input turn", async () => {
     const caps = [];
     const deps = baseDeps({
@@ -420,6 +464,47 @@ describe("runAgentHeadlessStream", () => {
     });
     expect(JSON.stringify(terminal)).not.toContain("private endpoint");
   });
+
+  it.each(["json", "stream-json", "IDE stream"])(
+    "preserves the repeated-read stop code in %s output",
+    async (format) => {
+      const code = "CC_AGENT_REPEATED_FILE_READ";
+      const deps = baseDeps({
+        input: input({ text: "write a candidate test" }),
+        resolveAgentMcp: async () => null,
+        agentLoop: async function* () {
+          yield { type: "run-started", runId: "read-stall" };
+          throw Object.assign(
+            new Error("Repeated file reads made no progress."),
+            { code },
+          );
+        },
+      });
+      const options = {
+        persist: false,
+        hermeticExecution: true,
+        expandFileRefs: false,
+        useRegisteredMcp: false,
+      };
+      const outcome =
+        format === "IDE stream"
+          ? await runAgentHeadlessStream(options, deps)
+          : await runAgentHeadless(
+              {
+                ...options,
+                prompt: "write a candidate test",
+                outputFormat: format,
+              },
+              deps,
+            );
+      expect(outcome.exitCode).toBe(1);
+      const result = parseEmitted(deps._lines).find(
+        (row) => row.type === "result",
+      );
+      expect(result).toMatchObject({ subtype: "error", is_error: true, code });
+      expect(result).not.toHaveProperty("failure");
+    },
+  );
 
   it("carries the operator window through IDE stream input into the planner", async () => {
     const cwd = mkdtempSync(path.join(tmpdir(), "cc-stream-window-"));
@@ -1969,7 +2054,7 @@ describe("runAgentHeadlessStream — custom slash-command macros (panel parity)"
       const ledgerEvents = [];
       const effectSnapshots = [];
       const effects = new SideEffectLedger();
-      const manager = getPlanModeManager();
+      const manager = new PlanModeManager();
       const startPlan = vi
         .spyOn(manager, "startPlanItemForTool")
         .mockImplementation((_tool, context) => ({
@@ -2029,6 +2114,7 @@ describe("runAgentHeadlessStream — custom slash-command macros (panel parity)"
         yield { type: "run-ended", reason: "complete" };
       };
       const deps = baseDeps({
+        planManager: manager,
         agentLoop,
         input: input({ type: "user", text: "go" }),
         sessionExists: () => false,

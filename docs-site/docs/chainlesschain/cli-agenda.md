@@ -83,6 +83,8 @@ cc agenda list
 cc agenda list --json
 ```
 
+CLI `0.166.162` 在每条 JSON 记录中补充三个字段。`endsAt` 是 ISO 格式的截止时间，`expiresAction` 为 `retire` 时表示到期后停止派发，`nextRunAt` 是下次可执行时间。到期后或下次触发达到截止时，`nextRunAt` 为 `null`。原有 `expiresAt`、`dueAt`、`nextAt` 继续提供原始时间。
+
 ### `cc agenda run`
 
 触发全部到期条目（由常驻触发器周期性调用）。
@@ -125,6 +127,18 @@ cc agenda run --watch 30
 
 # 或 systemd timer / Windows 计划任务
 ```
+
+### `cc lab ccron` 的进程内截止时间
+
+CLI `0.166.162` 支持在注册 Cowork Cron V2 profile 时用 `--ends-at` 指定 ISO 8601 截止时间。以下示例传入已经过去的时间，可以直接观察到期结果。
+
+```bash
+cc lab ccron register-profile-v2 --id review --owner local --expr "0 9 * * *" --ends-at 2000-01-01T00:00:00Z
+```
+
+注册结果是 JSON。此例返回 `status: "archived"`、`state: "expired"`、`expiresAction: "retire"` 和 `nextRunAt: null`。活跃 profile 仅在下一次触发早于 `endsAt` 时返回 `nextRunAt`。处理到期时会取消队列中的 tick，已运行的 tick 可以继续结算。
+
+`cc lab ccron` 的 profile 和 tick 只在当前进程中有效，命令退出后会丢弃。跨进程保存、查询或继续执行调度时，请使用本页的 `cc agenda` 命令。
 
 ## Agent 工具参考
 

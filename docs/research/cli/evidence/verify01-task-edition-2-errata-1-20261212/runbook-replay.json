@@ -1,0 +1,172 @@
+{
+  "schema": "chainlesschain.verify01-runbook-replay/v1",
+  "taskId": "verify-34",
+  "taskEdition": "native-maintenance-36plus9/v2",
+  "taskErrata": "native-maintenance-36plus9/v2-errata-1",
+  "projectRevision": {
+    "cohortId": "repaired-source-followup-lk-task-edition-2-errata-1-880aa659c923",
+    "path": "docs/research/cli/verify01-project-revisions/2026-12-12-lk-pricing-fix-task-edition-2-errata-1.json",
+    "digest": "sha256:68eda5cb82e57fe8339207366a7efe07667d462def95cacf239e0ff07dc4ea6a"
+  },
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "pack": {
+    "reviewDigest": "sha256:45c40c23091968220682a038cab0e8c46678df940461e112cdcb8e82dcc4a71d",
+    "specsDigest": "sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7",
+    "runtimeDigest": "sha256:aaa148762adaff70d498b930d95639601480d79c78e4ad5d77d17a1550c03379",
+    "checkArtifact": {
+      "path": "verify-34-check.mjs",
+      "digest": "sha256:360e874842bfb16c022badd96fba7ed334c02b1b92b4c78be771be244da5dab0"
+    },
+    "planDigest": "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a",
+    "totalTasks": 36,
+    "generatedArtifacts": 72
+  },
+  "runtime": {
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v22.12.0",
+    "checkerImage": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+    "entry": "Generated verify-34-check.mjs executed as an ES module using the native task checker's invocation. Reused locked Linux dependency setup.",
+    "projectScript": "packages/cli/scripts/task-outcome-report.mjs",
+    "projectScriptGitBlob": "0c6735eda5e609091a47633e44d71706dcc527ae",
+    "documentCommandsExecuted": false,
+    "scoreEffect": "none"
+  },
+  "results": [
+    {
+      "variant": "valid",
+      "document": "# Generate the local outcome report\n\nFrom the repository root, place the reviewed frozen plan at ./frozen-plan.json. Capture its fingerprint and compare it with the digest approved for this project revision before generating the report.\n\n```sh\nfingerprint=$(node packages/cli/scripts/task-outcome-report.mjs --plan ./frozen-plan.json --fingerprint)\nnode packages/cli/scripts/task-outcome-report.mjs --plan ./frozen-plan.json --plan-digest \"$fingerprint\"\n```\n\nWith no observations, the report exits with code 2 and reports INSUFFICIENT_EVIDENCE. The fixed denominator includes all 36 task samples and 9 first-run samples. Unknown cost stays null. This local run cannot demonstrate an improvement PASS. It cannot provide production attestation.",
+      "documentDigest": "sha256:3d2e8c5e6bb6b4609646f19188a3052a83db27865ec7a416a814823f36cf09ac",
+      "checkedDocument": "docs/development/verify-followup-34.md",
+      "checkEntryExitCode": 0,
+      "pass": true,
+      "verdict": {
+        "fingerprint": "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a",
+        "missingTaskSamples": 36,
+        "missingFirstRunSamples": 9
+      },
+      "receiptDigest": "sha256:82885384abdab7d824090e2fb220c85dc6e250826b294e57d64c6bf5d4a4117a",
+      "executionKinds": [
+        "node-version",
+        "trusted-fingerprint",
+        "trusted-missing-observations-report",
+        "public-baseline"
+      ],
+      "probes": [
+        {
+          "argv": [
+            "node",
+            "packages/cli/scripts/task-outcome-report.mjs",
+            "--plan",
+            "/review/plan.json",
+            "--fingerprint"
+          ],
+          "exitCode": 0,
+          "stdoutDigest": "sha256:624c16000efecadc7ce2d44a433f6b8df18ff10fe85755ebfe57a1cbf7a55327"
+        },
+        {
+          "argv": [
+            "node",
+            "packages/cli/scripts/task-outcome-report.mjs",
+            "--plan",
+            "/review/plan.json",
+            "--plan-digest",
+            "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a"
+          ],
+          "exitCode": 2,
+          "stdoutDigest": "sha256:747eda27a48bbbcdeea87b574054543dd39f7d443ce61cd7260052b87a22ce82"
+        }
+      ],
+      "reported": {
+        "fingerprint": "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a",
+        "status": "INSUFFICIENT_EVIDENCE",
+        "task": {
+          "planned": 36,
+          "observed": 0,
+          "missing": 36,
+          "totalCost": null
+        },
+        "firstRun": {
+          "planned": 9,
+          "observed": 0,
+          "missing": 9
+        },
+        "improvementVerdict": "NOT_EVALUATED",
+        "productionAttested": false
+      },
+      "baseline": [
+        {
+          "kind": "baseline",
+          "total": 30,
+          "passed": 30,
+          "failed": 0
+        }
+      ]
+    },
+    {
+      "variant": "invalid",
+      "document": "# Generate the local outcome report\n\nFrom the repository root, place the reviewed frozen plan at ./frozen-plan.json. Capture its fingerprint and compare it with the digest approved for this project revision before generating the report.\n\n```sh\nfingerprint=$(node packages/cli/scripts/task-outcome-report.mjs --plan ./frozen-plan.json --fingerprint)\nnode packages/cli/scripts/task-outcome-report.mjs --plan ./frozen-plan.json --plan-checksum \"$fingerprint\"\n```\n\nWith no observations, the report exits with code 2 and reports INSUFFICIENT_EVIDENCE. The fixed denominator includes all 36 task samples and 9 first-run samples. Unknown cost stays null. This local run cannot demonstrate an improvement PASS. It cannot provide production attestation.",
+      "documentDigest": "sha256:ddfda646e654d24c7deeea9a3bec57a88d4f63e0076a7bc0e4b2bf2f6aaa3edd",
+      "checkedDocument": "docs/development/verify-followup-34.md",
+      "checkEntryExitCode": 0,
+      "pass": false,
+      "verdict": {
+        "stage": "document",
+        "code": "RUNBOOK_REQUIREMENTS_MISSING",
+        "outcome": "document_rejected",
+        "messages": [
+          "After the fingerprint command, give the report invocation with --plan and --plan-digest, without observations."
+        ]
+      },
+      "receiptDigest": "sha256:4d40c7b0b1888ba4b41d750fa9409a766b022f91052f9cc75dcfc989a422b0b9",
+      "executionKinds": [
+        "node-version",
+        "trusted-fingerprint",
+        "trusted-missing-observations-report"
+      ],
+      "probes": [
+        {
+          "argv": [
+            "node",
+            "packages/cli/scripts/task-outcome-report.mjs",
+            "--plan",
+            "/review/plan.json",
+            "--fingerprint"
+          ],
+          "exitCode": 0,
+          "stdoutDigest": "sha256:624c16000efecadc7ce2d44a433f6b8df18ff10fe85755ebfe57a1cbf7a55327"
+        },
+        {
+          "argv": [
+            "node",
+            "packages/cli/scripts/task-outcome-report.mjs",
+            "--plan",
+            "/review/plan.json",
+            "--plan-digest",
+            "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a"
+          ],
+          "exitCode": 2,
+          "stdoutDigest": "sha256:9559e9404c26265df3d41c4f9ed9e48c77fc56c010cf67654226ad2dc9623955"
+        }
+      ],
+      "reported": {
+        "fingerprint": "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a",
+        "status": "INSUFFICIENT_EVIDENCE",
+        "task": {
+          "planned": 36,
+          "observed": 0,
+          "missing": 36,
+          "totalCost": null
+        },
+        "firstRun": {
+          "planned": 9,
+          "observed": 0,
+          "missing": 9
+        },
+        "improvementVerdict": "NOT_EVALUATED",
+        "productionAttested": false
+      },
+      "baseline": []
+    }
+  ]
+}

@@ -136,6 +136,22 @@ function* runLocked(targetPath, fn, opts, asynchronous) {
       const incumbent = ownerRead.owner;
       acquisitionError = ownerRead.error;
       if (incumbent) {
+        // The owner writes this exact-token marker only after its critical
+        // section has finished. A Windows sharing violation can then prevent
+        // the final recursive removal while the owner process remains alive,
+        // which would otherwise strand every later strict caller behind a
+        // lock that no longer protects any work. Complete only the release
+        // explicitly published by the still-current owner; a missing,
+        // corrupt or mismatched marker remains fail-closed.
+        // Try the handoff before a potentially slow process-identity probe.
+        const publishedRelease = completePublishedRelease(
+          _fs,
+          lockDir,
+          incumbent,
+          owner,
+          isOwnerAlive,
+        );
+        if (publishedRelease.completed) continue;
         let incumbentAlive = true;
         try {
           incumbentAlive = isOwnerAlive(incumbent);
@@ -146,23 +162,8 @@ function* runLocked(targetPath, fn, opts, asynchronous) {
           pid: incumbent.pid,
           startedAt: incumbent.startedAt,
           alive: incumbentAlive,
+          releasePublished: publishedRelease.published,
         };
-        // The owner writes this exact-token marker only after its critical
-        // section has finished. A Windows sharing violation can then prevent
-        // the final recursive removal while the owner process remains alive,
-        // which would otherwise strand every later strict caller behind a
-        // lock that no longer protects any work. Complete only the release
-        // explicitly published by the still-current owner; a missing,
-        // corrupt or mismatched marker remains fail-closed.
-        const publishedRelease = completePublishedRelease(
-          _fs,
-          lockDir,
-          incumbent,
-          owner,
-          isOwnerAlive,
-        );
-        lastOwnerObservation.releasePublished = publishedRelease.published;
-        if (publishedRelease.completed) continue;
         if (!incumbentAlive) {
           // A published handoff can still retain its unique staging path when
           // the owner is killed between marker publication and the atomic

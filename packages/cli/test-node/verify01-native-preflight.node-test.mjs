@@ -300,8 +300,8 @@ test("preflight shares authenticated target resolution including unselected matr
   assert.equal(legacy.fullReviewPackReady, false);
 });
 
-test("static partial skips do not broaden the existing execution parser acceptance", () => {
-  const run = (passed, pending) => ({
+test("Vitest platform skips are allowed only in a baseline that executes tests", () => {
+  const run = (passed, pending, status) => ({
     status: 0,
     stdout: JSON.stringify({
       success: true,
@@ -314,22 +314,30 @@ test("static partial skips do not broaden the existing execution parser acceptan
         {
           assertionResults: [
             ...Array.from({ length: passed }, () => ({ status: "passed" })),
-            ...Array.from({ length: pending }, () => ({ status: "pending" })),
+            ...Array.from({ length: pending }, () => ({ status })),
           ],
         },
       ],
     }),
   });
-  assert.equal(parseReviewTests(run(1, 1), { baseline: true }).passed, 1);
-  assert.throws(
-    () => parseReviewTests(run(0, 2), { baseline: true }),
-    /regression failed/,
-  );
-  assert.throws(() => parseReviewTests(run(1, 1)), /skipped, pending/);
-  assert.throws(
-    () => parseReviewTests(run(1, 1), { mutant: true }),
-    /skipped, pending/,
-  );
+  for (const status of ["pending", "skipped"]) {
+    assert.equal(
+      parseReviewTests(run(1, 1, status), { baseline: true }).passed,
+      1,
+    );
+    assert.throws(
+      () => parseReviewTests(run(0, 2, status), { baseline: true }),
+      /regression failed/,
+    );
+    assert.throws(
+      () => parseReviewTests(run(1, 1, status)),
+      /skipped, pending/,
+    );
+    assert.throws(
+      () => parseReviewTests(run(1, 1, status), { mutant: true }),
+      /skipped, pending/,
+    );
+  }
 });
 
 test("CLI requires explicit plan and emits only NOT_READY read-only report", () => {

@@ -25,6 +25,64 @@ function response(body, status = 200) {
   };
 }
 
+const marker =
+  "Scoped documentation check (macOS deferred for npm) / Detect and validate scoped documentation";
+
+function deferralFixture({
+  event = "workflow_dispatch",
+  mutate = (jobs) => jobs,
+  fullRun = false,
+} = {}) {
+  const sha = "release-sha";
+  const deferred = {
+    id: 10,
+    head_sha: sha,
+    event,
+    status: "completed",
+    conclusion: "success",
+    updated_at: "2026-12-01",
+  };
+  const jobs = [
+    job(marker, ["ubuntu-latest"]),
+    job("verify-cli (ubuntu-latest)", ["ubuntu-latest"]),
+    job("verify-cli (windows-latest)", ["windows-latest"]),
+    { ...job("test-macos"), conclusion: "skipped" },
+    {
+      ...job("Test-only PM exploration recovery three-OS aggregate"),
+      conclusion: "skipped",
+    },
+  ].map((job) => ({ ...job, head_sha: sha }));
+  const fetchImpl = async (url) => {
+    if (url.includes("/workflows/"))
+      return response({
+        workflow_runs: fullRun
+          ? [
+              deferred,
+              {
+                ...deferred,
+                id: 11,
+                event: "pull_request",
+                updated_at: "2026-11-30",
+              },
+            ]
+          : [deferred],
+      });
+    if (url.includes("/runs/11/"))
+      return response({
+        jobs: [...jobs.slice(1, 3), job("mac", ["macos-15"])],
+      });
+    return response({ jobs: mutate(jobs) });
+  };
+  return {
+    fetchImpl,
+    repository: "org/repo",
+    token: "test",
+    sha,
+    gate,
+    allowMacosCapacityException: true,
+  };
+}
+
 describe("exact-SHA CLI release gates", () => {
   it("classifies runner labels and requires all three platforms", () => {
     expect(jobPlatform(job("test", ["ubuntu-latest"]))).toBe("linux");
@@ -241,5 +299,87 @@ describe("exact-SHA CLI release gates", () => {
         sleep: async () => {},
       }),
     ).resolves.toMatchObject({ runId: 5 });
+  });
+
+  it("records explicit macOS deferral without waiting for a three-platform run", async () => {
+    await expect(verifyWorkflowGate(deferralFixture())).resolves.toMatchObject({
+      runId: 10,
+      sha: "release-sha",
+      platforms: ["linux", "windows"],
+      deferredPlatforms: ["macos"],
+      deferredJobs: [
+        "test-macos",
+        "Test-only PM exploration recovery three-OS aggregate",
+      ],
+    });
+  });
+
+  it("preserves full-matrix verification when npm deferral is disabled", async () => {
+    await expect(
+      verifyWorkflowGate({
+        ...deferralFixture({ fullRun: true }),
+        allowMacosCapacityException: false,
+      }),
+    ).resolves.toMatchObject({
+      runId: 11,
+      platforms: ["linux", "macos", "windows"],
+    });
+  });
+
+  it.each([
+    ["an unmarked run", { mutate: (jobs) => jobs.slice(1) }],
+    ["a non-dispatch event", { event: "pull_request" }],
+    [
+      "a missing Windows result",
+      { mutate: (jobs) => jobs.filter((job) => !job.name.includes("windows")) },
+    ],
+    [
+      "a skipped Linux result",
+      {
+        mutate: (jobs) =>
+          jobs.map((job) =>
+            job.name.startsWith("verify-cli (ubuntu")
+              ? { ...job, conclusion: "skipped" }
+              : job,
+          ),
+      },
+    ],
+    [
+      "a failed or timed-out required job",
+      {
+        mutate: (jobs) =>
+          jobs.map((job) =>
+            job.name.startsWith("verify-cli (windows")
+              ? { ...job, conclusion: "timed_out" }
+              : job,
+          ),
+      },
+    ],
+    [
+      "a failure in the deferred aggregate",
+      {
+        mutate: (jobs) =>
+          jobs.map((job) =>
+            job.name.includes("aggregate")
+              ? { ...job, conclusion: "failure" }
+              : job,
+          ),
+      },
+    ],
+    [
+      "a job from a different source",
+      {
+        mutate: (jobs) =>
+          jobs.map((job) =>
+            job.name.startsWith("verify-cli (windows")
+              ? { ...job, head_sha: "old" }
+              : job,
+          ),
+      },
+    ],
+  ])("rejects macOS deferral with %s", async (_name, options) => {
+    await expect(
+      verifyWorkflowGate(deferralFixture(options)),
+    ).rejects.toThrow();
   });
 });

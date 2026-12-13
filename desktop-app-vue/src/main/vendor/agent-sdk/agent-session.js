@@ -339,6 +339,8 @@ class AgentSession {
             event.images = options.images;
         if (options.llm)
             event.llm = options.llm;
+        if (options.delivery)
+            event.delivery = options.delivery;
         if (options.clientMessageId !== undefined) {
             if (typeof options.clientMessageId !== "string" ||
                 !/^[a-zA-Z0-9_-]{1,80}$/u.test(options.clientMessageId))

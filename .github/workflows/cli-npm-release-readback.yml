@@ -33,6 +33,10 @@ jobs:
     name: immutable artifact, registry bytes, and signed provenance
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Both signature validation and final byte readback must bind to the
+      # publishing repository. Each verifier retains its explicit allowlist.
+      CC_NPM_RELEASE_REPOSITORY: https://github.com/${{ github.repository }}
     steps:
       - name: Checkout verification implementation and tags
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -109,7 +113,19 @@ jobs:
             cd "$AUDIT_ROOT"
             npm init --yes >/dev/null
             npm install --ignore-scripts --no-audit --no-fund "chainlesschain@$VERSION"
-            npm audit signatures --include-attestations --json > npm-signatures.json
+            for ATTEMPT in {1..6}; do
+              if npm_config_prefer_online=true npm audit signatures --include-attestations --json \
+                > npm-signatures.json 2> npm-signatures.err; then
+                exit 0
+              fi
+              if [ "$ATTEMPT" -eq 6 ] || ! grep -Eq 'npm error code (FETCH_ERROR|EAI_AGAIN|ECONNRESET|ETIMEDOUT|E5[0-9]{2})$' npm-signatures.err; then
+                cat npm-signatures.err >&2
+                exit 1
+              fi
+              cat npm-signatures.err >&2
+              echo "::notice::Transient npm signature request failure (attempt $ATTEMPT/6)"
+              sleep "$((10 * ATTEMPT))"
+            done
           )
           CC_NPM_PROVENANCE_OUTPUT=readback/chainlesschain-npm-provenance.json \
           node packages/cli/scripts/verify-npm-release-provenance.mjs \

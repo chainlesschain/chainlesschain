@@ -119,6 +119,8 @@ export interface SystemInitEvent extends StreamEventMeta {
   resumed_messages?: number;
   /** Send client_message_id only when the persistent CLI advertises version 1. */
   input_receipts?: { version: 0 | 1 };
+  /** Interactive stdin accepts explicit queue and steer delivery. */
+  user_delivery?: { version: 1 };
 }
 
 /** Input acceptance only: does not prove execution started or completed. */
@@ -503,6 +505,7 @@ export interface ClientHelloInput {
 export interface UserMessageInput {
   type: "user";
   text: string;
+  delivery?: "queue" | "steer";
   /** Session-scoped stable submission ID: 1–80 ASCII letters/digits/_/-. */
   client_message_id?: string;
   /** Absolute image file paths (≤ 8 are honored). */

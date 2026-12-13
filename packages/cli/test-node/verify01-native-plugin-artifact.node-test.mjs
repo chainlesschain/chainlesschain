@@ -65,6 +65,18 @@ test("exact tested build is accepted without claiming Marketplace approval", () 
   );
 });
 
+test("verifies a release from longfa against the repository pinned in its manifest", () => {
+  const candidate = structuredClone(manifest);
+  candidate.origin.jetbrains.repository = "longfa/chainlesschain";
+  const binding = nativePluginArtifactBinding(candidate);
+  const release = {
+    ...run,
+    repository: { ...run.repository, full_name: candidate.origin.jetbrains.repository },
+  };
+  assert.equal(verifyNativePluginArtifactMetadata(binding, release, artifact), true);
+  assert.throws(() => verifyNativePluginArtifactMetadata(binding, run, artifact));
+});
+
 test("build selection rejects unknown channels, sources, paths and versions", () => {
   for (const mutation of [
     (x) => (x.origin.jetbrains.distribution = "unverified-local"),

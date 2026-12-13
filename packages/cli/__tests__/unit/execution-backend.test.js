@@ -2,7 +2,7 @@
  * Unit tests for execution-backend — Local, Docker, SSH backends.
  */
 
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
 import {
   ExecutionBackend,
   LocalBackend,
@@ -232,7 +232,9 @@ describe("SSHBackend", () => {
     const [file, args, options] = _deps.spawnSync.mock.calls[0];
     expect(file).toBe("ssh");
     expect(args).toContain("deploy@server.com");
-    expect(args.at(-1)).toContain("uptime");
+    expect(args).toContain("BatchMode=yes");
+    expect(args).toContain("StrictHostKeyChecking=yes");
+    expect(args.at(-1)).toBe('cd "$HOME" && uptime');
     expect(options).toMatchObject({
       origin: "execution-backend:ssh",
       scope: "execution-backend",
@@ -273,6 +275,14 @@ describe("SSHBackend", () => {
     backend.execute("pwd");
     expect(_deps.spawnSync.mock.calls[0][1].at(-1)).toBe(
       "cd '/opt/app' && pwd",
+    );
+  });
+
+  it("resolves a home-relative workdir on the server and quotes its path", () => {
+    const backend = new SSHBackend({ host: "deploy-target" });
+    backend.execute("pwd", { cwd: "~/my app" });
+    expect(_deps.spawnSync.mock.calls[0][1].at(-1)).toBe(
+      "cd \"$HOME\"/'my app' && pwd",
     );
   });
 

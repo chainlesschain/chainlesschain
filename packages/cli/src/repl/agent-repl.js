@@ -31,12 +31,23 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { createHash, randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { isPromise, isProxy } from "node:util/types";
 import { logger } from "../lib/logger.js";
 import { captureSkillRuntimeDependencies } from "../lib/evolution/skill-runtime-revalidation.js";
 import { captureAmbientExecutionLocation } from "../lib/execution-location-runtime.js";
+import {
+  captureSessionExecutionScope,
+  checkSessionExecutionScope,
+  describeSessionExecutionScopeChange,
+  normalizeSessionExecutionScope,
+} from "../lib/session-execution-scope.js";
 import { issueMcpStdioExecutionAuthority } from "../lib/mcp-stdio-execution-authority.js";
-import { getPlanModeManager, PlanState } from "../lib/plan-mode.js";
+import { PlanModeManager, PlanState } from "../lib/plan-mode.js";
+import {
+  openSessionPlan,
+  recordSessionPlanApproval,
+} from "../lib/session-plan-approval.js";
 import { createVimState, feedNormalKey } from "../lib/repl-vim.js";
 import {
   analyzeContinuation,
@@ -68,7 +79,10 @@ import {
   sessionExists,
   forkSession,
 } from "../harness/jsonl-session-store.js";
-import { classifyStreamRetryReason } from "../lib/stream-retry.js";
+import {
+  formatLkRetryNotice,
+  streamRetryObservation,
+} from "../lib/stream-retry.js";
 import {
   markRuntimeLedgerPersistenceError,
   projectRuntimeTokenUsage,
@@ -133,6 +147,9 @@ import {
   selectModelForTask,
 } from "../lib/task-model-selector.js";
 import { runnableTaskModel, hasUsableKey } from "../lib/runnable-provider.js";
+import { resolveProviderDefinition } from "../lib/llm-providers.js";
+import { isLkEndpoint, LK_MODELS } from "../lib/llm-channel-presets.js";
+import { maybeWarnDeprecatedModel } from "../lib/model-deprecation.js";
 import { CLIPermanentMemory } from "../lib/permanent-memory.js";
 import { resolveClaudeProjectAutoMemory } from "../lib/claude-project-auto-memory.js";
 import { CLIAutonomousAgent, GoalStatus } from "../lib/autonomous-agent.js";
@@ -220,15 +237,17 @@ import {
   buildPermissionPrompt,
   resolveAskIdleTimeoutMs,
   questionWithIdleTimeout,
+  createReplQuestionQueue,
+  askReplUser,
 } from "./permission-prompt.js";
 import { describeAskContext, raceLocalAndRemote } from "./remote-approval.js";
 import { runWithHostHooksV2Workspace } from "../lib/hooks-v2-workspace-context.js";
 import {
-  parsePermissionTier,
   parsePermissionModeArg,
   permissionModeForTier,
   describeTier,
   nextTier,
+  TIER_CYCLE,
 } from "./permission-tier.js";
 
 export const REPL_RUNTIME_LEDGER_PERSISTENCE_FAILURE_MESSAGE =
@@ -839,9 +858,15 @@ export async function agentLoop(messages, options) {
         chalk.gray(`  ⎌ checkpoint ${event.id} (before ${event.tool})\n`),
       );
     } else if (event.type === "tool-executing") {
+      const id = runtimeToolCallId(event.tool_use_id);
+      const planItem = options.planManager?.startPlanItemForTool(event.tool, {
+        toolUseId: id,
+      });
+      if (planItem?.error) throw new Error(planItem.error);
       const exec = {
-        id: runtimeToolCallId(event.tool_use_id),
+        id,
         providerId: event.tool_use_id || null,
+        planItemId: planItem?.id,
         tool: event.tool,
         args: event.args,
         startedAt: options.now ? options.now() : Date.now(),
@@ -924,6 +949,14 @@ export async function agentLoop(messages, options) {
         }
         options.sideEffects.persist();
         _currentSideEffectOpId = null;
+      }
+      if (exec?.planItemId) {
+        const failed = Boolean(event.error || event.result?.error);
+        const settlement = options.planManager.settlePlanItem(exec.planItemId, {
+          success: !failed,
+          error: failed ? "Tool execution failed" : null,
+        });
+        if (settlement?.error) throw new Error(settlement.error);
       }
       const durationMs =
         event.result?.toolTelemetryRecord?.durationMs ??
@@ -1083,6 +1116,11 @@ export async function agentLoop(messages, options) {
     } else if (event.type === "response-complete") {
       await waitForOutput?.();
       return { content: event.content, usageEvents, thinking: event.thinking };
+    } else if (
+      event.type === "run-ended" &&
+      event.reason === "user-input-pending"
+    ) {
+      return { content: "", usageEvents, steeringPending: true };
     }
     await waitForOutput?.();
   }
@@ -2232,7 +2270,11 @@ function absentReplJsonlResumeCandidate(sessionId) {
  * shared reader from that same event array. A present-but-invalid transcript is
  * an inert structured refusal and cannot be committed into the active REPL.
  */
-export function prepareReplJsonlResumeCandidate(sessionId, dependencies = {}) {
+export function prepareReplJsonlResumeCandidate(
+  sessionId,
+  dependencies = {},
+  activeScope = {},
+) {
   let sessionSnapshot = null;
   try {
     validateReplResumeSessionId(sessionId);
@@ -2272,6 +2314,29 @@ export function prepareReplJsonlResumeCandidate(sessionId, dependencies = {}) {
       );
       error.code = "CC_SESSION_HOST_SNAPSHOT_UNVERIFIED";
       throw error;
+    }
+    const storedScope = normalizeSessionExecutionScope(
+      dataDescriptorValue(
+        stateDescriptors,
+        "sessionExecutionScope",
+        "REPL session host resume state",
+        { required: false },
+      ),
+    );
+    const scopeResolution = activeScope.current
+      ? checkSessionExecutionScope(
+          storedScope,
+          activeScope.current,
+          activeScope.allowChange === true,
+        )
+      : null;
+    const scopeNotice = scopeResolution
+      ? describeSessionExecutionScopeChange(scopeResolution)
+      : null;
+    if (scopeResolution?.status === "refused") {
+      throw Object.assign(new Error(scopeNotice), {
+        code: "CC_SESSION_EXECUTION_SCOPE_CHANGED",
+      });
     }
     const rawRebuiltMessages = snapshotReplMessages(
       dataDescriptorValue(
@@ -2357,6 +2422,7 @@ export function prepareReplJsonlResumeCandidate(sessionId, dependencies = {}) {
       ok: true,
       sessionId,
       sessionBudgetRoot,
+      scopeNotice,
       modelUsageRecovery,
       rebuiltMessages,
       replayMessages: normalizedReplay.replayMessages,
@@ -2377,9 +2443,17 @@ export function prepareReplJsonlResumeCandidate(sessionId, dependencies = {}) {
  * feature/config reads are reserved for new sessions or the legacy DB
  * fallback when no JSONL transcript exists.
  */
-export function prepareReplStartupResume(sessionId, dependencies = {}) {
+export function prepareReplStartupResume(
+  sessionId,
+  dependencies = {},
+  activeScope,
+) {
   if (sessionId !== null && sessionId !== undefined) {
-    const candidate = prepareReplJsonlResumeCandidate(sessionId, dependencies);
+    const candidate = prepareReplJsonlResumeCandidate(
+      sessionId,
+      dependencies,
+      activeScope,
+    );
     if (candidate.ok) {
       return Object.freeze({ useJsonl: true, candidate });
     }
@@ -3125,7 +3199,25 @@ export async function startAgentRepl(options = {}) {
   };
   try {
     const result = await runReplStartupBoundary(runtimeOptions, {
-      prepareReplStartupResume,
+      prepareReplStartupResume: (sessionId) =>
+        prepareReplStartupResume(
+          sessionId,
+          {},
+          {
+            current: sessionId
+              ? captureSessionExecutionScope({
+                  cwd: process.cwd(),
+                  additionalDirectories: Array.isArray(
+                    options.additionalDirectories,
+                  )
+                    ? options.additionalDirectories.filter(Boolean)
+                    : [],
+                  sandbox: options.sandbox,
+                })
+              : null,
+            allowChange: options.allowSessionScopeChange === true,
+          },
+        ),
       refuseReplStartupResume,
       acquireSessionHostLease,
       openProductionSessionBudgetRoot,
@@ -3163,6 +3255,7 @@ export async function startAgentRepl(options = {}) {
 async function startAgentReplInWorkspace(options = {}, startupAdmission) {
   let failureHandler = null;
   let disposePipeSafety = null;
+  let disposeTerminalWindow = null;
   const flow = installOutputBackpressure({
     stdout: process.stdout,
     stderr: process.stderr,
@@ -3178,9 +3271,13 @@ async function startAgentReplInWorkspace(options = {}, startupAdmission) {
     setPipeDisposer(disposer) {
       disposePipeSafety = disposer;
     },
+    setTerminalDisposer(disposer) {
+      disposeTerminalWindow = disposer;
+    },
     restore() {
       if (restored) return;
       restored = true;
+      disposeTerminalWindow?.();
       disposePipeSafety?.();
       flow.restore();
     },
@@ -3229,6 +3326,7 @@ async function startAgentReplInWorkspaceOwned(
   let _replCleanupStarted = false;
   let _turnAbort = null;
   let _replOutputFailure = null;
+  let _planApprovalFailure = null;
   const _requestReplOutputClose = (error) => {
     if (error && !_replOutputFailure) _replOutputFailure = error;
     if (error) {
@@ -3338,7 +3436,7 @@ async function startAgentReplInWorkspaceOwned(
   // clear steering immediately so queued work cannot start another paid call.
   let _processingLine = false;
   let _lineSettled = null;
-  const _activeBtwCalls = new Set();
+  const _activeConcurrentCalls = new Set();
   const _mcpTaskTrackers = new Map();
   const _mcpTaskAutoWakeQueue = [];
   let _mcpTaskAutoWakeRunning = false;
@@ -3401,8 +3499,17 @@ async function startAgentReplInWorkspaceOwned(
       callModel,
       source: "model",
     });
-  const _runReplDirectTool = async (tool, args, { signal = null } = {}) => {
+  const _runReplDirectTool = async (
+    tool,
+    args,
+    { signal = null, approvedPlanExecution = false } = {},
+  ) => {
     _runtimeLedgerTerminalLatch.assertOpen();
+    if (planManager.executionLock && !approvedPlanExecution) {
+      throw new Error(
+        "Use the approved plan to run tools while its execution lock is active",
+      );
+    }
     try {
       const durableSessionId = resolveReplMeteredSessionId(useJsonl, sessionId);
       return await runReplDirectToolWithLedger({
@@ -3413,6 +3520,11 @@ async function startAgentReplInWorkspaceOwned(
           executeTool(name, toolArgs, {
             sessionId: durableSessionId,
             sessionBudget: _sessionBudget,
+            planManager,
+            approvalGate: _approvalGate,
+            permissionRules: _permissionRules,
+            permissionConfirm: _permissionConfirm,
+            interactiveApproval: true,
             signal: combineReplSignals(signal, options.signal),
           }),
         now: options.now || Date.now,
@@ -3425,6 +3537,7 @@ async function startAgentReplInWorkspaceOwned(
     }
   };
   let model = options.model || "qwen2.5:7b";
+  let pendingModel = null;
   let provider = options.provider || "ollama";
   // Extended thinking (Anthropic; opt-in via --think/--ultrathink). Carried from
   // the runtime policy into the agent-loop options below. Mutable so the
@@ -3588,6 +3701,37 @@ async function startAgentReplInWorkspaceOwned(
   let db = null;
   let contextEngine = null;
   let sessionId = _startupJsonlResume?.sessionId || null;
+  let planManager = new PlanModeManager();
+  let planPermissionMode;
+  const _recordPlanApproval = () => {
+    if (planManager.memoryOnly) return true;
+    try {
+      recordSessionPlanApproval(planManager);
+      return true;
+    } catch (error) {
+      _planApprovalFailure = error;
+      logger.error("The plan approval receipt could not be persisted.");
+      _replRl.close();
+      return false;
+    }
+  };
+  if (sessionId) {
+    const plan = openSessionPlan(sessionId);
+    if (
+      plan.permissionMode &&
+      options.permissionMode !== undefined &&
+      !isDeepStrictEqual(
+        parsePermissionModeArg(options.permissionMode),
+        parsePermissionModeArg(plan.permissionMode),
+      )
+    ) {
+      throw new Error(
+        "Requested permission mode conflicts with the approved plan",
+      );
+    }
+    planManager = plan.manager;
+    planPermissionMode = plan.permissionMode;
+  }
   const _replCompactPersistence = createReplCompactPersistence(
     _startupJsonlResume?.ok ? _startupJsonlResume.rebuiltMessages : [],
   );
@@ -3674,7 +3818,7 @@ async function startAgentReplInWorkspaceOwned(
             model,
             env: options.contextMemoryEnv || process.env,
             persist: useJsonl && Boolean(sessionId),
-            trigger: "repl",
+            trigger: compressOptions.trigger === "auto" ? "auto" : "repl",
             ...(useJsonl && sessionId
               ? {
                   commit: (canonicalStats, output) => {
@@ -3756,6 +3900,10 @@ async function startAgentReplInWorkspaceOwned(
   // a readline confirm prompt. agent-core's run_shell branch gates
   // MEDIUM/HIGH-risk commands against the session's policy tier
   // (strict / trusted / autopilot).
+  let _renderStatus = null;
+  let _managedSettings = null;
+  let _replQuestions;
+  let baseApprovalGate;
   try {
     const { getApprovalGate } =
       await import("../lib/session-core-singletons.js");
@@ -3764,6 +3912,7 @@ async function startAgentReplInWorkspaceOwned(
       _approvalGate?.createSessionScope?.(
         sessionId || `repl-scope:${randomUUID()}`,
       ) || _approvalGate;
+    baseApprovalGate = _approvalGate;
     _approvalGate?.setAuthorizationConsumer?.(null);
     // autoMode.decisions: wrap the gate with the configurable classifier
     // BEFORE setConfirmer so the wrapper captures the interactive confirmer.
@@ -3794,25 +3943,25 @@ async function startAgentReplInWorkspaceOwned(
       // the device answers first, and `canceled` mutes the stranded
       // idle-timeout leg so it can't print "auto-denied" after the fact.
       const askGateApprovalLocally = ({ tool, args, riskLevel }) => {
-        const rlConfirm = readline.createInterface({
-          input: process.stdin,
-          output: process.stdout,
-        });
-        let canceled = false;
-        const q = (p) => new Promise((res) => rlConfirm.question(p, res));
+        const question = _replQuestions.create();
         const cmd = args?.command ? ` ${args.command}` : "";
         const promise = (async () => {
+          const status = _renderStatus?.({
+            taskState: "waiting",
+            approvalsPending: 1,
+          });
+          if (status) process.stdout.write(status + "\n");
           const res = await questionWithIdleTimeout(
-            q,
+            question.ask,
             chalk.yellow(
               `\n[ApprovalGate] ${riskLevel || "medium"} risk command:${cmd}\n` +
                 `  Proceed? [y]es once / [a]lways allow / [N]o: `,
             ),
             _askIdleTimeoutMs,
           );
-          rlConfirm.close();
-          if (canceled) return false; // raced out — the device already decided
+          if (question.canceled) return false;
           if (res.timedOut) {
+            question.cancel();
             process.stdout.write(
               chalk.yellow(
                 `\n  ⏱ no response in ${_askIdleTimeoutMs}ms — auto-denied\n`,
@@ -3820,7 +3969,7 @@ async function startAgentReplInWorkspaceOwned(
             );
             return false;
           }
-          const ans = res.answer.trim().toLowerCase();
+          const ans = (res.answer || "").trim().toLowerCase();
           if (ans === "a" || ans === "always") {
             const saved = await _persistAlwaysAllow(tool || "run_shell", args);
             if (saved) {
@@ -3836,10 +3985,7 @@ async function startAgentReplInWorkspaceOwned(
         })();
         return {
           promise,
-          cancel: () => {
-            canceled = true;
-            rlConfirm.close();
-          },
+          cancel: question.cancel,
         };
       };
       _approvalGate.setConfirmer(
@@ -3900,8 +4046,13 @@ async function startAgentReplInWorkspaceOwned(
     const { readBooleanSetting } = await import("../lib/settings-loader.cjs");
     const { createPermissionRulesProvider, loadPermissionAuthority } =
       await import("../lib/permission-authority.js");
-    const permissionAuthorityOptions = { cwd: process.cwd() };
+    const permissionAuthorityOptions = {
+      cwd: process.cwd(),
+      settingsFile: options.settingsFile,
+      managedSettingsFile: options.managedSettingsFile,
+    };
     const loaded = loadPermissionAuthority(permissionAuthorityOptions);
+    _managedSettings = loaded.managed;
     _permissionRulesProvider = createPermissionRulesProvider(
       permissionAuthorityOptions,
     );
@@ -3925,25 +4076,20 @@ async function startAgentReplInWorkspaceOwned(
     // Local prompt as a cancelable handle (same shape as the gate confirmer
     // above) so /remote-control can race it against a paired device.
     const askPermissionLocally = ({ tool, args, rule, reason }) => {
-      const rl = readline.createInterface({
-        input: process.stdin,
-        output: process.stdout,
-      });
-      let canceled = false;
-      const q = (p) => new Promise((res) => rl.question(p, res));
+      const question = _replQuestions.create();
       // Picks the right phrasing whether the caller passed a `rule`
       // (settings/hook ask) or a `reason` (destructive-git / sensitive-file
       // guards) — avoids the literal "null" the old template printed.
       const header = buildPermissionPrompt({ tool, args, rule, reason });
       const promise = (async () => {
         const res = await questionWithIdleTimeout(
-          q,
+          question.ask,
           chalk.yellow(`\n${header}\n  Proceed? (y/N) `),
           _askIdleTimeoutMs,
         );
-        rl.close();
-        if (canceled) return false; // raced out — the device already decided
+        if (question.canceled) return false;
         if (res.timedOut) {
+          question.cancel();
           process.stdout.write(
             chalk.yellow(
               `\n  ⏱ no response in ${_askIdleTimeoutMs}ms — auto-denied\n`,
@@ -3951,15 +4097,12 @@ async function startAgentReplInWorkspaceOwned(
           );
           return false;
         }
-        const ans = res.answer.trim().toLowerCase();
+        const ans = (res.answer || "").trim().toLowerCase();
         return ans === "y" || ans === "yes";
       })();
       return {
         promise,
-        cancel: () => {
-          canceled = true;
-          rl.close();
-        },
+        cancel: question.cancel,
       };
     };
     // Confirmer is shared by permission `ask` rules AND hook `ask` decisions,
@@ -4119,7 +4262,14 @@ async function startAgentReplInWorkspaceOwned(
       sessionId = startReplJsonlSession(
         jsonlStartSession,
         options.sessionId || null,
-        meta,
+        {
+          ...meta,
+          sessionExecutionScope: captureSessionExecutionScope({
+            cwd: process.cwd(),
+            additionalDirectories,
+            sandbox: _sandbox,
+          }),
+        },
         options.observabilityScope,
         {
           requireDurable: Boolean(_sessionBudget),
@@ -4144,6 +4294,9 @@ async function startAgentReplInWorkspaceOwned(
         // Non-critical
       }
     }
+  }
+  if (useJsonl && sessionId && planManager.memoryOnly) {
+    planManager = new PlanModeManager({ sessionId });
   }
 
   // Phase H — register this session with session-core SessionManager so
@@ -4376,8 +4529,20 @@ async function startAgentReplInWorkspaceOwned(
   _replSideEffects = _startupReplSideEffects.sideEffects;
   let _mcpLedgerRecovery = null;
   let _mcpLedgerRecoveryError = null;
+  if (_startupJsonlResume?.scopeNotice)
+    logger.warn(_startupJsonlResume.scopeNotice);
   const _prepareJsonlResumeCandidate = (targetSessionId) =>
-    prepareReplJsonlResumeCandidate(targetSessionId);
+    prepareReplJsonlResumeCandidate(
+      targetSessionId,
+      {},
+      {
+        current: captureSessionExecutionScope({
+          cwd: process.cwd(),
+          additionalDirectories,
+          sandbox: _sandbox,
+        }),
+      },
+    );
   const _prepareMcpRecoveryCommit = (candidate) => {
     const authorized =
       candidate && REPL_MCP_RECOVERY_CANDIDATES.has(candidate)
@@ -4719,6 +4884,7 @@ async function startAgentReplInWorkspaceOwned(
           // --no-jetbrains disables.
           jetbrains: options.jetbrains,
           cwd: process.cwd(),
+          allowOnDemandStdio: !options.permissionPromptTool,
           // advertise the session id to spawned stdio MCP servers
           sessionId,
         },
@@ -4875,32 +5041,30 @@ async function startAgentReplInWorkspaceOwned(
     }
   }
 
-  // Apply bundle approval policy to this session (after both gate and sessionId are ready)
-  if (_bundleResolved?.approvalPolicy?.default && _approvalGate && sessionId) {
-    try {
-      await _approvalGate.setSessionPolicy(
-        sessionId,
-        _bundleResolved.approvalPolicy.default,
-      );
-      await _approvalGate.awaitPersistence?.();
-      // Mirror it so Shift+Tab cycling starts from the real tier.
-      const applied = parsePermissionTier(
-        _bundleResolved.approvalPolicy.default,
-      );
-      if (applied) setSessionTier(applied);
-    } catch (error) {
-      logger.warn(`Bundle approval policy was not persisted: ${error.message}`);
-    }
-  }
-
-  // --permission-mode for the interactive session (headless parity): manual →
-  // strict, acceptEdits → trusted, bypassPermissions → autopilot, and auto →
-  // trusted tier + the autoMode.decisions classifier. An explicit flag wins
-  // over the bundle's approvalPolicy default. Unknown values are ignored here
-  // (headless validates them; interactively we just keep the default tier).
-  if (options.permissionMode && _approvalGate && sessionId) {
-    const parsed = parsePermissionModeArg(options.permissionMode);
-    if (parsed && typeof _approvalGate.setSessionPolicy === "function") {
+  const { assertManagedPermissionMode, defaultInteractivePermissionMode } =
+    await import("../lib/settings-loader.cjs");
+  const assertSessionTier = (tier) =>
+    assertManagedPermissionMode(permissionModeForTier(tier), _managedSettings);
+  const fallbackPermissionMode =
+    defaultInteractivePermissionMode(_managedSettings);
+  const savedPermissionMode = (sid) => {
+    const saved = baseApprovalGate?.getAuthorizationPolicySnapshot?.(sid);
+    if (!saved?.revision) return fallbackPermissionMode;
+    return saved.policy === "autopilot" && fallbackPermissionMode === "default"
+      ? "default"
+      : saved.policy;
+  };
+  if (sessionId) {
+    const requested =
+      planPermissionMode ||
+      options.permissionMode ||
+      _bundleResolved?.approvalPolicy?.default;
+    const parsed = parsePermissionModeArg(
+      requested || savedPermissionMode(sessionId),
+    );
+    if (!parsed) throw new Error(`Invalid permission mode "${requested}"`);
+    assertSessionTier(parsed.tier);
+    if (typeof _approvalGate?.setSessionPolicy === "function") {
       try {
         await _approvalGate.setSessionPolicy(sessionId, parsed.tier);
         await _approvalGate.awaitPersistence?.();
@@ -4908,8 +5072,11 @@ async function startAgentReplInWorkspaceOwned(
           parsed.auto ? "auto" : parsed.dontAsk ? "dontAsk" : parsed.tier,
         );
       } catch (error) {
+        if (planManager.executionLock) throw error;
         logger.warn(`Approval policy was not persisted: ${error.message}`);
       }
+    } else if (planManager.executionLock) {
+      throw new Error("Cannot apply the approved plan's permission mode");
     }
   }
 
@@ -4957,8 +5124,9 @@ async function startAgentReplInWorkspaceOwned(
     refreshCompactionHostContext(_projectContextRefresher, messages);
 
   let _startupResumeCommitted = false;
-  // Load resumed session messages
-  if (options.sessionId && sessionId) {
+  // A supplied ID may have been absent and just created. Only the canonical
+  // startup admission can identify an existing JSONL session to replay.
+  if (options.sessionId && sessionId && (!useJsonl || _startupJsonlResume)) {
     try {
       if (useJsonl) {
         const prepared = _startupJsonlResume;
@@ -5155,46 +5323,33 @@ async function startAgentReplInWorkspaceOwned(
   if (_screenReaderMode) _theme = "mono";
   applyThemeChalk(_theme, chalk, _chalkBaselineLevel);
 
-  // Fullscreen / no-flicker TUI mode (Claude-Code `/tui` parity). Resolve from
-  // CC_NO_FLICKER (forces fullscreen) or persisted `cli.tuiMode`; switchable at
-  // runtime via `/tui fullscreen|default`. Screen-reader mode forces default —
-  // an alternate screen buffer breaks readers. The heavy renderer lives in
-  // fullscreen-tui.js; here we just track the mode and toggle the alt buffer.
-  const {
-    resolveTuiMode: _resolveTuiMode,
-    renderTuiStatus: _renderTuiStatus,
-    ALT_SCREEN_ENTER: _ALT_ENTER,
-    ALT_SCREEN_LEAVE: _ALT_LEAVE,
-  } = await import("./fullscreen-tui.js");
+  // A real terminal gets the interactive window by default. Keep scrollback
+  // for screen-reader mode, redirection and an explicit /tui default.
+  const { resolveTuiMode: _resolveTuiMode, renderTuiStatus: _renderTuiStatus } =
+    await import("./fullscreen-tui.js");
+  const canUseTerminalWindow = Boolean(
+    process.stdin.isTTY &&
+    process.stdout.isTTY &&
+    process.env.TERM !== "dumb" &&
+    !_screenReaderMode,
+  );
   let _tuiMode = "default";
-  try {
-    const { getConfigValue } = await import("../lib/config-manager.js");
-    _tuiMode = _resolveTuiMode({
-      env: process.env.CC_NO_FLICKER,
-      setting: getConfigValue("cli.tuiMode"),
-    });
-  } catch (_e) {
-    _tuiMode = _resolveTuiMode({ env: process.env.CC_NO_FLICKER });
-  }
-  if (_screenReaderMode) _tuiMode = "default";
-  const _setTuiMode = (next) => {
-    if (next === _tuiMode) return;
-    // Enter/leave the alternate screen buffer so the user's scrollback is
-    // preserved either way. Only touch a real TTY.
-    if (process.stdout.isTTY) {
-      process.stdout.write(next === "fullscreen" ? _ALT_ENTER : _ALT_LEAVE);
+  if (canUseTerminalWindow) {
+    let setting = "fullscreen";
+    try {
+      const { getConfigValue } = await import("../lib/config-manager.js");
+      setting = getConfigValue("cli.tuiMode") || setting;
+    } catch {
+      // Optional configuration.
     }
-    _tuiMode = next;
-  };
-  if (_tuiMode === "fullscreen" && process.stdout.isTTY) {
-    process.stdout.write(_ALT_ENTER);
+    _tuiMode = _resolveTuiMode({ env: process.env.CC_NO_FLICKER, setting });
   }
 
   // Fast mode (Claude-Code `/fast` parity, generalized to a latency profile).
   // When on, the next turn minimizes reasoning and — unless the user pinned a
   // model this session — swaps to the provider's low-latency model. Resolved
   // from config `cli.fastMode`; toggled at runtime via `/fast`. `_modelPinned`
-  // tracks an explicit `/model x` so fast mode never overrides a chosen model.
+  // tracks an explicit `/model x` so automatic routing keeps that choice.
   const {
     parseFastCommand: _parseFastCommand,
     resolveFastPlan: _resolveFastPlan,
@@ -5246,7 +5401,6 @@ async function startAgentReplInWorkspaceOwned(
         ? chalk.cyan("[N] ")
         : chalk.dim("[I] ")
       : "";
-    const planManager = getPlanModeManager();
     if (planManager.isActive()) {
       const state = planManager.state;
       if (state === PlanState.APPROVED || state === PlanState.EXECUTING) {
@@ -5259,7 +5413,8 @@ async function startAgentReplInWorkspaceOwned(
 
   // `@` tab-completion (Claude-Code @-mention parity): filesystem paths +
   // (when the IDE bridge is connected) the editor's open tabs ranked first.
-  const { makeAtCompleter } = await import("../lib/repl-completer.js");
+  const { makeAtCompleter, readSlashArgument } =
+    await import("../lib/repl-completer.js");
   const { discoverCommands } = await import("../lib/slash-commands.js");
   const atCompleter = makeAtCompleter({
     // cwd left unset on purpose: the completer resolves process.cwd() lazily
@@ -5293,6 +5448,8 @@ async function startAgentReplInWorkspaceOwned(
           "/hooks",
           "/ide",
           "/init",
+          "/interrupt",
+          "/steer",
           "/mcp",
           "/mcp-watch",
           "/memory",
@@ -5340,6 +5497,19 @@ async function startAgentReplInWorkspaceOwned(
     // alongside the built-ins above. Sync + best-effort; the completer
     // TTL-caches the result so this filesystem walk runs at most once per few
     // seconds, and process.cwd() makes it follow `/cd` mid-session.
+    getSlashArguments: (command) => {
+      if (command === "/permissions") {
+        return [...TIER_CYCLE, "auto", "dontask", "denials"];
+      }
+      if (command === "/mcp") {
+        const hostMcp = _getReplHostMcp();
+        return [
+          ...(hostMcp?.mcpClient?.listServers?.() || []),
+          ...(hostMcp?.listDeferredMcpServers?.() || []),
+        ].map(({ name }) => name);
+      }
+      return [];
+    },
     getDynamicSlashCommands: () => {
       if (_slashCommandsDisabled) return [];
       try {
@@ -5367,9 +5537,61 @@ async function startAgentReplInWorkspaceOwned(
     },
   });
 
+  const { createTerminalWindow, isStandaloneEscape } =
+    await import("./terminal-window.js");
+  const liveSlashCommands = new Set([
+    "/cost",
+    "/help",
+    "/model",
+    "/permissions",
+    "/status",
+    "/tasks",
+    "/todos",
+    "/tui",
+  ]);
+  const isModelCommand = (line) => /^\/model(?:\s|$)/u.test(line);
+  const terminalWindow = canUseTerminalWindow
+    ? createTerminalWindow({
+        input: process.stdin,
+        stdout: process.stdout,
+        stderr: process.stderr,
+        waitForOutput: _waitForReplOutput,
+        // Startup imports/hooks may yield after fullscreen rendering starts.
+        // Ready must acknowledge that both line and close handlers exist.
+        getStatus: () =>
+          [
+            !_replCloseReady
+              ? "Starting"
+              : _replQuestions.isActive()
+                ? "Waiting for input"
+                : _processingLine
+                  ? "Working · Esc to interrupt"
+                  : "Ready",
+            `Permissions ${_sessionTier}`,
+            pendingModel ? `Next model ${pendingModel}` : `Model ${model}`,
+            _pendingLines.length && `${_pendingLines.length} queued`,
+            !_slashCommandsDisabled && "/help",
+          ]
+            .filter(Boolean)
+            .join("  ·  "),
+        getSlashCompletion: (line, cursor) => {
+          if (_replQuestions.isActive()) return null;
+          const completion = atCompleter.completeSlash(line, cursor);
+          if (line !== "/" || !_processingLine || !completion)
+            return completion;
+          completion.candidates.sort(
+            (a, b) =>
+              Number(liveSlashCommands.has(b)) -
+              Number(liveSlashCommands.has(a)),
+          );
+          return completion;
+        },
+        isQuestionActive: () => _replQuestions.isActive(),
+      })
+    : null;
   const rl = readline.createInterface({
     input: process.stdin,
-    output: process.stdout,
+    output: terminalWindow?.readlineOutput || process.stdout,
     prompt: getPrompt(),
     terminal: true,
     completer: atCompleter,
@@ -5377,6 +5599,30 @@ async function startAgentReplInWorkspaceOwned(
   // Let the EPIPE guard route a broken pipe through this interface's graceful
   // "close" cleanup instead of a bare exit.
   _replRl = rl;
+  _replQuestions = createReplQuestionQueue(
+    rl,
+    (text) => process.stdout.write(text),
+    {
+      showDetails: (text) => terminalWindow?.showQuestionDetails(text),
+      clearDetails: () => terminalWindow?.clearQuestionDetails(),
+    },
+  );
+  terminalWindow?.bind(rl);
+  const disposeTerminal = () => {
+    terminalWindow?.dispose();
+    process.removeListener("exit", disposeTerminal);
+  };
+  if (terminalWindow) {
+    outputScope.setTerminalDisposer(disposeTerminal);
+    process.once("exit", disposeTerminal);
+    if (_tuiMode === "fullscreen") terminalWindow.enable();
+  }
+  const _setTuiMode = (next) => {
+    if (next === _tuiMode) return;
+    if (next === "fullscreen") terminalWindow?.enable();
+    else terminalWindow?.disable();
+    _tuiMode = next;
+  };
 
   // Prompt-side interaction modules share the production readline surface.
   // A per-REPL registry avoids singleton handlers retaining an old session.
@@ -5416,58 +5662,43 @@ async function startAgentReplInWorkspaceOwned(
   );
   for (const client of mcpElicitationClients) {
     client.setElicitationHandler(
-      (request) =>
-        new Promise((resolve) => {
-          const label =
-            request.message || "MCP server requests additional input";
-          if (request.mode === "url") {
-            rl.question(
-              chalk.yellow(
-                `\n  MCP [${request.server}] ${label}\n` +
-                  `  Host: ${request.urlHost}\n` +
-                  `  URL: ${request.url}\n` +
-                  "  Open this secure page? [y/N] ",
-              ),
-              async (answer) => {
-                const approved = /^(y|yes)$/i.test(String(answer || "").trim());
-                if (!approved) {
-                  resolve({ action: "decline" });
-                  rl.prompt();
-                  return;
-                }
-                try {
-                  const { defaultOpenBrowser } =
-                    await import("../lib/mcp-oauth.js");
-                  const opened = defaultOpenBrowser(request.url);
-                  resolve(opened ? { action: "accept" } : { action: "cancel" });
-                } catch {
-                  resolve({ action: "cancel" });
-                }
-                rl.prompt();
-              },
-            );
-            return;
-          }
-          rl.question(
-            chalk.yellow(`\n  MCP [${request.server}] ${label}\n  > `),
-            (answer) => {
-              const trimmed = String(answer || "").trim();
-              if (!trimmed) {
-                resolve({ action: "cancel" });
-              } else {
-                let content = { value: trimmed };
-                try {
-                  const parsed = JSON.parse(trimmed);
-                  if (parsed && typeof parsed === "object") content = parsed;
-                } catch {
-                  // Plain text remains a valid single-field elicitation answer.
-                }
-                resolve({ action: "accept", content });
-              }
-              rl.prompt();
-            },
+      async (request) => {
+        const label = request.message || "MCP server requests additional input";
+        const question = _replQuestions.create();
+        if (request.mode === "url") {
+          const answer = await question.ask(
+            chalk.yellow(
+              `\n  MCP [${request.server}] ${label}\n` +
+                `  Host: ${request.urlHost}\n` +
+                `  URL: ${request.url}\n` +
+                "  Open this secure page? [y/N] ",
+            ),
           );
-        }),
+          if (answer === null) return { action: "cancel" };
+          if (!/^(y|yes)$/i.test(answer.trim())) return { action: "decline" };
+          try {
+            const { defaultOpenBrowser } = await import("../lib/mcp-oauth.js");
+            return {
+              action: defaultOpenBrowser(request.url) ? "accept" : "cancel",
+            };
+          } catch {
+            return { action: "cancel" };
+          }
+        }
+        const answer = await question.ask(
+          chalk.yellow(`\n  MCP [${request.server}] ${label}\n  > `),
+        );
+        const trimmed = answer?.trim();
+        if (!trimmed) return { action: "cancel" };
+        let content = { value: trimmed };
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (parsed && typeof parsed === "object") content = parsed;
+        } catch {
+          // Plain text is a valid single-field answer.
+        }
+        return { action: "accept", content };
+      },
       { timeoutMs: options.mcpElicitationTimeoutMs },
     );
   }
@@ -5582,42 +5813,58 @@ async function startAgentReplInWorkspaceOwned(
   // Idle Esc presses (no active turn) are ignored, and escape-prefixed key
   // sequences (arrows etc.) never reach here as bare "escape".
   _turnAbort = null;
+  const interruptTurn = () => {
+    if (!_turnAbort || _turnAbort.signal.aborted) return false;
+    process.stdout.write(chalk.yellow("\n⎋ interrupting…\n"));
+    _turnAbort.abort();
+    _replQuestions.cancelActive();
+    if (_settingsHooks) {
+      import("../lib/settings-hook-events.js")
+        .then(({ runObserveHooks }) =>
+          runObserveHooks(
+            _settingsHooks,
+            "SessionPause",
+            {
+              session_id: sessionId,
+              reason: "user-interrupt",
+              cwd: process.cwd(),
+            },
+            { cwd: process.cwd() },
+          ),
+        )
+        .catch(() => {});
+    }
+    return true;
+  };
   let _lastIdleEscAt = 0;
   let _replKeypressHandler = null;
   if (process.stdin.isTTY) {
     _replKeypressHandler = async (_str, key) => {
       const k = key || {};
-      // 1) Turn abort always wins, regardless of vim mode.
-      if (k.name === "escape" && !k.meta && _turnAbort) {
+      const escape = isStandaloneEscape(k);
+      if (terminalWindow?.handlePickerKey(_str, k)) {
         _consumeReadlineKeypress(key);
-        process.stdout.write(chalk.yellow("\n⎋ interrupting…\n"));
-        try {
-          _turnAbort.abort();
-        } catch {
-          /* already aborted */
-        }
-        _turnAbort = null;
-        // settings.json SessionPause hooks: the user interrupted the in-flight
-        // turn — the session stays open, the current work is suspended. The
-        // keypress handler can't await, so fire observe-only fire-and-forget.
-        if (_settingsHooks) {
-          import("../lib/settings-hook-events.js")
-            .then(({ runObserveHooks }) =>
-              runObserveHooks(
-                _settingsHooks,
-                "SessionPause",
-                {
-                  session_id: sessionId,
-                  reason: "user-interrupt",
-                  cwd: process.cwd(),
-                },
-                { cwd: process.cwd() },
-              ),
-            )
-            .catch(() => {});
+        return;
+      }
+      // 1) Turn abort always wins, regardless of vim mode.
+      if (escape && (_turnAbort || _replQuestions.isActive())) {
+        _consumeReadlineKeypress(key);
+        if (!interruptTurn()) _replQuestions.cancelActive();
+        return;
+      }
+      if (
+        _tuiMode === "fullscreen" &&
+        (k.name === "pageup" || k.name === "pagedown")
+      ) {
+        _consumeReadlineKeypress(key);
+        if (_replQuestions.isActive()) {
+          terminalWindow.pageQuestion(k.name === "pageup" ? -1 : 1);
+        } else {
+          terminalWindow.scroll(k.name === "pageup" ? 1 : -1);
         }
         return;
       }
+      if (_replQuestions.isActive()) return;
 
       // 1.5) Shift+Tab cycles the session approval tier (Claude-Code mode
       // cycling): strict → trusted → autopilot → strict. Drives the existing
@@ -5627,13 +5874,16 @@ async function startAgentReplInWorkspaceOwned(
       if (isShiftTab) {
         _consumeReadlineKeypress(key);
         if (
+          !planManager.executionLock &&
           _approvalGate &&
           sessionId &&
           typeof _approvalGate.setSessionPolicy === "function"
         ) {
           // "auto" rides the trusted tier, so it cycles as trusted → autopilot
           // (cycling is also how you exit auto mode without /permissions).
-          const next = nextTier(gateTierFor(_sessionTier));
+          let next = nextTier(gateTierFor(_sessionTier));
+          if (next === "autopilot" && fallbackPermissionMode === "default")
+            next = nextTier(next);
           try {
             await _approvalGate.setSessionPolicy(sessionId, next);
             await _approvalGate.awaitPersistence?.();
@@ -5653,6 +5903,40 @@ async function startAgentReplInWorkspaceOwned(
           process.stdout.write("\x07"); // no gate this session
         }
         return;
+      }
+
+      if (_tuiMode === "fullscreen" && !_vim) {
+        if (
+          (k.meta || k.shift) &&
+          (k.name === "return" || k.name === "enter")
+        ) {
+          _consumeReadlineKeypress(key);
+          rl.line =
+            rl.line.slice(0, rl.cursor) + "\n" + rl.line.slice(rl.cursor);
+          rl.cursor++;
+          terminalWindow.schedule();
+          return;
+        }
+        if (terminalWindow.handleSlashKey(k)) {
+          _consumeReadlineKeypress(key);
+          return;
+        }
+        if (
+          k.name === "up" &&
+          !k.ctrl &&
+          !k.meta &&
+          !k.shift &&
+          _processingLine &&
+          !rl.line &&
+          _pendingLines.length
+        ) {
+          _consumeReadlineKeypress(key);
+          const pending = _pendingLines.pop();
+          rl.line = pending.steer ? `/steer ${pending.line}` : pending.line;
+          rl.cursor = rl.line.length;
+          terminalWindow.schedule();
+          return;
+        }
       }
 
       // 1.75) Prompt interaction keybindings share the controller used by
@@ -5690,7 +5974,7 @@ async function startAgentReplInWorkspaceOwned(
       if (_vimEnabled && !_turnAbort) {
         if (!_vim) {
           // INSERT mode — readline owns the keys; Esc switches to NORMAL.
-          if (k.name === "escape" && !k.meta) {
+          if (escape) {
             _consumeReadlineKeypress(key);
             _vimEnterNormal();
           }
@@ -5718,7 +6002,7 @@ async function startAgentReplInWorkspaceOwned(
       }
 
       // 3) Non-vim: double-Esc while idle → rewind picker shortcut.
-      if (k.name !== "escape" || k.meta) return;
+      if (!escape) return;
       _consumeReadlineKeypress(key);
       const nowTs = Date.now();
       if (nowTs - _lastIdleEscAt < 600) {
@@ -5801,15 +6085,59 @@ async function startAgentReplInWorkspaceOwned(
   let _ctxRequestWindow = null;
   let _turnCount = 0;
   const _costStore = newCostStore(); // running token spend for `/cost`
-  let _renderStatus = null;
+
+  const recentModels = new Map();
+  const applyPendingModel = () => {
+    if (!pendingModel) return;
+    model = pendingModel;
+    pendingModel = null;
+    _curModel = model;
+    _ctxRequestWindow = null;
+    _modelPinned = true;
+    terminalWindow?.schedule();
+  };
+  const selectModel = (next, defer) => {
+    pendingModel = next;
+    if (!defer) applyPendingModel();
+    if (!recentModels.has(provider)) recentModels.set(provider, new Set());
+    recentModels.get(provider).add(next);
+    logger.info(
+      defer
+        ? `Next turn will use ${chalk.cyan(next)}`
+        : `Model: ${chalk.cyan(next)}`,
+    );
+    maybeWarnDeprecatedModel({ model: next });
+  };
+  const modelChoices = (selected) => {
+    // The gateway catalog distinguishes chat models by compatible wire API.
+    const protocol = provider === "custom" ? "openai" : provider;
+    const known = isLkEndpoint(baseUrl)
+      ? LK_MODELS.filter(
+          (entry) =>
+            entry.type === "chat" &&
+            entry.compatibleProtocols.includes(protocol),
+        ).map((entry) => entry.id)
+      : resolveProviderDefinition(provider)?.models || [];
+    return [
+      ...new Set([
+        selected,
+        model,
+        ...(recentModels.get(provider) || []),
+        ...known,
+      ]),
+    ];
+  };
   try {
     const slm = await import("../lib/status-line.js");
     const _sl = slm.default || slm;
     const _slCfg = _sl.loadStatusLineConfig({ cwd: process.cwd() });
+    const _statusThreshold = _sl.loadStatusLineContextThreshold({
+      cwd: process.cwd(),
+    });
     _customStatus = !!_slCfg;
     const _slDisabled = _sl.isStatusLineDisabled({ cwd: process.cwd() });
     if (_slDisabled) _statusLineEnabled = false;
-    _renderStatus = () => {
+    _renderStatus = (taskStatus = {}) => {
       if (!_statusLineEnabled) return null;
       try {
         const context = _sl.buildContext({
@@ -5821,6 +6149,8 @@ async function startAgentReplInWorkspaceOwned(
           contextWindow:
             _ctxRequestWindow ?? getContextWindow(_curModel, provider, options),
           turn: _turnCount,
+          contextUsageThreshold: _statusThreshold,
+          ...taskStatus,
         });
         // Custom command wins; otherwise the built-in context-usage render.
         if (_slCfg) {
@@ -5839,6 +6169,7 @@ async function startAgentReplInWorkspaceOwned(
   }
 
   const prompt = () => {
+    if (_replQuestions.isActive()) return;
     if (_statusLineEnabled && _renderStatus) {
       const line = _renderStatus();
       // Built-in line is dimmed; a custom command may carry its own ANSI.
@@ -5846,7 +6177,7 @@ async function startAgentReplInWorkspaceOwned(
         process.stdout.write((_customStatus ? line : chalk.dim(line)) + "\n");
     }
     rl.setPrompt(getPrompt());
-    rl.prompt();
+    rl.prompt(true);
   };
 
   // Fire SessionStart hook (fire-and-forget; hook failures never break REPL)
@@ -5956,11 +6287,12 @@ async function startAgentReplInWorkspaceOwned(
           !_runtimeLedgerTerminalLatch.isTripped()
         ) {
           const next = _pendingLines.shift();
-          await handleLine(next);
+          await handleLine(next.line);
           if (!(await _waitForReplOutput())) return;
         }
       } finally {
         _processingLine = false;
+        if (!_replClosing) applyPendingModel();
         settleLine();
         _lineSettled = null;
         _mcpTaskAutoWakeRunning = false;
@@ -5982,7 +6314,8 @@ async function startAgentReplInWorkspaceOwned(
     kickMcpTaskAutoWake();
     return true;
   };
-  const handleLine = async (input) => {
+  const handleLine = async (input, concurrent = false) => {
+    if (!concurrent) applyPendingModel();
     let mcpAutoWakeDelivery =
       input === _mcpTaskAutoWakeSentinel
         ? _mcpTaskAutoWakeQueue.shift() || null
@@ -6007,16 +6340,18 @@ async function startAgentReplInWorkspaceOwned(
       }
     }
     // Backslash continuation — accumulate and re-prompt without firing a turn.
-    const _cont = analyzeContinuation(input);
-    if (_cont.continued) {
-      _mlBuffer.push(_cont.text);
-      rl.setPrompt(chalk.dim("... "));
-      rl.prompt();
-      return;
-    }
-    if (_mlBuffer.length) {
-      input = joinContinuation(_mlBuffer, input);
-      _mlBuffer.length = 0;
+    if (!concurrent) {
+      const continuation = analyzeContinuation(input);
+      if (continuation.continued) {
+        _mlBuffer.push(continuation.text);
+        rl.setPrompt(chalk.dim("... "));
+        rl.prompt(true);
+        return;
+      }
+      if (_mlBuffer.length) {
+        input = joinContinuation(_mlBuffer, input);
+        _mlBuffer.length = 0;
+      }
     }
 
     const rawLine = input.trim();
@@ -6119,6 +6454,18 @@ async function startAgentReplInWorkspaceOwned(
       rl.close();
       return;
     }
+    if (trimmed === "/interrupt") {
+      if (!interruptTurn()) logger.info("No active model turn to interrupt.");
+      prompt();
+      return;
+    }
+    if (trimmed === "/steer") {
+      logger.info(
+        "Use /steer <message> to adjust the current task at a safe boundary.",
+      );
+      prompt();
+      return;
+    }
 
     // The interaction commands are registered through the shared registry,
     // while the mature REPL handlers below remain on their existing direct
@@ -6136,6 +6483,12 @@ async function startAgentReplInWorkspaceOwned(
     if (trimmed === "/help") {
       logger.log(chalk.bold("\nCommands:"));
       logger.log(
+        `  ${chalk.cyan("/interrupt")}  Stop the current turn without closing the session`,
+      );
+      logger.log(
+        `  ${chalk.cyan("/steer <message>")}  Adjust the task at the next safe boundary. Plain messages wait for the next turn`,
+      );
+      logger.log(
         `  ${chalk.cyan("! <cmd>")}     Run a shell command directly (output joins context)`,
       );
       logger.log(
@@ -6148,7 +6501,7 @@ async function startAgentReplInWorkspaceOwned(
         `  ${chalk.cyan("/exit")}       Exit the agent (alias: /quit)`,
       );
       logger.log(
-        `  ${chalk.cyan("/model")}      Show/change model (/model <name>)`,
+        `  ${chalk.cyan("/model")}      Select a model or enter /model <id>`,
       );
       logger.log(`  ${chalk.cyan("/provider")}   Show/change provider`);
       logger.log(
@@ -6624,27 +6977,35 @@ async function startAgentReplInWorkspaceOwned(
       return;
     }
 
-    if (trimmed.startsWith("/model")) {
+    if (isModelCommand(trimmed)) {
       const arg = trimmed.slice(6).trim();
       if (arg) {
-        model = arg;
-        _curModel = model; // keep the status-line readout in sync
-        _modelPinned = true; // explicit choice — fast mode must not override it
-        logger.info(`Model: ${chalk.cyan(model)}`);
-        // Claude-Code 2.1.183 parity: warn when the newly-selected model is a
-        // provider-retired/deprecated snapshot. Headless paths already warn via
-        // maybeWarnDeprecatedModel; the interactive /model switch did not, so a
-        // user could silently switch to a retired id and only learn of it when
-        // the next turn fails with an opaque "model not found".
-        try {
-          const { maybeWarnDeprecatedModel } =
-            await import("../lib/model-deprecation.js");
-          maybeWarnDeprecatedModel({ model });
-        } catch {
-          // deprecation notice is best-effort
-        }
+        if (arg.length > 256 || /[\s\p{Cc}]/u.test(arg))
+          logger.info("Usage: /model <model-id>");
+        else selectModel(arg, concurrent && _processingLine);
       } else {
-        logger.info(`Current model: ${chalk.cyan(model)}`);
+        const selected = pendingModel || model;
+        const choices = modelChoices(selected);
+        if (_tuiMode === "fullscreen") {
+          const pickerProvider = provider;
+          terminalWindow.showPicker({
+            title: `Select model · ${pickerProvider}`,
+            choices,
+            selected,
+            current: model,
+            onSelect: (next) => {
+              if (provider === pickerProvider)
+                selectModel(next, _processingLine);
+              else logger.info("Provider changed. Run /model again.");
+            },
+          });
+        } else {
+          logger.info(`Current model: ${chalk.cyan(model)}`);
+          if (pendingModel)
+            logger.info(`Next model: ${chalk.cyan(pendingModel)}`);
+          logger.info(`Models for ${provider}: ${choices.join(", ")}`);
+          logger.info("Use /model <model-id> to switch.");
+        }
       }
       prompt();
       return;
@@ -6924,10 +7285,10 @@ async function startAgentReplInWorkspaceOwned(
         prompt();
         return;
       }
-      if (_screenReaderMode && next === "fullscreen") {
+      if (!canUseTerminalWindow && next === "fullscreen") {
         logger.info(
           chalk.gray(
-            "Screen-reader mode is on — staying in default (scrollback) view.",
+            "Fullscreen requires an interactive terminal with screen-reader mode off.",
           ),
         );
         prompt();
@@ -7297,12 +7658,19 @@ async function startAgentReplInWorkspaceOwned(
               try {
                 const { createBranchSession } =
                   await import("../harness/jsonl-session-store.js");
+                const parent = readSessionHostResumeState(sessionId);
+                if (parent && !isVerifiedSessionHostSnapshot(parent.snapshot)) {
+                  throw new Error(
+                    "Canonical session history could not be verified",
+                  );
+                }
                 const res = createBranchSession({
                   branchSessionId: plan.branchSessionId,
                   parentSessionId: sessionId,
                   parentTurnId: plan.parentTurnId,
                   messages: messages.slice(0, turnIndex),
                   meta: { title: `Branch of ${sessionId}` },
+                  sessionExecutionScope: parent?.sessionExecutionScope,
                 });
                 logger.log(
                   chalk.green(
@@ -7421,12 +7789,13 @@ async function startAgentReplInWorkspaceOwned(
             if (rewindConversation)
               pruneMarksAfter(_checkpointMarks, turnIndex);
             if (cp) {
-              const q = (p) => new Promise((r) => rl.question(p, r));
               const promptText = rewindConversation
                 ? `  Also restore files to before this turn? (checkpoint ${cp.id}) [Y/n] `
                 : `  Restore files to before this turn? (checkpoint ${cp.id}) [Y/n] `;
-              const ans = (await q(chalk.yellow(promptText)))
-                .trim()
+              const ans = (
+                await _replQuestions.create().ask(chalk.yellow(promptText))
+              )
+                ?.trim()
                 .toLowerCase();
               if (ans === "" || ans === "y" || ans === "yes") {
                 try {
@@ -7820,6 +8189,31 @@ async function startAgentReplInWorkspaceOwned(
     // Session info
     if (trimmed === "/session" || trimmed.startsWith("/session ")) {
       const sessionArg = trimmed.slice(8).trim();
+      if (sessionArg === "links") {
+        try {
+          const { listJsonlSessions, readJsonlSessionParent, sessionExists } =
+            await import("../harness/jsonl-session-store.js");
+          logger.log(`Session: ${sessionId}`);
+          if (sessionExists(sessionId)) {
+            const parent = readJsonlSessionParent(sessionId);
+            if (parent) logger.log(`Parent: /session resume ${parent}`);
+            for (const { id } of listJsonlSessions({ limit: 10 })) {
+              if (id === sessionId) continue;
+              try {
+                if (readJsonlSessionParent(id) === sessionId) {
+                  logger.log(`Child: /session resume ${id}`);
+                }
+              } catch {
+                // Another session may have been closed or removed while listing.
+              }
+            }
+          }
+        } catch (error) {
+          logger.error(`Session links could not be read: ${error.message}`);
+        }
+        prompt();
+        return;
+      }
       if (sessionArg.startsWith("resume ")) {
         const resumeId = sessionArg.slice(7).trim();
         try {
@@ -7855,6 +8249,12 @@ async function startAgentReplInWorkspaceOwned(
                 initialCandidate.sessionId,
               );
               if (!prepared.ok) throw prepared.error;
+              const targetPlan = openSessionPlan(prepared.sessionId);
+              if (targetPlan.permissionMode)
+                assertManagedPermissionMode(
+                  targetPlan.permissionMode,
+                  _managedSettings,
+                );
               const preparedSideEffects = _prepareReplSideEffects(
                 prepared.sessionId,
                 { recover: true },
@@ -7882,6 +8282,24 @@ async function startAgentReplInWorkspaceOwned(
                   prepared.conversationMessages.at(-1)?.role === "user",
                 logMessage: `Resumed JSONL session ${prepared.sessionId} (${prepared.rebuiltMessages.length} messages)`,
               });
+              const targetMode = parsePermissionModeArg(
+                targetPlan.permissionMode ||
+                  (reuseCurrentLease
+                    ? _sessionTier
+                    : savedPermissionMode(prepared.sessionId)) ||
+                  "strict",
+              );
+              if (typeof _approvalGate?.setSessionPolicy === "function") {
+                await _approvalGate.setSessionPolicy(
+                  prepared.sessionId,
+                  targetMode.tier,
+                );
+                await _approvalGate.awaitPersistence?.();
+              } else if (targetPlan.manager.executionLock) {
+                throw new Error(
+                  "Cannot apply the approved plan's permission mode",
+                );
+              }
               const committed = commitPreparedReplJsonlResume(
                 prepared,
                 () => _applyPreparedResumeState(preparedState),
@@ -7896,7 +8314,16 @@ async function startAgentReplInWorkspaceOwned(
               }
               const previousLease = _replaceSessionHostLease(targetLease);
               adoptedTargetLease = true;
+              planManager = targetPlan.manager;
+              setSessionTier(
+                targetMode.auto
+                  ? "auto"
+                  : targetMode.dontAsk
+                    ? "dontAsk"
+                    : targetMode.tier,
+              );
               _replSideEffects = preparedSideEffects.sideEffects;
+              if (prepared.scopeNotice) logger.warn(prepared.scopeNotice);
               if (preparedSideEffects.warning) {
                 logger.warn(preparedSideEffects.warning);
               }
@@ -8263,10 +8690,12 @@ async function startAgentReplInWorkspaceOwned(
           for (const r of results) {
             const snippet = (r.snippet || "").substring(0, 120);
             logger.log(
-              `  ${chalk.cyan(r.sessionId.substring(0, 20))} [${chalk.dim(r.role)}] ${snippet}`,
+              `  ${chalk.cyan(r.sessionId)} [${chalk.dim(r.role)}] ${snippet}`,
             );
           }
-          logger.log("");
+          logger.log(
+            "Resume one with /session resume <id>. Use /session links to show its parent and recent branches.",
+          );
         }
       } catch (err) {
         logger.error(`Search failed: ${err.message}`);
@@ -8687,7 +9116,6 @@ async function startAgentReplInWorkspaceOwned(
 
     // Plan mode commands
     if (trimmed.startsWith("/plan")) {
-      const planManager = getPlanModeManager();
       const subCmd = trimmed.slice(5).trim();
 
       if (!subCmd || subCmd === "enter") {
@@ -8696,7 +9124,12 @@ async function startAgentReplInWorkspaceOwned(
             "Already in plan mode. Use /plan show, /plan approve, or /plan reject.",
           );
         } else {
-          planManager.enterPlanMode({ title: "Agent Plan" });
+          const result = planManager.enterPlanMode({ title: "Agent Plan" });
+          if (result.error) {
+            logger.error(result.error);
+            prompt();
+            return;
+          }
           logger.success(
             "Entered plan mode. Write tools are blocked until you approve the plan.",
           );
@@ -8762,24 +9195,36 @@ async function startAgentReplInWorkspaceOwned(
               logger.warn(`Advisor plan review skipped: ${error.message}`);
             }
           }
-          planManager.approvePlan();
+          const approved = planManager.approvePlan({
+            permissionMode: permissionModeForTier(_sessionTier),
+          });
+          if (approved.error) {
+            logger.error(approved.error);
+            prompt();
+            return;
+          }
+          if (!_recordPlanApproval()) return;
           logger.success(
             `Plan approved! ${planManager.currentPlan.items.length} items ready for execution.`,
           );
-          logger.info(
-            "Write/execute tools are now unlocked. The AI can proceed.",
-          );
+          logger.info("The AI can execute the approved plan items.");
           messages.push({
             role: "system",
-            content: `[PLAN APPROVED] The user has approved your plan with ${planManager.currentPlan.items.length} items. You can now use all tools including write_file, edit_file, run_shell, and run_skill. Execute the plan items in order.`,
+            content:
+              "[PLAN APPROVED] Execute the approved plan items in order. Request a plan revision before using a write or execution tool outside the approval.",
           });
         }
       } else if (subCmd === "reject" || subCmd === "no") {
         if (!planManager.isActive()) {
           logger.info("No plan to reject.");
         } else {
-          planManager.rejectPlan("User rejected");
-          logger.info("Plan rejected. Exited plan mode.");
+          const wasApproved = Boolean(planManager.executionLock);
+          const result = planManager.rejectPlan("User rejected");
+          if (result.error) logger.error(result.error);
+          else {
+            if (wasApproved && !_recordPlanApproval()) return;
+            logger.info("Plan rejected. Exited plan mode.");
+          }
         }
       } else if (subCmd === "risk") {
         if (!planManager.isActive() || !planManager.currentPlan) {
@@ -8808,17 +9253,25 @@ async function startAgentReplInWorkspaceOwned(
         } else {
           logger.info("Executing plan items in DAG order...");
           try {
-            const { results, success } = await planManager.executePlan(
-              async (item) => {
-                if (item.tool && item.params) {
-                  process.stdout.write(
-                    chalk.gray(`  [${item.tool}] ${item.title}\n`),
-                  );
-                  return await _runReplDirectTool(item.tool, item.params);
-                }
-                return { skipped: true };
-              },
-            );
+            const execution = await planManager.executePlan(async (item) => {
+              if (item.tool && item.params) {
+                process.stdout.write(
+                  chalk.gray(`  [${item.tool}] ${item.title}\n`),
+                );
+                const result = await _runReplDirectTool(
+                  item.tool,
+                  item.params,
+                  {
+                    approvedPlanExecution: true,
+                  },
+                );
+                if (result?.error) throw new Error(result.error);
+                return result;
+              }
+              return { skipped: true };
+            });
+            if (execution.error) throw new Error(execution.error);
+            const { results, success } = execution;
             for (const r of results) {
               const icon = r.success ? chalk.green("✓") : chalk.red("✗");
               logger.log(
@@ -8828,15 +9281,22 @@ async function startAgentReplInWorkspaceOwned(
             logger.info(
               `Plan execution ${success ? "completed" : "finished with errors"}.`,
             );
-            planManager.exitPlanMode({ savePlan: true });
+            const exited = planManager.exitPlanMode({ savePlan: true });
+            if (exited.error) throw new Error(exited.error);
+            if (!_recordPlanApproval()) return;
           } catch (err) {
             logger.error(`Plan execution failed: ${err.message}`);
           }
         }
       } else if (subCmd === "exit") {
         if (planManager.isActive()) {
-          planManager.exitPlanMode({ savePlan: true });
-          logger.info("Exited plan mode.");
+          const wasApproved = Boolean(planManager.executionLock);
+          const result = planManager.exitPlanMode({ savePlan: true });
+          if (result.error) logger.error(result.error);
+          else {
+            if (wasApproved && !_recordPlanApproval()) return;
+            logger.info("Exited plan mode.");
+          }
         } else {
           logger.info("Not in plan mode.");
         }
@@ -9027,8 +9487,40 @@ async function startAgentReplInWorkspaceOwned(
       return;
     }
     if (trimmed === "/mcp" || trimmed.startsWith("/mcp ")) {
-      const mcpClient = _getReplHostMcp()?.mcpClient;
-      logger.log(renderMcpSurface(mcpClient));
+      const hostMcp = _getReplHostMcp();
+      const argument = trimmed.slice(4).trim();
+      const refresh =
+        argument === "--refresh" || argument.startsWith("--refresh ");
+      const server = readSlashArgument(refresh ? argument.slice(9) : argument);
+      if (refresh && !server) {
+        logger.log("Usage: /mcp --refresh <server>");
+        prompt();
+        return;
+      }
+      const deferred = hostMcp?.listDeferredMcpServers?.() || [];
+      if (server && deferred.some(({ name }) => name === server)) {
+        if (!(await hostMcp.activateDeferredMcpServer(server))) {
+          prompt();
+          return;
+        }
+      }
+      if (refresh && !(await hostMcp?.mcpClient?.refreshTools(server))) {
+        logger.log(
+          "MCP tool refresh did not complete. Check the connection and retry.",
+        );
+        prompt();
+        return;
+      }
+      logger.log(renderMcpSurface(hostMcp?.mcpClient, server));
+      if (!server && deferred.length) {
+        logger.log("MCP servers available on demand:");
+        for (const item of deferred) {
+          logger.log(
+            `  ${item.name} (${item.toolNames.length} cached tool names)`,
+          );
+        }
+        logger.log("Use /mcp <server> to connect.");
+      }
       prompt();
       return;
     }
@@ -9217,7 +9709,7 @@ async function startAgentReplInWorkspaceOwned(
     // `/permissions` — allow/ask/deny rules in effect this session (Claude-Code
     // parity): what the agent runs unprompted, asks about, or is blocked from.
     if (trimmed === "/permissions" || trimmed.startsWith("/permissions ")) {
-      const arg = trimmed.slice("/permissions".length).trim();
+      const arg = readSlashArgument(trimmed.slice("/permissions".length));
       if (arg === "denials" || arg === "denied") {
         // Review what the agent was BLOCKED from running this session
         // (Claude-Code 2.1.193 "recent denials").
@@ -9239,6 +9731,10 @@ async function startAgentReplInWorkspaceOwned(
             "Usage: /permissions [strict|trusted|autopilot|auto|dontask]  " +
               "(aliases: default · manual · accept-edits · bypass). No arg = show rules.",
           );
+        } else if (planManager.executionLock) {
+          logger.info(
+            "The approved plan locks the current permission mode. Use /plan exit to release it.",
+          );
         } else if (
           !_approvalGate ||
           !sessionId ||
@@ -9249,6 +9745,7 @@ async function startAgentReplInWorkspaceOwned(
           );
         } else {
           try {
+            assertSessionTier(parsed.tier);
             await _approvalGate.setSessionPolicy(sessionId, parsed.tier);
             await _approvalGate.awaitPersistence?.();
             setSessionTier(
@@ -9889,7 +10386,11 @@ async function startAgentReplInWorkspaceOwned(
     // get a 401). Runnable-first: keep the configured (working) model instead.
     let activeModel = model;
     const taskDetection = detectTaskType(promptText);
-    if (taskDetection.confidence > 0.3 && !mcpContinuationStarted) {
+    if (
+      !_modelPinned &&
+      taskDetection.confidence > 0.3 &&
+      !mcpContinuationStarted
+    ) {
       const recommended = selectModelForTask(provider, taskDetection.taskType);
       const switchTo = runnableTaskModel({
         provider,
@@ -10068,10 +10569,12 @@ async function startAgentReplInWorkspaceOwned(
       const activeMcpRuntime = _activateMcpHostRuntime();
       const activeRawMcpClient = activeMcpRuntime.rawClient || undefined;
       _refreshProjectContext();
+      const turnSignal = combineReplSignals(_turnAbort.signal, options.signal);
       const {
         content: response,
         usageEvents,
         thinking: reasoning,
+        steeringPending,
       } = await agentLoop(messages, {
         contextMemoryRecall: recallMemory,
         contextMemoryModelWindowTokens: options.contextMemoryModelWindowTokens,
@@ -10084,20 +10587,21 @@ async function startAgentReplInWorkspaceOwned(
         // user instead of leaving them staring at a silent pause. To stderr so
         // it never corrupts the streamed answer on stdout.
         onStreamRetry: (attempt, error, telemetry = {}) => {
+          const notice =
+            formatLkRetryNotice(telemetry.retryDelayMs, telemetry.lkBackup) ||
+            "connection dropped — retrying";
           process.stderr.write(
-            chalk.dim(
-              `  ⟳ connection dropped — retrying (attempt ${attempt})…\n`,
-            ),
+            chalk.dim(`  ⟳ ${notice} (attempt ${attempt})…\n`),
           );
           if (useJsonl && sessionId) {
             try {
-              appendLlmRetryCompact(sessionId, {
-                attempt,
-                durationMs: telemetry.durationMs,
-                provider: telemetry.provider || provider,
-                model: telemetry.model || activeModel,
-                reason: classifyStreamRetryReason(error),
-              });
+              appendLlmRetryCompact(
+                sessionId,
+                streamRetryObservation(attempt, error, telemetry, {
+                  provider,
+                  model: activeModel,
+                }),
+              );
             } catch (persistenceError) {
               throw markRuntimeLedgerPersistenceError(persistenceError);
             }
@@ -10126,7 +10630,16 @@ async function startAgentReplInWorkspaceOwned(
         // of hanging forever. undefined → agent-core's 180s default (matches cc
         // chat/ask); config.llm.streamStallTimeoutMs tunes or disables (0).
         streamStallTimeoutMs: _streamStallTimeoutMs,
-        signal: combineReplSignals(_turnAbort.signal, options.signal),
+        signal: turnSignal,
+        shouldYieldToUser: () => _pendingLines[0]?.steer === true,
+        ...(process.stdin.isTTY
+          ? {
+              interaction: {
+                askUser: (request) =>
+                  askReplUser(_replQuestions, request, turnSignal),
+              },
+            }
+          : {}),
         // On an auto-detected image turn, switch to the vision LLM for this
         // turn only (provider/baseUrl/apiKey unchanged, model → vision model).
         provider: _visionLlm ? _visionLlm.provider : provider,
@@ -10165,7 +10678,12 @@ async function startAgentReplInWorkspaceOwned(
         sideEffects: _replSideEffects,
         denialLog: _recentDenials,
         persistRecentDenials: true,
+        onModelDecision:
+          useJsonl && sessionId
+            ? (event) => appendEvent(sessionId, "model_decision", event)
+            : undefined,
         permissionMode: _sessionTier,
+        planManager,
         // Seed the subagent-contract CEILING with the interactive session's
         // CURRENT approval tier (mapped back to a permission mode) so a spawned
         // sub-agent inherits/tightens from it (tighten-only), mirroring the
@@ -10246,7 +10764,7 @@ async function startAgentReplInWorkspaceOwned(
       // session model as an independent judge. Interactive → REPORT only, never
       // auto re-drive (that autonomous loop is headless-only). Best-effort — an
       // eval failure never disturbs the turn.
-      if (_sessionGoal && !_sessionGoal.done) {
+      if (!steeringPending && _sessionGoal && !_sessionGoal.done) {
         try {
           const rg = await import("../lib/repl-goal.js");
           const fsMod = await import("node:fs");
@@ -10316,16 +10834,14 @@ async function startAgentReplInWorkspaceOwned(
       }
 
       // Fire AssistantResponse hook with rewrite/suppress support
-      const responseDirective = await fireAssistantResponse(
-        _hookDb,
-        response || "",
-        {
-          sessionId,
-          messageCount: messages.length,
-          provider,
-          model: activeModel,
-        },
-      );
+      const responseDirective = steeringPending
+        ? { response: "", suppress: false }
+        : await fireAssistantResponse(_hookDb, response || "", {
+            sessionId,
+            messageCount: messages.length,
+            provider,
+            model: activeModel,
+          });
 
       let effectiveResponse = response;
       if (responseDirective.suppress) {
@@ -10368,7 +10884,7 @@ async function startAgentReplInWorkspaceOwned(
           process.stdout.write("\n\n");
           messages.push({ role: "assistant", content: streamResult.text });
         }
-      } else if (!responseDirective.suppress) {
+      } else if (!responseDirective.suppress && !steeringPending) {
         // Claude-Code 2.1.183 parity: a turn that completes with no answer text
         // (model produced only extended-thinking blocks, or an empty response)
         // otherwise returned to the prompt silently — looking like a no-op/hang.
@@ -10386,11 +10902,13 @@ async function startAgentReplInWorkspaceOwned(
       // for their bounded local generation before reopening readline: writing
       // and refreshing suggestions after rl.prompt() breaks Windows IME
       // composition and can make subsequent Chinese input unusable.
-      const suggestionRun = _promptInteractions.scheduleSuggestions({
-        messages: messages.slice(),
-        lastAssistantText: effectiveResponse || "",
-      });
-      await suggestionRun.promise;
+      if (!steeringPending) {
+        const suggestionRun = _promptInteractions.scheduleSuggestions({
+          messages: messages.slice(),
+          lastAssistantText: effectiveResponse || "",
+        });
+        await suggestionRun.promise;
+      }
 
       // Auto-save session
       if (sessionId) {
@@ -10464,6 +10982,7 @@ async function startAgentReplInWorkspaceOwned(
       _turnBindingProducer?.persistIfDirty();
       // Auto-compact when context grows too large
       if (
+        _pendingLines[0]?.steer !== true &&
         (feature("PROMPT_COMPRESSOR") || contextMemoryCutover.canonical) &&
         _compressor &&
         !_compactionUsageBlock &&
@@ -10481,6 +11000,7 @@ async function startAgentReplInWorkspaceOwned(
           } = await compactConversationWithProvider(messages, {
             compressor: _compressor,
             preserveCompletedExchange: true,
+            trigger: "auto",
             ..._compactOpts(messages),
           });
           const settlement = settleReplCompactionCandidate({
@@ -10555,7 +11075,7 @@ async function startAgentReplInWorkspaceOwned(
       // (the canonical "run the test suite after the turn" trigger) with their
       // results/rewakes drained into the NEXT turn's context (see the async-hook
       // drain above). Best-effort — never break turn completion.
-      if (_settingsHooks) {
+      if (!steeringPending && _settingsHooks) {
         try {
           const { runObserveHooks, dispatchAsyncHooks } =
             await import("../lib/settings-hook-events.js");
@@ -10625,6 +11145,11 @@ async function startAgentReplInWorkspaceOwned(
   rl.on("line", async (input) => {
     if (!(await _waitForReplOutput())) return;
     if (_replClosing) return;
+    const submitted = input.trim();
+    if (_tuiMode === "fullscreen" && submitted) {
+      terminalWindow.follow();
+      terminalWindow.append(`\n> ${input}\n`);
+    }
     if (_runtimeLedgerTerminalLatch.isTripped()) {
       const terminalInput = input.trim();
       if (terminalInput === "/exit" || terminalInput === "/quit") {
@@ -10635,25 +11160,56 @@ async function startAgentReplInWorkspaceOwned(
       }
       return;
     }
-    if (_processingLine) {
-      const concurrentBtw = _slashCommandsDisabled
-        ? null
-        : parseBtwCommand(input.trim());
-      if (concurrentBtw) {
-        // Intentionally do not await: the main turn keeps streaming while this
-        // independent, tool-free snapshot call runs alongside it.
-        const sideCall = runBtwSideQuestion(concurrentBtw, {
-          concurrent: true,
-        });
-        _activeBtwCalls.add(sideCall);
-        void sideCall.then(
-          () => _activeBtwCalls.delete(sideCall),
-          () => _activeBtwCalls.delete(sideCall),
+    const steering = !_slashCommandsDisabled && /^\/steer\s+/u.test(submitted);
+    if (steering) {
+      const text = submitted.replace(/^\/steer\s+/u, "");
+      if (/^[/!#]/u.test(text)) {
+        logger.info("Use /steer with a task message.");
+        return;
+      }
+      input = text;
+      if (_processingLine) {
+        let position = _pendingLines.length;
+        while (position > 0) {
+          const previous = _pendingLines[position - 1];
+          if (previous.steer || /^[/!#]/u.test(previous.line.trimStart()))
+            break;
+          position--;
+        }
+        _pendingLines.splice(position, 0, { line: input, steer: true });
+        logger.log(
+          chalk.gray("Steering input will apply at the next safe boundary."),
         );
         return;
       }
-      if (input.trim()) {
-        _pendingLines.push(input);
+    }
+    if (_processingLine) {
+      const concurrentBtw = _slashCommandsDisabled
+        ? null
+        : parseBtwCommand(submitted);
+      const liveCommand =
+        submitted === "/exit" ||
+        submitted === "/quit" ||
+        (!_slashCommandsDisabled &&
+          (submitted === "/interrupt" ||
+            isModelCommand(submitted) ||
+            liveSlashCommands.has(submitted)));
+      if (liveCommand || concurrentBtw) {
+        const sideCall = liveCommand
+          ? handleLine(input, true)
+          : runBtwSideQuestion(concurrentBtw, { concurrent: true });
+        _activeConcurrentCalls.add(sideCall);
+        void sideCall.then(
+          () => _activeConcurrentCalls.delete(sideCall),
+          (error) => {
+            _activeConcurrentCalls.delete(sideCall);
+            if (!_replClosing) logger.error(error.message);
+          },
+        );
+        return;
+      }
+      if (submitted) {
+        _pendingLines.push({ line: input });
         logger.log(
           chalk.gray(
             `⏸ queued (${_pendingLines.length}) — runs after the current turn`,
@@ -10676,12 +11232,14 @@ async function startAgentReplInWorkspaceOwned(
         !_runtimeLedgerTerminalLatch.isTripped()
       ) {
         const next = _pendingLines.shift();
-        logger.log(chalk.cyan(`▶ running queued input: ${next}`));
-        await handleLine(next);
+        logger.log(chalk.cyan(`▶ running queued input: ${next.line}`));
+        await handleLine(next.line);
         if (!(await _waitForReplOutput())) return;
       }
     } finally {
       _processingLine = false;
+      if (!_replClosing) applyPendingModel();
+      terminalWindow?.schedule();
       settleLine();
       _lineSettled = null;
       kickMcpTaskAutoWake();
@@ -10700,6 +11258,7 @@ async function startAgentReplInWorkspaceOwned(
     if (_replCleanupStarted) return;
     _replCleanupStarted = true;
     _replClosing = true;
+    disposeTerminal();
     _pendingLines.length = 0;
     _mcpTaskAutoWakeQueue.length = 0;
     // Do not certify a Run while its model/tool or auxiliary usage settlement
@@ -10722,7 +11281,7 @@ async function startAgentReplInWorkspaceOwned(
     const autonomousShutdown = autonomousAgent.shutdown();
     void autonomousShutdown.catch(() => {});
     await _lineSettled;
-    await Promise.allSettled([..._activeBtwCalls]);
+    await Promise.allSettled([..._activeConcurrentCalls]);
     try {
       const { interrupted } = await autonomousShutdown;
       if (interrupted > 0 && _evolutionSession !== null) {
@@ -10740,15 +11299,6 @@ async function startAgentReplInWorkspaceOwned(
       }
       for (const listener of _rlKeypressListeners) {
         process.stdin.removeListener("keypress", listener);
-      }
-    }
-    // Leave the alternate screen buffer first so the terminal is restored to
-    // the user's scrollback no matter how the REPL exits.
-    if (_tuiMode === "fullscreen" && process.stdout.isTTY) {
-      try {
-        process.stdout.write(_ALT_LEAVE);
-      } catch (_err) {
-        // best-effort restore
       }
     }
     // Stop inbound channel listeners before anything else — no new external
@@ -10954,7 +11504,10 @@ async function startAgentReplInWorkspaceOwned(
     if (_evolutionSession !== null) {
       try {
         await _evolutionSession.close(
-          _replOutputFailure || _runtimeLedgerTerminalLatch.error() || null,
+          _replOutputFailure ||
+            _planApprovalFailure ||
+            _runtimeLedgerTerminalLatch.error() ||
+            null,
         );
       } catch (error) {
         _replOutputFailure ||= error;
@@ -10964,11 +11517,14 @@ async function startAgentReplInWorkspaceOwned(
       ? _replOutputFailure.code === "EPIPE"
         ? 0
         : 1
-      : 0;
+      : _planApprovalFailure
+        ? 1
+        : 0;
     outputScope.restore();
     process.exit(outputExitCode);
   });
   _replCloseReady = true;
+  if (!_replClosing) terminalWindow?.schedule();
   if (_replClosing) {
     // stdout may have broken before readline and its cleanup handler were fully
     // initialized. Close only now so the complete async teardown runs.

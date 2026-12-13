@@ -1,0 +1,300 @@
+{
+  "scope": "Fresh native runs of previously rejected samples on the corrected questions and repaired project",
+  "taskEdition": "native-maintenance-36plus9/v2",
+  "taskErrata": "native-maintenance-36plus9/v2-errata-1",
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "planDigest": "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a",
+  "specsDigest": "sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7",
+  "packageSet": "docs/research/cli/verify01-package-sets/2026-12-12-lk-candidate185-task-edition-2-errata-1.json",
+  "packageCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "operatorCommits": [
+    "289ca2adde3a6eeb667b245f67c77120e6d7e6fe",
+    "8c6a0e1f8475fe41386fb1b08b95856bbbd6eb15",
+    "ec75e48b7ab42b7ad1aa8d8ee105a8726bec7024"
+  ],
+  "runs": [
+    {
+      "sample": "first-run-linux-jetbrains",
+      "host": "linux",
+      "entry": "jetbrains",
+      "operatorCommit": "ec75e48b7ab42b7ad1aa8d8ee105a8726bec7024",
+      "resumedFrom": "48946799724",
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/48949115971"
+    },
+    {
+      "sample": "first-run-linux-jetbrains",
+      "host": "linux",
+      "entry": "jetbrains",
+      "operatorCommit": "289ca2adde3a6eeb667b245f67c77120e6d7e6fe",
+      "resumedFrom": "48949115971",
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/48951335015"
+    },
+    {
+      "sample": "first-run-linux-jetbrains",
+      "host": "linux",
+      "entry": "jetbrains",
+      "operatorCommit": "8c6a0e1f8475fe41386fb1b08b95856bbbd6eb15",
+      "resumedFrom": null,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/48946799724"
+    },
+    {
+      "sample": "verify-09",
+      "host": "macos",
+      "entry": "jetbrains",
+      "operatorCommit": "ec75e48b7ab42b7ad1aa8d8ee105a8726bec7024",
+      "resumedFrom": null,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/48949335591"
+    },
+    {
+      "sample": "verify-03",
+      "host": "windows",
+      "entry": "jetbrains",
+      "operatorCommit": "8c6a0e1f8475fe41386fb1b08b95856bbbd6eb15",
+      "resumedFrom": null,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/48946792192"
+    }
+  ],
+  "totals": {
+    "sampleCount": 3,
+    "firstPassPassed": 1,
+    "firstCorrectionAdded": 0,
+    "secondCorrectionAdded": 0,
+    "passed": 1,
+    "byRound": [
+      {
+        "round": 0,
+        "eligible": 3,
+        "passed": 1,
+        "failed": 2,
+        "scored": 3,
+        "rate": 0.3333333333333333,
+        "external": 0,
+        "externalAttempts": 0,
+        "pending": 0
+      },
+      {
+        "round": 1,
+        "eligible": 2,
+        "passed": 0,
+        "failed": 2,
+        "scored": 2,
+        "rate": 0.0,
+        "external": 0,
+        "externalAttempts": 0,
+        "pending": 0
+      },
+      {
+        "round": 2,
+        "eligible": 2,
+        "passed": 0,
+        "failed": 2,
+        "scored": 2,
+        "rate": 0.0,
+        "external": 0,
+        "externalAttempts": 0,
+        "pending": 0
+      }
+    ],
+    "terminal": {
+      "passed": 1,
+      "failed": 2,
+      "scored": 3,
+      "rate": 0.3333333333333333,
+      "external": 0,
+      "pending": 0
+    }
+  },
+  "samples": [
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "passed": false,
+      "passedRound": null,
+      "state": "failed",
+      "externalAttempts": 0,
+      "checks": [
+        [
+          {
+            "sample": "first-run-linux-jetbrains",
+            "group": "linux-jetbrains",
+            "round": 0,
+            "run": 48946799724,
+            "delivery": 16605234902,
+            "acceptance": 16605972020,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": false,
+            "sourceSummaryDigest": "sha256:036324ffdd018b0f6a3b538e7e91976acd0103f638da33e83075cff2a177cf97",
+            "receiptDigest": "sha256:a53970ea12c7c23f52223ec8442dd2dbc10690b491619518e475e4e3961b20ac",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 61
+          }
+        ],
+        [
+          {
+            "sample": "first-run-linux-jetbrains",
+            "group": "linux-jetbrains",
+            "round": 1,
+            "run": 48949115971,
+            "delivery": 16606299465,
+            "acceptance": 16607316214,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:e69f02a9a8e8de84ba1bd67b07472668f980edcf562474bdda5cdccf1bf991bf",
+            "receiptDigest": "sha256:8e50d308d5af0db869c9e96308bd9bc7b4532313587466e3a477cccb1bed8e20",
+            "priorReceiptDigest": "sha256:a53970ea12c7c23f52223ec8442dd2dbc10690b491619518e475e4e3961b20ac",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 61
+          }
+        ],
+        [
+          {
+            "sample": "first-run-linux-jetbrains",
+            "group": "linux-jetbrains",
+            "round": 2,
+            "run": 48951335015,
+            "delivery": 16608170446,
+            "acceptance": 16608161166,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": false,
+            "sourceSummaryDigest": "sha256:3d16eee830b5282b6413e2e5935f02649cd3cc5a89fd69e8039a60b59818c318",
+            "receiptDigest": "sha256:d6119e6abfc5b6ef45b19bdffac4cf47fd178415073251a80f54ee79218e2dd4",
+            "priorReceiptDigest": "sha256:8e50d308d5af0db869c9e96308bd9bc7b4532313587466e3a477cccb1bed8e20",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 60
+          }
+        ]
+      ]
+    },
+    {
+      "sampleId": "verify-03",
+      "passed": false,
+      "passedRound": null,
+      "state": "failed",
+      "externalAttempts": 0,
+      "checks": [
+        [
+          {
+            "sample": "verify-03",
+            "group": "win32-jetbrains",
+            "round": 0,
+            "run": 48946792192,
+            "delivery": 16604983340,
+            "acceptance": 16605479930,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:605e783cc83e3af05720498c9755929795087156b4d222c335739a2fe7bda2c2",
+            "receiptDigest": "sha256:6b90072850a00017d51a3cb5b2db58a84bcd73cf91ab19bc0fb6e458037b40f0",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 19
+          }
+        ],
+        [
+          {
+            "sample": "verify-03",
+            "group": "win32-jetbrains",
+            "round": 1,
+            "run": 48946792192,
+            "delivery": 16607210916,
+            "acceptance": 16606762057,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:f8cc1ed49d79641e8667a416b8fe24b8c5ec5fde4583517578e8b51a05a11186",
+            "receiptDigest": "sha256:c37cd187904b6a34d98233bb80e8c85be1ea3f5dfee475db674956d39d6fc0ad",
+            "priorReceiptDigest": "sha256:6b90072850a00017d51a3cb5b2db58a84bcd73cf91ab19bc0fb6e458037b40f0",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 34
+          }
+        ],
+        [
+          {
+            "sample": "verify-03",
+            "group": "win32-jetbrains",
+            "round": 2,
+            "run": 48946792192,
+            "delivery": 16608160332,
+            "acceptance": 16608615197,
+            "outcome": "failed",
+            "passed": false,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:bc74336a11a4fc9df1f69afb273d0f066f15573c14d49a3505a6205040680e17",
+            "receiptDigest": "sha256:5cc63f8c74dc90d11082a0137d29fbe81251925574b2dfa0616f1491d7ac67dd",
+            "priorReceiptDigest": "sha256:c37cd187904b6a34d98233bb80e8c85be1ea3f5dfee475db674956d39d6fc0ad",
+            "stage": "candidate",
+            "code": "CANDIDATE_REGRESSION",
+            "requests": 21
+          }
+        ]
+      ]
+    },
+    {
+      "sampleId": "verify-09",
+      "passed": true,
+      "passedRound": 0,
+      "state": "passed",
+      "externalAttempts": 0,
+      "checks": [
+        [
+          {
+            "sample": "verify-09",
+            "group": "darwin-jetbrains",
+            "round": 0,
+            "run": 48949335591,
+            "delivery": 16606249183,
+            "acceptance": 16607470033,
+            "outcome": "passed",
+            "passed": true,
+            "generationPassed": true,
+            "sourceSummaryDigest": "sha256:74a6c47345da06d3f48eb91b5708a43d688c9a1012c2cb524343caf9dae6191e",
+            "receiptDigest": "sha256:b715f060caaf03c401debb6c1a15a56f8b2904bd24a85d87404807235947ed41",
+            "code": null,
+            "requests": 21
+          }
+        ],
+        [],
+        []
+      ]
+    }
+  ],
+  "usage": {
+    "requests": 277,
+    "withUsage": 277,
+    "statuses": {
+      "200": 277
+    },
+    "errors": {},
+    "inputTokens": 6714851,
+    "outputTokens": 62996
+  },
+  "interruptions": [],
+  "operatorPreparation": [
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "runId": 48945767299,
+      "source": "679245f143068938c07c7e79f9bc12c6963247a2",
+      "stage": "validate",
+      "requests": 0,
+      "scored": false,
+      "error": "Workflow contract test required the historical single-line .184 default expression. Native generation was skipped.",
+      "fixCommit": "8c6a0e1f8475fe41386fb1b08b95856bbbd6eb15"
+    },
+    {
+      "sampleId": "verify-03",
+      "runId": 48945757827,
+      "source": "679245f143068938c07c7e79f9bc12c6963247a2",
+      "stage": "validate",
+      "requests": 0,
+      "scored": false,
+      "error": "Workflow contract test required the historical single-line .184 default expression. Native generation was skipped.",
+      "fixCommit": "8c6a0e1f8475fe41386fb1b08b95856bbbd6eb15"
+    }
+  ]
+}

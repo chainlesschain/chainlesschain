@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Map the CLI's stream-json NDJSON events onto the small message vocabulary
@@ -25,6 +26,19 @@ import java.util.Map;
  * approval / approval_done / plan / error. Pure JDK, headless-testable.
  */
 public final class ChatEvents {
+    private static final Map<String, String> PREFLIGHT_PROMISE_REASONS = Map.of(
+            "unexpected-resolution", "The promise resolved when rejection was expected.",
+            "unexpected-rejection", "The promise rejected when resolution was expected.");
+    private static final Map<String, String> PREFLIGHT_FIXTURE_REASONS = Map.of(
+            "spy-required", "The spy assertion received an ordinary function.",
+            "spy-target-missing", "The object has no property matching the spy target.",
+            "read-only-property", "The fixture assigned to a getter-only property.",
+            "method-not-callable", "Check that the fixture implements the methods called by the source.",
+            "authenticated-dispatch-required", "The dispatch requires an authenticated composition.");
+    private static final Set<String> PERSISTENCE_CODES = Set.of(
+            "CC_SESSION_PERSISTENCE_FAILED", "CC_SESSION_TOOL_ROUND_PERSISTENCE_FAILED",
+            "SESSION_REVISION_STALE", "CC_COMPACTION_REVISION_STALE", "CC_COMPACTION_SETTLEMENT_FAILED");
+    private static final Set<String> PERSISTENCE_PHASES = Set.of("before-model", "after-model", "unspecified");
     private ChatEvents() {}
 
     /** Per-conversation state: did text stream via deltas this turn? */
@@ -138,8 +152,115 @@ public final class ChatEvents {
         return value.length() > max ? value.substring(0, max) : value;
     }
 
+    private static String errorMessage(Object error) {
+        if (error instanceof String) return (String) error;
+        Map<String, Object> detail = asMap(error);
+        return detail != null && detail.get("message") instanceof String ? (String) detail.get("message") : "";
+    }
+
     private static boolean isTrue(Object v) {
         return Boolean.TRUE.equals(v);
+    }
+
+    private static String persistenceFailure(Map<String, Object> event, String subtype) {
+        String code = str(event, "code", "");
+        if (!("error_persistence".equals(subtype) || "error_session_persistence".equals(subtype)
+                || PERSISTENCE_CODES.contains(code))) return null;
+        Map<String, Object> persistence = asMap(event.get("persistence"));
+        String phase = persistence == null ? "unspecified" : str(persistence, "phase", "unspecified");
+        if (!PERSISTENCE_PHASES.contains(phase)) phase = "unspecified";
+        String identifier = code.matches("[A-Z][A-Z0-9_]{0,119}") ? " [" + code + "]" : "";
+        return "Session persistence failed" + identifier + " (phase: " + phase + "). Inspect the saved session before continuing.";
+    }
+
+    private static boolean isWorkspaceFile(String name) {
+        return name.length() <= 1024 && name.indexOf(':') < 0
+                && name.indexOf('\\') < 0 && name.chars().noneMatch(Character::isISOControl)
+                && java.util.Arrays.stream(name.split("/", -1)).noneMatch(
+                    part -> part.isEmpty() || ".".equals(part) || "..".equals(part));
+    }
+
+    private static Map<String, Object> candidateCheckNotice(Map<String, Object> event) {
+        String kind = str(event, "kind", "");
+        if (!Set.of("candidate-execution-preflight-continuation", "candidate-static-preflight-checkpoint", "candidate-correction-failed",
+                "candidate-unresolved-at-completion").contains(kind)
+                || !(event.get("issues") instanceof List<?> issues) || issues.isEmpty()
+                || !(issues.get(0) instanceof Map<?, ?> issue)
+                || !(issue.get("path") instanceof String path) || !isWorkspaceFile(path)
+                || !(issue.get("code") instanceof String code)) return null;
+        String reason = switch (code) {
+            case "javascript-syntax" -> "JavaScript syntax issue";
+            case "unbound-identifier" -> "Missing declaration or import";
+            case "vitest-commonjs-require" -> "Vitest requires an import";
+            case "CANDIDATE_ASSERTION_FAILED" -> "Assertion failed";
+            case "CANDIDATE_EXECUTION_FAILED" -> "Test execution failed";
+            case "CANDIDATE_BEHAVIOR_NOT_DETECTED" -> "Tests missed a behavior change";
+            case "TEST_LOAD_FAILED" -> "Test load failed";
+            case "TEST_CASES_MISSING" -> "No tests ran";
+            case "TEST_CASES_SKIPPED" -> "Some tests did not run";
+            default -> null;
+        };
+        if (reason == null) return null;
+        String line = issue.get("line") instanceof Number n && n.doubleValue() == n.intValue()
+                && n.intValue() > 0 && n.intValue() <= 131072 ? ":" + n.intValue() : "";
+        String detail = "";
+        if (issue.get("reason") instanceof String category
+                && ("CANDIDATE_EXECUTION_FAILED".equals(code) || "CANDIDATE_ASSERTION_FAILED".equals(code))) {
+            String explanation = PREFLIGHT_PROMISE_REASONS.get(category);
+            if (explanation == null && "CANDIDATE_EXECUTION_FAILED".equals(code))
+                explanation = PREFLIGHT_FIXTURE_REASONS.get(category);
+            if (explanation != null) detail = " " + explanation;
+        }
+        if ("CANDIDATE_ASSERTION_FAILED".equals(code) && issue.get("lengths") instanceof Map<?, ?> lengths
+                && lengths.get("expected") instanceof Number expected && lengths.get("actual") instanceof Number actual
+                && isCount(expected) && isCount(actual)) {
+            detail += " Expected length " + expected.longValue() + ", got " + actual.longValue() + ".";
+        }
+        return Map.of("kind", "info", "text", "Candidate preflight: " + reason + " at " + path + line
+                + "." + detail + " Independent acceptance is pending.");
+    }
+
+    private static boolean isCount(Number value) {
+        return value.doubleValue() == value.longValue() && value.longValue() >= 0
+                && value.longValue() <= 9_007_199_254_740_991L;
+    }
+
+    private static String providerStreamDiagnostic(Map<String, Object> event, String code) {
+        if (!"CC_CHAT_COMPLETIONS_STREAM_FAILED".equals(code)
+                || !(event.get("error_details") instanceof Map<?, ?> details)
+                || !"provider_stream".equals(details.get("kind"))
+                || !code.equals(details.get("code"))
+                || !"unconfirmed".equals(details.get("usageSettlement"))
+                || !Boolean.TRUE.equals(details.get("noReplay"))) {
+            return null;
+        }
+        String category = details.get("category") instanceof String value ? value : "";
+        String reason = switch (category) {
+            case "quota_exhausted" -> "The model provider reported that its quota is exhausted.";
+            case "rate_limited" -> "The model provider reported a rate limit.";
+            case "upstream_failure" -> "The model provider reported an upstream failure.";
+            default -> "The model provider stopped the response stream.";
+        };
+        return reason + " [" + code + "] Usage could not be confirmed. This request was not retried. "
+                + "Review the provider's usage before sending again.";
+    }
+
+    private static String unverifiedDelivery(Map<String, Object> event) {
+        if (!"CC_DELIVERABLE_UNVERIFIED".equals(event.get("code"))
+                || !(event.get("delivery") instanceof Map<?, ?> delivery)
+                || !"unverified".equals(delivery.get("status"))) return null;
+        List<String> details = new ArrayList<>();
+        if (delivery.get("files") instanceof List<?> files) {
+            for (Object file : files.subList(0, Math.min(16, files.size()))) {
+                if (file instanceof Map<?, ?> entry && entry.get("path") instanceof String name
+                        && isWorkspaceFile(name) && entry.get("status") instanceof String status
+                        && List.of("missing", "unchanged", "unavailable").contains(status)) {
+                    details.add(name + " (" + status + ")");
+                }
+            }
+        }
+        return "Expected deliverables still need verification."
+                + (details.isEmpty() ? "" : "\nExpected files: " + String.join(", ", details));
     }
 
     private static Map<String, Object> ui(String kind) {
@@ -196,6 +317,7 @@ public final class ChatEvents {
             Map<String, Object> evt, TurnState state) {
         if (evt == null) return null;
         String wireType = str(evt, "type", "");
+        if ("native_delivery_recovery".equals(wireType)) return candidateCheckNotice(evt);
         if ("goal_started".equals(wireType) || "goal_evaluated".equals(wireType)
                 || "goal_completed".equals(wireType) || "goal_exhausted".equals(wireType)) {
             boolean completed = "goal_completed".equals(wireType);
@@ -262,16 +384,33 @@ public final class ChatEvents {
             // round-trip yet): {error:"user_not_reachable"|"user_timeout"} and the
             // model proceeds autonomously — that is NOT a tool FAILURE, so don't
             // paint a scary "✗ … failed"; surface a quiet note instead.
-            Object errO = evt.get("error");
-            String errText = errO instanceof String ? (String) errO : null;
-            if (errText == null) {
-                Map<String, Object> res = asMap(evt.get("result"));
-                Object re = res == null ? null : res.get("error");
-                if (re instanceof String) errText = (String) re;
+            Map<String, Object> result = asMap(evt.get("result"));
+            if (result == null) result = Collections.emptyMap();
+            String errText = errorMessage(evt.get("error"));
+            if (errText.isEmpty()) errText = errorMessage(result.get("error"));
+            boolean benign = "user_not_reachable".equals(errText) || "user_timeout".equals(errText);
+            boolean pollFailed = "check_shell".equals(tool) && "failed".equals(result.get("status"));
+            boolean isError = !benign && (isTrue(evt.get("is_error")) || pollFailed);
+            m.put("isError", isError);
+            if (isError) {
+                if (errText.isEmpty() && pollFailed && result.get("exitCode") instanceof Number)
+                    errText = "Background command exited with code " + result.get("exitCode");
+                if (!errText.isEmpty()) m.put("error", errText.substring(0, Math.min(1200, errText.length())));
+                if (result.get("code") instanceof String) m.put("errorCode", limitedStr(result, "code", 120));
+                if (result.get("hint") instanceof String) m.put("hint", limitedStr(result, "hint", 1200));
+                if ("run_shell".equals(tool) || "check_shell".equals(tool)) {
+                    List<String> output = new ArrayList<>();
+                    for (String stream : new String[]{"stdout", "stderr"}) {
+                        Object excerpt = result.get(stream + "_diagnostics");
+                        if (!(excerpt instanceof String) || ((String) excerpt).isEmpty()) excerpt = result.get(stream);
+                        if (excerpt instanceof String) {
+                            String value = ((String) excerpt).trim();
+                            if (!value.isEmpty()) output.add(value.substring(Math.max(0, value.length() - 600)));
+                        }
+                    }
+                    if (!output.isEmpty()) m.put("commandOutput", String.join("\n", output));
+                }
             }
-            boolean benign = "user_not_reachable".equals(errText)
-                    || "user_timeout".equals(errText);
-            m.put("isError", isTrue(evt.get("is_error")) && !benign);
             if (benign) {
                 // The panel DOES support interactive questions (question_request
                 // round-trip); this benign path is only reached when the user
@@ -340,32 +479,73 @@ public final class ChatEvents {
                 m.put("usage", null);
                 return m;
             }
-            // Budget stops (error_max_turns / error_max_budget) carry the FULL
-            // final text in evt.result — repainting it as the error would
-            // duplicate everything that already streamed, in red. Show the stop
-            // reason instead (the dedicated budget events carry the figures).
             String subtype = str(evt, "subtype", "");
             if ("error_max_turns".equals(subtype) || "error_max_budget".equals(subtype)) {
-                String reason = "error_max_turns".equals(subtype)
-                        ? "⏹ stopped: turn budget exhausted"
-                        : "⏹ stopped: cost budget exhausted";
+                boolean turnBudget = "error_max_turns".equals(subtype);
+                String budgetStatus = turnBudget ? "turn budget exhausted" : "cost budget exhausted";
                 String result = evt.get("result") == null
                         ? "" : String.valueOf(evt.get("result"));
                 m.put("isError", true);
-                m.put("text", sawDelta ? reason
-                        : result.isEmpty() ? reason : result + "\n" + reason);
+                m.put("text", sawDelta || result.isEmpty() ? null : result);
+                m.put("terminalDiagnostic", "⏹ stopped: " + budgetStatus);
+                m.put("budgetStatus", budgetStatus);
                 m.put("usage", evt.get("usage"));
+                if (turnBudget
+                        && evt.get("budget_recovery") instanceof Map<?, ?> recovery
+                        && "turn_budget_exhausted".equals(recovery.get("reason"))) {
+                    List<String> paths = new ArrayList<>();
+                    if (recovery.get("saved_files") instanceof List<?> files) {
+                        for (Object file : files.subList(0, Math.min(16, files.size()))) {
+                            if (file instanceof Map<?, ?> entry && entry.get("path") instanceof String name
+                                    && isWorkspaceFile(name)) {
+                                paths.add(name);
+                            }
+                        }
+                    }
+                    m.put("savedDeliverables", List.copyOf(paths));
+                    m.put("canPrepareContinuation", Boolean.TRUE.equals(recovery.get("can_resume")));
+                }
                 return m;
             }
             boolean isError = isTrue(evt.get("is_error"));
             m.put("isError", isError);
             Object text;
             if (isError) {
-                text = evt.get("error") != null ? evt.get("error")
-                        : evt.get("result") != null ? evt.get("result") : "turn failed";
+                String persistence = persistenceFailure(evt, subtype);
+                text = persistence != null ? persistence : first(evt, "error", "result");
+                if (text == null) text = "turn failed";
+                String code = str(evt, "code", "");
+                String streamDiagnostic = providerStreamDiagnostic(evt, code);
+                String deliveryDiagnostic = unverifiedDelivery(evt);
+                if (persistence == null && streamDiagnostic != null) {
+                    m.put("terminalDiagnostic", streamDiagnostic);
+                    text = null;
+                } else if (persistence == null && deliveryDiagnostic != null) {
+                    m.put("terminalDiagnostic", deliveryDiagnostic);
+                    m.put("deliveryStatus", "delivery unverified");
+                    text = !sawDelta && evt.get("result") instanceof String reply && !reply.isEmpty()
+                            ? reply : null;
+                } else if (persistence == null && "CC_AGENT_REPEATED_FILE_READ".equals(code)) {
+                    m.put("terminalDiagnostic", "⚠ " + text + " [" + code + "]");
+                    text = null;
+                } else if (persistence == null && evt.get("failure") instanceof Map<?, ?> failure) {
+                    Object stage = failure.get("stage");
+                    Object request = failure.get("request_state");
+                    if ("request_transport".equals(stage) && "not_sent".equals(request))
+                        m.put("failureNotice", "The request did not reach the provider. Check the connection and retry.");
+                    else if ("request_transport".equals(stage) && "unknown".equals(request))
+                        m.put("failureNotice", "Request outcome is unknown. Review the saved session and provider usage before retrying.");
+                    else if ("provider_request".equals(stage) && "response_received".equals(request))
+                        m.put("failureNotice", "Provider responded with an error. Review the provider details before retrying.");
+                }
             } else {
                 // If text streamed via deltas, the final result repeats it — drop.
                 text = sawDelta ? null : evt.get("result");
+                if (evt.get("delivery") instanceof Map<?, ?> delivery
+                        && "verified".equals(delivery.get("status"))
+                        && "not_verified".equals(delivery.get("checks"))) {
+                    m.put("terminalDiagnostic", "Delivery files verified. Checks are unverified.");
+                }
             }
             m.put("text", text);
             m.put("usage", evt.get("usage"));
@@ -451,6 +631,14 @@ public final class ChatEvents {
             if (usage == null) return null;
             Map<String, Object> m = ui("usage");
             m.put("usage", usage);
+            if (evt.get("contextWindow") instanceof Number window)
+                m.put("contextWindow", window);
+            if (evt.get("windowSource") instanceof String source)
+                m.put("windowSource", source);
+            if (evt.get("source") instanceof String source)
+                m.put("source", source);
+            if (evt.get("attribution") != null)
+                m.put("attribution", evt.get("attribution"));
             return m;
         }
         if (type == AgentStreamEventType.ITERATION_WARNING) {

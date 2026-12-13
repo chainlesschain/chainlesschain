@@ -1,5 +1,23 @@
 # CLI Runtime 当前架构与实现
 
+## 2026-12-13 当前 CLI 与 IDE 配套运行时
+
+CLI **0.166.186** 配对 Open VSX **0.37.222** 和 JetBrains **0.4.236**。源码搜索可分页，VERIFY01 会核对最近修改的草稿并独立验收修正版。[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-13-186.html) · [验收与缺陷回放](../research/cli/evidence/release186-public/verify01-disposition.md)
+
+## 2026-12-09 历史公开运行时
+
+CLI **0.166.182**、Open VSX **0.37.218** 和 JetBrains **0.4.232** 均已公开并完成下载核验。两个插件都推荐 CLI **0.166.182**。 LK 连接中断后按 60 秒或 20 秒重试符合条件的请求并继续任务。CLI 修复了读取停滞、无效压缩和 SSH 部署目标识别。
+
+主线 `2370a82ce3` 还优化了任务资料恢复和文件检索，进入恢复请求的文件证据按当前任务排序。公开 CLI 的源提交为 `1ca0bf1604`。 [运行时设计](./release-runtime-update-2026-12-09-182) · [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-09-182.html)
+
+## 2026-12-07 历史公开运行时
+
+CLI **0.166.181** 与 Open VSX **0.37.217** 已公开。JetBrains **0.4.231** 已公开上架并通过下载核验。 两个新版插件都推荐 CLI **0.166.181**。 CLI 按已知 GPT-5 小版本计价，未知小版本显示为未定价。VERIFY01 可提前检查候选交付，两款 IDE 显示 CLI 已确认的审批模式。
+
+公开 CLI 0.166.179 的 36+9 验收通过 4/45，独立首次运行通过 1/9。其中 36 项触发本轮的上下文上限。 [逐项结果](https://github.com/longfa/chainlesschain/tree/main/docs/research/cli/verify01-lk-public179-20261207)
+
+发行限制为 `NOT_PAID_READY`、`NOT_ADMITTED` 和自动晋升 `HOLD`。 [运行时设计](./release-runtime-update-2026-12-08-181) · [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-08-181.html)
+
 ## 2026-11-15 当前公开范围与 LK 渠道
 
 CLI **0.166.150**、Open VSX **0.37.189**、JetBrains **0.4.204** 已从准确源码 `b2af25c65d34f1ee34cdddf308b5a8e57bb4f198` 公开核验，两款 IDE 推荐 CLI .150。CLI、cc ui、IDE 支持 LK 主备字母域名、共用 Key、各渠道（含火山）保存并切回恢复。197 项目录中的 83 项对话模型按协议进入聊天选择器；媒体模型仍为目录参考。LK 动态价格、余额、Key 额度与真实 API 账单使用平台算力；账单没有 Token 数。桌面源码支持账户查询，公开 PC/mobile 安装包仍为 **v5.0.3.145**。[本轮设计与发行回执](./release-runtime-update-2026-11-15-150.md)。
@@ -20,7 +38,7 @@ CLI **0.166.150**、Open VSX **0.37.189**、JetBrains **0.4.204** 已从准确�
 
 ## 2026-11-06 当前 .143 公开范围
 
-CLI **0.166.143** / Session Core **0.3.26** / Open VSX **0.37.179** / JetBrains **0.4.196** 已完成准确提交三平台门禁、正式发布与公开制品核验，两个 IDE 均推荐 CLI .143。新增本地算力配置、端点凭据隔离、创建请求文件、独立 v6 待审授权和 `project-delivery-assistant` 0.3.0。新原生创建与模型草稿仍需匹配的新桌面实现、当前预览与独立原生确认；公开产品 **v5.0.3.145** 来自较早独立源码。详见[本轮设计](./release-runtime-update-2026-11-06-143.md)与[发行证据](https://github.com/chainlesschain/chainlesschain/blob/d2070ce914af8d675191e3492e0ce7db650c79c3/docs/research/cli/evidence/release143-public/README.md)。后文保留历史版本范围。
+CLI **0.166.143** / Session Core **0.3.26** / Open VSX **0.37.179** / JetBrains **0.4.196** 已完成准确提交三平台门禁、正式发布与公开制品核验，两个 IDE 均推荐 CLI .143。新增本地算力配置、端点凭据隔离、创建请求文件、独立 v6 待审授权和 `project-delivery-assistant` 0.3.0。新原生创建与模型草稿仍需匹配的新桌面实现、当前预览与独立原生确认；公开产品 **v5.0.3.145** 来自较早独立源码。详见[本轮设计](./release-runtime-update-2026-11-06-143.md)与[发行证据](https://github.com/longfa/chainlesschain/blob/d2070ce914af8d675191e3492e0ce7db650c79c3/docs/research/cli/evidence/release143-public/README.md)。后文保留历史版本范围。
 
 <!-- docs-code-git-sync-2026-10-29 -->
 
@@ -552,7 +570,7 @@ npm run test:integration
 npm run test:e2e
 ```
 
-`0.166.56` 的精确正式发布提交为 [`d55de4810e35f9ef686ec108c71d311c9b3d2b10`](https://github.com/chainlesschain/chainlesschain/commit/d55de4810e35f9ef686ec108c71d311c9b3d2b10)。同一提交的 [Linux/Windows/macOS CLI CI run 34940431736](https://github.com/chainlesschain/chainlesschain/actions/runs/34940431736)、[Strict Sandbox run 34940431550](https://github.com/chainlesschain/chainlesschain/actions/runs/34940431550)与 [npm OIDC/public-install run 34940431525](https://github.com/chainlesschain/chainlesschain/actions/runs/34940431525)均成功。Agent Protocol `0.1.10`、TS/Python SDK `0.2.10/0.2.8`、Open VSX `0.37.103` 与 JetBrains Marketplace `0.4.124` 均已公开回读；同一 IDE 提交的 [VS Code run 34948682154](https://github.com/chainlesschain/chainlesschain/actions/runs/34948682154) 与 [JetBrains run 34948681939](https://github.com/chainlesschain/chainlesschain/actions/runs/34948681939) 成功。
+`0.166.56` 的精确正式发布提交为 [`d55de4810e35f9ef686ec108c71d311c9b3d2b10`](https://github.com/longfa/chainlesschain/commit/d55de4810e35f9ef686ec108c71d311c9b3d2b10)。同一提交的 [Linux/Windows/macOS CLI CI run 34940431736](https://github.com/chainlesschain/chainlesschain/actions/runs/34940431736)、[Strict Sandbox run 34940431550](https://github.com/chainlesschain/chainlesschain/actions/runs/34940431550)与 [npm OIDC/public-install run 34940431525](https://github.com/chainlesschain/chainlesschain/actions/runs/34940431525)均成功。Agent Protocol `0.1.10`、TS/Python SDK `0.2.10/0.2.8`、Open VSX `0.37.103` 与 JetBrains Marketplace `0.4.124` 均已公开回读；同一 IDE 提交的 [VS Code run 34948682154](https://github.com/chainlesschain/chainlesschain/actions/runs/34948682154) 与 [JetBrains run 34948681939](https://github.com/chainlesschain/chainlesschain/actions/runs/34948681939) 成功。
 
 后续版本仍必须在各自 final exact SHA 上重新完成权威门。当前 `main@ac0e61b3cd` 包含 `v-npm-0-166-56@d55de4810e` 与两个 IDE 公开标签；npm tarball、Open VSX VSIX、JetBrains ZIP 与 Desktop/native 仍必须分别按公共回读证据处理。
 

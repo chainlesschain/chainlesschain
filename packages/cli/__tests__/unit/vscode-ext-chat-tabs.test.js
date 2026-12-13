@@ -216,7 +216,7 @@ describe("chat tabs — newTab / switchTab / closeTab", () => {
     ]);
   });
 
-  it("switchTab re-activates a tab and re-broadcasts the tab set (no reset — webview restores)", () => {
+  it("switchTab restores the selected transcript and input delivery state", () => {
     const { provider, posted } = makeProvider();
     provider._handleMessage({ type: "send", text: "one" });
     const firstId = provider._convs.activeId();
@@ -224,7 +224,12 @@ describe("chat tabs — newTab / switchTab / closeTab", () => {
     posted.length = 0;
     provider._handleMessage({ type: "switchTab", id: firstId });
     expect(provider._convs.activeId()).toBe(firstId);
-    expect(postedKinds(posted)).toEqual(["tabs", "transcript"]);
+    expect(postedKinds(posted)).toEqual(["tabs", "userDelivery", "transcript"]);
+    expect(posted[1]).toEqual({
+      kind: "userDelivery",
+      supported: false,
+      active: true,
+    });
     expect(posted.at(-1).messages).toEqual([
       { role: "user", text: "one", viewId: expect.any(String) },
     ]);
@@ -455,7 +460,9 @@ describe("chat tabs — persistence across reload", () => {
     expect(tabs[1].sessionId).toBe("sess-2");
     expect(tabs[1].active).toBe(true); // tab 2 was active at "reload"
     expect(p2._convs.get(tabs[1].id).mode).toBe("bypassPermissions");
-    expect(p2._convs.get(tabs[0].id).mode).toBe("default");
+    expect(p2._convs.get(tabs[0].id).mode).toBe("bypassPermissions");
+    expect(p2._convs.get(tabs[0].id).explicitMode).toBe(false);
+    expect(p2._convs.get(tabs[1].id).explicitMode).toBe(true);
   });
 
   it("falls back to the legacy single-session key when no tab set was saved", () => {

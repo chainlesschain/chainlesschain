@@ -7,28 +7,50 @@ import java.awt.Container;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LlmConnectionPanelTest {
+    @Test void lkRefreshPreservesDraftAndReplacesCatalogOptions() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            LlmConnectionPanel panel = new LlmConnectionPanel(key -> key);
+            panel.load(new LlmConfig.Connection("custom", "saved-model", "https://api.vv666.ai/v1", "", true));
+            ((JTextField) find(panel, "llm.model")).setText("draft-model");
+            ((JPasswordField) find(panel, "llm.apiKey")).setText("draft-key");
+            JComboBox<?> models = (JComboBox<?>) find(panel, "llm.lkModel");
+            panel.setLiveLkModels(java.util.List.of(new LkChannelCatalog.Model("next", "Next", "chat", "openai")));
+            assertEquals("draft-model", panel.connection().model);
+            assertEquals("draft-key", panel.apiKey());
+            assertEquals(1, models.getItemCount());
+            assertEquals(-1, models.getSelectedIndex());
+            models.setSelectedIndex(0);
+            assertEquals("next", panel.connection().model);
+            panel.setLiveLkModels(java.util.List.of());
+            assertTrue(models.getItemCount() > 1);
+            assertEquals("next", panel.connection().model);
+        });
+    }
+
     @Test void lkCatalogRoutesExactAliasesAndRetainsSavedCustomAliases() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             LlmConnectionPanel panel = new LlmConnectionPanel(key -> key);
             panel.load(new LlmConfig.Connection("openai", "old", "https://api.openai.com/v1", "", true));
-            ((JComboBox<?>) find(panel, "llm.provider")).setSelectedIndex(LlmConfig.PRESETS.length + 1);
+            ((JComboBox<?>) find(panel, "llm.provider")).setSelectedIndex(0);
             assertEquals("custom", panel.connection().provider);
-            assertEquals("tt-6-luna", panel.connection().model);
-            assertEquals("https://api.lk888.ai/v1", panel.connection().baseUrl);
+            assertEquals("gpt-6.1-sol", panel.connection().model);
+            assertEquals("https://api.vv666.ai/v1", panel.connection().baseUrl);
             assertTrue(panel.needsNewKey());
             ((JComboBox<?>) find(panel, "llm.protocol")).setSelectedIndex(1);
             assertEquals("anthropic", panel.connection().provider);
-            assertEquals("fb-5-2", panel.connection().model);
-            assertEquals(14, ((JComboBox<?>) find(panel, "llm.lkModel")).getItemCount());
+            assertEquals("claude-opus-5-5", panel.connection().model);
+            long expected = java.util.Arrays.stream(LkChannelCatalog.MODELS)
+                    .filter(entry -> "chat".equals(entry.type) && "anthropic".equals(entry.protocol)).count();
+            assertEquals(expected, ((JComboBox<?>) find(panel, "llm.lkModel")).getItemCount());
             ((JComboBox<?>) find(panel, "llm.lkAddress")).setSelectedIndex(1);
             assertEquals("https://api.lk666.ai/v1", panel.connection().baseUrl);
             panel.load(new LlmConfig.Connection("custom", "team/future", "https://api.lk666.ai/v1", "", true));
             assertEquals("team/future", panel.connection().model);
             assertFalse(panel.needsNewKey());
             assertEquals("", panel.apiKey());
-            assertNotNull(LlmConfig.validateConnection(new LlmConfig.Connection("custom", "fb-5-2", "https://api.lk888.ai/v1", "", false), false));
+            assertNotNull(LlmConfig.validateConnection(new LlmConfig.Connection("custom", "claude-opus-5-5", "https://api.vv666.ai/v1", "", false), false));
             panel.load(new LlmConfig.Connection("custom", "local", "http://localhost:8000/v1", "", false));
-            ((JTextField) find(panel, "llm.baseUrl")).setText("https://api.lk888.ai/v1");
+            ((JTextField) find(panel, "llm.baseUrl")).setText("https://api.vv666.ai/v1");
             assertTrue(panel.needsNewKey());
         });
     }
@@ -61,6 +83,17 @@ class LlmConnectionPanelTest {
         });
     }
 
+    @Test void treatsLoopbackAliasesAsTheSavedOllamaPreset() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            LlmConnectionPanel panel = new LlmConnectionPanel(key -> key);
+            panel.load(new LlmConfig.Connection("ollama", "saved-model", "http://127.0.0.1:11434", "", false));
+            assertEquals("ollama", panel.connection().provider);
+            assertEquals("saved-model", panel.connection().model);
+            assertTrue(find(panel, "llm.test").isEnabled());
+            assertFalse(find(panel, "llm.save").isEnabled());
+        });
+    }
+
     @Test void destinationChangesRequireANewKeyAndBlankVisionIsPreserved() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             LlmConnectionPanel panel = new LlmConnectionPanel(key -> key);
@@ -84,7 +117,7 @@ class LlmConnectionPanelTest {
         SwingUtilities.invokeAndWait(() -> {
             LlmConnectionPanel panel = new LlmConnectionPanel(key -> key);
             panel.load(new LlmConfig.Connection("openai", "original", "https://api.openai.com/v1", "", true));
-            ((JComboBox<?>) find(panel, "llm.provider")).setSelectedIndex(LlmConfig.PRESETS.length);
+            ((JComboBox<?>) find(panel, "llm.provider")).setSelectedIndex(1);
             assertTrue(find(panel, "llm.protocol").isVisible());
             ((JComboBox<?>) find(panel, "llm.protocol")).setSelectedIndex(1);
             ((JTextField) find(panel, "llm.model")).setText("team/custom-model");
@@ -113,13 +146,13 @@ class LlmConnectionPanelTest {
             LlmConnectionPanel panel = new LlmConnectionPanel(key -> key);
             panel.load(new LlmConfig.Connection("openai", "team/custom-alias", "https://relay.example/v1", "saved-vision", true));
             JComboBox<?> providers = (JComboBox<?>) find(panel, "llm.provider");
-            assertEquals(LlmConfig.PRESETS.length, providers.getSelectedIndex());
+            assertEquals(1, providers.getSelectedIndex());
             assertEquals("team/custom-alias", panel.connection().model);
             assertEquals("https://relay.example/v1", panel.connection().baseUrl);
             assertEquals("saved-vision", panel.connection().visionModel);
             assertFalse(find(panel, "llm.save").isEnabled());
             for (int i = 0; i < LlmConfig.PRESETS.length; i++) {
-                if ("openai".equals(LlmConfig.PRESETS[i].id)) providers.setSelectedIndex(i);
+                if ("openai".equals(LlmConfig.PRESETS[i].id)) providers.setSelectedIndex(i + 1);
             }
             assertEquals("gpt-6.1-sol", panel.connection().model);
             assertEquals("https://api.openai.com/v1", panel.connection().baseUrl);
@@ -133,7 +166,7 @@ class LlmConnectionPanelTest {
             panel.load(new LlmConfig.Connection("openai", "cloud-model", "https://api.openai.com/v1", "", true));
             ((JPasswordField) find(panel, "llm.apiKey")).setText("old-cloud-key");
             JComboBox<?> choices = (JComboBox<?>) find(panel, "llm.provider");
-            for (int i = 0; i < LlmConfig.PRESETS.length; i++) if ("custom".equals(LlmConfig.PRESETS[i].id)) choices.setSelectedIndex(i);
+            for (int i = 0; i < LlmConfig.PRESETS.length; i++) if ("custom".equals(LlmConfig.PRESETS[i].id)) choices.setSelectedIndex(i + 1);
             ((JTextField) find(panel, "llm.baseUrl")).setText("http://192.168.31.79:8889/v1");
             ((JTextField) find(panel, "llm.model")).setText("glm5.3-flash-tensorfold");
             assertEquals("custom", panel.connection().provider);

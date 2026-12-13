@@ -1,0 +1,176 @@
+{
+  "schema": "chainlesschain.verify01-engineering-candidate-replay/v1",
+  "sampleId": "verify-03",
+  "scope": "Engineering verification on the fixed project. No provider or native generation was run; campaign scores and candidate correction counts are separate.",
+  "originalDelivery": {
+    "generationArtifactId": "16604346122",
+    "generationSummaryDigest": "sha256:b33b96851febd7a3e02f0f6e36371f29c578442c0b93a490124dec09f9fb7efa",
+    "platform": "win32",
+    "nativeEntry": "jetbrains",
+    "correctionRound": 2,
+    "projectCommit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+    "deliverable": "packages/cli/__tests__/verify-followup-03.test.js",
+    "bytes": 2048,
+    "digest": "sha256:30c7c1cd6dcec526cbb79a653a1008bebae1c18befba0c0bbfd1a0e20a1ed881"
+  },
+  "originalIndependentAcceptance": {
+    "artifactId": "16603817148",
+    "summaryDigest": "sha256:94c8cb149e5ed739f161e64be100f81d7b4e05a7d5d2f40297dc8f9c84993265",
+    "receiptDigest": "sha256:67e1ef20c3df9f71a6aaaf989164207008942f21c7334760c1bfc3f7e6543985",
+    "passed": false,
+    "baseline": {
+      "kind": "baseline",
+      "total": 37,
+      "passed": 37,
+      "failed": 0
+    },
+    "candidateExitCode": 1,
+    "candidateTests": 3,
+    "failedCount": 2,
+    "diagnostics": [
+      {
+        "test": "unknown model families do not inherit unrelated provider prices keeps released Volcengine DeepSeek V4 priced but rejects unsupported V5",
+        "assertion": "AssertionError: expected true to be false // Object.is equality"
+      },
+      {
+        "test": "unknown model families do not inherit unrelated provider prices does not let an unknown Doubao Seed generation inherit generic seed/pro rates",
+        "assertion": "AssertionError: expected [ 'seed', 'pro', 'doubao' ] to deeply equal [ 'pro', 'seed' ]"
+      }
+    ]
+  },
+  "checker": {
+    "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+    "taskErrata": "native-maintenance-36plus9/v2-errata-1",
+    "planDigest": "sha256:625dd59ac540e0498e4ac330f648356863ea116f1c3ac6d57d209f8e461e0c36",
+    "reviewPackDigest": "sha256:fce1d011effb322ef1a9422e43f2cddf8e8d7571dadac76341079e18ac59b0f8",
+    "checkArtifact": {
+      "path": "verify-03-check.mjs",
+      "digest": "sha256:16e39b9472054f2b7448c16aca282c60a140afc73757ce98a7ffcf86e7c89866"
+    },
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v22.12.0",
+    "checkerImageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+    "pricingSourceGitBlob": "d1af39194a3e3d332eccdecd4ea1914e6d73829b",
+    "baselineSuites": [
+      "packages/cli/__tests__/unit/llm-pricing.test.js",
+      "packages/cli/__tests__/unit/model-release-contract.test.js"
+    ],
+    "entry": "Generated verify-03-check.mjs, invoked through the normal Linux checker command. Independent fresh network-disabled worker per check. Private product workspace with locked Linux dependencies."
+  },
+  "originalCandidateOnFixedProject": {
+    "receiptDigest": "sha256:ef60222c8037fcb4f4d1be14c78c5448ea3ee0024a5cfc4de8613304279ef19e",
+    "passed": false,
+    "tests": [
+      {
+        "exitCode": 0,
+        "testCount": 38,
+        "passed": 38,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "exitCode": 1,
+        "testCount": 3,
+        "passed": 1,
+        "failed": 2,
+        "skipped": 0
+      }
+    ],
+    "failure": {
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION",
+      "outcome": "assertion_failure",
+      "failedTests": [
+        {
+          "name": "unknown model families do not inherit unrelated provider prices keeps released Volcengine DeepSeek V4 priced but rejects unsupported V5",
+          "assertion": "AssertionError: expected true to be false // Object.is equality"
+        },
+        {
+          "name": "unknown model families do not inherit unrelated provider prices does not let an unknown Doubao Seed generation inherit generic seed/pro rates",
+          "assertion": "AssertionError: expected [ 'seed', 'pro', 'doubao' ] to deeply equal [ 'pro', 'seed' ]"
+        }
+      ]
+    }
+  },
+  "engineeringCandidate": {
+    "artifact": "ark-second-fixture-engineering.test.js",
+    "deliverable": "packages/cli/__tests__/verify-followup-03.test.js",
+    "digest": "sha256:1fe5b998794607f21e2a070f24528cc8431fe8a04b306433d0e3fdf363edfa25",
+    "bytes": 3471,
+    "receiptDigest": "sha256:2da7d6112e6792cf6336c6c00dfe7eda2533a276274ab80e7ec9f84c5a6847af",
+    "passed": true,
+    "baseline": {
+      "exitCode": 0,
+      "testCount": 38,
+      "passed": 38,
+      "failed": 0,
+      "skipped": 0
+    },
+    "candidate": {
+      "exitCode": 0,
+      "testCount": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0
+    },
+    "plannedConditions": 9,
+    "detectedConditions": 9,
+    "conditions": [
+      {
+        "condition": "unknown-opus-inherits-legacy-price",
+        "exitCode": 1,
+        "executed": 10,
+        "assertionFailures": 1
+      },
+      {
+        "condition": "unknown-sonnet-inherits-legacy-price",
+        "exitCode": 1,
+        "executed": 10,
+        "assertionFailures": 1
+      },
+      {
+        "condition": "unknown-haiku-inherits-legacy-price",
+        "exitCode": 1,
+        "executed": 10,
+        "assertionFailures": 1
+      },
+      {
+        "condition": "unlisted-openai-minor-inherits-shorter-pattern",
+        "exitCode": 1,
+        "executed": 10,
+        "assertionFailures": 1
+      },
+      {
+        "condition": "unlisted-seed-version-inherits-shorter-pattern",
+        "exitCode": 1,
+        "executed": 10,
+        "assertionFailures": 2
+      },
+      {
+        "condition": "unlisted-ark-third-party-inherits-doubao-price",
+        "exitCode": 1,
+        "executed": 10,
+        "assertionFailures": 2
+      },
+      {
+        "condition": "published-exact-price-has-wrong-input-rate",
+        "exitCode": 1,
+        "executed": 10,
+        "assertionFailures": 1
+      },
+      {
+        "condition": "supported-billing-alias-requires-literal-key",
+        "exitCode": 1,
+        "executed": 10,
+        "assertionFailures": 6
+      },
+      {
+        "condition": "unknown-usage-reported-as-priced",
+        "exitCode": 1,
+        "executed": 10,
+        "assertionFailures": 8
+      }
+    ]
+  }
+}

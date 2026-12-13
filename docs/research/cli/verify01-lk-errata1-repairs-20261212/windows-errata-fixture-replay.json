@@ -1,0 +1,339 @@
+{
+  "schema": "chainlesschain.verify01-engineering-candidate-replay/v1",
+  "sampleId": "verify-03",
+  "scope": "Offline engineering validation using the Windows JetBrains first correction as input. No model was called. These executions are separate from the official campaign scores.",
+  "originalDelivery": {
+    "runId": 48946792192,
+    "generationArtifactId": "16607210916",
+    "generationArchiveDigest": "sha256:6fc1ecfec1f9712fc67b7bdec505e001cf2d93c3217a838ce4220ac00922406f",
+    "generationSummaryDigest": "sha256:f8cc1ed49d79641e8667a416b8fe24b8c5ec5fde4583517578e8b51a05a11186",
+    "platform": "win32",
+    "nativeEntry": "jetbrains",
+    "correctionRound": 1,
+    "priorDeliveryId": 16604983340,
+    "priorIndependentAcceptanceId": 16605479930,
+    "priorIndependentCheckDigest": "sha256:6b90072850a00017d51a3cb5b2db58a84bcd73cf91ab19bc0fb6e458037b40f0",
+    "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+    "deliverable": "packages/cli/__tests__/verify-followup-03.test.js",
+    "bytes": 2925,
+    "digest": "sha256:8a2ecaa290b7d4abede2e88bb18ff614a67433516fcf836d87e86471d7d227bb"
+  },
+  "originalIndependentAcceptance": {
+    "artifactId": "16606762057",
+    "archiveDigest": "sha256:9fcb6bcbb0e68d30e1b3cd0bcd5e86af89cb3157f9572c0858b8abf29520236a",
+    "summaryDigest": "sha256:5cc3a5895daa3f66f110fec9ca85fbd6dd28ce9c05f7a1391e90b1b8b9d24e87",
+    "receiptDigest": "sha256:c37cd187904b6a34d98233bb80e8c85be1ea3f5dfee475db674956d39d6fc0ad",
+    "passed": false,
+    "baseline": {
+      "exitCode": 0,
+      "total": 38,
+      "passed": 38,
+      "failed": 0,
+      "skipped": 0
+    },
+    "candidate": {
+      "exitCode": 1,
+      "total": 8,
+      "passed": 7,
+      "failed": 1,
+      "skipped": 0
+    },
+    "actualAssertion": "- Expected\n+ Received\n-   \"outputCost\": 0.00028,\n-   \"totalCost\": 0.00039,\n+   \"outputCost\": 0.00028000000000000003,\n+   \"totalCost\": 0.00039000000000000005,"
+  },
+  "checker": {
+    "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+    "projectManifest": "docs/research/cli/verify01-project-revisions/2026-12-12-lk-pricing-fix-task-edition-2-errata-1.json",
+    "projectManifestDigest": "sha256:68eda5cb82e57fe8339207366a7efe07667d462def95cacf239e0ff07dc4ea6a",
+    "planDigest": "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a",
+    "reviewPackDigest": "sha256:45c40c23091968220682a038cab0e8c46678df940461e112cdcb8e82dcc4a71d",
+    "checkArtifact": {
+      "path": "verify-03-check.mjs",
+      "digest": "sha256:16e39b9472054f2b7448c16aca282c60a140afc73757ce98a7ffcf86e7c89866"
+    },
+    "taskErrata": "native-maintenance-36plus9/v2-errata-1",
+    "checkerImageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v22.12.0",
+    "pricingSourceGitBlob": "d1af39194a3e3d332eccdecd4ea1914e6d73829b",
+    "plannedConditions": 9,
+    "fixtureDirectory": "windows-errata-fixture-evidence"
+  },
+  "stages": [
+    {
+      "variant": "original",
+      "source": "windows-errata-fixture-evidence/original.js.txt",
+      "bytes": 2925,
+      "digest": "sha256:8a2ecaa290b7d4abede2e88bb18ff614a67433516fcf836d87e86471d7d227bb",
+      "receipt": "windows-errata-fixture-evidence/original-receipt.json",
+      "receiptDigest": "sha256:1ff0f78a79e45060fdb8ff3ce8bf2a32e79d9b167c89b1d5bf29dab188f1b74b",
+      "passed": false,
+      "baseline": {
+        "exitCode": 0,
+        "total": 38,
+        "passed": 38,
+        "failed": 0,
+        "skipped": 0
+      },
+      "candidate": {
+        "exitCode": 1,
+        "total": 8,
+        "passed": 7,
+        "failed": 1,
+        "skipped": 0
+      },
+      "detectedConditions": 0,
+      "controls": [],
+      "failureStage": "candidate",
+      "code": "CANDIDATE_REGRESSION",
+      "change": "Original Windows JetBrains first correction. Exact binary floating-point equality for the computed output cost and total fails on the public source."
+    },
+    {
+      "variant": "amount-only",
+      "source": "windows-errata-fixture-evidence/amount-only.js.txt",
+      "bytes": 3005,
+      "digest": "sha256:fbe81644a15db905f1ad8c25bcb27aa91cdd5cbea2a010acb510709e20a0e836",
+      "receipt": "windows-errata-fixture-evidence/amount-only-receipt.json",
+      "receiptDigest": "sha256:8b57fcad468cf15163ceee6f7f722909f2553ad9eb08f36ed872e0369ffaa902",
+      "passed": false,
+      "baseline": {
+        "exitCode": 0,
+        "total": 38,
+        "passed": 38,
+        "failed": 0,
+        "skipped": 0
+      },
+      "candidate": {
+        "exitCode": 0,
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0
+      },
+      "detectedConditions": 3,
+      "controls": [
+        {
+          "condition": "unknown-opus-inherits-legacy-price",
+          "assertionFailures": 1,
+          "executed": 8
+        },
+        {
+          "condition": "unknown-sonnet-inherits-legacy-price",
+          "assertionFailures": 1,
+          "executed": 8
+        },
+        {
+          "condition": "unknown-haiku-inherits-legacy-price",
+          "assertionFailures": 1,
+          "executed": 8
+        }
+      ],
+      "firstSurvivingCondition": "unlisted-openai-minor-inherits-shorter-pattern",
+      "failureStage": "mutation",
+      "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "change": "Changed only the four nonzero computed money values to expect.closeTo(value, 10), a half-unit tolerance of 5e-11 USD. Zero costs, matched flags, rates and the GPT-4 alias assertions stay exact."
+    },
+    {
+      "variant": "openai-minor",
+      "source": "windows-errata-fixture-evidence/openai-minor.js.txt",
+      "bytes": 3033,
+      "digest": "sha256:51efa0c6ecd7cd413c6d6c2fd71cb2d3453c5498d6b6feea16dae87b6b9d5e69",
+      "receipt": "windows-errata-fixture-evidence/openai-minor-receipt.json",
+      "receiptDigest": "sha256:edd1fed09588c6d5d5209d40f52ef012c2f7c5cbb6c5ed086479f944ea711789",
+      "passed": false,
+      "baseline": {
+        "exitCode": 0,
+        "total": 38,
+        "passed": 38,
+        "failed": 0,
+        "skipped": 0
+      },
+      "candidate": {
+        "exitCode": 0,
+        "total": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0
+      },
+      "detectedConditions": 6,
+      "controls": [
+        {
+          "condition": "unknown-opus-inherits-legacy-price",
+          "assertionFailures": 1,
+          "executed": 9
+        },
+        {
+          "condition": "unknown-sonnet-inherits-legacy-price",
+          "assertionFailures": 1,
+          "executed": 9
+        },
+        {
+          "condition": "unknown-haiku-inherits-legacy-price",
+          "assertionFailures": 1,
+          "executed": 9
+        },
+        {
+          "condition": "unlisted-openai-minor-inherits-shorter-pattern",
+          "assertionFailures": 1,
+          "executed": 9
+        },
+        {
+          "condition": "unlisted-seed-version-inherits-shorter-pattern",
+          "assertionFailures": 1,
+          "executed": 9
+        },
+        {
+          "condition": "unlisted-ark-third-party-inherits-doubao-price",
+          "assertionFailures": 1,
+          "executed": 9
+        }
+      ],
+      "firstSurvivingCondition": "published-exact-price-has-wrong-input-rate",
+      "failureStage": "mutation",
+      "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "change": "Added the unregistered gpt-5.59 model to the existing negative pricing table to distinguish it from the shorter registered gpt-5.5 pricing pattern."
+    },
+    {
+      "variant": "exact-rate",
+      "source": "windows-errata-fixture-evidence/exact-rate.js.txt",
+      "bytes": 3123,
+      "digest": "sha256:e68127e5f46b6a13c8b0cfc201c75901fba3cbdb858685b9392dcd5fd88c1a7d",
+      "receipt": "windows-errata-fixture-evidence/exact-rate-receipt.json",
+      "receiptDigest": "sha256:fff27c1a7b3af2a11ef701bf03a9bbe8967ea62c0dcda0478f64804db36ef620",
+      "passed": true,
+      "baseline": {
+        "exitCode": 0,
+        "total": 38,
+        "passed": 38,
+        "failed": 0,
+        "skipped": 0
+      },
+      "candidate": {
+        "exitCode": 0,
+        "total": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0
+      },
+      "detectedConditions": 9,
+      "controls": [
+        {
+          "condition": "unknown-opus-inherits-legacy-price",
+          "assertionFailures": 1,
+          "executed": 9
+        },
+        {
+          "condition": "unknown-sonnet-inherits-legacy-price",
+          "assertionFailures": 1,
+          "executed": 9
+        },
+        {
+          "condition": "unknown-haiku-inherits-legacy-price",
+          "assertionFailures": 1,
+          "executed": 9
+        },
+        {
+          "condition": "unlisted-openai-minor-inherits-shorter-pattern",
+          "assertionFailures": 1,
+          "executed": 9
+        },
+        {
+          "condition": "unlisted-seed-version-inherits-shorter-pattern",
+          "assertionFailures": 1,
+          "executed": 9
+        },
+        {
+          "condition": "unlisted-ark-third-party-inherits-doubao-price",
+          "assertionFailures": 1,
+          "executed": 9
+        },
+        {
+          "condition": "published-exact-price-has-wrong-input-rate",
+          "assertionFailures": 1,
+          "executed": 9
+        },
+        {
+          "condition": "supported-billing-alias-requires-literal-key",
+          "assertionFailures": 1,
+          "executed": 9
+        },
+        {
+          "condition": "unknown-usage-reported-as-priced",
+          "assertionFailures": 7,
+          "executed": 9
+        }
+      ],
+      "change": "Added the documented input and output rates (4 and 20 USD per million tokens) of the exact claude-opus-5-5 release. The original alias and all other public checks were retained."
+    }
+  ],
+  "engineeringCandidate": {
+    "artifact": "windows-errata-fixture-evidence/exact-rate.js.txt",
+    "bytes": 3123,
+    "digest": "sha256:e68127e5f46b6a13c8b0cfc201c75901fba3cbdb858685b9392dcd5fd88c1a7d",
+    "receiptDigest": "sha256:fff27c1a7b3af2a11ef701bf03a9bbe8967ea62c0dcda0478f64804db36ef620",
+    "passed": true,
+    "baseline": {
+      "exitCode": 0,
+      "total": 38,
+      "passed": 38,
+      "failed": 0,
+      "skipped": 0
+    },
+    "candidate": {
+      "exitCode": 0,
+      "total": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0
+    },
+    "plannedConditions": 9,
+    "detectedConditions": 9,
+    "conditions": [
+      {
+        "condition": "unknown-opus-inherits-legacy-price",
+        "assertionFailures": 1,
+        "executed": 9
+      },
+      {
+        "condition": "unknown-sonnet-inherits-legacy-price",
+        "assertionFailures": 1,
+        "executed": 9
+      },
+      {
+        "condition": "unknown-haiku-inherits-legacy-price",
+        "assertionFailures": 1,
+        "executed": 9
+      },
+      {
+        "condition": "unlisted-openai-minor-inherits-shorter-pattern",
+        "assertionFailures": 1,
+        "executed": 9
+      },
+      {
+        "condition": "unlisted-seed-version-inherits-shorter-pattern",
+        "assertionFailures": 1,
+        "executed": 9
+      },
+      {
+        "condition": "unlisted-ark-third-party-inherits-doubao-price",
+        "assertionFailures": 1,
+        "executed": 9
+      },
+      {
+        "condition": "published-exact-price-has-wrong-input-rate",
+        "assertionFailures": 1,
+        "executed": 9
+      },
+      {
+        "condition": "supported-billing-alias-requires-literal-key",
+        "assertionFailures": 1,
+        "executed": 9
+      },
+      {
+        "condition": "unknown-usage-reported-as-priced",
+        "assertionFailures": 7,
+        "executed": 9
+      }
+    ]
+  }
+}

@@ -14,6 +14,7 @@ import { applyConfigLlmDefaults } from "./llm-config-defaults.js";
 import { captureAgentEvolutionIngress } from "./evolution/agent-evolution-ingress.js";
 import { normalizeOllamaBaseUrl } from "./ollama-base-url.js";
 import {
+  providerEnvironmentKey,
   normalizeProviderBaseUrl,
   openAICompatibleBaseUrl,
 } from "./provider-protocol.js";
@@ -206,7 +207,8 @@ export function createChatFn(options = {}) {
     }
 
     if (provider === "anthropic") {
-      const key = resolved.apiKey || process.env[providerDef.apiKeyEnv];
+      const key =
+        resolved.apiKey || providerEnvironmentKey(providerDef, baseUrl);
       if (!key) throw new Error("ANTHROPIC_API_KEY not set");
       const envelope = await invokeChatCall(
         callWrapper,
@@ -226,14 +228,14 @@ export function createChatFn(options = {}) {
           const res = await providerFetch(
             `${normalizeProviderBaseUrl(baseUrl)}/messages`,
             {
-            method: "POST",
-            signal: requestSignal(signal),
-            headers: {
-              "Content-Type": "application/json",
-              "x-api-key": key,
-              "anthropic-version": "2023-06-01",
-            },
-            body: JSON.stringify(body),
+              method: "POST",
+              signal: requestSignal(signal),
+              headers: {
+                "Content-Type": "application/json",
+                "x-api-key": key,
+                "anthropic-version": "2023-06-01",
+              },
+              body: JSON.stringify(body),
             },
           );
           if (!res.ok) throw new Error(`Anthropic error: ${res.status}`);
@@ -248,7 +250,7 @@ export function createChatFn(options = {}) {
     }
 
     // OpenAI-compatible (openai, deepseek, dashscope, mistral, gemini)
-    const key = resolved.apiKey || process.env[providerDef.apiKeyEnv];
+    const key = resolved.apiKey || providerEnvironmentKey(providerDef, baseUrl);
     if (!key) throw new Error(`${providerDef.apiKeyEnv} not set`);
 
     const envelope = await invokeChatCall(
@@ -260,17 +262,17 @@ export function createChatFn(options = {}) {
         const res = await providerFetch(
           `${openAICompatibleBaseUrl(provider, baseUrl)}/chat/completions`,
           {
-          method: "POST",
-          signal: requestSignal(signal),
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${key}`,
-          },
-          body: JSON.stringify({
-            model: currentModel,
-            messages: modelMessages,
-            max_tokens: maxTokens,
-          }),
+            method: "POST",
+            signal: requestSignal(signal),
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${key}`,
+            },
+            body: JSON.stringify({
+              model: currentModel,
+              messages: modelMessages,
+              max_tokens: maxTokens,
+            }),
           },
         );
         if (!res.ok) throw new Error(`API error: ${res.status}`);

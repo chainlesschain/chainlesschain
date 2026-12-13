@@ -112,6 +112,7 @@ class CodingAgentBridge extends EventEmitter {
         cwd: this.cwd,
         env: {
           ...process.env,
+          ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: "1" } : {}),
           FORCE_COLOR: "0",
           CC_WS_APPROVAL_GATE:
             process.env.CC_WS_APPROVAL_GATE === "0" ? "0" : "1",
@@ -154,13 +155,9 @@ class CodingAgentBridge extends EventEmitter {
   async _connectWebSocket() {
     let lastError = null;
 
-    // The CLI `serve` cold-start (chcp + AppConfig + DB bootstrap + WS server)
-    // is ~4s baseline and spikes well past that on a loaded machine, so the
-    // socket may not be bound yet when we first dial. Retry on ECONNREFUSED
-    // with a generous budget — 60 × 250ms ≈ 15s — so a slow cold-start under
-    // load doesn't surface as a spurious "Failed to connect" (previously only
-    // 20 × 250ms ≈ 5s, which lost the race under heavy load).
-    for (let attempt = 0; attempt < 60; attempt += 1) {
+    // The bundled CLI can take over 15 seconds to initialize its configuration
+    // and database on a loaded host. Allow up to 45 seconds of retry delays.
+    for (let attempt = 0; attempt < 180; attempt += 1) {
       try {
         await new Promise((resolve, reject) => {
           const ws = new _deps.WebSocket(`ws://${this.host}:${this.port}`);
@@ -373,6 +370,22 @@ class CodingAgentBridge extends EventEmitter {
       "session.list",
       "session-list-result",
     ]);
+  }
+
+  async listTaskStatus(afterSession) {
+    return this.request(
+      "task-status-list",
+      afterSession === undefined ? {} : { afterSession },
+      ["task-status-list"],
+    );
+  }
+
+  async readTaskSession(sessionId, cursor) {
+    return this.request(
+      "task-session-read",
+      { sessionId, ...(cursor === undefined ? {} : { cursor }) },
+      ["task-session-read"],
+    );
   }
 
   async getPermissionRules() {

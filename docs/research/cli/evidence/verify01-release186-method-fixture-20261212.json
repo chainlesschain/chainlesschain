@@ -1,0 +1,38 @@
+{
+  "schema": "chainlesschain.verify01-product-replay/v1",
+  "sampleId": "verify-06",
+  "taskErrata": 2,
+  "round": 1,
+  "platform": "linux",
+  "nativeEntry": "jetbrains",
+  "cliVersion": "0.166.186",
+  "jetBrainsVersion": "0.4.236",
+  "releaseCommit": "1b718f831e0a39827873bbf0e3ac416c544c1bdc",
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "planDigest": "sha256:99ce2614ddaab335f9573e29b9ab8600bca70aff4e79bdfee83a4ff096009f93",
+  "retryRunId": 48964274012,
+  "deliveryArtifactId": 16613963471,
+  "acceptanceArtifactId": 16613849687,
+  "checkerReceiptDigest": "sha256:497bc3d82404dd78c26998e8525795afd1bea8907e6aaaf8599108746fed2ba8",
+  "candidateAcceptance": {
+    "candidate": { "passed": 0, "total": 2 },
+    "failure": "The notification double lacked the invoked method. The CLI-only assertion expected an incorrect admission error code."
+  },
+  "trigger": {
+    "candidate": "packages/cli/__tests__/verify-followup-06.test.js",
+    "line": 32,
+    "sequence": 530,
+    "remainingModelTurns": 1,
+    "before": "The implementation raised a method-call TypeError. Preflight reported only CANDIDATE_EXECUTION_FAILED and the candidate call site."
+  },
+  "replay": {
+    "scope": "Engineering replay of the original checker receipt through the operator projection, CLI prompt and both IDE event renderers. The independent verdict and correction count are unchanged.",
+    "reason": "method-not-callable",
+    "publicHint": "Check that the fixture implements the methods called by the source.",
+    "verification": {
+      "cliAndVsCodeNodeTestsPassed": 21,
+      "jetBrainsChatEventsJUnitTestsPassed": 43,
+      "matchingIdeNotices": true
+    }
+  }
+}

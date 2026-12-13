@@ -1106,6 +1106,54 @@ test("finishing an image read immediately replaces the stale saved indication wi
   assert.equal(draft.imagesVerified, false);
 });
 
+test("rapid image additions announce the attachment limit without losing admitted images", () => {
+  const html = buildChatHtml({
+    cspSource: "vscode-webview:",
+    nonce: "nonce",
+    l10n: {},
+  });
+  const start = html.indexOf("  // Shared by paste + drag-drop:");
+  const end = html.indexOf('  input.addEventListener("paste"', start);
+  const draft = { images: [], reads: 0, readingBytes: 0 };
+  const messages = [];
+  const announcements = [];
+  const readers = [];
+  const context = vm.createContext({
+    setTimeout: () => 1,
+    clearTimeout() {},
+    saveComposer() {},
+    tabKey: () => "a",
+    composerDraft: () => draft,
+    composerDrafts: { a: draft },
+    renderAttach() {},
+    renderDraftPanel() {},
+    queueDraft() {},
+    add: (kind, text) => messages.push({ kind, text }),
+    announceTranscript: (kind, text) => announcements.push({ kind, text }),
+    FileReader: class {
+      readAsDataURL() {
+        readers.push(this);
+      }
+    },
+  });
+  vm.runInContext(
+    html.slice(start, end) +
+      '\nfor (let i = 0; i < 6; i++) addImageBlob({type: "image/png", size: 64});',
+    context,
+  );
+
+  assert.equal(readers.length, 4);
+  const limit = { kind: "error", text: "Attach at most 4 images per message." };
+  assert.deepEqual(messages, [limit, limit]);
+  assert.deepEqual(announcements, messages);
+  for (const reader of readers) {
+    reader.result = "data:image/png;base64,cG5n";
+    reader.onload();
+  }
+  assert.equal(draft.images.length, 4);
+  assert.equal(draft.reads, 0);
+});
+
 test("text-only or stale image ACKs cannot authorize unvalidated image previews", () => {
   const html = buildChatHtml({
     cspSource: "vscode-webview:",

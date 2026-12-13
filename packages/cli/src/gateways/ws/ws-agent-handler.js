@@ -51,7 +51,7 @@ import { resolveCliContextMemoryCutover } from "../../lib/context-memory-kernel/
 import { compactLiveMessagesCanonical } from "../../lib/context-memory-kernel/live-compaction.js";
 import { projectCanonicalResumeMessages } from "../../lib/session-message-provenance.js";
 import { feature } from "../../lib/feature-flags.js";
-import { classifyStreamRetryReason } from "../../lib/stream-retry.js";
+import { streamRetryObservation } from "../../lib/stream-retry.js";
 import {
   markRuntimeLedgerPersistenceError,
   projectRuntimeTokenUsage,
@@ -1016,7 +1016,11 @@ export class WSAgentHandler {
       session.messages.some(
         (message, index) => message !== expectedMessages[index],
       );
-    const shouldSettle = stats?.strategy !== "none" && stats?.saved > 0;
+    const shouldSettle =
+      stats?.strategy !== "none" &&
+      (stats?.saved > 0 ||
+        (stats?.canonicalAlreadySettled === true &&
+          ["committed", "degraded"].includes(stats.canonicalReceipt?.status)));
     let settlementError = null;
     if (
       !messagesChanged &&
@@ -1614,13 +1618,10 @@ export class WSAgentHandler {
                 this._callCanonicalLedgerStore(
                   "appendLlmRetryCompact",
                   session.id,
-                  {
-                    attempt,
-                    durationMs: telemetry.durationMs,
-                    provider: telemetry.provider || session.provider,
-                    model: telemetry.model || activeModel,
-                    reason: classifyStreamRetryReason(error),
-                  },
+                  streamRetryObservation(attempt, error, telemetry, {
+                    provider: session.provider,
+                    model: activeModel,
+                  }),
                 ),
             }
           : {}),

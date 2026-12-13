@@ -23,6 +23,7 @@ import {
   memoryRecalledNotification,
 } from "./context-memory-notifications.js";
 import {
+  APP_SERVER_FEATURES,
   APP_SERVER_MIN_PROTOCOL_VERSION,
   APP_SERVER_PROTOCOL_VERSION,
   APP_SERVER_SCHEMA,
@@ -37,6 +38,14 @@ import {
 } from "./protocol.js";
 
 const TERMINAL_TURN_STATUSES = new Set(["completed", "failed", "interrupted"]);
+const TURN_STEERING_FEATURE = "turn_steering";
+const MAX_STEERING_BYTES = 16 * 1024;
+
+function assistantItemId(turn) {
+  return turn.assistantSequence === 1
+    ? `${turn.id}:assistant`
+    : `${turn.id}:assistant:${turn.assistantSequence}`;
+}
 function stableValue(value) {
   if (Array.isArray(value)) return value.map(stableValue);
   if (!value || typeof value !== "object") return value;
@@ -430,6 +439,7 @@ export class CcAppServer {
       "thread/list": () => this._threadList(message.params),
       "thread/archive": () => this._threadArchive(message.params),
       "turn/start": () => this._turnStart(message.params),
+      "turn/steer": () => this._turnSteer(message.params),
       "turn/interrupt": () => this._turnInterrupt(message.params),
       "graph/compile": () => this._graphCompile(message.params),
       "graph/run": () => this._graphRun(message.params),
@@ -470,7 +480,11 @@ export class CcAppServer {
     }
     const key = message.params?.idempotencyKey;
     const cacheKey =
-      typeof key === "string" && key ? `${method}\0${key}` : null;
+      typeof key !== "string" || !key
+        ? null
+        : method === "turn/steer"
+          ? `${method}\0${digest(message.params)}`
+          : `${method}\0${key}`;
     if (cacheKey && this.completedRequests.has(cacheKey)) {
       return rpcResult(message.id, this.completedRequests.get(cacheKey));
     }
@@ -494,7 +508,14 @@ export class CcAppServer {
       );
     }
     const params = requireObject(message.params);
-    this.negotiated = negotiateProtocol(params);
+    this.negotiated = negotiateProtocol(
+      params,
+      APP_SERVER_FEATURES.filter(
+        (feature) =>
+          feature !== TURN_STEERING_FEATURE ||
+          typeof this.kernel.steerTurn === "function",
+      ),
+    );
     this.client = Object.freeze({ ...params.client });
     this.initialized = true;
     return rpcResult(message.id, {
@@ -1083,6 +1104,7 @@ export class CcAppServer {
       terminalEvidence: null,
       interruptRequested: false,
       assistantStarted: false,
+      assistantSequence: 1,
       legacyItemIds: new Map(),
     };
     this.turns.set(id, turn);
@@ -1154,6 +1176,8 @@ export class CcAppServer {
         emit: (event) => this._emitKernelEvent(turn, event),
         requestApproval: (event) => this._requestApproval(turn, event),
         requestQuestion: (event) => this._requestQuestion(turn, event),
+        dispatchSteering: (steering, result) =>
+          this._dispatchSteering(turn, steering, result),
       });
       if (turn.interruptRequested) {
         await this._completeTurn(turn, "interrupted", result);
@@ -1181,9 +1205,9 @@ export class CcAppServer {
   }
 
   async _ensureAssistantStarted(turn, traceId = null) {
-    if (turn.assistantStarted) return `${turn.id}:assistant`;
+    const itemId = assistantItemId(turn);
+    if (turn.assistantStarted) return itemId;
     turn.assistantStarted = true;
-    const itemId = `${turn.id}:assistant`;
     await this._notify(
       "item/started",
       {
@@ -1201,7 +1225,7 @@ export class CcAppServer {
         turnId: turn.id,
         itemId,
         traceId,
-        idempotencyKey: `assistant-started:${turn.id}`,
+        idempotencyKey: `assistant-started:${turn.assistantSequence === 1 ? turn.id : itemId}`,
       },
     );
     return itemId;
@@ -1540,10 +1564,9 @@ export class CcAppServer {
     return response;
   }
 
-  async _completeTurn(turn, status, result) {
-    if (TERMINAL_TURN_STATUSES.has(turn.status)) return;
+  async _completeAssistant(turn, status, result) {
     if (turn.assistantStarted) {
-      const itemId = `${turn.id}:assistant`;
+      const itemId = assistantItemId(turn);
       await this._notify(
         "item/completed",
         {
@@ -1567,10 +1590,49 @@ export class CcAppServer {
           threadId: turn.threadId,
           turnId: turn.id,
           itemId,
-          idempotencyKey: `assistant-completed:${turn.id}`,
+          idempotencyKey: `assistant-completed:${turn.assistantSequence === 1 ? turn.id : itemId}`,
         },
       );
+      turn.assistantStarted = false;
+      turn.assistantSequence += 1;
     }
+  }
+
+  async _dispatchSteering(turn, steering, previousResult) {
+    await this._completeAssistant(
+      turn,
+      previousResult.subtype === "success" ? "completed" : "interrupted",
+      previousResult,
+    );
+    if (turn.interruptRequested) return;
+    const time = new Date(this.now()).toISOString();
+    await this._notify(
+      "item/completed",
+      {
+        item: {
+          id: steering.id,
+          threadId: turn.threadId,
+          turnId: turn.id,
+          kind: "user_message",
+          status: "completed",
+          content: { text: steering.text },
+          createdAt: time,
+          completedAt: time,
+        },
+      },
+      {
+        threadId: turn.threadId,
+        turnId: turn.id,
+        itemId: steering.id,
+        idempotencyKey: `turn-steering:${steering.id}`,
+      },
+    );
+  }
+
+  async _completeTurn(turn, status, result) {
+    if (TERMINAL_TURN_STATUSES.has(turn.status)) return;
+    if (turn.assistantStarted)
+      await this._completeAssistant(turn, status, result);
     turn.status = status;
     turn.completedAt = new Date(this.now()).toISOString();
     turn.revision += 1;
@@ -1584,6 +1646,10 @@ export class CcAppServer {
         result: result?.result ?? null,
         error: result?.error ?? null,
         code: result?.code ?? null,
+        ...(result?.error_details
+          ? { error_details: result.error_details }
+          : {}),
+        ...(result?.delivery ? { delivery: result.delivery } : {}),
       },
     });
     turn.terminalEvidence = {
@@ -1603,6 +1669,7 @@ export class CcAppServer {
     await this.send(
       rpcNotification("turn/completed", {
         turn: turnProjection(turn),
+        ...(result?.delivery ? { delivery: result.delivery } : {}),
         error:
           status === "failed"
             ? {
@@ -1611,6 +1678,9 @@ export class CcAppServer {
                   0,
                   4096,
                 ),
+                ...(result?.error_details
+                  ? { details: result.error_details }
+                  : {}),
               }
             : null,
       }),
@@ -1618,6 +1688,55 @@ export class CcAppServer {
     await this._notify("thread/updated", {
       thread: this.store.resume(turn.threadId),
     });
+  }
+
+  _turnSteer(rawParams) {
+    if (!this.negotiated.features.includes(TURN_STEERING_FEATURE)) {
+      throw new JsonRpcError(
+        JSON_RPC_ERROR.METHOD_NOT_FOUND,
+        "turn_steering was not negotiated",
+      );
+    }
+    const params = requireObject(rawParams);
+    const threadId = requiredString(params.threadId, "threadId");
+    const turnId = requiredString(params.turnId, "turnId");
+    const text = textInput(params.input);
+    if (
+      !text ||
+      text.startsWith("/") ||
+      Buffer.byteLength(text) > MAX_STEERING_BYTES
+    ) {
+      throw new JsonRpcError(
+        JSON_RPC_ERROR.INVALID_PARAMS,
+        "steering requires a non-command text prompt of at most 16 KiB",
+      );
+    }
+    const active = this.activeTurns.get(threadId);
+    if (
+      !active ||
+      active.turn.id !== turnId ||
+      active.turn.interruptRequested
+    ) {
+      throw new JsonRpcError(
+        JSON_RPC_ERROR.NOT_FOUND,
+        "active turn was not found",
+      );
+    }
+    const id = `steering:${this.createId()}`;
+    const state = this.kernel.steerTurn(threadId, turnId, { id, text });
+    if (state === "full") {
+      throw new JsonRpcError(
+        JSON_RPC_ERROR.OVERLOADED,
+        "turn steering queue is full",
+      );
+    }
+    if (state !== "queued") {
+      throw new JsonRpcError(
+        JSON_RPC_ERROR.CONFLICT,
+        "turn cannot accept steering input",
+      );
+    }
+    return { turnId, itemId: id, status: state };
   }
 
   async _turnInterrupt(rawParams) {

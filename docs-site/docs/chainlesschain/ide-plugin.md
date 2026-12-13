@@ -1,6 +1,23 @@
 # IDE 插件使用指南（VS Code / JetBrains）
 
-## 当前发行核对（2026-11-15）
+## 当前公开版本（2026-11-22）
+
+CLI **0.166.186** 配对 Open VSX **0.37.222** 和 JetBrains **0.4.236**。 [IDE 配对与商店状态](./cli-ide-update-2026-12-13-186)
+
+从 Open VSX **0.37.199** 和 JetBrains **0.4.214** 起，新聊天默认自动批准常规工具调用。用 `/normal` 切换到常规确认。组织策略、显式拒绝规则和计划批准范围继续生效。
+
+## 历史发行与源码核对（2026-11-21）
+
+已验证公开 **CLI 0.166.159 / Open VSX 0.37.194 / JetBrains 0.4.208**，两款 IDE 推荐 CLI .156；JetBrains 已审核公开，公开安装包已与正式候选核对。安装 `npm i -g chainlesschain@0.166.159 --registry https://registry.npmjs.org`，重启宿主后运行 `cc --version`、`cc doctor`。
+JetBrains **0.4.209** 已上传并等待 Marketplace 审批/上架；公开列表仍为 **0.4.208**。
+
+LK 使用 `https://api.vv666.ai` 主地址和 `https://api.lk666.ai` 手动备用地址；OpenAI 兼容连接为 `/v1`、默认 `gpt-6.1-sol`。配套扩展可刷新公开目录，离线快照包含 `gpt-6.2-sol` 和 `gpt-6.2-astra`，聊天下拉按协议筛选；余额、动态分组价格与实际 API 账单通过已保存的 LK 连接读取，金额单位为算力，与本地 Token 统计分开。
+
+文档核对源码 `fc49fd24e9d544352205b6785f37f560b834c574`；不可变发行来源 `2aa00100a73f9b170b719c7f79e986470643485f`。Git 标题中的“1.5.6”不代表可安装版本号，CLI 包的真实版本为 **0.166.159**。本轮不新增模型任务验收，**NOT_PAID_READY / NOT_ADMITTED / HOLD** 保留。最后已核验历史客户端为 **v5.0.3.145**，旧安装包源目前返回 404，不能视为当前可下载；本轮不发布 PC/mobile 安装包。
+
+[本轮安装与故障排查](./cli-ide-update-2026-11-21-159) · [设计与发行边界](https://design.chainlesschain.com/release-runtime-update-2026-11-21-159.html)。后续带日期记录保留各自历史范围。
+
+## 历史：当前发行核对（2026-11-15）
 
 CLI **0.166.150** 已通过 [GitHub Actions OIDC 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/43642085522)，准确源码的完整 CLI CI / Strict Sandbox、公开包字节及签名来源均已核验。Open VSX **0.37.189** 已公开且与正式 VSIX 一致；JetBrains **0.4.204** 已公开核验。两款插件推荐 CLI **0.166.150**。
 
@@ -132,8 +149,8 @@ VS Code / VSCodium 扩展 `0.37.118` 支持 `chainlesschain.chat.maxTurns`。默
 ### 1. 安装 / 升级 `cc` CLI
 
 ```bash
-npm i -g chainlesschain@0.166.149 --registry https://registry.npmjs.org # Node ≥ 22.12.0
-cc --version                # 当前公开核验版本 0.166.149
+npm i -g chainlesschain@0.166.186 --registry https://registry.npmjs.org # Node ≥ 22.12.0
+cc --version                # 0.166.186
 cc ide --help               # 确认有 ide 子命令
 ```
 
@@ -141,13 +158,12 @@ cc ide --help               # 确认有 ide 子命令
 
 **VS Code 及兼容编辑器**（VSCodium / Cursor / Gitpod / 通义灵码 …）
 
-- 通过 [Open VSX Registry](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide) 安装扩展 ID `chainlesschain.chainlesschain-ide`。版本 **0.37.188** 已公开，推荐 CLI **0.166.149**，已核验列出、下载及正式制品字节一致性。
-- 本轮未发布官方 VS Code Marketplace。官方 VS Code 可下载 [0.37.188 VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.188/file/chainlesschain.chainlesschain-ide-0.37.188.vsix)，运行 **Extensions: Install from VSIX...**。本地源码包须单独验证，不能视为官方公开归档。
+- 通过 Open VSX 安装扩展 ID `chainlesschain.chainlesschain-ide`。配套版本及公开下载状态以发行记录为准。[Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide) · [本轮升级指南](./cli-ide-update-2026-12-13-186)
+- 官方 VS Code 可下载商店已核验版本的 VSIX，再运行 **Extensions: Install from VSIX...**。
 
 **JetBrains（IDEA / PyCharm / WebStorm / GoLand …，2024.2+）**
 
-- [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge) 中当前已核验公开 **0.4.202**，推荐 CLI **0.166.148**。插件 ID `com.chainlesschain.ide`，通过 _Settings → Plugins → Marketplace_ 搜 **ChainlessChain IDE** 安装。
-- 新 **0.4.203** 推荐 CLI **0.166.149**，已通过完整正式门禁并上传，待商店审核及公开下载核验，尚未完成公开下载回读。上传、审核和公开可下载分别记录，安装前以[当前渠道状态](./cli-ide-update-2026-11-13-149)为准。
+- 插件 ID 为 `com.chainlesschain.ide`。通过 _Settings → Plugins → Marketplace_ 搜 **ChainlessChain IDE**，按发行记录核对可下载版本。[JetBrains Marketplace](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge) · [本轮升级指南](./cli-ide-update-2026-12-13-186)
 - 本地源码安装：`./gradlew buildPlugin` 生成 `build/distributions/*.zip`，通过 _Settings → Plugins → ⚙ → Install Plugin from Disk_ 安装；本地构建不是商店公开归档。
 
 IDE 只提交审阅决定、读取有界投影，不拥有 CLI writer、评测、发布或 Skill 执行 authority。TypeSafe/Laya/System One 决策仍仅限耐久、单 prompt、headless CLI。下方带版本与日期的能力说明保留历史首次核对范围。
@@ -562,6 +578,12 @@ cc ide status          # 此刻会连哪台 + MCP config（token 脱敏）
 1. 会话进行中输入 /handoff → 交接给 cc agent --bg 后台继续
 2. 关 IDE 都行；回来后 ChainlessChain: Background Agents 面板查看/追加指令/续接
 ```
+
+### 从历史回复分叉并查看工作流
+
+在 VS Code 中打开要分叉的聊天会话，通过命令面板运行 **ChainlessChain：分叉会话**（`ChainlessChain: Fork Session`）。选择一条已保存的助手回复作为历史截止点，或选择 **Fork entire session** 复制完整历史。新会话在另一标签中打开，源会话继续可用。两条会话分别保存后续回复及文件写入记录。
+
+运行 **ChainlessChain：工作流地图**（`ChainlessChain: Workflow Map`）查看项目内活动的 Cowork 工作流。在同一项目目录运行 `cc tasks --json --active-only` 可读取对应的任务 ID、父任务 ID 和状态。
 
 ### 终端派（不开面板）
 

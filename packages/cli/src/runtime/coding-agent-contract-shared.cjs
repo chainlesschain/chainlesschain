@@ -57,7 +57,7 @@ const CODING_AGENT_TOOL_CONTRACTS = Object.freeze([
         raw: {
           type: "boolean",
           description:
-            "For .ipynb: return the raw notebook JSON instead of the rendered cell listing",
+            "Read underlying text, including notebook JSON. Use raw:true with offset and limit to stream a section of a file that exceeds the whole-file read budget.",
         },
       },
       required: ["path"],
@@ -390,13 +390,15 @@ const CODING_AGENT_TOOL_CONTRACTS = Object.freeze([
     kind: "filesystem",
     tier: "mvp",
     description:
-      "Search for files by name pattern or content. For a long text file, pass path and pattern: returns matching line/column positions, nearby context, and nextRead arguments for read_file. This streams the file instead of loading it into model context. Continue capped results with nextOffset as offset. Omit path for the existing directory search.",
+      "Find files by name or search for matching text. For one text file, supply path and a nonempty pattern to get line/column positions, nearby text, and nextRead arguments. Continue capped results with nextOffset as offset. To inspect a known file without a search term, use read_file with path, offset, and limit. For a directory search, omit path and set content_search:true to search file contents.",
     inputSchema: {
       type: "object",
       properties: {
         pattern: {
           type: "string",
-          description: "Glob pattern or search string",
+          minLength: 1,
+          description:
+            "Nonempty filename pattern or text to match. For a single file, use at most 2048 characters.",
         },
         path: {
           type: "string",
@@ -428,9 +430,8 @@ const CODING_AGENT_TOOL_CONTRACTS = Object.freeze([
         contextChars: {
           type: "integer",
           minimum: 0,
-          maximum: 1000,
           description:
-            "Single-file search: characters around each match (default 150).",
+            "Single-file search: requested characters on each side of a match (default 150). If the excerpt exceeds a result page, follow nextRead with read_file from the start of the requested context.",
         },
         directory: {
           type: "string",
@@ -791,9 +792,8 @@ const CODING_AGENT_TOOL_CONTRACTS = Object.freeze([
         contextChars: {
           type: "integer",
           minimum: 0,
-          maximum: 1000,
           description:
-            "Saved-page keyword search: context around each hit (default 150).",
+            "Saved-page keyword search: requested characters around each hit (default 150). Follow nextRead to page through larger excerpts.",
         },
         caseSensitive: {
           type: "boolean",

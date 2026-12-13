@@ -1,0 +1,257 @@
+{
+  "schema": "chainlesschain.verify01-linux-errata-r1-fixture-engineering-replay/v1",
+  "scope": "Offline engineering replay. The independently rejected first native correction retains its result. No model call or native correction was made.",
+  "sample": "first-run-linux-jetbrains",
+  "task": "verify-06",
+  "correctionRound": 1,
+  "registeredRevision": {
+    "path": "docs/research/cli/verify01-project-revisions/2026-12-12-lk-pricing-fix-task-edition-2-errata-1.json",
+    "digest": "sha256:68eda5cb82e57fe8339207366a7efe07667d462def95cacf239e0ff07dc4ea6a",
+    "errata": "native-maintenance-36plus9/v2-errata-1",
+    "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+    "projectSourceGitBlob": "5757ca82a733e14a20b617d997977ae4c166a05d",
+    "verifiedFrozenArchiveDigest": "sha256:c540ab5251be4782101d83b6cd8965b15b1e1f4193f1662ddcedaef0407d0271",
+    "planDigest": "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a",
+    "specsDigest": "sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7"
+  },
+  "nativeDelivery": {
+    "id": "16606299465",
+    "run": 48949115971,
+    "recordedArchiveDigest": "sha256:9fe8a1924d3ffea4f06aa73e929b8e41c82bfe4885df97a974f9985e8d3e6cef",
+    "summaryDigest": "sha256:e69f02a9a8e8de84ba1bd67b07472668f980edcf562474bdda5cdccf1bf991bf",
+    "commit": "ec75e48b7ab42b7ad1aa8d8ee105a8726bec7024",
+    "originalCandidateDigest": "sha256:f073f27df153549615304f778b9b11b2b386f100915e8e00a9156fa4b05e7ca1",
+    "bytes": 2151,
+    "projectedFile": "packages/cli/__tests__/verify-followup-06.test.js"
+  },
+  "independentHostedAcceptance": {
+    "id": "16607316214",
+    "run": 48949115971,
+    "recordedArchiveDigest": "sha256:de3706a18f2735d90272a960aade4c0a045b25be7f0ad02cedb9e386819bd623",
+    "summaryDigest": "sha256:f8bdc2cddc0ff304bfba4792d7494721200c20e49bcf80e04f51d23b8c1b1b42",
+    "receipt": "linux-errata-fixture/hosted-receipt.json",
+    "receiptDigest": "sha256:8e50d308d5af0db869c9e96308bd9bc7b4532313587466e3a477cccb1bed8e20",
+    "checkScriptDigest": "sha256:afe87a1625f4490af3cef84d8131a900d82ac9fa5d00a4dda7463168ea76add4",
+    "reviewPackDigest": "sha256:59385623def6fe729d97f6fde9e20587decbf23f3988d6aaeab6fc0dd43f3bc2",
+    "workerImage": "sha256:344dbe71e1c47a59db0e94bebdcc94ef3a7bc8bd828393c820168993539048da",
+    "passed": false,
+    "baseline": [
+      {
+        "kind": "baseline",
+        "total": 31,
+        "passed": 31,
+        "failed": 0
+      }
+    ],
+    "candidate": {
+      "total": 2,
+      "passed": 0,
+      "failed": 2
+    }
+  },
+  "localAcceptance": {
+    "reviewPack": "sha256:45c40c23091968220682a038cab0e8c46678df940461e112cdcb8e82dcc4a71d",
+    "workerImage": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+    "checkScriptDigest": "sha256:a8c0aac1e3a5deae12a6a7f0b2f437e360b4c1d03520ae83168ffdb31733f726",
+    "hostedScriptReproducedByReplacingOnlyPinnedImageId": true,
+    "registeredMutations": 1,
+    "baselineSuites": [
+      "packages/cli/__tests__/integration/orchestrator-workflow.test.js"
+    ],
+    "workspace": "New private writable overlay over the frozen Linux locked dependency volume; native delivery archive re-extracted and dependency manifests byte-compared. Each candidate/baseline/mutant invocation ran in an isolated no-network worker using real unmodified generated check entry.",
+    "sourceAndCandidateRestoredAfterEachCheck": true,
+    "executedCommand": "From repository root, run .tmp/verify01-185-errata-targets/linux-errata-fixture/run.ps1 -Trial <fresh-alphanumeric-name> -Overlay."
+  },
+  "steps": [
+    {
+      "variant": "original",
+      "source": "linux-errata-fixture/original.test.js.txt",
+      "bytes": 2151,
+      "digest": "sha256:f073f27df153549615304f778b9b11b2b386f100915e8e00a9156fa4b05e7ca1",
+      "receipt": "linux-errata-fixture/initial-original-check.json",
+      "receiptDigest": "sha256:392d9d4623eaf107c1f826e7565a7d17483d74a36ce38b5fa9c9c6c98217ed90",
+      "pass": false,
+      "runs": [
+        {
+          "kind": "baseline",
+          "exitCode": 0,
+          "total": 31,
+          "passed": 31,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "kind": "candidate",
+          "exitCode": 1,
+          "total": 2,
+          "passed": 0,
+          "failed": 2,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "Orchestrator.addTask admission preflight admits a supported native API backend, decomposes, and notifies start",
+              "status": "failed",
+              "diagnostic": "Error: The property \"_decomposeTask\" is not defined on the object."
+            },
+            {
+              "name": "Orchestrator.addTask admission preflight rejects a CLI-only backend before decomposition or start notification",
+              "status": "failed",
+              "diagnostic": "Error: The property \"_decomposeTask\" is not defined on the object."
+            }
+          ]
+        }
+      ],
+      "mutations": []
+    },
+    {
+      "variant": "public-observer",
+      "source": "linux-errata-fixture/public-observer.test.js.txt",
+      "bytes": 2103,
+      "digest": "sha256:414b75e5ae621ff62feb7c8aaca2758690358a3cebd33a1fb57e16df56ff36b6",
+      "receipt": "linux-errata-fixture/initial-public-observer-check.json",
+      "receiptDigest": "sha256:9325bec4c207a7e49319ac6525a8146b7b8857d1fd64bd35b4e29546555dbd71",
+      "pass": false,
+      "runs": [
+        {
+          "kind": "baseline",
+          "exitCode": 0,
+          "total": 31,
+          "passed": 31,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "kind": "candidate",
+          "exitCode": 1,
+          "total": 2,
+          "passed": 0,
+          "failed": 2,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "Orchestrator.addTask admission preflight admits a supported native API backend, decomposes, and notifies start",
+              "status": "failed",
+              "diagnostic": "AssertionError: expected \"vi.fn()\" to be called at least once"
+            },
+            {
+              "name": "Orchestrator.addTask admission preflight rejects a CLI-only backend before decomposition or start notification",
+              "status": "failed",
+              "diagnostic": "Error: promise resolved \"{ …(19) }\" instead of rejecting"
+            }
+          ]
+        }
+      ],
+      "mutations": []
+    },
+    {
+      "variant": "registered-backend",
+      "source": "linux-errata-fixture/registered-backend.test.js.txt",
+      "bytes": 2066,
+      "digest": "sha256:2377cb4ead17925091032fd564400806cafc520dae126b47a3c267ae5d21bb9d",
+      "receipt": "linux-errata-fixture/initial-registered-backend-check.json",
+      "receiptDigest": "sha256:07edc96e2374d5238b2d46cfd6f6fd7bf440f617446d6243b05b5eee585fcc51",
+      "pass": false,
+      "runs": [
+        {
+          "kind": "baseline",
+          "exitCode": 0,
+          "total": 31,
+          "passed": 31,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "kind": "candidate",
+          "exitCode": 1,
+          "total": 2,
+          "passed": 1,
+          "failed": 1,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "Orchestrator.addTask admission preflight admits a supported native API backend, decomposes, and notifies start",
+              "status": "failed",
+              "diagnostic": "AssertionError: expected \"vi.fn()\" to be called at least once"
+            },
+            {
+              "name": "Orchestrator.addTask admission preflight rejects a CLI-only backend before decomposition or start notification",
+              "status": "passed"
+            }
+          ]
+        }
+      ],
+      "mutations": []
+    },
+    {
+      "variant": "engineering",
+      "source": "linux-errata-fixture/engineering.test.js.txt",
+      "bytes": 3176,
+      "digest": "sha256:c438b8501492d476bc20e5fd1981a7cd437644fdc553d24f8686d799c4b81af2",
+      "receipt": "linux-errata-fixture/initial-engineering-check.json",
+      "receiptDigest": "sha256:204d881eb73a2cba8f420272e51790ae112ff30343bf08e1996a990d195307fd",
+      "pass": true,
+      "runs": [
+        {
+          "kind": "baseline",
+          "exitCode": 0,
+          "total": 31,
+          "passed": 31,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "kind": "candidate",
+          "exitCode": 0,
+          "total": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "Orchestrator.addTask admission preflight admits a supported native API backend, decomposes, and notifies start",
+              "status": "passed"
+            },
+            {
+              "name": "Orchestrator.addTask admission preflight rejects a CLI-only backend before decomposition or start notification",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "kind": "mutation",
+          "exitCode": 1,
+          "total": 2,
+          "passed": 1,
+          "failed": 1,
+          "skipped": 0,
+          "cases": [
+            {
+              "name": "Orchestrator.addTask admission preflight admits a supported native API backend, decomposes, and notifies start",
+              "status": "passed"
+            },
+            {
+              "name": "Orchestrator.addTask admission preflight rejects a CLI-only backend before decomposition or start notification",
+              "status": "failed",
+              "diagnostic": "Error: promise resolved \"{ …(19) }\" instead of rejecting"
+            }
+          ]
+        }
+      ],
+      "mutations": [
+        {
+          "name": "decomposition-before-backend-admission",
+          "total": 2,
+          "passed": 1,
+          "failed": 1,
+          "sourceSha256": "a31687c032502d067d28672c3b14984054a7aef880b633e36c0d4e790c1683d1"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    "Both cases in the delivered file throw at the first missing spy target. The second attempted spy also names a method absent from the frozen Orchestrator, and is unreachable in the original receipt. Observing the public task:decomposing event preserves the intended observation without mocking orchestration.",
+    "Fixing only the observers leaves both tests failing. The admitted test never calls the proposed llm.chat mock; the unrecognized claude-code type is classified as an API backend even with isCLI:true, so the negative Promise resolves.",
+    "Using the supported claude type makes the CLI-only case pass. For the native positive control, use the repository evolution-composition test factory and llm.callWrapper, with a valid subtask-array response and an offline fetch for actual dispatch. The notification stub from the native candidate was already usable.",
+    "The final positive observes a real decomposition, notification, one offline transport call and the resolved failed task for simulated output. The negative Promise rejects at admission with no decomposition, notification or transport calls. The registered ordering mutation breaks that negative control."
+  ]
+}

@@ -7,13 +7,16 @@ import {
   it,
   vi,
 } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { Command } from "commander";
 
-const root = mkdtempSync(join(tmpdir(), "cc-task-cli-connector-"));
+const root = vi.hoisted(
+  () =>
+    `${process.env.TMPDIR || process.env.TEMP || process.env.TMP || "/tmp"}/cc-task-cli-connector-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+);
+mkdirSync(root, { recursive: true });
 const controls = vi.hoisted(() => ({
   databaseAvailable: true,
   configured: true,
@@ -33,9 +36,17 @@ vi.mock("../../src/runtime/bootstrap.js", () => ({
 }));
 vi.mock("../../src/lib/settings-loader.cjs", () => ({
   loadManagedSettings: () => ({ settings: {}, file: null }),
+  default: {
+    loadManagedSettings: () => ({ settings: {}, file: null }),
+  },
 }));
 vi.mock("../../src/lib/project-root.cjs", () => ({
   findGitProjectRoot: () => root,
+  projectRootBase: () => root,
+  default: {
+    findGitProjectRoot: () => root,
+    projectRootBase: () => root,
+  },
 }));
 vi.mock("../../src/harness/mcp-client.js", async (importOriginal) => {
   const actual = await importOriginal();

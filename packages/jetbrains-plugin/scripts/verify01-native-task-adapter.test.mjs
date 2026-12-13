@@ -5,7 +5,114 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { adapterArgv } from "./verify01-native-task-adapter.mjs";
+import {
+  adapterArgv,
+  prepareNativeUi,
+} from "./verify01-native-task-adapter.mjs";
+
+test("native preparation backs off only for classpath 429s within the original deadline", async (t) => {
+  const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-native-gradle-"));
+  t.after(() => fs.rmSync(outputDir, { recursive: true, force: true }));
+  const rateLimit = [
+    "A problem occurred configuring root project 'plugin'.",
+    "> Could not resolve all artifacts for configuration ':classpath'.",
+    "   > Could not GET 'https://repo.maven.apache.org/maven2/example.pom'. Received status code 429 from server: Too Many Requests",
+  ].join("\n");
+  const kotlinRateLimit = [
+    "> Task :compileKotlin FAILED",
+    "Execution failed for task ':compileKotlin'.",
+    "> Could not resolve all files for configuration ':kotlinCompilerClasspath'.",
+    "   > Could not HEAD 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-compiler-embeddable/1.9.24/kotlin-compiler-embeddable-1.9.24.pom'. Received status code 429 from server: Too Many Requests",
+  ].join("\n");
+  const pluginRateLimit = kotlinRateLimit
+    .replace(":kotlinCompilerClasspath", ":kotlinCompilerPluginClasspathMain")
+    .replaceAll(
+      "kotlin-compiler-embeddable",
+      "kotlin-scripting-compiler-embeddable",
+    );
+  const uiTestRateLimit = [
+    "> Task :compileUiTestJava FAILED",
+    "Execution failed for task ':compileUiTestJava'.",
+    "> Could not resolve all files for configuration ':uiTestCompileClasspath'.",
+    "   > Could not GET 'https://repo.maven.apache.org/maven2/org/junit/jupiter/junit-jupiter/5.10.2/junit-jupiter-5.10.2.pom'. Received status code 429 from server: Too Many Requests",
+  ].join("\n");
+  for (const [logs, budget, expectedDelays, passes] of [
+    [[rateLimit, rateLimit, ""], 120000, [30000, 60000], true],
+    [[rateLimit, rateLimit, rateLimit], 120000, [30000, 60000], false],
+    [[rateLimit, rateLimit + "\n> Task :compileJava"], 120000, [30000], false],
+    [[rateLimit, rateLimit], 50000, [30000], false],
+    [[rateLimit], 20000, [], false],
+    [[kotlinRateLimit, ""], 120000, [30000], true],
+    [[pluginRateLimit, ""], 120000, [30000], true],
+    [[pluginRateLimit], 20000, [], false],
+    [[uiTestRateLimit, ""], 120000, [30000], true],
+    [[uiTestRateLimit], 20000, [], false],
+    ...[
+      pluginRateLimit.replace("repo.maven.apache.org", "untrusted.example"),
+      pluginRateLimit.replaceAll(":compileKotlin", ":compileTestKotlin"),
+      pluginRateLimit.replace("ClasspathMain", "ClasspathTest"),
+      pluginRateLimit + "\nCompilation error. See log for more details",
+      pluginRateLimit + "\n> Task :compileJava FAILED",
+      uiTestRateLimit.replaceAll(":compileUiTestJava", ":test"),
+      uiTestRateLimit.replace("status code 429", "status code 403"),
+    ].map((log) => [[log], 120000, [], false]),
+    [
+      [kotlinRateLimit.replace("status code 429", "status code 403")],
+      120000,
+      [],
+      false,
+    ],
+    [
+      [kotlinRateLimit + "\ne: Source.kt: unresolved reference"],
+      120000,
+      [],
+      false,
+    ],
+  ]) {
+    const delays = [];
+    const labels = [];
+    const runPreparation = prepareNativeUi({
+      deadline: Date.now() + budget,
+      outputDir,
+      wait: async (ms) => delays.push(ms),
+      launchPreparation(label) {
+        const log = logs[labels.length];
+        labels.push(label);
+        fs.writeFileSync(path.join(outputDir, label + ".log"), log);
+        const code = log ? 1 : 0;
+        return {
+          closed: true,
+          child: { exitCode: code, signalCode: null },
+          done: Promise.resolve({ code, signal: null }),
+        };
+      },
+    });
+    if (passes) await runPreparation;
+    else if (
+      [rateLimit, pluginRateLimit, uiTestRateLimit].includes(logs.at(-1))
+    ) {
+      await assert.rejects(runPreparation, (error) => {
+        assert.equal(error.code, "gradle-classpath-http-429");
+        assert.match(error.cause.message, /exited 1\/null/);
+        assert.ok(
+          error.message.endsWith(`HTTP 429 (see ${labels.at(-1)}.log)`),
+        );
+        return true;
+      });
+    } else {
+      await assert.rejects(runPreparation, (error) => {
+        assert.match(error.message, /exited 1\/null/);
+        assert.equal(error.code, undefined);
+        return true;
+      });
+    }
+    assert.deepEqual(delays, expectedDelays);
+    assert.deepEqual(
+      labels,
+      ["prepare", "prepare-retry", "prepare-retry-2"].slice(0, logs.length),
+    );
+  }
+});
 
 function run(t, body, capture = {}, preload = "", reviewChanges = false) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-stderr-test-"));

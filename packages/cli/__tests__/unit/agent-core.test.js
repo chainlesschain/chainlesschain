@@ -605,9 +605,8 @@ const agentLoop = (messages, options = {}) =>
   });
 
 const { getPlanModeManager } = await import("../../src/lib/plan-mode.js");
-const { executeHooksV2Event } = await import(
-  "../../src/lib/hooks-v2-producers.js"
-);
+const { executeHooksV2Event } =
+  await import("../../src/lib/hooks-v2-producers.js");
 
 const ALLOWING_APPROVAL_GATE = Object.freeze({
   decide: async () => ({
@@ -793,9 +792,13 @@ describe("agent tool registry compatibility", () => {
 });
 
 describe("git tool — shell-free (no command injection)", () => {
-  it.each([0, 1, 128])(
-    "reports ancestry exit %s without confusing false with failure",
-    async (status) => {
+  it.each(
+    ["merge-base --is-ancestor base HEAD", "check-ignore -- file.txt"].flatMap(
+      (command) => [0, 1, 128].map((status) => [command, status]),
+    ),
+  )(
+    "reports %s exit %s without confusing false with failure",
+    async (command, status) => {
       const originalRunner = _gitProcessDeps.run;
       _gitProcessDeps.run = vi.fn(() => ({
         status,
@@ -803,9 +806,7 @@ describe("git tool — shell-free (no command injection)", () => {
         stderr: status === 128 ? "fatal: Not a valid object name missing" : "",
       }));
       try {
-        const result = await executeTool("git", {
-          command: "merge-base --is-ancestor base HEAD",
-        });
+        const result = await executeTool("git", { command });
         expect(result.exitCode).toBe(status);
         if (status === 128) {
           expect(result.error).toContain("Not a valid object name");
@@ -1046,6 +1047,22 @@ describe("getBaseSystemPrompt", () => {
     const prompt = getBaseSystemPrompt("/any/path");
     expect(prompt).toContain("ChainlessChain AI Assistant");
     expect(prompt).toContain("agentic coding assistant");
+  });
+
+  it("guides SSH deployments through the resolved server and requested public domain", () => {
+    const prompt = getBaseSystemPrompt("/my/project");
+    expect(prompt).toContain(
+      "identify the SSH destination and the public URL separately",
+    );
+    expect(prompt).toContain(
+      "Use it as the SSH host only when the user or the deployment configuration identifies it as such",
+    );
+    expect(prompt).toContain(
+      "configured credentials and host-key verification",
+    );
+    expect(prompt).toContain(
+      "verify HTTPS on the exact requested domain and expected release or application response",
+    );
   });
 });
 

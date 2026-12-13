@@ -1614,7 +1614,8 @@ namespace ChainlessChain.WindowsSandbox
         private static string NormalizeLocalDosPath(
             string value,
             string baseDirectory,
-            string description)
+            string description,
+            bool omitNonlocalSearchRoot = false)
         {
             if (
                 String.IsNullOrWhiteSpace(value) ||
@@ -1630,6 +1631,14 @@ namespace ChainlessChain.WindowsSandbox
                 string suppliedRoot = Path.GetPathRoot(value);
                 if (!IsLocalDosDriveRoot(suppliedRoot))
                 {
+                    if (omitNonlocalSearchRoot)
+                    {
+                        string unc = value.Replace('/', '\\');
+                        if (unc.StartsWith(@"\\", StringComparison.Ordinal) &&
+                            !unc.StartsWith(@"\\?\", StringComparison.Ordinal) &&
+                            !unc.StartsWith(@"\\.\", StringComparison.Ordinal))
+                            return null;
+                    }
                     throw new InvalidDataException(
                         description + " must use a local DOS drive");
                 }
@@ -1658,10 +1667,34 @@ namespace ChainlessChain.WindowsSandbox
                 driveType == DRIVE_NO_ROOT_DIR ||
                 driveType == DRIVE_REMOTE)
             {
+                if (omitNonlocalSearchRoot) return null;
                 throw new InvalidDataException(
                     description + " must not use a remote or unavailable drive");
             }
             return fullPath;
+        }
+
+        private static void ValidateSearchPathRoots(
+            Dictionary<string, string> environment,
+            string workingDirectory,
+            bool inheritedSearchPath)
+        {
+            string searchPath = GetEnvironmentValue(environment, "PATH", null);
+            if (searchPath == null) return;
+            List<string> retained = new List<string>();
+            foreach (string entry in searchPath.Split(Path.PathSeparator))
+            {
+                if (String.IsNullOrWhiteSpace(entry)) continue;
+                // Validate root kind before any directory enumeration, file
+                // attributes, or child command lookup could touch that drive.
+                string local = NormalizeLocalDosPath(
+                    entry.Trim().Trim('"'), workingDirectory,
+                    "Target PATH directory", inheritedSearchPath);
+                if (local != null) retained.Add(entry);
+            }
+            if (inheritedSearchPath)
+                SetEnvironmentValue(environment, "PATH",
+                    String.Join(Path.PathSeparator.ToString(), retained.ToArray()));
         }
 
         private static FileAttributes ValidateExistingLocalNonReparsePath(
@@ -3641,7 +3674,8 @@ namespace ChainlessChain.WindowsSandbox
             string snapshotTestGateToken,
             string snapshotTestGateReleasePath,
             int wallTimeMs = 0,
-            NativeEvaluatorSpec nativeEvaluator = null)
+            NativeEvaluatorSpec nativeEvaluator = null,
+            bool inheritedSearchPath = false)
         {
             if (wallTimeMs < 0 || wallTimeMs > 3600000)
                 throw new ArgumentOutOfRangeException("wallTimeMs");
@@ -3665,6 +3699,7 @@ namespace ChainlessChain.WindowsSandbox
                     "Target working directory was not found: " +
                     workingDirectory);
             }
+            ValidateSearchPathRoots(targetEnvironment, workingDirectory, inheritedSearchPath);
             application = ResolveApplication(
                 application,
                 workingDirectory,
@@ -4304,6 +4339,8 @@ namespace ChainlessChain.WindowsSandbox
             [DataMember]
             public bool allowReparsePaths { get; set; }
             [DataMember]
+            public bool inheritedSearchPath { get; set; }
+            [DataMember]
             public bool disableAdministratorSids { get; set; }
             [DataMember]
             public string command { get; set; }
@@ -4665,7 +4702,8 @@ namespace ChainlessChain.WindowsSandbox
                     spec.snapshotTestGateToken,
                     spec.snapshotTestGateReleasePath,
                     spec.wallTimeMs,
-                    spec.nativeEvaluator);
+                    spec.nativeEvaluator,
+                    spec.inheritedSearchPath);
             }
             catch (Exception error)
             {

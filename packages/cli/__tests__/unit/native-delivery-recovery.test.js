@@ -1,0 +1,1784 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import {
+  agentLoop,
+  runAgentHeadless,
+  withTestEvolutionIngress,
+} from "../helpers/test-model-egress.js";
+import { runAgentHeadlessStream } from "../../src/runtime/headless-stream.js";
+import { verifyAgentTerminal } from "../../src/lib/eval/stream-terminal.js";
+import { isFormalQualityHermeticRuntime } from "../../src/lib/formal-quality-eval-runtime.js";
+import {
+  NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY,
+  NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY,
+  NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY,
+  NATIVE_DELIVERY_FIRST_PASS_POLICY,
+  NATIVE_DELIVERY_RECOVERY_POLICY,
+  NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY,
+  NATIVE_DELIVERY_STATIC_PREFLIGHT_POLICY,
+  createNativeDeliveryRecovery,
+} from "../../src/lib/native-delivery-recovery.js";
+import { IterationBudget } from "../../src/lib/iteration-budget.js";
+import exitCodes from "../../src/lib/exit-codes.cjs";
+
+let workspace;
+let requests;
+let replies;
+beforeEach(() => {
+  const temporaryWorkspace = fs.mkdtempSync(
+    path.join(os.tmpdir(), "cc-native-recovery-"),
+  );
+  workspace = fs.realpathSync(temporaryWorkspace);
+  fs.writeFileSync(path.join(workspace, "test.js"), "// placeholder\n");
+  vi.stubEnv("CC_FORMAL_QUALITY_EVAL_HERMETIC", "1");
+  // Keep the launcher's temp path spelling for admission. macOS realpath
+  // can map /var to /private/var, which is correct for the file tool cwd.
+  vi.stubEnv(
+    "CHAINLESSCHAIN_HOME",
+    path.join(temporaryWorkspace, "isolated-home"),
+  );
+  expect(isFormalQualityHermeticRuntime(process.env)).toBe(true);
+  vi.stubEnv("CC_FORMAL_QUALITY_EVAL_ALLOWED_FILES", '["test.js"]');
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", NATIVE_DELIVERY_RECOVERY_POLICY);
+  vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", "cli");
+  vi.stubEnv("CC_VERIFY01_DELIVERY_RECEIPTS", "1");
+  requests = [];
+  replies = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url, init) => {
+      expect(new URL(url).hostname).toBe("native-recovery.invalid");
+      requests.push(JSON.parse(init.body));
+      const nextReply = replies.shift();
+      return {
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: (typeof nextReply === "function"
+                ? nextReply(requests.at(-1))
+                : nextReply) || {
+                role: "assistant",
+                content: "Done.",
+              },
+              finish_reason: "stop",
+            },
+          ],
+          usage: { prompt_tokens: 5, completion_tokens: 2, total_tokens: 7 },
+        }),
+      };
+    }),
+  );
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  expect(path.dirname(workspace)).toBe(fs.realpathSync(os.tmpdir()));
+  expect(path.basename(workspace)).toMatch(/^cc-native-recovery-/u);
+  fs.rmSync(workspace, { recursive: true, force: true });
+});
+const write = (file = "test.js", content = "// independent candidate\n") => ({
+  role: "assistant",
+  content: "",
+  tool_calls: [
+    {
+      id: "write-1",
+      type: "function",
+      function: {
+        name: "write_file",
+        arguments: JSON.stringify({
+          path: file,
+          content,
+        }),
+      },
+    },
+  ],
+});
+async function drive(maxIterations = 4, priorTurns = 0) {
+  const iterationBudget = new IterationBudget({ limit: maxIterations });
+  for (let turn = 0; turn < priorTurns; turn++) iterationBudget.consume();
+  const messages = [{ role: "user", content: "Write independent tests." }];
+  const events = [];
+  for await (const event of agentLoop(messages, {
+    provider: "deepseek",
+    model: "deepseek-chat",
+    apiKey: "fixture",
+    baseUrl: "https://native-recovery.invalid/v1",
+    cwd: workspace,
+    promptCaching: false,
+    contextMemoryRecall: false,
+    contextMemorySkipPlanning: true,
+    autoCompact: false,
+    runnableProviderFallback: false,
+    iterationBudget,
+  }))
+    events.push(event);
+  return { events, messages };
+}
+
+it.each(["repeated searches", "repeated reads mixed with new searches"])(
+  "interrupts %s during task recovery and resumes discovery after an edit",
+  async (scenario) => {
+    const search = (batch, count) => ({
+      role: "assistant",
+      content: "",
+      tool_calls: Array.from({ length: count }, (_, index) => ({
+        id: `search-${batch}-${index}`,
+        type: "function",
+        function: {
+          name:
+            scenario.startsWith("repeated reads") && index === 7
+              ? "read_file"
+              : "search_files",
+          arguments: JSON.stringify({
+            path: "test.js",
+            ...(scenario.startsWith("repeated reads") && index === 7
+              ? {}
+              : {
+                  pattern:
+                    scenario === "repeated searches"
+                      ? "placeholder"
+                      : `fact-${batch}-${index}`,
+                }),
+          }),
+        },
+      })),
+    });
+    replies = [search(0, 8), search(1, 8), search(2, 8), search(3, 1), write()];
+    const { events } = await drive(40);
+    const toolsAt = (index) =>
+      requests[index].tools.map((tool) => tool.function.name);
+    expect(toolsAt(2)).toContain("search_files");
+    expect(toolsAt(3)).not.toContain("search_files");
+    if (scenario === "repeated searches")
+      expect(toolsAt(3)).toContain("read_file");
+    else expect(toolsAt(3)).not.toContain("read_file");
+    expect(toolsAt(3)).toContain("write_file");
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "tool-pre-execution-denied",
+        tool_use_id: "search-3-0",
+      }),
+    );
+    expect(toolsAt(5)).toContain("search_files");
+    expect(events.at(-1)).toMatchObject({
+      type: "run-ended",
+      reason: "complete",
+    });
+  },
+);
+
+it("gives the provider the exact source read it can use during file delivery recovery", async () => {
+  const source = path.join(workspace, "source.txt");
+  fs.writeFileSync(source, `${"a".repeat(20000)}needle${"b".repeat(20000)}\n`);
+  const call = (id, name, arguments_) => ({
+    id,
+    type: "function",
+    function: { name, arguments: JSON.stringify(arguments_) },
+  });
+  const batch = (...tool_calls) => ({
+    role: "assistant",
+    content: "",
+    tool_calls,
+  });
+  const search = (id) =>
+    batch(
+      call(id, "search_files", {
+        path: source,
+        pattern: "needle",
+        contextChars: 30000,
+      }),
+    );
+  const recoveryHeader = "[Retained search continuation cursors]\n";
+  let allowed;
+  replies = [
+    search("initial-search"),
+    search("repeated-search-1"),
+    search("repeated-search-2"),
+    (request) => {
+      expect(request.tools.map((tool) => tool.function.name)).toContain(
+        "read_file",
+      );
+      expect(request.tools.map((tool) => tool.function.name)).not.toContain(
+        "search_files",
+      );
+      expect(
+        request.messages.some(
+          (message) =>
+            message.role === "system" &&
+            message.content.includes("read_file only accepts an exact cursor"),
+        ),
+      ).toBe(true);
+      const recovery = request.messages
+        .filter((message) => message.role === "tool")
+        .flatMap(
+          (message) => JSON.parse(message.content).retainedReadContext || [],
+        )
+        .find((hint) => hint.startsWith(recoveryHeader));
+      [allowed] = JSON.parse(recovery.slice(recoveryHeader.length));
+      expect(allowed).toMatchObject({ path: source, raw: true });
+      return batch(
+        call("unbound-read", "read_file", {
+          ...allowed,
+          limit: allowed.limit + 1,
+        }),
+        call("bound-read", "read_file", allowed),
+      );
+    },
+    write(),
+  ];
+  const { events } = await drive(30);
+  const result = (id) =>
+    events.find(
+      (event) => event.type === "tool-result" && event.tool_use_id === id,
+    )?.result;
+  expect(result("unbound-read")).toMatchObject({
+    code: "CC_TOOL_RECOVERY_PAUSED",
+    nextReads: [allowed],
+  });
+  expect(result("bound-read")).toMatchObject({
+    path: source,
+    content: expect.any(String),
+  });
+  expect(events.at(-1)).toMatchObject({
+    type: "run-ended",
+    reason: "complete",
+  });
+});
+
+it.each([false, true])(
+  "checks real file changes before an early checkpoint (already saved=%s)",
+  async (saved) => {
+    const read = ["test.js", "notes.md", "outline.md"].map((file, index) => ({
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id: `read-${index}`,
+          type: "function",
+          function: {
+            name: "read_file",
+            arguments: JSON.stringify({ path: file }),
+          },
+        },
+      ],
+    }));
+    replies = saved ? [write(), ...read] : [...read, write()];
+    const { events } = await drive(9);
+    expect(requests).toHaveLength(5);
+    const checkpoints = events.filter(
+      (event) => event.kind === "budget-checkpoint-requested",
+    );
+    expect(checkpoints).toHaveLength(saved ? 0 : 1);
+    if (!saved) {
+      expect(checkpoints[0].remainingModelTurns).toBe(6);
+      expect(
+        requests[3].messages.some((message) =>
+          message.content?.includes("budget is nearly exhausted"),
+        ),
+      ).toBe(true);
+    }
+  },
+);
+
+it("allows the search result's exact read cursor during recovery and still denies an unrelated broad read", async () => {
+  const batch = (prefix, calls) => ({
+    role: "assistant",
+    tool_calls: calls.map(([name, args], index) => ({
+      id: `${prefix}-${index}`,
+      type: "function",
+      function: { name, arguments: JSON.stringify(args) },
+    })),
+  });
+  const searches = Array.from({ length: 8 }, () => [
+    "search_files",
+    { path: "test.js", pattern: "placeholder" },
+  ]);
+  replies = [
+    ...[0, 1, 2].map((i) => batch("search" + i, searches)),
+    batch("follow", [
+      [
+        "read_file",
+        { path: "test.js", offset: 1, column: 1, limit: 5, raw: true },
+      ],
+      ["read_file", { path: "test.js" }],
+    ]),
+    write(),
+  ];
+  const { events } = await drive(40);
+  expect(events).toContainEqual(
+    expect.objectContaining({
+      type: "tool-executing",
+      tool_use_id: "follow-0",
+    }),
+  );
+  expect(events).toContainEqual(
+    expect.objectContaining({
+      type: "tool-pre-execution-denied",
+      tool_use_id: "follow-1",
+    }),
+  );
+});
+
+it.each([false, true])(
+  "checks again at the final reminder window (saved after the early checkpoint=%s)",
+  async (saved) => {
+    const reads = Array.from({ length: 7 }, (_, index) => ({
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id: `explore-${index}`,
+          type: "function",
+          function: {
+            name: "read_file",
+            arguments: JSON.stringify({ path: `notes-${index}.md` }),
+          },
+        },
+      ],
+    }));
+    replies = [...reads];
+    replies.splice(saved ? 3 : 7, 0, write());
+    replies.push({ role: "assistant", content: "Saved the candidate." });
+    const { events } = await drive(9);
+    const reminders = events.filter(
+      (event) => event.kind === "budget-checkpoint-requested",
+    );
+    expect(reminders.map((event) => event.remainingModelTurns)).toEqual(
+      saved ? [6] : [6, 2],
+    );
+    expect(requests).toHaveLength(9);
+    expect(fs.readFileSync(path.join(workspace, "test.js"), "utf8")).toContain(
+      "independent candidate",
+    );
+  },
+);
+
+it.each([false, true])(
+  "uses the last turn to summarize an existing deliverable after prolonged reading (tool returned=%s)",
+  async (requestedTool) => {
+    replies = [write()];
+    for (let index = 0; index < 7; index++) {
+      replies.push({
+        role: "assistant",
+        tool_calls: [
+          {
+            id: `continued-read-${index}`,
+            type: "function",
+            function: {
+              name: "read_file",
+              arguments: JSON.stringify({ path: `notes-${index}.md` }),
+            },
+          },
+        ],
+      });
+    }
+    replies.push((body) => {
+      expect(body.tools ?? []).toEqual([]);
+      expect(
+        body.messages.some((message) =>
+          message.content?.includes("final delivery summary"),
+        ),
+      ).toBe(true);
+      return requestedTool
+        ? write()
+        : {
+            role: "assistant",
+            content: "Saved the candidate. Checks remain unverified.",
+          };
+    });
+    const { events } = await drive(9);
+    expect(requests).toHaveLength(9);
+    expect(
+      events.filter(
+        (event) =>
+          event.type === "tool-executing" && event.tool === "write_file",
+      ),
+    ).toHaveLength(1);
+    expect(
+      events.some((event) => event.type === "iteration-budget-exhausted"),
+    ).toBe(requestedTool);
+    const final = events.find((event) => event.type === "response-complete");
+    if (requestedTool)
+      expect(final?.content).toContain("Iteration budget exhausted");
+    else
+      expect(final?.content).toBe(
+        "Saved the candidate. Checks remain unverified.",
+      );
+  },
+);
+
+it("reports an ordinary built-in write at the budget boundary without declaring delivery complete", async () => {
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "");
+  replies = [write()];
+  const output = [];
+  const run = await runAgentHeadless(
+    {
+      prompt: "Write independent tests.",
+      cwd: workspace,
+      provider: "deepseek",
+      model: "deepseek-chat",
+      apiKey: "fixture",
+      baseUrl: "https://native-recovery.invalid/v1",
+      outputFormat: "stream-json",
+      stream: false,
+      ephemeral: true,
+      hermeticExecution: true,
+      exactToolNames: true,
+      allowedTools: ["write_file"],
+      maxTurns: 1,
+      expandFileRefs: false,
+      slashMacros: false,
+      projectMemory: false,
+    },
+    {
+      bootstrap: async () => ({ db: null }),
+      getApprovalGate: async () => null,
+      writeOut: (value) => output.push(value),
+      writeErr: () => {},
+    },
+  );
+  const result = output.join("").trim().split("\n").map(JSON.parse).at(-1);
+  expect(run.exitCode).toBe(exitCodes.HEADLESS_EXIT_CODES.MAX_TURNS);
+  expect(requests).toHaveLength(1);
+  expect(result).toMatchObject({
+    type: "result",
+    subtype: "error_max_turns",
+    is_error: true,
+    budget_recovery: {
+      reason: "turn_budget_exhausted",
+      can_resume: false,
+      saved_files: [
+        {
+          path: "test.js",
+          digest: expect.stringMatching(/^sha256:[a-f0-9]{64}$/u),
+        },
+      ],
+    },
+  });
+});
+
+it("continues an unchanged delivery once in the same conversation and accounts for each request", async () => {
+  replies = [
+    { role: "assistant", content: "I have not written the test yet." },
+    write(),
+    { role: "assistant", content: "Written." },
+  ];
+  const { events, messages } = await drive();
+  expect(requests).toHaveLength(3);
+  expect(
+    requests[1].messages.some((message) =>
+      message.content?.includes("unchanged placeholder"),
+    ),
+  ).toBe(true);
+  expect(messages[0].content).toBe("Write independent tests.");
+  expect(
+    events.filter((event) => event.kind === "unchanged-delivery-continuation"),
+  ).toHaveLength(1);
+  expect(events.filter((event) => event.type === "token-usage")).toHaveLength(
+    3,
+  );
+  expect(
+    events.filter((event) => event.type === "response-complete"),
+  ).toHaveLength(1);
+  expect(fs.readFileSync(path.join(workspace, "test.js"), "utf8")).toBe(
+    "// independent candidate\n",
+  );
+});
+
+it("never loops on repeated refusal or extends a spent turn budget", async () => {
+  const first = await drive();
+  expect(requests).toHaveLength(2);
+  expect(
+    first.events.filter(
+      (event) => event.kind === "unchanged-delivery-continuation",
+    ),
+  ).toHaveLength(1);
+  requests.length = 0;
+  const second = await drive(1);
+  expect(requests).toHaveLength(1);
+  expect(
+    second.events.some(
+      (event) => event.kind === "unchanged-delivery-continuation",
+    ),
+  ).toBe(false);
+  expect(fs.readFileSync(path.join(workspace, "test.js"), "utf8")).toBe(
+    "// placeholder\n",
+  );
+});
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "%s can finish an unchanged delivery in the same budgeted attempt",
+  async (entry) => {
+    vi.stubEnv(
+      "CC_VERIFY01_RECOVERY_POLICY",
+      NATIVE_DELIVERY_FIRST_PASS_POLICY,
+    );
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    replies = [
+      { role: "assistant", content: "I have not written the test yet." },
+      write(),
+      { role: "assistant", content: "Written." },
+    ];
+    const { events } = await drive(3);
+    expect(requests).toHaveLength(3);
+    expect(
+      events.find((event) => event.kind === "policy-configured")?.policy,
+    ).toBe(NATIVE_DELIVERY_FIRST_PASS_POLICY);
+    expect(
+      events.filter(
+        (event) => event.kind === "unchanged-delivery-continuation",
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        attempt: 1,
+        remainingModelTurns: 2,
+        files: [
+          expect.objectContaining({ path: "test.js", status: "unchanged" }),
+        ],
+      }),
+    ]);
+    expect(fs.readFileSync(path.join(workspace, "test.js"), "utf8")).toBe(
+      "// independent candidate\n",
+    );
+  },
+);
+
+it("keeps the original file scope when a first-pass target is missing", async () => {
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", NATIVE_DELIVERY_FIRST_PASS_POLICY);
+  fs.unlinkSync(path.join(workspace, "test.js"));
+  await expect(drive()).rejects.toThrow(
+    "mutation scope target must already exist",
+  );
+  expect(requests).toHaveLength(0);
+});
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "%s reports a missing test import once inside the original turn budget",
+  async (entry) => {
+    const file = "candidate.test.js";
+    vi.stubEnv(
+      "CC_VERIFY01_RECOVERY_POLICY",
+      NATIVE_DELIVERY_STATIC_PREFLIGHT_POLICY,
+    );
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    vi.stubEnv("CC_FORMAL_QUALITY_EVAL_ALLOWED_FILES", JSON.stringify([file]));
+    fs.writeFileSync(path.join(workspace, file), "// placeholder\n");
+    const original =
+      'it("does not execute this test in the agent", () => { unlinkSync("sentinel"); });\n';
+    const repaired = 'import { unlinkSync } from "node:fs";\n' + original;
+    replies = [
+      write(file, original),
+      { role: "assistant", content: "Candidate ready." },
+      write(file, repaired),
+      { role: "assistant", content: "Added the import." },
+    ];
+    const { events } = await drive(4);
+    expect(requests).toHaveLength(4);
+    const preflights = events.filter(
+      ({ kind }) => kind === "candidate-static-preflight-continuation",
+    );
+    expect(preflights).toEqual([
+      expect.objectContaining({
+        attempt: 1,
+        remainingModelTurns: 2,
+        issues: [
+          {
+            path: file,
+            code: "unbound-identifier",
+            name: "unlinkSync",
+            line: 1,
+          },
+        ],
+      }),
+    ]);
+    expect(
+      requests[2].messages.some(({ content }) =>
+        content?.includes('"name":"unlinkSync"'),
+      ),
+    ).toBe(true);
+    expect(fs.readFileSync(path.join(workspace, file), "utf8")).toBe(repaired);
+  },
+);
+
+it("retains exact write scope during continuation", async () => {
+  replies = [{ role: "assistant", content: "No change." }, write("source.js")];
+  const { events } = await drive();
+  expect(fs.existsSync(path.join(workspace, "source.js"))).toBe(false);
+  expect(
+    events.find((event) => event.type === "tool-result").result.policy,
+  ).toMatchObject({ decision: "deny", via: "exact-file-mutation-scope" });
+  expect(
+    events.filter((event) => event.kind === "unchanged-delivery-continuation"),
+  ).toHaveLength(1);
+});
+
+it("requests one repair for a CommonJS Vitest import and accepts an ESM import", async () => {
+  const file = "candidate.test.js";
+  vi.stubEnv(
+    "CC_VERIFY01_RECOVERY_POLICY",
+    NATIVE_DELIVERY_STATIC_PREFLIGHT_POLICY,
+  );
+  vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", "vscode");
+  vi.stubEnv("CC_FORMAL_QUALITY_EVAL_ALLOWED_FILES", JSON.stringify([file]));
+  fs.writeFileSync(path.join(workspace, file), "// placeholder\n");
+  const body = `const ownRequire = (require) => require("vitest");
+const fs = require("node:fs");
+it("loads", () => expect(fs.readFileSync).toBeDefined());
+`;
+  const repaired = 'import { expect, it } from "vitest";\n' + body;
+  replies = [
+    write(file, 'const { expect, it } = require("vitest");\n' + body),
+    { role: "assistant", content: "Candidate ready." },
+    write(file, repaired),
+    { role: "assistant", content: "Fixed the test runner import." },
+  ];
+  const { events } = await drive(4);
+  expect(requests).toHaveLength(4);
+  expect(
+    events.filter(
+      ({ kind }) => kind === "candidate-static-preflight-continuation",
+    ),
+  ).toEqual([
+    expect.objectContaining({
+      attempt: 1,
+      remainingModelTurns: 2,
+      issues: [{ path: file, code: "vitest-commonjs-require", line: 1 }],
+    }),
+  ]);
+  expect(
+    requests[2].messages.some(({ content }) =>
+      content?.includes("use an ESM import or dynamic import of Vitest"),
+    ),
+  ).toBe(true);
+  expect(fs.readFileSync(path.join(workspace, file), "utf8")).toBe(repaired);
+
+  requests.length = 0;
+  replies = [
+    write(file, repaired + "// Independently delivered ESM candidate.\n"),
+    { role: "assistant", content: "Candidate ready." },
+  ];
+  const esmDelivery = await drive(4);
+  expect(requests).toHaveLength(2);
+  expect(
+    esmDelivery.events.some(
+      ({ kind }) => kind === "candidate-static-preflight-continuation",
+    ),
+  ).toBe(false);
+});
+
+it("does not continue a changed delivery or opt in a historical execution", async () => {
+  replies = [write()];
+  const first = await drive();
+  expect(
+    first.events.some(
+      (event) => event.kind === "unchanged-delivery-continuation",
+    ),
+  ).toBe(false);
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "");
+  requests.length = 0;
+  const old = await drive();
+  expect(requests).toHaveLength(1);
+  expect(
+    old.events.some((event) => event.type === "native-delivery-recovery"),
+  ).toBe(false);
+});
+
+it.each([2, 4])(
+  "reports a saved syntax error with %i turns left without an execution mailbox",
+  async (remaining) => {
+    vi.stubEnv(
+      "CC_VERIFY01_RECOVERY_POLICY",
+      NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY,
+    );
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", "vscode");
+    vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", "");
+    const file = "candidate.test.js";
+    vi.stubEnv("CC_FORMAL_QUALITY_EVAL_ALLOWED_FILES", JSON.stringify([file]));
+    fs.writeFileSync(path.join(workspace, file), "// placeholder\n");
+    const broken = "it('probe', () => {\n";
+    replies = [
+      ...(remaining === 2
+        ? [write(file, "// placeholder\n"), write(file, "// placeholder\n")]
+        : []),
+      write(file, broken),
+      write(file, broken),
+      { role: "assistant", content: "Incomplete." },
+    ];
+    const { events } = await drive(5);
+    expect(requests).toHaveLength(remaining === 2 ? 5 : 3);
+    expect(
+      events.filter(({ kind }) => kind?.endsWith("-continuation")),
+    ).toEqual([
+      expect.objectContaining({
+        kind: "candidate-static-preflight-continuation",
+        remainingModelTurns: remaining,
+      }),
+    ]);
+    expect(JSON.stringify(requests.at(-1))).not.toContain(
+      "Stop exploration and summarize",
+    );
+  },
+);
+
+it.each(
+  [
+    "passed",
+    "candidate-failed",
+    "unavailable",
+    "stale",
+    "unchanged",
+    "changed-after-check",
+    "changed-after-failed-check",
+  ].flatMap((verdict) => [
+    [NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY, verdict],
+    [NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY, verdict],
+  ]),
+)(
+  "%s preserves the final repair turn unless corrected bytes pass (%s)",
+  async (policy, verdict) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", policy);
+    const early = policy === NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY;
+    const mailbox = fs.mkdtempSync(path.join(workspace, "operator-"));
+    const correction = path.join(mailbox, "correction");
+    fs.mkdirSync(correction);
+    vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", mailbox);
+    const file = "candidate.test.js";
+    vi.stubEnv("CC_FORMAL_QUALITY_EVAL_ALLOWED_FILES", JSON.stringify([file]));
+    fs.writeFileSync(path.join(workspace, file), "// placeholder\n");
+    const candidate = 'it("checks the value", () => expect(3).toBe(2));\n';
+    const repaired = candidate.replace("toBe(2)", "toBe(3)");
+    const read = {
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id: "read",
+          type: "function",
+          function: {
+            name: "read_file",
+            arguments: JSON.stringify({ path: file }),
+          },
+        },
+      ],
+    };
+    const seen = new Map();
+    const timer = setInterval(() => {
+      for (const dir of [mailbox, correction]) {
+        const req = path.join(dir, "request.json");
+        if (seen.has(dir) || !fs.existsSync(req)) continue;
+        const request = JSON.parse(fs.readFileSync(req, "utf8"));
+        seen.set(dir, request);
+        if (
+          dir === correction &&
+          ["changed-after-check", "changed-after-failed-check"].includes(
+            verdict,
+          )
+        )
+          fs.writeFileSync(path.join(workspace, file), candidate);
+        const failed =
+          dir === mailbox ||
+          ["candidate-failed", "changed-after-failed-check"].includes(verdict);
+        fs.writeFileSync(
+          path.join(dir, "response.json"),
+          JSON.stringify({
+            id:
+              dir === correction && verdict === "stale" ? "stale" : request.id,
+            ...(failed
+              ? {
+                  status: "candidate-failed",
+                  code: "CANDIDATE_ASSERTION_FAILED",
+                  path: file,
+                  line: dir === mailbox ? 121 : 107,
+                }
+              : {
+                  status: verdict === "unavailable" ? "unavailable" : "passed",
+                }),
+          }),
+        );
+      }
+    }, 10);
+    replies = [
+      write(file, candidate),
+      ...(early ? [read, read] : []),
+      read,
+      write(file, repaired + "// interim\n"),
+      write(file, verdict === "unchanged" ? candidate : repaired),
+      (request) =>
+        request.tools?.length
+          ? read
+          : { role: "assistant", content: "Saved the correction." },
+    ];
+    try {
+      const { events } = await drive(40, early ? 33 : 35);
+      expect(requests).toHaveLength(early ? 7 : 5);
+      if (verdict === "unchanged") expect(seen.has(correction)).toBe(false);
+      else
+        expect(seen.get(correction)?.files).toEqual([
+          {
+            path: file,
+            digest:
+              "sha256:" + createHash("sha256").update(repaired).digest("hex"),
+          },
+        ]);
+      expect(
+        events.filter(
+          (e) => e.kind === "candidate-execution-preflight-continuation",
+        ),
+      ).toEqual([
+        expect.objectContaining({ remainingModelTurns: early ? 6 : 4 }),
+      ]);
+      expect(Boolean(requests.at(-1).tools?.length)).toBe(verdict !== "passed");
+      const finalPrompt = requests
+        .at(-1)
+        .messages.filter((message) => message.role === "system")
+        .map((message) => message.content)
+        .join("\n");
+      if (verdict === "candidate-failed") {
+        expect(finalPrompt).toContain('"line":107');
+        expect(events).toContainEqual(
+          expect.objectContaining({
+            kind: "candidate-correction-failed",
+            issues: [
+              { code: "CANDIDATE_ASSERTION_FAILED", path: file, line: 107 },
+            ],
+          }),
+        );
+      } else {
+        expect(finalPrompt).not.toContain('"line":107');
+        expect(
+          events.some((e) => e.kind === "candidate-correction-failed"),
+        ).toBe(false);
+      }
+      if (verdict === "passed")
+        expect(events).toContainEqual(
+          expect.objectContaining({ type: "run-ended", reason: "complete" }),
+        );
+    } finally {
+      clearInterval(timer);
+    }
+  },
+);
+
+it.each(["candidate-failed", "passed"])(
+  "checks revised v5 bytes with four turns left after two read-only rounds (%s)",
+  async (correctionStatus) => {
+    vi.stubEnv(
+      "CC_VERIFY01_RECOVERY_POLICY",
+      NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY,
+    );
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", "vscode");
+    const mailbox = fs.mkdtempSync(path.join(workspace, "operator-"));
+    const correction = path.join(mailbox, "correction");
+    fs.mkdirSync(correction);
+    vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", mailbox);
+    const file = "test.js";
+    const draft = 'it("checks a value", () => expect(3).toBe(1));\n';
+    const revision = draft.replace("toBe(1)", "toBe(2)");
+    const repaired = draft.replace("toBe(1)", "toBe(3)");
+    const read = {
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id: "read",
+          type: "function",
+          function: {
+            name: "read_file",
+            arguments: JSON.stringify({ path: file }),
+          },
+        },
+      ],
+    };
+    const final = {
+      role: "assistant",
+      content: "Saved. Independent acceptance is pending.",
+    };
+    const seen = [];
+    const timer = setInterval(() => {
+      for (const dir of [mailbox, correction]) {
+        const req = path.join(dir, "request.json");
+        if (!fs.existsSync(req) || seen.includes(dir)) continue;
+        const { id } = JSON.parse(fs.readFileSync(req, "utf8"));
+        seen.push(dir);
+        fs.writeFileSync(
+          path.join(dir, "response.json"),
+          JSON.stringify({
+            id,
+            status: dir === mailbox ? "candidate-failed" : correctionStatus,
+            code: "CANDIDATE_ASSERTION_FAILED",
+            path: file,
+            line: dir === mailbox ? 121 : 107,
+          }),
+        );
+      }
+    }, 10);
+    const failed = correctionStatus === "candidate-failed";
+    // The first terminal attempt triggers the initial diagnostic. On a pass
+    // the model may still change the checked bytes. The last turn must then
+    // retain tools, because the positive verdict no longer covers the file.
+    replies = [
+      write(file, draft),
+      final,
+      write(file, revision),
+      read,
+      read,
+      write(file, repaired),
+      ...(failed ? [] : [read, read]),
+      final,
+    ];
+    try {
+      const { events, messages } = await drive(9);
+      expect(seen).toEqual([mailbox, correction]);
+      expect(requests).toHaveLength(failed ? 7 : 9);
+      const correctionPrompt = requests[5].messages.find((message) =>
+        message.content?.includes?.('"line":107'),
+      );
+      if (failed) {
+        expect(correctionPrompt?.role).toBe("system");
+        expect(events).toContainEqual(
+          expect.objectContaining({
+            kind: "candidate-correction-failed",
+            remainingModelTurns: 4,
+          }),
+        );
+      } else expect(correctionPrompt).toBeUndefined();
+      expect(
+        messages.some((message) => message.content?.includes?.('"line":107')),
+      ).toBe(false);
+      expect(requests.at(-1).tools?.length).toBeGreaterThan(0);
+      expect(events.at(-1)).toMatchObject({
+        type: "run-ended",
+        reason: "complete",
+      });
+      expect(fs.readFileSync(path.join(workspace, file), "utf8")).toBe(
+        repaired,
+      );
+    } finally {
+      clearInterval(timer);
+    }
+  },
+);
+
+it.each([
+  { code: "CANDIDATE_ASSERTION_FAILED" },
+  { code: "CANDIDATE_EXECUTION_FAILED", reason: "spy-target-missing" },
+])("rechecks the changed draft at completion ($code)", async (issue) => {
+  vi.stubEnv(
+    "CC_VERIFY01_RECOVERY_POLICY",
+    NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY,
+  );
+  vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
+  const box = fs.mkdtempSync(path.join(workspace, "operator-"));
+  vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
+  const final = { role: "assistant", content: "Candidate saved." };
+  const drafts = [
+    "// derived charge\n",
+    "// edited charge\n",
+    "// corrected charge\n",
+  ];
+  const folders = [box, path.join(box, "final-1"), path.join(box, "final-2")];
+  for (const dir of folders.slice(1)) fs.mkdirSync(dir);
+  const hashes = [];
+  const timer = setInterval(() => {
+    for (const [index, dir] of folders.entries()) {
+      const req = path.join(dir, "request.json"),
+        res = path.join(dir, "response.json");
+      if (fs.existsSync(res) || !fs.existsSync(req)) continue;
+      const { id, files } = JSON.parse(fs.readFileSync(req, "utf8"));
+      hashes.push(files[0].digest);
+      const verdict =
+        index === 1
+          ? {
+              status: "candidate-failed",
+              ...issue,
+              path: "test.js",
+              line: 3,
+              stdout: "untrusted target from fixture",
+            }
+          : { status: "passed" };
+      fs.writeFileSync(res, JSON.stringify({ id, ...verdict }));
+    }
+  }, 10);
+  try {
+    replies = [
+      write("test.js", drafts[0]),
+      write("test.js", drafts[1]),
+      final,
+      write("test.js", drafts[2]),
+      final,
+    ];
+    const { events } = await drive(20);
+    expect(hashes).toEqual(
+      drafts.map(
+        (text) => "sha256:" + createHash("sha256").update(text).digest("hex"),
+      ),
+    );
+    const failures = events.filter(
+      (e) => e.kind === "candidate-unresolved-at-completion",
+    );
+    expect(failures).toHaveLength(1);
+    expect(failures[0].files[0].digest).toBe(hashes[1]);
+    expect(failures[0].issues).toEqual([
+      { ...issue, path: "test.js", line: 3 },
+    ]);
+    if (issue.reason) {
+      expect(JSON.stringify(requests[3].messages)).toContain(issue.reason);
+      expect(JSON.stringify(requests[3].messages)).toContain(
+        "tried to install a spy",
+      );
+    }
+    expect(JSON.stringify(requests)).not.toContain(
+      "untrusted target from fixture",
+    );
+    expect(fs.readFileSync(path.join(workspace, "test.js"), "utf8")).toBe(
+      drafts[2],
+    );
+  } finally {
+    clearInterval(timer);
+  }
+});
+
+it.each([
+  "passed",
+  "same failed bytes",
+  "same passed bytes",
+  "unavailable",
+  "stale",
+  "v6",
+])(
+  "checks verify-26's last two saved drafts within the original budget (%s)",
+  async (mode) => {
+    const legacy = mode === "v6";
+    vi.stubEnv(
+      "CC_VERIFY01_RECOVERY_POLICY",
+      legacy
+        ? NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY
+        : NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY,
+    );
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", "vscode");
+    vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
+    const box = fs.mkdtempSync(path.join(workspace, "operator-"));
+    vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
+    const folders = [
+      box,
+      ...["correction", "final-1", "final-2"].map((name) =>
+        path.join(box, name),
+      ),
+    ];
+    for (const dir of folders.slice(1)) fs.mkdirSync(dir);
+    const file = "test.js";
+    const draft = 'it("field", () => expect(field.type).toBe("text"));\n';
+    const corrected = draft.replace('"text"', '"select"');
+    const drafts = [
+      "// load failure\n" + draft,
+      draft,
+      "// added enum choices\n" +
+        (mode === "same passed bytes" ? corrected : draft),
+      corrected,
+    ];
+    const seen = [];
+    const timer = setInterval(() => {
+      for (const [index, dir] of folders.entries()) {
+        const req = path.join(dir, "request.json"),
+          res = path.join(dir, "response.json");
+        if (fs.existsSync(res) || !fs.existsSync(req)) continue;
+        const { id, files } = JSON.parse(fs.readFileSync(req, "utf8"));
+        seen.push([index, requests.length, files[0].digest]);
+        if (index === 3 && mode === "stale")
+          fs.writeFileSync(path.join(workspace, file), drafts[1]);
+        const status =
+          index === 3
+            ? mode === "unavailable"
+              ? "unavailable"
+              : "passed"
+            : index === 2 && mode === "same passed bytes"
+              ? "passed"
+              : "candidate-failed";
+        fs.writeFileSync(
+          res,
+          JSON.stringify({
+            id,
+            status,
+            path: file,
+            code:
+              index === 0 ? "TEST_LOAD_FAILED" : "CANDIDATE_ASSERTION_FAILED",
+            line: [10, 30, 58][index],
+          }),
+        );
+      }
+    }, 10);
+    const read = {
+      role: "assistant",
+      tool_calls: [
+        {
+          id: "read",
+          type: "function",
+          function: { name: "read_file", arguments: '{"path":"test.js"}' },
+        },
+      ],
+    };
+    // Compress the earlier exploration into 52 consumed turns. With v6 the
+    // first valid edit can arrive on request 60, leaving no summary turn.
+    replies = [
+      write(file, drafts[0]),
+      write(file, drafts[1]),
+      read,
+      read,
+      read,
+      write(file, drafts[2]),
+      (request) =>
+        request.messages.some(
+          (m) => m.role === "system" && m.content.includes('"line":58'),
+        ) && mode !== "same failed bytes"
+          ? write(file, drafts[3])
+          : read,
+      (request) =>
+        request.tools?.length
+          ? write(file, drafts[3])
+          : {
+              role: "assistant",
+              content: "Saved. Independent acceptance pending.",
+            },
+    ];
+    try {
+      const { events } = await drive(60, 52);
+      expect(requests).toHaveLength(8);
+      const count = legacy ? 2 : mode.startsWith("same") ? 3 : 4;
+      expect(seen).toEqual(
+        drafts
+          .slice(0, count)
+          .map((text, index) => [
+            index,
+            [1, 4, 6, 7][index],
+            "sha256:" + createHash("sha256").update(text).digest("hex"),
+          ]),
+      );
+      const passed = mode === "passed" || mode === "same passed bytes";
+      expect(Boolean(requests.at(-1).tools?.length)).toBe(!passed);
+      expect(events.at(-1)).toMatchObject({
+        type: "run-ended",
+        reason: passed ? "complete" : "budget-exhausted",
+      });
+      expect(
+        events
+          .filter((e) => e.kind === "candidate-correction-failed")
+          .map((e) => [e.remainingModelTurns, e.issues[0].line]),
+      ).toEqual([
+        [4, 30],
+        ...(legacy || mode === "same passed bytes" ? [] : [[2, 58]]),
+        ...(mode === "same failed bytes" ? [[1, 58]] : []),
+      ]);
+    } finally {
+      clearInterval(timer);
+    }
+  },
+);
+
+it.each([
+  ["settled revision", NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY, 1],
+  ["terminal revision", NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY, 1],
+  ["unmodified rejection", NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY, 1],
+  ["settled revision", NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY, 2],
+])(
+  "gives saved-draft feedback with budget remaining for %s under %s",
+  async (mode, policy, expectedReminders) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", policy);
+    vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
+    const box = fs.mkdtempSync(path.join(workspace, "operator-"));
+    const revised = path.join(box, "correction");
+    fs.mkdirSync(revised);
+    vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
+    const timer = setInterval(() => {
+      for (const dir of [box, revised]) {
+        const req = path.join(dir, "request.json"),
+          res = path.join(dir, "response.json");
+        if (fs.existsSync(res) || !fs.existsSync(req)) continue;
+        const { id } = JSON.parse(fs.readFileSync(req, "utf8"));
+        fs.writeFileSync(
+          res,
+          JSON.stringify({
+            id,
+            status: "candidate-failed",
+            path: "test.js",
+            ...(dir === box
+              ? { code: "CANDIDATE_ASSERTION_FAILED" }
+              : {
+                  code: "CANDIDATE_EXECUTION_FAILED",
+                  reason:
+                    mode === "settled revision"
+                      ? "spy-required"
+                      : "read-only-property",
+                  stdout: "untrusted candidate error message",
+                }),
+            line: dir === box ? 44 : 42,
+          }),
+        );
+      }
+    }, 10);
+    const read = {
+      role: "assistant",
+      tool_calls: [
+        {
+          id: "read",
+          type: "function",
+          function: { name: "read_file", arguments: '{"path":"test.js"}' },
+        },
+      ],
+    };
+    const final = { role: "assistant", content: "Candidate saved." };
+    replies = [
+      write(),
+      ...(mode === "unmodified rejection"
+        ? []
+        : [write("test.js", "// revised\n")]),
+      ...(mode === "settled revision" ? [read, read] : []),
+      final,
+      final,
+    ];
+    try {
+      const { events } = await drive(20);
+      const reminders = events.filter((e) =>
+        [
+          "candidate-correction-failed",
+          "candidate-unresolved-at-completion",
+        ].includes(e.kind),
+      );
+      expect(reminders).toHaveLength(expectedReminders);
+      if (expectedReminders === 2) {
+        expect(reminders[1]).toMatchObject({
+          kind: "candidate-unresolved-at-completion",
+          issues: reminders[0].issues,
+        });
+        expect(requests).toHaveLength(6);
+      }
+      expect(reminders[0].remainingModelTurns).toBeGreaterThan(4);
+      expect(reminders[0].issues[0].line).toBe(
+        mode === "unmodified rejection" ? 44 : 42,
+      );
+      if (mode !== "unmodified rejection") {
+        const reason =
+          mode === "settled revision" ? "spy-required" : "read-only-property";
+        expect(reminders[0].issues[0].reason).toBe(reason);
+        expect(JSON.stringify(requests.at(-1).messages)).toContain(reason);
+        expect(JSON.stringify(requests)).not.toContain(
+          "untrusted candidate error message",
+        );
+      }
+      expect(fs.existsSync(path.join(revised, "request.json"))).toBe(
+        mode !== "unmodified rejection",
+      );
+    } finally {
+      clearInterval(timer);
+    }
+  },
+);
+
+it.each(["cli", "jetbrains", "vscode"])(
+  "checks saved test imports early on %s without an execution mailbox",
+  async (entry) => {
+    const file = "probe.test.js";
+    const absolute = path.join(workspace, file);
+    fs.writeFileSync(absolute, "// placeholder\n");
+    const recovery = await createNativeDeliveryRecovery(
+      {
+        cwd: workspace,
+        hermeticExecution: true,
+        exactToolNames: true,
+        fileMutationScope: { allowedPaths: [file] },
+      },
+      {
+        CC_VERIFY01_RECOVERY_ENTRY: entry,
+        CC_VERIFY01_RECOVERY_POLICY:
+          NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY,
+      },
+    );
+    const broken = `import { join } from "node:path";\nit("reads", () => dirname(join("a", "b")));\n`;
+    fs.writeFileSync(absolute, broken);
+    expect(await recovery.checkpoint(41, 0, true)).toMatchObject({
+      kind: "candidate-static-preflight-checkpoint",
+      remainingModelTurns: 41,
+      files: [
+        {
+          digest: "sha256:" + createHash("sha256").update(broken).digest("hex"),
+        },
+      ],
+      issues: [
+        { path: file, code: "unbound-identifier", name: "dirname", line: 2 },
+      ],
+    });
+    expect(await recovery.checkpoint(40, 0, true)).toBeNull();
+    fs.writeFileSync(absolute, broken.replace("{ join }", "{ dirname, join }"));
+    expect(await recovery.checkpoint(39, 0, true)).toBeNull();
+    expect(await recovery.continuation(38)).toBeNull();
+  },
+);
+
+it.each([
+  [NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY, true],
+  [NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY, false],
+  [NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY, true],
+])(
+  "%s focuses the diagnosed file after two read-only turns (%s)",
+  async (policy, twoReadOnlyTurns) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", "vscode");
+    vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", policy);
+    const early = policy === NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY;
+    const mailbox = fs.mkdtempSync(path.join(workspace, "operator-"));
+    vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", mailbox);
+    const file = "candidate.test.js";
+    vi.stubEnv("CC_FORMAL_QUALITY_EVAL_ALLOWED_FILES", JSON.stringify([file]));
+    fs.writeFileSync(path.join(workspace, file), "// placeholder\n");
+    const candidate = 'it("checks dispatch", () => expect(3).toBe(2));\n';
+    const read = {
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id: "read",
+          type: "function",
+          function: {
+            name: "read_file",
+            arguments: JSON.stringify({ path: file }),
+          },
+        },
+      ],
+    };
+    const timer = setInterval(() => {
+      const request = path.join(mailbox, "request.json"),
+        reply = path.join(mailbox, "response.json");
+      if (!fs.existsSync(request) || fs.existsSync(reply)) return;
+      fs.writeFileSync(
+        reply,
+        JSON.stringify({
+          id: JSON.parse(fs.readFileSync(request, "utf8")).id,
+          status: "candidate-failed",
+          path: file,
+          line: 62,
+          code: "CANDIDATE_EXECUTION_FAILED",
+          reason: "authenticated-dispatch-required",
+        }),
+      );
+    }, 10);
+    replies = [
+      write(file, candidate),
+      twoReadOnlyTurns ? read : write(file, candidate),
+      read,
+      write(file, early ? candidate : candidate.replace("toBe(2)", "toBe(3)")),
+      early ? read : { role: "assistant", content: "Saved." },
+    ];
+    try {
+      const { events } = await drive(40, 35);
+      const tools = requests[3].tools.map((tool) => tool.function.name);
+      expect(tools).toEqual(
+        expect.arrayContaining(["write_file", "edit_file", "edit_file_hashed"]),
+      );
+      expect(tools.includes("read_file")).toBe(!early);
+      expect(tools.includes("search_files")).toBe(!twoReadOnlyTurns);
+      expect(tools.includes("list_dir")).toBe(!twoReadOnlyTurns);
+      const focus = early
+        ? "candidate-repair-before-final"
+        : "candidate-repair-focus";
+      expect(
+        events
+          .filter((e) => e.kind === focus)
+          .map((e) => e.remainingModelTurns),
+      ).toEqual(twoReadOnlyTurns ? [2] : []);
+      if (early) {
+        expect(events.at(-1)).toMatchObject({
+          type: "run-ended",
+          reason: "budget-exhausted",
+        });
+      }
+      expect(
+        events.filter((e) => e.kind?.endsWith("-continuation")),
+      ).toHaveLength(1);
+      expect(requests).toHaveLength(5);
+    } finally {
+      clearInterval(timer);
+    }
+  },
+);
+
+it.each([
+  ["cli", NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY, 4],
+  ["vscode", NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY, 4],
+  ["jetbrains", NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY, 4],
+  ["cli", NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY, 2],
+  ["vscode", NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY, 4],
+  ["jetbrains", NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY, 6],
+  ...["cli", "vscode", "jetbrains"].map((entry) => [
+    entry,
+    NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY,
+    15,
+  ]),
+])(
+  "%s receives its %s execution diagnostic with %i turns left",
+  async (entry, policy, remaining) => {
+    if (remaining === 15) vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
+    const file = "candidate.test.js";
+    const mailbox = fs.mkdtempSync(path.join(workspace, "operator-"));
+    vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", policy);
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", mailbox);
+    vi.stubEnv("CC_FORMAL_QUALITY_EVAL_ALLOWED_FILES", JSON.stringify([file]));
+    fs.writeFileSync(path.join(workspace, file), "// placeholder\n");
+    const candidate = 'it("checks the value", () => expect(3).toBe(2));\n';
+    const repaired = candidate.replace("toBe(2)", "toBe(3)");
+    let request;
+    const response = {
+      status: "candidate-failed",
+      path: file,
+      code: "CANDIDATE_ASSERTION_FAILED",
+      line: 1,
+      difference: "expected 3 to be 2",
+      stdout: "untrusted output must not reach the conversation",
+    };
+    const timer = setInterval(() => {
+      const requestFile = path.join(mailbox, "request.json");
+      if (request || !fs.existsSync(requestFile)) return;
+      request = JSON.parse(fs.readFileSync(requestFile, "utf8"));
+      fs.writeFileSync(
+        path.join(mailbox, "response.json"),
+        JSON.stringify({ ...response, id: request.id }),
+      );
+    }, 10);
+    replies = [
+      write(file, candidate),
+      write(file, repaired),
+      { role: "assistant", content: "Repaired." },
+    ];
+    try {
+      const { events } = await drive(40, 39 - remaining);
+      expect(request.files).toEqual([
+        {
+          path: file,
+          digest:
+            "sha256:" + createHash("sha256").update(candidate).digest("hex"),
+        },
+      ]);
+      expect(requests).toHaveLength(3);
+      expect(
+        events.filter(({ kind }) => kind?.endsWith("-continuation")),
+      ).toEqual([
+        expect.objectContaining({
+          kind: "candidate-execution-preflight-continuation",
+          remainingModelTurns: remaining,
+          attempt: 1,
+          issues: [
+            {
+              code: response.code,
+              path: file,
+              line: 1,
+              difference: response.difference,
+            },
+          ],
+        }),
+      ]);
+      expect(JSON.stringify(requests[1])).not.toContain(response.stdout);
+      expect(JSON.stringify(requests[2])).not.toContain(
+        "Stop exploration and summarize",
+      );
+      expect(fs.readFileSync(path.join(workspace, file), "utf8")).toBe(
+        repaired,
+      );
+    } finally {
+      clearInterval(timer);
+    }
+  },
+);
+
+it("reports a late syntax error after an earlier isolated test passed", async () => {
+  const file = "candidate.test.js";
+  const mailbox = fs.mkdtempSync(path.join(workspace, "operator-"));
+  vi.stubEnv(
+    "CC_VERIFY01_RECOVERY_POLICY",
+    NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY,
+  );
+  vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", "vscode");
+  vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", mailbox);
+  vi.stubEnv("CC_FORMAL_QUALITY_EVAL_ALLOWED_FILES", JSON.stringify([file]));
+  fs.writeFileSync(path.join(workspace, file), "// placeholder\n");
+  const valid = 'it("checks the value", () => expect(3).toBe(3));\n';
+  const invalid =
+    'it("checks the value", () => { await Promise.resolve(); });\n';
+  const requestPath = path.join(mailbox, "request.json");
+  let request;
+  const timer = setInterval(() => {
+    if (request || !fs.existsSync(requestPath)) return;
+    request = JSON.parse(fs.readFileSync(requestPath, "utf8"));
+    fs.writeFileSync(
+      path.join(mailbox, "response.json"),
+      JSON.stringify({ id: request.id, status: "passed" }),
+    );
+  }, 10);
+  replies = [
+    write(file, valid),
+    write(file, invalid),
+    write(file, invalid),
+    write(file, valid),
+    { role: "assistant", content: "Repaired." },
+  ];
+  try {
+    const { events } = await drive(5);
+    expect(request.files).toEqual([
+      {
+        path: file,
+        digest: `sha256:${createHash("sha256").update(valid).digest("hex")}`,
+      },
+    ]);
+    expect(JSON.parse(fs.readFileSync(requestPath, "utf8"))).toEqual(request);
+    expect(requests).toHaveLength(5);
+    expect(
+      events.filter(({ kind }) => kind?.endsWith("-continuation")),
+    ).toEqual([
+      expect.objectContaining({
+        kind: "candidate-static-preflight-continuation",
+        remainingModelTurns: 2,
+      }),
+    ]);
+    expect(JSON.stringify(requests[3])).toContain("Use an async function");
+    expect(JSON.stringify(requests.at(-1))).not.toContain(
+      "Stop exploration and summarize",
+    );
+  } finally {
+    clearInterval(timer);
+  }
+});
+
+it.each(["cli", "jetbrains", "vscode"])(
+  "requests one %s checkpoint before the last two turns",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    replies = [write(), { role: "assistant", content: "Written." }];
+    const { events } = await drive(3);
+    expect(requests).toHaveLength(2);
+    expect(
+      requests[1].messages.some((message) =>
+        message.content?.includes("budget is nearly exhausted"),
+      ),
+    ).toBe(true);
+    expect(
+      events.filter((event) => event.kind === "budget-checkpoint-requested"),
+    ).toHaveLength(1);
+    expect(
+      events.some((event) => event.kind === "unchanged-delivery-continuation"),
+    ).toBe(false);
+  },
+);
+
+it.each(["cli", "jetbrains", "vscode"])(
+  "cannot turn a failed %s checkpoint into success or an extra model request",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    replies = [
+      write(),
+      { ...write(), tool_calls: [{ ...write().tool_calls[0], id: "write-2" }] },
+    ];
+    const { events } = await drive(2);
+    expect(requests).toHaveLength(2);
+    expect(
+      events.filter((event) => event.kind === "budget-checkpoint-requested"),
+    ).toHaveLength(1);
+    expect(
+      events.some((event) => event.type === "iteration-budget-exhausted"),
+    ).toBe(true);
+    expect(events.at(-1)).toMatchObject({
+      type: "run-ended",
+      reason: "budget-exhausted",
+    });
+    const measured = events
+      .filter((event) => event.type === "model-response-summary")
+      .at(-1);
+    expect(measured).toMatchObject({
+      round: 2,
+      characters: 0,
+      bytes: 0,
+      toolCallCount: 1,
+    });
+    expect(measured.toolArgumentBytes).toBeGreaterThan(0);
+    expect(JSON.stringify(measured)).not.toContain("independent candidate");
+  },
+);
+
+it("emits actual Unicode model text sizes through persistent IDE NDJSON without exposing text", async () => {
+  vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", "jetbrains");
+  replies = [{ role: "assistant", content: "完成😀" }];
+  const output = [];
+  async function* input() {
+    yield JSON.stringify({ text: "Inspect this task." }) + "\n";
+  }
+  const run = await runAgentHeadlessStream(
+    withTestEvolutionIngress({
+      cwd: workspace,
+      provider: "deepseek",
+      model: "deepseek-chat",
+      apiKey: "fixture",
+      baseUrl: "https://native-recovery.invalid/v1",
+      persist: false,
+      expandFileRefs: false,
+      slashMacros: false,
+      useRegisteredMcp: false,
+      projectMemory: false,
+      allowedTools: ["read_file"],
+      maxTurns: 4,
+    }),
+    {
+      input: input(),
+      bootstrap: async () => ({ db: null }),
+      getApprovalGate: async () => null,
+      writeOut: (value) => output.push(value),
+      writeErr: () => {},
+      agentLoop,
+    },
+  );
+  expect(run.exitCode).toBe(0);
+  const rows = output.join("").trim().split("\n").map(JSON.parse);
+  const measured = rows.filter(
+    (event) => event.type === "model_response_summary",
+  );
+  expect(measured).toHaveLength(1);
+  expect(measured[0]).toMatchObject({
+    round: 1,
+    characters: 3,
+    bytes: 10,
+    toolCallCount: 0,
+    toolArgumentBytes: 0,
+  });
+  expect(JSON.stringify(measured)).not.toContain("完成");
+  expect(
+    verifyAgentTerminal(output.join(""), { allowSessionEnd: true })
+      .terminalVerified,
+  ).toBe(true);
+});
+
+it("finalizes an already-written CLI delivery before spending its last two turns", async () => {
+  const finishOrRead = (request) => {
+    const closing = request.messages.some((message) =>
+      message.content?.includes("budget is nearly exhausted"),
+    );
+    return closing
+      ? { role: "assistant", content: "Written; tests were not run." }
+      : {
+          role: "assistant",
+          content: "",
+          tool_calls: [
+            {
+              id: `read-${requests.length}`,
+              type: "function",
+              function: {
+                name: "read_file",
+                arguments: JSON.stringify({ path: "test.js" }),
+              },
+            },
+          ],
+        };
+  };
+  replies = [write(), finishOrRead, finishOrRead];
+  const output = [];
+  const run = await runAgentHeadless(
+    {
+      prompt: "Write independent tests and finish within the existing budget.",
+      cwd: workspace,
+      provider: "deepseek",
+      model: "deepseek-chat",
+      apiKey: "fixture",
+      baseUrl: "https://native-recovery.invalid/v1",
+      outputFormat: "stream-json",
+      stream: false,
+      ephemeral: true,
+      hermeticExecution: true,
+      exactToolNames: true,
+      allowedTools: ["read_file", "write_file"],
+      deliveryPaths: ["test.js"],
+      maxTurns: 3,
+      expandFileRefs: false,
+      slashMacros: false,
+      projectMemory: false,
+    },
+    {
+      bootstrap: async () => ({ db: null }),
+      getApprovalGate: async () => null,
+      writeOut: (value) => output.push(value),
+      writeErr: () => {},
+    },
+  );
+  const rows = output.join("").trim().split("\n").map(JSON.parse);
+  expect(run.exitCode).toBe(0);
+  expect(requests).toHaveLength(2);
+  expect(rows.filter((event) => event.type === "result")).toHaveLength(1);
+  expect(rows.at(-1)).toMatchObject({ subtype: "success", is_error: false });
+  expect(rows.at(-1).delivery.files[0].status).toBe("changed");
+  expect(
+    rows.filter(
+      (event) =>
+        event.type === "native_delivery_recovery" &&
+        event.kind === "budget-checkpoint-requested",
+    ),
+  ).toHaveLength(1);
+  expect(
+    rows.some((event) => event.kind === "unchanged-delivery-continuation"),
+  ).toBe(false);
+  expect(verifyAgentTerminal(output.join("")).terminalVerified).toBe(true);
+});
+
+it.each([true, false])(
+  "headless result retains recovery evidence and verifies actual changed bytes (delivered=%s)",
+  async (delivered) => {
+    replies = [
+      { role: "assistant", content: "No change yet." },
+      ...(delivered ? [write()] : []),
+    ];
+    const output = [];
+    const run = await runAgentHeadless(
+      {
+        prompt: "Write independent tests.",
+        cwd: workspace,
+        provider: "deepseek",
+        model: "deepseek-chat",
+        apiKey: "fixture",
+        baseUrl: "https://native-recovery.invalid/v1",
+        outputFormat: "stream-json",
+        stream: false,
+        ephemeral: true,
+        hermeticExecution: true,
+        exactToolNames: true,
+        allowedTools: ["read_file", "write_file"],
+        deliveryPaths: ["test.js"],
+        maxTurns: 4,
+        expandFileRefs: false,
+        slashMacros: false,
+        projectMemory: false,
+      },
+      {
+        bootstrap: async () => ({ db: null }),
+        getApprovalGate: async () => null,
+        writeOut: (value) => output.push(value),
+        writeErr: () => {},
+      },
+    );
+    const rows = output.join("").trim().split("\n").map(JSON.parse);
+    expect(
+      rows.filter((event) => event.type === "model_response_summary"),
+    ).toHaveLength(delivered ? 3 : 2);
+    expect(
+      rows.filter(
+        (event) =>
+          event.type === "native_delivery_recovery" &&
+          event.kind === "unchanged-delivery-continuation",
+      ),
+    ).toHaveLength(1);
+    expect(rows.filter((event) => event.type === "result")).toHaveLength(1);
+    expect(rows.at(-1).delivery.files[0].status).toBe(
+      delivered ? "changed" : "unchanged",
+    );
+    expect(run.exitCode).toBe(delivered ? 0 : 1);
+    expect(verifyAgentTerminal(output.join("")).terminalVerified).toBe(
+      delivered,
+    );
+  },
+);

@@ -11,8 +11,8 @@ export function isEvolutionIngressFailure(error) {
   return false;
 }
 
-// Admission failures are not provider outages, even when their causes contain
-// HTTP status codes or retryable/authentication words.
+// Every outer provider or model fallback must honor the transport's replay
+// boundary as well as admission failures, even with a retryable status.
 export function isTerminalModelFailure(error) {
   const visited = new Set();
   for (let current = error; current; current = current.cause) {
@@ -22,6 +22,9 @@ export function isTerminalModelFailure(error) {
       current.code === "CC_AGENT_EVOLUTION_INGRESS_FAILED" ||
       current.runtimeLedgerPersistence === true ||
       current.workflowEffectOutcomeUnknown === true ||
+      current.noReplay === true ||
+      current.streamOutputVisible === true ||
+      current.isOutputBackpressureFailure === true ||
       isFormalBudgetError(current) ||
       /^(?:CC|ERR)_SESSION_BUDGET_/u.test(current.code || "") ||
       isAbortError(current)

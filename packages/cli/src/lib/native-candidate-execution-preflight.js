@@ -1,0 +1,161 @@
+import path from "node:path";
+import fs from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { setTimeout as wait } from "node:timers/promises";
+
+export const CANDIDATE_PREFLIGHT_TIMEOUT_MS = 180000;
+export const CANDIDATE_PREFLIGHT_ENV = "CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR";
+export const CANDIDATE_PREFLIGHT_CONTINUATION =
+  "candidate-execution-preflight-continuation";
+
+const diagnostics = Object.freeze({
+  TEST_LOAD_FAILED: "The candidate test could not be loaded.",
+  TEST_CASES_MISSING: "No candidate tests ran.",
+  TEST_CASES_SKIPPED: "The candidate did not execute all its tests.",
+  CANDIDATE_ASSERTION_FAILED:
+    "A candidate assertion failed on the original implementation.",
+  CANDIDATE_EXECUTION_FAILED:
+    "A candidate test raised an error on the original implementation.",
+  CANDIDATE_BEHAVIOR_NOT_DETECTED:
+    "The candidate passes on the original implementation but its assertions do not reject a changed behavior.",
+});
+
+const executionHints = Object.freeze({
+  "method-not-callable":
+    "A method called by the implementation was missing or not callable. Trace the indicated call into the source and check that the injected fixture implements the methods actually invoked.",
+  "authenticated-dispatch-required":
+    "AgentRouter.dispatch requires an authenticated composition. For an admission-only case inspect the non-dispatching admission API. For dispatch behavior inspect its required inputs and use the project's isolated test fixtures.",
+  "spy-required":
+    "A spy assertion received an ordinary function. Check which callable the test observes and whether the fixture installed a spy on that call path.",
+  "spy-target-missing":
+    "The fixture tried to install a spy on a property that the supplied object or function does not have. Check the public API of the receiver at the indicated call site.",
+  "read-only-property":
+    "The fixture assigned to a getter-only property. Check the public setup or injection API for the object under test.",
+});
+
+export function candidatePreflightIssue(response, files) {
+  if (
+    response?.status !== "candidate-failed" ||
+    typeof response.code !== "string" ||
+    !Object.hasOwn(diagnostics, response.code) ||
+    !files.some(({ path: file }) => file === response.path) ||
+    (response.line !== undefined &&
+      (!Number.isSafeInteger(response.line) ||
+        response.line < 1 ||
+        response.line > 131072))
+  ) {
+    return null;
+  }
+  return {
+    code: response.code,
+    path: response.path,
+    ...(response.line === undefined ? {} : { line: response.line }),
+    ...((response.code === "CANDIDATE_EXECUTION_FAILED" &&
+      typeof response.reason === "string" &&
+      Object.hasOwn(executionHints, response.reason)) ||
+    (["CANDIDATE_ASSERTION_FAILED", "CANDIDATE_EXECUTION_FAILED"].includes(
+      response.code,
+    ) &&
+      ["unexpected-resolution", "unexpected-rejection"].includes(
+        response.reason,
+      ))
+      ? { reason: response.reason }
+      : {}),
+    ...(response.code === "CANDIDATE_ASSERTION_FAILED" &&
+    [response.lengths?.expected, response.lengths?.actual].every(
+      (n) => Number.isSafeInteger(n) && n >= 0,
+    )
+      ? {
+          lengths: {
+            expected: response.lengths.expected,
+            actual: response.lengths.actual,
+          },
+        }
+      : {}),
+    ...(response.code === "CANDIDATE_ASSERTION_FAILED" &&
+    typeof response.difference === "string" &&
+    /^expected (?:true|false|null|undefined|-?\d+(?:\.\d+)?) to (?:be|equal) (?:true|false|null|undefined|-?\d+(?:\.\d+)?)$/u.test(
+      response.difference,
+    ) &&
+    response.difference.length <= 100
+      ? { difference: response.difference }
+      : {}),
+  };
+}
+
+/** The operator owns this per-sample directory outside the agent workspace. */
+export async function requestCandidateVerdict(directory, files, signal) {
+  const deadline = Date.now() + CANDIDATE_PREFLIGHT_TIMEOUT_MS;
+  const id = randomUUID();
+  const request = {
+    id,
+    files: files.map(({ path: file, digest }) => ({ path: file, digest })),
+  };
+  try {
+    signal?.throwIfAborted();
+    // Rename publishes a complete request; the operator never sees partial JSON.
+    const temporary = path.join(directory, "request.pending");
+    await fs.writeFile(temporary, JSON.stringify(request), {
+      flag: "wx",
+      mode: 0o600,
+    });
+    await fs.rename(temporary, path.join(directory, "request.json"));
+    const responsePath = path.join(directory, "response.json");
+    while (Date.now() < deadline) {
+      signal?.throwIfAborted();
+      try {
+        const stat = await fs.lstat(responsePath);
+        if (!stat.isFile() || stat.nlink !== 1 || stat.size > 4096) return null;
+        const response = await fs.readFile(responsePath, {
+          encoding: "utf8",
+          signal,
+        });
+        if (response.length > 4096) return null;
+        const result = JSON.parse(response);
+        if (result.id !== id) return null;
+        return result.status === "passed"
+          ? { passed: true }
+          : { issue: candidatePreflightIssue(result, files) };
+      } catch (error) {
+        if (error.code !== "ENOENT") return null;
+      }
+      await wait(200, undefined, { signal });
+    }
+  } catch {
+    // An unavailable checker gives no verdict and never consumes a model turn.
+  }
+  return null;
+}
+
+export async function requestCandidatePreflight(directory, files, signal) {
+  return (
+    (await requestCandidateVerdict(directory, files, signal))?.issue ?? null
+  );
+}
+
+export function requestCandidateCorrection(directory, files, signal) {
+  // Older operators never create this second mailbox. Their behavior stays unchanged.
+  return requestCandidateVerdict(
+    path.join(directory, "correction"),
+    files,
+    signal,
+  );
+}
+
+export async function confirmCandidateCorrection(directory, files, signal) {
+  return (
+    (await requestCandidateCorrection(directory, files, signal))?.passed ===
+    true
+  );
+}
+
+export function candidatePreflightPrompt(issue) {
+  const hint =
+    issue.code === "CANDIDATE_EXECUTION_FAILED" &&
+    Object.hasOwn(executionHints, issue.reason)
+      ? ` ${executionHints[issue.reason]}`
+      : issue.code === "CANDIDATE_BEHAVIOR_NOT_DETECTED"
+        ? " Build a working positive fixture and one distinct negative control from the public task. Compute expected results independently from the implementation under test and verify that the inputs produce observably different outcomes."
+        : "";
+  return `${diagnostics[issue.code]}${hint} Diagnostic: ${JSON.stringify(issue)}. Check the indicated file and fix confirmed test issues once within the same write scope and remaining budget. Independent acceptance has not run.`;
+}

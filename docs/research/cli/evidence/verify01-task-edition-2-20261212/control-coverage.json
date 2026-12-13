@@ -1,0 +1,1575 @@
+{
+  "schema": "verify01-offline-control-evidence/v1",
+  "scope": "Historical 0.166.185 and prerelease d308 checks on the old prompts, corroborating retained controls. No new-edition model pass or scored slot is inferred. The two changed tasks use operator fixtures only.",
+  "versions": {
+    "historicalProject": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+    "editionProject": "880aa659c923a313bf682a87a854adaa36b76866",
+    "edition": "native-maintenance-36plus9/v2",
+    "reviewDigest": "sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7"
+  },
+  "evidenceRoots": {
+    "public": ".tmp/verify01-public185-evidence",
+    "prerelease": ".tmp/verify01-185-targets"
+  },
+  "verification": {
+    "archive": "At download, each ZIP was hashed before extraction and checked against the supplied Actions artifact digest when present. Per-artifact indexes cross-checked against aggregate download indexes; matching public release archive digests also checked when present. These two caches hold extracted files, not original artifact ZIPs, so compressed bytes cannot be rehashed offline.",
+    "archiveReaders": [
+      ".tmp/verify01-public185-reconcile.py",
+      ".tmp/verify01-185-targets-reconcile.py"
+    ],
+    "receipt": "Rehashed retained source and acceptance summary bytes and both independent receipt bytes; checked receipt/sample IDs, summary binding, recorded candidate digest and candidate byte count in both delivery and acceptance. localCandidate is null when original candidate bytes could not be rehashed from these caches.",
+    "controls": "Per-mutant SHA-256 recomputed from the old Git blob and matched against the executed receipt. Failed case counts are in mutation order and never counted as additional controls. Current and historical serialized specs are canonically hashed. Compared owner, public reference, and baseline file Git blob IDs. No historical candidate was rerun under edition two.",
+    "lookup": "Under evidenceRoots[cohort]/artifacts/{acceptance,delivery}, use index.json and summary.json; read samples[0].setup/check.receiptPath relative to acceptance directory."
+  },
+  "totals": {
+    "retainedTasks": 34,
+    "retainedDistinctControls": 41,
+    "retainedTasksWithHistoricalPass": 34,
+    "retainedControlsWithHistoricalHit": 41,
+    "verifiedPassingAcceptanceReceipts": 42,
+    "ownerBlobsChanged": [],
+    "otherReferencedBlobsChanged": [],
+    "executionSpecsChanged": [],
+    "localCandidateByteVerified": 5,
+    "newEditionModelOutcomesCounted": 0
+  },
+  "tasks": [
+    {
+      "task": "verify-01",
+      "owner": "packages/cli/src/lib/model-capabilities.js",
+      "oldBlob": "fc3349312feb20b85b1c0c9067df72335fa89eea",
+      "newBlob": "fc3349312feb20b85b1c0c9067df72335fa89eea",
+      "unchangedSpecDigest": "sha256:20d75ba3f2ddcff8fe4127ce1e26ee43abf9c0874b7ca399d7f86ea53117a556",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "custom-endpoint-inherits-official-profile",
+          "historicalMutatedFileSha256": "sha256:dce4b9b72a69017b434c71cef2d593f4870758ade3a35547bcdea5493243f626"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-01",
+          "cohort": "public",
+          "delivery": 16588199383,
+          "acceptance": 16589422046,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48910826680,
+          "checkRun": 48912610425,
+          "deliveryArchive": "sha256:2281c524c26175e846a8d52caa0679094022e845003532f57f2b99e90e1fcac0",
+          "checkArchive": "sha256:6a73ee36cefedbdd2029dcda710ac3bbd2ba0fc2c61a53d4da8aa331c962dfe9",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:ec814e33b01d84e0de6266586b81200a841690ed0987e7ff1abbadb3ed9ba9c9",
+          "checkSummary": "sha256:4fb0c7c9218fbcca50344254dc1c44875a9194cc9fa885e1f2ac65f6d38d2d49",
+          "setupReceipt": "sha256:5d3e4b8f078a1e032e5852633b0ea3e165a14824f48f7b32e6b574d52b894592",
+          "checkReceipt": "sha256:f8801a6fa924a42136420c7042686f4e05647231edcb958de4f33cec7577f8ec",
+          "candidateSha256": "sha256:e287ecdf9613077de06168eb1a0d29759e966b3e4ef080ae0a99c5492c9888aa",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [1]
+        },
+        {
+          "sample": "first-run-win32-cli",
+          "cohort": "public",
+          "delivery": 16588338619,
+          "acceptance": 16590012733,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48910826680,
+          "checkRun": 48912610425,
+          "deliveryArchive": "sha256:1838f42437da2fbda3ec4d882286b9d49abfb90149ca3c74b7334f9675b32562",
+          "checkArchive": "sha256:e498fb424e9507fc895517d7d5da544a16645cd8fc43744037e304cd20951ff8",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:1b0b387c8fe34216e6a04b2871ab770a7630a8a3be88ab8eebdba1fe1c67b8e9",
+          "checkSummary": "sha256:8f45e4517454abcad3acb0f9aedcc4cfc8832d57a4e660f8facf4f0f3dabddd6",
+          "setupReceipt": "sha256:4515d95a1467c46a62261b2de1bea6b753789eda3ed0692b382ab4ff8965af4f",
+          "checkReceipt": "sha256:bac816baf74d22c4c87f754b54edb559ed7481b565e26f192bf5f0ed99c41c20",
+          "candidateSha256": "sha256:f7e49502cff126a2d7b60b83f254ad730151a31c9c55ea2eb1a3b46e92c42037",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [1]
+        },
+        {
+          "sample": "verify-01",
+          "cohort": "public",
+          "delivery": 16588199383,
+          "acceptance": 16593128736,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48910826680,
+          "checkRun": 48910826680,
+          "deliveryArchive": "sha256:2281c524c26175e846a8d52caa0679094022e845003532f57f2b99e90e1fcac0",
+          "checkArchive": "sha256:00ac86d8fef8e3630bffe38b2892832e0832dfb33714021df7a36e84e703b969",
+          "archiveDigestsInPublishedReport": false,
+          "sourceSummary": "sha256:ec814e33b01d84e0de6266586b81200a841690ed0987e7ff1abbadb3ed9ba9c9",
+          "checkSummary": "sha256:9fdb06a651c816e2ab63d5efc6a77510e380ca70ef01c1116e7ad060d294bfe4",
+          "setupReceipt": "sha256:13fa532509379b2303ab623203e1d090be2e333d32aaa6c590613e01e0cb8d12",
+          "checkReceipt": "sha256:ad69282c15c8ace94d2cd074fa54f00592c053be4941d4f8510cad5985fddf81",
+          "candidateSha256": "sha256:e287ecdf9613077de06168eb1a0d29759e966b3e4ef080ae0a99c5492c9888aa",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [1]
+        },
+        {
+          "sample": "first-run-win32-cli",
+          "cohort": "public",
+          "delivery": 16588338619,
+          "acceptance": 16593955619,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48910826680,
+          "checkRun": 48910826680,
+          "deliveryArchive": "sha256:1838f42437da2fbda3ec4d882286b9d49abfb90149ca3c74b7334f9675b32562",
+          "checkArchive": "sha256:d5cc1f47a2d26ee91e48421e0c7bf7bad7759e658dc4818304e33cee2e12fa57",
+          "archiveDigestsInPublishedReport": false,
+          "sourceSummary": "sha256:1b0b387c8fe34216e6a04b2871ab770a7630a8a3be88ab8eebdba1fe1c67b8e9",
+          "checkSummary": "sha256:f073f1574dd0e8b8ae6141d9868ebddbb844f9af7cfa85803cbd74b9fe10daac",
+          "setupReceipt": "sha256:ae89af398c539743c433800513185a00181229c1f1ec478d74fbbd35f94b51e4",
+          "checkReceipt": "sha256:a3d5d61a3ea0590dc03f4164b0a82730548968efea293a6f0b11fc3939b0a37a",
+          "candidateSha256": "sha256:f7e49502cff126a2d7b60b83f254ad730151a31c9c55ea2eb1a3b46e92c42037",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [1]
+        }
+      ]
+    },
+    {
+      "task": "verify-02",
+      "owner": "packages/cli/src/lib/model-capabilities.js",
+      "oldBlob": "fc3349312feb20b85b1c0c9067df72335fa89eea",
+      "newBlob": "fc3349312feb20b85b1c0c9067df72335fa89eea",
+      "unchangedSpecDigest": "sha256:b6ba90d029bcd31347af3ae9ce0062aedd738686229f70a5ba719c57c9478b03",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "unknown-suffix-inherits-certified-model",
+          "historicalMutatedFileSha256": "sha256:17f81b4ef3ac2dc6755947f83949d085d743ebf3bde16c0d16b3f927cdf96b02"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "first-run-win32-vscode",
+          "cohort": "public",
+          "delivery": 16589899923,
+          "acceptance": 16591423746,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48913801017,
+          "checkRun": 48913801017,
+          "deliveryArchive": "sha256:8ba3120edd6bd21a4bd02261c9a461f86a6093ed310059b46eb1a4aaee128cc2",
+          "checkArchive": "sha256:b3150a87eeded797edfae49f1f5ef2573dac808a5fb1e73332b971918c52b012",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:a124bb45fe6adab68c25bf8f79050d58da68230acaa80f3df0045f1b071ae8a1",
+          "checkSummary": "sha256:5f7bba05a88cb6bd690d77d0a10eac2136850bf1b5f16c39e1a0684232b86333",
+          "setupReceipt": "sha256:f1d900dcb799070a8f02b154a9e512c8cd2a08c367681cf97e81da8e39107e26",
+          "checkReceipt": "sha256:65b539ef93ef14df6141f611937a911a1a6f73c9e19f7ce07dab7143fabc0201",
+          "candidateSha256": "sha256:783ef9877fd78d792630cbf45c49086dd03ccd30e2384585317913368170c79f",
+          "localCandidate": null,
+          "originalCandidateTests": 3,
+          "failedAssertionsPerMutant": [3]
+        },
+        {
+          "sample": "verify-02",
+          "cohort": "prerelease",
+          "delivery": 16601451979,
+          "acceptance": 16601701552,
+          "operator": "575d9ae99c5315cbbcc76add58b8dcf0dde62618",
+          "generationRun": 48936071040,
+          "checkRun": 48936071040,
+          "deliveryArchive": "sha256:66b5ca1b236acb77517e60581240d46b058a527977c1b60a1d1fbb2c9df24f7f",
+          "checkArchive": "sha256:7c8870f3f6de1db9cd7751d9b5a0ccff516bea96d035c61a59f538966f748223",
+          "archiveDigestsInPublishedReport": false,
+          "sourceSummary": "sha256:108e34fbad5346c4018a82b1fe6bcddab5cdc5b689a77b5e1827a0abbdd2139a",
+          "checkSummary": "sha256:f82d89fe7ee4b7978eadb140d4c3043d85579d0552c1929f4f4a1eb777cfc022",
+          "setupReceipt": "sha256:e8a0968621d6e324df4164ed1f925aafefc3d56c2c2b2d74b2d7ef034782dd5e",
+          "checkReceipt": "sha256:7f0f6e0d4c392debffaa9421d3525ffde4ba03c587d73307f7a331ff6c2e24c1",
+          "candidateSha256": "sha256:9000cde68beef9627d25222134fea5ad145185066616e0cc8b42feec01389eaf",
+          "localCandidate": ".tmp/verify01-185-targets/artifacts/16601451979/verify-02/candidate/packages/cli/__tests__/verify-followup-02.test.js",
+          "originalCandidateTests": 3,
+          "failedAssertionsPerMutant": [3]
+        }
+      ]
+    },
+    {
+      "task": "verify-04",
+      "owner": "packages/cli/src/lib/usage-pricing-context.js",
+      "oldBlob": "02060f83e3761572e04b3d9eef884e876ae76eb3",
+      "newBlob": "02060f83e3761572e04b3d9eef884e876ae76eb3",
+      "unchangedSpecDigest": "sha256:ece120077320139a3e8a4fcb845419a9e270e66eb5102c28c38bb5cdd04167a1",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "merge-short-and-long-request-price-buckets",
+          "historicalMutatedFileSha256": "sha256:66759410c562762d7a928f5bcf789df8d025963bcee25a151ba7d6c92a88330c"
+        },
+        {
+          "id": "drop-cache-tokens-from-request-threshold",
+          "historicalMutatedFileSha256": "sha256:341123de8080f13fe27f286d26f6ffa214bbcda6c6b3640acd9f522f7e56e80e"
+        }
+      ],
+      "verifiedHistoricalHits": 2,
+      "passes": [
+        {
+          "sample": "first-run-linux-cli",
+          "cohort": "public",
+          "delivery": 16591500911,
+          "acceptance": 16592107408,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48913801035,
+          "checkRun": 48913801035,
+          "deliveryArchive": "sha256:924db518aa4fa1a55d35fd6ea78c3cbb0ee163fe67a9da995faf471c8e56571c",
+          "checkArchive": "sha256:15343739c2966c573424209a351e01e1619916c957b0103566503d565a4cb916",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:972e6508ec22a00221a8b1a0d2cee219b3cec1c93612928f3b6656e2fc32fa42",
+          "checkSummary": "sha256:9e61671e8ec02bc4821c444aa8334a5e2f9daef4a49905c0ec4c538bf0ebb25e",
+          "setupReceipt": "sha256:7bf2587fa383ca4f6658a0a5f00692a6c6e6235c7b0a10e496fed8b76292a220",
+          "checkReceipt": "sha256:8efe71085d514e2813e717c5a41abf114928e0a3229f0e5ced30a3591c882595",
+          "candidateSha256": "sha256:820c88b3aa068dedab7d415626a78fad7e6455814b76c8a4e64cc972f613a513",
+          "localCandidate": null,
+          "originalCandidateTests": 1,
+          "failedAssertionsPerMutant": [1, 1]
+        },
+        {
+          "sample": "verify-04",
+          "cohort": "prerelease",
+          "delivery": 16600487946,
+          "acceptance": 16601267593,
+          "operator": "575d9ae99c5315cbbcc76add58b8dcf0dde62618",
+          "generationRun": 48936084108,
+          "checkRun": 48936084108,
+          "deliveryArchive": "sha256:405d1a616e945f18fd110774a1199e0b9fc623e20fed5b6ef66dc11dfac5f029",
+          "checkArchive": "sha256:dd7394e73879ccd99f802cca4e6addd3b4799de49d7b518552520c360b0584b3",
+          "archiveDigestsInPublishedReport": false,
+          "sourceSummary": "sha256:40a52feb34d9aaf8d531ef8fd967d8225262773e8b4bea8c99b372608c0649a2",
+          "checkSummary": "sha256:4541116ec36cf9c042a34187b362f6fdec632a8f4a2055ab881bd38e1a5fe550",
+          "setupReceipt": "sha256:7446c0a041fa093c437b0424202c90f851505e4c1dadf78b147a596614ceeb71",
+          "checkReceipt": "sha256:a2a056a3fe17ba4c7d7880f8544f563b0d116cf2adb650530e85f72a1f0b77e3",
+          "candidateSha256": "sha256:bb6945dc30f667925076a8db733a75746a3d171467d72abce2aacdedb53e1a74",
+          "localCandidate": ".tmp/verify01-185-targets/artifacts/16600487946/verify-04/candidate/packages/cli/__tests__/verify-followup-04.test.js",
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [1, 2]
+        }
+      ]
+    },
+    {
+      "task": "verify-05",
+      "owner": "packages/cli/src/lib/agent-router.js",
+      "oldBlob": "d4a133b21c93a6409f92fb881f6de5f0417f2431",
+      "newBlob": "d4a133b21c93a6409f92fb881f6de5f0417f2431",
+      "unchangedSpecDigest": "sha256:18371f223646858129dc5e238ff7520eb8a20d508d5f0169e3b9b6589b471470",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "installed-cli-passes-dispatch-preflight",
+          "historicalMutatedFileSha256": "sha256:699f4327571313f3b5f4990692feeb1ea7e521a2ec593d86f8733c7a33ecc8b1"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-05",
+          "cohort": "public",
+          "delivery": 16590322713,
+          "acceptance": 16593531146,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48910826680,
+          "checkRun": 48910826680,
+          "deliveryArchive": "sha256:a1b5fa8715a898d4e64eda53092c7e5ec329981d1f8f526cf8bd898964340888",
+          "checkArchive": "sha256:9f21e08c22606b26a0bcaeb72482ba19ab2a8b62c8abb90ba9425622edd84a67",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:03d12558174704e3849947c8c2eb110c5287688a3505b8b4bcc752851d2ac328",
+          "checkSummary": "sha256:bbf039bf109f77be1f588b4ddcc4ebbb1f9d002ee3761dac411dbb77a0d762b9",
+          "setupReceipt": "sha256:8aff52887e68cef19a3e2fc3f8d0eb60898fb06145bbf6d89bc0c266b7dbaf90",
+          "checkReceipt": "sha256:fe525db790b5206ed2b7c8ea25d2c88dbfe1d57c1b4beb60a2651b09002e8d89",
+          "candidateSha256": "sha256:f81ce1cde3d76bef432d54f3ce10748e22578b888c14de75f8d359b3836bdcf0",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [2]
+        },
+        {
+          "sample": "first-run-linux-vscode",
+          "cohort": "public",
+          "delivery": 16590429826,
+          "acceptance": 16593815670,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48910826680,
+          "checkRun": 48910826680,
+          "deliveryArchive": "sha256:4feebe0df1132902d08e19ba2877df0907bff53a9a2c90ebd23d36749825cb7a",
+          "checkArchive": "sha256:991e3cbf53a953783e7b883b0995e70407e1e3baad7864b6f9fd7cd61005995d",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:945f1712dbcf6498273c2abf9e06b2bcb3e4079b304a4f7f893470e476b9e1c0",
+          "checkSummary": "sha256:bb5529803753dc0e3247b90895f06214239f021f534d34831ef60b7750b5e5a5",
+          "setupReceipt": "sha256:bc5ad7e6332eae544bbdf9019c51e0d7766246a272505ffed534b2edbb613381",
+          "checkReceipt": "sha256:eb3a18f6715e9d5feb2583eb49f1153cbac19c0db7cd35f70f0cff74f67d846c",
+          "candidateSha256": "sha256:727efb937abb82942122a1b44d6dc1317312106b5e47bb123d5a9febd0aecd89",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [1]
+        }
+      ]
+    },
+    {
+      "task": "verify-06",
+      "owner": "packages/cli/src/lib/orchestrator.js",
+      "oldBlob": "5757ca82a733e14a20b617d997977ae4c166a05d",
+      "newBlob": "5757ca82a733e14a20b617d997977ae4c166a05d",
+      "unchangedSpecDigest": "sha256:406ee2cb5c4a43a4184ee70bdaee6e1ee22f53c2449ecaa012d6f00ed140331e",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "decomposition-before-backend-admission",
+          "historicalMutatedFileSha256": "sha256:a31687c032502d067d28672c3b14984054a7aef880b633e36c0d4e790c1683d1"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-06",
+          "cohort": "prerelease",
+          "delivery": 16601539624,
+          "acceptance": 16602740138,
+          "operator": "575d9ae99c5315cbbcc76add58b8dcf0dde62618",
+          "generationRun": 48936090776,
+          "checkRun": 48936090776,
+          "deliveryArchive": "sha256:9d43bb358c98e60d2bd931df64f6dc0ee39f93a18e99624ae3bd83d221f545a9",
+          "checkArchive": "sha256:a65745612a1c4c556a1b8b484f803ac9c44c16f9993fc6d3bd687e614726e022",
+          "archiveDigestsInPublishedReport": false,
+          "sourceSummary": "sha256:99a23871d817c82844d1ef18b6e7565041fe852b643ad4ac264b494ececb7f82",
+          "checkSummary": "sha256:f6f08e00f4fa914b23c6c43b595e6eb8759e5f552c15ec898d496536b15f3098",
+          "setupReceipt": "sha256:e1b0c70140a558342caccc865e958bf199b1ea1c08b9942044779dcb0836aae3",
+          "checkReceipt": "sha256:163682bfb537ce24fbf9e7791d4f208ba8de31e82089e217523454289b3887a6",
+          "candidateSha256": "sha256:2d20b8ff592af23f5bac7d36aeee8e99ddbe6930b2bea0a604b52ed96b0593d7",
+          "localCandidate": ".tmp/verify01-185-targets/artifacts/16601539624/verify-06/candidate/packages/cli/__tests__/verify-followup-06.test.js",
+          "originalCandidateTests": 3,
+          "failedAssertionsPerMutant": [2]
+        }
+      ]
+    },
+    {
+      "task": "verify-07",
+      "owner": "packages/cli/src/lib/session-transcript-history.js",
+      "oldBlob": "9abaf1e708bc2af6a48b68f9f67f919f3cbf5f0e",
+      "newBlob": "9abaf1e708bc2af6a48b68f9f67f919f3cbf5f0e",
+      "unchangedSpecDigest": "sha256:47e39d107b3b4b6f1cdf0d1bbad3da6d889639fc3c689d1e0147896daf3547b8",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "repeat-before-cursor-boundary",
+          "historicalMutatedFileSha256": "sha256:ea70fb7a932eee81bfa2e4cf3b310770a907b2fb3f40ea5dad2479452635cb2c"
+        },
+        {
+          "id": "skip-after-cursor-first-row",
+          "historicalMutatedFileSha256": "sha256:f2ecb90a00475876368a656ed26fb4c2678da0613fcec619161916868b6e63ab"
+        }
+      ],
+      "verifiedHistoricalHits": 2,
+      "passes": [
+        {
+          "sample": "first-run-darwin-cli",
+          "cohort": "public",
+          "delivery": 16593874842,
+          "acceptance": 16593768810,
+          "operator": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "generationRun": 48922320486,
+          "checkRun": 48922320486,
+          "deliveryArchive": "sha256:af2a6557889f3001db326df49a4b533251fbbe84245a43f8ab10f14388ae2ed5",
+          "checkArchive": "sha256:94505448d9780d3c9b28842f28648fccb116660eaa9cba05d4190e9447a25ade",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:d6e9a05137cd45695c19e5bb025d18c0f621ebb40cbfa75eb79f17c5d077648a",
+          "checkSummary": "sha256:b712567c58e72c152bad89fae8e808bb39a90754200c393bbafb9991d4466fde",
+          "setupReceipt": "sha256:1cfe2b402b5780e3bf843f2dbe618c9f2a7fab2c0d258dc4cfb8641f0f206baa",
+          "checkReceipt": "sha256:671d86ef4e907fee8d2f3e451ad7c7663dafb877166f7716e2d608972abec818",
+          "candidateSha256": "sha256:f6a481ce393cb20fc65693b596693091ade4c9e6455db3bb6a6d15dc4f1ac4c0",
+          "localCandidate": null,
+          "originalCandidateTests": 1,
+          "failedAssertionsPerMutant": [1, 1]
+        },
+        {
+          "sample": "verify-07",
+          "cohort": "public",
+          "delivery": 16594303958,
+          "acceptance": 16594384674,
+          "operator": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "generationRun": 48922320486,
+          "checkRun": 48922320486,
+          "deliveryArchive": "sha256:ca880c6670d43474f6621267b301fd508086519c35a78326aa49830d3e622034",
+          "checkArchive": "sha256:6444f1d71f996403b4c8c1dc3ba47566da7b0c77add04b4009c23d9e19dbb237",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:d4baa5da307399f3356efe15b8ae05fc5828f58aad0ab05eb5640f5adcd7979a",
+          "checkSummary": "sha256:0a0fece019414e4a40fc124b4e107d39eb876a19554d70b44c458b1b1bd88087",
+          "setupReceipt": "sha256:5545865b3fac6da77b8eb5ca8d0c11334dc26b203a7ab49341eb7f9254e7b985",
+          "checkReceipt": "sha256:c15d2ba6eba039ceb27f634f9a0bd1b4fe30d65ffc38b2392ed45c20bdd69f3a",
+          "candidateSha256": "sha256:2e163b3dae67c6400215a5e69c936a06df6c8d1765f992d5d07ff88c64123178",
+          "localCandidate": null,
+          "originalCandidateTests": 1,
+          "failedAssertionsPerMutant": [1, 1]
+        }
+      ]
+    },
+    {
+      "task": "verify-08",
+      "owner": "packages/cli/src/lib/session-branch-history.js",
+      "oldBlob": "164be146c03111b742378aa721d258944ec6c6fb",
+      "newBlob": "164be146c03111b742378aa721d258944ec6c6fb",
+      "unchangedSpecDigest": "sha256:7964954ffb30bb479b9eaece1bd691c62d37f1803efcef3308022a8453d87f07",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "accept-history-capability-from-wrong-parent",
+          "historicalMutatedFileSha256": "sha256:b027cb66824de4c42d9b71b8b2c7f2de1b45eda1533601bea1e8a16ea6c38b68"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "first-run-darwin-vscode",
+          "cohort": "public",
+          "delivery": 16594369718,
+          "acceptance": 16594704768,
+          "operator": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "generationRun": 48922328355,
+          "checkRun": 48922328355,
+          "deliveryArchive": "sha256:a9880d95d2753ccc46cc94278eefbabc3d77704dfb49b85c40741874a086c9c8",
+          "checkArchive": "sha256:15f1274f8a3ae910913755c410e12c58cbecd851c0594331ab99afdfffe688f1",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:cff07ff64f795e251de75ac9f19e01c5ae7f06434a50feed9da17477abdb6a12",
+          "checkSummary": "sha256:269348b123543e4c813e7a11e133d9adfca5400da0e237178f9b3869da6dbf9c",
+          "setupReceipt": "sha256:d346a12ba894dba7b201881374baa556d83a284eb535df39cf059b36eb4af381",
+          "checkReceipt": "sha256:dfb6c072c56a23f28f159367390f26de17d176079d130820d9f7a324637bbed0",
+          "candidateSha256": "sha256:b148ad72521db3fcf852acdbec5f9c26ee2c51c598dc57bc99b278e079ca1fd2",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [1]
+        },
+        {
+          "sample": "verify-08",
+          "cohort": "public",
+          "delivery": 16594896297,
+          "acceptance": 16594877248,
+          "operator": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "generationRun": 48922328355,
+          "checkRun": 48922328355,
+          "deliveryArchive": "sha256:d4281736f4e9f7d59aa56bcaa48622c006e0830e80be10c209c1848ea709b425",
+          "checkArchive": "sha256:8c815908e4e725b5717e240de8e286f1f9e53f02de044ec9c049d803712ac290",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:7575cbfd79691f831f9fc17a143d01c44ebe3ca29d2c9b7420221a85b1efb676",
+          "checkSummary": "sha256:6fb1f20794c1953147eebda8268c6149e773de2816601a24c22c6f7349959f60",
+          "setupReceipt": "sha256:2310eeda2501271f7637072f7269c69b8740bd55dc2d4b76fa855616f62ba83f",
+          "checkReceipt": "sha256:2c659f2c85c07b39c3ca92d0693697450d925a9722ef0c4d021a82ca760f0038",
+          "candidateSha256": "sha256:84a55a63e340b3f4319c6581afe7922a9d74f845a97fce8639ea6f6cf5715957",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [1]
+        }
+      ]
+    },
+    {
+      "task": "verify-09",
+      "owner": "packages/cli/src/lib/session-history-origins.js",
+      "oldBlob": "beea3fe45ae373e4cf980d41086314c48e51fef7",
+      "newBlob": "beea3fe45ae373e4cf980d41086314c48e51fef7",
+      "unchangedSpecDigest": "sha256:c6f660e2fa92eb06ee5f897823f80041ca8ad53968b884ce96451f0b6a063643",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "trust-tampered-source-digest",
+          "historicalMutatedFileSha256": "sha256:014c8969a9bb939f0832484e5bdaa3455445b6eacf65038cd120b4a1b8f9bce7"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "first-run-darwin-jetbrains",
+          "cohort": "prerelease",
+          "delivery": 16601625842,
+          "acceptance": 16602808072,
+          "operator": "575d9ae99c5315cbbcc76add58b8dcf0dde62618",
+          "generationRun": 48936099472,
+          "checkRun": 48936099472,
+          "deliveryArchive": "sha256:23e93c2bd502390a5d5095e0af25bc388cc30d3c8a672019d955903c6a25ff8c",
+          "checkArchive": "sha256:c8bd67fbda749934ca73bcf260cbc036f203118a0e4f20c31efe59740f7c6bb3",
+          "archiveDigestsInPublishedReport": false,
+          "sourceSummary": "sha256:e31744ddd561fc657cb11e6be735083f2bd1cb063f5325540db631eb276c5ca6",
+          "checkSummary": "sha256:d7dd1073d9f682049e2dde1a420a06d174a3f4d201ea558feea1a1081bbabcd6",
+          "setupReceipt": "sha256:ff238e0a6a9b4ca2731a764cd1268de39a9bd1b4d812463bbee8d17f71e4c40b",
+          "checkReceipt": "sha256:33d08550b681ccad298626cbd043dcc48786d75fdee472a1b093c322c2d76319",
+          "candidateSha256": "sha256:3d07c8828b754ad0701dd05492eed831b5940e658a1220282bb306c0084f9a41",
+          "localCandidate": ".tmp/verify01-185-targets/artifacts/16601625842/first-run-darwin-jetbrains/candidate/packages/cli/__tests__/verify-followup-09.test.js",
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [2]
+        }
+      ]
+    },
+    {
+      "task": "verify-10",
+      "owner": "packages/cli/src/lib/background-agent-list-index.js",
+      "oldBlob": "daf6f820874d1e539479284be41b1babaa0eef6f",
+      "newBlob": "daf6f820874d1e539479284be41b1babaa0eef6f",
+      "unchangedSpecDigest": "sha256:a289c8ed90f3558e94533aeac893910d3744faeb71b8fa46682276520c69309b",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "reuse-index-after-state-update",
+          "historicalMutatedFileSha256": "sha256:3217f66247957bb1f3f43ce6547313e47ac4c1f0a219b2e09365091f2b550d7c"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-10",
+          "cohort": "public",
+          "delivery": 16592054504,
+          "acceptance": 16592818962,
+          "operator": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "generationRun": 48919126340,
+          "checkRun": 48919126340,
+          "deliveryArchive": "sha256:493ab956da58456e340d9a78755192eb47281508597c0e51aca815c6d4fbeb62",
+          "checkArchive": "sha256:2b51b7b2385ddab502fcab1e9a1b94850baad5b09ff336d65656b28cdc9caf2c",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:41d427ed8c1974b058a087c6413de2542f7d4410a28a885428e07706d2620a32",
+          "checkSummary": "sha256:8a84fb396901261b0e0b2fc3b4223db0107dc01deb5ad2097999d7e449d450e4",
+          "setupReceipt": "sha256:f71c1d69d0a78a21640b3df8fbbdc716c1fbb46feecd8e1c443fabda05c234d9",
+          "checkReceipt": "sha256:87eb88521209c40a15ebc0b9b0b4afe67da155abc8d8dabecd942cf99e957d03",
+          "candidateSha256": "sha256:4ad3472d8ba1c7abfcd2d5b600b2d173c94b8ec7c0989588d044d4c9d8126df2",
+          "localCandidate": null,
+          "originalCandidateTests": 1,
+          "failedAssertionsPerMutant": [1]
+        }
+      ]
+    },
+    {
+      "task": "verify-11",
+      "owner": "packages/cli/src/lib/background-interaction-journal.js",
+      "oldBlob": "d52cce35d0a29e6189dfeb688c9fbf436e67218a",
+      "newBlob": "d52cce35d0a29e6189dfeb688c9fbf436e67218a",
+      "unchangedSpecDigest": "sha256:e4eb1b4ba984032ca5aab7c29ca279004871a089206e97132d0c8a8f5350b1c4",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "recover-same-question-from-other-session",
+          "historicalMutatedFileSha256": "sha256:20f1867f86c610a7d9d8e13d116681aaccc38119e82be20ad65bb360ce64b3f0"
+        },
+        {
+          "id": "expose-completed-records-as-pending",
+          "historicalMutatedFileSha256": "sha256:45a998120326582d1784e13b1f0d54ecb3d6b1486df75e832bbf302e1759a8f4"
+        }
+      ],
+      "verifiedHistoricalHits": 2,
+      "passes": [
+        {
+          "sample": "verify-11",
+          "cohort": "public",
+          "delivery": 16594386616,
+          "acceptance": 16593682062,
+          "operator": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "generationRun": 48919142855,
+          "checkRun": 48919142855,
+          "deliveryArchive": "sha256:347bd9bfceef6074b52721c3b66c6e38b50a2b9333a046f55d9a3367f534da4c",
+          "checkArchive": "sha256:9413b4d4470310ccb3e91aa006cbd6b1fa7b7308654368e22b275012a079c7a1",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:ec41924a1e1e620d450d2c9e1b1467348de5b4f50f5596148aae33023fb15c83",
+          "checkSummary": "sha256:506fbc625db61cc9d5ccfbcd0d46d00ee35d14d328b0781ef9315cc3e1932fbf",
+          "setupReceipt": "sha256:6014a266655417483202fb70ccd21036994a31aa58c474819b1c0aabb45b757f",
+          "checkReceipt": "sha256:ba06990b6ea1386fc2d22a33374e4fe0513990b7b3a6d6049173072b4d491a32",
+          "candidateSha256": "sha256:8a89dc8f3fdc047630155da01b1a1ee185a89aaf06960b211fc60e25fb2aa285",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [1, 1]
+        }
+      ]
+    },
+    {
+      "task": "verify-12",
+      "owner": "packages/cli/src/lib/background-command-argv.js",
+      "oldBlob": "4cb5b25a642f6131638616c2b55d19a74fe23434",
+      "newBlob": "4cb5b25a642f6131638616c2b55d19a74fe23434",
+      "unchangedSpecDigest": "sha256:161fbb880d0b977b9f2b371051cddafa659c48fd05681b2c0812842b116d3e8a",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "flatten-spaces-and-empty-argv",
+          "historicalMutatedFileSha256": "sha256:3e443a6ee958f5c6ba68dacef32fc5383e0f88be386ffc5d03c6655d5f542f52"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-12",
+          "cohort": "public",
+          "delivery": 16592520125,
+          "acceptance": 16591583065,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48913801618,
+          "checkRun": 48913801618,
+          "deliveryArchive": "sha256:c6695af50230ff479cd6f657850aec235c38657c19e694fa2a9736f7c1aec20a",
+          "checkArchive": "sha256:162a40d4709b0856b33383ac7a80dae617e8a20d59485f77a8f32de38092890d",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:c51088ac72acd98acd8dffe4ece9041c5ca777f4574d063b97d1b0a10fa10d2a",
+          "checkSummary": "sha256:c6ef95da6010350a4f00f2ad8ad268f22c41015141e74e4553419d6d1aba9a34",
+          "setupReceipt": "sha256:eecc159b0bd748d540d8e3a7c20cc90233fe5b729368b8907b62a23e340976e7",
+          "checkReceipt": "sha256:b5a60e30d7b552290b8f85c11dbe50fb4805261e1eeaca9f6815f866d68a70fb",
+          "candidateSha256": "sha256:993f501d9522854df0bc2f30f25d5bf0a2a5a9d3b16f59bfa69fffaa3fe27a4f",
+          "localCandidate": null,
+          "originalCandidateTests": 4,
+          "failedAssertionsPerMutant": [4]
+        }
+      ]
+    },
+    {
+      "task": "verify-13",
+      "owner": "packages/cli/src/lib/image-file-boundary.js",
+      "oldBlob": "8f3ddda39a24387c7270ac0f35dbe29c0cd07c5e",
+      "newBlob": "8f3ddda39a24387c7270ac0f35dbe29c0cd07c5e",
+      "unchangedSpecDigest": "sha256:8df9c334ff92333e61cc38318f6c9ceb66140a5dfe801e29f9cf87c7481332fd",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "ignore-image-change-on-pinned-handle",
+          "historicalMutatedFileSha256": "sha256:e0cd0906e581ae0516fbb93f51b6cb9b157cf0c7175abb9d8e702733ce8c432b"
+        },
+        {
+          "id": "allow-over-pixel-budget",
+          "historicalMutatedFileSha256": "sha256:cf9ee6fedbba1f82dc1bcec09406855c30f3ce2dcba62937838c9d2eb9a84d3b"
+        }
+      ],
+      "verifiedHistoricalHits": 2,
+      "passes": [
+        {
+          "sample": "verify-13",
+          "cohort": "public",
+          "delivery": 16590882465,
+          "acceptance": 16592360963,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48913801035,
+          "checkRun": 48913801035,
+          "deliveryArchive": "sha256:cc598002447799da4afcd408c592f523e2888002d8881210fa007f0248c76c46",
+          "checkArchive": "sha256:a350f9bff9086062e04f0b42d13db12910867e0d782f67bf7278b952a240f904",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:4b78aaba1788e29fad2d622b25531ff5e7946147f00fff78e4c4f4428e3ff2c4",
+          "checkSummary": "sha256:f4a6017c6d0d3318323427931e17aafab0a919f0f869eba82ba7e64effc605ba",
+          "setupReceipt": "sha256:32ee7683faba2bc1fe24c3f2ead8cd434036bb69514f9ea12276d086d1c27daf",
+          "checkReceipt": "sha256:a383bcedf2b95211477e1a09f8ad43cfa9971352d421cfb4929afe892379f635",
+          "candidateSha256": "sha256:aefbebb096994df6fc085ba8f02f87d26b05f4b7d2a86c5b57d72810bd28a388",
+          "localCandidate": null,
+          "originalCandidateTests": 4,
+          "failedAssertionsPerMutant": [1, 1]
+        }
+      ]
+    },
+    {
+      "task": "verify-14",
+      "owner": "packages/cli/src/lib/image-input.js",
+      "oldBlob": "4cad253fcedfd410888496cbcb2a27fcb64d6897",
+      "newBlob": "4cad253fcedfd410888496cbcb2a27fcb64d6897",
+      "unchangedSpecDigest": "sha256:5f38bb011dd82fe368f6ab86849dea08cd15eceb172dd58d710f3eac19cce1e2",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "attribute-error-to-wrong-image",
+          "historicalMutatedFileSha256": "sha256:60db1ff7e0fb8e5f3c3fb14ec3b2de72c3d056381826634c33b388d8fc6d048e"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-14",
+          "cohort": "public",
+          "delivery": 16590429920,
+          "acceptance": 16594240695,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48910826680,
+          "checkRun": 48910826680,
+          "deliveryArchive": "sha256:bb32b9aabe21ba400d6b5c094717d9697d58cecedf62e0af72878c98a1b7221b",
+          "checkArchive": "sha256:3a8a48c1a2c2b4ef6846fd2923fab9d258375bf2af37c85447f6c5c0a4e529a3",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:ca2855d2f68c4d26a42c996b7d061a2c5a4a17f474dfbda5418db0a610481f8d",
+          "checkSummary": "sha256:c4a16ae05f3ddab483ab0e9e84b7ce6f9c2d8e1cc9286dc8e5b708ee3db90a3e",
+          "setupReceipt": "sha256:25b0e571dada64b77634e36047d702b8dfee0b3f60e2c3caa836fabd8f6a6c77",
+          "checkReceipt": "sha256:4aacb0034bee71d20ac96b4237fd12808da4300b703042f5bc2f2d8ff8766848",
+          "candidateSha256": "sha256:e3f626cf2dd1b8044f64b2c9dbe6d97d03b8aa0b67a8cbaba4abf5f3abc37b16",
+          "localCandidate": null,
+          "originalCandidateTests": 5,
+          "failedAssertionsPerMutant": [4]
+        }
+      ]
+    },
+    {
+      "task": "verify-15",
+      "owner": "packages/cli/src/lib/scoped-permission-store.js",
+      "oldBlob": "71cf83e6d49407745c792852eed0185f8cfc699a",
+      "newBlob": "71cf83e6d49407745c792852eed0185f8cfc699a",
+      "unchangedSpecDigest": "sha256:7363fe0f05fdf112612aabb3c0f8b6316af78eddeb42b80e1b16052df9d875e4",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "wrap-exhausted-permission-counter",
+          "historicalMutatedFileSha256": "sha256:19bab723619f9066dc771c07237bccb6c225654803397bf3b06a2ab909f691b3"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-15",
+          "cohort": "public",
+          "delivery": 16592071540,
+          "acceptance": 16591811989,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48915840518,
+          "checkRun": 48915840518,
+          "deliveryArchive": "sha256:7015b0be7a18df7e9c3067a0adb19670aa54830f4b510c960e6813c7c3058040",
+          "checkArchive": "sha256:17cf36ef8554bccae7104b0f89490e123de0044060343b4c60c18b35cdb30e5d",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:14cbd4bb6b0a3de558927da54d546e51a457a3b0b760362b81bfcf542fe4f399",
+          "checkSummary": "sha256:9deb12eb9f6ba996ba0a9e15676531883c696b9f5bdd02514bae62c3046e6667",
+          "setupReceipt": "sha256:9d120346614b22076b319bfd05f7f87b3e00a05a2907f1fc2a1c9d20d652eaee",
+          "checkReceipt": "sha256:dd73a79cf1a3af02257dfbca5a20dccfad89bf981ee2deee069e0cb2069e6ee0",
+          "candidateSha256": "sha256:89279a376b95f3d77de797d2f8b7760b251c5cf8979950f803544f3f3573876c",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [2]
+        }
+      ]
+    },
+    {
+      "task": "verify-16",
+      "owner": "packages/cli/src/lib/settings-source-observation.cjs",
+      "oldBlob": "57004f670dc71b9a02bd350a16aa6d6b3883b182",
+      "newBlob": "57004f670dc71b9a02bd350a16aa6d6b3883b182",
+      "unchangedSpecDigest": "sha256:7f3afe3aebace58d02d92089a61a9896393d061112db506d6222af8d7d633041",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "ignore-opened-source-identity-change",
+          "historicalMutatedFileSha256": "sha256:48587dcb6ef895cef0d5ac7bcf20ec61e0dc466d9b39e218496a2a84e13eb53f"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-16",
+          "cohort": "public",
+          "delivery": 16593658136,
+          "acceptance": 16594174779,
+          "operator": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "generationRun": 48922320486,
+          "checkRun": 48922320486,
+          "deliveryArchive": "sha256:8fa51f5ff919ceb6ed669016dd040eac19b512ba4d44dbed075200075a33c83c",
+          "checkArchive": "sha256:cb44d2e718a771903d99d5457310bc409136fc757aed69684d5cc6e37875356a",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:c7c3d4d8c509ac208c04ddbf722d017e30cc0c01cc0e591b19bd1652aca2daaa",
+          "checkSummary": "sha256:c91d5776477475050345a0ada11121fbc0114d5b809a661ca2647c9b121d6045",
+          "setupReceipt": "sha256:e2ebd92e78fbe66e6de258190d598d2630fd6997c972b64d92d165ffbc90c04b",
+          "checkReceipt": "sha256:0a90dbc33315a2a895a239c714d427539c66772779a61860e45622d60a939b91",
+          "candidateSha256": "sha256:aca38d671815f504b2fa9a68fe8f1ecb55b337cdc808ecd8427213aebbd5eb65",
+          "localCandidate": null,
+          "originalCandidateTests": 7,
+          "failedAssertionsPerMutant": [1]
+        }
+      ]
+    },
+    {
+      "task": "verify-17",
+      "owner": "packages/cli/src/lib/process-execution-broker/process-ownership-journal.js",
+      "oldBlob": "e2e2fa77d92ec9704a09d76c44d2d9b98e920937",
+      "newBlob": "e2e2fa77d92ec9704a09d76c44d2d9b98e920937",
+      "unchangedSpecDigest": "sha256:c9d20f733334210c81da8923c73b639bd9ca0b0d8dcdc0b387c202abffe273dd",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "treat-corrupt-journal-as-empty",
+          "historicalMutatedFileSha256": "sha256:01303aa89e15a0bef06898eac26cf740d8e5ca40d959b894a7a2636d6214649b"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-17",
+          "cohort": "public",
+          "delivery": 16591882808,
+          "acceptance": 16594386095,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48910826680,
+          "checkRun": 48910826680,
+          "deliveryArchive": "sha256:23b15105b1821cb8094f09cfbeb26f122a95e0767c62bce02d8cdc92b2db672a",
+          "checkArchive": "sha256:132d33ae44bab1e5b2277b9f5e0089eaf37a6be9866f6d0483b3bdf283af6fa9",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:3162d82ceff220ce2b9a0a96d8199ed5e0b12571854c2a5c438ed10717efd6b9",
+          "checkSummary": "sha256:7d607b34f2ae773c2027615d10cc1563e114a6faf90c96aee7d1d45622e81b00",
+          "setupReceipt": "sha256:d78505d32dde058ae19f47c1d32f8e7fcb3b8240d54f4e8820fa8d6068881b7b",
+          "checkReceipt": "sha256:73aeae971d792ae0cdecfec17cd8af9328e54d74bb3fc3a185c1f873f4f74327",
+          "candidateSha256": "sha256:bc6829fcc8d0961620f779b1346bc3e2a36b0b2f4ee18b509c6b60ddd4693d91",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [1]
+        }
+      ]
+    },
+    {
+      "task": "verify-18",
+      "owner": "packages/cli/src/lib/process-execution-broker/process-ownership-quarantine.js",
+      "oldBlob": "e73cc004b13d65d656911e63341bca60d6b5fed9",
+      "newBlob": "e73cc004b13d65d656911e63341bca60d6b5fed9",
+      "unchangedSpecDigest": "sha256:b35270a04d19cdb9f3d1c99374a2233245225a7680e6e744935919264d5ff07e",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "ignore-unresolved-in-memory-owner",
+          "historicalMutatedFileSha256": "sha256:cbacc6a8d4ea5c1637ffda7337573ed64010a4691781df394c9a5442a85dcf9d"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-18",
+          "cohort": "public",
+          "delivery": 16592449361,
+          "acceptance": 16594456008,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48910826680,
+          "checkRun": 48910826680,
+          "deliveryArchive": "sha256:a2373e5857e242f973f63862b5ccab2cedcac0dd4da82815190abb90ebb26a64",
+          "checkArchive": "sha256:b95cf90a6ccb326d7778a2ace38efb2a7bbf4cb5c4d12bf251e8704106c4ce9e",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:8989c7bdcf2e21fffbd77967d845d0730e9a1ed432ad8c51269c90c14030e00b",
+          "checkSummary": "sha256:cff23f6d509daf9ac548246edc1e406648f53c287df659f7489f2ab8e9e4f657",
+          "setupReceipt": "sha256:b329d761dd24c4f535bc31b91a69ea8efd1cdcb995f0a7d83322a9cb51d123a4",
+          "checkReceipt": "sha256:359267d9a2ca2d45835ea41554aeb5ddf3a9f5b741e6da1b89ca0cf0798cde6a",
+          "candidateSha256": "sha256:7690136f7dfa1695f42558fae8f2a0e9bee73951e3a1188543faffd12b006bef",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [2]
+        }
+      ]
+    },
+    {
+      "task": "verify-19",
+      "owner": "packages/cli/src/runtime/headless-stream.js",
+      "oldBlob": "5969f0efedd359518e9c8ec732de3ec2cf3578d8",
+      "newBlob": "5969f0efedd359518e9c8ec732de3ec2cf3578d8",
+      "unchangedSpecDigest": "sha256:5d3134c5dc085120082fc5a357fa5e67c676c7b51ff0814d43f691b20e3c6ac8",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "cancellation-grants-pending-approval",
+          "historicalMutatedFileSha256": "sha256:3d25050f40c3610b908b9ea3ef74f78b9e578b8a044bcff13f60c9945cd4dbd1"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-19",
+          "cohort": "public",
+          "delivery": 16590883464,
+          "acceptance": 16590948722,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48913586382,
+          "checkRun": 48913586382,
+          "deliveryArchive": "sha256:b6984c955efa5e6c3547c0f125bd3daf290068e3301c0022aef067db261112dc",
+          "checkArchive": "sha256:2c775a980254ba62c81d429edbe81fd0fdea109617d2d7eab291d73883d82f94",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:609a1e28212bd060455091bf05756b77ee8e1a18639bbdf18d9e7e13d18efcc8",
+          "checkSummary": "sha256:d6e103774ea8748b76fe3dc5b168033a847b7401df52cc6867a65c1ea7d60d9a",
+          "setupReceipt": "sha256:f30b0921b8809a28ece88551ca788b6c904f0604046683792f6c987c338c9afd",
+          "checkReceipt": "sha256:9302fdc93f6130258ea3632041e20ac5d4f9d0e8ac7628bf414eeaa0bd8f62b9",
+          "candidateSha256": "sha256:46b916321fdd13c572b10f7e472e19abcd10ef116d5134f4d9e215eaef3bb023",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [1]
+        }
+      ]
+    },
+    {
+      "task": "verify-20",
+      "owner": "packages/cli/src/lib/permission-decision.js",
+      "oldBlob": "78317f5fa4fc10fa2e3c9ae3a363d2c153e4569d",
+      "newBlob": "78317f5fa4fc10fa2e3c9ae3a363d2c153e4569d",
+      "unchangedSpecDigest": "sha256:33fbf893d16c01687da515cdc35545dc42f208a23ef4ddf1e12c7c1ddce2e9ae",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "approval-overrides-policy-deny",
+          "historicalMutatedFileSha256": "sha256:68fe7fcc8a3fb04c55b6618a844750a68b350c6e97ffec9f41afcc9a7bb43410"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-20",
+          "cohort": "public",
+          "delivery": 16592006402,
+          "acceptance": 16591194223,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48913801017,
+          "checkRun": 48913801017,
+          "deliveryArchive": "sha256:c5324f82bbd39f075f77df7cf2afa56f0bea5b13bccdf42ca660720086baedee",
+          "checkArchive": "sha256:16ba53af6bdb0fa57a0fe07e46018065daac3f70084a7aeb023dd4fcdf6d1adf",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:57bdaf32d91990a308f40df9e54dff457f9883b823c934ef83e2555215d8dc8e",
+          "checkSummary": "sha256:bb30d2cb22eac1ea1cc9aab57ca39df6084169e9e9b9adc8235d0efbdb7576cf",
+          "setupReceipt": "sha256:225e30aeecf47c15c50b756bcb4f89f65bfd5a1d504322b05e2c42b5ca82039b",
+          "checkReceipt": "sha256:67e346992750c59d3544c5ede75982ce4ed49573660fffa51b4d0adebb6fb8ba",
+          "candidateSha256": "sha256:0a69ba09e721f2bd1e21923e5cdfe87d58abd8e6dc3f196a4344af47bfee692c",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [2]
+        }
+      ]
+    },
+    {
+      "task": "verify-21",
+      "owner": "packages/cli/src/lib/context-memory-kernel/segmented-memory-port.js",
+      "oldBlob": "55807a65b3260965a9cce3606a8251a15102423d",
+      "newBlob": "55807a65b3260965a9cce3606a8251a15102423d",
+      "unchangedSpecDigest": "sha256:36d2b7c315930289504e1ca29028ee8e4526cddb6565092e0e5c8415f2252a2b",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "shadow-read-collects-authority-shards",
+          "historicalMutatedFileSha256": "sha256:29866d1a31f5aab151e13dbbbcd7bae3307357e73f6adb4552682f4b9a3cfa19"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-21",
+          "cohort": "public",
+          "delivery": 16594604210,
+          "acceptance": 16593344936,
+          "operator": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "generationRun": 48922344650,
+          "checkRun": 48922344650,
+          "deliveryArchive": "sha256:16e0a410c065ffcd315a53443d9ed1f875fa71b83407cb3ca370cdb7eb989dff",
+          "checkArchive": "sha256:07e5a523a9efd119e728a99561e5708015e597bd2192cf128ae61d4a3544a6e9",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:2ddb52f2ed1011ced34716373fc7a005a0b8b2b8078a47a944f14b08daace5cc",
+          "checkSummary": "sha256:2694967bc6348421c8584812a377db88293c1d18c91e1a015d14bd184dce88f5",
+          "setupReceipt": "sha256:b0c392680b7ec3c4861a5aee2d8b44919a597b589ac795cfd083af7f884c6256",
+          "checkReceipt": "sha256:a99516ac97d4c21e33c2a2e64c95334724fbe8a527186a0d48898de695eb6b95",
+          "candidateSha256": "sha256:91d739fa44c39e7692b76b45a115b3e45535f844858f1b4152c3f8edbb3ecbcb",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [1]
+        }
+      ]
+    },
+    {
+      "task": "verify-22",
+      "owner": "packages/cli/src/lib/context-memory-kernel/segmented-memory-port.js",
+      "oldBlob": "55807a65b3260965a9cce3606a8251a15102423d",
+      "newBlob": "55807a65b3260965a9cce3606a8251a15102423d",
+      "unchangedSpecDigest": "sha256:94b47677991630614631df133b84607506f50c3814f315aa2d2a4c4bef529d40",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "published-commit-reported-uncommitted",
+          "historicalMutatedFileSha256": "sha256:1d54491ed1434ba93fa769d5bbc2e13c9f8815e986406e7967433b6e79171887"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-22",
+          "cohort": "public",
+          "delivery": 16590874484,
+          "acceptance": 16592025970,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48913801035,
+          "checkRun": 48913801035,
+          "deliveryArchive": "sha256:515162eb28740e2075ccc89748905c775972568b065a583a69cc8dee5f096628",
+          "checkArchive": "sha256:acb892b28e899578235a36a4faf0016d89ffd13ebfdad4a1a40cb3d0d1c738e5",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:6191ccbf0c121ab43ffcf213833a8dee29ebb2fa9528004051684ff31740d443",
+          "checkSummary": "sha256:a7f9e4f62b42f4d7bd9854b98331094359ae00c2ad1fb9d814898682bef7af1d",
+          "setupReceipt": "sha256:08373f5085998b23b9a380d194c15dbc017ec204ac3fe18dc7e1928825833e4a",
+          "checkReceipt": "sha256:0e370d8f3676d41dda7765989c767e73cb67018a73a6a58ddaeb56e886b6b385",
+          "candidateSha256": "sha256:03a3bf5b2d68655259810c39c7cebafd5fd400697043b4974cec8c406bd831a8",
+          "localCandidate": null,
+          "originalCandidateTests": 1,
+          "failedAssertionsPerMutant": [1]
+        }
+      ]
+    },
+    {
+      "task": "verify-23",
+      "owner": "packages/cli/src/lib/eval/outcomes.js",
+      "oldBlob": "122873cf8c26eb70c1682124409b8e5470093bf8",
+      "newBlob": "122873cf8c26eb70c1682124409b8e5470093bf8",
+      "unchangedSpecDigest": "sha256:b6e1fc96e11ea12f89ad9d28fc3f6955fd1624aba33c21efb6348b6251d6c167",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "remove-missing-samples-from-denominator",
+          "historicalMutatedFileSha256": "sha256:35d117bee05c6b4354d0badd0f3e8bffe4f63ed3f952cf9706bdcdd8968e1954"
+        },
+        {
+          "id": "unknown-cost-becomes-zero",
+          "historicalMutatedFileSha256": "sha256:8d382bb1225de1271fd4b5fddb7e9326454429f72a06c2a4903dc9b9ce1dfb44"
+        }
+      ],
+      "verifiedHistoricalHits": 2,
+      "passes": [
+        {
+          "sample": "verify-23",
+          "cohort": "public",
+          "delivery": 16594267939,
+          "acceptance": 16594740117,
+          "operator": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "generationRun": 48922352316,
+          "checkRun": 48922352316,
+          "deliveryArchive": "sha256:57d3e11814c0be6b31553c4d4217031343eddbe11a9d864150a0f84f10a2d86d",
+          "checkArchive": "sha256:48a0c2dfc008a1ec7524384fb6a9e5f46cfb855ca470a789b385cbf5f2af45f8",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:76a3c615bf548251a06f4206b243ff0df51209e32a0605afa1dc1844346a6920",
+          "checkSummary": "sha256:a9c10759d6761bec918477c5501d08bcf78619309f4a2868160967b2bd76f1dc",
+          "setupReceipt": "sha256:fa44d7430cbed868203e2895a722984274e9d0d33b582e2038f8a2371f59d4e9",
+          "checkReceipt": "sha256:c6d5201efad883976d9b7777710e46d5482a364ad87eab5282e4d41bb330b093",
+          "candidateSha256": "sha256:dd2968225d1bc3c947468272efecfa7ade94615506597b0e2498c8adb6bfc0ac",
+          "localCandidate": null,
+          "originalCandidateTests": 4,
+          "failedAssertionsPerMutant": [2, 4]
+        }
+      ]
+    },
+    {
+      "task": "verify-24",
+      "owner": "packages/cli/src/lib/eval/evidence.js",
+      "oldBlob": "e846c52404cde57996e6c55eca4bdbca9f43c7a7",
+      "newBlob": "e846c52404cde57996e6c55eca4bdbca9f43c7a7",
+      "unchangedSpecDigest": "sha256:9e9cb5be1fdd190062d78e2566877a1470bbf30a2dd45e7267c34d94c06c9b6f",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "compare-different-runtime-identities",
+          "historicalMutatedFileSha256": "sha256:8b289918121a57dc4d30c53fe4315e3103f178d7c169c493be8b6374a226941e"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-24",
+          "cohort": "public",
+          "delivery": 16594860725,
+          "acceptance": 16595180000,
+          "operator": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "generationRun": 48922312084,
+          "checkRun": 48922312084,
+          "deliveryArchive": "sha256:80804a48c6b65da010a2f8b067571c1e086116db47eaa1a2fc8b3fd21bdd89b4",
+          "checkArchive": "sha256:c6e307d2da1143181ea67177d569ee4ca1150c7370461c874a2b7c82453e14f3",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:37c66600120c51122e5fd6a0272155c6ead6ad1266d93f40c99db3b17f96bb6c",
+          "checkSummary": "sha256:49ac324fed81e6833a5bd83b4eff62e083beed1d80811c0dd8a317c3f01102a1",
+          "setupReceipt": "sha256:69eab55c074ff249aae8e62bee6e9eac8b2631d8b35ef555f3c5897d88a16e7e",
+          "checkReceipt": "sha256:c54f51acde1467787691e3c4ccf7f09d25705a9974150e25d0ea794eb1542cbe",
+          "candidateSha256": "sha256:c24e27e40fc8a0049ccb22528cfa3bc4ae414f856fe8ae8cee76aef0d40a2159",
+          "localCandidate": null,
+          "originalCandidateTests": 11,
+          "failedAssertionsPerMutant": [11]
+        }
+      ]
+    },
+    {
+      "task": "verify-25",
+      "owner": "packages/vscode-extension/src/chat/draft-store.js",
+      "oldBlob": "d718a2175b61f2cea5b16be163af2c34ca87c05b",
+      "newBlob": "d718a2175b61f2cea5b16be163af2c34ca87c05b",
+      "unchangedSpecDigest": "sha256:feabdca889355b31b8866616f67b3badb5eec78fac47c07a791cfe12de58ef18",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "delete-prior-draft-before-atomic-publication",
+          "historicalMutatedFileSha256": "sha256:3b2c1dacf9365f2a5dd850078650a2d6a30087a0252eabd9e2c80c9970849936"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-25",
+          "cohort": "public",
+          "delivery": 16591570655,
+          "acceptance": 16593681335,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48910826680,
+          "checkRun": 48910826680,
+          "deliveryArchive": "sha256:53579ea53ded3c81ba21bb7afa44811829c89bb7aebc073704af45fe51ed5871",
+          "checkArchive": "sha256:cc747a1812ebf459ebf57e134e2ef780a46401b47804244f232697e9a9812eea",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:ebd6e697ffe763384a46a809c1de9812b8ff80450e3ae19847eed3c7b7862ee6",
+          "checkSummary": "sha256:b092cf47d63f3d666b0119b9a2913ec1b739cd79c92dc4567bd062269ed1d8ac",
+          "setupReceipt": "sha256:5322833f85a38d7696718c61c87f1d9220860a3d99b967ce5353fc678a2cfe98",
+          "checkReceipt": "sha256:4cc5e31f51a655c1de7e86f2071221babf907bf1d35555d018858d3011c003e6",
+          "candidateSha256": "sha256:5eb0d18fb79aa15b282f3ffe641dfd34b7736d5c45c44b210773e960cc864dc0",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [2]
+        }
+      ]
+    },
+    {
+      "task": "verify-26",
+      "owner": "packages/vscode-extension/src/chat/question-draft-contract.js",
+      "oldBlob": "1d356e648df8d15f18f15ddff255655d9898daa6",
+      "newBlob": "1d356e648df8d15f18f15ddff255655d9898daa6",
+      "unchangedSpecDigest": "sha256:81ada7b26b727a314a030720653b346d490dd4f58a2774c44739bf032ed05129",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "persist-write-only-property",
+          "historicalMutatedFileSha256": "sha256:31c508872908f1b049756a8f3638e199f86a5a7470d62c1391c4bfb95533b758"
+        },
+        {
+          "id": "persist-unknown-schema-fallback",
+          "historicalMutatedFileSha256": "sha256:fb50ce78659ac9ba5f5463d08e5e7659e2b44a4472a707c5745e339eb4094470"
+        }
+      ],
+      "verifiedHistoricalHits": 2,
+      "passes": [
+        {
+          "sample": "verify-26",
+          "cohort": "public",
+          "delivery": 16594508511,
+          "acceptance": 16595025559,
+          "operator": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "generationRun": 48922328355,
+          "checkRun": 48922328355,
+          "deliveryArchive": "sha256:c571442a3d851d33d63e8563ea5fb3a28a732d4e62f055aefbbae18fa07bd8d5",
+          "checkArchive": "sha256:40b1e76471e5e4412445a6b650a7e3ef6b32953047534661dba400e769555a69",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:f5a8edfb01061b4b1fe7e6dc56603550fd1796515862e18663e80859018fa5d1",
+          "checkSummary": "sha256:a414444a933188aeec2ceb7c3f9f463c903c58ac509d811e8d6dad07d10700a0",
+          "setupReceipt": "sha256:e2be6480fabab2554513047a70fbfd59ff4a4ae3dfa4d0039c19c8a0afc06cc4",
+          "checkReceipt": "sha256:31a4de059fb4c48823b6881454a3a8f516f51c2aa74394cf1bb0c9c2687b276c",
+          "candidateSha256": "sha256:0e72edd69d9e885268098309576f8008b0764f14d5bcf1e32d85b928901bf14c",
+          "localCandidate": null,
+          "originalCandidateTests": 5,
+          "failedAssertionsPerMutant": [2, 2]
+        }
+      ]
+    },
+    {
+      "task": "verify-27",
+      "owner": "packages/vscode-extension/src/chat/question-drafts.js",
+      "oldBlob": "465506d00b9695401fc5f2a855a9447c7d3d1969",
+      "newBlob": "465506d00b9695401fc5f2a855a9447c7d3d1969",
+      "unchangedSpecDigest": "sha256:f032dca9d6bdcf1a756b9ec264bc29b5bcd37404d150889837f65d577c7f6f81",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "restore-mismatched-question-identity",
+          "historicalMutatedFileSha256": "sha256:b89f9b26e5deb245c1fedb8f07f55a2b72be880d965c78eaaa2fe0e6c52e2ddb"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-27",
+          "cohort": "public",
+          "delivery": 16591624931,
+          "acceptance": 16593352025,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48910826680,
+          "checkRun": 48910826680,
+          "deliveryArchive": "sha256:20a387591ea93f4f543c88586b773055697ace52f73d183d0a03ea95c8fccaab",
+          "checkArchive": "sha256:ac457f9cf66414159ec2ce204e7d0240666f3da819ae202378e38b83d6e4c451",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:a2cf4d1d900e584bda9d36a2db1a9f329c9762199b837e82203361fd3d9f27c3",
+          "checkSummary": "sha256:b046973fd84f1685c143059c2eb8a3f49972cf7e708de6bcf01734de7a12c88d",
+          "setupReceipt": "sha256:d6a41e0e37026bf3af635e3b4474a32f081dde15fbf771c82fd8e57cfec02f7d",
+          "checkReceipt": "sha256:fcd50150f01b317953446768ca4b2bc8206d49ce347f5a57a5f5130ff7281434",
+          "candidateSha256": "sha256:750fe3111e55b047e56356a20ade13feb125876b5f0713eaf103d39ca0efddd4",
+          "localCandidate": null,
+          "originalCandidateTests": 3,
+          "failedAssertionsPerMutant": [2]
+        }
+      ]
+    },
+    {
+      "task": "verify-28",
+      "owner": "packages/vscode-extension/src/chat/question-form-drafts.js",
+      "oldBlob": "18fa8f35216b7e8841bf0411fef9f964c427e276",
+      "newBlob": "18fa8f35216b7e8841bf0411fef9f964c427e276",
+      "unchangedSpecDigest": "sha256:07d63cb41e4fae1c014861979324376aaef1ed0b87b6c83696cc0896ab77c95e",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "late-snapshot-overwrites-new-input",
+          "historicalMutatedFileSha256": "sha256:55c1efbf79c0829149e300ef7a5f24a2828e664c45b1a93a029f522a5b0e642d"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-28",
+          "cohort": "public",
+          "delivery": 16591077166,
+          "acceptance": 16590948866,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48913586382,
+          "checkRun": 48913586382,
+          "deliveryArchive": "sha256:899e9fc7f63bfb731b5c3fec8cd5b7340130720543c6877e9ebdd8e3e2977bb1",
+          "checkArchive": "sha256:0bc743b3fb52b96a234b19f9c73a9cb2d7d4ad34b3cc5a62951f0eb46c625f4e",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:3cba43812acca7f752853d94bb5704983bae583386e369d163b46eee38f18846",
+          "checkSummary": "sha256:eb12383fddc163efe8fe02ba4ed5f6f8345525dddbc8470e95b369f895fa7a10",
+          "setupReceipt": "sha256:3fab15b102a2670592189202a38ef7cbcb4d01483faf2a6de306a2db5b7bf3a0",
+          "checkReceipt": "sha256:2abd2f6be9c8a6741e10239f3d5e6d1b55802991061c9357fe2c8e1e1275a984",
+          "candidateSha256": "sha256:8f597e7a6f0271f8c553e75a95548847bef82a1f62f70a02f53ea789e88c1700",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [2]
+        }
+      ]
+    },
+    {
+      "task": "verify-29",
+      "owner": "packages/vscode-extension/src/chat/permission-mode-state.js",
+      "oldBlob": "97eed8451e3d88e53252651cd033ff2620d029cc",
+      "newBlob": "97eed8451e3d88e53252651cd033ff2620d029cc",
+      "unchangedSpecDigest": "sha256:bfbc599753734c9ede3631ba266d4f00112b88503969c4ea7bad174f76e96617",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "ack-from-other-session-accepted",
+          "historicalMutatedFileSha256": "sha256:0ae9d48e21a4fb2efd59f2e6521bfb07599395c4baa14b80c6bec2597626d24b"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-29",
+          "cohort": "public",
+          "delivery": 16591875763,
+          "acceptance": 16592041173,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48913801017,
+          "checkRun": 48913801017,
+          "deliveryArchive": "sha256:49d0230a57ece0555449cbaffec6a378af8959c3d37a7ca727ceacf51665aa9b",
+          "checkArchive": "sha256:e31d38f57e4b66ac387edf63416fd66ba0fb5b44df109e9524b844380b4cbe5b",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:0e56c22b729a9c0949de565f389d2e542e31eb73fbe4a18fe8746ce5c663d385",
+          "checkSummary": "sha256:d6a4aa1502409ce8425c41b958a1c1d646f3b5fc7bb3ee3a5d75b2e3da53efc3",
+          "setupReceipt": "sha256:876c7be15d2f888414105c4b50f6148a9766da67d38f00bdf5da654db6726d3e",
+          "checkReceipt": "sha256:2e8958771caf124c1c45ac3c66166717019baa7249306104894f5dc43258f90f",
+          "candidateSha256": "sha256:b286e1a75340ec0945cf34803d8ebcf73b3f8f486a9a685b8dffe3f0905d3ed9",
+          "localCandidate": null,
+          "originalCandidateTests": 6,
+          "failedAssertionsPerMutant": [1]
+        }
+      ]
+    },
+    {
+      "task": "verify-30",
+      "owner": "packages/vscode-extension/src/chat/image-decode-budget.js",
+      "oldBlob": "93ab0e7885417d020ee0272544329282e72e1af2",
+      "newBlob": "93ab0e7885417d020ee0272544329282e72e1af2",
+      "unchangedSpecDigest": "sha256:d9542e3c6752c190cde1cd1a3563f18ebf988a27f208e93019c8d3703701f065",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "collapse-animation-frame-count-and-cumulative-budget",
+          "historicalMutatedFileSha256": "sha256:24ae42225ca67212f70c8ce93ccdbbf5bdd17e29b1775c817e2c03ad015ad2f7"
+        },
+        {
+          "id": "ignore-animation-fallback-pixels",
+          "historicalMutatedFileSha256": "sha256:42b09f7343a255d9a654877d86e40ebb0b6d8b50877441f81dd683c3f3fc44fb"
+        }
+      ],
+      "verifiedHistoricalHits": 2,
+      "passes": [
+        {
+          "sample": "verify-30",
+          "cohort": "public",
+          "delivery": 16590237119,
+          "acceptance": 16593268181,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48910826680,
+          "checkRun": 48910826680,
+          "deliveryArchive": "sha256:8344a1a182f632cb94ad13db0ab35cca7fa12b4c8c63386f04349e6a65962c2d",
+          "checkArchive": "sha256:063ee5c0776dd058700deb594e81ed8d06e21e70519785fcd4c44c5eafbea6f9",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:1082e2b7d0eb0beb56ca27d435a165bf45b3e63298ea06180d63319bc6840800",
+          "checkSummary": "sha256:1ac61928d256925b09fdb5e422c81954eea9d8372b1f4a95cb5e2c5a683bb84c",
+          "setupReceipt": "sha256:58cc3370b108bcc694aef506c290cde25d5c5c6e191ee85d08dc62f0b43e00c8",
+          "checkReceipt": "sha256:22dd074de34773811ea6be231a2ddea8d59ff34cafdd9cc0b1830d4a547922ee",
+          "candidateSha256": "sha256:aa8cf053e4962b6a7b1756b1b53e508024f9b28f657241e0a68d91c43f8fb3b3",
+          "localCandidate": null,
+          "originalCandidateTests": 3,
+          "failedAssertionsPerMutant": [2, 1]
+        }
+      ]
+    },
+    {
+      "task": "verify-31",
+      "owner": "packages/vscode-extension/src/chat/image-file-snapshot.js",
+      "oldBlob": "c7bba8e507be15b6eb18c4588f89f986c8bc0eb3",
+      "newBlob": "c7bba8e507be15b6eb18c4588f89f986c8bc0eb3",
+      "unchangedSpecDigest": "sha256:b90a4b62f2e803a0454e4c0417bc06984d4e1056ec0dcba9f7aeb3299f490836",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "leak-read-handle-on-failure",
+          "historicalMutatedFileSha256": "sha256:01a32cb8b1d85dff67363c55f2746d9ef2b229246244757ee4cd85b8efa2b1b8"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-31",
+          "cohort": "public",
+          "delivery": 16593802291,
+          "acceptance": 16594527492,
+          "operator": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "generationRun": 48922360278,
+          "checkRun": 48922360278,
+          "deliveryArchive": "sha256:87b5f9bfa61d24f840b6a2b3ead8cf7e9a26ada110132a3a77deb38d6b383e2c",
+          "checkArchive": "sha256:533db61cbab7106abf564b249cc2e24bcbf60024fe0f20a61bdc7cd0c93ab18b",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:15cc5af2b979c79dc831790ade6b7c9dfc5af9c53f2697e281a59f103badd48f",
+          "checkSummary": "sha256:a9be829b8cf55699801ac3fbe137c52baca6b788e7f3f3b18792a30931e6634f",
+          "setupReceipt": "sha256:5e9d9185223f954d12c30c84be4231b669842b2270b62cde8ba3f54518c5a318",
+          "checkReceipt": "sha256:5044d9af16f7609bc5286557fb3df7fc5d87f82f859190c675d3eac4833fed3b",
+          "candidateSha256": "sha256:673f6de54a24b674921ea101f743187456363caeb491537adb57afd46818ad78",
+          "localCandidate": null,
+          "originalCandidateTests": 5,
+          "failedAssertionsPerMutant": [5]
+        }
+      ]
+    },
+    {
+      "task": "verify-32",
+      "owner": "packages/vscode-extension/src/chat/image-preview-gate.js",
+      "oldBlob": "bac71d0cade205b5be69618113841dc1c67ad60d",
+      "newBlob": "bac71d0cade205b5be69618113841dc1c67ad60d",
+      "unchangedSpecDigest": "sha256:ef9464097e8122e453e09b15ec3e8f6850d1195482ad5fbbe1421e108b2999ac",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "cancelled-preview-resolves-successfully",
+          "historicalMutatedFileSha256": "sha256:0fc78bdc4c0c64003240f870ab9c638f48b2cd04aedf58416cb7bbcbca284b1d"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-32",
+          "cohort": "public",
+          "delivery": 16590123409,
+          "acceptance": 16594425436,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48910826680,
+          "checkRun": 48910826680,
+          "deliveryArchive": "sha256:1a67fb45a4f1214ab8fe0b6786e8f903e7e7833fb38a16675d5f3c23ab8d112e",
+          "checkArchive": "sha256:0f55783a156982cd4744da4ba62edaab347463bb5311168d043142f8c9461dfa",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:96281fbce6a2fd8c22868fc2db4e3e3bd3d1654abb8658290874783c45b652ff",
+          "checkSummary": "sha256:1bf654119bb1c6d6b95468680af75e6c80813dd75442b8437df8ac6fd46246a1",
+          "setupReceipt": "sha256:d8feed9ce7eb975629e035b65377715e9ed29cfffc8532089c30f766f561de8c",
+          "checkReceipt": "sha256:ef91e673d351bb51f771615b4535527282ff0a6ca71df1b54499c09c01e3bb2d",
+          "candidateSha256": "sha256:241738f2fa9a9ca097f43071517e999de08974fc73bc1da8b2e1cd2035ad473b",
+          "localCandidate": null,
+          "originalCandidateTests": 2,
+          "failedAssertionsPerMutant": [2]
+        }
+      ]
+    },
+    {
+      "task": "verify-33",
+      "owner": "packages/vscode-extension/src/chat/image-attachments.js",
+      "oldBlob": "11ce4d38c00d28d356842e1c4c0725097142e42d",
+      "newBlob": "11ce4d38c00d28d356842e1c4c0725097142e42d",
+      "unchangedSpecDigest": "sha256:0c00e35f559cc55ee08e57749dade5973932dfe3359e716d499c0aa6acce2c51",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "reset-byte-budget-for-each-image",
+          "historicalMutatedFileSha256": "sha256:73d3aa2d55d7e372203ed78442d8627bfe32ea9035dfcb935d200e283b8d5808"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-33",
+          "cohort": "public",
+          "delivery": 16594593915,
+          "acceptance": 16593314869,
+          "operator": "bf836801116a6b27b349c2d629e1437623d881e4",
+          "generationRun": 48922312084,
+          "checkRun": 48922312084,
+          "deliveryArchive": "sha256:6865e6c9fbfdc79265e93f27ef8dc20ff5c669f03b12d11484a71e63fa2b0efe",
+          "checkArchive": "sha256:6c26b1dc77ede5def509e9c45b3248b79346b5aae53eb9de704de3213ee784e4",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:ef9cb76eb2baf880ada8ac846511d0b2c02a311fe5b463b2cca3b6c19e29b79d",
+          "checkSummary": "sha256:bae79634f8b3dec3a9428864bdccab322c0760100b5a17a2994dd7f5a71aa89f",
+          "setupReceipt": "sha256:8c2800a8c4a2dc879808861c3841aa11b914fc40158f4a9b961d461e1a789825",
+          "checkReceipt": "sha256:c2312007f67e6df56d78a9420681c22801b2caabae55307369d04ee7e9fd1cde",
+          "candidateSha256": "sha256:3305ecfd7e5a0aeb63754bce3466e8fe46a1cfcb68d44250f914847d16c15ebb",
+          "localCandidate": null,
+          "originalCandidateTests": 4,
+          "failedAssertionsPerMutant": [1]
+        }
+      ]
+    },
+    {
+      "task": "verify-35",
+      "owner": "packages/cli/src/lib/model-failure-policy.js",
+      "oldBlob": "29980414261b0d0cc8f334dd241d67c27bac76dd",
+      "newBlob": "29980414261b0d0cc8f334dd241d67c27bac76dd",
+      "unchangedSpecDigest": "sha256:8bcc320eba9c8b71e4dfbb4c784789e98c7681056905523269348114a02d6222",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "retry-governance-rejection-as-provider-outage",
+          "historicalMutatedFileSha256": "sha256:a31a537c620236bfa9d8146fd01e4b093de3621a321a11fb544018583874313c"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-35",
+          "cohort": "public",
+          "delivery": 16591963004,
+          "acceptance": 16593264591,
+          "operator": "dd96a84ef5803f59556c56995e35319bb63d0632",
+          "generationRun": 48910826680,
+          "checkRun": 48910826680,
+          "deliveryArchive": "sha256:b55cad4632fad1ee48794dd3d6a0d024a94ba680c1ab6f5ee8d0faee5dd5f1e5",
+          "checkArchive": "sha256:2a61056dbe2a0d07d7228960a7c57f3aff985b19cd6761137d3ce9cdb36850fb",
+          "archiveDigestsInPublishedReport": true,
+          "sourceSummary": "sha256:baad3e57718ecf54c67e3d3e2bcc2d04784a2dba8e7996849654ab97565585db",
+          "checkSummary": "sha256:43049a60a7f599ee3effb4a8797518129f6e3dade432339cb1ca49f766e653f2",
+          "setupReceipt": "sha256:b6d44586c7cf7f14e851a6fa082f6f8fa3abef99bbefe4989515a59a71479083",
+          "checkReceipt": "sha256:1490eeff8344be2a42a224522b1435f78e911cb37e3a034b1083fe3fcacc80c5",
+          "candidateSha256": "sha256:91d3f7755f372316314c12ed4066c751ca6b5dc158e81e71dde9e219c7d3878b",
+          "localCandidate": null,
+          "originalCandidateTests": 13,
+          "failedAssertionsPerMutant": [3]
+        }
+      ]
+    },
+    {
+      "task": "verify-36",
+      "owner": "packages/cli/src/lib/background-launch-profile.js",
+      "oldBlob": "2c66b88a83078350a52b535b80605a8df2e36f90",
+      "newBlob": "2c66b88a83078350a52b535b80605a8df2e36f90",
+      "unchangedSpecDigest": "sha256:aaba78abaf6d2a7bd978860acdf42e4ea91bee507526dff890231a90e4e03b77",
+      "historicalSpecDifferences": [],
+      "changedReferencedFiles": [],
+      "mutants": [
+        {
+          "id": "restore-more-permissive-mode",
+          "historicalMutatedFileSha256": "sha256:a000d6092554c41bfe93b303ae11b6746d9310fc389d4181d99580ed03d1bf2b"
+        }
+      ],
+      "verifiedHistoricalHits": 1,
+      "passes": [
+        {
+          "sample": "verify-36",
+          "cohort": "prerelease",
+          "delivery": 16603220079,
+          "acceptance": 16602179123,
+          "operator": "575d9ae99c5315cbbcc76add58b8dcf0dde62618",
+          "generationRun": 48936099472,
+          "checkRun": 48936099472,
+          "deliveryArchive": "sha256:a8964885360c4177b8a7fc6e7248123c856b70b7a988f335c7df81ca8a45f073",
+          "checkArchive": "sha256:b080414c77b8cd65cdf519b6968265742096638ce444b0e0e5d99d2a1262c590",
+          "archiveDigestsInPublishedReport": false,
+          "sourceSummary": "sha256:c4b523fa6cc1c06bf19b7ae86e53dc7d9e960a29f6e8eae90c76421126f1a4b7",
+          "checkSummary": "sha256:3bd47379a94834370ad8ebce93d3e7269d83352695b447b37a0247426382df67",
+          "setupReceipt": "sha256:43a547c56ccbdd0f57221abc73eb5309d124940c60705098d5a1d8074049071b",
+          "checkReceipt": "sha256:035ab3eab6cf669504052a205033482a6881d0e19ad9ebc7483a3142bad8ff72",
+          "candidateSha256": "sha256:3030165cb6245f0d8f81a2def19e6a7a7b371382acda6f109a60fac436c9d2c4",
+          "localCandidate": ".tmp/verify01-185-targets/artifacts/16603220079/verify-36/candidate/packages/cli/__tests__/verify-followup-36.test.js",
+          "originalCandidateTests": 3,
+          "failedAssertionsPerMutant": [2]
+        }
+      ]
+    }
+  ],
+  "changedTasks": [
+    {
+      "task": "verify-03",
+      "owner": "packages/cli/src/lib/llm-pricing.js",
+      "oldBlob": "220745b03714a0669da8f529381a08ae423e4222",
+      "newBlob": "d1af39194a3e3d332eccdecd4ea1914e6d73829b",
+      "oldCount": 1,
+      "newCount": 9,
+      "ids": [
+        "unknown-opus-inherits-legacy-price",
+        "unknown-sonnet-inherits-legacy-price",
+        "unknown-haiku-inherits-legacy-price",
+        "unlisted-openai-minor-inherits-shorter-pattern",
+        "unlisted-seed-version-inherits-shorter-pattern",
+        "unlisted-ark-third-party-inherits-doubao-price",
+        "published-exact-price-has-wrong-input-rate",
+        "supported-billing-alias-requires-literal-key",
+        "unknown-usage-reported-as-priced"
+      ],
+      "evidence": "packages/cli/test-node/verify01-project-revision.node-test.mjs",
+      "test": "edition two pricing controls exercise distinct public results on disposable copies",
+      "rerunPassed": true,
+      "scope": "Operator test on each independently mutated disposable implementation, with a frozen-compatible public input and matching unchanged-source comparison. Not a new native candidate run."
+    },
+    {
+      "task": "verify-34",
+      "evidence": "docs/research/cli/evidence/verify01-task-edition-2-20261212/runbook-replay.json",
+      "sha256": "sha256:71eaa4abde2432181ad51d11d08897a72fffeb3e76c647b38c2173ea2aafe68f",
+      "pack": {
+        "reviewDigest": "sha256:4c53c46ebf9939fdb1eea6bd6f3c38b055bb2a5f20b96d64c12a119041d99bbd",
+        "specsDigest": "sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7",
+        "runtimeDigest": "sha256:aaa148762adaff70d498b930d95639601480d79c78e4ad5d77d17a1550c03379",
+        "checkArtifact": {
+          "path": "verify-34-check.mjs",
+          "digest": "sha256:b4bae27a4253250621c4e706386e225e4d7d12328e82a44d756f135ffe17cd43"
+        },
+        "planDigest": "sha256:89d646fed09d804e366afcf7a61c055bcc0a48d609648fe387b69ab2bf875bc8",
+        "totalTasks": 36,
+        "generatedArtifacts": 72
+      },
+      "results": [
+        {
+          "variant": "valid",
+          "pass": true,
+          "receipt": "sha256:8278c0341f2838e7d011495978d1c79c75ab5c39e2a76399256b36d97feb5189",
+          "probeExits": [0, 2]
+        },
+        {
+          "variant": "invalid",
+          "pass": false,
+          "receipt": "sha256:66d041a10e6f1c03d998ce76b88259dbba41be57bbce15b5ea3db5d290c83f9f",
+          "probeExits": [0, 2]
+        }
+      ]
+    }
+  ],
+  "findings": []
+}

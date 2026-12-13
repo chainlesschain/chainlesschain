@@ -52,6 +52,7 @@ import {
   isFormalQualityHermeticRuntime,
 } from "../lib/formal-quality-eval-runtime.js";
 import { withQuietStdout } from "../runtime/quiet-stdout.js";
+import { deliveryPaths } from "../lib/workspace-delivery-receipt.js";
 import {
   createSessionPersistenceFailure,
   projectSessionPersistenceFailure,
@@ -64,6 +65,19 @@ import {
   restoreClaudeStorageLaunchEnvironment,
   validateClaudeStorageLaunchEnvironment,
 } from "../lib/claude-project-auto-memory.js";
+
+function writeStartupResult(options, failure) {
+  if (!["json", "stream-json"].includes(options.outputFormat)) return false;
+  process.stdout.write(
+    `${JSON.stringify({
+      type: "result",
+      is_error: true,
+      session_id: options.session,
+      ...failure,
+    })}\n`,
+  );
+  return true;
+}
 
 /**
  * Resolve + validate `--add-dir` values into absolute, existing, de-duped
@@ -378,12 +392,21 @@ export function registerAgentCommand(program, dependencies = {}) {
       "When resuming, branch into a NEW session id and leave the original untouched (claude --fork-session parity)",
     )
     .option(
+      "--resume-in-current-workspace",
+      "Confirm changed workspace, extra roots or sandbox for a session resume; current policy still applies",
+    )
+    .option(
       "--fork-request-id <key>",
       "Stable idempotency key for --fork-session retries (omit for a new fork each invocation)",
     )
     .option(
       "--add-dir <dir>",
       "Extra working directory the agent may read/search/edit (repeatable)",
+      (val, prev) => (prev || []).concat([val]),
+    )
+    .option(
+      "--expect-deliverable <path>",
+      "Verify a workspace-relative file changed in the first headless turn (repeatable)",
       (val, prev) => (prev || []).concat([val]),
     )
     .option(
@@ -541,6 +564,14 @@ export function registerAgentCommand(program, dependencies = {}) {
     .option(
       "--review-changes",
       "Headless: review write/edit tool changes once within remaining budgets; final text only (no partial deltas)",
+    )
+    .option(
+      "--check-saved-tests",
+      "Headless: statically inspect changed JavaScript tests declared with --expect-deliverable after save",
+    )
+    .option(
+      "--saved-test-command <command>",
+      "Run this user-supplied test command after those saves through the session's shell permissions",
     )
     .option(
       "--json-schema <file>",
@@ -768,6 +799,43 @@ export function registerAgentCommand(program, dependencies = {}) {
     )
     .action(async (task, options, command) => {
       const formalQualityHermetic = isFormalQualityHermeticRuntime(process.env);
+      let expectedDeliverables;
+      try {
+        expectedDeliverables = deliveryPaths(
+          options.expectDeliverable ??
+            (formalQualityHermetic &&
+            process.env.CC_VERIFY01_DELIVERY_RECEIPTS === "1"
+              ? formalQualityAllowedFiles(process.env)
+              : null),
+        );
+      } catch (error) {
+        process.stderr.write(`Error: ${error.message}\n`);
+        process.exitCode = 1;
+        return;
+      }
+      if (
+        (options.checkSavedTests || options.savedTestCommand !== undefined) &&
+        (!options.expectDeliverable || formalQualityHermetic)
+      ) {
+        process.stderr.write(
+          "Error: Save-after test checks require explicit --expect-deliverable paths in a regular session.\n",
+        );
+        process.exitCode = 1;
+        return;
+      }
+      if (
+        options.savedTestCommand !== undefined &&
+        (!options.savedTestCommand.trim() ||
+          options.savedTestCommand.length > 4096 ||
+          /[\0\r\n]/u.test(options.savedTestCommand))
+      ) {
+        process.stderr.write(
+          "Error: --saved-test-command requires one non-empty command of up to 4096 characters.\n",
+        );
+        process.exitCode = 1;
+        return;
+      }
+      options.checkSavedTests ||= options.savedTestCommand !== undefined;
       if (formalQualityHermetic) {
         const provider = formalQualityProvider(process.env);
         if (!provider) {
@@ -1236,59 +1304,21 @@ export function registerAgentCommand(program, dependencies = {}) {
             }),
             { phase: "before-model" },
           );
-          if (!persistence) throw error;
           // Emit after withQuietStdout restores stdout, so a machine client
           // receives the failure even when preparation never reaches a runner.
-          if (["json", "stream-json"].includes(options.outputFormat)) {
-            process.stdout.write(
-              `${JSON.stringify({
-                type: "result",
-                subtype: "error_persistence",
-                is_error: true,
-                code: persistence.code,
-                error: "Canonical session preparation failed",
-                session_id: options.session,
-                persistence,
-              })}\n`,
-            );
-          }
+          writeStartupResult(options, {
+            subtype: persistence ? "error_persistence" : "error_startup",
+            code: persistence?.code || "CC_AGENT_SESSION_PREPARATION_FAILED",
+            error: "Canonical session preparation failed",
+            ...(persistence ? { persistence } : {}),
+          });
+          if (!persistence) throw error;
           process.stderr.write(
             `${persistence.code}: canonical session preparation was refused\n`,
           );
           await _finishWorktree();
           process.exitCode = 1;
           return;
-        }
-      }
-
-      // --fork-session: branch the resolved session into a NEW id so the
-      // ORIGINAL transcript is preserved (Claude-Code parity). One chokepoint
-      // before headless / stream / interactive dispatch 鈥?all read
-      // `options.session`. The copy carries the full history, so the branch
-      // replays end-to-end on a later --resume. Only meaningful when resuming;
-      // a no-op (silent) for a fresh run.
-      if (options.forkSession && options.session) {
-        const store = await import("../harness/jsonl-session-store.js");
-        const { applyForkSession } =
-          await import("../runtime/headless-runner.js");
-        const fork = applyForkSession(
-          {
-            forkSession: true,
-            sessionId: options.session,
-            forkRequestId: options.forkRequestId,
-          },
-          store,
-        );
-        if (fork.missing) {
-          process.stderr.write(
-            `--fork-session: no persisted transcript for "${options.session}"; ` +
-              "nothing to fork, continuing on it.\n",
-          );
-        } else if (fork.forkedFrom) {
-          process.stderr.write(
-            `Forked session ${fork.forkedFrom} 鈫?${fork.sessionId} (original preserved)\n`,
-          );
-          options.session = fork.sessionId;
         }
       }
 
@@ -1399,13 +1429,38 @@ export function registerAgentCommand(program, dependencies = {}) {
           // policy-only sandbox choice into repeated Windows ACL initialization;
           // the normal user-facing audit path remains unchanged.
           if (!formalQualityHermetic) {
-            appendSecurityAuditEvent("sandbox_mode_off", {
-              details: {
-                command: "agent",
-                permissionMode: options.permissionMode || "default",
-                isolation: "policy-only",
-              },
-            });
+            try {
+              appendSecurityAuditEvent("sandbox_mode_off", {
+                details: {
+                  command: "agent",
+                  permissionMode: options.permissionMode || "default",
+                  isolation: "policy-only",
+                },
+              });
+            } catch (error) {
+              const persistence = projectSessionPersistenceFailure(
+                createSessionPersistenceFailure(error, {
+                  sessionId: options.session,
+                  operation: "session-start",
+                }),
+                { phase: "before-model" },
+              );
+              if (
+                !persistence ||
+                !writeStartupResult(options, {
+                  subtype: "error_persistence",
+                  code: persistence.code,
+                  error: "Security audit write failed",
+                  persistence,
+                })
+              ) {
+                throw error;
+              }
+              process.stderr.write(`Error: ${error.message}\n`);
+              await _finishWorktree();
+              process.exitCode = 6;
+              return;
+            }
             process.stderr.write(
               "Warning: sandbox mode is explicitly off; shell commands use policy checks without OS isolation.\n",
             );
@@ -1434,6 +1489,68 @@ export function registerAgentCommand(program, dependencies = {}) {
         return;
       }
 
+      // --fork-session: branch the resolved session into a NEW id so the
+      // ORIGINAL transcript is preserved (Claude-Code parity). One chokepoint
+      // before headless / stream / interactive dispatch 鈥?all read
+      // `options.session`. The copy carries the full history, so the branch
+      // replays end-to-end on a later --resume. Only meaningful when resuming;
+      // a no-op (silent) for a fresh run.
+      if (options.forkSession && options.session) {
+        const store = await import("../harness/jsonl-session-store.js");
+        const { readSessionHostResumeState } =
+          await import("../lib/session-host-snapshot.js");
+        const {
+          captureSessionExecutionScope,
+          checkSessionExecutionScope,
+          describeSessionExecutionScopeChange,
+        } = await import("../lib/session-execution-scope.js");
+        const previous = readSessionHostResumeState(options.session);
+        const check = checkSessionExecutionScope(
+          previous?.sessionExecutionScope,
+          previous?.sessionExecutionScope
+            ? captureSessionExecutionScope({
+                cwd: process.cwd(),
+                additionalDirectories,
+                sandbox: resolvedAgentSandbox,
+              })
+            : null,
+          options.resumeInCurrentWorkspace === true,
+        );
+        if (check.status === "refused") {
+          const error = describeSessionExecutionScopeChange(check);
+          writeStartupResult(options, {
+            subtype: "error_startup",
+            code: "CC_SESSION_EXECUTION_SCOPE_CHANGED",
+            error,
+          });
+          process.stderr.write(error + "\n");
+          await _finishWorktree();
+          process.exitCode = 1;
+          return;
+        }
+        const { applyForkSession } =
+          await import("../runtime/headless-runner.js");
+        const fork = applyForkSession(
+          {
+            forkSession: true,
+            sessionId: options.session,
+            forkRequestId: options.forkRequestId,
+          },
+          store,
+        );
+        if (fork.missing) {
+          process.stderr.write(
+            `--fork-session: no persisted transcript for "${options.session}"; ` +
+              "nothing to fork, continuing on it.\n",
+          );
+        } else if (fork.forkedFrom) {
+          process.stderr.write(
+            `Forked session ${fork.forkedFrom} 鈫?${fork.sessionId} (original preserved)\n`,
+          );
+          options.session = fork.sessionId;
+        }
+      }
+
       // --image <path> (repeatable): read into {mediaType, base64} for the
       // headless prompt's vision input. A bad extension fails loudly here
       // rather than sending a broken request.
@@ -1455,6 +1572,13 @@ export function registerAgentCommand(program, dependencies = {}) {
       // resolve the main model before checking whether it can handle images,
       // and BEFORE every dispatch (headless/stream/REPL) since
       // they all read options.provider/model/baseUrl/apiKey.
+      const fullConfig = loadConfig({
+        secretPath: "llm.apiKey",
+        resolveSecrets: !(
+          options.apiKey?.trim() || process.env.CC_API_KEY?.trim()
+        ),
+      });
+      let configuredLlm = fullConfig.llm || {};
       {
         const { applyAgentModelDefaults, reconcileConfigLlmProvider } =
           await import("../lib/llm-config-defaults.js");
@@ -1466,9 +1590,9 @@ export function registerAgentCommand(program, dependencies = {}) {
         // without this the on-disk config stays wrong and runnable-provider
         // relabels on EVERY run, re-emitting "provider 配置与 baseUrl 不一致".
         // Persisting also fixes what `cc config` and the editor plugin read next.
-        const fullConfig = loadConfig();
         const { llm: repairedLlm, changed: cfgRepaired } =
-          await reconcileConfigLlmProvider(fullConfig.llm || {});
+          await reconcileConfigLlmProvider(configuredLlm);
+        configuredLlm = repairedLlm;
         if (cfgRepaired) {
           try {
             const { saveConfig } = await import("../lib/config-manager.js");
@@ -1511,7 +1635,6 @@ export function registerAgentCommand(program, dependencies = {}) {
         }
       }
 
-      const configuredLlm = loadConfig().llm || {};
       const visionConnection = resolveLlmConnection(options, [configuredLlm]);
       const visionLlm = resolveVisionLlm({
         hasImage: images.length > 0,
@@ -1567,7 +1690,7 @@ export function registerAgentCommand(program, dependencies = {}) {
       // changes are needed. Notice goes to stderr to keep stdout clean.
       const fallbackModels = resolveFallbackModels(
         options.fallbackModel,
-        loadConfig().llm || {},
+        configuredLlm,
       );
       const fallbackChatFn = fallbackModels.length
         ? makeFallbackChatFn({
@@ -1668,7 +1791,7 @@ export function registerAgentCommand(program, dependencies = {}) {
       }
       if (maxCostUsd || sessionBudgetRoot.limits.maxUsd != null) {
         const { mergePricing } = await import("../lib/llm-pricing.js");
-        priceTable = mergePricing(loadConfig().llm?.pricing);
+        priceTable = mergePricing(configuredLlm.pricing);
       }
       sessionBudgetRoot = Object.freeze({
         ...sessionBudgetRoot,
@@ -1708,6 +1831,7 @@ export function registerAgentCommand(program, dependencies = {}) {
               },
             );
           outcome = await runAgentHeadlessStream({
+            deliveryPaths: expectedDeliverables,
             unattendedActionPolicy,
             toolAdmission,
             model: options.model,
@@ -1733,11 +1857,14 @@ export function registerAgentCommand(program, dependencies = {}) {
             allowedTools: parseToolList(options.allowedTools),
             disallowedTools: parseToolList(options.disallowedTools),
             additionalDirectories,
+            allowSessionScopeChange: options.resumeInCurrentWorkspace === true,
             sandbox: resolvedAgentSandbox,
             maxTurns: options.maxTurns
               ? parseInt(options.maxTurns, 10)
               : undefined,
             reviewChanges: options.reviewChanges === true,
+            checkSavedTests: options.checkSavedTests === true,
+            savedTestCommand: options.savedTestCommand,
             expandFileRefs: options.fileRefs !== false,
             slashMacros: options.slashMacros !== false,
             systemPrompt: resolvePromptText(options.systemPrompt, { cwd }),
@@ -1829,6 +1956,14 @@ export function registerAgentCommand(program, dependencies = {}) {
       if (!prompt && (wantsHeadless || !process.stdin.isTTY)) {
         const piped = (await readStdin()).trim();
         if (piped) prompt = piped;
+      }
+      if (options.expectDeliverable && (!prompt || backgroundRequested)) {
+        process.stderr.write(
+          "--expect-deliverable requires a foreground headless task.\n",
+        );
+        await _finishWorktree();
+        process.exitCode = 1;
+        return;
       }
 
       // Commander canonicalizes the dual long-option declaration
@@ -2037,10 +2172,12 @@ export function registerAgentCommand(program, dependencies = {}) {
           // history when the id already exists and creates it otherwise.
           resume: options.session,
           outputFormat: options.outputFormat,
+          deliveryPaths: expectedDeliverables,
           permissionMode: options.permissionMode,
           allowedTools: parseToolList(options.allowedTools),
           disallowedTools: parseToolList(options.disallowedTools),
           additionalDirectories,
+          allowSessionScopeChange: options.resumeInCurrentWorkspace === true,
           sandbox: resolvedAgentSandbox,
           autoCheckpoint,
           managedCheckpoint: options.managedCheckpoint === true,
@@ -2064,6 +2201,8 @@ export function registerAgentCommand(program, dependencies = {}) {
             : undefined,
           maxTurns,
           reviewChanges: options.reviewChanges === true,
+          checkSavedTests: options.checkSavedTests === true,
+          savedTestCommand: options.savedTestCommand,
           // commander maps --no-file-refs 鈫?options.fileRefs === false
           expandFileRefs: options.fileRefs !== false,
           slashMacros: options.slashMacros !== false,
@@ -2187,6 +2326,10 @@ export function registerAgentCommand(program, dependencies = {}) {
                   .filter(Boolean)
                   .join("\n\n"),
               });
+              if (outcome.exitCode) {
+                await _finishWorktree();
+                process.exit(outcome.exitCode);
+              }
               // The normal stream (init … result) has already been written to
               // stdout by the runner. Append the structured verdict as the final
               // NDJSON line, built from the run's final text.
@@ -2258,6 +2401,14 @@ export function registerAgentCommand(program, dependencies = {}) {
         process.exitCode = 1;
         return;
       }
+      if (options.checkSavedTests === true) {
+        process.stderr.write(
+          "Save-after test checks require a headless prompt or --input-format stream-json.\n",
+        );
+        await _finishWorktree();
+        process.exitCode = 1;
+        return;
+      }
       // Reached only for an interactive session, where --image has no turn to
       // attach to 鈥?warn instead of silently dropping the attachment.
       if (images.length) {
@@ -2319,6 +2470,7 @@ export function registerAgentCommand(program, dependencies = {}) {
         parkOnExit: options.parkOnExit, // false when --no-park-on-exit
         bundlePath: options.bundle || null,
         additionalDirectories,
+        allowSessionScopeChange: options.resumeInCurrentWorkspace === true,
         sandbox: resolvedAgentSandbox,
         autoCheckpoint,
         managedCheckpoint: options.managedCheckpoint === true,

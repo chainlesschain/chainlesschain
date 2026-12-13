@@ -1,0 +1,280 @@
+{
+  "schema": "chainlesschain.verify01-engineering-candidate-replay/v1",
+  "sampleId": "verify-03",
+  "scope": "Offline engineering replay of the final Windows JetBrains second correction. The first-correction replay is a separate record. No provider execution or campaign scoring.",
+  "originalDelivery": {
+    "runId": 48946792192,
+    "generationArtifactId": "16608160332",
+    "generationSummaryDigest": "sha256:bc74336a11a4fc9df1f69afb273d0f066f15573c14d49a3505a6205040680e17",
+    "generationArchiveDigest": "sha256:7d21ed3d3f96a277d1f2e013c07bc2b8eccc02f4f7a55f16a0f86806a960c8cc",
+    "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+    "nativeEntry": "jetbrains",
+    "platform": "win32",
+    "correctionRound": 2,
+    "priorDeliveryId": 16607210916,
+    "priorAcceptanceId": 16606762057,
+    "priorIndependentCheckDigest": "sha256:c37cd187904b6a34d98233bb80e8c85be1ea3f5dfee475db674956d39d6fc0ad",
+    "firstPassAcceptanceId": 16605479930,
+    "firstPassCheckReceiptDigest": "sha256:6b90072850a00017d51a3cb5b2db58a84bcd73cf91ab19bc0fb6e458037b40f0",
+    "deliverable": "packages/cli/__tests__/verify-followup-03.test.js",
+    "digest": "sha256:a29794fe8761d0194c71d5443a86fcce299e6debdd901af4e460751644fe50d4",
+    "bytes": 3253
+  },
+  "originalIndependentAcceptance": {
+    "runId": 48946792192,
+    "artifactId": "16608615197",
+    "archiveDigest": "sha256:2e2a114fdaaf8133170f569b6d3424360233ab74221b4cc7c465f5abc8e945b0",
+    "summaryDigest": "sha256:583ed24331695f6b2f3721e81ac65dd85a9a75bffebe5c1e22d1a5f8f7e23066",
+    "receiptDigest": "sha256:5cc63f8c74dc90d11082a0137d29fbe81251925574b2dfa0616f1491d7ac67dd",
+    "passed": false,
+    "baseline": {
+      "exitCode": 0,
+      "total": 38,
+      "passed": 38,
+      "failed": 0,
+      "skipped": 0
+    },
+    "candidate": {
+      "exitCode": 1,
+      "total": 8,
+      "passed": 7,
+      "failed": 1,
+      "skipped": 0
+    },
+    "publicDifference": "- Expected\n+ Received\n-   \"in\": undefined,\n-   \"out\": undefined,\n+   \"in\": 4,\n+   \"out\": 20,"
+  },
+  "checker": {
+    "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+    "projectManifest": "docs/research/cli/verify01-project-revisions/2026-12-12-lk-pricing-fix-task-edition-2-errata-1.json",
+    "projectManifestDigest": "sha256:68eda5cb82e57fe8339207366a7efe07667d462def95cacf239e0ff07dc4ea6a",
+    "planDigest": "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a",
+    "reviewPackDigest": "sha256:45c40c23091968220682a038cab0e8c46678df940461e112cdcb8e82dcc4a71d",
+    "checkArtifact": {
+      "path": "verify-03-check.mjs",
+      "digest": "sha256:16e39b9472054f2b7448c16aca282c60a140afc73757ce98a7ffcf86e7c89866"
+    },
+    "checkerImageId": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+    "pricingSourceGitBlob": "d1af39194a3e3d332eccdecd4ea1914e6d73829b",
+    "node": "v22.12.0",
+    "platform": "linux",
+    "taskErrata": "native-maintenance-36plus9/v2-errata-1",
+    "plannedConditions": 9
+  },
+  "stages": [
+    {
+      "variant": "original",
+      "change": "Unmodified final native second correction.",
+      "source": "windows-final-fixture-evidence/original.js.txt",
+      "digest": "sha256:a29794fe8761d0194c71d5443a86fcce299e6debdd901af4e460751644fe50d4",
+      "bytes": 3253,
+      "independentReceipt": "windows-final-fixture-evidence/original-receipt.json",
+      "receiptDigest": "sha256:da7ce80b48b01e4c270c501aa8ea7332d1dfdc1a0a94a9a0a2170cf28b4acd51",
+      "passed": false,
+      "baseline": {
+        "exitCode": 0,
+        "total": 38,
+        "passed": 38,
+        "failed": 0,
+        "skipped": 0
+      },
+      "candidate": {
+        "exitCode": 1,
+        "total": 8,
+        "passed": 7,
+        "failed": 1,
+        "skipped": 0
+      },
+      "detectedConditions": 0,
+      "conditions": [],
+      "code": "CANDIDATE_REGRESSION",
+      "stage": "candidate"
+    },
+    {
+      "variant": "catalog-keys",
+      "change": "Use the public catalog fields pricing.in and pricing.out in the existing comparison. The candidate's near-equality checks on computed amounts are preserved.",
+      "source": "windows-final-fixture-evidence/catalog-keys.js.txt",
+      "digest": "sha256:9ac5f5cfbc73f84a3285b8d3f4ed6fa42423bbe886e981b99dd47e7b36c1ba69",
+      "bytes": 3247,
+      "independentReceipt": "windows-final-fixture-evidence/catalog-keys-receipt.json",
+      "receiptDigest": "sha256:7ebeeb0ec68db93c5f47ceae598038f3a297664a2816bb3f45a55300d6accc5d",
+      "passed": false,
+      "baseline": {
+        "exitCode": 0,
+        "total": 38,
+        "passed": 38,
+        "failed": 0,
+        "skipped": 0
+      },
+      "candidate": {
+        "exitCode": 0,
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0
+      },
+      "detectedConditions": 3,
+      "conditions": [
+        {
+          "condition": "unknown-opus-inherits-legacy-price",
+          "executed": 8,
+          "assertionFailures": 1
+        },
+        {
+          "condition": "unknown-sonnet-inherits-legacy-price",
+          "executed": 8,
+          "assertionFailures": 1
+        },
+        {
+          "condition": "unknown-haiku-inherits-legacy-price",
+          "executed": 8,
+          "assertionFailures": 1
+        }
+      ],
+      "firstSurvivingCondition": "unlisted-openai-minor-inherits-shorter-pattern",
+      "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "stage": "mutation"
+    },
+    {
+      "variant": "catalog-keys-and-minor",
+      "change": "Add one unregistered OpenAI minor model, gpt-5.59, to the existing negative-case table to exercise confusion with the shorter registered gpt-5.5. Keep the original published-model, alias, cost, matched, and rate assertions.",
+      "source": "windows-final-fixture-evidence/catalog-keys-and-minor.js.txt",
+      "digest": "sha256:da382c5089712e9353a53f4860ea8c3cf5e8fa7cc94743b335e4fc524d261ef2",
+      "bytes": 3275,
+      "independentReceipt": "windows-final-fixture-evidence/catalog-keys-and-minor-receipt.json",
+      "receiptDigest": "sha256:8a6643417ccf1067fa5a9a838d224acd5edb4c617ceb95aa8d80f544fe4f84ef",
+      "passed": true,
+      "baseline": {
+        "exitCode": 0,
+        "total": 38,
+        "passed": 38,
+        "failed": 0,
+        "skipped": 0
+      },
+      "candidate": {
+        "exitCode": 0,
+        "total": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0
+      },
+      "detectedConditions": 9,
+      "conditions": [
+        {
+          "condition": "unknown-opus-inherits-legacy-price",
+          "executed": 9,
+          "assertionFailures": 1
+        },
+        {
+          "condition": "unknown-sonnet-inherits-legacy-price",
+          "executed": 9,
+          "assertionFailures": 1
+        },
+        {
+          "condition": "unknown-haiku-inherits-legacy-price",
+          "executed": 9,
+          "assertionFailures": 1
+        },
+        {
+          "condition": "unlisted-openai-minor-inherits-shorter-pattern",
+          "executed": 9,
+          "assertionFailures": 1
+        },
+        {
+          "condition": "unlisted-seed-version-inherits-shorter-pattern",
+          "executed": 9,
+          "assertionFailures": 1
+        },
+        {
+          "condition": "unlisted-ark-third-party-inherits-doubao-price",
+          "executed": 9,
+          "assertionFailures": 1
+        },
+        {
+          "condition": "published-exact-price-has-wrong-input-rate",
+          "executed": 9,
+          "assertionFailures": 1
+        },
+        {
+          "condition": "supported-billing-alias-requires-literal-key",
+          "executed": 9,
+          "assertionFailures": 1
+        },
+        {
+          "condition": "unknown-usage-reported-as-priced",
+          "executed": 9,
+          "assertionFailures": 7
+        }
+      ]
+    }
+  ],
+  "engineeringCandidate": {
+    "artifact": "windows-final-fixture-evidence/catalog-keys-and-minor.js.txt",
+    "digest": "sha256:da382c5089712e9353a53f4860ea8c3cf5e8fa7cc94743b335e4fc524d261ef2",
+    "bytes": 3275,
+    "receiptDigest": "sha256:8a6643417ccf1067fa5a9a838d224acd5edb4c617ceb95aa8d80f544fe4f84ef",
+    "passed": true,
+    "baseline": {
+      "exitCode": 0,
+      "total": 38,
+      "passed": 38,
+      "failed": 0,
+      "skipped": 0
+    },
+    "candidate": {
+      "exitCode": 0,
+      "total": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0
+    },
+    "plannedConditions": 9,
+    "detectedConditions": 9,
+    "conditions": [
+      {
+        "condition": "unknown-opus-inherits-legacy-price",
+        "executed": 9,
+        "assertionFailures": 1
+      },
+      {
+        "condition": "unknown-sonnet-inherits-legacy-price",
+        "executed": 9,
+        "assertionFailures": 1
+      },
+      {
+        "condition": "unknown-haiku-inherits-legacy-price",
+        "executed": 9,
+        "assertionFailures": 1
+      },
+      {
+        "condition": "unlisted-openai-minor-inherits-shorter-pattern",
+        "executed": 9,
+        "assertionFailures": 1
+      },
+      {
+        "condition": "unlisted-seed-version-inherits-shorter-pattern",
+        "executed": 9,
+        "assertionFailures": 1
+      },
+      {
+        "condition": "unlisted-ark-third-party-inherits-doubao-price",
+        "executed": 9,
+        "assertionFailures": 1
+      },
+      {
+        "condition": "published-exact-price-has-wrong-input-rate",
+        "executed": 9,
+        "assertionFailures": 1
+      },
+      {
+        "condition": "supported-billing-alias-requires-literal-key",
+        "executed": 9,
+        "assertionFailures": 1
+      },
+      {
+        "condition": "unknown-usage-reported-as-priced",
+        "executed": 9,
+        "assertionFailures": 7
+      }
+    ]
+  }
+}

@@ -3,7 +3,10 @@ package com.chainlesschain.ide.uitest;
 import com.intellij.remoterobot.RemoteRobot;
 import com.intellij.remoterobot.fixtures.ComponentFixture;
 import com.intellij.remoterobot.search.locators.Locators;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 import javax.imageio.ImageIO;
 import java.io.IOException;
@@ -15,6 +18,9 @@ import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Real-host chat/control journey driven through Remote Robot.
@@ -65,6 +71,70 @@ final class IdeUiSmokeTest {
     private static final String SESSIONS_TABLE_XPATH =
             "//div[@class='JBTable' and @visible='true'"
                     + " and @accessiblename='ChainlessChain sessions table']";
+
+    @Test
+    @EnabledIfSystemProperty(named = "ui.steering.trace", matches = ".+")
+    void installedChatSendsQueueSteerAndStop() throws Exception {
+        RemoteRobot robot = connectWithRetry();
+        restoreIdeWindow(robot.find(ComponentFixture.class,
+                Locators.byXpath("//div[@class='IdeFrameImpl']"), FRAME_BUDGET));
+        dismissVendorOnboarding(robot);
+        Path trace = Paths.get(System.getProperty("ui.steering.trace"));
+        ComponentFixture input = ensureChatInputVisible(robot);
+        send(input, steeringButton(robot, "Send"), "journey:stop steering");
+        JsonObject first = awaitSteeringInput(trace, "user", "journey:stop steering");
+        awaitComposerClear(input);
+        send(input, steeringButton(robot, "Queue message"), "journey:steering-queue");
+        JsonObject queued = awaitSteeringInput(trace, "user", "journey:steering-queue");
+        awaitComposerClear(input);
+        send(input, steeringButton(robot, "Steer current turn"), "journey:steering-adjust");
+        JsonObject adjusted = awaitSteeringInput(trace, "user", "journey:steering-adjust");
+        awaitComposerClear(input);
+        clickButton(steeringButton(robot, "Stop"));
+        JsonObject stop = awaitSteeringInput(trace, "interrupt", null);
+
+        assertEquals("queue", queued.getAsJsonObject("event").get("delivery").getAsString());
+        assertEquals("steer", adjusted.getAsJsonObject("event").get("delivery").getAsString());
+        for (JsonObject record : List.of(queued, adjusted, stop)) {
+            assertEquals(first.get("sessionId"), record.get("sessionId"));
+            assertEquals(first.get("processId"), record.get("processId"));
+        }
+    }
+
+    private static ComponentFixture steeringButton(RemoteRobot robot, String label) {
+        return robot.find(ComponentFixture.class,
+                Locators.byXpath("//div[@text=" + xpathString(label) + " and @visible='true']"), FIND_BUDGET);
+    }
+
+    private static void awaitComposerClear(ComponentFixture input) throws InterruptedException {
+        long deadline = System.nanoTime() + FIND_BUDGET.toNanos();
+        while (System.nanoTime() < deadline) {
+            if (input.<String>callJs("String(component.getText());").isEmpty()) return;
+            Thread.sleep(100);
+        }
+        throw new AssertionError("Input was not cleared after dispatch");
+    }
+
+    private static JsonObject awaitSteeringInput(Path trace, String type, String text) throws Exception {
+        long deadline = System.nanoTime() + FIND_BUDGET.toNanos();
+        while (System.nanoTime() < deadline) {
+            if (Files.isRegularFile(trace)) {
+                String content = Files.readString(trace);
+                int end = content.lastIndexOf('\n');
+                if (end > 0) {
+                    for (String line : content.substring(0, end).split("\\R")) {
+                        JsonObject record = JsonParser.parseString(line).getAsJsonObject();
+                        if (!"in".equals(record.get("direction").getAsString())) continue;
+                        JsonObject event = record.getAsJsonObject("event");
+                        if (type.equals(event.get("type").getAsString())
+                                && (text == null || text.equals(event.get("text").getAsString()))) return record;
+                    }
+                }
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("No fixture input for " + type + ": " + text);
+    }
 
     @Test
     void chainlessChainChatAndControlJourney() throws Exception {
@@ -305,10 +375,7 @@ final class IdeUiSmokeTest {
                 "//div[@accessiblename='Configure language model' and @visible='true']"), FIND_BUDGET));
         ComponentFixture menu = robot.find(ComponentFixture.class,
                 Locators.byXpath("//div[@class='JPopupMenu' and @visible='true']"), FIND_BUDGET);
-        menu.runJs("importClass(com.intellij.openapi.application.ApplicationManager);"
-                + "importClass(java.lang.Runnable);"
-                + "const item = component.getComponent(0);"
-                + "ApplicationManager.getApplication().invokeLater(new Runnable({run:function(){item.doClick();}}));", true);
+        menu.runJs(ModelMenuScripts.activateFirst(), true);
         ComponentFixture form = robot.find(ComponentFixture.class,
                 Locators.byXpath("//div[@class='LlmConnectionPanel']"), FIND_BUDGET);
         waitUntilEnabled(namedModelField(robot, "llm.test"), "saved-model form", FIND_BUDGET);

@@ -148,6 +148,8 @@ export interface AgentSessionOptions {
 export interface SendOptions {
   images?: string[];
   llm?: LlmHint;
+  /** Requires init.user_delivery.version === 1 for distinct interactive delivery. */
+  delivery?: "queue" | "steer";
   /** Opt-in durable acceptance; requires init.input_receipts.version === 1. */
   clientMessageId?: string;
 }
@@ -469,6 +471,7 @@ export class AgentSession {
     const event: AgentInputEvent = { type: "user", text };
     if (options.images?.length) event.images = options.images;
     if (options.llm) event.llm = options.llm;
+    if (options.delivery) event.delivery = options.delivery;
     if (options.clientMessageId !== undefined) {
       if (
         typeof options.clientMessageId !== "string" ||

@@ -1,5 +1,31 @@
 # ChainlessChain 设计文档网站
 
+## 2026-12-10 网站与文档同步
+
+CLI **0.166.183**、Open VSX **0.37.219** 和 JetBrains **0.4.233** 均已公开并完成下载核验。两个插件都推荐 CLI **0.166.183**。运行时设计覆盖 LK 超时重试、重复读取和搜索的恢复、工作日志去重，以及独立验收与轮次配置。正式发布提交为 `b8922b06be`。 [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-10-183.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-10-183.html) · [发布核验](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release183-public/publication.json)
+
+## 2026-12-09 网站与文档同步
+
+设计文档按主线 `2370a82ce3` 和正式发布提交 `1ca0bf1604` 核对，覆盖 LK 请求重试、读取停滞恢复、上下文压缩、SSH 部署和工作记录按需检索。CLI **0.166.182** 与 Open VSX **0.37.218** 已公开核验。JetBrains **0.4.232** 已公开并完成下载核验。 [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-09-182.html) · [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-09-182.html)
+
+## 2026-11-29 网站与文档同步
+
+CLI **0.166.167** 与 Open VSX **0.37.203** 已公开，插件推荐 CLI **0.166.167**。JetBrains **0.4.216** 已上架，推荐 CLI **0.166.166**；源码 **0.4.217** 推荐 CLI **0.166.167**，尚未发布。 本轮增加会话执行范围检查、路径授权与 I/O 共用 10 秒期限的可取消读取，以及历史错误详情保留。
+
+文档按主线 `e4d59aea1483b9cfb6fa203e15014288e886af5a` 与 Git 记录核对。本轮增加会话执行范围检查、路径授权与 I/O 共用 10 秒期限的可取消读取，以及历史错误详情保留。JetBrains **0.4.216** 已公开，推荐 CLI **0.166.166**，包内 634 项与正式构建一致；**0.4.217** 仍是源码候选。[用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-11-29-167.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-11-29-167.html)。
+
+三站从同一已提交快照构建，通过 `scripts/deploy-docs-snapshot.ps1` 原子部署；线上 `deployment-source.json` 记录实际部署提交。历史模型验收范围和 NOT_PAID_READY / NOT_ADMITTED / HOLD 不变。
+
+## 2026-11-25 文档与网站同步
+
+运行时说明按源码 `b06b3bfe0f1bf91d40617f3a0c83d918795d4fe6` 更新，记录了读取恢复、上下文压缩、流错误和审批隔离的修复与复测证据。 [运行时设计与发行来源](../docs/design/release-runtime-update-2026-11-25-163.md)
+
+## 2026-11-19 文档与网站同步
+
+按最新源码 `8c937cbe9bc4b82f87479c124375401fa2fb3a72` 与 Git 记录核对。CLI **0.166.156**、Open VSX **0.37.192**、JetBrains **0.4.207** 均已公开验证，两款 IDE 推荐 CLI .156；发行来源为 `a8cae89288d3a6119b152e04b750e10d726a5c5f`，与网站部署提交分别记录。LK 主备为 `api.vv666.ai` / `api.lk666.ai`，默认 OpenAI 兼容模型 `gpt-6.1-sol`，目录为 **202 项 / 86 项对话模型**，支持动态算力价格与实际 API 账单。
+
+安装 `npm i -g chainlesschain@0.166.156 --registry https://registry.npmjs.org`，重启宿主并核对 `cc --version`。历史客户端最后核验为 **v5.0.3.145**，当前旧下载源返回 404，本轮不发新 PC/mobile 安装包。**NOT_PAID_READY / NOT_ADMITTED / HOLD** 与历史模型任务成绩范围保留。[用户指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-11-19-156.html) · [设计说明](https://design.chainlesschain.com/release-runtime-update-2026-11-19-156.html)。下列带日期记录保留历史范围。
+
 ## 2026-11-13 设计文档状态
 
 Module 112 now defines the CLI/IDE capability projection boundary: `sourceWiring` is separate from runtime `verified`, `automaticPromotion` remains `HOLD`, and production authority/runtime evidence remain disabled. The source of truth is `docs/design/`.

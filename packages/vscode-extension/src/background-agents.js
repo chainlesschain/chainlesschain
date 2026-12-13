@@ -379,7 +379,37 @@ function readLogDelta(logFile, offset = 0) {
   return { chunk: text.slice(from), offset: text.length };
 }
 
+function backgroundResumeFailure(args, stdout) {
+  if (
+    args[0] !== "daemon" ||
+    args[1] !== "resume" ||
+    typeof stdout !== "string" ||
+    stdout.length > 4096
+  )
+    return null;
+  try {
+    const { error } = JSON.parse(stdout);
+    if (error?.code !== "BACKGROUND_LAUNCH_PROFILE_INCOMPATIBLE") return null;
+    const reasons = Array.isArray(error.reasons)
+      ? error.reasons
+          .slice(0, 16)
+          .filter(
+            (reason) =>
+              typeof reason === "string" && /^[a-z-]{1,64}$/u.test(reason),
+          )
+      : [];
+    return (
+      "Saved launch profile is incompatible" +
+      (reasons.length ? " (" + reasons.join(", ") + ")" : "") +
+      ". Review the saved profile with cc daemon view before continuing."
+    );
+  } catch {
+    return null;
+  }
+}
+
 module.exports = {
+  backgroundResumeFailure,
   HEARTBEAT_STALE_MS,
   LOG_TRUNCATION_NOTICE,
   PID_IDENTITY_TOLERANCE_MS,

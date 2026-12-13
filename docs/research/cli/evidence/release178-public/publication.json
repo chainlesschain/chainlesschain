@@ -1,0 +1,105 @@
+{
+  "observedAt": "2026-12-06T21:22:40.843Z",
+  "cli": {
+    "status": "verified-public",
+    "version": "0.166.178",
+    "source": "3b6b8a3272ab781e0d1430d5c65c68cd1b7df9b8",
+    "tag": "v-npm-0-166-178",
+    "publishRun": 47691623804,
+    "independentReadbackRun": 47693718237,
+    "archiveSha256": "2e9f1c98ea082d1053a7ad1b086a522a6cbbf6f19b86031daaed64fd15893766",
+    "archiveBytes": 9735281,
+    "integrity": "sha512-fmhITiphmsuPqe9oTtOh+iAGD2uWdJ5jTDmflJZ8DnaW9CLgq82BATgXOWVkv1w5ie4elltlRG6qaZSdauG6pw==",
+    "directChildPinsVerified": {
+      "@chainlesschain/context-memory-kernel": "0.1.12",
+      "@chainlesschain/core-config": "0.1.2",
+      "@chainlesschain/core-db": "0.1.5",
+      "@chainlesschain/core-env": "0.1.2",
+      "@chainlesschain/core-infra": "0.1.1",
+      "@chainlesschain/core-mtc": "0.2.3",
+      "@chainlesschain/core-multisig": "0.1.4",
+      "@chainlesschain/personal-data-hub": "0.4.66",
+      "@chainlesschain/session-core": "0.3.27",
+      "@chainlesschain/shared-logger": "0.1.1"
+    },
+    "childPackagesDownloaded": 13,
+    "gateArtifact": {
+      "id": 16005591491,
+      "name": "cli-release-gate-3b6b8a3272ab781e0d1430d5c65c68cd1b7df9b8",
+      "digest": "sha256:fe84dba3c4fbede2395f9a0b6a52b1b7d87db4a7eb4837a9f93bc6da0c6149fe"
+    },
+    "independentReadbackArtifact": {
+      "id": 16006038247,
+      "name": "cli-npm-public-readback-3b6b8a3272ab781e0d1430d5c65c68cd1b7df9b8",
+      "digest": "sha256:1eb291fdc2f177e5685efd526a7bec6ad8bc6929c20612ff5c8376ef5f5f55d1"
+    },
+    "gates": [
+      {
+        "workflow": "cli-ci.yml",
+        "name": "CLI CI",
+        "sha": "3b6b8a3272ab781e0d1430d5c65c68cd1b7df9b8",
+        "runId": 47680975653,
+        "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/47680975653",
+        "conclusion": "success",
+        "platforms": ["linux", "windows"],
+        "deferredPlatforms": ["macos"],
+        "deferredJobs": [
+          "test-macos",
+          "Test-only PM exploration recovery three-OS aggregate"
+        ]
+      },
+      {
+        "workflow": "cli-strict-sandbox.yml",
+        "name": "CLI Strict Sandbox",
+        "sha": "3b6b8a3272ab781e0d1430d5c65c68cd1b7df9b8",
+        "runId": 47680981536,
+        "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/47680981536",
+        "conclusion": "success",
+        "platforms": ["linux", "windows"],
+        "deferredPlatforms": ["macos"],
+        "deferredJobs": ["macOS native capability (macos-15)"]
+      }
+    ]
+  },
+  "ide": {
+    "vscode": {
+      "status": "verified-public",
+      "version": "0.37.214",
+      "source": "3b6b8a3272ab781e0d1430d5c65c68cd1b7df9b8",
+      "recommendedCli": "0.166.178",
+      "runId": 47693916271,
+      "artifactId": 16006410861,
+      "archiveSha256": "76432ffedfd2cb950a4d949231ed99960005ef36886f5a5cc0c0d32c8cc57c5a"
+    },
+    "jetbrains": {
+      "status": "uploaded-pending-review",
+      "version": "0.4.228",
+      "source": "3b66e3acaa94d9aa6fb2875e26bec5f187d8f28d",
+      "recommendedCli": "0.166.178",
+      "runId": 47697127200,
+      "tag": "ide-jetbrains-v0.4.228",
+      "artifactId": 16010022723,
+      "marketplaceUploaded": true,
+      "uploadJob": "https://github.com/longfa/chainlesschain/actions/runs/47697127200/job/146251011428",
+      "uploadCompletedAt": "2026-12-06T21:21:51Z",
+      "officialArchiveSha256": "90543a7f673cc1e20bab3fa2ca93bb2c40e02a20d3f98e32d57f545a8756aff1",
+      "officialArchiveBytes": 1633737,
+      "public": null,
+      "releaseRepair": {
+        "previousVersion": "0.4.227",
+        "previousRun": 47693916607,
+        "previousJob": 146229731278,
+        "previousJobUrl": "https://github.com/longfa/chainlesschain/actions/runs/47693916607/job/146229731278",
+        "trigger": "GoalHistoryReplayTest.realCancellationReapsCliAndRetainsUnknownCheckpointOutcome",
+        "observed": "NumberFormatException at GoalHistoryReplayTest.java:92",
+        "cause": "The fixture exposed its PID file before the PID was written, permitting cancellation in that interval.",
+        "correction": "The fixture publishes the entire PID with a same-directory atomic move and the cancellation test checks the unknown checkpoint outcome.",
+        "reproductions": {
+          "oldMarkerParseFailures": 5,
+          "correctedMarkerParseSuccesses": 5
+        },
+        "repairedSource": "3b66e3acaa94d9aa6fb2875e26bec5f187d8f28d"
+      }
+    }
+  }
+}

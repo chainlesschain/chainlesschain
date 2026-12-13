@@ -6,15 +6,23 @@ import {
   registerModelInputProtocol,
   MODEL_INPUT_USAGE_CALL,
 } from "../lib/model-input-diagnostics.js";
+import { projectProviderToolResults } from "../lib/provider-tool-result-projection.js";
 import {
   projectMessagesWithTaskBinding,
   getTaskCompactionBindings,
 } from "./message-roles.js";
 import {
   providerFetch,
+  hasFormalBudgetProviderScope,
   requireUnscopedToolExecution,
 } from "../lib/formal-budget-provider-scope.js";
 import { isFormalBudgetError } from "../lib/formal-budget-errors.js";
+import {
+  createNativeDeliveryRecovery,
+  createDeliveryCheckpoint,
+  summarizeNativeModelResponse,
+} from "../lib/native-delivery-recovery.js";
+import { verifyDelivery } from "../lib/workspace-delivery-receipt.js";
 import { withProviderRequestAdmission } from "../lib/provider-request-admission.js";
 import {
   FORMAL_QUALITY_ALLOWED_FILES_ENV,
@@ -74,9 +82,15 @@ export {
 import path from "path";
 import {
   buildReadFilePage,
+  MAX_READ_FILE_BYTES,
+  READ_FILE_TIMEOUT_MS,
+  readRegularFileForPages,
+  readLargeTextPage,
+  withFileReadDeadline,
   buildReadFileOutline,
 } from "../lib/read-file-page.js";
 import { ReadFileLoopGuard } from "../lib/read-file-loop-guard.js";
+const CONTEXT_WINDOW_OBSERVATION = Symbol("context-window-observation");
 const READ_FILE_REQUEST_CONTEXT = Symbol("read-file-request-context");
 import { gitToolInputError } from "../lib/git-tool-input.js";
 import {
@@ -128,6 +142,7 @@ import {
 import broker from "../lib/process-execution-broker/index.js";
 import os from "os";
 import { createHash, randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
 import skillInvocationReceipt from "@chainlesschain/session-core/skill-invocation-receipt";
 import { isProxy } from "node:util/types";
 import {
@@ -141,6 +156,9 @@ import {
 import { isEvolutionIngressFailure } from "../lib/model-failure-policy.js";
 
 const { startSkillInvocation, settleSkillInvocation } = skillInvocationReceipt;
+const { carryInheritedWindowsPath } = createRequire(import.meta.url)(
+  "../lib/process-execution-broker/windows-inherited-path.cjs",
+);
 import sharedCodingAgentPolicy from "./coding-agent-policy.cjs";
 import sharedShellPolicy from "./coding-agent-shell-policy.cjs";
 import sharedPermissionRules from "../lib/permission-rules.cjs";
@@ -220,14 +238,35 @@ import {
 import { buildSearchCommand } from "../lib/search-command.js";
 import { discoverCommands } from "../lib/slash-commands.js";
 import {
+  closestLkChatModels,
+  resolveLkBackupConnection,
+} from "../lib/llm-channel-presets.js";
+import {
+  CHAT_COMPLETIONS_STREAM_FAILED,
+  cancelProviderStreamReader,
+  createModelResponseTimeout,
+  isEarlyLkUpstreamError,
+  isLkUnsettledResponseFailure,
+  isModelResponseTimeout,
   isRetryableStreamError,
+  providerStreamErrorDetails,
   STREAM_RETRY_BASE_MS,
+  resolveLkOutageRetryDelay,
+  resolveLkOutageRetryInterval,
+  resolveLkOutageRetryLimit,
   resolveStreamRetryMax,
   captureStreamRetryMetadata,
   attachStreamRetryMetadata,
+  classifyStreamRetryReason,
   resolveStreamRetryDelay,
   waitForStreamRetry,
 } from "../lib/stream-retry.js";
+import {
+  markProviderConnectFailure,
+  markUnknownProviderOutcome,
+  providerRequestWasNotSent,
+  snapshotProviderFailure,
+} from "../lib/transport-error-details.js";
 import {
   annotateLines,
   replaceByHash,
@@ -273,9 +312,20 @@ import {
 import {
   formatProviderHttpError,
   createProviderResponseError,
+  isProviderModelUnavailable,
 } from "../lib/provider-http-error.js";
+import { isTerminalModelFailure } from "../lib/model-failure-policy.js";
 import { buildPermissionDecision } from "../lib/permission-decision.js";
-import { resolveSandboxPolicyPath } from "../lib/agent-sandbox.js";
+import { permissionProfileDigest } from "../lib/permission-profile.js";
+import {
+  modelDecisionTaskEvent,
+  normalizeModelDecision,
+  readModelFallback,
+} from "../lib/model-decision.js";
+import {
+  resolveSandboxPolicyPath,
+  resolveSandboxPolicyPathAsync,
+} from "../lib/agent-sandbox.js";
 import {
   beginManagedToolCheckpoint,
   managedToolCheckpointBinding,
@@ -621,6 +671,7 @@ export function listBackgroundShellTasks() {
     });
     return {
       id: t.id,
+      ...(t.sessionId ? { sessionId: t.sessionId } : {}),
       status: t.status,
       command: desc.command, // P1-2: secret-redacted
       pid: desc.pid, // P1-2: PID surfaced
@@ -1253,6 +1304,8 @@ ${CODING_TASK_QUALITY_GUIDANCE}
 - When asked to create something, use write_file to create it
 - When asked to remove or rename a file, use delete_file or move_file so the filesystem intent is explicit and reviewable
 - When asked to run/test something, use run_shell to execute it
+- For an authorized server deployment via SSH, identify the SSH destination and the public URL separately. Use the user-specified target and the matching deploy script, inventory, SSH alias or prior deployment evidence to resolve the host, account, port, application directory and service. The public domain may point to a proxy or CDN. Use it as the SSH host only when the user or the deployment configuration identifies it as such. Continue with read-only checks while resolving any missing detail.
+- Verify the resolved target with a bounded, non-interactive SSH check using configured credentials and host-key verification. Run the project's existing deploy and health checks on that server. Preserve the session's command approvals, keep credentials out of the output, and distinguish host-key, authentication, network, remote command and public health failures. After deployment, verify HTTPS on the exact requested domain and expected release or application response. A successful local build, SSH login or different hostname does not establish that deployment succeeded.
 - ${DIAGNOSTIC_WORKFLOW_GUIDANCE}
 - For CI log retrieval, inspect command stderr before retrying. Match syntax to the actual shell: Windows PowerShell 5 does not support &&, cmd treats single quotes literally, and head is not a Windows builtin. Prefer a plain gh metadata/log command without jq or pipelines first, then inspect the saved output. Never switch shells to bypass a policy denial.
 - For long-running commands (builds, full test suites, dev servers) set run_shell { run_in_background: true } to get a task_id back immediately, then poll output and completion with check_shell { task_id }. Kill a backgrounded server with check_shell { task_id, kill: true } when finished
@@ -1260,7 +1313,7 @@ ${CODING_TASK_QUALITY_GUIDANCE}
 - The git tool accepts ONE Git argument list, without pipes, redirects, &&, semicolons or echo. Use log -n 5 instead of piping to head; inspect the returned exitCode for predicates such as merge-base --is-ancestor (1 means false). Discover remote names with remote -v; do not assume origin exists.
 - On Windows, run_shell defaults to cmd unless configured otherwise. Set shell: "powershell" for PowerShell syntax or shell: "pwsh" for PowerShell 7. Parse saved JSON after stripping an initial UTF-8 BOM; a BOM parse error is not a JavaScript syntax defect.
 - When asked about files or code, use search_files to locate relevant sections, then read_file with offset/limit. Follow nextRead for large files. Reuse unchanged content already in context instead of repeatedly reading the same page; re-read when the file changes or the earlier content is no longer available.
-- For long text files, use search_files with path and pattern to find matching lines/columns and nearby text; read the returned nextRead location instead of paging from the top.
+- To find specific text in a long file, use search_files with path and a nonempty pattern, then read the returned nextRead location. To inspect a file without a search term, use read_file with offset and limit.
 - For online discovery without a known URL, use web_search with keywords. Return relevant source links and snippets; use web_fetch only when the source needs closer reading. For a known URL, fetch it directly. Download large pages once, then use snapshotId to search or read local chunks. Never invent URLs or claim a blocked search returned no results.
 - Large task documents include a sampled outline with line numbers. Use it to locate relevant unfinished work and inspect those sections instead of scanning the entire document unless the task requires full coverage. File coverage and excerpts survive compaction; reading to EOF is not completing the user's task.
 - For task counts or completion status, search the named document for the latest status/summary table first, then read that section. Distinguish historical entries from current status and repository work from external acceptance. Once the relevant entries are verified, answer; do not read every implementation detail just to count tasks.
@@ -1911,21 +1964,23 @@ function guardAgentFileToolPaths(name, args, context, cwd) {
       workspaceRoots,
       sandbox: context.sandbox || null,
     });
-    if (!verdict.ok) {
-      return {
-        error:
-          `[Workspace Path Guard] ${name}.${request.argument} ` +
-          `"${request.path}" was blocked: ${verdict.error}.`,
-        policy: {
-          decision: "deny",
-          via: "workspace-path-guard",
-          reason: verdict.reason,
-          access: request.access,
-        },
-      };
-    }
+    if (!verdict.ok) return workspacePathDenial(name, request, verdict);
   }
   return null;
+}
+
+function workspacePathDenial(name, request, verdict) {
+  return {
+    error:
+      `[Workspace Path Guard] ${name}.${request.argument} ` +
+      `"${request.path}" was blocked: ${verdict.error}.`,
+    policy: {
+      decision: "deny",
+      via: "workspace-path-guard",
+      reason: verdict.reason,
+      access: request.access,
+    },
+  };
 }
 
 function fileMutationPaths(name, args = {}) {
@@ -2053,6 +2108,16 @@ export function preflightToolExecutionAuthority(name, args, context = {}) {
     return {
       error: `[Tool Capability] Tool "${name}" is outside this run's effective tool set.`,
       policy: { decision: "blocked", via: "effective-tool-set" },
+    };
+  }
+  if (
+    !(name === "git" && isReadOnlyGitCommand(args?.command)) &&
+    context.planManager?.allowsApprovedToolArgs?.(name, args) === false
+  ) {
+    return {
+      error: `[Plan Execution Lock] Tool "${name}" with these arguments does not match the next approved plan item. Request a plan revision before making this change.`,
+      code: "CC_PLAN_TOOL_ARGS_NOT_APPROVED",
+      policy: { decision: "blocked", via: "plan-execution-lock" },
     };
   }
   return guardExactFileMutationScope(name, args, context, cwd);
@@ -2256,9 +2321,9 @@ export function computeProposedEdit(name, args = {}, cwd = process.cwd()) {
  *   { outcome:"accepted", result }  — the IDE wrote the file; the caller MUST
  *                                     return `result` and skip execution
  *   { outcome:"rejected", result }  — deny with `result`, file untouched
- *   null                            — not applicable (non-edit tool, headless,
- *                                     no IDE, disabled, no proposal, IDE died)
- *                                     → caller falls back to its own confirm.
+ *   { outcome:"terminal-fallback", proposal }
+ *                                   — terminal confirmation uses the same base.
+ *   null                            — no applicable IDE proposal.
  */
 async function tryIdeDiffApprovalForEdit(
   name,
@@ -2328,10 +2393,12 @@ async function tryIdeDiffApprovalForEdit(
       return {
         outcome: "rejected",
         result: attachDiffReviewAudit(
-          {
-            error: `[Permission] "${name}" was rejected in the IDE diff review (${source}: ${rule}).`,
-            policy: { decision: "deny", rule, via: "ide-diff" },
-          },
+          verdict.stale
+            ? staleEditReviewResult()
+            : {
+                error: `[Permission] "${name}" was rejected in the IDE diff review (${source}: ${rule}).`,
+                policy: { decision: "deny", rule, via: "ide-diff" },
+              },
           verdict.audit,
         ),
       };
@@ -2358,10 +2425,29 @@ async function tryIdeDiffApprovalForEdit(
         ),
       };
     }
+    return { outcome: "terminal-fallback", proposal };
   } catch (_err) {
     // diff-approval routing is best-effort — fall back to the normal confirm
   }
   return null;
+}
+
+function reviewProposalIsCurrent(proposal, name, args, cwd) {
+  if (!proposal) return true;
+  const current = computeProposedEdit(name, args, cwd);
+  return (
+    current &&
+    Object.entries(proposal).every(([key, value]) => current[key] === value)
+  );
+}
+
+function staleEditReviewResult() {
+  return {
+    error:
+      "The file changed during review. Read the current content and request a fresh review before editing.",
+    code: "CC_IDE_DIFF_STALE",
+    policy: { decision: "blocked", via: "ide-diff-review" },
+  };
 }
 
 /**
@@ -2675,14 +2761,24 @@ function snapshotApprovalPolicyAuthority(approvalGate, sessionId) {
   if (snapshot && typeof snapshot.then === "function") {
     throw new TypeError("approval policy snapshot must be synchronous");
   }
-  if (snapshot) return snapshot;
-  return {
+  if (snapshot) {
+    return {
+      ...snapshot,
+      permissionProfileDigest:
+        snapshot.permissionProfileDigest || permissionProfileDigest(snapshot),
+    };
+  }
+  const legacy = {
     schema: "chainlesschain.approval-policy-authority/v1",
     kind: "legacy-gate",
     sessionId: sessionId ? String(sessionId) : null,
     policy: approvalGate.getSessionPolicy?.(sessionId) || null,
     hasAuthorizationConsumer:
       approvalGate.hasAuthorizationConsumer?.() === true,
+  };
+  return {
+    ...legacy,
+    permissionProfileDigest: permissionProfileDigest(legacy),
   };
 }
 
@@ -2971,6 +3067,7 @@ export async function executeTool(name, args, context = {}) {
   const authorityDenial = preflightToolExecutionAuthority(name, args, {
     ...context,
     cwd,
+    planManager,
   });
   if (authorityDenial) return authorityDenial;
   let admittedEffectiveToolSetDigest = null;
@@ -3098,8 +3195,40 @@ export async function executeTool(name, args, context = {}) {
   // permission hook, IDE preview, credential check, or filesystem operation
   // can touch them. Explicit --add-dir roots and sandbox allowRead/allowWrite
   // paths are the only supported expansions beyond cwd; deny paths still win.
-  const workspacePathDenial = guardAgentFileToolPaths(name, args, context, cwd);
-  if (workspacePathDenial) return workspacePathDenial;
+  let readFileAccess = null;
+  if (name === "read_file" && typeof args?.path === "string" && args.path) {
+    args = { ...args };
+    const request = { path: args.path, access: "read", argument: "path" };
+    const started = performance.now();
+    let verdict;
+    try {
+      verdict = await withFileReadDeadline(
+        (signal) =>
+          resolveSandboxPolicyPathAsync(request.path, {
+            cwd,
+            workspaceRoots: workspaceRootsFor(
+              cwd,
+              context.additionalDirectories,
+            ),
+            sandbox: context.sandbox || null,
+            signal,
+          }),
+        context.signal,
+      );
+    } catch (error) {
+      throwIfAborted(context.signal);
+      if (error?.code !== "CC_READ_FILE_TIMEOUT") throw error;
+      return { code: error.code, error: error.message };
+    }
+    if (!verdict.ok) return workspacePathDenial(name, request, verdict);
+    readFileAccess = {
+      ...verdict,
+      remainingMs: READ_FILE_TIMEOUT_MS - (performance.now() - started),
+    };
+  } else {
+    const denial = guardAgentFileToolPaths(name, args, context, cwd);
+    if (denial) return denial;
+  }
 
   // A malformed settings source may have hidden a deny/ask hook. Runtime
   // loaders attach these parse failures as host-owned metadata; executing with
@@ -3421,6 +3550,7 @@ export async function executeTool(name, args, context = {}) {
 
   // 3 + 4. settings ask / allow (only reached when neither layer denied)
   let ruleAllowed = false;
+  let terminalEditProposal;
   if (settingsVerdict.decision === "ask") {
     // IDE-native diff approval (Claude-Code parity): for file edits in an
     // interactive session with an IDE bridge connected, review the edit in
@@ -3432,7 +3562,10 @@ export async function executeTool(name, args, context = {}) {
       rule: settingsVerdict.rule,
       source: "settings rule",
     });
-    if (ide) return ide.result;
+    if (ide?.result) return ide.result;
+    terminalEditProposal = ide?.proposal;
+    if (!reviewProposalIsCurrent(terminalEditProposal, name, args, cwd))
+      return staleEditReviewResult();
     const ok = await requestInteractivePermission(name, args, context, cwd, {
       tool: name,
       args,
@@ -3641,16 +3774,16 @@ export async function executeTool(name, args, context = {}) {
   // customizations), this safety surface stays on under --safe-mode by design.
   if (!ruleAllowed && (name === "read_file" || name === "run_shell")) {
     const {
-      credentialFileReasonResolved,
+      credentialFileReason,
       commandReadsCredentials,
       credentialGuardDisabled,
     } = await import("../lib/credential-guard.js");
     if (!credentialGuardDisabled(process.env)) {
       let credReason = null;
       if (name === "read_file" && args?.path) {
-        // Resolve symlinks: an innocent-named link to a credential file must not
-        // skip the prompt (fs.readFileSync follows the link).
-        credReason = credentialFileReasonResolved(args.path, { cwd });
+        const direct = credentialFileReason(args.path);
+        const resolved = credentialFileReason(readFileAccess?.canonicalPath);
+        credReason = direct || (resolved && `${resolved} (via symlink)`);
       } else if (name === "run_shell" && args?.command) {
         const hit = commandReadsCredentials(args.command);
         credReason = hit ? hit.reason : null;
@@ -3963,6 +4096,9 @@ export async function executeTool(name, args, context = {}) {
       if (ide?.outcome === "rejected" || ide?.outcome === "changes-requested") {
         return ide.result;
       }
+      terminalEditProposal ??= ide?.proposal;
+      if (!reviewProposalIsCurrent(terminalEditProposal, name, args, cwd))
+        return staleEditReviewResult();
       const approved = await requestInteractivePermission(
         name,
         args,
@@ -4006,6 +4142,8 @@ export async function executeTool(name, args, context = {}) {
       },
     };
   }
+  if (!reviewProposalIsCurrent(terminalEditProposal, name, args, cwd))
+    return staleEditReviewResult();
   let sessionBudgetTool = null;
   if (typeof context.sessionBudget?.beginTool === "function") {
     const toolBinding = JSON.stringify({
@@ -4111,6 +4249,7 @@ export async function executeTool(name, args, context = {}) {
       sessionBudget: context.sessionBudget || null,
       hostResourceBudget: context.hostResourceBudget || null,
       readFileCache: context.readFileCache || null,
+      readFileAccess,
       readFileLoopGuard: context.readFileLoopGuard || null,
       taskProgressTracker: context.taskProgressTracker || null,
       // Effective contract of THIS loop (parent ceiling for a nested spawn) +
@@ -5733,6 +5872,7 @@ async function executeToolInner(
     toolAdmission = null,
     hostResourceBudget = null,
     readFileCache = null,
+    readFileAccess = null,
     readFileLoopGuard = null,
     unattendedActionPolicy = null,
     managedCheckpoint = false,
@@ -5811,91 +5951,172 @@ async function executeToolInner(
   switch (name) {
     case "read_file": {
       const filePath = path.resolve(cwd, args.path);
-      if (!fs.existsSync(filePath)) {
-        return attachDescriptor({ error: `File not found: ${filePath}` });
-      }
-      // A clear, self-correcting error beats the cryptic "EISDIR: illegal
-      // operation on a directory" that readFileSync throws on a directory.
-      const fileStat = fs.statSync(filePath);
-      if (fileStat.isDirectory()) {
-        return attachDescriptor({
-          error: `Path is a directory, not a file: ${filePath}. Use list_dir to see its contents.`,
-        });
-      }
-      const fileVersion = `${fileStat.size}:${fileStat.mtimeMs}:${fileStat.ctimeMs}`;
-      _recordFileObservation(filePath);
-      let rendered;
-      let nbView;
-      let outline;
-      const render = () => {
-        if (rendered !== undefined) return rendered;
-        const content = fs.readFileSync(filePath, "utf8");
-        nbView =
-          args.raw !== true && /\.ipynb$/i.test(filePath)
-            ? renderNotebook(content)
-            : null;
-        rendered =
-          nbView || (args.hashed === true ? annotateLines(content) : content);
-        // Excerpts are data, never subtree instructions. Keep the index
-        // separate from read coverage so it cannot claim the file was read.
-        outline =
-          ((args.offset == null && args.limit == null) ||
-            Number(args.limit) >= 2000) &&
-          content.length > MAX_TOOL_RESULT_CHARS &&
-          /\.(?:md|mdx|txt)$/i.test(filePath)
-            ? buildReadFileOutline(content)
-            : null;
-        return rendered;
+      const pathChanged = {
+        code: "CC_READ_FILE_PATH_CHANGED",
+        error: "The file path changed during authorization. Retry the read.",
       };
-      const readPage = (request) => {
-        const cacheKey = JSON.stringify([
-          filePath,
-          request.offset ?? null,
-          request.limit ?? null,
-          request.column ?? null,
-          args.hashed === true,
-          args.raw === true,
-        ]);
-        const cached = readFileCache?.get(cacheKey);
-        if (cached?.fileVersion === fileVersion)
-          return structuredClone(cached.page);
-        render();
-        const page = buildReadFilePage(rendered, request, {
-          filePath,
-          fileVersion,
-          // An unbounded large-document request starts with an index and a
-          // small preview. A task-specific search can then avoid a full scan.
-          maxChars:
-            outline && request.offset == null && request.limit == null
-              ? Math.min(MAX_TOOL_RESULT_CHARS, 12000)
-              : MAX_TOOL_RESULT_CHARS,
-          outline,
-        });
-        if (nbView) page.notebook = true;
-        if (readFileCache && !page.error) {
-          readFileCache.delete(cacheKey);
-          readFileCache.set(cacheKey, {
-            fileVersion,
-            page: structuredClone(page),
-          });
-          while (readFileCache.size > 8)
-            readFileCache.delete(readFileCache.keys().next().value);
-        }
-        return page;
-      };
-      const page = readFileLoopGuard
-        ? readFileLoopGuard.read(
-            args,
-            { filePath, fileVersion },
-            readPage,
-            (charOffset) => {
-              const prefix = render().slice(0, charOffset);
-              const offset = (prefix.match(/\n/g) || []).length + 1;
-              const column = charOffset - prefix.lastIndexOf("\n");
-              return readPage({ ...args, offset, column, limit: 2000 });
-            },
-          )
-        : readPage(args);
+      if (readFileAccess && filePath !== readFileAccess.path)
+        return attachDescriptor(pathChanged);
+      let page;
+      try {
+        const readPageWithinBudget = async (readSignal) => {
+          const missingPath = (error) => {
+            if (["ENOENT", "ENOTDIR"].includes(error?.code)) return null;
+            throw error;
+          };
+          const canonicalPath = await fs.promises
+            .realpath(filePath)
+            .catch(missingPath);
+          throwIfAborted(readSignal);
+          if (!canonicalPath) return { error: "File not found: " + filePath };
+          if (readFileAccess && canonicalPath !== readFileAccess.canonicalPath)
+            return pathChanged;
+          const fileStat = await fs.promises
+            .stat(canonicalPath)
+            .catch(missingPath);
+          throwIfAborted(readSignal);
+          if (!fileStat) return { error: "File not found: " + filePath };
+          if (fileStat.isDirectory()) {
+            return {
+              error: `Path is a directory, not a file: ${filePath}. Use list_dir to see its contents.`,
+            };
+          }
+          if (!fileStat.isFile()) {
+            return {
+              code: "CC_READ_FILE_NOT_REGULAR",
+              error:
+                "Read requires a regular file. Pipes and device files are unsupported.",
+            };
+          }
+          if (fileStat.size > MAX_READ_FILE_BYTES) {
+            if (
+              args.raw === true &&
+              args.hashed !== true &&
+              Number.isSafeInteger(args.offset) &&
+              args.offset > 0 &&
+              Number.isSafeInteger(args.limit) &&
+              args.limit > 0 &&
+              (args.column === undefined ||
+                (Number.isSafeInteger(args.column) && args.column > 0))
+            ) {
+              return readLargeTextPage(
+                canonicalPath,
+                fileStat,
+                readSignal,
+                args,
+                MAX_TOOL_RESULT_CHARS,
+              );
+            }
+            return {
+              code: "CC_READ_FILE_SIZE_LIMIT",
+              error: `File exceeds the ${MAX_READ_FILE_BYTES}-byte whole-file read limit. Search for the section or request a raw page with offset and limit.`,
+            };
+          }
+          const fileVersion = `${fileStat.size}:${fileStat.mtimeMs}:${fileStat.ctimeMs}`;
+          const cacheKeyFor = (request, pageBudget) =>
+            JSON.stringify([
+              canonicalPath,
+              request.offset ?? null,
+              request.limit ?? null,
+              request.column ?? null,
+              args.hashed === true,
+              args.raw === true,
+              pageBudget ?? null,
+            ]);
+          const initialCached = readFileCache?.get(cacheKeyFor(args));
+          // Guarded reads can need a continuation or a bounded recovery page.
+          // Prepare their source before the guard synchronously records coverage.
+          const content =
+            readFileLoopGuard || initialCached?.fileVersion !== fileVersion
+              ? await readRegularFileForPages(
+                  canonicalPath,
+                  fileStat,
+                  readSignal,
+                )
+              : null;
+          throwIfAborted(readSignal);
+          _fileObservedMtimes.set(filePath, fileStat.mtimeMs);
+          let rendered;
+          let nbView;
+          let outline;
+          const render = () => {
+            if (rendered !== undefined) return rendered;
+            nbView =
+              args.raw !== true && /\.ipynb$/i.test(filePath)
+                ? renderNotebook(content)
+                : null;
+            rendered =
+              nbView ||
+              (args.hashed === true ? annotateLines(content) : content);
+            // Excerpts are data, never subtree instructions. Keep the index
+            // separate from read coverage so it cannot claim the file was read.
+            outline =
+              ((args.offset == null && args.limit == null) ||
+                Number(args.limit) >= 2000) &&
+              content.length > MAX_TOOL_RESULT_CHARS &&
+              /\.(?:md|mdx|txt)$/i.test(filePath)
+                ? buildReadFileOutline(content)
+                : null;
+            return rendered;
+          };
+          const readPage = (request, maxChars = MAX_TOOL_RESULT_CHARS) => {
+            const pageBudget = Math.min(maxChars, MAX_TOOL_RESULT_CHARS);
+            const cacheKey = cacheKeyFor(
+              request,
+              pageBudget === MAX_TOOL_RESULT_CHARS ? null : pageBudget,
+            );
+            const cached = readFileCache?.get(cacheKey);
+            if (cached?.fileVersion === fileVersion)
+              return structuredClone(cached.page);
+            render();
+            const page = buildReadFilePage(rendered, request, {
+              filePath,
+              fileVersion,
+              // An unbounded large-document request starts with an index and a
+              // small preview. A task-specific search can then avoid a full scan.
+              maxChars:
+                outline && request.offset == null && request.limit == null
+                  ? Math.min(pageBudget, 12000)
+                  : pageBudget,
+              outline,
+            });
+            if (nbView) page.notebook = true;
+            if (readFileCache && !page.error) {
+              readFileCache.delete(cacheKey);
+              readFileCache.set(cacheKey, {
+                fileVersion,
+                page: structuredClone(page),
+              });
+              while (readFileCache.size > 8)
+                readFileCache.delete(readFileCache.keys().next().value);
+            }
+            return page;
+          };
+          return readFileLoopGuard
+            ? readFileLoopGuard.read(
+                args,
+                { filePath, fileVersion },
+                readPage,
+                (charOffset) => {
+                  const prefix = render().slice(0, charOffset);
+                  const offset = (prefix.match(/\n/g) || []).length + 1;
+                  const column = charOffset - prefix.lastIndexOf("\n");
+                  return readPage({ ...args, offset, column, limit: 2000 });
+                },
+              )
+            : readPage(args);
+        };
+        page = await withFileReadDeadline(
+          readPageWithinBudget,
+          signal,
+          readFileAccess?.remainingMs,
+        );
+      } catch (error) {
+        throwIfAborted(signal);
+        if (error?.code !== "CC_READ_FILE_TIMEOUT") throw error;
+        return attachDescriptor({ code: error.code, error: error.message });
+      }
+      readFileLoopGuard?.completeSearchRead?.(filePath, args, page);
       return attachDescriptor(
         await _withSubtreeInstructions(
           page,
@@ -6122,6 +6343,16 @@ async function executeToolInner(
           occurrences: count,
         });
       }
+      if (args.old_string === args.new_string) {
+        return attachDescriptor({
+          success: true,
+          path: filePath,
+          changed: false,
+          mutationPerformed: false,
+          replaced: 0,
+          note: "old_string and new_string are identical. The file is unchanged.",
+        });
+      }
       const wrote = fileMutationScope
         ? writeFileVerifiedWithinExactScope(
             fileMutationScope,
@@ -6265,14 +6496,30 @@ async function executeToolInner(
         const refusal = ephemeralWorktreeConsumerRefusal("Background shell");
         if (refusal) return attachDescriptor(refusal);
       }
+      const shellPolicyOpts = Object.freeze({
+        ...(shellPolicyOverrides
+          ? { overrideRuleIds: Object.freeze([...shellPolicyOverrides]) }
+          : {}),
+        ...(classifyAllShell ? { classifyAllShell: true } : {}),
+      });
+      let shellPolicy = evaluateShellCommandPolicy(
+        args.command,
+        shellPolicyOpts,
+      );
       if (unattendedActionPolicy?.unattended === true) {
         const unattendedVerdict = evaluateUnattendedShellAction(args.command, {
           ...unattendedActionPolicy,
           attended: false,
         });
         if (!unattendedVerdict.allow) {
+          const deleteDenied =
+            shellPolicy.allowed === false &&
+            shellPolicy.ruleId === "dangerous-delete";
           return attachDescriptor({
-            error: `[Unattended Action] ${unattendedVerdict.reason}; shell command was not run.`,
+            error: deleteDenied
+              ? `[Shell Policy] ${shellPolicy.reason} Use a non-destructive approach.`
+              : `[Unattended Action] ${unattendedVerdict.reason}; shell command was not run.`,
+            ...(deleteDenied ? { shellCommandPolicy: shellPolicy } : {}),
             unattendedAction: {
               actionClass: unattendedVerdict.actionClass || null,
               ...unattendedVerdict,
@@ -6282,12 +6529,6 @@ async function executeToolInner(
         }
       }
 
-      const shellPolicyOpts = Object.freeze({
-        ...(shellPolicyOverrides
-          ? { overrideRuleIds: Object.freeze([...shellPolicyOverrides]) }
-          : {}),
-        ...(classifyAllShell ? { classifyAllShell: true } : {}),
-      });
       // Layer-by-layer explanation chain for a blocked command: which layers
       // were consulted and what each said (settings rules → shell policy →
       // approval gate). Attached to denial results so `/permissions denials`
@@ -6323,10 +6564,6 @@ async function executeToolInner(
         return chain;
       };
       const override = getRuntimeToolDescriptorByCommand(args.command);
-      let shellPolicy = evaluateShellCommandPolicy(
-        args.command,
-        shellPolicyOpts,
-      );
       let approvalOutcome = null;
       let approvalAuthorization = null;
       let approvalAuthorizationContext = null;
@@ -6567,9 +6804,10 @@ async function executeToolInner(
         },
         { env: shellParentEnvironment },
       );
-      const shellChildEnvironment = Object.freeze({
-        ...credentialProxyResult.env,
-      });
+      const shellChildEnvironment = carryInheritedWindowsPath(
+        process.env,
+        Object.freeze({ ...credentialProxyResult.env }),
+      );
       const sandboxChildEnvironment = agentIdentityEnvironment;
       const shellExecutionDescriptor = createShellExecutionDescriptor({
         args,
@@ -6960,6 +7198,7 @@ async function executeToolInner(
         const id = `bg_${++_backgroundTaskSeq}`;
         const task = {
           id,
+          sessionId,
           command: args.command,
           cwd:
             linuxGenericBackgroundLaunch?.options.cwd ||
@@ -7621,6 +7860,10 @@ async function executeToolInner(
           override || runtimeDescriptor,
         );
       } catch (err) {
+        const errorCode = typeof err.code === "string" ? err.code : null;
+        const sandboxDenied =
+          err.sandboxFailClosed === true ||
+          errorCode?.startsWith("ERR_PROCESS_SANDBOX");
         return attachDescriptor(
           {
             error: err.message.substring(0, 2000),
@@ -7634,12 +7877,15 @@ async function executeToolInner(
               : {}),
             ...shellOutputPreview(err.stderr, "stderr", 4000),
             exitCode: err.status ?? null,
-            ...(typeof err.code === "string" && err.code
+            ...(errorCode ? { code: errorCode } : {}),
+            ...(errorCode && (!shellDispatchAdmitted || sandboxDenied)
               ? {
                   policy: {
                     decision: "deny",
-                    via: "dispatch-revalidation",
-                    code: err.code,
+                    via: shellDispatchAdmitted
+                      ? "process-sandbox"
+                      : "dispatch-revalidation",
+                    code: errorCode,
                   },
                 }
               : {}),
@@ -7686,6 +7932,12 @@ async function executeToolInner(
         });
       const out = _readBgStream(task.out, outputBudget);
       const err = _readBgStream(task.err, outputBudget);
+      let commandError = task.error;
+      if (!commandError && task.status === "failed") {
+        commandError = task.signal
+          ? `Background command terminated by ${task.signal}`
+          : `Background command exited with code ${task.exitCode}`;
+      }
       return attachDescriptor({
         task_id: task.id,
         status: task.status,
@@ -7693,7 +7945,7 @@ async function executeToolInner(
         command: task.command,
         exitCode: task.exitCode,
         signal: task.signal,
-        ...(task.error ? { error: task.error } : {}),
+        ...(commandError ? { error: commandError } : {}),
         stdout: out.text,
         stderr: err.text,
         has_more_output: out.remaining > 0 || err.remaining > 0,
@@ -7761,9 +8013,11 @@ async function executeToolInner(
           readOnly,
         });
       }
+      const ancestryCheck =
+        gitArgs[0] === "merge-base" && gitArgs.includes("--is-ancestor");
+      const ignoreCheck = gitArgs[0] === "check-ignore";
       if (
-        gitArgs[0] === "merge-base" &&
-        gitArgs.includes("--is-ancestor") &&
+        (ancestryCheck || ignoreCheck) &&
         (res.status === 0 || res.status === 1)
       ) {
         return attachDescriptor({
@@ -7774,7 +8028,9 @@ async function executeToolInner(
           command: normalizedCommand,
           readOnly: true,
           predicateResult: res.status === 0,
-          hint: "merge-base --is-ancestor completed: predicateResult indicates whether the first commit is an ancestor of the second. Exit code 1 means false, not a tool failure; no shell echo is needed.",
+          hint: ancestryCheck
+            ? "merge-base --is-ancestor completed. predicateResult indicates whether the first commit is an ancestor of the second."
+            : "check-ignore completed. predicateResult indicates whether Git ignores any of the specified paths.",
         });
       }
       if (res.status !== 0) {
@@ -8689,7 +8945,11 @@ async function executeToolInner(
       // Pattern is model/user-supplied and flows into a shell — build the
       // command with it SAFELY quoted (see search-command.js). Raw interpolation
       // here was a command-injection bypass of the run_shell guards.
-      const built = buildSearchCommand({ pattern: args.pattern, isContent });
+      const built = buildSearchCommand({
+        pattern: args.pattern,
+        isContent,
+        regex: args.regex,
+      });
       if (built.error) {
         return attachDescriptor({ error: built.error });
       }
@@ -8729,10 +8989,8 @@ async function executeToolInner(
             cwd: root,
             encoding: "utf8",
             timeout: 10000,
-            // Windows `findstr`/`dir /s` have no `head` cap (unlike the POSIX
-            // `| head -20`), so a large tree can blow past execSync's 1 MB
-            // default and throw ENOBUFS. Give it real headroom AND salvage the
-            // partial below — otherwise a busy repo silently reports "no matches".
+            // Uncapped native search output can exceed execSync's 1 MB default.
+            // Allow more headroom and preserve partial hits on ENOBUFS below.
             maxBuffer: 8 * 1024 * 1024,
           });
           _ingestSearchOutput(output, ictx);
@@ -10986,6 +11244,7 @@ function* _drainSubAgentUsage(sink) {
         type: "model-usage-unknown",
         ...boundary,
         code: u.code || "provider_transport_outcome_unknown",
+        ...(u.failure ? { failure: u.failure } : {}),
         ...(u.ledgerPersisted === true ? { ledgerPersisted: true } : {}),
       };
       continue;
@@ -11499,6 +11758,8 @@ async function _executeSpawnSubAgent(args, ctx) {
       ? { evolutionIngress: ctx.evolutionIngress }
       : {}),
     model: mdModel || parentLlm.model || undefined,
+    modelDecision: mdModel ? null : parentLlm.modelDecision,
+    decisionParentTaskId: parentLlm.decisionTaskId || parentSessionId,
     // Preserve the host's optional event channel across every nesting level.
     // It is observational only: child hooks/tools must never depend on a
     // headless consumer being connected.
@@ -12260,7 +12521,9 @@ export async function chatWithTools(rawMessages, options) {
 async function chatWithToolsDiagnosed(rawMessages, options) {
   let prepared = null;
   let destination = { provider: options.provider || "ollama" };
-  return withProviderRequestAdmission(
+  const observation = options[CONTEXT_WINDOW_OBSERVATION];
+  let estimatedInput = null;
+  const result = await withProviderRequestAdmission(
     {
       validate: (target, controls) =>
         prepared?.assertCurrent?.(target, controls),
@@ -12271,14 +12534,29 @@ async function chatWithToolsDiagnosed(rawMessages, options) {
       target: () => destination,
     },
     () =>
-      chatWithToolsAdmitted(rawMessages, options, (context, provider) => {
-        if (context) prepared = context;
-        if (provider) destination = { provider };
-      }),
+      chatWithToolsAdmitted(
+        rawMessages,
+        options,
+        (context, provider) => {
+          if (context) prepared = context;
+          if (provider) destination = { provider };
+        },
+        observation &&
+          ((target, messages, tools) => {
+            estimatedInput = observation.estimate(target, messages, tools);
+          }),
+      ),
   );
+  if (observation) observation.complete(result, estimatedInput);
+  return result;
 }
 
-async function chatWithToolsAdmitted(rawMessages, options, captureAdmission) {
+async function chatWithToolsAdmitted(
+  rawMessages,
+  options,
+  captureAdmission,
+  observeInput,
+) {
   rawMessages = projectRejectedToolArguments(rawMessages);
   if (options.serviceTier != null) {
     resolveModelServiceTier(
@@ -12520,6 +12798,95 @@ async function chatWithToolsAdmitted(rawMessages, options, captureAdmission) {
     return data;
   }
 
+  const retryDisabled =
+    options.workflowEffectId || options.disableTransportRetry === true;
+  const lkOutageIntervalMs =
+    retryDisabled || hasFormalBudgetProviderScope()
+      ? null
+      : resolveLkOutageRetryInterval(baseUrl);
+  const lkBackup = lkOutageIntervalMs
+    ? resolveLkBackupConnection(baseUrl)
+    : null;
+  const fetchLkModel = (url, init) =>
+    providerFetch(url, { ...init, redirect: "error" }).catch((error) => {
+      throw markProviderConnectFailure(error);
+    });
+  const lkResponseTimeout =
+    "LK model request timed out before receiving a response";
+  const fetchModel = lkOutageIntervalMs
+    ? (url, init) =>
+        _withModelResponseDeadline(
+          (requestSignal) =>
+            fetchLkModel(url, { ...init, signal: requestSignal }),
+          init.signal,
+          options.streamStallTimeoutMs,
+          lkResponseTimeout,
+        )
+    : providerFetch;
+  const retryModel = (operation, requestModel) =>
+    _retryStreamingChat(
+      (attempt) => operation(attempt, attempt % 2 === 1 ? lkBackup : null),
+      {
+        signal,
+        lkOutageIntervalMs,
+        lkBackup: Boolean(lkBackup),
+        deferLkModelRetry: options[LK_MODEL_RETRY] === true,
+        retries: retryDisabled ? 0 : undefined,
+        requirePreDispatch: provider === "custom",
+        strictRetryObserver: options.strictUsageTelemetry === true,
+        onRetry:
+          typeof options.onStreamRetry === "function"
+            ? (attempt, error, telemetry) =>
+                options.onStreamRetry(attempt, error, {
+                  ...telemetry,
+                  provider,
+                  model: requestModel,
+                })
+            : undefined,
+      },
+    );
+  const fetchJsonResponse = async (url, path, init, requestModel) => {
+    const attempt = async (_attempt, backup) => {
+      const request = async (requestSignal) => {
+        const fetchAttempt = lkOutageIntervalMs ? fetchLkModel : providerFetch;
+        const headers = backup
+          ? {
+              ...init.headers,
+              ...(provider === "anthropic"
+                ? { "x-api-key": backup.apiKey }
+                : { Authorization: `Bearer ${backup.apiKey}` }),
+            }
+          : init.headers;
+        const response = await fetchAttempt(
+          `${backup?.baseUrl || url}${path}`,
+          {
+            ...init,
+            headers,
+            signal: requestSignal,
+          },
+        ).catch((error) => {
+          throw provider === "custom"
+            ? markProviderConnectFailure(error)
+            : error;
+        });
+        return { response, data: response.ok ? await response.json() : null };
+      };
+      const result = lkOutageIntervalMs
+        ? await _withModelResponseDeadline(
+            request,
+            init.signal,
+            options.streamStallTimeoutMs,
+            lkResponseTimeout,
+          )
+        : await request(init.signal);
+      if (!result.response.ok) {
+        throw await createProviderResponseError(provider, result.response);
+      }
+      return result;
+    };
+    return lkOutageIntervalMs ? retryModel(attempt, requestModel) : attempt();
+  };
+
   if (provider === "anthropic") {
     const key = apiKey;
     if (!key) throw new Error("ANTHROPIC_API_KEY required");
@@ -12628,56 +12995,43 @@ async function chatWithToolsAdmitted(rawMessages, options, captureAdmission) {
     // and forward text deltas live, assembling tool_use blocks back into the
     // same {message, usage} shape the non-streaming path returns.
     if (typeof options.onToken === "function") {
-      return await _retryStreamingChat(
-        () =>
+      return await retryModel(
+        (_attempt, backup) =>
           _chatAnthropicStreaming(
-            `${url}/messages`,
+            `${backup?.baseUrl || url}/messages`,
             { ...body, stream: true },
-            { "x-api-key": key, "anthropic-version": "2023-06-01" },
+            {
+              "x-api-key": backup?.apiKey || key,
+              "anthropic-version": "2023-06-01",
+            },
             options.onToken,
             signal,
             options.onThinking,
             options.onStall,
             options.streamStallMs,
             options.streamStallTimeoutMs,
+            fetchModel,
           ),
-        {
-          signal,
-          retries:
-            options.workflowEffectId || options.disableTransportRetry === true
-              ? 0
-              : undefined,
-          strictRetryObserver: options.strictUsageTelemetry === true,
-          ...(typeof options.onStreamRetry === "function"
-            ? {
-                onRetry: (attempt, error, telemetry) =>
-                  options.onStreamRetry(attempt, error, {
-                    ...telemetry,
-                    provider: "anthropic",
-                    model: effModel,
-                  }),
-              }
-            : {}),
-        },
+        effModel,
       );
     }
 
-    const response = await providerFetch(`${url}/messages`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": key,
-        "anthropic-version": "2023-06-01",
+    const { data } = await fetchJsonResponse(
+      url,
+      "/messages",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": key,
+          "anthropic-version": "2023-06-01",
+        },
+        signal,
+        body: JSON.stringify(body),
       },
-      signal,
-      body: JSON.stringify(body),
-    });
+      effModel,
+    );
 
-    if (!response.ok) {
-      throw await createProviderResponseError("anthropic", response);
-    }
-
-    const data = await response.json();
     const normalized = _normalizeAnthropicResponse(data);
     if (_hasCompleteProviderUsage(data.usage)) {
       const cacheCreationTokens = _optionalProviderUsageCount(
@@ -12773,12 +13127,12 @@ async function chatWithToolsAdmitted(rawMessages, options, captureAdmission) {
       { messages, tools },
     );
     if (typeof options.onToken === "function") {
-      return await _retryStreamingChat(
-        (attempt = 0) =>
+      return await retryModel(
+        (attempt, backup) =>
           _chatOpenAIResponsesStreaming(
-            `${url}/responses`,
+            `${backup?.baseUrl || url}/responses`,
             responseBody,
-            key,
+            backup?.apiKey || key,
             options.onToken,
             signal,
             options.onThinking,
@@ -12788,25 +13142,9 @@ async function chatWithToolsAdmitted(rawMessages, options, captureAdmission) {
             supportsOpenAIRequestIdentity
               ? _physicalProviderRequestId(providerRequestId, attempt)
               : null,
+            fetchModel,
           ),
-        {
-          signal,
-          retries:
-            options.workflowEffectId || options.disableTransportRetry === true
-              ? 0
-              : undefined,
-          strictRetryObserver: options.strictUsageTelemetry === true,
-          ...(typeof options.onStreamRetry === "function"
-            ? {
-                onRetry: (attempt, error, telemetry) =>
-                  options.onStreamRetry(attempt, error, {
-                    ...telemetry,
-                    provider,
-                    model: effectiveModel,
-                  }),
-              }
-            : {}),
-        },
+        effectiveModel,
       );
     }
 
@@ -12814,23 +13152,26 @@ async function chatWithToolsAdmitted(rawMessages, options, captureAdmission) {
     // tools. Apply the same bounded transport retry and usage settlement used
     // by streaming; HTTP/provider verdicts and governed workflow calls retain
     // their existing no-replay rules.
-    return await _retryStreamingChat(
-      (attempt = 0) =>
-        _withResponsesRequestDeadline(
+    return await retryModel(
+      (attempt, backup) =>
+        _withModelResponseDeadline(
           async (requestSignal) => {
             const requestId = supportsOpenAIRequestIdentity
               ? _physicalProviderRequestId(providerRequestId, attempt)
               : null;
-            const response = await providerFetch(`${url}/responses`, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${key}`,
-                ...(requestId ? { "X-Client-Request-Id": requestId } : {}),
+            const response = await fetchModel(
+              `${backup?.baseUrl || url}/responses`,
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${backup?.apiKey || key}`,
+                  ...(requestId ? { "X-Client-Request-Id": requestId } : {}),
+                },
+                signal: requestSignal,
+                body: JSON.stringify(responseBody),
               },
-              signal: requestSignal,
-              body: JSON.stringify(responseBody),
-            });
+            );
             if (!response.ok) {
               throw await createProviderResponseError(provider, response);
             }
@@ -12856,28 +13197,17 @@ async function chatWithToolsAdmitted(rawMessages, options, captureAdmission) {
           },
           signal,
           options.streamStallTimeoutMs,
+          lkOutageIntervalMs ? lkResponseTimeout : undefined,
         ),
-      {
-        signal,
-        retries:
-          options.workflowEffectId || options.disableTransportRetry === true
-            ? 0
-            : undefined,
-        strictRetryObserver: options.strictUsageTelemetry === true,
-        ...(typeof options.onStreamRetry === "function"
-          ? {
-              onRetry: (attempt, error, telemetry) =>
-                options.onStreamRetry(attempt, error, {
-                  ...telemetry,
-                  provider,
-                  model: effectiveModel,
-                }),
-            }
-          : {}),
-      },
+      effectiveModel,
     );
   }
 
+  observeInput?.(
+    { provider, model: effectiveModel, baseUrl: url },
+    messages,
+    tools,
+  );
   registerModelInputProtocol(
     "openai-chat",
     { messages, tools },
@@ -12890,10 +13220,10 @@ async function chatWithToolsAdmitted(rawMessages, options, captureAdmission) {
   // stream the SSE response, forward content deltas live, and reassemble the
   // delta-fragmented tool_calls into the standard {message, usage} shape.
   if (typeof options.onToken === "function") {
-    return await _retryStreamingChat(
-      (attempt = 0) =>
+    return await retryModel(
+      (attempt, backup) =>
         _chatOpenAIStreaming(
-          `${url}/chat/completions`,
+          `${backup?.baseUrl || url}/chat/completions`,
           {
             model: effectiveModel,
             messages,
@@ -12904,7 +13234,7 @@ async function chatWithToolsAdmitted(rawMessages, options, captureAdmission) {
               ? { max_tokens: options.maxOutputTokens }
               : {}),
           },
-          key,
+          backup?.apiKey || key,
           options.onToken,
           signal,
           provider,
@@ -12914,53 +13244,39 @@ async function chatWithToolsAdmitted(rawMessages, options, captureAdmission) {
           supportsOpenAIRequestIdentity
             ? _physicalProviderRequestId(providerRequestId, attempt)
             : null,
+          fetchModel,
+          Boolean(lkOutageIntervalMs),
         ),
-      {
-        signal,
-        retries:
-          options.workflowEffectId || options.disableTransportRetry === true
-            ? 0
-            : undefined,
-        strictRetryObserver: options.strictUsageTelemetry === true,
-        ...(typeof options.onStreamRetry === "function"
-          ? {
-              onRetry: (attempt, error, telemetry) =>
-                options.onStreamRetry(attempt, error, {
-                  ...telemetry,
-                  provider,
-                  model: effectiveModel,
-                }),
-            }
-          : {}),
-      },
+      effectiveModel,
     );
   }
 
-  const response = await providerFetch(`${url}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(key ? { Authorization: `Bearer ${key}` } : {}),
-      ...(supportsOpenAIRequestIdentity && providerRequestId
-        ? { "X-Client-Request-Id": providerRequestId }
-        : {}),
+  const { response, data } = await fetchJsonResponse(
+    url,
+    "/chat/completions",
+    {
+      method: "POST",
+      ...(provider === "custom" ? { redirect: "error" } : {}),
+      headers: {
+        "Content-Type": "application/json",
+        ...(key ? { Authorization: `Bearer ${key}` } : {}),
+        ...(supportsOpenAIRequestIdentity && providerRequestId
+          ? { "X-Client-Request-Id": providerRequestId }
+          : {}),
+      },
+      signal,
+      body: JSON.stringify({
+        model: effectiveModel,
+        messages,
+        tools,
+        ...(options.maxOutputTokens
+          ? { max_tokens: options.maxOutputTokens }
+          : {}),
+      }),
     },
-    signal,
-    body: JSON.stringify({
-      model: effectiveModel,
-      messages,
-      tools,
-      ...(options.maxOutputTokens
-        ? { max_tokens: options.maxOutputTokens }
-        : {}),
-    }),
-  });
+    effectiveModel,
+  );
 
-  if (!response.ok) {
-    throw await createProviderResponseError(provider, response);
-  }
-
-  const data = await response.json();
   if (!data.choices || !data.choices[0]) {
     throw new Error("Invalid API response: no choices returned");
   }
@@ -13235,25 +13551,22 @@ const STREAM_STALL_TIMEOUT_MS = 180000;
 const _STREAM_STALL = Symbol("stream-stall");
 
 /** Bound the whole JSON attempt, including headers and a stalled body read. */
-async function _withResponsesRequestDeadline(
+async function _withModelResponseDeadline(
   operation,
   signal,
   configuredTimeout,
+  timeoutMessage = "OpenAI Responses request timed out before its complete response was received",
 ) {
   const timeoutMs = configuredTimeout ?? STREAM_STALL_TIMEOUT_MS;
   if (timeoutMs === 0) return operation(signal);
   if (!Number.isFinite(timeoutMs) || timeoutMs < 0 || timeoutMs > 2_147_483_647)
-    throw new RangeError("Invalid Responses request timeout");
+    throw new RangeError("Invalid model response timeout");
   const controller = new AbortController();
   const requestSignal = signal
     ? AbortSignal.any([signal, controller.signal])
     : controller.signal;
   const timer = setTimeout(() => {
-    const error = new Error(
-      "OpenAI Responses request timed out before its complete response was received",
-    );
-    error.code = "ETIMEDOUT";
-    controller.abort(error);
+    controller.abort(createModelResponseTimeout(timeoutMessage));
   }, timeoutMs);
   timer.unref?.();
   try {
@@ -13264,14 +13577,13 @@ async function _withResponsesRequestDeadline(
   }
 }
 
+const LK_MODEL_RETRY = Symbol("LK model retry");
+const deferredLkModelRetries = new WeakSet();
+
 /**
- * Run a streaming chat attempt with bounded auto-retry on transient API
- * connection drops (Claude-Code 2.1.181: "auto-retry for API connection drops
- * during thinking"). Only connection-level failures are retried (see
- * `_isRetryableStreamError`); user aborts and HTTP/status errors surface
- * immediately. Backoff is exponential and abort-aware. Transparent to the
- * caller: on success returns the attempt's result; on exhaustion rethrows the
- * last error — strictly better than today (one drop → instant error).
+ * Retry a model attempt after transient connection failures. Standard stream
+ * retries use bounded exponential backoff. LK outage recovery uses a fixed,
+ * cancellable interval and also recognizes explicit service unavailability.
  *
  * @param {() => Promise<any>} streamFn  invokes one `_chat*Streaming` attempt
  * @param {object} opts  { signal?, retries?, baseDelayMs?, onRetry?, strictRetryObserver?, sleep? }
@@ -13279,25 +13591,62 @@ async function _withResponsesRequestDeadline(
 export async function _retryStreamingChat(streamFn, opts = {}) {
   // Default budget honors CC_MAX_RETRIES / CLAUDE_CODE_MAX_RETRIES (capped 15);
   // an explicit opts.retries still wins (tests / callers that pin it).
-  const retries = opts.retries ?? resolveStreamRetryMax();
+  const retries =
+    opts.retries ??
+    (opts.lkOutageIntervalMs
+      ? resolveLkOutageRetryLimit()
+      : resolveStreamRetryMax());
   const base = opts.baseDelayMs ?? STREAM_RETRY_BASE_MS;
   const signal = opts.signal;
   const now = typeof opts.now === "function" ? opts.now : Date.now;
   let attempt = 0;
+  let unsettledResponseRetried = false;
   for (;;) {
     throwIfAborted(signal);
     const attemptStartedAt = now();
     try {
       return await streamFn(attempt);
     } catch (err) {
-      if (attempt >= retries || !_isRetryableStreamError(err, signal))
-        throw err;
+      if (attempt >= retries) throw err;
       const attemptEndedAt = now();
-      const delayMs = resolveStreamRetryDelay(err, attempt + 1, {
-        baseDelayMs: base,
-        now: attemptEndedAt,
-      });
-      if (delayMs === null) throw err;
+      let delayMs;
+      if (opts.lkOutageIntervalMs) {
+        delayMs = resolveLkOutageRetryDelay(
+          err,
+          opts.lkOutageIntervalMs,
+          signal,
+          attemptEndedAt,
+          unsettledResponseRetried,
+        );
+      } else if (
+        (!opts.requirePreDispatch || providerRequestWasNotSent(err)) &&
+        _isRetryableStreamError(err, signal)
+      ) {
+        delayMs = resolveStreamRetryDelay(err, attempt + 1, {
+          baseDelayMs: base,
+          now: attemptEndedAt,
+        });
+      }
+      if (delayMs == null) throw err;
+      if (
+        opts.lkOutageIntervalMs &&
+        opts.deferLkModelRetry &&
+        attempt === 0 &&
+        (isEarlyLkUpstreamError(err) || isProviderModelUnavailable(err))
+      ) {
+        // Transfer the existing replay allowance to a new model call. The
+        // agent loop will open a separate usage boundary for that model.
+        const serverDelay = resolveStreamRetryDelay(err, 1, {
+          baseDelayMs: 0,
+          maxDelayMs: 2_147_483_647,
+          now: attemptEndedAt,
+        });
+        if (serverDelay > 0)
+          await waitForStreamRetry(serverDelay, signal, { sleep: opts.sleep });
+        deferredLkModelRetries.add(err);
+        throw err;
+      }
+      unsettledResponseRetried ||= isLkUnsettledResponseFailure(err);
       attempt++;
       if (
         opts.strictRetryObserver === true &&
@@ -13313,6 +13662,8 @@ export async function _retryStreamingChat(streamFn, opts = {}) {
         try {
           const observation = opts.onRetry(attempt, err, {
             durationMs: Math.max(0, attemptEndedAt - attemptStartedAt),
+            ...(opts.lkOutageIntervalMs ? { retryDelayMs: delayMs } : {}),
+            ...(opts.lkBackup && attempt % 2 === 1 ? { lkBackup: true } : {}),
           });
           if (observation && typeof observation.then === "function") {
             void Promise.resolve(observation).catch(() => {});
@@ -13399,11 +13750,9 @@ export async function* _iterateStreamWithStall(reader, opts = {}) {
         } catch {
           /* best-effort release — the throw below is what matters */
         }
-        const err = new Error(
+        throw createModelResponseTimeout(
           `stream stalled: no data from API for ${Math.round(elapsed / 1000)}s`,
         );
-        err.code = "ETIMEDOUT";
-        throw err;
       }
       // Wake at whichever fires first: the one-shot stall hint or the timeout.
       const waits = [];
@@ -13520,8 +13869,9 @@ async function _chatAnthropicStreaming(
   onStall,
   stallMs,
   stallTimeoutMs,
+  fetchModel = providerFetch,
 ) {
-  const response = await providerFetch(apiUrl, {
+  const response = await fetchModel(apiUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...extraHeaders },
     signal,
@@ -13587,9 +13937,12 @@ async function _chatOpenAIStreaming(
   stallMs,
   stallTimeoutMs,
   providerRequestId = null,
+  fetchModel = providerFetch,
+  retryLkResponseTimeout = false,
 ) {
-  const response = await providerFetch(apiUrl, {
+  const response = await fetchModel(apiUrl, {
     method: "POST",
+    ...(provider === "custom" ? { redirect: "error" } : {}),
     headers: {
       "Content-Type": "application/json",
       ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
@@ -13599,6 +13952,8 @@ async function _chatOpenAIStreaming(
     },
     signal,
     body: JSON.stringify(body),
+  }).catch((error) => {
+    throw provider === "custom" ? markProviderConnectFailure(error) : error;
   });
   if (!response.ok) {
     throw await createProviderResponseError(provider, response);
@@ -13611,7 +13966,10 @@ async function _chatOpenAIStreaming(
   let buf = "";
   try {
     for await (const value of _iterateStreamWithStall(reader, {
-      onStall,
+      onStall:
+        provider === "custom" && typeof onStall === "function"
+          ? (elapsedMs) => onStall(elapsedMs, 0)
+          : onStall,
       stallMs,
       stallTimeoutMs,
     })) {
@@ -13629,6 +13987,36 @@ async function _chatOpenAIStreaming(
     }
   } catch (err) {
     attachStreamRetryMetadata(err, retryMetadata);
+    if (err?.code === CHAT_COMPLETIONS_STREAM_FAILED) {
+      cancelProviderStreamReader(reader);
+      throw err;
+    }
+    if (
+      retryLkResponseTimeout &&
+      isModelResponseTimeout(err) &&
+      !signal?.aborted &&
+      !ui.hasVisibleOutput() &&
+      !state.text &&
+      !state.finishReason &&
+      !state.streamDone &&
+      state.tools.length === 0 &&
+      state.inputTokens == null &&
+      state.outputTokens == null
+    ) {
+      cancelProviderStreamReader(reader);
+      throw err;
+    }
+    if (
+      provider === "custom" &&
+      !signal?.aborted &&
+      !isFormalBudgetError(err) &&
+      err?.isOutputBackpressureFailure !== true
+    ) {
+      return {
+        ..._finalizeTruncatedStream(_openaiFinalize, state),
+        streamFailure: markUnknownProviderOutcome(err),
+      };
+    }
     if (!ui.hasVisibleOutput() && !state.text && state.tools.length)
       err.noReplay = true;
     if (
@@ -13650,6 +14038,10 @@ async function _chatOpenAIStreaming(
     return out;
   }
   const out = _openaiFinalize(state);
+  if (provider === "custom" && !state.streamDone)
+    out.streamFailure = markUnknownProviderOutcome(
+      new Error("Model stream ended before its completion marker"),
+    );
   const providerReceipt = _openAIProviderRequestReceipt(
     response,
     { id: state.responseId },
@@ -13670,8 +14062,9 @@ async function _chatOpenAIResponsesStreaming(
   stallMs,
   stallTimeoutMs,
   providerRequestId = null,
+  fetchModel = providerFetch,
 ) {
-  const response = await providerFetch(apiUrl, {
+  const response = await fetchModel(apiUrl, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -14983,7 +15376,7 @@ async function _withSpan(recorder, name, attrs, fn, onResult, errCategory) {
   if (!recorder || typeof recorder.startSpan !== "function") return fn();
   const span = recorder.startSpan(name, attrs);
   try {
-    const r = await fn();
+    const r = await fn(span);
     if (onResult) {
       try {
         onResult(span, r);
@@ -14995,7 +15388,10 @@ async function _withSpan(recorder, name, attrs, fn, onResult, errCategory) {
     return r;
   } catch (err) {
     try {
-      span.recordException(err, errCategory || "error");
+      span.recordException(
+        name === "agent.model" ? { message: "Provider request failed" } : err,
+        errCategory || "error",
+      );
       span.end();
     } catch {
       /* span teardown is best-effort */
@@ -15256,6 +15652,12 @@ export async function* agentLoop(messages, options) {
   const { IterationBudget, WarningLevel } =
     await import("../lib/iteration-budget.js");
   const budget = options.iterationBudget || new IterationBudget();
+  const windowObservations =
+    options.provider === "custom" && options.contextMemoryModelWindowTokens
+      ? (
+          await import("../lib/context-memory-kernel/context-window-observations.js")
+        ).createContextWindowObservations(options)
+      : null;
   const { HostResourceBudget } = await import("../lib/host-resource-budget.js");
   const hostResourceBudget =
     options.hostResourceBudget || new HostResourceBudget();
@@ -15267,6 +15669,7 @@ export async function* agentLoop(messages, options) {
   const pendingSubtreeMutations = new Map();
   let subtreeMutationReprompted = false;
   let hasFileContentChanges = false;
+  let savedTestChangesPending = false;
   // Headless outer turns share this object; a new user turn gets a fresh one.
   const changeReviewState = options._changeReviewState || { requested: false };
   let independentReviewContext = null;
@@ -15328,7 +15731,10 @@ export async function* agentLoop(messages, options) {
       result.mutationPerformed !== false
     ) {
       pendingSubtreeMutations.delete(key);
-      if (effect === "file-content") hasFileContentChanges = true;
+      if (effect === "file-content") {
+        hasFileContentChanges = true;
+        savedTestChangesPending = options.checkSavedTests === true;
+      }
     }
   };
   const signal = options.signal || null;
@@ -15350,6 +15756,24 @@ export async function* agentLoop(messages, options) {
     { cwd: options.cwd || process.cwd() },
   );
   const hermeticExecution = options.hermeticExecution === true;
+  const nativeDeliveryRecovery = await createNativeDeliveryRecovery(options);
+  const deliveryBefore =
+    nativeDeliveryRecovery?.before ?? options.deliveryCheckpointSnapshot;
+  const deliveryCheckpoint =
+    nativeDeliveryRecovery?.checkpoint ||
+    (options.deliveryCheckpointSnapshot
+      ? createDeliveryCheckpoint(
+          options.cwd || process.cwd(),
+          options.deliveryCheckpointSnapshot,
+          signal,
+        )
+      : null);
+  if (nativeDeliveryRecovery)
+    yield {
+      type: "native-delivery-recovery",
+      kind: "policy-configured",
+      policy: nativeDeliveryRecovery.policy,
+    };
   if (options.reviewChanges === true && hermeticExecution) {
     if (changeReviewState.independentReviewPending === true) {
       const error = new Error(
@@ -15522,6 +15946,9 @@ export async function* agentLoop(messages, options) {
       model: options.model || null,
       baseUrl: options.baseUrl || null,
       apiKey: options.apiKey || null,
+      modelDecision: options.modelDecision || null,
+      onModelDecision: options.onModelDecision,
+      decisionTaskId: options.agentId || options.sessionId || runId,
       ...(typeof options.onUsageBoundary === "function"
         ? { onUsageBoundary: options.onUsageBoundary }
         : {}),
@@ -15708,6 +16135,58 @@ export async function* agentLoop(messages, options) {
   // as unknown. A workflow-bound request does the same: a hidden fallback
   // would be a second physical provider attempt under one durable effect.
   // Legacy sessions keep the existing self-healing behavior.
+  let configuredToolLlm = toolContext.llmOptions;
+  const hasCustomCompaction =
+    typeof options.compactionLlmQuery === "function" ||
+    Object.hasOwn(options, "_autoCompactor");
+  let compactionOptions = options;
+  let lastModelDecision = null;
+  const reportModelDecision = (decision) => {
+    if (typeof options.onModelDecision !== "function" || !decision) return;
+    const fingerprint = JSON.stringify(decision);
+    if (lastModelDecision === fingerprint) return;
+    lastModelDecision = fingerprint;
+    try {
+      options.onModelDecision(
+        modelDecisionTaskEvent(
+          options.agentId || options.sessionId || runId,
+          decision,
+          options.parentAgentId,
+        ),
+      );
+    } catch {
+      // A model decision receipt is observational.
+    }
+  };
+  reportModelDecision(options.modelDecision);
+
+  const notifyProviderFallback = (info) => {
+    if (recorder && info.reason !== "lk-model-suggestion")
+      recorder.counter("agent.model.fallback", 1, { reason: info.reason });
+    try {
+      if (typeof options.onProviderFallback === "function") {
+        options.onProviderFallback(info);
+      } else {
+        process.stderr.write(`\x1b[33m[provider] ${info.message}\x1b[0m\n`);
+      }
+    } catch {
+      // A notice must not affect model execution.
+    }
+  };
+  const requestedLkModel = options.model;
+  const lkModelCandidates =
+    !hermeticExecution && !configuredChatFn ? closestLkChatModels(options) : [];
+  const canSwitchLkModel = () =>
+    lkModelCandidates.length > 0 &&
+    budget.hasRemaining() &&
+    workflowEffectId == null &&
+    !hasFormalBudgetProviderScope() &&
+    !toolContext.sessionBudget &&
+    options.disableTransportRetry !== true &&
+    options.reviewChanges !== true &&
+    options.serviceTier == null &&
+    !hasImageContent(messages);
+
   if (
     options.runnableProviderFallback !== false &&
     options.strictUsageTelemetry !== true &&
@@ -15717,9 +16196,6 @@ export async function* agentLoop(messages, options) {
       await import("../lib/runnable-provider.js");
     llmCall = makeRunnableProviderFallback(llmCall, {
       onFallback: ({ from, to, reason, fromModel, toModel }) => {
-        // Telemetry: a provider/model fallback is a reliability signal — count
-        // it (keyed by reason) so a run's OTLP export shows retry/fallback rate.
-        if (recorder) recorder.counter("agent.model.fallback", 1, { reason });
         // Switching VENDORS (or relabelling via baseUrl) must NEVER be silent —
         // a user who configured volcengine deserves to know it ran on another
         // provider/model. Build a human message and hand it to the driver's
@@ -15731,20 +16207,14 @@ export async function* agentLoop(messages, options) {
             : reason === "model-mismatch"
               ? `模型 "${fromModel}" 不属于 ${from}，已改用其默认模型 "${toModel}"（用 cc config set llm.model 设置正确的 ${from} 模型）。`
               : `provider 配置与 baseUrl 不一致，已按 baseUrl 切换到 "${to}"。`;
-        const info = { from, to, reason, fromModel, toModel, message };
-        if (typeof options.onProviderFallback === "function") {
-          try {
-            options.onProviderFallback(info);
-          } catch {
-            /* surfacing is best-effort */
-          }
-          return;
-        }
-        try {
-          process.stderr.write(`\x1b[33m[provider] ${message}\x1b[0m\n`);
-        } catch {
-          /* notice is best-effort */
-        }
+        notifyProviderFallback({
+          from,
+          to,
+          reason,
+          fromModel,
+          toModel,
+          message,
+        });
       },
     });
   }
@@ -15839,7 +16309,129 @@ export async function* agentLoop(messages, options) {
     }
   };
 
+  let consecutiveDeliveryReadRounds = 0;
+  let lastInspectedTestVersions;
   while (budget.hasRemaining()) {
+    if (
+      options.checkSavedTests &&
+      !hermeticExecution &&
+      savedTestChangesPending &&
+      deliveryBefore &&
+      !independentReviewContext?.active
+    ) {
+      savedTestChangesPending = false;
+      const cwd = options.cwd || process.cwd();
+      const declaredTests = deliveryBefore.filter(({ path }) =>
+        /\.(?:test|spec)\.[cm]?js$/u.test(path),
+      );
+      const receipt = await verifyDelivery(
+        cwd,
+        declaredTests.length ? declaredTests : null,
+        { signal },
+      );
+      throwIfAborted(signal);
+      const files =
+        receipt?.files.filter(({ status }) => status === "changed") || [];
+      const versions = JSON.stringify(files);
+      if (files.length && versions !== lastInspectedTestVersions) {
+        lastInspectedTestVersions = versions;
+        const { inspectNativeCandidate } =
+          await import("../lib/native-candidate-static-preflight.js");
+        const inspected = [];
+        const issues = await inspectNativeCandidate(
+          cwd,
+          files,
+          signal,
+          inspected,
+        );
+        throwIfAborted(signal);
+        const checkedPaths = new Set(inspected.map(({ path }) => path));
+        const unverified = files.filter(({ path }) => !checkedPaths.has(path));
+        let execution;
+        const command = options.savedTestCommand;
+        if (command && options.shouldYieldToUser?.() !== true) {
+          const { summarizeSavedTestExecution } =
+            await import("../lib/saved-test-execution.js");
+          const canRunShell =
+            toolContext.effectiveAllowedToolNames.includes("run_shell");
+          const result = canRunShell
+            ? await executeTool(
+                "run_shell",
+                { command },
+                {
+                  ...toolContext,
+                  toolCallId: `saved-test-${randomUUID()}`,
+                  nonBlockingShell: true,
+                },
+              )
+            : null;
+          throwIfAborted(signal);
+          execution = summarizeSavedTestExecution(command, result);
+          const after = await verifyDelivery(cwd, declaredTests, { signal });
+          throwIfAborted(signal);
+          const current = after.files.filter(
+            ({ status }) => status === "changed",
+          );
+          if (JSON.stringify(current) !== versions) {
+            execution.status = "workspace-changed";
+          }
+        }
+        yield {
+          type: "saved-test-check",
+          check: "javascript-static",
+          inspected,
+          unverified,
+          testExecution: execution?.status || "not-run",
+          ...(execution
+            ? {
+                execution: { ...execution, files },
+              }
+            : {}),
+          firstIssue: issues[0] || null,
+        };
+        if (issues.length) {
+          const { path, line, code, name } = issues[0];
+          const message = `Saved test static check: ${path}:${line} ${code}${name ? ` (${name})` : ""}. Tests have not run.`;
+          appendMessages(
+            markRuntimeOnlySessionMessage({
+              role: "user",
+              content: message,
+            }),
+          );
+          yield { type: "iteration-warning", message };
+        } else if (execution?.status === "failed") {
+          appendMessages(
+            markRuntimeOnlySessionMessage({
+              role: "user",
+              content: `Saved test validation failed. Diagnostic from the test process: ${JSON.stringify(execution.firstError)}`,
+            }),
+          );
+        }
+      }
+    }
+    const checkpoint = await deliveryCheckpoint?.(
+      budget.remaining(),
+      consecutiveDeliveryReadRounds,
+      hasFileContentChanges,
+    );
+    if (checkpoint) {
+      appendMessages(
+        markRuntimeOnlySessionMessage({
+          role: "user",
+          content: checkpoint.prompt,
+        }),
+      );
+      const evidence = { ...checkpoint };
+      delete evidence.prompt;
+      if (nativeDeliveryRecovery)
+        yield { type: "native-delivery-recovery", ...evidence };
+      else
+        yield {
+          type: "iteration-warning",
+          message:
+            "The turn is nearing its budget. Save the expected deliverables.",
+        };
+    }
     if (loopMcpCatalog) {
       currentMcpSnapshot = readMcpToolCatalog(loopMcpCatalog);
       effectiveToolOptions = mergeMcpToolCatalog(
@@ -15915,14 +16507,79 @@ export async function* agentLoop(messages, options) {
       error.code = "CC_AGENT_REPEATED_REMOTE_READ";
       throw error;
     }
-    if (readFileLoopGuard.stalled && !readFileLoopGuard.hasEditRecoveryReads) {
+    const fileReadsStalled =
+      readFileLoopGuard.stalled && !readFileLoopGuard.hasEditRecoveryReads;
+    const lastDeliveryTurn =
+      budget.remaining() === 1 &&
+      consecutiveDeliveryReadRounds >= 6 &&
+      !readFileLoopGuard.hasEditRecoveryReads;
+    const lastCandidateCorrectionTurn =
+      budget.remaining() === 1 && nativeDeliveryRecovery?.correctionPending;
+    const earlyCandidateCorrectionTurn =
+      nativeDeliveryRecovery?.shouldCheckEarlyCorrection(
+        budget.remaining(),
+        consecutiveDeliveryReadRounds,
+      );
+    let deliverySynthesisRequired = false;
+    let correctionIssue = null;
+    if (
+      (fileReadsStalled ||
+        lastDeliveryTurn ||
+        lastCandidateCorrectionTurn ||
+        earlyCandidateCorrectionTurn) &&
+      deliveryBefore &&
+      hasFileContentChanges &&
+      !prActionTask &&
+      !remoteReadLoopGuard.synthesisRequired &&
+      !options.reviewChanges &&
+      !toolContext.settingsHooks &&
+      backgroundSubAgents.size === 0 &&
+      pendingSubtreeMutations.size === 0
+    ) {
+      const receipt = await verifyDelivery(toolContext.cwd, deliveryBefore, {
+        signal,
+      }).catch(() => null);
+      throwIfAborted(signal);
+      if (
+        receipt?.status === "verified" &&
+        (lastCandidateCorrectionTurn || earlyCandidateCorrectionTurn)
+      ) {
+        const correction = await nativeDeliveryRecovery.checkCorrection(
+          receipt,
+          budget.remaining(),
+        );
+        throwIfAborted(signal);
+        deliverySynthesisRequired =
+          (lastCandidateCorrectionTurn || fileReadsStalled) &&
+          correction?.passed === true;
+        correctionIssue = correction?.issue;
+        if (correctionIssue) {
+          yield {
+            type: "native-delivery-recovery",
+            kind: "candidate-correction-failed",
+            remainingModelTurns: budget.remaining(),
+            issues: [correctionIssue],
+          };
+        }
+      } else {
+        deliverySynthesisRequired = receipt?.status === "verified";
+      }
+    }
+    if (
+      fileReadsStalled &&
+      !deliverySynthesisRequired &&
+      !lastCandidateCorrectionTurn &&
+      !correctionIssue
+    ) {
       await _awaitBackgroundUsageSettlement(
         backgroundSubAgents,
         backgroundUsageFailureState,
       );
       yield* _drainSubAgentUsage(subAgentUsageSink);
       const error = new Error(
-        "Repeated file reads or identical large command outputs: the model did not resume the task after six no-progress batches and recovery guidance. The task is not complete. Use a targeted section or compute a bounded summary before retrying.",
+        readFileLoopGuard.repeatedSearchBatches >= 6
+          ? "Repeated file searches returned the same evidence or option error for six no-progress batches. The task is incomplete. Use retained findings, correct the rejected option, or identify the missing fact before retrying."
+          : "Repeated file reads or identical large command outputs: the model did not resume the task after six no-progress batches and recovery guidance. The task is not complete. Use a targeted section or compute a bounded summary before retrying.",
       );
       error.code = "CC_AGENT_REPEATED_FILE_READ";
       throw error;
@@ -16068,10 +16725,10 @@ export async function* agentLoop(messages, options) {
       let compactionUsageCall = null;
       let compactionObserverFailure = null;
       try {
-        const compactor = await _getAutoCompactor(options);
+        const compactor = await _getAutoCompactor(compactionOptions);
         if (compactor && compactor.shouldAutoCompact(messages)) {
           options.onBeforeCompaction?.();
-          compactionUsageState = _autoCompactionUsageState(options);
+          compactionUsageState = _autoCompactionUsageState(compactionOptions);
           compactionUsageState.calls = [];
           compactionUsageState.callSequence = budget.consumed;
           // This is the canonical pre-provider authority snapshot. A local
@@ -16354,10 +17011,14 @@ export async function* agentLoop(messages, options) {
             return;
           }
           if (
-            stats.saved > 0 &&
+            (stats.saved > 0 ||
+              (stats.canonicalAlreadySettled === true &&
+                ["committed", "degraded"].includes(
+                  stats.canonicalReceipt?.status,
+                ))) &&
             !_sameMessageSnapshot(compacted, authorityExpectedMessages)
           ) {
-            const liveExpectedMessages = [...messages];
+            const liveExpectedMessages = authorityExpectedMessages;
             try {
               await _settleAutomaticCompaction({
                 messages,
@@ -16704,9 +17365,16 @@ export async function* agentLoop(messages, options) {
         tool !== "read_file" &&
         !remoteReadLoopGuard.hasScopedContinuation(tool),
     );
+    // Once a file-delivery task repeats the same evidence, switching from
+    // read_file to search_files (or back) must not defeat the recovery turn.
+    // Keep the existing one-turn retry and stale edit-anchor exception.
+    const fileDeliveryInProgress = Boolean(
+      deliveryBefore || fileMutationScope || hasFileContentChanges,
+    );
+    const deliveryReadRecovery = fileDeliveryInProgress && readRecoveryTurn;
     const readToolRecoveryPaused =
       readRecoveryTurn &&
-      !taskRecoveryTurn &&
+      (!taskRecoveryTurn || deliveryReadRecovery) &&
       !readFileLoopGuard.hasEditRecoveryReads;
     if (newProgressIntervention) {
       lastTaskProgressIntervention = progressIntervention.key;
@@ -16722,10 +17390,21 @@ export async function* agentLoop(messages, options) {
       };
     }
     const pausedTools = new Set([
-      ...(readToolRecoveryPaused ? ["read_file"] : []),
+      ...(checkpoint?.kind === "candidate-repair-before-final"
+        ? ["read_file", "search_files", "list_dir"]
+        : []),
+      ...(checkpoint?.kind === "candidate-repair-focus"
+        ? ["search_files", "list_dir"]
+        : []),
+      ...(readToolRecoveryPaused && !readFileLoopGuard.hasSearchRecoveryReads
+        ? ["read_file"]
+        : []),
+      ...(deliveryReadRecovery ? ["search_files", "list_dir"] : []),
       ...(taskRecoveryTurn ? taskRecoveryTools : []),
       ...remoteRecoveryTools,
-      ...(prInvestigationExhausted || inspectionSynthesisRequired
+      ...(prInvestigationExhausted ||
+      inspectionSynthesisRequired ||
+      deliverySynthesisRequired
         ? getEffectiveToolDefinitions(effectiveToolOptions).map(
             (tool) => tool.function.name,
           )
@@ -16742,7 +17421,16 @@ export async function* agentLoop(messages, options) {
           ],
         }
       : effectiveToolOptions;
+    const searchReadRecoveryHint =
+      readToolRecoveryPaused &&
+      readFileLoopGuard.hasSearchRecoveryReads &&
+      getEffectiveToolDefinitions(iterationToolOptions).some(
+        (tool) => tool.function.name === "read_file",
+      )
+        ? readFileLoopGuard.searchRecoveryHint
+        : null;
     const readContext = [
+      searchReadRecoveryHint,
       independentReviewContext?.active
         ? null
         : options.getTaskWorklogContext?.(),
@@ -16806,6 +17494,22 @@ export async function* agentLoop(messages, options) {
       projectedUserTaskBinding = projected.taskBinding;
     }
     const contextMemoryTrustedSystemIndexes = [];
+    if (correctionIssue) {
+      callMessages = [
+        ...callMessages,
+        {
+          role: "system",
+          content:
+            "The operator checked the revised files and found a remaining failure. " +
+            JSON.stringify(correctionIssue) +
+            (lastCandidateCorrectionTurn
+              ? " This is the last model request. Use the updated diagnostic for a confirmed repair or report the unresolved failure."
+              : " Use the updated diagnostic to repair the saved candidate now and reserve a turn for the delivery summary.") +
+            " Independent acceptance has not run.",
+        },
+      ];
+      contextMemoryTrustedSystemIndexes.push(callMessages.length - 1);
+    }
     if (outputLimitRecoveryPending !== null) {
       // A synthetic user turn would replace the protected real task under
       // canonical context pressure. Keep this one-request hint out of history
@@ -16883,25 +17587,39 @@ export async function* agentLoop(messages, options) {
           role: "system",
           content:
             progressIntervention.guidance +
-            (taskRecoveryTurn
+            (taskRecoveryTurn && !deliveryReadRecovery
               ? ` Recovery remains active: ${taskRecoveryTools.join(", ")} are omitted until an actionable tool outcome. Unfinished scans and explicit target-section reads of at most 80 lines may continue; new whole-file discovery is paused. Focused search, authorized changes and verification remain available.`
               : ""),
         },
       ];
       contextMemoryTrustedSystemIndexes.push(callMessages.length - 1);
     }
-    if (readToolRecoveryPaused && !prInvestigationExhausted) {
+    if (
+      (readToolRecoveryPaused || deliveryReadRecovery) &&
+      !prInvestigationExhausted
+    ) {
       callMessages = [
         ...callMessages,
         {
           role: "system",
           content:
-            "File-read loop recovery: read_file is temporarily omitted for this model turn. Use the retained findings to choose a concrete next action or a focused search. Do not claim the user's task is complete merely because the file was read. Normal read_file availability resumes on the following turn.",
+            (deliveryReadRecovery
+              ? "Repeated local inspection returned the same evidence. Use the retained findings to make the requested file change, verify the saved work, or report the precise missing fact. Searches and directory listings are paused for this turn."
+              : "Repeated file reads returned the same evidence. Use the retained findings to choose a concrete next action or a focused search. Do not claim the task is complete merely because the file was read.") +
+            (searchReadRecoveryHint
+              ? " For this turn, read_file only accepts an exact cursor from the retained search continuation cursors."
+              : readToolRecoveryPaused
+                ? " Normal file reads are paused for this turn."
+                : ""),
         },
       ];
       contextMemoryTrustedSystemIndexes.push(callMessages.length - 1);
     }
-    if (readFileLoopGuard.recoveryHint && !prInvestigationExhausted) {
+    if (
+      readFileLoopGuard.recoveryHint &&
+      !deliveryReadRecovery &&
+      !prInvestigationExhausted
+    ) {
       callMessages = [
         ...callMessages,
         { role: "system", content: readFileLoopGuard.recoveryHint },
@@ -16957,6 +17675,26 @@ export async function* agentLoop(messages, options) {
       ];
       contextMemoryTrustedSystemIndexes.push(callMessages.length - 1);
     }
+    if (deliverySynthesisRequired) {
+      callMessages = [
+        ...callMessages,
+        {
+          role: "system",
+          content:
+            (fileReadsStalled
+              ? "Repeated file reads made no progress. "
+              : "This is the last model turn. ") +
+            "The expected files have verified changes. Give the final delivery summary now from the retained evidence. No tools may execute. Explicitly report unfinished work and any checks you did not run.",
+        },
+      ];
+      contextMemoryTrustedSystemIndexes.push(callMessages.length - 1);
+      yield {
+        type: "iteration-warning",
+        message: "Summarizing the saved deliverables before the turn ends.",
+      };
+    }
+
+    callMessages = projectProviderToolResults(callMessages);
 
     // Per-span unified ids (P2 observability): the run-level default attributes
     // stamp session/agent/workflow ids on every span, but turn/prompt ids are
@@ -16966,12 +17704,13 @@ export async function* agentLoop(messages, options) {
     // the run-level ids (turn.id correlates with the agent.iteration counter).
     let canonicalProviderContext = null;
     if (options.contextMemorySkipPlanning !== true) {
-      const { prepareCanonicalProviderContext } =
+      const { prepareCanonicalProviderContext, INPUT_ESTIMATE_MARGIN } =
         await import("../lib/context-memory-kernel/provider-context.js");
       canonicalProviderContext = await prepareCanonicalProviderContext(
         callMessages,
         {
           ...options,
+          [INPUT_ESTIMATE_MARGIN]: windowObservations?.marginFor(options) || 0,
           provider: options.provider || "ollama",
           ...(independentReviewContext?.active
             ? { contextMemoryRecall: false }
@@ -17003,6 +17742,19 @@ export async function* agentLoop(messages, options) {
         error.code = "CC_CHANGE_REVIEW_CONTEXT_LOST";
         throw error;
       }
+    }
+
+    // Input can arrive while compaction or provider context preparation awaits.
+    // Finish their settlement, then hand off before opening a paid call.
+    throwIfAborted(signal);
+    if (options.shouldYieldToUser?.() === true) {
+      await _awaitBackgroundUsageSettlement(
+        backgroundSubAgents,
+        backgroundUsageFailureState,
+      );
+      yield* _drainSubAgentUsage(subAgentUsageSink);
+      yield { type: "run-ended", runId, reason: "user-input-pending" };
+      return;
     }
 
     const modelIdAttrs = recorder
@@ -17048,14 +17800,19 @@ export async function* agentLoop(messages, options) {
     // Capture the custom adapter's input or the built-in adapter's final
     // projection. Commit visibility only after a successful model response.
     const readFileRequestContext = { messages: callMessages };
+    const inputObservation = canonicalProviderContext?.plan
+      ? windowObservations?.begin()
+      : null;
     const providerCallOptions = {
       [MODEL_INPUT_PLAN]: canonicalProviderContext?.plan || null,
       [MODEL_INPUT_TOOLS]:
         canonicalProviderContext?.selectedToolDefinitions || null,
       [READ_FILE_REQUEST_CONTEXT]: readFileRequestContext,
+      [CONTEXT_WINDOW_OBSERVATION]: inputObservation,
       ...(evolutionIngress !== null
         ? { ...requestOptions, evolutionIngress }
         : requestOptions),
+      [LK_MODEL_RETRY]: canSwitchLkModel(),
     };
     const originalExtraTools = requestOptions.extraToolDefinitions;
     if (Array.isArray(originalExtraTools)) {
@@ -17092,14 +17849,14 @@ export async function* agentLoop(messages, options) {
     providerCallOptions[MODEL_INPUT_USAGE_CALL] = modelUsageCall.callId;
     // Resolve before dispatch, including compatibility/skip-planning runs.
     // The panel and persisted transcript use this same request configuration.
-    const requestContextWindow =
-      canonicalProviderContext?.modelCapabilities?.contextWindowTokens ??
+    const requestModelProfile =
+      canonicalProviderContext?.modelCapabilities ??
       resolveModelCapabilityProfile({
         provider: options.provider || "ollama",
         model: options.model,
         baseUrl: options.baseUrl,
         contextMemoryModelWindowTokens: options.contextMemoryModelWindowTokens,
-      }).contextWindowTokens;
+      });
     // The consumer receives this boundary before `.next()` resumes into the
     // provider call, so a durable append failure can prevent spend.
     yield modelUsageCall;
@@ -17133,10 +17890,32 @@ export async function* agentLoop(messages, options) {
           "gen_ai.system": options.provider || "ollama",
           "gen_ai.request.model": options.model || "unknown",
           "agent.iteration": budget.consumed,
+          "agent.model.call_id": modelUsageCall.callId,
           ...(modelIdAttrs || {}),
         },
-        () =>
-          canonicalProviderContext?.admissionEnabled === true
+        (span) => {
+          const onRetry = providerCallOptions.onStreamRetry;
+          if (
+            typeof onRetry === "function" ||
+            (span && providerCallOptions.strictUsageTelemetry !== true)
+          ) {
+            providerCallOptions.onStreamRetry = (attempt, error, info = {}) => {
+              try {
+                span?.addEvent("provider.retry", {
+                  "agent.model.call_id": modelUsageCall.callId,
+                  "retry.attempt": attempt,
+                  "retry.reason": classifyStreamRetryReason(error),
+                });
+              } catch {
+                // Observation must not change the retry or persistence decision.
+              }
+              return onRetry?.(attempt, error, {
+                ...info,
+                callId: modelUsageCall.callId,
+              });
+            };
+          }
+          return canonicalProviderContext?.admissionEnabled === true
             ? withProviderRequestAdmission(
                 {
                   validate: canonicalProviderContext.assertCurrent,
@@ -17146,8 +17925,22 @@ export async function* agentLoop(messages, options) {
                 },
                 () => llmCall(callMessages, providerCallOptions),
               )
-            : llmCall(callMessages, providerCallOptions),
+            : llmCall(callMessages, providerCallOptions);
+        },
         (span, r) => {
+          if (r?.streamFailure) {
+            const failure = snapshotProviderFailure(
+              r.streamFailure,
+              providerStreamErrorDetails(r.streamFailure),
+            );
+            const category =
+              failure?.stream_category || "provider_stream_failure";
+            span.recordException(
+              { message: "Provider stream failed" },
+              category,
+            );
+            span.setAttribute("error.type", category);
+          }
           const t = _usageTokens(r?.usage);
           if (t) {
             if (t.input != null)
@@ -17196,8 +17989,9 @@ export async function* agentLoop(messages, options) {
           )
         : null;
     } catch (error) {
-      // Never retain provider error text in the usage ledger. Pause on a fixed
-      // unknown settlement, then rethrow only after the consumer resumes.
+      // Retain only bounded provider evidence before surfacing the original error.
+      const streamError = providerStreamErrorDetails(error);
+      const failure = snapshotProviderFailure(error, streamError);
       yield {
         type: "model-usage-unknown",
         callId: modelUsageCall.callId,
@@ -17205,7 +17999,57 @@ export async function* agentLoop(messages, options) {
         model: modelUsageCall.model,
         source: modelUsageCall.source,
         code: "provider_call_failed",
+        ...(failure ? { failure } : {}),
       };
+      const modelRejected = isProviderModelUnavailable(error);
+      const nextModel = lkModelCandidates[0];
+      if (
+        nextModel &&
+        !signal?.aborted &&
+        (modelRejected || streamError?.category === "upstream_failure")
+      ) {
+        const fromModel = options.model;
+        const provider = options.provider;
+        const switchModel =
+          canSwitchLkModel() &&
+          (deferredLkModelRetries.has(error) ||
+            (modelRejected &&
+              error.status < 500 &&
+              !isTerminalModelFailure(error) &&
+              !(error.retryAfterAt > Date.now())));
+        const reason = switchModel
+          ? "lk-model-unavailable"
+          : "lk-model-suggestion";
+        notifyProviderFallback({
+          from: provider,
+          to: provider,
+          fromModel,
+          toModel: nextModel,
+          reason,
+          message: switchModel
+            ? `LK 模型 ${fromModel} 不可用，正在尝试 ${nextModel}。`
+            : `LK 模型 ${fromModel} 不可用。可手动选择 ${nextModel} 后继续。`,
+        });
+        if (switchModel) {
+          throwIfAborted(signal);
+          lkModelCandidates.shift();
+          const modelDecision = normalizeModelDecision({
+            ...options.modelDecision,
+            requestedModel: requestedLkModel,
+            actualModel: nextModel,
+            provider,
+            fallbackReason: reason,
+          });
+          const route = { model: nextModel, modelDecision };
+          options = { ...options, ...route };
+          effectiveToolOptions = { ...effectiveToolOptions, ...route };
+          configuredToolLlm = { ...configuredToolLlm, ...route };
+          toolContext.llmOptions = configuredToolLlm;
+          compactionOptions = { ...compactionOptions, ...route };
+          reportModelDecision(modelDecision);
+          continue;
+        }
+      }
       await _awaitBackgroundUsageSettlement(
         backgroundSubAgents,
         backgroundUsageFailureState,
@@ -17214,6 +18058,15 @@ export async function* agentLoop(messages, options) {
     }
     if (recorder) recorder.counter("agent.model.calls", 1);
     const msg = result?.message;
+    if (hermeticExecution && process.env.CC_VERIFY01_DELIVERY_RECEIPTS === "1")
+      yield {
+        type: "model-response-summary",
+        ...summarizeNativeModelResponse(
+          msg,
+          budget.consumed,
+          result?.finishReason,
+        ),
+      };
 
     if (providerReceipt) {
       // Yield the provider-returned identifiers before billable usage. A host
@@ -17239,10 +18092,13 @@ export async function* agentLoop(messages, options) {
         provider: modelUsageCall.provider,
         model: modelUsageCall.model,
         usage: result.usage,
-        contextWindow: requestContextWindow,
+        contextWindow: requestModelProfile.contextWindowTokens,
+        windowSource: requestModelProfile.windowSource,
       };
+      inputObservation?.settle(result);
     } else {
       changeReviewState.usageKnown = false;
+      const failure = snapshotProviderFailure(result?.streamFailure);
       yield {
         type: "model-usage-unknown",
         callId: modelUsageCall.callId,
@@ -17250,6 +18106,7 @@ export async function* agentLoop(messages, options) {
         model: modelUsageCall.model,
         source: modelUsageCall.source,
         code: "provider_usage_missing",
+        ...(failure ? { failure } : {}),
       };
     }
     throwIfAborted(signal);
@@ -17262,6 +18119,14 @@ export async function* agentLoop(messages, options) {
       );
       error.code = "CC_CHANGE_REVIEW_USAGE_UNKNOWN";
       throw error;
+    }
+
+    if (result?.streamFailure) {
+      await _awaitBackgroundUsageSettlement(
+        backgroundSubAgents,
+        backgroundUsageFailureState,
+      );
+      throw result.streamFailure;
     }
 
     if (result?.finishReason === "content_filter") {
@@ -17294,6 +18159,69 @@ export async function* agentLoop(messages, options) {
       );
       error.code = "CC_MODEL_TERMINATION_INCOMPLETE";
       throw error;
+    }
+
+    const fallback = readModelFallback(result);
+    toolContext.llmOptions = fallback
+      ? {
+          ...configuredToolLlm,
+          ...fallback.route,
+          modelDecision: fallback.decision,
+        }
+      : configuredToolLlm;
+    if (fallback) {
+      reportModelDecision(fallback.decision);
+      const needsCompactionRoute =
+        compactionOptions === options ||
+        Object.entries(fallback.route).some(
+          ([key, value]) => compactionOptions[key] !== value,
+        );
+      if (
+        !hasCustomCompaction &&
+        needsCompactionRoute &&
+        (!configuredChatFn ||
+          (await import("./fallback-model.js")).isCanonicalFallbackChatFn(
+            configuredChatFn,
+          ))
+      ) {
+        compactionOptions = {
+          ...options,
+          ...fallback.route,
+          chatFn: undefined,
+        };
+        delete compactionOptions._autoCompactor;
+      }
+    } else {
+      if (compactionOptions !== options || lastModelDecision !== null) {
+        reportModelDecision(
+          configuredToolLlm.modelDecision ||
+            normalizeModelDecision({
+              requestedModel: options.model,
+              actualModel: result?.model || options.model,
+              provider: options.provider,
+            }),
+        );
+      }
+      compactionOptions = options;
+    }
+
+    if (deliverySynthesisRequired) {
+      if (
+        result?.finishReason === "length" ||
+        msg?.tool_calls?.length ||
+        typeof msg?.content !== "string" ||
+        !msg.content.trim()
+      ) {
+        if (!fileReadsStalled) break;
+        const error = new Error(
+          "Repeated reads stopped after saving the expected files. The model did not provide a complete summary. Review the saved files to continue.",
+        );
+        error.code = "CC_AGENT_REPEATED_FILE_READ";
+        throw error;
+      }
+      yield { type: "response-complete", content: msg.content };
+      yield { type: "run-ended", runId, reason: "complete" };
+      return;
     }
 
     if (result?.finishReason === "length") {
@@ -17415,6 +18343,18 @@ export async function* agentLoop(messages, options) {
       }
     }
 
+    if (deliveryCheckpoint) {
+      const readOnlyBatch =
+        toolCalls?.length > 0 &&
+        toolCalls.every(
+          (call) =>
+            _CHECKPOINT_READ_ONLY.has(call?.function?.name) &&
+            !effectiveToolOptions.externalToolExecutors?.[call.function.name],
+        );
+      consecutiveDeliveryReadRounds = readOnlyBatch
+        ? consecutiveDeliveryReadRounds + 1
+        : 0;
+    }
     if (!toolCalls || toolCalls.length === 0) {
       // A final answer while background sub-agents are still outstanding is
       // premature — their results must not be silently lost. Wait for ALL of
@@ -17512,6 +18452,27 @@ export async function* agentLoop(messages, options) {
           pendingMutations: pending,
         };
         return;
+      }
+      const continuation = await nativeDeliveryRecovery?.continuation(
+        budget.remaining(),
+      );
+      if (continuation) {
+        appendMessages(
+          markRuntimeOnlySessionMessage({
+            role: "assistant",
+            content: msg.content || "",
+          }),
+        );
+        appendMessages(
+          markRuntimeOnlySessionMessage({
+            role: "user",
+            content: continuation.prompt,
+          }),
+        );
+        const evidence = { ...continuation };
+        delete evidence.prompt;
+        yield { type: "native-delivery-recovery", ...evidence };
+        continue;
       }
       // Author completion is provisional until the independent review phase.
       if (
@@ -17679,6 +18640,7 @@ export async function* agentLoop(messages, options) {
     // falls through to the strictly sequential loop below.
     const parallelReads =
       !remoteReadLoopGuard.recoveryHint &&
+      !readToolRecoveryPaused &&
       options.parallelReadOnlyTools !== false &&
       !taskRecoveryTurn &&
       toolCalls.length > 1 &&
@@ -17788,7 +18750,16 @@ export async function* agentLoop(messages, options) {
           toolArgs,
           taskAdvanced,
         );
-        readFileLoopGuard.record(call.function.name, toolResult, taskAdvanced);
+        readFileLoopGuard.record(
+          call.function.name,
+          toolResult,
+          taskAdvanced,
+          fileDeliveryInProgress &&
+            !effectiveToolOptions.externalToolExecutors?.[call.function.name]
+            ? toolArgs
+            : null,
+          call.id,
+        );
         const failed = emitToolHookLifecycle({
           tool: call.function.name,
           args: toolArgs,
@@ -17949,7 +18920,14 @@ export async function* agentLoop(messages, options) {
         ((pausedTools.has(toolName) && !editRecoveryRead) ||
         (readToolRecoveryPaused &&
           toolName === "read_file" &&
-          !editRecoveryRead) ||
+          !editRecoveryRead &&
+          !(
+            typeof toolArgs?.path === "string" &&
+            readFileLoopGuard.canFollowSearch(
+              path.resolve(toolContext.cwd || process.cwd(), toolArgs.path),
+              toolArgs,
+            )
+          )) ||
         remoteReadLoopGuard.shouldPause(toolName, toolArgs) ||
         (taskRecoveryTurn &&
           toolName === "read_file" &&
@@ -17967,6 +18945,19 @@ export async function* agentLoop(messages, options) {
               success: false,
               code: TOOL_RECOVERY_PAUSED_CODE,
               error: `${toolName} is paused for loop recovery and was not executed. Use retained findings for an authorized action or report the specific blocker; do not repeat or disguise this call.`,
+              ...(searchReadRecoveryHint &&
+              toolName === "read_file" &&
+              typeof toolArgs?.path === "string"
+                ? {
+                    nextReads: readFileLoopGuard.searchRecoveryReads(
+                      path.resolve(
+                        toolContext.cwd || process.cwd(),
+                        toolArgs.path,
+                      ),
+                      toolArgs.offset,
+                    ),
+                  }
+                : {}),
             }
           : null) ||
         explicitPrCloseActionGuard.admission(toolName, toolArgs) ||
@@ -17987,7 +18978,8 @@ export async function* agentLoop(messages, options) {
           earlyAuthorityDenial,
         );
         const preExecutionDenied =
-          earlyAuthorityDenial.code === TOOL_RECOVERY_PAUSED_CODE;
+          earlyAuthorityDenial.code === TOOL_RECOVERY_PAUSED_CODE ||
+          earlyAuthorityDenial.code === "CC_PLAN_TOOL_ARGS_NOT_APPROVED";
         if (preExecutionDenied) {
           // Declare the rejected request without an execution/ledger boundary
           // or its arguments. Consumers can pair the refusal by provider ID.
@@ -18359,7 +19351,16 @@ export async function* agentLoop(messages, options) {
         explicitPrCloseActionGuard.record(toolName, toolArgs, toolResult);
         if (toolName === "edit_file_hashed")
           readFileLoopGuard.recordEditRecovery(toolResult);
-        readFileLoopGuard.record(toolName, toolResult, taskAdvanced);
+        readFileLoopGuard.record(
+          toolName,
+          toolResult,
+          taskAdvanced,
+          fileDeliveryInProgress &&
+            !effectiveToolOptions.externalToolExecutors?.[toolName]
+            ? toolArgs
+            : null,
+          call.id,
+        );
         const toolContent = warningMsg
           ? `${resultStr}\n\n${warningMsg}`
           : resultStr;

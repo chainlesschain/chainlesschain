@@ -120,10 +120,21 @@ async function loadTranscriptChanges({ sessionId, cursor, ...options }) {
       if (
         failure?.schema ===
           "chainlesschain.session-transcript-changes-error/v1" &&
-        failure.sessionId === sessionId &&
-        failure.code === "SESSION_TRANSCRIPT_CURSOR_STALE"
-      )
-        error.code = failure.code;
+        failure.sessionId === sessionId
+      ) {
+        if (failure.code === "SESSION_TRANSCRIPT_CURSOR_STALE")
+          error.code = failure.code;
+        if (
+          [
+            "SESSION_TRANSCRIPT_HISTORY_LIMIT",
+            "SESSION_TRANSCRIPT_UNAVAILABLE",
+          ].includes(failure.code)
+        ) {
+          error.code = failure.code;
+          error.message =
+            "Inspect the saved session with cc session verify " + sessionId;
+        }
+      }
     } catch {
       /* Non-JSON and integrity errors are never cursor expiration. */
     }

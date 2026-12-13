@@ -181,6 +181,44 @@ public final class PopupEnterRegression {
             equal(1, popup.actions);
             equal("dispatch-returned|hidden", f.receipt(label, false, "token\"\\\n", target));
         });
+        run("raw menu doClick leaves the model menu open beneath its modal dialog", f -> {
+            MenuPopup menu = new MenuPopup(f.frame);
+            menu.item.doClick();
+            equal(1, menu.actions);
+            equal(true, menu.visibleAtAction);
+            check(menu.popup.isVisible(), "raw doClick must reproduce the retained popup");
+        });
+        run("model menu activation closes the popup before opening the modal form", f -> {
+            MenuPopup menu = new MenuPopup(f.frame);
+            f.eval(menu.popup, ModelMenuScripts.activateFirst());
+            equal(1, ApplicationManager.getApplication().pendingCount());
+            ApplicationManager.getApplication().runNext();
+            equal(1, menu.actions);
+            equal(false, menu.visibleAtAction);
+            check(!menu.popup.isVisible(), "the invoking model menu must close");
+            equal(0, javax.swing.MenuSelectionManager.defaultManager().getSelectedPath().length);
+        });
+        run("a disabled model menu item cannot activate the form", f -> {
+            MenuPopup menu = new MenuPopup(f.frame);
+            menu.item.setEnabled(false);
+            expectFailure(() -> f.eval(menu.popup, ModelMenuScripts.activateFirst()), "disabled");
+            equal(0, menu.actions);
+            equal(0, ApplicationManager.getApplication().pendingCount());
+        });
+        run("a cancelled model menu cannot dispatch its deferred action", f -> {
+            MenuPopup menu = new MenuPopup(f.frame);
+            f.eval(menu.popup, ModelMenuScripts.activateFirst());
+            javax.swing.MenuSelectionManager.defaultManager().clearSelectedPath();
+            expectFailure(() -> ApplicationManager.getApplication().runNext(), "changed before activation");
+            equal(0, menu.actions);
+        });
+        run("model activation refuses a missing native action instead of raw doClick", f -> {
+            MenuPopup menu = new MenuPopup(f.frame);
+            menu.item.setActionMap(new javax.swing.ActionMap());
+            expectFailure(() -> f.eval(menu.popup, ModelMenuScripts.activateFirst()), "native menu action");
+            equal(0, menu.actions);
+            equal(0, ApplicationManager.getApplication().pendingCount());
+        });
         System.out.println("Popup Enter Rhino/Swing regression: " + passed + " passed");
     }
 
@@ -191,6 +229,7 @@ public final class PopupEnterRegression {
             catch (Throwable error) { failure[0] = error; }
             finally {
                 ApplicationManager.getApplication().clear();
+                javax.swing.MenuSelectionManager.defaultManager().clearSelectedPath();
                 for (Window window : Window.getWindows()) window.dispose();
             }
         });
@@ -233,6 +272,9 @@ public final class PopupEnterRegression {
             return eval(PopupEnterScripts.receipt(label, prefix, token, owner, target));
         }
         String eval(String script) {
+            return eval(frame, script);
+        }
+        String eval(Object component, String script) {
             Context context = Context.enter();
             try {
                 // Match Remote Robot's RhinoJavaScriptExecutor: component is
@@ -240,9 +282,46 @@ public final class PopupEnterRegression {
                 context.setOptimizationLevel(9);
                 context.setLanguageVersion(Context.VERSION_ES6);
                 ImporterTopLevel scope = new ImporterTopLevel(context);
-                scope.defineProperty("component", frame, ScriptableObject.EMPTY);
+                scope.defineProperty("component", component, ScriptableObject.EMPTY);
                 return Context.toString(context.evaluateString(scope, script, "generated-popup-script", 1, null));
             } finally { Context.exit(); }
+        }
+    }
+
+    /** Real menu and native action; keep its popup and modal child off screen. */
+    private static final class MenuPopup {
+        final javax.swing.JPopupMenu popup = new javax.swing.JPopupMenu();
+        final javax.swing.JMenuItem item = new javax.swing.JMenuItem("Configure LLM");
+        int actions;
+        boolean visibleAtAction;
+        MenuPopup(JFrame owner) {
+            item.addActionListener(event -> {
+                actions++;
+                visibleAtAction = popup.isVisible();
+                javax.swing.JDialog dialog = new javax.swing.JDialog(owner, "Model form", true);
+                dialog.setBounds(-20000, -20000, 240, 120);
+                SwingUtilities.invokeLater(dialog::dispose);
+                dialog.setVisible(true);
+            });
+            popup.add(item);
+            javax.swing.PopupFactory original = javax.swing.PopupFactory.getSharedInstance();
+            javax.swing.PopupFactory.setSharedInstance(new javax.swing.PopupFactory() {
+                @Override public javax.swing.Popup getPopup(java.awt.Component invoker,
+                        java.awt.Component contents, int x, int y) {
+                    JWindow window = new JWindow(owner);
+                    window.add(contents);
+                    window.setBounds(-20000, -20000, 240, 120);
+                    return new javax.swing.Popup() {
+                        @Override public void show() { window.setVisible(true); }
+                        @Override public void hide() { window.dispose(); }
+                    };
+                }
+            });
+            try { popup.show(owner, 0, 0); }
+            finally { javax.swing.PopupFactory.setSharedInstance(original); }
+            javax.swing.MenuSelectionManager.defaultManager().setSelectedPath(
+                    new javax.swing.MenuElement[]{popup, item});
+            check(popup.isShowing(), "the actual Swing menu must be showing");
         }
     }
 

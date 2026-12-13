@@ -1,0 +1,66 @@
+{
+  "scope": "VS Code and JetBrains chat event renderers, offline protocol replay",
+  "previousSource": "6cc692db1be512bdbae6f45e803ea674556b31f8",
+  "java": "openjdk 21.0.13.1 2026-11-17 LTS",
+  "node": "v22.20.0",
+  "comparedNewFiles": {
+    "packages/jetbrains-plugin/src/main/java/com/chainlesschain/ide/ChatEvents.java": "sha256:f4055c4cda8113d5e4ab743022ca8ba67efb4ba849df25d2e0ffb2d2caba452e",
+    "packages/vscode-extension/src/chat/chat-events.js": "sha256:c5df645e6ea9749888fbafd5422ba8bbe87a1e98d36e3c0ffb33d4ee7e22db5c",
+    "packages/vscode-extension/src/chat/agent-diagnostics.js": "sha256:3a5a444f3f6852586d3000171614bb747afdd8f8584e00d24ea9074993df763d"
+  },
+  "modelRequests": 0,
+  "nativeScoreChanged": false,
+  "panelsAgreed": true,
+  "events": [
+    {
+      "record": "delivery 16606299465 event 208",
+      "source": "recorded native event",
+      "before": "Candidate preflight: Assertion failed at packages/cli/__tests__/verify-followup-06.test.js:45. Independent acceptance is pending.",
+      "after": "Candidate preflight: Assertion failed at packages/cli/__tests__/verify-followup-06.test.js:45. The promise resolved when rejection was expected. Independent acceptance is pending.",
+      "issue": {
+        "code": "CANDIDATE_ASSERTION_FAILED",
+        "path": "packages/cli/__tests__/verify-followup-06.test.js",
+        "line": 45,
+        "reason": "unexpected-resolution"
+      }
+    },
+    {
+      "record": "delivery 16606299465 event 340",
+      "source": "recorded native event",
+      "before": "Candidate preflight: Assertion failed at packages/cli/__tests__/verify-followup-06.test.js:49. Independent acceptance is pending.",
+      "after": "Candidate preflight: Assertion failed at packages/cli/__tests__/verify-followup-06.test.js:49. The promise resolved when rejection was expected. Independent acceptance is pending.",
+      "issue": {
+        "code": "CANDIDATE_ASSERTION_FAILED",
+        "path": "packages/cli/__tests__/verify-followup-06.test.js",
+        "line": 49,
+        "reason": "unexpected-resolution"
+      }
+    },
+    {
+      "record": "independent acceptance 16605972020",
+      "source": "offline CLI projection of original candidate receipt",
+      "receiptDigest": "sha256:a53970ea12c7c23f52223ec8442dd2dbc10690b491619518e475e4e3961b20ac",
+      "before": "Candidate preflight: Test execution failed at packages/cli/__tests__/verify-followup-06.test.js:35. Independent acceptance is pending.",
+      "after": "Candidate preflight: Test execution failed at packages/cli/__tests__/verify-followup-06.test.js:35. The spy assertion received an ordinary function. Independent acceptance is pending.",
+      "issue": {
+        "code": "CANDIDATE_EXECUTION_FAILED",
+        "path": "packages/cli/__tests__/verify-followup-06.test.js",
+        "line": 35,
+        "reason": "spy-required"
+      }
+    },
+    {
+      "record": "independent acceptance 16607316214",
+      "source": "offline CLI projection of original candidate receipt",
+      "receiptDigest": "sha256:8e50d308d5af0db869c9e96308bd9bc7b4532313587466e3a477cccb1bed8e20",
+      "before": "Candidate preflight: Test execution failed at packages/cli/__tests__/verify-followup-06.test.js:18. Independent acceptance is pending.",
+      "after": "Candidate preflight: Test execution failed at packages/cli/__tests__/verify-followup-06.test.js:18. The object has no property matching the spy target. Independent acceptance is pending.",
+      "issue": {
+        "code": "CANDIDATE_EXECUTION_FAILED",
+        "path": "packages/cli/__tests__/verify-followup-06.test.js",
+        "line": 18,
+        "reason": "spy-target-missing"
+      }
+    }
+  ]
+}

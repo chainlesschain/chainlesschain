@@ -1,0 +1,118 @@
+{
+  "schema": "chainlesschain.release-public-channels/v1",
+  "observedAt": "2026-12-01T22:29:02.402Z",
+  "cli": {
+    "version": "0.166.168",
+    "source": "53c6bf14167284cf51ebbdd8cf69ae9701bfb914",
+    "publish": "https://github.com/longfa/chainlesschain/actions/runs/46698889862",
+    "readback": "https://github.com/longfa/chainlesschain/actions/runs/46706850424",
+    "integrity": "sha512-g9lKegTl+7PXquQk/w7FeeKSCx9qZ2um5C+4cpmyQaqgk+PvXhi1fKgPA4/0ywDvFZ7Qkg8uyeugzS29xOcvEA==",
+    "bytes": 9725535,
+    "archive": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.168.tgz",
+    "gates": {
+      "schema": 1,
+      "verifiedAt": "2026-12-01T17:01:22.668Z",
+      "repository": "longfa/chainlesschain",
+      "sha": "53c6bf14167284cf51ebbdd8cf69ae9701bfb914",
+      "gates": [
+        {
+          "workflow": "cli-ci.yml",
+          "name": "CLI CI",
+          "sha": "53c6bf14167284cf51ebbdd8cf69ae9701bfb914",
+          "evidenceSha": "74a9ea88a71fe6b02fb65a3f762f0ac956d1e1db",
+          "runId": 46633593006,
+          "runAttempt": 2,
+          "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/46633593006",
+          "conclusion": "failure",
+          "platforms": ["linux", "windows"],
+          "deferredPlatforms": ["macos"],
+          "deferredJobs": [
+            "test-macos / e2e (macos-15, shard 3/4)",
+            "test-macos / e2e (macos-15, shard 1/4)",
+            "test-macos / integration (macos-15, shard 4/8)",
+            "test-macos / integration (macos-15, shard 1/8)",
+            "test-macos / integration (macos-15, shard 5/8)",
+            "test-macos / integration (macos-15, shard 7/8)",
+            "test-macos / integration (macos-15, shard 8/8)",
+            "test-macos / integration (macos-15, shard 6/8)",
+            "test-macos / unit (macos-15, shard 2/4)",
+            "test-macos / unit (macos-15, shard 1/4)",
+            "Test-only PM exploration recovery three-OS aggregate",
+            "verify-cli"
+          ]
+        },
+        {
+          "workflow": "cli-strict-sandbox.yml",
+          "name": "CLI Strict Sandbox",
+          "sha": "53c6bf14167284cf51ebbdd8cf69ae9701bfb914",
+          "evidenceSha": "74a9ea88a71fe6b02fb65a3f762f0ac956d1e1db",
+          "runId": 46491314390,
+          "runAttempt": 3,
+          "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/46491314390",
+          "conclusion": "success",
+          "platforms": ["linux", "macos", "windows"]
+        }
+      ],
+      "reusedEvidence": {
+        "source": "74a9ea88a71fe6b02fb65a3f762f0ac956d1e1db",
+        "policyChanges": [
+          ".github/cli-npm-verified-evidence.json",
+          ".github/workflows/cli-ci.yml",
+          ".github/workflows/cli-strict-sandbox.yml",
+          ".github/workflows/npm-publish.yml",
+          "AGENTS.md",
+          "packages/cli/__tests__/unit/release-workflow-contract.test.js",
+          "packages/cli/__tests__/unit/verify-release-gates.test.js",
+          "packages/cli/scripts/budget-egress-reviewed-sources.json",
+          "packages/cli/scripts/verify-release-gates.mjs"
+        ]
+      }
+    }
+  },
+  "openVsx": {
+    "source": "53c6bf14167284cf51ebbdd8cf69ae9701bfb914",
+    "version": "0.37.204",
+    "recommendedCli": "0.166.168",
+    "observedAt": "2026-12-01T22:27:43.019Z",
+    "publish": "https://github.com/longfa/chainlesschain/actions/runs/46706745552",
+    "artifactId": 15520006326,
+    "artifactDigest": "sha256:f350e386973c2412e96a87766560a7731183e061410caf4e3380da83f8412dc5",
+    "public": {
+      "channel": "open-vsx",
+      "endpoint": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide",
+      "status": "ready",
+      "version": "0.37.204",
+      "latest": "0.37.204",
+      "downloadable": true,
+      "listed": true,
+      "registryArchiveSha256": "08d3a1170ec4534c138837725baab71d8229e1c2e70c2834bba68c1cbd95ff26",
+      "localArchiveSha256": "08d3a1170ec4534c138837725baab71d8229e1c2e70c2834bba68c1cbd95ff26",
+      "contentSha256": "07f827eac04f450e4adc9067ed6cd1be743100acc23856ea7b42f664468ddccd"
+    }
+  },
+  "jetbrains": {
+    "schema": "chainlesschain.release-public-jetbrains-readback/v1",
+    "observedAt": "2026-12-01T22:27:46.279Z",
+    "version": "0.4.217",
+    "recommendedCli": "0.166.168",
+    "sourceCommit": "53c6bf14167284cf51ebbdd8cf69ae9701bfb914",
+    "status": "public-verified",
+    "runId": 46706747309,
+    "workflow": "https://github.com/longfa/chainlesschain/actions/runs/46706747309",
+    "publishJobId": 142922150125,
+    "publishAttempt": 1,
+    "updateId": 1230917,
+    "approved": true,
+    "listed": true,
+    "hidden": false,
+    "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1230917",
+    "artifactId": 15529977115,
+    "artifactDigest": "sha256:de6be425b006bdc57ba6560930f89c4a5b60faf37d7d7c3c978a38e07a4a621c",
+    "officialArchiveSha256": "5ef5d97945d6805197109cbf5e79e7b53bdc68280d280db7b14fd5ac362e5d95",
+    "publicArchiveSha256": "0d388726de075632d327bd2a10589d6de89d2c394eb7fa407b5e3cd7b2537805",
+    "rawZipEqual": false,
+    "matchedEntries": 634,
+    "contentInventorySha256": "378faab20245b5d0b312ee98ad1938035fd04db5aadcfca2295a9933d683b30b",
+    "limits": "Actual approved/listed public plugin, matching every uncompressed content entry including nested JARs and CLI pairing. Container-byte differences are reported separately. This adds no model-task or paid-readiness result."
+  }
+}

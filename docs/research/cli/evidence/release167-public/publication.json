@@ -1,0 +1,126 @@
+{
+  "schema": "chainlesschain.public-release/v1",
+  "observedAt": "2026-11-29T04:05:16.610Z",
+  "cli": {
+    "version": "0.166.167",
+    "source": "d50c557204cd0a390037f81129ef99beccd0a67c",
+    "publishRun": "https://github.com/longfa/chainlesschain/actions/runs/46220283123",
+    "readbackRun": "https://github.com/longfa/chainlesschain/actions/runs/46222395221",
+    "integrity": "sha512-A9D88J3v7eT/nQV/wxSwLGOHZRjT3qWPYdjVZqXCBMLTNzS+GJ7nSF2smeRVARcGfcq6jvQkxrkA+k1AELYkOQ==",
+    "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.167.tgz",
+    "dependencies": {
+      "@chainlesschain/core-db": "0.1.5",
+      "@chainlesschain/core-env": "0.1.2",
+      "@chainlesschain/core-mtc": "0.2.3",
+      "@chainlesschain/core-infra": "0.1.1",
+      "@chainlesschain/core-config": "0.1.2",
+      "@chainlesschain/session-core": "0.3.27",
+      "@chainlesschain/core-multisig": "0.1.4",
+      "@chainlesschain/shared-logger": "0.1.1",
+      "@chainlesschain/personal-data-hub": "0.4.66",
+      "@chainlesschain/context-memory-kernel": "0.1.12"
+    }
+  },
+  "vscode": {
+    "version": "0.37.203",
+    "source": "c1748d7362235e04e0117ea325a4f3f8af67dc11",
+    "runId": 46210595677,
+    "pairedCli": "0.166.167",
+    "public": {
+      "channel": "open-vsx",
+      "endpoint": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide",
+      "status": "ready",
+      "version": "0.37.203",
+      "latest": "0.37.203",
+      "downloadable": true,
+      "listed": true,
+      "registryArchiveSha256": "d7ba0c191528c9078bbed5b33fedaf132bd766b3d6a94acfadafdcb57514466a",
+      "localArchiveSha256": "d7ba0c191528c9078bbed5b33fedaf132bd766b3d6a94acfadafdcb57514466a",
+      "contentSha256": "51969b94d2f9ef2189ae8ae153f405010673fc4b59028de186a1bbadcf56b899"
+    }
+  },
+  "scope": {
+    "jetbrains217": "candidate, not published by this release",
+    "modelTaskRetests": "none",
+    "paidReadiness": "NOT_PAID_READY",
+    "nativeAdmission": "NOT_ADMITTED",
+    "automaticPromotion": "HOLD"
+  },
+  "remediation": {
+    "schema": "chainlesschain.release-remediation/v1",
+    "cliVersion": "0.166.167",
+    "vscodeVersion": "0.37.203",
+    "originalSource": "c1748d7362235e04e0117ea325a4f3f8af67dc11",
+    "fixSource": "d50c557204cd0a390037f81129ef99beccd0a67c",
+    "pullRequest": "https://github.com/longfa/chainlesschain/pull/50",
+    "failures": [
+      {
+        "workflowRun": "https://github.com/longfa/chainlesschain/actions/runs/46220283123",
+        "attempt": 1,
+        "source": "d50c557204cd0a390037f81129ef99beccd0a67c",
+        "stage": "Publish chainlesschain (CLI): public registry tarball readback",
+        "trigger": "npm pack chainlesschain@0.166.167 --prefer-online --registry=https://registry.npmjs.org",
+        "error": "E404 for https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.167.tgz after 90 attempts",
+        "uploadAcceptedAt": "2026-11-29T03:32:58.4821411Z",
+        "registryMessage": "Your package is being processed and may take a few minutes to become available.",
+        "signedProvenanceLogIndex": 4170847366,
+        "failedAt": "2026-11-29T03:48:14.7725236Z",
+        "metadataVisibleAt": "2026-11-29T03:49:09.146Z",
+        "tarballVisibleAt": "2026-11-29T03:51:05.169Z",
+        "retryAttempt": 2,
+        "retryConclusion": "success",
+        "remediation": "Retry only the failed GitHub Actions publishing job against the same immutable tag and CLI tarball; skip duplicate upload after metadata appears, and require exact-byte and provenance readback before IDE publication"
+      },
+      {
+        "workflowRun": "https://github.com/longfa/chainlesschain/actions/runs/46210595677",
+        "stage": "Require published CLI before VS Code release",
+        "trigger": "ide-vscode-v0.37.203 tag; install chainlesschain@0.166.167 from public npm",
+        "error": "ETARGET: No matching version found for chainlesschain@0.166.167",
+        "uploadReached": false,
+        "retryAttempt": 2,
+        "retryConclusion": "success",
+        "publicReadbackAt": "2026-11-29T04:01:07.966Z",
+        "remediation": "Complete CLI exact-source gates and Actions OIDC publication before retrying the immutable IDE tag"
+      },
+      {
+        "workflowRun": "https://github.com/longfa/chainlesschain/actions/runs/46152341649",
+        "jobs": [141016108686, 141016108694],
+        "platform": "macos-15",
+        "trigger": [
+          "agent-core-workspace-path-guard.test.js: shares one deadline between path authorization and file I/O",
+          "agent-core-read-file-range.test.js: returns a stable timeout while file metadata is still pending",
+          "agent-core-read-file-range.test.js: interrupts a pending open, closes its late descriptor, and can read again",
+          "agent-core-read-file-range.test.js: caches repeated reads within a run and invalidates the cache when the file changes"
+        ],
+        "error": "Metadata/open barriers timed out after 90000 ms; cache open count was zero",
+        "cause": "Fixture paths under the macOS /var temporary-directory alias were compared literally with canonical /private/var paths used by read_file",
+        "remediation": "Canonicalize fixture roots before constructing mocked metadata/open paths; retain all existing production behavior and assertions",
+        "localRerun": {
+          "platform": "Windows",
+          "node": "22.20.0",
+          "command": "node ../../node_modules/vitest/vitest.mjs run __tests__/unit/agent-core-read-file-range.test.js __tests__/unit/agent-core-workspace-path-guard.test.js --reporter=dot",
+          "filesPassed": 2,
+          "testsPassed": 52,
+          "platformSkips": 2,
+          "status": "passed"
+        },
+        "authoritativeRerun": "https://github.com/longfa/chainlesschain/actions/runs/46212661724",
+        "macosRerun": {
+          "status": "passed",
+          "readFileRange": {
+            "jobId": 141193446434,
+            "testsPassed": 33,
+            "shardTestsPassed": 10744
+          },
+          "workspacePathGuard": {
+            "jobId": 141193446546,
+            "status": "passed",
+            "testsPassed": 19,
+            "windowsOnlySkips": 2,
+            "shardTestsPassed": 10503
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,327 @@
+{
+  "date": "2026-12-13",
+  "platform": "win32",
+  "source": {
+    "baseCommit": "bcc9463e0077162946c76c06c3f44e4bd27825bc",
+    "localChanges": true
+  },
+  "vscode": {
+    "hostVersion": "1.132.0",
+    "extensionVersion": "0.37.222",
+    "vsixSha256": "04482d851dc2de51447f78c7a0e181f853b8ebcfd987826887ae6d3c757862b8",
+    "journeyEvidenceFileSha256": "9eea0509b3a721ef37a5ee5d120b67a7e261253fc85ce671f6c392f8c75a367f",
+    "driver": "packages/vscode-extension/test/extension-host/driver/smoke.cjs",
+    "initialHostTrace": {
+      "phase": "initial",
+      "stage": "concurrent-diff-verified",
+      "at": "2026-12-13T00:15:53.978Z",
+      "accepted": 1,
+      "stale": 1,
+      "userEditPreserved": true
+    },
+    "restartActivation": "passed"
+  },
+  "localCli": {
+    "version": "0.166.186",
+    "tarballSha256": "fad0acf5c316c83225f64e4c3ba9b41786e9ad427dc5a440046a2fa27912d163",
+    "transport": "loopback WebSocket",
+    "taskStatus": "complete",
+    "scope": "workspace",
+    "transcriptPageSizes": [20, 2],
+    "transcriptEventCount": 23,
+    "contextOnly": true,
+    "foreignWorkspaceError": "CC_TASK_SESSION_UNAVAILABLE"
+  },
+  "rebuiltLocalCli": {
+    "version": "0.166.186",
+    "tarballSha256": "6301e2fc0e2d58b5f2a8acbea707f2469739ecd736c279fb30c81b086a474666",
+    "bundledWebPanel": true,
+    "windowsFreshInstall": "passed",
+    "installScripts": false,
+    "transcriptPageSizes": [20, 2],
+    "transcriptEventCount": 23,
+    "contextOnly": true,
+    "foreignWorkspaceError": "CC_TASK_SESSION_UNAVAILABLE"
+  },
+  "jetbrains": {
+    "extensionVersion": "0.4.236",
+    "jdk": "21",
+    "zipSha256": "82d6456d29367bfda9fa4be81fa4721842188570c652ee99acb2f11a2180e6f2",
+    "passedJUnitTests": 34,
+    "skippedJUnitTests": 1,
+    "nativeConcurrentReview": {
+      "hostVersion": "2024.2",
+      "driver": "packages/jetbrains-plugin/src/uiTest/java/com/chainlesschain/ide/uitest/BoundDiffNativeJourneyTest.java",
+      "passed": 1,
+      "accepted": 1,
+      "stale": 1,
+      "userEditPreserved": true,
+      "acceptedFinalTextMatchesDisk": true
+    }
+  },
+  "nativeTerminalDiff": {
+    "cliSourceCommit": "59d93fe2ebaf84061a117e5b14c0ec73150cd727",
+    "entry": "real terminal cc agent and an installed IDE bridge with test-controlled connection loss",
+    "cliEntry": "local source CLI bin",
+    "model": "loopback Ollama fixture",
+    "newNamedSessionRegression": "a fresh --session ID entered resume-only recovery and lost the IDE review route",
+    "cliTargetedTestsPassed": 194,
+    "cliNamedSessionE2ePassed": 1,
+    "vscode": {
+      "hostVersion": "1.132.0",
+      "extensionVersion": "0.37.222",
+      "vsixSha256": "3e80abe44f408fa9097f3f64f6351762b0ebf96fd9d86c0dd1497a52fc761ebe",
+      "hostTraceSha256": "ffaee11604523499d2d53b467a96fe406a671d5be7c66003ca09f2c9bb2014de",
+      "driver": "packages/vscode-extension/test/extension-host/driver/smoke.cjs",
+      "reviewBindingVerified": true,
+      "siblingReviewApproved": true,
+      "staleTerminalApprovalBlocked": true,
+      "userEditPreserved": true,
+      "refreshedPreviewUsesCurrentText": true,
+      "rendererWarning": "TextModel got disposed before DiffEditorWidget model got reset",
+      "result": "passed"
+    },
+    "jetbrains": {
+      "hostVersion": "2024.2",
+      "extensionVersion": "0.4.236",
+      "pluginSourceCommit": "9c84dbda5c508a3d967e44baeeb71a7ffb5e472f",
+      "zipSha256": "e44645540f1da27037fc5081bfdc43e1646bf97b05c39f78036f86fade78b38e",
+      "junitReceiptSha256": "bf28ec17a4e1a0d1d2ff518c5513174608f5430f886923ddf6b3b2d442084f23",
+      "driver": "packages/jetbrains-plugin/src/uiTest/java/com/chainlesschain/ide/uitest/BoundDiffNativeJourneyTest.java",
+      "toolDescriptionRegression": ["goToDefinition", "findReferences"],
+      "installedToolDefinitionsChecked": 19,
+      "semanticToolsTestsPassed": 31,
+      "siblingFixtureOutputPreserved": true,
+      "staleTerminalApprovalBlocked": true,
+      "savedUserEditPreserved": true,
+      "freshNativeReviewAcceptedWithCurrentText": true,
+      "freshReviewBindingVerified": true,
+      "result": "passed"
+    }
+  },
+  "savedTestExecution": {
+    "model": "loopback fixture",
+    "command": "node --test --test-reporter=tap new.test.cjs",
+    "headlessJson": {
+      "modelRequests": 2,
+      "testsExecuted": 1,
+      "receipt": "passed"
+    },
+    "interactiveNdjson": {
+      "modelRequests": 2,
+      "testsExecuted": 1,
+      "receipt": "passed"
+    }
+  },
+  "mcpRefreshRecovery": {
+    "transport": "loopback HTTP",
+    "notifications": false,
+    "toolNameChanged": false,
+    "oldArgumentsDispatched": 0,
+    "invalidTypeDispatched": 0,
+    "unknownOutcomeReplays": 0,
+    "targetedTestsPassed": 83,
+    "nestedArguments": {
+      "trigger": "same tool, array items changed from legacyId to documentId without a notification",
+      "reproducedBeforeFix": "the first stale nested payload was dispatched and returned CC_MCP_HTTP_TOOL_OUTCOME_UNKNOWN",
+      "staleArgumentsDispatched": 0,
+      "invalidNestedTypeDispatched": 0,
+      "staleArgumentsDispatchedAfterReconnect": 0,
+      "validRequestDispatchedBeforeReconnect": 1,
+      "validRequestDispatchedAfterReconnect": 1,
+      "unknownOutcomeReplays": 0,
+      "mcpClientTestsPassed": 356
+    }
+  },
+  "sharedWorktreeCleanup": {
+    "entry": "cc daemon rm",
+    "peerWorkingDirectory": "packages/entry inside a clean linked Git worktree",
+    "reproducedBeforeFix": "cleanup removed the clean worktree while a peer record still referenced its subdirectory",
+    "blockedCleanupExitCode": 1,
+    "blockedCleanupReason": "BACKGROUND_AGENT_WORKTREE_SHARED",
+    "bothRecordsRetained": true,
+    "worktreeAndTrackedFileRetained": true,
+    "removedAfterPeerRelease": true,
+    "siblingWithSimilarPathDoesNotBlock": true,
+    "targetedTestsPassed": 36
+  },
+  "offlineCandidatePreflight": {
+    "sourceCommit": "259a9b9d6f531c9f6e8f5a73a16ce83082fb1168",
+    "workflowReference": ".github/workflows/verify01-prerelease-packages.yml",
+    "offlineDiagnosticsAndCheckerTestsPassed": 106,
+    "recoveryAndWorkspaceEvidenceTestsPassed": 92,
+    "cliGeneratedCommandsHelpAndCompletions": "passed",
+    "ideAgentSdkAndElicitationCopies": "passed",
+    "jetBrainsVersionPairing": "passed",
+    "liveModelRequests": 0,
+    "nativeSampleVerdictsProduced": 0
+  },
+  "modelRetryTrace": {
+    "transportAttempts": 2,
+    "usageSettlements": 1,
+    "retryAndSettlementShareCallId": true,
+    "privateProviderErrorExported": false,
+    "targetedTestsPassed": 119
+  },
+  "interactiveDelivery": {
+    "terminal": {
+      "entry": "cc agent with the readline REPL and a loopback model",
+      "driver": "packages/cli/__tests__/e2e/repl-steering.test.js",
+      "providerRequestOrder": ["original task", "revised task", "later task"],
+      "completedToolResultsInSteeringRequest": 1,
+      "steeringPromptOccurrencesInSteeringRequest": 1,
+      "result": "passed"
+    },
+    "cliTargetedTestsPassed": 180,
+    "headlessStreamRetestPassed": 129,
+    "vscodeTargetedTestsPassed": 105,
+    "vscodeRenderer": {
+      "entry": "production Webview HTML in Electron with a fixture Extension Host transport",
+      "actions": ["queue", "steer", "interrupt"],
+      "result": "passed"
+    },
+    "jetbrainsTargetedTestsPassed": 59,
+    "jetbrainsPluginBuild": "passed",
+    "agentSdkProtocolCheck": "passed",
+    "rebuiltIdeArchives": {
+      "vscodeSha256": "2092478704e33d98b566db376161a8df0ab3b4e07ced2bae7f740f68890af700",
+      "jetbrainsSha256": "5a9986aff0440e0fab04008301723893d9349523b9d2538e13e23c1a1cabb31b",
+      "vscodeRepeatHostReceipt": "fresh VSIX installed; one attempt timed out waiting for the bridge lockfile",
+      "vscodeRepeatHostEvidenceSha256": "356417f5b069bd1fc5be447ed61a9310bfd7996e22e1706a72be57a5a0bfff03",
+      "steeringControlsReplayedInNativeHosts": false
+    },
+    "installedIdeSteering": {
+      "sourceBaseCommit": "0c3fecae222ce4a7caf9648814078f83671d035b",
+      "localChanges": true,
+      "peer": "deterministic local NDJSON fixture",
+      "actions": ["queue", "steer", "interrupt"],
+      "sameSessionAndChildProcess": true,
+      "vscode": {
+        "hostVersion": "1.132.0",
+        "extensionVersion": "0.37.222",
+        "vsixSha256": "3e80abe44f408fa9097f3f64f6351762b0ebf96fd9d86c0dd1497a52fc761ebe",
+        "fixtureTraceSha256": "f3510ec49198941a218c1cff24c40926795bdde456da5c732fbe58777c16e3a4",
+        "driver": "packages/vscode-extension/test/extension-host/driver/steering.cjs",
+        "result": "passed"
+      },
+      "jetbrains": {
+        "hostVersion": "2024.2",
+        "extensionVersion": "0.4.236",
+        "zipSha256": "254fdd90d35076de3afbd99e0c0030dcb5bf57951f879807dff653385dc71bef",
+        "fixtureTraceSha256": "9e87418cbd35c42232f49ca3633037b82bb25deeac542aa916cfc82999d7ca8c",
+        "junitResultSha256": "70b65e6516a9b532e597ac1a077819a4e45a3b712f0e1e14c63dbfa5dd15e916",
+        "driver": "IdeUiSmokeTest.installedChatSendsQueueSteerAndStop",
+        "result": "passed"
+      }
+    }
+  },
+  "webPanel": {
+    "entry": "fresh-installed cc ui --ui-mode full using bundled assets",
+    "tarballSha256": "6301e2fc0e2d58b5f2a8acbea707f2469739ecd736c279fb30c81b086a474666",
+    "browserHost": "Electron 39.8.10",
+    "workspaceTasks": 1,
+    "taskTitleVisible": true,
+    "foreignTaskVisible": false,
+    "opensOriginalChat": true
+  },
+  "desktop": {
+    "electronVersion": "39.8.10",
+    "scope": "focused native BrowserWindow, production IPC handlers and process broker",
+    "transcriptPageSizes": [20, 1],
+    "foreignWorkspaceDenied": true,
+    "mainBuild": "passed",
+    "rendererBuild": {
+      "status": "passed",
+      "modulesTransformed": 8021
+    },
+    "workspaceTaskView": {
+      "scope": "production WorkspaceTaskStatus.vue mounted in a real BrowserWindow",
+      "taskShown": true,
+      "foreignWorkspaceTaskHidden": true,
+      "visibleMessagesAfterPaging": 21,
+      "duplicates": 0
+    },
+    "fullTaskMonitor": {
+      "entry": "production desktop main and renderer builds",
+      "driver": "desktop-app-vue/scripts/test-workspace-task-journey.mjs",
+      "route": "/cowork/tasks",
+      "messages": 21,
+      "foreignTaskVisible": false,
+      "result": "passed"
+    },
+    "nsisStartupRegression": {
+      "version": "5.0.3-alpha.146",
+      "architecture": "x64",
+      "installerSha256": "da71789bb95dfa809f0619339fa4c81cbe88b982c930a9b56dfb57f325572201",
+      "extractedExecutableSha256": "145079f4caf866dc5cb69414d64e9df5b92de4269b4e811bb2fca0139671686c",
+      "signature": "unsigned",
+      "differentialUpdateArtifactCheck": "passed",
+      "entry": "Windows NSIS payload extracted to a temporary directory",
+      "failureStage": "createWindow before renderer preload",
+      "errorCode": "MODULE_NOT_FOUND",
+      "missingModule": "../../../../../packages/elicitation-schema",
+      "importer": "dist/main/ai-engine/code-agent/coding-agent-session-service.js",
+      "result": "failed"
+    },
+    "coldStartupRegression": {
+      "entry": "production desktop main and renderer builds during concurrent packaging",
+      "previousRetryBudgetMs": 15000,
+      "observedCliReadyAfterMs": 19174,
+      "trigger": "open the coding tasks tab with a fresh CLI profile",
+      "resultBeforeFix": "owned task did not load before the journey timed out",
+      "retryBudgetMs": 45000,
+      "targetedTestsPassed": 89,
+      "sourceCommit": "b9ba910122716ec872785b07f9f0f92eacd40b52"
+    },
+    "nsisReadback": {
+      "sourceCommit": "b9ba910122716ec872785b07f9f0f92eacd40b52",
+      "version": "5.0.3-alpha.146",
+      "architecture": "x64",
+      "builderVersion": "25.1.8",
+      "installerSha256": "34845b2d9d4f35dcbf53ca74ac645f107efe4460eaecc9faf7e1f0f71b5d5c74",
+      "blockmapSha256": "1f911f0541668a73b4ddfd79e57810749c598976450edac74d8aff45767dfa02",
+      "updateManifestSha256": "a1b71240c5a1040746e03b7ff9d9a739f3b1d55c414061f32bde33371372ee6e",
+      "extractedExecutableSha256": "1c247c9e0973c9e9c91895f3efa9f286d35e33159bc5dcebaf8e1e5ab0820192",
+      "appAsarSha256": "b558857faf024c56b5106390c12ee816a1fa312be88477321c3f140f02845ade",
+      "elicitationSchemaSha256": "47c6fd68734e1d382f4c8f5a795e0acab0dbc6f602fc4be244b2e0fc85edf7a6",
+      "signature": "unsigned",
+      "differentialUpdateArtifactCheck": "passed",
+      "updateManifestInstallerSizeAndSha512": "matched",
+      "entry": "isolated Windows launch from extracted NSIS payload",
+      "driver": "desktop-app-vue/scripts/test-workspace-task-journey.mjs --executable <extracted ChainlessChain.exe>",
+      "applicationReportedPackaged": true,
+      "cli": "bundled runtime",
+      "workspace": "packaged Coding Agent default workspace",
+      "route": "/cowork/tasks",
+      "transcriptPageSizes": [20, 1],
+      "messages": 21,
+      "duplicates": 0,
+      "foreignTaskVisible": false,
+      "result": "passed"
+    }
+  },
+  "linuxCliInstallAttempt": {
+    "tarballSha256": "fad0acf5c316c83225f64e4c3ba9b41786e9ad427dc5a440046a2fa27912d163",
+    "platform": "linux/x64 Docker Desktop",
+    "nodeVersions": ["22.20.0", "22.12.0"],
+    "verifiedStage": "archive hash and Node startup",
+    "interruptedStage": "npm install dependency resolution",
+    "entrySmokeReached": false
+  },
+  "rebuiltLinuxCli": {
+    "platform": "linux/x64 Docker Desktop, Debian Bookworm",
+    "nodeVersion": "22.12.0",
+    "tarballSha256": "6301e2fc0e2d58b5f2a8acbea707f2469739ecd736c279fb30c81b086a474666",
+    "lockedNpmCi": "passed",
+    "installScripts": false,
+    "reportedCliVersion": "0.166.186",
+    "initialProbeError": "CONFIG_HOME_UNSAFE when the probe started at /",
+    "replayWorkingDirectory": "/fixture-workspace",
+    "transcriptPageSizes": [20, 2],
+    "transcriptEventCount": 23,
+    "contextOnly": true,
+    "foreignWorkspaceError": "CC_TASK_SESSION_UNAVAILABLE",
+    "result": "passed"
+  },
+  "verify01": { "scoredSamples": 0, "scope": "local engineering replay" }
+}

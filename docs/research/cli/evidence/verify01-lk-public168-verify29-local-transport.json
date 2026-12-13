@@ -1,0 +1,47 @@
+{
+  "schema": "chainlesschain.verify01-reproduction/v1",
+  "sampleId": "verify-29",
+  "entry": "win32-vscode",
+  "model": "gpt-6.2-sol",
+  "versions": {
+    "cli": "0.166.168",
+    "openVsx": "0.37.204"
+  },
+  "original": {
+    "projectCommit": "53c6bf14167284cf51ebbdd8cf69ae9701bfb914",
+    "executionCommit": "8e00134d0e848c8b6cc9e3ffcf0601955a769a18",
+    "runId": 46766136917,
+    "jobId": 143071854223,
+    "artifactId": 15552156990,
+    "generationPassed": false,
+    "failure": "provider-fetch-failed",
+    "transportCauseCode": "ECONNRESET",
+    "brokerPhysicalRequests": 3,
+    "brokerRequestsWithUsage": 3,
+    "brokerErrorCode": null,
+    "lastBrokerReceiptFinishedAt": "2026-12-01T23:34:24.723Z",
+    "nativeDriverFailureAt": "2026-12-01T23:34:31.784Z",
+    "actualBilledCost": null
+  },
+  "confirmed": "The CLI terminal recorded a transport reset. All three broker requests settled successfully and no fourth provider request was recorded.",
+  "hypothesis": "The loopback client's pooled socket may have expired during the gap after the third response. The original sample does not identify the socket that reset.",
+  "fix": "The bounded diagnostic broker closes each local HTTP connection after delivering its response. Requests retain the original accounting and retry rules.",
+  "controlledReproduction": {
+    "testFile": "packages/cli/test-node/verify01-lk-diagnostic-broker.node-test.mjs",
+    "beforeConnectionHeader": "keep-alive",
+    "requiredConnectionHeader": "close",
+    "requestsChecked": 2
+  },
+  "targetedHostedRetest": {
+    "runId": 46772445665,
+    "executionCommit": "48b3f03dbdff0ed36c834d68991f0a4b50c94ec3",
+    "deliveryArtifactId": 15555120130,
+    "acceptanceArtifactId": 15554567194,
+    "generationPassed": true,
+    "independentAcceptancePassed": true,
+    "physicalRequests": 5,
+    "requestsWithUsage": 5,
+    "setupReceiptDigest": "sha256:5f8f2486b896ecdb05a40402eb8ab035eac368f54e68e1e68b1f10e571d237b0",
+    "checkReceiptDigest": "sha256:38632c901ed0347eab05b66db4f9b4a127b296f26f15cf56ea84a8c4bfc617bf"
+  }
+}

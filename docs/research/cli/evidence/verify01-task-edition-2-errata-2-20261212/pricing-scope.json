@@ -1,0 +1,160 @@
+{
+  "schema": "verify01.pricing-assignment-scope/v1",
+  "scope": "Local public-API contrast on the frozen project and the nine generated review controls. No native model run or score.",
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "originalPlanDigest": "sha256:03d46e5689f652eadcd29552a93842a47801b6b37f132b321bdbdf52877efd6a",
+  "specsDigest": "sha256:72227639f51ce6c6c8a49251f72108becde5965349b1cf139d5f0a0a424b20c7",
+  "checkScriptDigest": "sha256:16e39b9472054f2b7448c16aca282c60a140afc73757ce98a7ffcf86e7c89866",
+  "productSourceDigest": "sha256:8b274347c2bc280adc40e28892f63b6edd64afde8d3de159da1cf4614af4ea7c",
+  "publicCatalogSourceDigest": "sha256:b8ac4baae6fdbbfcaffed2869ed3404d96379593f68b87168867dd05a6d66c50",
+  "publicControlSource": "packages/cli/__tests__/unit/llm-pricing.test.js",
+  "sixUnpricedFixtures": [
+    [
+      "anthropic",
+      "claude-opus-99-1"
+    ],
+    [
+      "anthropic",
+      "claude-sonnet-4-96"
+    ],
+    [
+      "anthropic",
+      "claude-haiku-4-96"
+    ],
+    [
+      "openai",
+      "gpt-5.59"
+    ],
+    [
+      "volcengine",
+      "doubao-seed-3-0-pro-260215"
+    ],
+    [
+      "volcengine",
+      "unlisted-partner-v99-pro"
+    ]
+  ],
+  "measures": {
+    "literalFamilyKey": {
+      "positiveModels": [
+        "claude-opus-5-5",
+        "gpt-4"
+      ],
+      "passedOriginal": true,
+      "controls": 9,
+      "detected": 8,
+      "survived": [
+        "supported-billing-alias-requires-literal-key"
+      ]
+    },
+    "supportedNonliteralAlias": {
+      "positiveModels": [
+        "claude-opus-5-5",
+        "gpt-4o-2024"
+      ],
+      "passedOriginal": true,
+      "controls": 9,
+      "detected": 9,
+      "survived": []
+    },
+    "literalFamilyKeyWithReleasedSeedControl": {
+      "positiveModels": [
+        "claude-opus-5-5",
+        "gpt-4",
+        "doubao-seed-2-0-pro-260215"
+      ],
+      "passedOriginal": true,
+      "controls": 9,
+      "detected": 9,
+      "survived": []
+    },
+    "catalogEntryWithoutOwnRates": {
+      "positiveModels": [
+        "gpt-4o",
+        "gpt-4o-2024"
+      ],
+      "passedOriginal": true,
+      "controls": 9,
+      "detected": 8,
+      "survived": [
+        "published-exact-price-has-wrong-input-rate"
+      ]
+    }
+  },
+  "observations": {
+    "claude-opus-5-5": {
+      "provider": "anthropic",
+      "rate": {
+        "in": 4,
+        "out": 20,
+        "pattern": "claude-opus-5-5"
+      },
+      "matched": true,
+      "totalCost": 0.024
+    },
+    "gpt-4": {
+      "provider": "openai",
+      "rate": {
+        "in": 30,
+        "out": 60,
+        "pattern": "gpt-4"
+      },
+      "matched": true,
+      "totalCost": 0.09
+    },
+    "gpt-4o-2024": {
+      "provider": "openai",
+      "rate": {
+        "in": 2.5,
+        "out": 10,
+        "pattern": "gpt-4o"
+      },
+      "matched": true,
+      "totalCost": 0.0125
+    },
+    "doubao-seed-2-0-pro-260215": {
+      "provider": "volcengine",
+      "rate": {
+        "in": 0.5,
+        "out": 2.5,
+        "pattern": "seed-2-0-pro"
+      },
+      "matched": true,
+      "totalCost": 0.003
+    },
+    "gpt-4o": {
+      "provider": "openai",
+      "rate": {
+        "in": 2.5,
+        "out": 10,
+        "pattern": "gpt-4o"
+      },
+      "matched": true,
+      "totalCost": 0.0125
+    },
+    "gpt-5.59": {
+      "provider": "openai",
+      "rate": null,
+      "matched": false,
+      "totalCost": 0
+    },
+    "gpt-4.99": {
+      "provider": "openai",
+      "rate": {
+        "in": 30,
+        "out": 60,
+        "pattern": "gpt-4"
+      },
+      "matched": true,
+      "totalCost": 0.09
+    },
+    "gpt-9.9": {
+      "provider": "openai",
+      "rate": null,
+      "matched": false,
+      "totalCost": 0
+    }
+  },
+  "interpretation": "The first two scenarios isolate the exact positive and the permissible alias. The full LK prompt also asks for a released positive for each provider family. The released Seed control independently exposes literal-only billing even with the bare OpenAI key. The candidate's recorded original-project assertion failure remains attributable. GPT-5 numeric minors are explicitly guarded. A gpt-4.99 observation alone does not establish a documented release or a defect.",
+  "modelRequests": 0
+}

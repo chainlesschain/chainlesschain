@@ -29,6 +29,8 @@ import java.util.Set;
  */
 public final class LockfileWriter {
 
+    private static final PermissionEnforcer DEFAULT_PERMISSION_ENFORCER =
+            LockfileWriter::restrictToOwner;
     private final Path dir;
     private final java.util.function.LongPredicate processAlive;
     private final PermissionEnforcer permissionEnforcer;
@@ -49,19 +51,19 @@ public final class LockfileWriter {
     public LockfileWriter() {
         this(Paths.get(System.getProperty("user.home"), ".chainlesschain", "ide"),
                 LockfileWriter::defaultProcessAlive,
-                LockfileWriter::restrictToOwner,
+                DEFAULT_PERMISSION_ENFORCER,
                 BridgeSecurityPolicy::allowInsecureLockfilePermissions);
     }
 
     /** Test seam: point the writer at an arbitrary directory. */
     public LockfileWriter(Path lockDir) {
         this(lockDir, LockfileWriter::defaultProcessAlive,
-                LockfileWriter::restrictToOwner, () -> false);
+                DEFAULT_PERMISSION_ENFORCER, () -> false);
     }
 
     /** Test seam: arbitrary directory + a custom pid-liveness probe. */
     public LockfileWriter(Path lockDir, java.util.function.LongPredicate processAlive) {
-        this(lockDir, processAlive, LockfileWriter::restrictToOwner, () -> false);
+        this(lockDir, processAlive, DEFAULT_PERMISSION_ENFORCER, () -> false);
     }
 
     /** Test seam for permission failure and managed-degrade behavior. */
@@ -119,17 +121,7 @@ public final class LockfileWriter {
             if (Files.isSymbolicLink(dir)) {
                 throw new IOException("IDE lock directory must not be a symbolic link: " + dir);
             }
-            if (isWindows()) {
-                try {
-                    WindowsOwnerOnlyAcl.createDirectory(dir);
-                } catch (IOException failure) {
-                    if (!allowInsecure) throw failure;
-                    Files.createDirectories(dir);
-                }
-            } else {
-                Files.createDirectories(dir);
-            }
-            enforceOwnerOnly(dir, dirPermissions, allowInsecure);
+            prepareLockDirectory(dirPermissions, allowInsecure);
 
             Map<String, Object> lock = new LinkedHashMap<>();
             lock.put("ide", "jetbrains");
@@ -173,6 +165,23 @@ public final class LockfileWriter {
             if (failure instanceof IOException) throw (IOException) failure;
             throw new IOException("failed to publish secure IDE bridge lockfile", failure);
         }
+    }
+
+    private void prepareLockDirectory(Set<PosixFilePermission> permissions,
+                                      boolean allowInsecure) throws IOException {
+        if (isWindows()) {
+            try {
+                // The Windows command creates and reads back the directory ACL.
+                WindowsOwnerOnlyAcl.createDirectory(dir);
+                if (permissionEnforcer == DEFAULT_PERMISSION_ENFORCER) return;
+            } catch (IOException failure) {
+                if (!allowInsecure) throw failure;
+                Files.createDirectories(dir);
+            }
+        } else {
+            Files.createDirectories(dir);
+        }
+        enforceOwnerOnly(dir, permissions, allowInsecure);
     }
 
     private static String randomSuffix() {

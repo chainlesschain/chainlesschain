@@ -75,12 +75,18 @@ export const PRICE_TABLE = Object.freeze({
             : { cacheReadMultiplier: model.cacheReadMultiplier }),
         }),
       })),
-    // GPT-5 family (2026). Matching is longest-pattern-first, so dated/variant
-    // ids (gpt-5.5, gpt-5.5-pro, gpt-5.5-instant, …) resolve to the most
-    // specific rate; bare "gpt-5" is the catch-all base rate.
+    // GPT-5 rates from the OpenAI model pages and API pricing table.
+    // Dated IDs retain their generation's price.
+    { match: "gpt-5.6-sol", in: 5, out: 30 },
+    { match: "gpt-5.6-terra", in: 2, out: 12 },
+    { match: "gpt-5.6-luna", in: 0.2, out: 1.2 },
     { match: "gpt-5.5-pro", in: 30, out: 180 },
     { match: "gpt-5.5", in: 5, out: 30 },
     { match: "gpt-5.4", in: 2.5, out: 15 },
+    { match: "gpt-5.3-codex", in: 1.75, out: 14 },
+    { match: "gpt-5.3-chat", in: 1.75, out: 14 },
+    { match: "gpt-5.2", in: 1.75, out: 14 },
+    { match: "gpt-5.1", in: 1.25, out: 10 },
     { match: "gpt-5-mini", in: 0.25, out: 2 },
     { match: "gpt-5-nano", in: 0.05, out: 0.4 },
     { match: "gpt-5", in: 1.25, out: 10 },
@@ -109,7 +115,7 @@ export const PRICE_TABLE = Object.freeze({
   volcengine: [
     // Third-party DeepSeek V4 ids exposed by Ark use the same token-accounting
     // shape. Pricing them explicitly is required by USD-capped Agent/Team runs;
-    // falling through to the Doubao patterns would fail closed as unpriced.
+    // unlisted third-party IDs must never inherit a Doubao tier's price.
     { match: "deepseek-v4-pro", in: 0.435, out: 0.87 },
     { match: "deepseek-v4-flash", in: 0.14, out: 0.28 },
     // Doubao Seed 2.0 family (2026, e.g. doubao-seed-2-0-lite-260215) is
@@ -293,28 +299,89 @@ export function normalizePricingTerms(value) {
  */
 export function lookupRate(provider, model, table = PRICE_TABLE) {
   const p = String(provider || "").toLowerCase();
-  const m = String(model || "").toLowerCase();
+  const requested = String(model || "").toLowerCase();
   if (FREE_PROVIDERS.includes(p)) {
     return { in: 0, out: 0, pattern: "free" };
   }
   const entries = (table || PRICE_TABLE)[p];
   if (!entries) return null;
+  const modelId = requested.slice(requested.lastIndexOf("/") + 1);
+  const deepSeekVersioned =
+    (p === "volcengine" || p === "deepseek") && /^deepseek-v\d/u.test(modelId);
+  const doubaoFamily = /^(?:doubao|seed|pro|lite)(?:-|$)/u;
+  const openAiMinorGeneration =
+    p === "openai" ? /gpt-5\.\d+/u.exec(requested)?.[0] : undefined;
+  const anthropicVersion =
+    p === "anthropic"
+      ? /(?:^|[.:/])(?:claude-)?(opus|sonnet|haiku)-(\d+)(?:[.-](\d+))?(?=[.:-]|$)/u.exec(
+          requested,
+        )
+      : null;
+  const [, family, major, revision] = anthropicVersion || [];
+  const datedSnapshot = /^\d{8}$/u.test(revision);
+  // Normalize the version separator only for built-in alias matching.
+  const alias =
+    family === "opus" && major === "4"
+      ? requested.replace("opus-4.", "opus-4-")
+      : requested;
   // Longest pattern first so specific beats generic regardless of table order.
   const sorted = [...entries].sort((a, b) => b.match.length - a.match.length);
   for (const e of sorted) {
+    const m = e.exact || e.explicitOverride ? requested : alias;
     if (e.exact ? m === e.match : m.includes(e.match)) {
       // An unrecognized new generation must not inherit an older family price.
       // Explicit operator overrides remain authoritative.
+      if (!e.explicitOverride) {
+        if (
+          deepSeekVersioned &&
+          (!e.match.startsWith("deepseek-v") ||
+            !(modelId === e.match || modelId.startsWith(e.match + "-")))
+        )
+          continue;
+        if (
+          p === "volcengine" &&
+          doubaoFamily.test(e.match) &&
+          !doubaoFamily.test(modelId)
+        )
+          continue;
+      }
       if (
-        e.match === "haiku" &&
-        /(?:^|[.:/])(?:claude-)?haiku-(?:[5-9]|\d{2,})(?:[.-]|$)/u.test(m) &&
-        !e.explicitOverride
+        openAiMinorGeneration &&
+        !e.exact &&
+        !e.explicitOverride &&
+        e.match !== openAiMinorGeneration &&
+        !e.match.startsWith(`${openAiMinorGeneration}-`)
       )
         continue;
       if (
+        p === "volcengine" &&
+        /(?:^|[-./])seed-\d/u.test(m) &&
+        !e.explicitOverride &&
+        (!/^seed-\d/u.test(e.match) ||
+          !(m.endsWith(e.match) || m.includes(e.match + "-")))
+      )
+        continue;
+      if (major === "4" && revision && !e.explicitOverride && !e.exact) {
+        if (family === "haiku" && e.match === "haiku" && revision !== "5")
+          continue;
+        if (
+          family === "sonnet" &&
+          e.match === "sonnet" &&
+          !datedSnapshot &&
+          !["0", "5", "6"].includes(revision)
+        )
+          continue;
+        // A numeric Opus minor must match its entire billing key. In
+        // particular, 4-80 cannot use either 4-8 or the bare family price.
+        if (family === "opus" && e.match.startsWith("opus")) {
+          const key =
+            datedSnapshot || revision === "0" ? "opus" : `opus-4-${revision}`;
+          if (e.match !== key) continue;
+        }
+      }
+      if (
         ["opus", "sonnet", "haiku"].includes(e.match) &&
-        Number(/^claude-(?:opus|sonnet|haiku)-(\d+)(?:[.-]|$)/u.exec(m)?.[1]) >=
-          5 &&
+        Number(major) >= 5 &&
         !e.explicitOverride
       )
         continue;

@@ -13,6 +13,7 @@ import {
   resolveFallbackTarget,
 } from "../../src/runtime/fallback-model.js";
 import { resolveFallbackModels } from "../../src/commands/agent.js";
+import { createChatCompletionsStreamError } from "../../src/lib/stream-retry.js";
 
 describe("isRetryableModelError", () => {
   it("is true for overload / rate-limit / transient status codes", () => {
@@ -42,10 +43,27 @@ describe("isRetryableModelError", () => {
 });
 
 describe("makeFallbackChatFn", () => {
+  it("keeps a rate-limit stream error final after output reached the user", async () => {
+    const error = createChatCompletionsStreamError(
+      { type: "rate_limit_error" },
+      true,
+    );
+    const baseChatFn = vi
+      .fn()
+      .mockRejectedValueOnce(error)
+      .mockResolvedValue("backup");
+    const chat = makeFallbackChatFn({ baseChatFn, fallbackModel: "backup" });
+    await expect(chat([], { model: "primary" })).rejects.toBe(error);
+    expect(baseChatFn).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ["projection", { code: "CC_AGENT_EVOLUTION_INGRESS_FAILED" }],
     ["ledger", { runtimeLedgerPersistence: true }],
     ["workflow", { workflowEffectOutcomeUnknown: true }],
+    ["non-replayable response", { noReplay: true }],
+    ["visible output", { streamOutputVisible: true }],
+    ["output delivery failure", { isOutputBackpressureFailure: true }],
     ["budget", { code: "ERR_SESSION_BUDGET_IN_FLIGHT_LIMIT" }],
     ["abort", { name: "AbortError" }],
   ])(

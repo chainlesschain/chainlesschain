@@ -227,8 +227,8 @@
                 v-model:value="channel"
                 :disabled="configSaving || configLoading"
                 :options="[
-                  { value: 'manual', label: '官方服务 / 自定义渠道' },
                   { value: 'lk', label: 'LK API 聚合平台' },
+                  { value: 'manual', label: '官方服务 / 自定义渠道' },
                 ]"
                 @change="handleChannelChange"
               />
@@ -270,6 +270,12 @@
                 :disabled="configSaving || configLoading"
                 :options="lkModelOptions"
               />
+              <a-button :loading="lkCatalogLoading" @click="refreshLkModels"
+                >刷新模型</a-button
+              >
+              <small>{{
+                lkCatalogSource === "live" ? "平台最新目录" : "内置离线目录"
+              }}</small>
             </a-form-item>
             <!-- Provider -->
             <a-form-item v-if="channel !== 'lk'" label="Provider（提供商）">
@@ -456,6 +462,9 @@ const {
   showRestartHint,
   channel,
   lkProtocol,
+  lkCatalogSource,
+  lkCatalogLoading,
+  refreshLkModels,
   lkAddress,
   lkChannel,
   lkModelOptions,
@@ -474,15 +483,15 @@ const {
 } = useLlmConfiguration(ws, providersStore, message);
 
 const knownProviders = [
+  "custom",
   "ollama",
-  "openai",
-  "anthropic",
   "volcengine",
   "deepseek",
   "gemini",
+  "openai",
+  "anthropic",
   "groq",
   "mistral",
-  "custom",
   "zhipu",
 ];
 

@@ -1,0 +1,150 @@
+{
+  "schema": "chainlesschain.native-package-set/v1",
+  "resolvedAt": "2026-12-10T14:04:23.026Z",
+  "versions": {
+    "cli": "0.166.184",
+    "vscode": "0.37.220",
+    "jetbrains": "0.4.234",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "nativeDeliveryRecovery": "native-delivery-recovery-v5",
+  "cohort": {
+    "id": "lk-sol62-36plus9-provider-context-output10240-turn60-retry-v1",
+    "provider": "lk",
+    "model": "gpt-6.2-sol",
+    "endpoint": "https://api.vv666.ai/v1/chat/completions",
+    "executionId": "lk-sol62-candidate184-pricing-41385295ad3e",
+    "projectCommit": "41385295ad3e56af262bc5453281c719ca95ac7a",
+    "parentProjectCommit": "b2aa3aba082873570e85dce39b00754e5504ff37",
+    "projectSelection": "docs/research/cli/verify01-project-revisions/2026-12-10-lk-candidate184-pricing-recovery.json",
+    "samples": 45,
+    "ordinaryTasks": 36,
+    "independentFirstRuns": 9,
+    "historicalScoresUnchanged": true,
+    "formalObservation": false
+  },
+  "lkFollowup": {
+    "id": "lk-sol62-36plus9-provider-context-output10240-turn60-retry-v1",
+    "baselineRunId": 46228995428,
+    "baselineSource": "f23fe0c07e06866d93b1f9f89c92987c0f27040f",
+    "promptPolicy": "source-verified-candidate-contracts-v11",
+    "budgets": {
+      "modelTurns": 60,
+      "physicalRequests": 72,
+      "outputTokens": 10240,
+      "ordinaryDeadlineMs": 3600000,
+      "firstRunDeadlineMs": 5400000,
+      "providerRetries": 1
+    }
+  },
+  "diagnosticExecution": {
+    "contextPolicy": "provider"
+  },
+  "prepublication": {
+    "schema": "chainlesschain.verify01-prerelease-package-set/v1",
+    "distribution": "prerelease-actions-artifact",
+    "repository": "longfa/chainlesschain",
+    "workflow": ".github/workflows/verify01-prerelease-packages.yml",
+    "sourceCommit": "41385295ad3e56af262bc5453281c719ca95ac7a",
+    "runId": 48560488423,
+    "artifactId": 16412374020,
+    "artifactName": "verify01-prerelease-packages-41385295ad3e56af262bc5453281c719ca95ac7a",
+    "artifactDigest": "sha256:a474fed5b4d4cbbc18c358b9c9ae2293058fb1f98b6819ca865685f842d72934",
+    "files": {
+      "cli": {
+        "file": "chainlesschain-0.166.184.tgz",
+        "digest": "sha256:98e151c9d7f8c02c4843534eab05816180ece0b65a17f7cf816fe75b7178a894",
+        "integrity": "sha512-tcfxUhIfgnNpQgD1zWUKohqRqNWQNQZyoI6Jb0b5xCYjh5mR5SaB1Pts9EdWzo/zCsR0LaMYolQU4fZRhrc+kQ==",
+        "bytes": 9750032
+      },
+      "vscode": {
+        "file": "chainlesschain-ide-0.37.220.vsix",
+        "digest": "sha256:dce99d19f763406dc8d7cf3fae535fdcccd39e21f0555901266302edfab08f1f",
+        "integrity": "sha512-vzI54HpKB31iZiE8pr1QHn1E2lrOY9t5FfBecRFFdpTgcALA7QW2JChIzRYI1anIyYDNTGAjIdZ9jzFTkJ0aOA==",
+        "bytes": 789714
+      },
+      "jetbrains": {
+        "file": "chainlesschain-ide-bridge-0.4.234.zip",
+        "digest": "sha256:7ec836195925a466f425a8997ca0b98a42fa402a7370980a5811dd955dfdf8b1",
+        "integrity": "sha512-LAa55+t4R340hGT8j1E/TPLhv2tkCsKBDSa6z/tsZ6OTObdRgr2iuljuFX8P9YD44YpmGFXcHlllxnueHF+Cjg==",
+        "bytes": 1634033
+      }
+    },
+    "cliSourceFiles": [
+      {
+        "file": "bin/chainlesschain.js",
+        "digest": "sha256:32339064da330222d3f1129c201a5e9473441ed3d12b4758193696d3c3565547"
+      },
+      {
+        "file": "src/commands/agent.js",
+        "digest": "sha256:762b580c5d4e529b7f9cfc7baffdf404dfb6e38df223014658e52dcd6fadf9b7"
+      },
+      {
+        "file": "src/runtime/agent-core.js",
+        "digest": "sha256:ad39f882d31d0ce3130f3e49718f840f0d49d8beeef8eb1b1002651ef09a98a2"
+      },
+      {
+        "file": "src/lib/read-file-loop-guard.js",
+        "digest": "sha256:232e3ef371916f6c93839c72e28512e64ab3ff60aa8fa702966f96cf2a735187"
+      },
+      {
+        "file": "src/lib/coding-change-review-context.js",
+        "digest": "sha256:41fb28f0ee7f99721e4153b7f73b8c6cd44b6aaebaf1931da152b20f6947e8f1"
+      },
+      {
+        "file": "src/lib/coding-task-guidance.js",
+        "digest": "sha256:e8765a8f226b58cc3d5ae1ebb938d64cdc976e0013d2c687c757d74ace407123"
+      },
+      {
+        "file": "src/lib/tool-result-preview.js",
+        "digest": "sha256:7b1421c74a00a4f869b502a7aebe0380ed90a1bc13a8ca1390688c06a38cc16c"
+      },
+      {
+        "file": "src/lib/evolution/evidence-json-text.js",
+        "digest": "sha256:2023b1958e107fb27314b0518e73970e5ae0bab94fba4da72e7b1dcd197820d2"
+      },
+      {
+        "file": "src/lib/evolution/evolution-evidence-projector.js",
+        "digest": "sha256:bb9a0f805b682614a9c9743bd797dee2180b83d6b71e684f44f364c420f0dad5"
+      },
+      {
+        "file": "src/lib/model-capabilities.js",
+        "digest": "sha256:3153beb805ac7e044fb77e1594d39c140a55c5585067db49f111d5f92a35e865"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/provider-context.js",
+        "digest": "sha256:db8742e204423599617a5070e9c96f07db27bec0c52bffd4b9dd51f0095c543b"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/live-compaction.js",
+        "digest": "sha256:b89ab9960a62eea2b08502f0db5172db76c7b77000f18cf8f82cbd31201bd1a9"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/message-adapter.js",
+        "digest": "sha256:88df13cf95044e00d46d966740e08da1dde53bf9db663b712789dd496e1a5fc3"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/task-binding.js",
+        "digest": "sha256:44415b38b941fc0828a9830e20c46cdc13a87453aab94cd6ab0642f44a046257"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/jsonl-session-context-port.js",
+        "digest": "sha256:0ad674b5c94608974c6ffba76d3bcc83267928d61d629c02f98fe3e6b523486d"
+      },
+      {
+        "file": "src/runtime/message-roles.js",
+        "digest": "sha256:e60dcd7d2f24f5517d3ff706e9a5df9958aabd4390eb6fd655760ce1187b7a66"
+      },
+      {
+        "file": "src/lib/native-delivery-recovery.js",
+        "digest": "sha256:7520e8876213ba5d89185a048f41e5445b0ff68cbcabe5a1865962fe9124b783"
+      },
+      {
+        "file": "src/runtime/tool-argument-recovery.js",
+        "digest": "sha256:749ca33229ff71c3438f8621b2ef0dc603355a6c0ab93c055bc37986731ebc7c"
+      }
+    ],
+    "published": false
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "observedOn": "2026-12-02",
+  "mainReviewed": "437352a37c9aa7be648626cac33ae14f11c1ddc4",
+  "cli": {
+    "version": "0.166.170",
+    "tag": "v-npm-0-166-170",
+    "sourceCommit": "ecd3014052f2d52f2898eae395ddb372438760d6",
+    "publishRun": 46875521258,
+    "independentReadbackRun": 46879347910,
+    "archiveBytes": 9729037,
+    "integrity": "sha512-kY0UPYOYpPEdPTwudzC9LtrcMs2xjyLh9OAN7g1g9S/zc82QMoVPNwWDc7/uCiT5noMUp3JGVxhjro44ksr3gg==",
+    "directChildPinsVerified": 10,
+    "childPackagesDownloaded": 13,
+    "agentSdkVersion": "0.2.18",
+    "gates": [
+      {
+        "workflow": "CLI CI",
+        "run": 46849568711,
+        "attempt": 1,
+        "passedPlatforms": ["linux", "windows"],
+        "deferredJobs": [
+          "test-macos",
+          "Test-only PM exploration recovery three-OS aggregate"
+        ]
+      },
+      {
+        "workflow": "CLI Strict Sandbox",
+        "run": 46849568755,
+        "attempt": 1,
+        "passedPlatforms": ["linux", "windows"],
+        "deferredJobs": ["macOS native capability (macos-15)"]
+      }
+    ]
+  },
+  "openVsx": {
+    "version": "0.37.206",
+    "recommendedCli": "0.166.170",
+    "sourceCommit": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+    "publishRun": 46879532961,
+    "artifactId": 15601478234,
+    "archiveSha256": "90947ed7ba0e633928c3513c3728c6c41f139dc43693bd10592e8edd90a1cad8",
+    "archiveBytesMatch": true,
+    "listed": true
+  },
+  "jetBrains": {
+    "version": "0.4.218",
+    "recommendedCli": "0.166.170",
+    "sourceCommit": "a4ad6c7274bcb2e52260e0808785e1ea71c616af",
+    "publishRun": 46879533541,
+    "artifactId": 15609377564,
+    "marketplaceUpdateId": 1231274,
+    "approved": true,
+    "listed": true,
+    "matchedEntries": 635,
+    "officialArchiveSha256": "42d214fd8e76fa64dabb0bff29070c585539fade895e4ddd9b68bba87247dc6b",
+    "publicArchiveSha256": "fd9249f43eafeb479e74ba7768dac80b696440025cd3256c43e578955188a8f7"
+  },
+  "marketplaceOverviewRegression": {
+    "triggeringJob": 143359263097,
+    "missingInstallVersion": "0.166.168",
+    "fixPullRequest": 61,
+    "successfulCandidateJob": 143417528540,
+    "verifiedLocalUnitTests": 360
+  }
+}

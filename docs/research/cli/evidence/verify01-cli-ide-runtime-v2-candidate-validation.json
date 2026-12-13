@@ -1,0 +1,129 @@
+{
+  "schema": "chainlesschain.verify01-candidate-byte-validation/v1",
+  "source": "4acfaf0f1af0f1adf7dddce88f1c4a7e3e7162d0",
+  "runId": 46417194249,
+  "artifactId": 15376614005,
+  "artifactDigest": "sha256:fcb8a13d03447bbe73dd2ebad7a4a33d034b6b5e5488ef70bbd0b48aee3b8093",
+  "manifestPath": "docs/research/cli/verify01-package-sets/2026-11-30-lk-cli-ide-runtime-v2-candidate.json",
+  "manifestDigest": "sha256:c8e538be1b72fdb26ac2c32aef4abb1d28f477f5275ad09ff28bf9565e5e4257",
+  "scope": "Fetched Actions artifacts, exact source proof and package byte verification; not a published release, native model score, or package installation result.",
+  "published": false,
+  "verifiedPackageFiles": {
+    "cli": {
+      "file": "chainlesschain-0.166.167.tgz",
+      "digest": "sha256:fff1f21b587cb136e2438512d6e56cf5ed0c17dee1e2b730d324350c8d62d312",
+      "integrity": "sha512-67uEpt0fiyStgTc3UOuafhMfmBDHzk7849mqASVcCuuwCeqB+AWpzf2QgK6ecuhAHI4kQm1ctK7+wavpvDr42A==",
+      "bytes": 9724553
+    },
+    "vscode": {
+      "file": "chainlesschain-ide-0.37.203.vsix",
+      "digest": "sha256:33387fa8995a7d67d7ffa3512cf1fc9fbcf9b523ee9999ecf6cb1bf7163b77f4",
+      "integrity": "sha512-f46U7Sye4ldAo9/xjBwAghjxZ+fPa8IUiTzdYbOEsz/EyPoDyrghA+TEHsHODPlZJhTHp5xpEPILTymiNholVg==",
+      "bytes": 783740
+    },
+    "jetbrains": {
+      "file": "chainlesschain-ide-bridge-0.4.217.zip",
+      "digest": "sha256:66b03f5a653861a8126c37e8dda39ef52cd5ee568deca8a3373dd0589de8d872",
+      "integrity": "sha512-VevVE5aKRUlz3Z+X+j3+6B51PGQVwZu3W/l6JnMEVjImITIM/x9GHrp11oEWte0Pif47cTvtRb0BQ8jPEq0BDw==",
+      "bytes": 1624980
+    }
+  },
+  "verifiedSourceFiles": [
+    {
+      "file": "bin/chainlesschain.js",
+      "digest": "sha256:32339064da330222d3f1129c201a5e9473441ed3d12b4758193696d3c3565547"
+    },
+    {
+      "file": "src/commands/agent.js",
+      "digest": "sha256:983cb336a3a1fcf9cbb9e7b86b3a6e791d048c6ef3523610b8dfbd2ddce717cc"
+    },
+    {
+      "file": "src/runtime/agent-core.js",
+      "digest": "sha256:426231e20d6c8c5bc0a487617f1aff07c9af090d51560db2ed2fd54dcdda2b68"
+    },
+    {
+      "file": "src/lib/read-file-loop-guard.js",
+      "digest": "sha256:6459ae3ed86061d16a490c0f2c9f375a1029c4dcd40f41e998a8fd63a3469985"
+    },
+    {
+      "file": "src/lib/coding-change-review-context.js",
+      "digest": "sha256:41fb28f0ee7f99721e4153b7f73b8c6cd44b6aaebaf1931da152b20f6947e8f1"
+    },
+    {
+      "file": "src/lib/coding-task-guidance.js",
+      "digest": "sha256:77cca4eb2042ea3bca7effbd20fdd27e3f0ea96e48a89e066bba68fa19fb171b"
+    },
+    {
+      "file": "src/lib/tool-result-preview.js",
+      "digest": "sha256:7b1421c74a00a4f869b502a7aebe0380ed90a1bc13a8ca1390688c06a38cc16c"
+    },
+    {
+      "file": "src/lib/evolution/evidence-json-text.js",
+      "digest": "sha256:2023b1958e107fb27314b0518e73970e5ae0bab94fba4da72e7b1dcd197820d2"
+    },
+    {
+      "file": "src/lib/evolution/evolution-evidence-projector.js",
+      "digest": "sha256:bb9a0f805b682614a9c9743bd797dee2180b83d6b71e684f44f364c420f0dad5"
+    },
+    {
+      "file": "src/lib/model-capabilities.js",
+      "digest": "sha256:3153beb805ac7e044fb77e1594d39c140a55c5585067db49f111d5f92a35e865"
+    },
+    {
+      "file": "src/lib/context-memory-kernel/provider-context.js",
+      "digest": "sha256:c8becb901ca6e688e589dc96d67772fc7627a13cd66eb21686a4a93a2f930383"
+    },
+    {
+      "file": "src/lib/context-memory-kernel/live-compaction.js",
+      "digest": "sha256:a59268f96a87286d78d39f4a1d1a3a8cfb6c1dbf4eeff53a3a925d895bacbf60"
+    },
+    {
+      "file": "src/lib/context-memory-kernel/message-adapter.js",
+      "digest": "sha256:88df13cf95044e00d46d966740e08da1dde53bf9db663b712789dd496e1a5fc3"
+    },
+    {
+      "file": "src/lib/context-memory-kernel/task-binding.js",
+      "digest": "sha256:44415b38b941fc0828a9830e20c46cdc13a87453aab94cd6ab0642f44a046257"
+    },
+    {
+      "file": "src/lib/context-memory-kernel/jsonl-session-context-port.js",
+      "digest": "sha256:af56de83f273d89d4688d40e4f40493e683ff23db156f5bf93d73c71400f0a22"
+    },
+    {
+      "file": "src/runtime/message-roles.js",
+      "digest": "sha256:e60dcd7d2f24f5517d3ff706e9a5df9958aabd4390eb6fd655760ce1187b7a66"
+    },
+    {
+      "file": "src/lib/native-delivery-recovery.js",
+      "digest": "sha256:5473f38723c31d6cde8301f91bd02434eed379cf3da6a0c814e14fdf4ae42206"
+    },
+    {
+      "file": "src/runtime/tool-argument-recovery.js",
+      "digest": "sha256:749ca33229ff71c3438f8621b2ef0dc603355a6c0ab93c055bc37986731ebc7c"
+    }
+  ],
+  "nativeRecoveryModule": {
+    "file": "src/lib/native-delivery-recovery.js",
+    "digest": "sha256:5473f38723c31d6cde8301f91bd02434eed379cf3da6a0c814e14fdf4ae42206"
+  },
+  "versionPairing": {
+    "cli": "0.166.167",
+    "vscode": "0.37.203",
+    "jetbrains": "0.4.217",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "selection": {
+    "samples": [
+      "first-run-win32-cli",
+      "verify-07",
+      "verify-10",
+      "verify-13",
+      "verify-19",
+      "verify-30",
+      "verify-33"
+    ],
+    "originalAssignmentsRetained": true,
+    "historicalScoreUnchanged": true
+  }
+}

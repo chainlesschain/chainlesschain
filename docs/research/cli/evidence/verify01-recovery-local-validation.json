@@ -1,0 +1,121 @@
+{
+  "schema": "chainlesschain.verify01-local-fix-validation/v1",
+  "validatedOn": "2026-11-30",
+  "baseExecutionSource": "f23fe0c07e06866d93b1f9f89c92987c0f27040f",
+  "host": "win32",
+  "nodeVersion": "v22.20.0",
+  "formalSample": false,
+  "paidModelRequests": 0,
+  "githubMatrixVerified": false,
+  "full45ModelRunVerified": false,
+  "nodeTests": {
+    "passed": 79,
+    "failed": 0,
+    "skipped": 0,
+    "receiptPath": ".tmp/verify01-fix-validation/owned-node-tests.tap",
+    "receiptDigest": "sha256:dda11b9703290ac777ee854c7978cd7c9253a448c4db7e18f2112f3a92192da7"
+  },
+  "vitest": {
+    "files": 4,
+    "passed": 56,
+    "failed": 0,
+    "filesRun": [
+      "llm-pricing.test.js",
+      "verify01-review-pack.test.js",
+      "model-release-contract.test.js",
+      "session-usage.test.js"
+    ]
+  },
+  "originalSeedTrigger": {
+    "sampleId": "first-run-win32-jetbrains",
+    "passed": 2,
+    "failed": 0,
+    "basis": "Candidate rebuilt from successful write/edit tool records; local replay import path adjusted only. Independent behavior-mutation acceptance not claimed.",
+    "receiptPath": ".tmp/verify01-fix-validation/seed-trigger-after.json",
+    "receiptDigest": "sha256:da3833bafda30f1df1470d1d435ab69f78488b2a79e28171f4d989d53f91e034"
+  },
+  "originalRunnerFailureReplay": {
+    "records": 19,
+    "allRemainRejected": true
+  },
+  "historicalRoundReadback": {
+    "total": 45,
+    "passed": 23,
+    "generationPassed": 37,
+    "candidateAcceptancePassed": 25,
+    "missing": 0
+  },
+  "unchangedFrozenPlanDigest": "sha256:04b90d1a93cfd6556f91688a39508c69e4423671a7b6bcb85fac4dc7e82c0e13",
+  "currentSourceMutationAnchors": 42,
+  "codeBindings": [
+    {
+      "path": "packages/cli/__tests__/unit/llm-pricing.test.js",
+      "digest": "sha256:d002b3d48703fcedb2fb93fbd053313f3877a8f3a8a223d373875d331ed1513d"
+    },
+    {
+      "path": "packages/cli/scripts/verify01-lk-diagnostic-broker.mjs",
+      "digest": "sha256:3bc8ebd0d714a3c6cd0a5605356c1b1fbaf3248347f2c45d7ec9dde86a5a6a1e"
+    },
+    {
+      "path": "packages/cli/scripts/verify01-lk-followup.mjs",
+      "digest": "sha256:9f6c0a20e2bfb100f1216d7a16766cbac05dd471d38155a63b70b00efc947203"
+    },
+    {
+      "path": "packages/cli/scripts/verify01-native-acceptance-report.mjs",
+      "digest": "sha256:8dec7782fe8637ec1c1d2a364d8e49835b4c34e394b34d5037fa1202bdf014b1"
+    },
+    {
+      "path": "packages/cli/scripts/verify01-native-execution-budgets.mjs",
+      "digest": "sha256:70850f395d3824ddf124fa331d13a37ccc012f7b2cbde99b35cc031f7a7dc34c"
+    },
+    {
+      "path": "packages/cli/scripts/verify01-native-provider-profile.mjs",
+      "digest": "sha256:fc33b38e3156d34c1c4afff0b0009b461652dc7e962694547cb6fe2710ba43b4"
+    },
+    {
+      "path": "packages/cli/scripts/verify01-native-task-campaign.mjs",
+      "digest": "sha256:aeb3b4f07377c0a208b9e97add5497757ad1968aad73113a85ac85faf6ccc125"
+    },
+    {
+      "path": "packages/cli/scripts/verify01-native-task-checker.mjs",
+      "digest": "sha256:10d900af5970ad4fcb3a677f9042e177c7de8a1fe06c30bbd8ea077f0c611cf5"
+    },
+    {
+      "path": "packages/cli/scripts/verify01-project-revision.mjs",
+      "digest": "sha256:aa215236656ab31a340848d819732ec4c2c37070e12d8b82bed22f2226461c89"
+    },
+    {
+      "path": "packages/cli/scripts/verify01-review-runtime.mjs",
+      "digest": "sha256:0471b17907e311fcb19573ac1550fdbbb88c95380312755755f68c727c8b4c34"
+    },
+    {
+      "path": "packages/cli/src/lib/llm-pricing.js",
+      "digest": "sha256:06287f83a9f8e7db3ca010727e957e8ef71c5ac6523ea0f7d28b05faf6af9049"
+    },
+    {
+      "path": "packages/cli/test-node/fixtures/verify01-46228995428-runner-failures.json",
+      "digest": "sha256:d02f9851ec2616bd6e3b8b0f7296d544f6dc1b50c694c3285725aa0d86054254"
+    },
+    {
+      "path": "packages/cli/test-node/verify01-failure-diagnostics.node-test.mjs",
+      "digest": "sha256:5985032dab9eae417cd16767874082abb1fea3b757b8af68c32d610184d69542"
+    },
+    {
+      "path": "packages/cli/test-node/verify01-lk-followup.node-test.mjs",
+      "digest": "sha256:a0e1b235db3284548636170700ee7c0aa4658c9c2cabf8126bc1ebe8f7f33bb4"
+    },
+    {
+      "path": "packages/cli/test-node/verify01-native-acceptance-report.node-test.mjs",
+      "digest": "sha256:06ba49b40d9a4d285487805f2383790dd5322eb79bf50a383ea556080a743d29"
+    },
+    {
+      "path": "packages/cli/test-node/verify01-native-task-checker.node-test.mjs",
+      "digest": "sha256:0cac56cbafd5a194b4d40f9172d034c491da100c3c7bd41e7e4d22c688228ace"
+    },
+    {
+      "path": "packages/cli/test-node/verify01-project-revision.node-test.mjs",
+      "digest": "sha256:26df3f65d70f57a6d10d77b34e4cc1b14290ffb06fe7ca24e428f3a0d6afffe1"
+    }
+  ],
+  "isolation": "Staged-only snapshot validated in .tmp/verify01-owned-validation; concurrent stream-parser and install-self-check edits were excluded. Locked existing node_modules shared via a junction."
+}

@@ -13,6 +13,9 @@
 CLI / IDE 持续目标扩展的独立在线草稿连接、来源选择与未知结果查询，见 [Dots / Muse / Mods 实施进度](../agents/dots-muse-mods-implementation-progress-2026-10-07.md#cliide-在线待审草稿连接2026-10-18)。该能力仍为本地未发布实现。
 
 - [VERIFY-01：36+9 具体任务清单（火山引擎 v3）](./verify01-36-plus-9-task-list.md)
+- [VERIFY01 36+9 失败分析](./verify01-36-plus-9-failure-analysis.md)
+- [VERIFY01 CLI 与 IDE 插件改进记录](./verify01-cli-and-ide-plugin-improvements.md)
+- [VERIFY01 修复建议与下一轮验收](./verify01-cli-ide-recommendations.md)
 - [CLI .139 第三轮：verify-08 原生 1/1 通过，近期 OpenAI 待复测队列清空](./verify01-openai-139-r3-20261103/README.md)
 - [对照 Claude Code CLI 的补齐与优化建议](./CLAUDE_CODE_CLI_GAP_ANALYSIS_2026-07-09.md)
 - [ChainlessChain CLI 对照 Claude Code CLI 差距与优化建议](./CLAUDE_CODE_CLI_GAP_ANALYSIS.md)

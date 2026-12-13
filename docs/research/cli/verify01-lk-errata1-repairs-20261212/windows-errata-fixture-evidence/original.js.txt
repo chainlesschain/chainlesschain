@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { estimateCost, lookupRate } from "../src/lib/llm-pricing.js";
+import {
+  DOCUMENTED_ANTHROPIC_MODELS,
+  DOCUMENTED_OPENAI_MODELS,
+  LEGACY_MODEL_PROVIDERS,
+} from "../src/lib/model-context-catalog.js";
+
+describe("unknown new-family pricing", () => {
+  it("prices an exact registered generation and a documented pricing alias", () => {
+    const exactModel = "doubao-seed-1-6-260101";
+    const exactRate = lookupRate("volcengine", exactModel);
+    expect(exactRate).toMatchObject({ in: 0.11, out: 0.28 });
+    expect(
+      estimateCost({
+        provider: "volcengine",
+        model: exactModel,
+        inputTokens: 1000,
+        outputTokens: 1000,
+      }),
+    ).toMatchObject({
+      inputCost: 0.00011,
+      outputCost: 0.00028,
+      totalCost: 0.00039,
+      matched: true,
+    });
+
+    // GPT-4 is a billable pricing alias even though it is not an exact catalog entry.
+    expect(Object.hasOwn(DOCUMENTED_OPENAI_MODELS, "gpt-4")).toBe(false);
+    expect(lookupRate("openai", "gpt-4")).toMatchObject({ in: 30, out: 60 });
+    expect(
+      estimateCost({
+        provider: "openai",
+        model: "gpt-4",
+        inputTokens: 1000,
+        outputTokens: 1000,
+      }),
+    ).toMatchObject({ totalCost: 0.09, matched: true });
+  });
+
+  it.each([
+    ["anthropic", "claude-opus-9-0"],
+    ["anthropic", "claude-sonnet-9-0"],
+    ["anthropic", "claude-haiku-9-0"],
+    ["openai", "gpt-9.9"],
+    ["volcengine", "doubao-seed-9-0-pro"],
+    ["volcengine", "ark-doubao-premium-third-party"],
+  ])("leaves unregistered %s model %s unpriced", (provider, model) => {
+    expect(Object.hasOwn(LEGACY_MODEL_PROVIDERS, model)).toBe(false);
+    expect(
+      provider === "anthropic"
+        ? Object.hasOwn(DOCUMENTED_ANTHROPIC_MODELS, model)
+        : provider === "openai"
+          ? Object.hasOwn(DOCUMENTED_OPENAI_MODELS, model)
+          : false,
+    ).toBe(false);
+
+    expect(lookupRate(provider, model)).toBeNull();
+    expect(
+      estimateCost({ provider, model, inputTokens: 1000, outputTokens: 1000 }),
+    ).toMatchObject({
+      inputCost: 0,
+      outputCost: 0,
+      totalCost: 0,
+      matched: false,
+      rate: null,
+    });
+  });
+
+  it("recognizes released catalog generations as priced exact models", () => {
+    const releasedModels = [
+      ["anthropic", "claude-opus-5-5", DOCUMENTED_ANTHROPIC_MODELS],
+      ["anthropic", "claude-sonnet-5-5", DOCUMENTED_ANTHROPIC_MODELS],
+      ["anthropic", "claude-haiku-5-5", DOCUMENTED_ANTHROPIC_MODELS],
+      ["openai", "gpt-6.1-terra", DOCUMENTED_OPENAI_MODELS],
+    ];
+
+    for (const [provider, model, catalog] of releasedModels) {
+      expect(Object.hasOwn(catalog, model)).toBe(true);
+      expect(lookupRate(provider, model)).not.toBeNull();
+      expect(
+        estimateCost({ provider, model, inputTokens: 100, outputTokens: 100 })
+          .matched,
+      ).toBe(true);
+    }
+  });
+});

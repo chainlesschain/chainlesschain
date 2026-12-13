@@ -213,7 +213,7 @@ export class SSHBackend extends ExecutionBackend {
   execute(command, opts = {}) {
     const timeout = opts.timeout || 60000;
     const maxBuffer = opts.maxBuffer || 1024 * 1024;
-    const cwd = opts.cwd || this.workdir;
+    const cwd = String(opts.cwd || this.workdir);
 
     if (!this.host) {
       return {
@@ -224,16 +224,24 @@ export class SSHBackend extends ExecutionBackend {
     }
 
     const userHost = this.user ? `${this.user}@${this.host}` : this.host;
+    const remoteCwd =
+      cwd === "~"
+        ? '"$HOME"'
+        : cwd.startsWith("~/")
+          ? `"$HOME"/${quotePosixShellArg(cwd.slice(2))}`
+          : quotePosixShellArg(cwd);
     const sshArgs = [];
     if (this.key) sshArgs.push("-i", this.key);
     if (this.port !== 22) sshArgs.push("-p", String(this.port));
     sshArgs.push(
       "-o",
-      "StrictHostKeyChecking=no",
+      "BatchMode=yes",
+      "-o",
+      "StrictHostKeyChecking=yes",
       "-o",
       "ConnectTimeout=10",
       userHost,
-      `cd ${quotePosixShellArg(cwd)} && ${command}`,
+      `cd ${remoteCwd} && ${command}`,
     );
 
     try {

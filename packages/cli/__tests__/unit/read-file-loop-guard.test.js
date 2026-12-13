@@ -19,7 +19,11 @@ function fixture({ maxChars = 2600 } = {}) {
       fileVersion: version,
       maxChars,
     };
-    const page = (options) => buildReadFilePage(content, options, info);
+    const page = (options, budget = maxChars) =>
+      buildReadFilePage(content, options, {
+        ...info,
+        maxChars: Math.min(maxChars, budget),
+      });
     return guard.read(request, info, page, (charOffset) => {
       const prefix = content.slice(0, charOffset);
       return page({
@@ -42,6 +46,212 @@ function fixture({ maxChars = 2600 } = {}) {
 }
 
 describe("ReadFileLoopGuard recovery", () => {
+  it("admits the returned search cursor once while the authorized reader still verifies the file", () => {
+    const { guard, read } = fixture();
+    const args = { offset: 15, column: 1, limit: 5 };
+    const file = "/work/report.md";
+    const record = () => {
+      guard.startBatch();
+      guard.record(
+        "search_files",
+        {
+          path: file,
+          matches: [
+            { offset: 935, line: 15, column: 1, text: "line", nextRead: args },
+          ],
+        },
+        false,
+        { pattern: "line" },
+      );
+      guard.finishBatch();
+    };
+    record();
+    expect(guard.canFollowSearch(file, args)).toBe(true);
+    const offered = guard.searchRecoveryReads(file);
+    expect(offered).toEqual([{ path: file, ...args }]);
+    offered[0].offset = 32;
+    expect(guard.searchRecoveryReads(file)).toEqual([{ path: file, ...args }]);
+    expect(guard.searchRecoveryReads("/work/other")).toEqual([]);
+    expect(guard.canFollowSearch(file, { ...args, limit: 1000 })).toBe(false);
+    expect(guard.canFollowSearch("/work/other", args)).toBe(false);
+    const page = read(args);
+    guard.completeSearchRead(file, args, page);
+    expect(guard.canFollowSearch(file, page.nextRead)).toBe(true);
+    record();
+    expect(guard.canFollowSearch(file, args)).toBe(false);
+    expect(guard.searchRecoveryReads(file)).toEqual([
+      { path: file, column: 1, ...page.nextRead },
+    ]);
+  });
+  it("recognizes the same search hits across result caps and context widths", () => {
+    const guard = new ReadFileLoopGuard();
+    const first = { offset: 9401, line: 275, column: 1, text: "drawPreview" };
+    const second = { offset: 9555, line: 280, column: 4, text: "drawPreview" };
+    const additional = {
+      offset: 9800,
+      line: 290,
+      column: 6,
+      text: "drawPreview",
+    };
+    const search = (matches, contextChars, nextOffset) =>
+      guard.record(
+        "search_files",
+        {
+          path: "/work/view.js",
+          nextOffset,
+          matches: matches.map((match) => ({
+            ...match,
+            context: ".".repeat(contextChars),
+            nextRead: { offset: match.line, limit: contextChars },
+          })),
+        },
+        false,
+        { pattern: "drawPreview", contextChars, maxMatches: matches.length },
+      );
+
+    guard.startBatch();
+    search([first, second], 1000, null);
+    guard.finishBatch();
+    guard.startBatch();
+    search([first], 220, 9426);
+    guard.finishBatch();
+    guard.startBatch();
+    search([second], 500, null);
+    search([additional], 500, null);
+    guard.finishBatch();
+    expect(guard.takeRecoveryTurn()).toBe(false);
+    guard.startBatch();
+    search([first, additional], 50, 9900);
+    guard.finishBatch();
+    expect(guard.takeRecoveryTurn()).toBe(true);
+
+    guard.startBatch();
+    search([{ ...additional, offset: 9990, line: 298 }], 500, null);
+    guard.finishBatch();
+    expect(guard.repeatCount).toBe(0);
+  });
+
+  it("does not count a compacted search page as delivered before its first visible retry", () => {
+    const guard = new ReadFileLoopGuard();
+    const path = "/work/session-usage.test.js";
+    const hit = (offset, line) => ({
+      offset,
+      line,
+      column: 19,
+      text: "aggregateUsage([",
+    });
+    const first = hit(2239, 85);
+    const second = hit(3552, 137);
+    const search = (id, matches, nextOffset) => {
+      const result = { path, matches, nextOffset };
+      guard.startBatch();
+      guard.record(
+        "search_files",
+        result,
+        false,
+        {
+          pattern: first.text,
+          maxMatches: matches.length,
+        },
+        id,
+      );
+      guard.finishBatch();
+      return {
+        role: "tool",
+        tool_call_id: id,
+        content: JSON.stringify(result),
+      };
+    };
+
+    guard.observeVisibleMessages([]);
+    const omitted = search("batch-21", [first, second], 3568);
+    // A summary or the same JSON under another call is not this tool result.
+    guard.observeVisibleMessages([
+      { ...omitted, role: "assistant" },
+      { ...omitted, tool_call_id: "unrelated" },
+    ]);
+    const retry = search("batch-22", [first], 2255);
+    expect(guard.repeatCount).toBe(0);
+    guard.observeVisibleMessages([
+      {
+        ...retry,
+        content: retry.content + "\n\n[Budget Warning] 4 iterations remaining.",
+      },
+    ]);
+    for (let i = 1; i <= 6; i++) {
+      const repeated = search(`repeat-${i}`, [first], 2255);
+      expect(guard.stalled).toBe(i === 6);
+      guard.observeVisibleMessages([repeated]);
+    }
+  });
+
+  it("confirms only search hits included in the provider's selected page", () => {
+    const guard = new ReadFileLoopGuard();
+    const path = "/work/view.js";
+    const first = { offset: 10, line: 2, column: 1, text: "test" };
+    const second = { offset: 20, line: 3, column: 1, text: "test" };
+    const record = (id, matches) => {
+      guard.startBatch();
+      guard.record(
+        "search_files",
+        { path, matches },
+        false,
+        { pattern: "test" },
+        id,
+      );
+      guard.finishBatch();
+    };
+    guard.observeVisibleMessages([]);
+    record("original", [first, second]);
+    guard.observeVisibleMessages([
+      {
+        role: "tool",
+        tool_call_id: "original",
+        content: JSON.stringify({ path, matches: [first] }),
+      },
+    ]);
+    record("seen", [first]);
+    expect(guard.repeatCount).toBe(1);
+    guard.observeVisibleMessages([]);
+    record("unseen", [second]);
+    expect(guard.repeatCount).toBe(0);
+  });
+
+  it("recognizes repeated bad search options across terms while preserving new evidence and corrected searches", () => {
+    const guard = new ReadFileLoopGuard();
+    const search = (pattern, contextChars, matches) => {
+      guard.startBatch();
+      guard.record(
+        "search_files",
+        {
+          path: "/work/test.js",
+          ...(matches
+            ? { matches }
+            : {
+                error: "Invalid text search options",
+                code: "ERR_TEXT_SEARCH_OPTIONS",
+                invalidOption: "contextChars",
+              }),
+        },
+        false,
+        { pattern, contextChars },
+      );
+      guard.finishBatch();
+    };
+    search("a", 1200);
+    search("b", 1200);
+    search("c", 1200);
+    expect(guard.takeRecoveryTurn()).toBe(true);
+    for (const term of ["a", "b", "c", "d", "e", "f"]) search(term, 1000, []);
+    expect(guard.takeRecoveryTurn()).toBe(false);
+    expect(guard.stalled).toBe(false);
+    search("f", 1000, []);
+    search("f", 1000, []);
+    expect(guard.takeRecoveryTurn()).toBe(true);
+    search("f", 1000, [{ line: 1, text: "f", context: "new source" }]);
+    expect(guard.takeRecoveryTurn()).toBe(false);
+  });
+
   it("does not prescribe an impossible reread after the allowance is exhausted and source is evicted", () => {
     const { guard, read } = fixture();
     const visible = (page) => ({ role: "tool", content: JSON.stringify(page) });
@@ -84,6 +294,86 @@ describe("ReadFileLoopGuard recovery", () => {
     expect(again.recoveryRead).toBeUndefined();
   });
 
+  it("restores the independently located pricing section after earlier focused reads and context loss", () => {
+    const { guard, read } = fixture({ maxChars: 100000 });
+    const source = Array.from(
+      { length: 657 },
+      (_, i) => "source line " + (i + 1),
+    ).join("\n");
+    const file = "/work/report.md";
+    const visible = (page) => ({ role: "tool", content: JSON.stringify(page) });
+    const deliveredThenEvicted = (page) => {
+      guard.observeVisibleMessages([visible(page)]);
+      guard.observeVisibleMessages([]);
+    };
+    guard.observeVisibleMessages([]);
+    const whole = read({}, source);
+    deliveredThenEvicted(whole);
+    // The first restoration was the automatic 80-line landing page. The next
+    // two were explicit reads in different parts of a previously delivered file.
+    for (const args of [
+      {},
+      { offset: 430, limit: 130 },
+      { offset: 300, limit: 132 },
+    ]) {
+      const page = read(args, source);
+      expect(page.readRecovery.action).toBe("context-restore");
+      deliveredThenEvicted(page);
+    }
+    expect(read({ offset: 1, limit: 110 }, source).contentOmitted).toBe(true);
+    const target = { offset: 105, limit: 52 };
+    expect(guard.canContinue(file, target)).toBe(true);
+    guard.observeVisibleMessages([visible(whole)]);
+    expect(read(target, source).contentOmitted).toBe(true);
+    guard.observeVisibleMessages([]);
+    const restored = read(target, source);
+    expect(restored.readRecovery.action).toBe("context-restore");
+    expect(restored.content).toBe(
+      source.split("\n").slice(104, 156).join("\n"),
+    );
+    expect(read(target, source).contentOmitted).toBe(true);
+    deliveredThenEvicted(restored);
+    for (const again of [
+      target,
+      { offset: 106, limit: 52 },
+      { ...target, column: 2 },
+      { offset: 156, limit: 2 },
+      { offset: 157, limit: 1 },
+      {},
+    ]) {
+      expect(guard.canContinue(file, again)).toBe(false);
+      expect(read(again, source).contentOmitted).toBe(true);
+    }
+    expect(guard.canContinue(file, { offset: 601, limit: 81 })).toBe(false);
+    expect(read({ offset: 601, limit: 81 }, source).contentOmitted).toBe(true);
+    // A distinct target remains recoverable, including after a true delivery
+    // omission. A failed/aborted page never grants coverage or consumes it.
+    const independent = { offset: 220, limit: 7 };
+    expect(read(independent, source).content).toContain("source line 220");
+    guard.observeVisibleMessages([]);
+    const failure = { error: "read cancelled" };
+    expect(
+      guard.read(
+        independent,
+        { filePath: file, fileVersion: "v1" },
+        () => failure,
+        () => {
+          throw Error("unexpected continuation");
+        },
+      ),
+    ).toBe(failure);
+    expect(read(independent, source).content).toContain("source line 226");
+    // Retaining a couple of lines for context should not hide a different
+    // section, even when both requests are made in the same tool batch.
+    const overlap = { offset: 225, limit: 15 };
+    expect(guard.canContinue(file, overlap)).toBe(true);
+    expect(read(overlap, source).content).toContain("source line 239");
+    // This slice straddles the two preceding areas. Together they already
+    // cover it even though neither one alone contains the entire slice.
+    expect(guard.canContinue(file, { offset: 220, limit: 20 })).toBe(false);
+    expect(read({ offset: 220, limit: 20 }, source).contentOmitted).toBe(true);
+  });
+
   it("confirms delivered JavaScript trailing commas as visible source", () => {
     const { guard, read } = fixture();
     const source = "const values = [1, 2,];";
@@ -120,6 +410,7 @@ describe("ReadFileLoopGuard recovery", () => {
       expect(entry.spans).toEqual([]);
       expect(entry.rereads.size).toBe(0);
       expect(entry.summary.reachedEnd).toBe(false);
+      expect(entry.undeliveredReads).toBe(attempt + 1);
     }
     const focused = read({ offset: 5, limit: 2 }, source);
     expect(focused.content).toBe("const ready = true;\nuse(ready);");
@@ -132,8 +423,29 @@ describe("ReadFileLoopGuard recovery", () => {
       [focused.readSpan.start, focused.readSpan.end],
     ]);
     expect(entry.summary.reachedEnd).toBe(false);
-    expect(entry.undeliveredReads).toBe(4);
+    expect(entry.undeliveredReads).toBe(0);
     expect(entry.summary.pendingDelivery).toBe(false);
+  });
+
+  it("keeps a focused read available when delivery resumes between omissions", () => {
+    const { guard, read } = fixture();
+    const observe = (page) =>
+      guard.observeVisibleMessages([
+        { role: "tool", content: JSON.stringify(page) },
+      ]);
+    const omit = (offset, attempts) => {
+      for (let i = 0; i < attempts; i++) {
+        const page = read({ offset, limit: 1 });
+        expect(page.content).toBeTruthy();
+        guard.observeVisibleMessages([]);
+      }
+    };
+    guard.observeVisibleMessages([]);
+    omit(1, 4);
+    observe(read({ offset: 2, limit: 1 }));
+    omit(3, 2);
+    const followup = read({ offset: 4, limit: 1 });
+    expect(followup.content).toBe(document.split("\n")[3]);
   });
 
   it("does not confirm a partial preview using the original full-page span", () => {
@@ -209,6 +521,60 @@ describe("ReadFileLoopGuard recovery", () => {
     expect(stopped.code).toBe("CC_READ_SOURCE_NOT_DELIVERED");
     expect(stopped.alreadyRead).toBeUndefined();
     expect(stopped.reachedEnd).toBe(false);
+  });
+
+  it("retries with a smaller page and restores normal reads after actual delivery", () => {
+    const { guard, batch } = fixture({ maxChars: 10000 });
+    guard.observeVisibleMessages([]);
+    for (let attempt = 0; attempt < 6; attempt++) {
+      expect(batch({ offset: 1, limit: 40 }).range.endLine).toBe(40);
+      guard.observeVisibleMessages([]);
+    }
+    const recovered = batch({ offset: 1, limit: 40 });
+    expect(recovered.readRecovery.action).toBe("delivery-retry");
+    expect(recovered.range).toMatchObject({ startLine: 1, endLine: 20 });
+    expect(recovered.nextRead).toMatchObject({ offset: 21, limit: 20 });
+
+    guard.observeVisibleMessages([
+      { role: "tool", content: JSON.stringify(recovered) },
+    ]);
+    expect(batch(recovered.nextRead).range).toMatchObject({
+      startLine: 21,
+      endLine: 40,
+    });
+    expect(guard.stalled).toBe(false);
+  });
+
+  it("keeps one unavailable file from ending a batch that made real progress", () => {
+    const guard = new ReadFileLoopGuard();
+    guard.startBatch();
+    guard.record("read_file", {
+      code: "CC_READ_SOURCE_NOT_DELIVERED",
+      error: "File content did not reach the model.",
+    });
+    expect(guard.stalled).toBe(false);
+    guard.record("read_file", { readProgress: { newContent: true } });
+    guard.finishBatch();
+    expect(guard.repeatedBatches).toBe(0);
+  });
+
+  it("bounds a single long line and preserves its column continuation during delivery recovery", () => {
+    const { guard, read } = fixture({ maxChars: 10_000 });
+    const source = "x".repeat(9500);
+    guard.observeVisibleMessages([]);
+    for (let attempt = 0; attempt < 6; attempt++) {
+      expect(
+        read({ offset: 1, limit: 1 }, source).content.length,
+      ).toBeGreaterThan(6000);
+      guard.observeVisibleMessages([]);
+    }
+    const recovered = read({ offset: 1, limit: 1 }, source);
+    expect(recovered.readRecovery.action).toBe("delivery-retry");
+    expect(recovered.content.length).toBeLessThan(6000);
+    expect(recovered.nextRead).toMatchObject({
+      offset: 1,
+      column: recovered.content.length + 1,
+    });
   });
 
   it("does not move the confirmed cursor backward after a focused earlier reread", () => {
@@ -540,6 +906,18 @@ describe("ReadFileLoopGuard recovery", () => {
     batch("run_code", { output });
     expect(guard.repeatedBatches).toBe(0);
     expect(guard.largeOutputs.size).toBe(1);
+  });
+
+  it("detects repeated large background output exposed as stdout", () => {
+    const guard = new ReadFileLoopGuard();
+    const output = "same background document\n".repeat(1000);
+    for (let i = 0; i < 7; i++) {
+      guard.startBatch();
+      guard.record("check_shell", { stdout: output });
+      guard.finishBatch();
+    }
+    expect(guard.stalled).toBe(true);
+    expect(guard.recoveryHint).toMatch(/filter\/count/i);
   });
 
   it("does not penalize small computed summaries or distinct large pages", () => {

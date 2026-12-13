@@ -150,6 +150,13 @@ function resolveSecretReferences(value, prefix = "", state = {}) {
       error.code = "CONFIG_SECRET_REF_INVALID";
       throw error;
     }
+    if (
+      state.secretPath &&
+      prefix !== state.secretPath &&
+      !prefix.startsWith(state.secretPath + ".")
+    ) {
+      return value;
+    }
     const ref = value.__cc_secret_ref;
     try {
       state.store ||= _deps.createSecretStore();
@@ -212,6 +219,7 @@ function restoreSecretReferences(config, configPath = getConfigPath()) {
 export function loadConfig({
   failIfUnavailable = false,
   resolveSecrets = true,
+  secretPath,
   ...pathOptions
 } = {}) {
   const configPath = getConfigPath(pathOptions);
@@ -223,7 +231,7 @@ export function loadConfig({
     const effective = deepMerge(structuredClone(DEFAULT_CONFIG), parsed);
     return trackImplicitEvolutionDefault(
       resolveSecrets
-        ? resolveSecretReferences(effective, "", { configPath })
+        ? resolveSecretReferences(effective, "", { configPath, secretPath })
         : effective,
       parsed,
     );
@@ -399,7 +407,7 @@ function sleepSync(ms) {
 }
 
 export function getConfigValue(key, options = {}) {
-  const config = loadConfig(options);
+  const config = loadConfig({ ...options, secretPath: key });
   return getNestedValue(config, key);
 }
 

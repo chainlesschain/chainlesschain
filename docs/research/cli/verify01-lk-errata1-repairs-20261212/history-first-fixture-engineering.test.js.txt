@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+import { normalizeContextItem } from "@chainlesschain/context-memory-kernel";
+import {
+  createSessionHistoryOrigins,
+  HISTORY_PREFIX_SCHEMA,
+} from "../src/lib/session-history-origins.js";
+import {
+  contextItemsToMessages,
+  messagesToContextItems,
+} from "../src/lib/context-memory-kernel/message-adapter.js";
+
+const sessionId = "origin-integrity-session";
+const sourceMessages = [
+  { role: "user", content: "prior turn" },
+  { role: "assistant", content: "prior answer" },
+  { role: "user", content: "selected turn" },
+];
+const sourceHead = "a".repeat(64);
+const selectedTurnIndex = 2;
+
+function prefix(messages, head = sourceHead) {
+  expect(messages[selectedTurnIndex].role).toBe("user");
+  return {
+    prevHash: sourceHead,
+    data: {
+      action: "restore-conversation",
+      messages: messages.slice(0, selectedTurnIndex),
+      historyPrefix: {
+        schema: HISTORY_PREFIX_SCHEMA,
+        sourceHead: head,
+        sourceMessageCount: messages.length,
+        retainedMessageCount: selectedTurnIndex,
+      },
+    },
+  };
+}
+
+function rewindThroughCompaction(outputItems) {
+  const messages = contextItemsToMessages(outputItems, { sessionId });
+  expect(messages).toEqual(sourceMessages);
+  const origins = createSessionHistoryOrigins();
+  origins.snapshot(sourceMessages);
+  origins.compact({ messages, canonical: { sessionId, outputItems } });
+  return origins.rewind(prefix(messages), sourceMessages.length);
+}
+
+describe("session history origin identity integrity", () => {
+  it("accepts the matching source and rejects a different source session", () => {
+    const [first, ...rest] = messagesToContextItems(sourceMessages, {
+      sessionId,
+    });
+    const otherSessionId = "other-origin-session";
+    const [foreign] = messagesToContextItems(sourceMessages, {
+      sessionId: otherSessionId,
+    });
+    expect(first.sourceRef.id).toBe("message-0");
+    expect(first.sourceRef.eventSequence).toBe(0);
+    expect(
+      contextItemsToMessages([foreign], { sessionId: otherSessionId }),
+    ).toEqual([sourceMessages[0]]);
+    expect(foreign.sourceRef.digest).not.toBe(first.sourceRef.digest);
+    expect(rewindThroughCompaction([first, ...rest])).toBe(selectedTurnIndex);
+    expect(rewindThroughCompaction([foreign, ...rest])).toBeNull();
+  });
+
+  it("rejects a well-formed altered source digest with item integrity intact", () => {
+    const items = messagesToContextItems(sourceMessages, { sessionId });
+    const [first, second, selected] = items;
+    expect(contextItemsToMessages([first], { sessionId })).toEqual([
+      sourceMessages[0],
+    ]);
+    expect(contextItemsToMessages([second], { sessionId })).toEqual([
+      sourceMessages[1],
+    ]);
+    expect(second.sourceRef.digest).not.toBe(first.sourceRef.digest);
+    const { digest: originalItemDigest, ...body } = first;
+    const expectedRef = { ...first.sourceRef, digest: second.sourceRef.digest };
+    const altered = normalizeContextItem({ ...body, sourceRef: expectedRef });
+    expect(altered.digest).not.toBe(originalItemDigest);
+    expect(altered.sourceRef).toEqual(expectedRef);
+    expect(altered.scopeId).toBe(first.scopeId);
+    expect(contextItemsToMessages([altered], { sessionId })).toEqual([
+      sourceMessages[0],
+    ]);
+    expect(rewindThroughCompaction(items)).toBe(selectedTurnIndex);
+    expect(rewindThroughCompaction([altered, second, selected])).toBeNull();
+  });
+
+  it("accepts the matching prefix and rejects a different source head", () => {
+    for (const [head, expected] of [
+      [sourceHead, selectedTurnIndex],
+      ["b".repeat(64), null],
+    ]) {
+      const origins = createSessionHistoryOrigins();
+      origins.snapshot(sourceMessages);
+      const event = prefix(sourceMessages, head);
+      expect(event.data.messages).toEqual(
+        sourceMessages.slice(0, selectedTurnIndex),
+      );
+      expect(origins.rewind(event, sourceMessages.length)).toBe(expected);
+    }
+  });
+});

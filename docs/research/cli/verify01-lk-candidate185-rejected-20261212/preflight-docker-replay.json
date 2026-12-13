@@ -1,0 +1,78 @@
+{
+  "engine": "0d0f8d9222bf5111fd035fe861f8c221c3c49ce5",
+  "projectCommit": "3faa8ef57a9d953c1b8bf12d98aaf4bfca1fdb70",
+  "independentReceipt": "sha256:d5f9ca08bbb682cad97c45e4ba78201c6ad05a600ef40902e81fac81f9a945fe",
+  "image": "sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc",
+  "checks": [
+    {
+      "files": [
+        {
+          "path": "packages/cli/__tests__/verify-followup-04.test.js",
+          "digest": "sha256:8ea6ef9f0846560328a5bdc9226e28a353ffa5d3263b94f4513aaf6f85d3d65d"
+        }
+      ],
+      "result": {
+        "passed": true
+      }
+    },
+    {
+      "files": [
+        {
+          "path": "packages/cli/__tests__/verify-followup-04.test.js",
+          "digest": "sha256:fca493a6b12809a63af199060eac0231b242f667368f0133ef799a5684404365"
+        }
+      ],
+      "result": {
+        "issue": {
+          "code": "CANDIDATE_ASSERTION_FAILED",
+          "path": "packages/cli/__tests__/verify-followup-04.test.js",
+          "line": 104
+        }
+      }
+    },
+    {
+      "files": [
+        {
+          "path": "packages/cli/__tests__/verify-followup-04.test.js",
+          "digest": "sha256:bb6945dc30f667925076a8db733a75746a3d171467d72abce2aacdedb53e1a74"
+        }
+      ],
+      "result": {
+        "passed": true
+      }
+    }
+  ],
+  "evidence": {
+    "status": "passed",
+    "files": [
+      {
+        "path": "packages/cli/__tests__/verify-followup-04.test.js",
+        "digest": "sha256:8ea6ef9f0846560328a5bdc9226e28a353ffa5d3263b94f4513aaf6f85d3d65d"
+      }
+    ],
+    "finalChecks": [
+      {
+        "status": "candidate-failed",
+        "code": "CANDIDATE_ASSERTION_FAILED",
+        "path": "packages/cli/__tests__/verify-followup-04.test.js",
+        "line": 104,
+        "files": [
+          {
+            "path": "packages/cli/__tests__/verify-followup-04.test.js",
+            "digest": "sha256:fca493a6b12809a63af199060eac0231b242f667368f0133ef799a5684404365"
+          }
+        ]
+      },
+      {
+        "status": "passed",
+        "files": [
+          {
+            "path": "packages/cli/__tests__/verify-followup-04.test.js",
+            "digest": "sha256:bb6945dc30f667925076a8db733a75746a3d171467d72abce2aacdedb53e1a74"
+          }
+        ]
+      }
+    ]
+  },
+  "deliveryStatus": "passed"
+}

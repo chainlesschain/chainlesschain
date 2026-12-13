@@ -5,6 +5,8 @@
  */
 
 const { createProviderLogger } = require("./provider-log-privacy");
+const { isLkEndpoint, postDesktopChat } = require("./lk-outage-retry");
+const { setTimeout: wait } = require("node:timers/promises");
 
 function assertGovernedModelIngress() {
   const error = new Error(
@@ -51,7 +53,8 @@ class OpenAIClient extends EventEmitter {
     this.model = config.model || "gpt-3.5-turbo";
     this.embeddingModel = config.embeddingModel || "text-embedding-ada-002";
     this.timeout = config.timeout || 300000; // 5 minutes default
-    this.maxRetries = config.maxRetries || 2; // Retry up to 2 times on timeout
+    this.maxRetries = config.maxRetries ?? 2;
+    this.lkMaxRetries = config.maxRetries;
     this.organization = config.organization;
     this.providerLog = createProviderLogger(config.providerId || "openai");
 
@@ -103,6 +106,7 @@ class OpenAIClient extends EventEmitter {
    */
   async chat(messages, options = {}) {
     const maxRetries = options.maxRetries ?? this.maxRetries;
+    const lk = isLkEndpoint(this.baseURL);
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
@@ -138,10 +142,13 @@ class OpenAIClient extends EventEmitter {
         }
 
         const governed = await prepareDesktopModelRequest(this, requestBody);
-        const response = await this.client.post(
+        const response = await postDesktopChat(
+          this,
           "/chat/completions",
           governed?.body ?? requestBody,
+          "chat",
           {
+            maxRetries: options.maxRetries,
             ...(options.signal && { signal: options.signal }),
           },
         );
@@ -163,13 +170,17 @@ class OpenAIClient extends EventEmitter {
           throw error;
         }
 
-        // Only retry on timeout or network errors
-        if (isRetryableTransportError(error) && attempt < maxRetries) {
+        // Other OpenAI-compatible providers keep their bounded transport retry.
+        if (
+          !lk &&
+          !options.signal?.aborted &&
+          isRetryableTransportError(error) &&
+          attempt < maxRetries
+        ) {
           this.providerLog.retry("chat", attempt + 1);
-          // Wait before retry (exponential backoff: 2s, 4s)
-          await new Promise((resolve) =>
-            setTimeout(resolve, 2000 * Math.pow(2, attempt)),
-          );
+          await wait(2000 * Math.pow(2, attempt), undefined, {
+            signal: options.signal,
+          });
           continue;
         }
 
@@ -222,10 +233,13 @@ class OpenAIClient extends EventEmitter {
       }
 
       governed = await prepareDesktopModelRequest(this, requestBody);
-      const response = await this.client.post(
+      const response = await postDesktopChat(
+        this,
         "/chat/completions",
         governed?.body ?? requestBody,
+        "chat-stream",
         {
+          maxRetries: options.maxRetries,
           responseType: "stream",
           ...(options.signal && { signal: options.signal }),
         },

@@ -283,7 +283,7 @@ public final class BackgroundAgentsAction extends AnAction {
     /** `cc daemon …` off-EDT, then re-render on the EDT. */
     private static void cliAction(List<String> args, JTextArea detail, Runnable refresh) {
         ApplicationManager.getApplication().executeOnPooledThread(() -> {
-            String out = AgentChatSession.runCapture(args, null, CLI_TIMEOUT_MS);
+            String out = AgentChatSession.runSessionAction(args, null, CLI_TIMEOUT_MS);
             final String line = out == null || out.isEmpty() ? "✕ cc " + String.join(" ", args)
                     : "→ " + out.trim();
             ApplicationManager.getApplication().invokeLater(() -> {

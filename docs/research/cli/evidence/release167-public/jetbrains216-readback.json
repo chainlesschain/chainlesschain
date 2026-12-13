@@ -1,0 +1,16 @@
+{
+  "observedAt": "2026-11-29T04:30:20.222Z",
+  "version": "0.4.216",
+  "source": "b5b5a6aac952fb0f976728863b35e0aa4c247380",
+  "runId": 46054329426,
+  "workflow": "https://github.com/longfa/chainlesschain/actions/runs/46054329426",
+  "status": "public-verified",
+  "updateId": 1229477,
+  "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1229477",
+  "recommendedCli": "0.166.166",
+  "artifactId": 15228877402,
+  "artifactDigest": "sha256:536f995028523d13481731be02d7223d36a394fe3d0ac6a8f9c59dbcdb024d34",
+  "officialArchiveSha256": "1ff5459429f777d1bce8958e4fd44bfe2a18b1200754128ef729bad999fcf8ad",
+  "publicArchiveSha256": "b367442dbe6d35662e2e4d4fef90d4efaa620fff88f042d716438bd322073fd1",
+  "matchedEntries": 634
+}

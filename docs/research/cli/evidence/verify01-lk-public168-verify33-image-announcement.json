@@ -1,0 +1,31 @@
+{
+  "schema": "chainlesschain.verify01-reproduction/v1",
+  "sampleId": "verify-33",
+  "entry": "linux-jetbrains",
+  "model": "gpt-6.2-sol",
+  "original": {
+    "runId": 46766136917,
+    "executionCommit": "8e00134d0e848c8b6cc9e3ffcf0601955a769a18",
+    "acceptanceRunId": 46777463112,
+    "acceptanceArtifactId": 15555068393,
+    "generationPassed": true,
+    "independentAcceptancePassed": false,
+    "candidateAssertion": "Expected two elements with alert role after rapidly adding six images.",
+    "renderedBehavior": "The four permitted reads started and each excess attachment produced a visual error in the transcript."
+  },
+  "confirmedProductGap": "VS Code attachment errors were added to transcript articles outside a live region, so composer users relying on the screen reader status channel were not notified.",
+  "fix": "Send local attachment errors through the existing deduplicated transcript announcer as well as the visible transcript.",
+  "reproduction": {
+    "trigger": "Submit six valid image blobs in quick succession while the first four reads remain pending.",
+    "beforeFix": "Four files were admitted and two visual errors appeared, but no attachment error reached the live announcer.",
+    "afterFix": "The same trigger preserves the first four images and publishes the limit message through the announcer.",
+    "node": "22.12.0",
+    "testsPassed": 45,
+    "fullVscodeUnitTestsPassed": 360,
+    "suites": [
+      "host-dom-relay.test.cjs",
+      "sessions-view-delivery.test.cjs",
+      "image-decode-budget.test.cjs"
+    ]
+  }
+}

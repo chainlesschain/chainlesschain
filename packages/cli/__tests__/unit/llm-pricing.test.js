@@ -71,6 +71,27 @@ describe("llm-pricing — lookupRate", () => {
     expect(lookupRate("openai", "gpt-5")).toMatchObject({ in: 1.25, out: 10 });
   });
 
+  it("does not apply an older GPT-5 price to an unknown minor generation", () => {
+    for (const model of ["gpt-5.99", "openai/gpt-5.50-2026-12-01"]) {
+      expect(lookupRate("openai", model)).toBeNull();
+    }
+    expect(lookupRate("openai", "gpt-5.2-2025-12-11")).toMatchObject({
+      in: 1.75,
+      out: 14,
+    });
+    expect(lookupRate("openai", "gpt-5.6-terra")).toMatchObject({
+      in: 2,
+      out: 12,
+    });
+    const custom = mergePricing({
+      openai: [{ match: "gpt-5.99", in: 2, out: 3 }],
+    });
+    expect(lookupRate("openai", "gpt-5.99", custom)).toMatchObject({
+      in: 2,
+      out: 3,
+    });
+  });
+
   it("uses current Opus pricing ($5/$25) and prices Fable 5 / Opus 4.x snapshots", () => {
     // The Opus tier dropped to $5/$25 with Opus 4.5 — the table must NOT bill
     // the old $15/$75 for current Opus, or cc cost / /cost overcounts 3x.
@@ -116,6 +137,102 @@ describe("llm-pricing — lookupRate", () => {
     });
   });
 
+  it.each([
+    "claude-opus-4-80",
+    "claude-opus-4-99",
+    "claude-opus-4-10-20251001",
+    "anthropic/claude-opus-4.99",
+    "us.anthropic.claude-opus-9-0-20251001-v1:0",
+    "us.anthropic.claude-sonnet-9-0-20251001-v1:0",
+    "us.anthropic.claude-haiku-9-0-20251001-v1:0",
+    "anthropic/claude-sonnet-9-0",
+  ])("requires a price for the full Anthropic version %s", (model) => {
+    const provider = "anthropic";
+    expect(lookupRate(provider, model)).toBeNull();
+    expect(
+      estimateCost({ provider, model, inputTokens: 1000, outputTokens: 1000 }),
+    ).toMatchObject({ matched: false, free: false, rate: null });
+    const table = mergePricing({
+      anthropic: [{ match: model, exact: true, in: 2, out: 7 }],
+    });
+    expect(lookupRate(provider, model, table)).toMatchObject({ in: 2, out: 7 });
+  });
+
+  it("keeps exact Anthropic prices separate from legacy and dated aliases", () => {
+    for (const [model, pattern, input, output] of [
+      ["claude-opus-5-5", "claude-opus-5-5", 4, 20],
+      ["claude-haiku-5-5", "claude-haiku-5-5", 0.1, 0.5],
+      ["claude-haiku-4-5-20251001", "haiku", 1, 5],
+      ["claude-opus", "opus", 5, 25],
+      ["claude-opus-4-20250514", "opus", 5, 25],
+      ["us.anthropic.claude-opus-4-1-20250805-v1:0", "opus-4-1", 15, 75],
+      ["anthropic/claude-opus-4-8", "opus-4-8", 5, 25],
+      ["anthropic/claude-opus-4.8", "opus-4-8", 5, 25],
+      ["us.anthropic.claude-sonnet-4-5-20250929-v1:0", "sonnet", 3, 15],
+    ]) {
+      expect(lookupRate("anthropic", model)).toMatchObject({
+        pattern,
+        in: input,
+        out: output,
+      });
+    }
+  });
+
+  it("leaves unknown Haiku 4 minors unpriced for reporting and budget lookup", () => {
+    const provider = "anthropic";
+    const model = "claude-haiku-4-9";
+    for (const known of ["claude-haiku-4-5", "claude-haiku-4-5-20251001"]) {
+      expect(lookupRate(provider, known)).toMatchObject({ in: 1, out: 5 });
+    }
+    for (const unknown of [
+      model,
+      "us.anthropic.claude-haiku-4-9-20251001-v1:0",
+    ]) {
+      expect(lookupRate(provider, unknown)).toBeNull();
+      expect(
+        estimateCost({
+          provider,
+          model: unknown,
+          inputTokens: 1000,
+          outputTokens: 1000,
+        }),
+      ).toMatchObject({ matched: false, free: false, rate: null });
+    }
+    const table = mergePricing({
+      anthropic: [{ match: "haiku", in: 2, out: 7 }],
+    });
+    expect(lookupRate(provider, model, table)).toMatchObject({ in: 2, out: 7 });
+  });
+
+  it("does not charge the legacy Sonnet rate for an unlisted 4.x minor", () => {
+    const provider = "anthropic";
+    for (const model of [
+      "claude-sonnet-4-20250514",
+      "claude-sonnet-4-5-20250929",
+      "claude-sonnet-4-6",
+    ]) {
+      expect(lookupRate(provider, model)).toMatchObject({ in: 3, out: 15 });
+    }
+    const model = "claude-sonnet-4-7";
+    for (const variant of [
+      model,
+      "us.anthropic.claude-sonnet-4-7-20251001-v1:0",
+    ]) {
+      expect(lookupRate(provider, variant)).toBeNull();
+      expect(
+        estimateCost({ provider, model: variant, inputTokens: 1000 }),
+      ).toMatchObject({ matched: false, rate: null });
+    }
+    const table = mergePricing({
+      anthropic: [{ match: model, in: 2, out: 9 }],
+    });
+    expect(lookupRate(provider, model, table)).toMatchObject({ in: 2, out: 9 });
+    expect(lookupRate("openai", "gpt-5.2")).toMatchObject({
+      in: 1.75,
+      out: 14,
+    });
+  });
+
   it("prices Doubao Seed 2.0 above the generic seed fallback", () => {
     // doubao-seed-2-0-lite-260215 must hit the 2.0 lite rate (out 0.5), not the
     // generic "seed" 0.28 that underprices 2.0 output by ~2x.
@@ -132,6 +249,49 @@ describe("llm-pricing — lookupRate", () => {
     expect(
       lookupRate("volcengine", "doubao-seed-1-6-vision-250815").pattern,
     ).toBe("seed-1-6");
+  });
+
+  it("leaves unknown Seed generations unpriced while honoring explicit overrides", () => {
+    const model = "doubao-seed-3-0-pro-260215";
+    expect(lookupRate("volcengine", model)).toBeNull();
+    expect(lookupRate("volcengine", "doubao-seed-2-1-pro")).toBeNull();
+    expect(lookupRate("volcengine", "doubao-seed-1-60-pro")).toBeNull();
+    expect(
+      estimateCost({
+        provider: "volcengine",
+        model,
+        inputTokens: 1e6,
+        outputTokens: 1e6,
+      }),
+    ).toMatchObject({ matched: false, totalCost: 0, rate: null });
+    const rolled = priceRollup({
+      byModel: [
+        {
+          provider: "volcengine",
+          model: "doubao-seed-2-0-pro-260215",
+          inputTokens: 1e6,
+          outputTokens: 0,
+          totalTokens: 1e6,
+          calls: 1,
+        },
+        {
+          provider: "volcengine",
+          model,
+          inputTokens: 1e6,
+          outputTokens: 0,
+          totalTokens: 1e6,
+          calls: 1,
+        },
+      ],
+    });
+    expect(rolled.cost).toMatchObject({ totalCost: 0.5, unpricedCount: 1 });
+    const overrides = mergePricing({
+      volcengine: [{ match: "seed", in: 1, out: 2 }],
+    });
+    expect(lookupRate("volcengine", model, overrides)).toMatchObject({
+      in: 1,
+      out: 2,
+    });
   });
 
   it("prices the DeepSeek V4 models used by protected quality evals", () => {
@@ -152,6 +312,46 @@ describe("llm-pricing — lookupRate", () => {
       in: 0.14,
       out: 0.28,
     });
+  });
+
+  it("keeps Ark third-party IDs out of built-in Doubao rates", () => {
+    for (const model of [
+      "deepseek-v5-pro",
+      "deepseek-v5-lite",
+      "other-v2-pro",
+      "other-seed",
+    ]) {
+      expect(lookupRate("volcengine", model)).toBeNull();
+    }
+    for (const provider of ["deepseek", "volcengine"]) {
+      expect(
+        lookupRate(provider, "DeepSeek/DeepSeek-V4-Pro-260425")?.pattern,
+      ).toBe("deepseek-v4-pro");
+      expect(lookupRate(provider, "deepseek-v4-prototype")).toBeNull();
+      expect(lookupRate(provider, "deepseek-v5-chat")).toBeNull();
+    }
+    expect(lookupRate("volcengine", "pro-32k")?.pattern).toBe("pro");
+    expect(
+      lookupRate("volcengine", "doubao-seed-2-0-lite-260215")?.pattern,
+    ).toBe("seed-2-0-lite");
+    const overrides = mergePricing({
+      volcengine: [{ match: "deepseek-v5-pro", in: 1, out: 2 }],
+    });
+    expect(
+      lookupRate("volcengine", "deepseek-v5-pro", overrides),
+    ).toMatchObject({ in: 1, out: 2 });
+    const usage = {
+      provider: "volcengine",
+      model: "deepseek-v5-pro",
+      inputTokens: 1e6,
+      outputTokens: 1e6,
+      totalTokens: 2e6,
+    };
+    const report = priceRollup({ byModel: [usage] });
+    expect(report.cost).toMatchObject({ totalCost: 0, unpricedCount: 1 });
+    expect(report.unpriced).toMatchObject([
+      { model: usage.model, totalTokens: 2e6 },
+    ]);
   });
 
   it("returns null for an unknown provider or model", () => {

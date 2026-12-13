@@ -2,22 +2,24 @@
  * Public/read and write projections for the renderer-facing LLM config IPC.
  */
 const { createHash } = require("node:crypto");
+const { isLkEndpoint } = require("./lk-outage-retry");
 function connectionId(provider, baseURL) {
   const endpoint = stringValue(baseURL).trim().replace(/\/+$/, "");
-  const lk = /^https:\/\/api\.lk(?:888|666)\.ai(?:\/v1|\/v1beta)?$/.test(
-    endpoint,
-  );
   return createHash("sha256")
-    .update(lk ? "channel:lk" : `${provider}:${endpoint}`)
+    .update(isLkEndpoint(endpoint) ? "channel:lk" : `${provider}:${endpoint}`)
     .digest("hex");
 }
 function savedProfiles(config) {
   const profiles = { ...record(config.connectionProfiles) };
   for (const provider of Object.keys(PROVIDER_FIELDS)) {
     const row = record(config[provider]);
-    if (!row.apiKey || !row.baseURL) continue;
+    if (!row.apiKey || !row.baseURL) {
+      continue;
+    }
     const id = connectionId(provider, row.baseURL);
-    if (!profiles[id]) profiles[id] = { provider, ...row };
+    if (!profiles[id]) {
+      profiles[id] = { provider, ...row };
+    }
   }
   return profiles;
 }
@@ -116,7 +118,7 @@ function projectLlmConfigForRenderer(config) {
       model: stringValue(row.model),
       name: stringValue(row.name),
       hasKey: Boolean(row.apiKey),
-      channel: /^https:\/\/api\.lk(?:888|666)\.ai(?:\/|$)/.test(
+      channel: /^https:\/\/api\.(?:vv666|lk666)\.ai(?:\/|$)/.test(
         row.baseURL || "",
       )
         ? "lk"
@@ -142,8 +144,12 @@ function projectLlmConfigForRenderer(config) {
 }
 
 function mergePrivateString(submitted, current) {
-  if (submitted === null) return "";
-  if (typeof submitted === "string" && submitted.length > 0) return submitted;
+  if (submitted === null) {
+    return "";
+  }
+  if (typeof submitted === "string" && submitted.length > 0) {
+    return submitted;
+  }
   return stringValue(current);
 }
 
@@ -184,9 +190,12 @@ function mergeLlmConfigWrite(submittedConfig, currentConfig) {
     merged[provider] = next;
     const id = connectionId(provider, next.baseURL);
     // Empty password fields restore only this destination's credential.
-    if (!providerInput.apiKey && providerInput.apiKey !== null)
+    if (!providerInput.apiKey && providerInput.apiKey !== null) {
       next.apiKey = stringValue(profiles[id]?.apiKey);
-    if (next.baseURL) profiles[id] = { provider, ...next };
+    }
+    if (next.baseURL) {
+      profiles[id] = { provider, ...next };
+    }
   }
 
   const restored = profiles[stringValue(submitted.restoreConnectionId)];

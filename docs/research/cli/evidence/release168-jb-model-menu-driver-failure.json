@@ -1,0 +1,38 @@
+{
+  "schema": "chainlesschain.release-confirmed-driver-issue/v1",
+  "trigger": {
+    "sourceCommit": "34676ac721074a69146712b01ecab098fdb14cfa",
+    "workflowRunId": 46446352400,
+    "jobId": 141951219715,
+    "host": "macos-15-intel / JetBrains2025.2",
+    "artifactId": 15392554214,
+    "artifactDigest": "sha256:4b46f9e2545fd16284467d9a6d5bb971b5bc460aafa3746099557495e65712ce",
+    "observation": "Both saved-model and failure screenshots show the invoking Configure LLM popup still open underneath/after the modal settings form. The same failed journey reports a55.951second EDT freeze and RemoteRobot socket timeout.",
+    "originalUiTestSourceDigest": "sha256:29655e9a949948528018ad85baf368e5240445216caa747719c95d6c83903e0b"
+  },
+  "confirmedCause": "openModelForm used raw JMenuItem.doClick in a deferred callback. It invokes the listener without Swing native menu-selection teardown, leaving its popup active beneath a modal dialog. A real Rhino/Swing replay of the original operation reproduces that retained-popup state.",
+  "fix": "Use the JMenuItem native doClick ActionMap action asynchronously, preserving Swing menu teardown before its existing modal listener. Validate raw Robot-bound menu type, availability, native action, and state again before deferred activation. Do not invoke a raw fallback, duplicate callbacks, change production UI code or raise the existing45second rendering budget.",
+  "localValidation": {
+    "platform": "Windows off-screen real Swing windows and modal dialog; same Rhino1.7.15 JAR digest as the failed Actions cell; local JDK17 for the standalone fixture",
+    "rhinoSha256": "2427fdcbc149ca0a25ccfbb7c71b01f39ad42708773a47816cd2342861766b63",
+    "beforeFix": {
+      "exitCode": 1,
+      "error": "Expected false; actual true: popup still visible when the modal action runs",
+      "logDigest": "sha256:931178d4e478bd61f6d7b23d20796a7c6c194e6f8ebf410e00fae6b671948f0c"
+    },
+    "afterFix": {
+      "exitCode": 0,
+      "regressionsPassed": 21,
+      "logDigest": "sha256:609d33c29de5519932bb23858f894b5e28b8c45bd6c8c792b27f2b2ab37ac045",
+      "cases": "Existing16PopupEnter regressions plus retained-menu reproduction, native activation closes before modal, disabled/cancelled menu denial, and missing native action denial."
+    },
+    "hostStartupRecoveryAndTranscriptContracts": {
+      "passed": 76,
+      "failed": 0,
+      "logDigest": "sha256:2c8eb6c0ac199115d87e3fa65fb1316b3821796bd5d9e5a3eb0c25715d3615bf"
+    }
+  },
+  "scope": "Only the UI test driver and its regression harness change. CLI runtime, plugin production code, provider configuration semantics, model scopes, request budgets and assertions are preserved.",
+  "remaining": "Run the new exact release commit through complete CLI CI, Strict Sandbox and every IDE matrix cell. The menu input mismatch is reproduced and repaired; the prior Mac EDT freeze is not claimed causally resolved until the real host rerun succeeds. Original Windows Maven403 and Mac failure artifacts remain intact.",
+  "publication": "Target CLI168/IDE204/217 still unpublished."
+}

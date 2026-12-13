@@ -165,6 +165,10 @@ export class AppServerPilotClient extends EventEmitter {
     return this.call("turn/start", params);
   }
 
+  turnSteer(params: JsonValue): Promise<unknown> {
+    return this.call("turn/steer", params);
+  }
+
   turnInterrupt(params: JsonValue): Promise<unknown> {
     return this.call("turn/interrupt", params);
   }

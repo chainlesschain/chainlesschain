@@ -10,13 +10,14 @@
 
 | 分类                                       | 记录数 | 内容                                            |
 | ------------------------------------------ | -----: | ----------------------------------------------- |
-| [计划与差距复核](./plans/README.md)        |      4 | 共享计划、差距分析与整体实施状态                |
-| [功能实施进度](./implementation/README.md) |     38 | 输入恢复、Goal、模型配置、MCP、Memory 与 Skills |
-| [验收与复测](./validation/README.md)       |     13 | 原生任务、辅助修复、验收与回归复测              |
+| [计划与差距复核](./plans/README.md)        |      9 | 共享计划、差距分析与整体实施状态                |
+| [功能实施进度](./implementation/README.md) |     54 | 输入恢复、Goal、模型配置、MCP、Memory 与 Skills |
+| [验收与复测](./validation/README.md)       |     15 | 原生任务、辅助修复、验收与回归复测              |
 | [发布与文档同步](./releases/README.md)     |     16 | 发行候选、发布门禁、公开配对与文档同步          |
 
 ## 常用入口
 
+- [对照 Codex 与 Claude Code 的差距与优化建议（2026-12-13）](./plans/cli-ide-codex-claude-gap-review-2026-12-13.md) · [离线复核](./evidence/codex-claude-20261213/README.md)
 - [ChainlessChain 借鉴 Codex 和 Claude Code 的实施计划](./plans/cli-ide-codex-claude-implementation-plan-2026-10-15.md)
 - [ChainlessChain 对照最新 Claude Code / Codex 的差距与优化建议](./plans/cli-ide-codex-claude-gap-review-2026-10-27.md)
 - [36+9 任务总账](../cli/verify01-36-plus-9-task-list.md)
