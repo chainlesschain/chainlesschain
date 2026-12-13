@@ -1466,6 +1466,8 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
             savedRows: [...log.querySelectorAll('[data-saved-row-id]')].map(row => ({ id: row.dataset.savedRowId, text: row.textContent, source: transcriptReconciler.renderedSource(row) })),
             displayedRows: [...log.querySelectorAll('[data-transcript-view-id]')].map(row => ({ id: row.dataset.savedRowId || null, text: row.textContent, source: transcriptReconciler.renderedSource(row) })),
             sendEnabled: Boolean(document.getElementById("send") && !document.getElementById("send").disabled),
+            sendLabel: sendButton.textContent,
+            steerVisible: !steerButton.hidden,
             stopEnabled: Boolean(document.getElementById("stop") && !document.getElementById("stop").disabled),
             planVisible: Boolean(plan && getComputedStyle(plan).display !== "none"),
             planApproveEnabled: Boolean(document.getElementById("planApprove") && !document.getElementById("planApprove").disabled),
@@ -1517,6 +1519,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
           if (command.target === "newTab") button = tabsEl.querySelector('button[aria-label="New conversation"]');
           if (command.target === "planApprove") button = document.getElementById("planApprove");
           if (command.target === "stop") button = document.getElementById("stop");
+          if (command.target === "steer" && !steerButton.hidden) button = steerButton;
           if (command.target === "latestApprovalApprove") {
             const cards = [...document.querySelectorAll('.approval[id^="appr-"]')];
             const card = cards[cards.length - 1] || null;

@@ -180,9 +180,13 @@ JetBrains 宿主重放发现，工作线程在预览期间写入另一文件时�
 
 ### 运行中输入的验证
 
-在终端直接发送会排队，`/steer <message>` 可以调整任务，`/interrupt` 停止当前回合。VS Code 与 JetBrains 在识别到支持相应协议的 CLI 后显示相同的动作。双向流用 `delivery` 表达排队或调整，调整可以越过明确排队的普通消息，已有控制事件按原顺序处理。持久回执将明确指定的投递方式绑定到输入摘要；省略该字段的历史输入沿用原摘要。专用 App Server JSON-RPC 的 `turn/steer` 仍待接入。[双向协议](../../../../packages/agent-sdk/docs/PROTOCOL.md)
+在终端直接发送会排队，`/steer <message>` 可以调整任务，`/interrupt` 停止当前回合。VS Code 与 JetBrains 在识别到支持相应协议的 CLI 后显示相同的动作。双向流用 `delivery` 表达排队或调整，调整可以越过明确排队的普通消息，已有控制事件按原顺序处理。持久回执将明确指定的投递方式绑定到输入摘要；省略该字段的历史输入沿用原摘要。[双向协议](../../../../packages/agent-sdk/docs/PROTOCOL.md)
 
-真实终端重放使用回环模型。旧任务发出的 `write_file` 成功完成，调整内容在紧接的一次请求里出现一次，普通排队消息随后运行，总计三次请求。CLI 终端、双向流与压缩定向回归通过 180 项。VS Code 相关测试通过 105 项，JetBrains 编译、插件打包及会话定向测试 59 项通过。双 IDE 新控件的安装态交互重放仍待验证。[终端重放](../../../../packages/cli/__tests__/e2e/repl-steering.test.js)
+真实终端重放使用回环模型。旧任务发出的 `write_file` 成功完成，调整内容在紧接的一次请求里出现一次，普通排队消息随后运行，总计三次请求。CLI 终端、双向流与压缩定向回归通过 180 项。VS Code 相关测试通过 105 项，JetBrains 编译、插件打包及会话定向测试 59 项通过。[终端重放](../../../../packages/cli/__tests__/e2e/repl-steering.test.js)
+
+Windows 安装态验收使用 VS Code 1.132.0 的 VSIX 和 IntelliJ IDEA 2024.2 的插件 ZIP。启动本地 NDJSON 夹具并保持一个回合运行后，依次通过真实控件排队、调整和停止。两端分别在同一会话、同一子进程发出 `queue`、`steer` 和 `interrupt`。该用例验证控件与协议，模型派发顺序来自上面的回环终端及下面的 App Server 回归。[双 IDE 安装与协议散列](../evidence/codex-claude-20261213/windows-implementation-evidence.json) · [VS Code 驱动](../../../../packages/vscode-extension/test/extension-host/driver/steering.cjs) · [JetBrains 驱动](../../../../packages/jetbrains-plugin/src/uiTest/java/com/chainlesschain/ide/uitest/IdeUiSmokeTest.java)
+
+App Server 通过 `turn_steering` 能力协商开放 `turn/steer`。请求绑定原线程和回合，在可安全交接的位置记入同一回合并继续，`turn/interrupt` 会丢弃未处理的调整。VS Code App Server 试点提供对应命令。真实 Agent 循环和模拟模型覆盖压缩成功、降级、正在返回的回答及中断。独立启动 `cc serve --app-server` 验证了能力协商和不存在的回合返回 `-32004`。[App Server 回归](../../../../packages/cli/__tests__/unit/app-server-steering.test.js)
 
 加入输入投递与 Web 修复后重新打包三份制品，散列单独记录。新 CLI tarball 在 Windows 用 `npm install --ignore-scripts` 完成新目录安装，实际读回两页会话且拒绝跨工作区查询。包内 Web 面板经浏览器重放打开了原会话。[候选包散列与回读证据](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
 

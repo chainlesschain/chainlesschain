@@ -115,6 +115,30 @@
       "vscodeRepeatHostReceipt": "fresh VSIX installed; one attempt timed out waiting for the bridge lockfile",
       "vscodeRepeatHostEvidenceSha256": "356417f5b069bd1fc5be447ed61a9310bfd7996e22e1706a72be57a5a0bfff03",
       "steeringControlsReplayedInNativeHosts": false
+    },
+    "installedIdeSteering": {
+      "sourceBaseCommit": "0c3fecae222ce4a7caf9648814078f83671d035b",
+      "localChanges": true,
+      "peer": "deterministic local NDJSON fixture",
+      "actions": ["queue", "steer", "interrupt"],
+      "sameSessionAndChildProcess": true,
+      "vscode": {
+        "hostVersion": "1.132.0",
+        "extensionVersion": "0.37.222",
+        "vsixSha256": "3e80abe44f408fa9097f3f64f6351762b0ebf96fd9d86c0dd1497a52fc761ebe",
+        "fixtureTraceSha256": "f3510ec49198941a218c1cff24c40926795bdde456da5c732fbe58777c16e3a4",
+        "driver": "packages/vscode-extension/test/extension-host/driver/steering.cjs",
+        "result": "passed"
+      },
+      "jetbrains": {
+        "hostVersion": "2024.2",
+        "extensionVersion": "0.4.236",
+        "zipSha256": "254fdd90d35076de3afbd99e0c0030dcb5bf57951f879807dff653385dc71bef",
+        "fixtureTraceSha256": "9e87418cbd35c42232f49ca3633037b82bb25deeac542aa916cfc82999d7ca8c",
+        "junitResultSha256": "70b65e6516a9b532e597ac1a077819a4e45a3b712f0e1e14c63dbfa5dd15e916",
+        "driver": "IdeUiSmokeTest.installedChatSendsQueueSteerAndStop",
+        "result": "passed"
+      }
     }
   },
   "webPanel": {

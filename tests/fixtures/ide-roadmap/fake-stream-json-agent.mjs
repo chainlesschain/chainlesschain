@@ -27,6 +27,7 @@ const argv = process.argv.slice(2);
 const processInstanceId = randomUUID();
 const statePath = process.env.CC_UI_FIXTURE_STATE || "";
 const tracePath = process.env.CC_UI_FIXTURE_TRACE || "";
+const steeringJourney = process.env.CC_UI_STEERING === "1";
 const timelineFixture = JSON.parse(
   readFileSync(
     new URL(
@@ -709,6 +710,7 @@ emit({
   permission_mode: option("--permission-mode", "default"),
   resumed_messages: priorMessages,
   slash_commands: ["compact", "context", "cost", "doctor"],
+  ...(steeringJourney ? { user_delivery: { version: 1 } } : {}),
   ...(receiptPeer ? { input_receipts: { version: 1 } } : {}),
 });
 
@@ -737,6 +739,15 @@ function handleUser(event) {
   if (accepted) acceptedInputs.set(turn, accepted);
   rememberTurn();
   const text = String(event.text || "");
+
+  // Keep the first turn open so each native composer control can send its
+  // own message while the IDE still sees an active turn.
+  if (
+    steeringJourney &&
+    ["journey:steering-queue", "journey:steering-adjust"].includes(text)
+  ) {
+    return;
+  }
 
   if (canonical && text.startsWith("journey:history-")) {
     const current = turn;
