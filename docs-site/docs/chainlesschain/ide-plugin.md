@@ -149,8 +149,8 @@ VS Code / VSCodium 扩展 `0.37.118` 支持 `chainlesschain.chat.maxTurns`。默
 ### 1. 安装 / 升级 `cc` CLI
 
 ```bash
-npm i -g chainlesschain@0.166.149 --registry https://registry.npmjs.org # Node ≥ 22.12.0
-cc --version                # 当前公开核验版本 0.166.149
+npm i -g chainlesschain@0.166.186 --registry https://registry.npmjs.org # Node ≥ 22.12.0
+cc --version                # 0.166.186
 cc ide --help               # 确认有 ide 子命令
 ```
 
@@ -158,13 +158,12 @@ cc ide --help               # 确认有 ide 子命令
 
 **VS Code 及兼容编辑器**（VSCodium / Cursor / Gitpod / 通义灵码 …）
 
-- 通过 [Open VSX Registry](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide) 安装扩展 ID `chainlesschain.chainlesschain-ide`。版本 **0.37.188** 已公开，推荐 CLI **0.166.149**，已核验列出、下载及正式制品字节一致性。
-- 本轮未发布官方 VS Code Marketplace。官方 VS Code 可下载 [0.37.188 VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.188/file/chainlesschain.chainlesschain-ide-0.37.188.vsix)，运行 **Extensions: Install from VSIX...**。本地源码包须单独验证，不能视为官方公开归档。
+- 通过 Open VSX 安装扩展 ID `chainlesschain.chainlesschain-ide`。配套版本及公开下载状态以发行记录为准。[Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide) · [本轮升级指南](./cli-ide-update-2026-12-13-186)
+- 官方 VS Code 可下载商店已核验版本的 VSIX，再运行 **Extensions: Install from VSIX...**。
 
 **JetBrains（IDEA / PyCharm / WebStorm / GoLand …，2024.2+）**
 
-- [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge) 中当前已核验公开 **0.4.202**，推荐 CLI **0.166.148**。插件 ID `com.chainlesschain.ide`，通过 _Settings → Plugins → Marketplace_ 搜 **ChainlessChain IDE** 安装。
-- 新 **0.4.203** 推荐 CLI **0.166.149**，已通过完整正式门禁并上传，待商店审核及公开下载核验，尚未完成公开下载回读。上传、审核和公开可下载分别记录，安装前以[当前渠道状态](./cli-ide-update-2026-11-13-149)为准。
+- 插件 ID 为 `com.chainlesschain.ide`。通过 _Settings → Plugins → Marketplace_ 搜 **ChainlessChain IDE**，按发行记录核对可下载版本。[JetBrains Marketplace](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge) · [本轮升级指南](./cli-ide-update-2026-12-13-186)
 - 本地源码安装：`./gradlew buildPlugin` 生成 `build/distributions/*.zip`，通过 _Settings → Plugins → ⚙ → Install Plugin from Disk_ 安装；本地构建不是商店公开归档。
 
 IDE 只提交审阅决定、读取有界投影，不拥有 CLI writer、评测、发布或 Skill 执行 authority。TypeSafe/Laya/System One 决策仍仅限耐久、单 prompt、headless CLI。下方带版本与日期的能力说明保留历史首次核对范围。

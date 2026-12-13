@@ -8,7 +8,7 @@
 
 先选择需要的入口：终端 Agent 安装 npm CLI；浏览器工作台由 `cc ui` 启动；IDE 插件另外安装并连接 CLI。桌面与移动客户端需要独立安装包，当前旧下载源不可用，可使用已有且已核验的本地资产或按源码开发说明构建。仅使用 CLI 和云端模型时，不需要先部署整套 Docker 后端。
 
-[系统概述](./overview) · [本轮升级指南](./cli-ide-update-2026-12-12-185) · [配置说明](./configuration)
+[系统概述](./overview) · [本轮升级指南](./cli-ide-update-2026-12-13-186) · [配置说明](./configuration)
 
 ## 核心特性
 
@@ -173,15 +173,15 @@ CLI 默认配置在 `~/.chainlesschain/config.json`；桌面端还存在 Electro
 
 ## 使用示例
 
-### 更新到本页核对的公开组合
+### 更新到本页核对的 CLI 版本
 
 ```bash
-npm i -g chainlesschain@0.166.185 --registry https://registry.npmjs.org
+npm i -g chainlesschain@0.166.186 --registry https://registry.npmjs.org
 chainlesschain --version
 chainlesschain doctor
 ```
 
-随后升级到 Open VSX .192 / JetBrains .207 并重启聊天宿主。桌面与移动客户端独立发行；当前旧下载源不可用，不因 CLI 更新而自动更换。
+按[配套 IDE 发布状态](./cli-ide-update-2026-12-13-186)核对商店版本，升级后重启聊天宿主。桌面与移动客户端独立发行；当前旧下载源不可用，不因 CLI 更新而自动更换。
 
 ### 安装后检查模型配置
 
