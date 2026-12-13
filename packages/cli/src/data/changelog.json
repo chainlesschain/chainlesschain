@@ -3,6 +3,19 @@
   "releases": [
     {
       "productVersion": null,
+      "cliVersion": "0.166.187",
+      "cliVersions": ["0.166.187"],
+      "date": "2026-12-13",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.187 and IDE pairing (candidate, 2026-12-13)",
+          "body": "- Apply turn steering before the next model request and expose live controls in native IDE chat.\n- Check saved test drafts on request and report the first diagnostic against the checked files.\n- Page through workspace tasks and recheck the file baseline before applying a reviewed edit.\n- Refresh MCP tool discovery on demand and validate calls against the current argument shape.\n- Pair CLI 0.166.187 with VS Code extension 0.37.223 and JetBrains plugin 0.4.237."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
       "cliVersion": "0.166.186",
       "cliVersions": ["0.166.186"],
       "date": "2026-12-12",

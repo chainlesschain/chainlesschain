@@ -1,5 +1,11 @@
 # Changelog — ChainlessChain IDE Bridge (JetBrains)
 
+## [0.4.237] - Candidate
+
+- Add live turn controls and a workspace task status action.
+- Preserve user edits when a pending diff review becomes stale.
+- Recommend CLI 0.166.187.
+
 ## [0.4.236] - Candidate
 
 - Show test fixture and Promise failure reasons with the candidate source location in chat.

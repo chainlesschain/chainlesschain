@@ -1,5 +1,11 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
+## [0.37.223] - Candidate
+
+- Add live turn steering and a workspace task status command.
+- Preserve user edits when a pending diff review becomes stale.
+- Recommend CLI 0.166.187.
+
 ## [0.37.222] - Candidate
 
 - Show test fixture and Promise failure reasons with the candidate source location in chat.

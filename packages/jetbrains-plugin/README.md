@@ -2,7 +2,7 @@
 
 ## Release compatibility
 
-Plugin **0.4.236** is the current release candidate and pairs with `chainlesschain@0.166.186`. Chat shows specific candidate preflight failures with a source location. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide/versions)
+Plugin **0.4.237** is the current release candidate and pairs with `chainlesschain@0.166.187`. The candidate adds live turn controls and workspace task status. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide/versions)
 
 ## Current Marketplace release
 

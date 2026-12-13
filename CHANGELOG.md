@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - cc CLI 0.166.187 and IDE pairing (candidate, 2026-12-13)
+
+- Apply turn steering before the next model request and expose live controls in native IDE chat.
+- Check saved test drafts on request and report the first diagnostic against the checked files.
+- Page through workspace tasks and recheck the file baseline before applying a reviewed edit.
+- Refresh MCP tool discovery on demand and validate calls against the current argument shape.
+- Pair CLI 0.166.187 with VS Code extension 0.37.223 and JetBrains plugin 0.4.237.
+
 ### Fixed - cc CLI 0.166.186 and IDE pairing (candidate, 2026-12-12)
 
 - Paginate wide source searches and restore focused ranges that have left the model context.
