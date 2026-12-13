@@ -20,14 +20,27 @@
     "status": "workflow_started",
     "store": "Open VSX",
     "tag": "ide-vscode-v0.37.222",
-    "workflowRunId": 49061342940
+    "workflowRunId": 49061342940,
+    "workflowAttempt": 2,
+    "publisherAttemptHistory": [
+      {
+        "attempt": 1,
+        "disposition": "cancelled_while_waiting_for_hosted_runner",
+        "ranAnyJob": false
+      },
+      {
+        "attempt": 2,
+        "startedAt": "2026-12-13T04:25:23Z"
+      }
+    ]
   },
   "jetbrains": {
     "version": "0.4.236",
     "status": "workflow_started",
     "store": "JetBrains Marketplace",
     "tag": "ide-jetbrains-v0.4.236",
-    "workflowRunId": 49061343420
+    "workflowRunId": 49061343420,
+    "workflowAttempt": 1
   },
   "verify01": {
     "planned": 45,
