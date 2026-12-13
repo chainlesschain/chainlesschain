@@ -170,4 +170,57 @@ describe("MCP HTTP 404 recovery without tool replay", () => {
     });
     expect(counts().receivedSessions).toEqual(["session-1", "session-2"]);
   });
+
+  it("blocks stale nested arguments after a same-name tool is refreshed", async () => {
+    const { client, counts, changeArguments } = await fixture({
+      stateful: true,
+    });
+    const schema = (idField) => ({
+      type: "object",
+      properties: {
+        documents: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { [idField]: { type: "string" } },
+            required: [idField],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["documents"],
+    });
+    changeArguments(schema("legacyId"));
+    await expect(client.refreshTools("test")).resolves.toBe(true);
+    changeArguments(schema("documentId"));
+    await expect(client.refreshTools("test")).resolves.toBe(true);
+
+    for (const document of [{ legacyId: "one" }, { documentId: 5 }]) {
+      await expect(
+        client.callTool("test", "mutate", { documents: [document] }),
+      ).rejects.toMatchObject({
+        code: "CC_MCP_TOOL_ARGUMENT_SCHEMA_MISMATCH",
+        dispatched: false,
+      });
+    }
+    expect(counts()).toMatchObject({ initializations: 1, toolCalls: 0 });
+    const current = { documents: [{ documentId: "one" }] };
+    await expect(
+      client.callTool("test", "mutate", current),
+    ).rejects.toMatchObject({
+      outcomeUnknown: true,
+      connectionRecovered: true,
+    });
+    expect(counts()).toMatchObject({ initializations: 2, toolCalls: 1 });
+    await expect(
+      client.callTool("test", "mutate", { documents: [{ legacyId: "two" }] }),
+    ).rejects.toMatchObject({
+      code: "CC_MCP_TOOL_ARGUMENT_SCHEMA_MISMATCH",
+      dispatched: false,
+    });
+    await expect(
+      client.callTool("test", "mutate", { documents: [{ documentId: "two" }] }),
+    ).resolves.toMatchObject({ content: [{ text: "next explicit request" }] });
+    expect(counts().receivedSessions).toEqual(["session-1", "session-2"]);
+  });
 });

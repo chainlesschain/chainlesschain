@@ -893,35 +893,47 @@ function mcpTransportError(code, message, details = {}) {
   return error;
 }
 
-/** Check the advertised argument envelope without running server-provided patterns. */
+/** Check the advertised argument shape without evaluating server-provided patterns. */
 function matchesMcpArgumentShape(args, schema) {
   if (!schema) return true;
   if (args === null || typeof args !== "object" || Array.isArray(args))
     return false;
-  if (schema.required?.some((name) => !Object.hasOwn(args, name))) return false;
-  const properties = schema.properties || {};
-  const closed =
-    schema.additionalProperties === false &&
-    !Object.keys(schema.patternProperties || {}).length;
-  for (const [name, value] of Object.entries(args)) {
-    if (!Object.hasOwn(properties, name)) {
-      if (closed) return false;
-      continue;
-    }
-    const property = properties[name];
-    if (property === false) return false;
-    const expected = property?.type;
-    if (!expected) continue;
-    const type =
-      value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
-    const types = Array.isArray(expected) ? expected : [expected];
+  return matchesMcpValueShape(args, schema);
+}
+
+function matchesMcpValueShape(value, schema) {
+  if (typeof schema === "boolean") return schema;
+  if (!schema) return true;
+  const type =
+    value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
+  if (schema.type) {
+    const types = Array.isArray(schema.type) ? schema.type : [schema.type];
     if (
       !types.includes(type) &&
       !(types.includes("integer") && Number.isInteger(value))
     )
       return false;
   }
-  return true;
+  if (type === "array") {
+    const prefix = Array.isArray(schema.prefixItems) ? schema.prefixItems : [];
+    const items = Array.isArray(schema.items) ? undefined : schema.items;
+    return value.every((item, index) =>
+      matchesMcpValueShape(item, prefix[index] ?? items),
+    );
+  }
+  if (type !== "object") return true;
+  if (schema.required?.some((name) => !Object.hasOwn(value, name)))
+    return false;
+  const properties = schema.properties || {};
+  const additional = Object.keys(schema.patternProperties || {}).length
+    ? undefined
+    : schema.additionalProperties;
+  return Object.entries(value).every(([name, item]) =>
+    matchesMcpValueShape(
+      item,
+      Object.hasOwn(properties, name) ? properties[name] : additional,
+    ),
+  );
 }
 
 function pendingToolFailure(error, entry, method, dispatched) {

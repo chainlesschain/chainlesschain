@@ -80,7 +80,18 @@
     "oldArgumentsDispatched": 0,
     "invalidTypeDispatched": 0,
     "unknownOutcomeReplays": 0,
-    "targetedTestsPassed": 83
+    "targetedTestsPassed": 83,
+    "nestedArguments": {
+      "trigger": "same tool, array items changed from legacyId to documentId without a notification",
+      "reproducedBeforeFix": "the first stale nested payload was dispatched and returned CC_MCP_HTTP_TOOL_OUTCOME_UNKNOWN",
+      "staleArgumentsDispatched": 0,
+      "invalidNestedTypeDispatched": 0,
+      "staleArgumentsDispatchedAfterReconnect": 0,
+      "validRequestDispatchedBeforeReconnect": 1,
+      "validRequestDispatchedAfterReconnect": 1,
+      "unknownOutcomeReplays": 0,
+      "mcpClientTestsPassed": 356
+    }
   },
   "sharedWorktreeCleanup": {
     "entry": "cc daemon rm",

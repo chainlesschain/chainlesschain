@@ -174,6 +174,8 @@ JetBrains 宿主重放发现，工作线程在预览期间写入另一文件时�
 
 回环 HTTP MCP 夹具在保持工具名不变且不发送通知的情况下更换参数。显式刷新后，CLI 按当前声明的顶层必填字段、可用字段和类型检查调用，旧字段和错误类型在派发前拒绝。模拟会话失效时，客户端重连并报告结果未知，保留原请求的唯一一次派发。恢复后只有显式新请求到达服务器。MCP 定向套件通过 83 项。[HTTP 恢复回归](../../../../packages/cli/__tests__/unit/mcp-client-http-session-recovery.test.js)
 
+将同一工具的数组成员从 `legacyId` 换成 `documentId` 后，复现了顶层检查放行旧嵌套参数的问题。现在刷新后的结构检查覆盖嵌套对象和数组成员。显式刷新后，旧字段与错误类型均在派发前拒绝。断线重连后，旧字段仍被拒绝。结果未知的有效调用只派发一次，后续显式调用可继续。MCP 客户端回归通过 356 项。[HTTP 恢复回归](../../../../packages/cli/__tests__/unit/mcp-client-http-session-recovery.test.js)
+
 模型流首个传输尝试失败、重试成功的夹具验证了追踪事件、重试回执和最终用量共用调用 ID。重试后最终只产生一次用量结算。末次失败时保留分类，追踪使用固定文案。追踪、重试、用量与持久化定向测试通过 119 项。[模型追踪回归](../../../../packages/cli/__tests__/unit/agent-core-telemetry.test.js)
 
 桌面主进程、完整渲染器构建和 84 项 IPC、桥接与会话测试通过。补齐本机依赖后，Vite 完成了 8,021 个模块的转换。Electron 39.8.10 在实际任务监控页显示本工作区的任务并排除外部工作区。打开原会话后，两页共读回 21 条消息，已有消息没有重复。完整应用与定向窗口均通过重放。[原生旅程脚本](../../../../desktop-app-vue/scripts/test-workspace-task-journey.mjs) · [Windows 回读证据](../evidence/codex-claude-20261213/windows-implementation-evidence.json)
