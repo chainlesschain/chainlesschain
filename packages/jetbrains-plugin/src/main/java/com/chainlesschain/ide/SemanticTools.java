@@ -338,9 +338,9 @@ public final class SemanticTools {
         tools.add(new IdeTools.BaseTool(
                 "goToDefinition",
                 "Resolve the symbol at a position to its definition location(s) using the "
-                        + "IDE's semantic index (does NOT navigate the user's editor). Returns "
-                        + "{ definitions:[{file,line,column,preview}] }; multiple entries mean an "
-                        + "ambiguous/poly-variant reference. `line`/`column` are 1-based.",
+                        + "IDE's semantic index without moving the editor. The `definitions` list contains "
+                        + "the file, line, column, and preview for each match. Multiple matches indicate "
+                        + "an ambiguous reference. `line` and `column` are 1-based.",
                 positionSchema(false)) {
             @Override public Object call(Map<String, Object> args) {
                 Position p = requirePosition(args);
@@ -353,10 +353,10 @@ public final class SemanticTools {
         tools.add(new IdeTools.BaseTool(
                 "findReferences",
                 "Find usages of the symbol at a position via the IDE's semantic index "
-                        + "(same engine as Find Usages; declaration not included). Returns "
-                        + "{ references:[{file,line,column,preview}], total, truncated? }. "
-                        + "`max` caps the list (default " + DEFAULT_REFERENCES + ", hard cap "
-                        + MAX_REFERENCES + "). `line`/`column` are 1-based.",
+                        + "using the same engine as Find Usages and excluding the declaration. The `references` "
+                        + "list contains the file, line, column, and preview for each usage. The result includes "
+                        + "`total` and indicates whether the list was truncated. `max` caps the list (default "
+                        + DEFAULT_REFERENCES + ", hard cap " + MAX_REFERENCES + "). `line` and `column` are 1-based.",
                 positionSchema(true)) {
             @Override public Object call(Map<String, Object> args) {
                 Position p = requirePosition(args);
