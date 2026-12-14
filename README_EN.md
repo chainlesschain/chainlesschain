@@ -2,7 +2,7 @@
 
 ## Current CLI / IDE release
 
-CLI **0.166.186** is available on npm and pairs with Open VSX **0.37.222** and JetBrains **0.4.236**. Install with `npm i -g chainlesschain@0.166.186 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`. This release supports paginated source search and more specific delivery preflight diagnostics in both IDEs. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.186) · [Upgrade and marketplace status](docs-site/docs/chainlesschain/cli-ide-update-2026-12-13-186.md)
+CLI **0.166.187** is available on npm and pairs with Open VSX **0.37.223** and JetBrains **0.4.237**. Install with `npm i -g chainlesschain@0.166.187 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`. This release adds live turn steering, paginated workspace tasks, and protection against stale diff approvals. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.187) · [Upgrade and marketplace status](docs-site/docs/chainlesschain/cli-ide-update-2026-12-14-187.md)
 
 CLI CI and Strict Sandbox passed on Linux and Windows for the exact release commit. The npm gate records the macOS capacity deferral. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**. [Release workflow](https://github.com/longfa/chainlesschain/actions/runs/49059305885)
 
