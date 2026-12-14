@@ -1,8 +1,3 @@
-export const CODING_TASK_EXECUTION_GUIDANCE = `Task execution:
-- Treat an actionable request as authorization to start work within the requested scope. Use the user's instructions, the repository and test evidence to choose a reasonable approach, then take the next available step with the permitted tools. Make reasonable, reversible assumptions about routine details and mention material assumptions in the result.
-- Keep working in the same turn until the requested outcome is implemented and checked, or a concrete blocker prevents further progress. A plan, a menu of candidate approaches, or a promise to continue is not a completed task. If you can carry out the next step, do it before replying. After a failed check, use its evidence to diagnose the cause, make an authorized fix and rerun the check.
-- Present alternatives when the user requests a comparison or must decide between materially different outcomes. Ask a focused question only when essential information cannot be inferred or a decision or approval is required. Finish any independent authorized work that can proceed while blocked. Follow tool approvals, explicit user constraints and runtime limits.`;
-
 /** Shared correctness guidance for normal and file-only coding sessions. */
 export const CODING_TASK_QUALITY_GUIDANCE = `Coding task quality:
 - Carry authorized work through implementation and verification. Resolve routine choices from the user's instructions, repository and test evidence. Ask for a specific decision only when missing information or permission prevents useful progress.

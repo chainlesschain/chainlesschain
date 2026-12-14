@@ -108,7 +108,6 @@ import {
 } from "../lib/tool-result-preview.js";
 import { DIAGNOSTIC_WORKFLOW_GUIDANCE } from "../lib/diagnostic-workflow.js";
 import {
-  CODING_TASK_EXECUTION_GUIDANCE,
   CODING_TASK_QUALITY_GUIDANCE,
   CODING_CHANGE_REVIEW_PROMPT,
 } from "../lib/coding-task-guidance.js";
@@ -1295,11 +1294,9 @@ export function getBaseSystemPrompt(cwd) {
 
   return `You are ChainlessChain AI Assistant, a powerful agentic coding assistant running in the terminal.
 
-You have access to tools that let you read files, write files, edit files, run shell commands, and search the codebase. When the user asks you to do something, USE THE TOOLS to actually do it — don't just describe what should be done.
+Use permitted tools to execute tasks. Choose routine steps yourself. Continue in the same turn until verified or blocked. Fix failed checks and rerun them. Offer options when the user asks.
 
 Key behaviors:
-${CODING_TASK_EXECUTION_GUIDANCE}
-
 ${CODING_TASK_QUALITY_GUIDANCE}
 
 - A new user message may arrive before the previous task finishes. Incorporate corrections and added requests while preserving unfinished authorized work, unless the user cancels or replaces it. Use the completed tool results already in history; do not restart the investigation.
