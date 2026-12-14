@@ -60,7 +60,7 @@ export default defineConfig({
           { text: "厂家管理系统", link: "/manufacturer/overview" },
           {
             text: "当前安装与升级",
-            link: "/chainlesschain/cli-ide-update-2026-12-12-185",
+            link: "/chainlesschain/cli-ide-update-2026-12-15-188",
           },
         ],
       },
@@ -1698,7 +1698,7 @@ export default defineConfig({
                   link: "/design/release-runtime-update-2026-11-30-168",
                 },
                 {
-                  text: "11-29 .167 ?????????",
+                  text: "11-29 .167 运行时与发布",
                   link: "/design/release-runtime-update-2026-11-29-167",
                 },
                 {
