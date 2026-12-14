@@ -38,6 +38,7 @@ import {
 import {
   createLkDiagnosticBroker,
   LK_BROKER,
+  lkDiagnosticPolicy,
 } from "../scripts/verify01-lk-diagnostic-broker.mjs";
 import { nativeTaskPrompt } from "../scripts/verify01-native-task-campaign.mjs";
 import { nativeProviderCells } from "../scripts/verify01-native-round-matrix.mjs";
@@ -50,6 +51,27 @@ const manifest = JSON.parse(
     ),
   ),
 );
+
+test("unattended cohort has no agent turn cap and retains broker request accounting", () => {
+  const profile = JSON.parse(
+    fs.readFileSync(
+      new URL(
+        "../../../docs/research/cli/verify01-package-sets/2026-12-14-lk-public185-task-edition-2-errata-8.json",
+        import.meta.url,
+      ),
+    ),
+  );
+  const budgets = nativeExecutionBudgets(profile, "lk");
+  assert.equal(budgets.modelTurns, 0);
+  assert.equal(budgets.contextPolicy, "provider");
+  const broker = lkDiagnosticPolicy(budgets);
+  assert.equal(broker.maximumRequestsPerTask, budgets.physicalRequests);
+  assert.equal(broker.retries, 1);
+  assert.equal(broker.incompleteStreamReplay, true);
+  assert.throws(() =>
+    lkDiagnosticPolicy({ ...budgets, physicalRequests: 1000 }),
+  );
+});
 
 test("Sol 6.1 selection binds the manifest, native model and provider context", () => {
   const original = validateCandidateManifest("2026-12-10-lk-candidate184.json");

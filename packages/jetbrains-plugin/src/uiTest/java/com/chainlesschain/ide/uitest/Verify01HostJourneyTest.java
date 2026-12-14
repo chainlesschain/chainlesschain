@@ -39,6 +39,8 @@ final class Verify01HostJourneyTest {
         assertThrows(AssertionError.class, () -> Verify01HostJourney.validateDeadline(now + 2400001, now, "40"));
         assertDoesNotThrow(() -> Verify01HostJourney.validateDeadline(now + 5400000, now, "60"));
         assertThrows(AssertionError.class, () -> Verify01HostJourney.validateDeadline(now + 5400001, now, "60"));
+        assertDoesNotThrow(() -> Verify01HostJourney.validateDeadline(now + 5400000, now, "0"));
+        assertThrows(AssertionError.class, () -> Verify01HostJourney.validateDeadline(now + 5400001, now, "0"));
         assertThrows(AssertionError.class, () -> Verify01HostJourney.validateDeadline(now, now, "40"));
         assertThrows(AssertionError.class, () -> Verify01HostJourney.validateDeadline(now + 1200000, now, "41"));
     }

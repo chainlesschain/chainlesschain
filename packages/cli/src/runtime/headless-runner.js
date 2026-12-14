@@ -2126,7 +2126,10 @@ async function runAgentHeadlessInWorkspace(
     }
   }
 
-  const budget = IterationBudget.forRun({ maxTurns: options.maxTurns });
+  const budget = IterationBudget.forRun({
+    maxTurns: options.maxTurns,
+    continuous: !hermeticExecution,
+  });
 
   // Effective system prompt: built-in base, optionally replaced by
   // --system-prompt and/or extended by --append-system-prompt.
@@ -4318,6 +4321,7 @@ async function runAgentHeadlessInWorkspace(
         _hookSupervisor &&
         !stopForCost &&
         endReason !== "deferred-mutation-unresolved" &&
+        endReason !== "task-checklist-unresolved" &&
         endReason !== "max_turns" &&
         endReason !== "cost-budget-exhausted"
       ) {
@@ -4375,6 +4379,7 @@ async function runAgentHeadlessInWorkspace(
         !stopForCost &&
         endReason !== "cost-budget-exhausted" &&
         endReason !== "max_turns" &&
+        endReason !== "task-checklist-unresolved" &&
         endReason !== "deferred-mutation-unresolved"
       ) {
         // Feed this turn's usage DELTA so the engine's totals equal the run's
@@ -4834,6 +4839,7 @@ async function runAgentHeadlessInWorkspace(
     goalExhausted ||
     deniedDestructiveRequest ||
     endReason === "no-response" ||
+    endReason === "task-checklist-unresolved" ||
     endReason === "deferred-mutation-unresolved";
   let subtype = exhausted
     ? "error_max_turns"

@@ -1294,7 +1294,7 @@ export function getBaseSystemPrompt(cwd) {
 
   return `You are ChainlessChain AI Assistant, a powerful agentic coding assistant running in the terminal.
 
-You have access to tools that let you read files, write files, edit files, run shell commands, and search the codebase. When the user asks you to do something, USE THE TOOLS to actually do it — don't just describe what should be done.
+Use permitted tools to execute tasks. Choose routine steps yourself. Continue in the same turn until verified or blocked. Fix failed checks and rerun them. Offer options when the user asks.
 
 Key behaviors:
 ${CODING_TASK_QUALITY_GUIDANCE}
@@ -15670,6 +15670,9 @@ export async function* agentLoop(messages, options) {
   let subtreeMutationReprompted = false;
   let hasFileContentChanges = false;
   let savedTestChangesPending = false;
+  let hasUnfinishedTaskChecklist = false;
+  let taskContinuationBlocked = false;
+  let lastTaskContinuationEpoch = -1;
   // Headless outer turns share this object; a new user turn gets a fresh one.
   const changeReviewState = options._changeReviewState || { requested: false };
   let independentReviewContext = null;
@@ -15687,6 +15690,19 @@ export async function* agentLoop(messages, options) {
       hostTaskProgressTracker.record(...args);
     }
     return advanced;
+  };
+  const observeTaskChecklist = (tool, result) => {
+    if (tool === "todo_write" && result?.success === true) {
+      const { in_progress: active, pending } = result.summary || {};
+      hasUnfinishedTaskChecklist = active > 0 || pending > 0;
+    }
+    if (
+      buildPermissionDecision({ tool, result })?.decision === "deny" ||
+      (tool === "ask_user_question" &&
+        (result?.error || result?.status === "pending" || result?.skipped))
+    ) {
+      taskContinuationBlocked = true;
+    }
   };
   const recordSubtreeMutation = (tool, args, result) => {
     if (!GUARDED_FILE_MUTATION_TOOLS.has(tool)) return;
@@ -15756,6 +15772,14 @@ export async function* agentLoop(messages, options) {
     { cwd: options.cwd || process.cwd() },
   );
   const hermeticExecution = options.hermeticExecution === true;
+  const usesTaskChecklist =
+    currentUserTask &&
+    !hermeticExecution &&
+    !workflowEffectId &&
+    !hasFormalBudgetProviderScope() &&
+    !options.subAgentDepth &&
+    options.permissionMode !== "plan" &&
+    options.subAgentContract?.permissionMode !== "plan";
   const nativeDeliveryRecovery = await createNativeDeliveryRecovery(options);
   const deliveryBefore =
     nativeDeliveryRecovery?.before ?? options.deliveryCheckpointSnapshot;
@@ -17771,12 +17795,13 @@ export async function* agentLoop(messages, options) {
       "model",
       budget.consumed,
     );
-    // A review may replace the first completion. Keep streaming transport but
-    // discard live text/thinking in this opt-in mode; only the accepted final
+    // Review or checklist continuation can replace a provisional completion.
+    // Keep streaming transport but discard live text; only the settled final
     // response is published. This avoids concatenating drafts in IDE clients
     // without buffering unbounded provider output or changing the protocol.
     const outputOptions =
-      options.reviewChanges === true
+      options.reviewChanges === true ||
+      (usesTaskChecklist && hasUnfinishedTaskChecklist)
         ? {
             ...iterationToolOptions,
             onToken:
@@ -18473,6 +18498,51 @@ export async function* agentLoop(messages, options) {
         delete evidence.prompt;
         yield { type: "native-delivery-recovery", ...evidence };
         continue;
+      }
+      if (
+        usesTaskChecklist &&
+        hasUnfinishedTaskChecklist &&
+        options.shouldYieldToUser?.() !== true
+      ) {
+        if (
+          !taskContinuationBlocked &&
+          changeReviewState.usageKnown !== false &&
+          lastTaskContinuationEpoch !== taskProgressTracker.epoch
+        ) {
+          if (!budget.hasRemaining()) continue;
+          // Each additional nudge requires observed work since the previous
+          // one. Checklist edits alone do not advance that progress tracker.
+          lastTaskContinuationEpoch = taskProgressTracker.epoch;
+          appendMessages(
+            markRuntimeOnlySessionMessage({
+              role: "assistant",
+              content: msg.content || "",
+            }),
+            markRuntimeOnlySessionMessage({
+              role: "user",
+              content:
+                "Your current task checklist still has work to do. Carry out the next authorized step with the available tools and verify the result. If the checklist is stale, reconcile it with what you actually verified. If a concrete blocker prevents progress, report it without retrying a denied action.",
+            }),
+          );
+          yield {
+            type: "iteration-warning",
+            message: "Continuing the active task checklist.",
+          };
+          continue;
+        }
+        await _awaitBackgroundUsageSettlement(
+          backgroundSubAgents,
+          backgroundUsageFailureState,
+        );
+        yield* _drainSubAgentUsage(subAgentUsageSink);
+        yield {
+          type: "response-complete",
+          content:
+            "Incomplete: the current task checklist still has unfinished work." +
+            (msg.content ? `\n\n${msg.content}` : ""),
+        };
+        yield { type: "run-ended", runId, reason: "task-checklist-unresolved" };
+        return;
       }
       // Author completion is provisional until the independent review phase.
       if (
@@ -19336,6 +19406,11 @@ export async function* agentLoop(messages, options) {
           requestMessages,
         );
         recordSubtreeMutation(toolName, toolArgs, toolResult);
+        if (
+          usesTaskChecklist &&
+          !effectiveToolOptions.externalToolExecutors?.[toolName]
+        )
+          observeTaskChecklist(toolName, toolResult);
         const taskAdvanced = recordTaskProgress(
           toolName,
           toolResult,

@@ -438,6 +438,8 @@ test("LK workflow dispatch selects the registered project and requires an explic
   const packageDir = "docs/research/cli/verify01-package-sets/";
   const publicFile =
     packageDir + "2026-12-12-lk-public185-task-edition-2-errata-2.json";
+  const unattendedPublic =
+    packageDir + "2026-12-14-lk-public185-task-edition-2-errata-8.json";
   const candidateFile = publicFile.replace("public185", "candidate185");
   const releaseFile = publicFile.replace("public185", "release186");
   const olderPublic = publicFile.replace("errata-2", "errata-1");
@@ -494,7 +496,8 @@ test("LK workflow dispatch selects the registered project and requires an explic
       assert.match(result.stderr, error);
     } else assert.equal(result.status, 0, result.stderr);
   }
-  check({}, publicFile, projectFor(publicFile));
+  check({}, unattendedPublic, projectFor(unattendedPublic));
+  check({ package_set_file: publicFile }, publicFile, projectFor(publicFile));
   check(
     { package_set: "prerelease", package_set_file: candidateFile },
     candidateFile,

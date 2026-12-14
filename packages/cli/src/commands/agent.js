@@ -559,7 +559,7 @@ export function registerAgentCommand(program, dependencies = {}) {
     )
     .option(
       "--max-turns <n>",
-      "Cap agent loop iterations (0 = unlimited; interactive streams default to unlimited, unattended runs to 50)",
+      "Cap agent loop iterations (0 = unlimited; ordinary tasks have no implicit turn cap)",
     )
     .option(
       "--review-changes",
@@ -2444,6 +2444,7 @@ export function registerAgentCommand(program, dependencies = {}) {
         skillRetrievalRevocationReader,
       }).createAgentRuntime({
         model: options.model,
+        maxTurns: options.maxTurns ? parseInt(options.maxTurns, 10) : undefined,
         contextMemoryModelWindowTokens: options.contextWindow,
         visionModel: options.visionModel,
         thinking,

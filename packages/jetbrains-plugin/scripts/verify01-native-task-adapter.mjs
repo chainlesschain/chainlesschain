@@ -451,12 +451,13 @@ export async function runJetBrainsNativeTask({
   assert.equal(profile, path.join(profileHome, ".chainlesschain"));
   assertVerify01IdeTurns(maxTurns, lkProfileId);
   const now = Date.now();
-  const uiLimitMs =
-    maxTurns === 60
-      ? LK_LONG_RUN_BUDGETS.firstRunDeadlineMs
-      : maxTurns * 60_000;
-  const hostLimitMs =
-    maxTurns === 60 ? uiLimitMs : (maxTurns === 40 ? 60 : 30) * 60_000;
+  const longDeadline = maxTurns === 0 || maxTurns === 60;
+  const uiLimitMs = longDeadline
+    ? LK_LONG_RUN_BUDGETS.firstRunDeadlineMs
+    : maxTurns * 60_000;
+  const hostLimitMs = longDeadline
+    ? uiLimitMs
+    : (maxTurns === 40 ? 60 : 30) * 60_000;
   assert.ok(deadline > now && deadline - now <= hostLimitMs);
   const uiDeadline = Math.min(deadline, now + uiLimitMs);
   assert.equal(digest(fs.readFileSync(pluginArchive)), pluginDigest);

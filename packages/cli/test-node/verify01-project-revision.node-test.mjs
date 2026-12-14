@@ -18,6 +18,7 @@ import {
   NATIVE_TASK_ERRATA_5,
   NATIVE_TASK_ERRATA_6,
   NATIVE_TASK_ERRATA_7,
+  NATIVE_TASK_ERRATA_8,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -560,11 +561,74 @@ test("each errata changes only its selected assignments and first runs and keeps
       /仅让两个投影对象的来源摘要相同，不能建立新的权威来源/u,
     );
   }
+  const unattended = loadNativeProjectRevision({
+    ...options,
+    revisionFile:
+      root +
+      "/verify01-project-revisions/2026-12-14-lk-task-edition-2-errata-8.json",
+  });
+  const unattendedProfile = read(
+    root +
+      "/verify01-package-sets/2026-12-14-lk-public185-task-edition-2-errata-8.json",
+  );
+  assertNativeTaskEditionPair(unattendedProfile, unattended.revisionBinding);
+  assert.throws(() =>
+    assertNativeTaskEditionPair(unattendedProfile, errataSeven.revisionBinding),
+  );
+  assert.notEqual(unattended.planDigest, errataSeven.planDigest);
+  assert.deepEqual(allocation(unattended), allocation(errataSeven));
+  assert.equal(unattended.revisionBinding.taskErrata, NATIVE_TASK_ERRATA_8);
+  validateVerify01Bundle({
+    ...unattended,
+    expectedPlanDigest: unattended.planDigest,
+  });
+  const unattendedSpecs = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_8,
+  );
+  assert.deepEqual(
+    unattendedSpecs,
+    reviewSpecsForTaskEdition(NATIVE_TASK_EDITION_2, NATIVE_TASK_ERRATA_7),
+  );
+  for (const sample of unattended.plan.samples) {
+    const task = unattended.catalog.tasks.find(
+      ({ id }) => id === sample.taskId,
+    );
+    const spec = unattendedSpecs.find(({ taskId }) => taskId === task.id);
+    const prompt = nativeTaskPrompt(task, spec, sample, {
+      repairedSource: true,
+      verifiedRepairPolicy: true,
+      maxCandidateCorrections: 2,
+      modelTurns: unattendedProfile.lkFollowup.budgets.modelTurns,
+      followupGuidance: lkFollowupGuidance(
+        unattendedProfile,
+        "lk",
+        task.id,
+        sample.kind,
+      ),
+    });
+    assert.match(prompt, /收到任务后直接执行/u, sample.id);
+    assert.match(
+      prompt,
+      /Execute the next authorized step yourself/u,
+      sample.id,
+    );
+    assert.doesNotMatch(
+      prompt,
+      /previous candidate|^You have \d+ model turns/mu,
+    );
+    if (!spec.doc)
+      assert.match(
+        prompt,
+        /each after a failed check of the immediately preceding delivery/u,
+      );
+  }
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
     [errataSix, []],
     [errataSeven, ["--edition-two-errata-seven"]],
+    [unattended, ["--edition-two-errata-eight"]],
   ]) {
     const output = fixture(t).file;
     const generated = spawnSync(

@@ -40,7 +40,7 @@ final class Verify01HostJourney {
         long maximum = switch (modelTurns) {
             case "20" -> 1200000L;
             case "40" -> 2400000L;
-            case "60" -> 5400000L;
+            case "0", "60" -> 5400000L;
             default -> throw new AssertionError("unsupported VERIFY01 model-turn budget");
         };
         long remaining = deadline - now;

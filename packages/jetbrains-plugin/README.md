@@ -2,7 +2,7 @@
 
 ## Release compatibility
 
-Plugin **0.4.237** is the current release candidate and pairs with `chainlesschain@0.166.187`. The candidate adds live turn controls and workspace task status. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide/versions)
+Plugin **0.4.238** recommends `chainlesschain@0.166.188` for unattended tasks and checklist continuation. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide/versions)
 
 ## Current Marketplace release
 

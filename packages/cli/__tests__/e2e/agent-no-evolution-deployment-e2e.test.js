@@ -50,14 +50,12 @@ beforeAll(async () => {
           role: "user",
           content: expect.stringContaining("hello"),
         });
-        // The first dispatch consumes one of the default 50 requests. Trusted
-        // ephemeral budget guidance follows the last conversational user turn.
-        expect(body.messages.at(-1)).toMatchObject({
-          role: "system",
-          content: expect.stringContaining(
-            "Execution budget: this request plus 49 further model requests.",
-          ),
-        });
+        expect(body.messages).not.toContainEqual(
+          expect.objectContaining({
+            role: "system",
+            content: expect.stringMatching(/^Execution budget:/u),
+          }),
+        );
       } catch (error) {
         providerErrors.push(error);
         response.writeHead(500, { connection: "close" });
@@ -121,6 +119,7 @@ function environmentWithoutEvolutionDeployment() {
   delete env.LLM_PROVIDER;
   delete env.LLM_MODEL;
   delete env.CC_API_KEY;
+  delete env.CC_ITERATION_BUDGET;
   for (const key of Object.keys(env)) {
     if (key.startsWith("VITEST") || key.endsWith("_API_KEY")) delete env[key];
   }

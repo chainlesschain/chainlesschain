@@ -54,9 +54,10 @@ export class IterationBudget {
     return fallback;
   }
 
-  /** Interactive work can continue until completion; explicit caps still win. */
-  static forRun({ maxTurns, continuous = false } = {}) {
+  /** Ordinary task hosts can run continuously; explicit caps still apply. */
+  static forRun({ maxTurns, continuous = false, owner } = {}) {
     return new IterationBudget({
+      owner,
       limit: Number.isFinite(maxTurns)
         ? maxTurns === 0
           ? Infinity

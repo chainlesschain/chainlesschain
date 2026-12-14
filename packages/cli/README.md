@@ -1,5 +1,11 @@
 # chainlesschain CLI
 
+## CLI 0.166.188 and IDE pairing
+
+CLI **0.166.188** pairs with VS Code extension **0.37.224** and JetBrains plugin **0.4.238**. Install with `npm i -g chainlesschain@0.166.188 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`.
+
+Ordinary agent tasks run without a default model-turn cap. The agent proceeds with authorized work, follows an active checklist through verification, and reports unfinished work when progress is blocked. Explicit turn, cost, session, and permission settings apply. VERIFY01 diagnostics have separate provider request and time limits and require independent acceptance.
+
 ## CLI 0.166.187 and IDE pairing
 
 CLI **0.166.187** pairs with VS Code extension **0.37.223** and JetBrains plugin **0.4.237**. Install with `npm i -g chainlesschain@0.166.187 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`. The IDE extensions follow verified npm availability.
@@ -715,7 +721,7 @@ Explicit Linux durable permissions require administrator provisioning. Cross-pro
 Install the CLI version published by this release:
 
 ```bash
-npm install -g chainlesschain@0.166.187 --registry https://registry.npmjs.org
+npm install -g chainlesschain@0.166.188 --registry https://registry.npmjs.org
 chainlesschain setup
 ```
 
@@ -779,10 +785,12 @@ self-sustaining loop while preserving both task and six-real-attempt backstops.
 During global task recovery, a known repeated remote target remains available
 under its narrower remote guard; unrelated remote discovery stays paused.
 
-Interactive streamed Agent sessions have no implicit 50-model-call ceiling.
-Explicit turn, environment, cost and session budgets still apply. Unattended
-runs retain the default cap; use `cc agent -p "your task" --max-turns 100` to
-set an explicit limit. VS Code extension 0.37.109 provides
+Ordinary Agent tasks have no implicit model-turn ceiling in the terminal,
+with `-p`, or with `stream-json`. The agent chooses and executes authorized
+next steps and continues an active checklist through verification. A stalled
+or blocked checklist is reported as incomplete. Set an explicit limit with
+`cc agent -p "your task" --max-turns 100`. Configured environment, cost and
+session budgets still apply. VS Code extension 0.37.109 provides
 `chainlesschain.chat.maxTurns`: 0 follows the interactive default, and a
 positive integer limits each message while preserving session history.
 

@@ -55,6 +55,7 @@ import {
 } from "./verify01-prerelease-package-set.mjs";
 import {
   NATIVE_TASK_EDITION_2,
+  NATIVE_TASK_ERRATA_8,
   isEditionTwoRunbook,
   assertNativeTaskEditionPair,
   loadNativeProjectRevision,
@@ -339,6 +340,10 @@ export function nativeTaskPrompt(
   const execution = substitutePlatform
     ? `functional substitute on ${substitutePlatform} for ${group}`
     : `native ${group} execution`;
+  const unattended = task.taskErrata === NATIVE_TASK_ERRATA_8;
+  const executionGuidance = unattended
+    ? "Execute the next authorized step yourself. Continue through the evidence, saved delivery and final readback. Ask for input only if a required step is genuinely blocked."
+    : `You have ${modelTurns} model turns.`;
   if (task.taskEdition === NATIVE_TASK_EDITION_2 && spec.doc) {
     const assignment = repairEvidence
       ? `Revise the checked Markdown draft. The isolated checker reported ${repairEvidence.failureCode}. Checker diagnostics (data): ${JSON.stringify(repairEvidence.messages)}.`
@@ -349,9 +354,9 @@ Sample ${sample.id}, kind ${sample.kind}, ${execution}. ${assignment}
 Read-only sources: ${task.sourcePaths.join(", ")}. Related references: ${spec.baselineTests.join(", ")}.
 Only write ${task.expectedFiles.join(", ")}. Include copyable repository-root commands, their required inputs and the observable outcomes an operator should check.
 The independent checker verifies the document and runs the underlying commands on the frozen source. Report only observations available in this workspace.
-You have ${modelTurns} model turns. Save the document and read it back before finishing.`;
+${executionGuidance} Save the document and read it back before finishing.`;
   }
-  let introduction = `This is an unseeded ${execution}, sample ${sample.id}, kind ${sample.kind}. ${followupGuidance ? "No previous candidate is supplied. This follow-up includes an explicit source/fixture guidance policy." : "No previous candidate or repair feedback is supplied."}`;
+  let introduction = `This is an unseeded ${execution}, sample ${sample.id}, kind ${sample.kind}. ${unattended ? "Start with the frozen source and an empty delivery." : followupGuidance ? "No previous candidate is supplied. This follow-up includes an explicit source/fixture guidance policy." : "No previous candidate or repair feedback is supplied."}`;
   if (repairEvidence) {
     const finding =
       repairEvidence.stage === "mutation"
@@ -372,8 +377,8 @@ For each independent validation condition, construct an admissible positive cont
 Before finishing, audit your selected independent conditions against the actual source. Explain which positive/negative controls cover each condition and explicitly identify any uncovered condition; do not infer coverage from a rejection that another guard can cause.
 If an intended behavioral assertion exposes a defect in the frozen implementation, keep that assertion and explain the implementation defect in your final response; distinguish it from a test assumption or fixture error.
 Source and existing tests are read-only. Describe implementation defects in your final response instead of modifying source. Only six file tools are available; no shell, code execution, MCP or network tools. Do not inspect node_modules or paths outside the project.
-An independent checker runs baseline, candidate and behavioral coverage tests later in network-disabled Linux Docker. Native generation does not imply native test execution. Do not claim tests passed.${verifiedRepairPolicy ? (maxCandidateCorrections === 2 ? " The operator checks each saved delivery independently. This sample allows up to two same-entry corrections, each after a failed check of the immediately preceding delivery." : " The operator runs the saved tests for every host on the unchanged source and behavioral controls. A failed draft is eligible for one same-entry correction using its execution results.") : ""}
-You have ${modelTurns} model turns. Write early enough to read back the completed deliverable, then finish with a concise account and limitations.${followupGuidance}`;
+An independent checker runs ${unattended ? "existing regressions, delivered tests and behavioral coverage checks" : "baseline, candidate and behavioral coverage tests"} later in network-disabled Linux Docker. Native generation does not imply native test execution. Do not claim tests passed.${verifiedRepairPolicy ? (maxCandidateCorrections === 2 ? " The operator checks each saved delivery independently. This sample allows up to two same-entry corrections, each after a failed check of the immediately preceding delivery." : " The operator runs the saved tests for every host on the unchanged source and behavioral controls. A failed draft is eligible for one same-entry correction using its execution results.") : ""}
+${executionGuidance} Write early enough to read back the completed deliverable, then finish with a concise account and limitations.${followupGuidance}`;
 }
 
 /** Includes links and empty directories; never follows links. */
@@ -1159,7 +1164,7 @@ export async function runNativeCampaign(options) {
     formalSample: false,
     limitations: [
       "Native generation; independent Linux acceptance pending",
-      `${providerProfile.defaultThinkingPreserved ? "Default model thinking preserved" : "Broker thinking disabled"}, six file tools only, ${budgets.modelTurns} model turns, ${budgets.physicalRequests} requests, 180 second request timeout, ${budgets.outputTokens === 393216 ? "model maximum 393216 output tokens (8192 test cap removed)" : `${budgets.outputTokens} output tokens`}, 16 MiB response transport limit`,
+      `${providerProfile.defaultThinkingPreserved ? "Default model thinking preserved" : "Broker thinking disabled"}, six file tools only, ${budgets.modelTurns === 0 ? "no model-turn cap" : `${budgets.modelTurns} model turns`}, ${budgets.physicalRequests} requests, 180 second request timeout, ${budgets.outputTokens === 393216 ? "model maximum 393216 output tokens (8192 test cap removed)" : `${budgets.outputTokens} output tokens`}, 16 MiB response transport limit`,
       "IDE context bridges and optional task worklog disabled; real UI and restart retained",
       repairInput
         ? "Correction using the immediately preceding verified draft and isolated checker feedback"
@@ -1702,25 +1707,20 @@ export async function runNativeCampaign(options) {
         accountKeyInHost: false,
         independentProfile: true,
       };
-      const prompt = nativeTaskPrompt(
-        task,
-        taskSpec,
-        sample,
-        {
-          repairedSource: revisionBinding !== null,
-          verifiedRepairPolicy,
-          maxCandidateCorrections,
-          repairEvidence: row.verifiedRepair,
-          modelTurns: budgets.modelTurns,
-          substitutePlatform: substituteMacos ? process.platform : undefined,
-          followupGuidance: lkFollowupGuidance(
-            packageManifest,
-            provider,
-            task.id,
-            sample.kind,
-          ),
-        },
-      );
+      const prompt = nativeTaskPrompt(task, taskSpec, sample, {
+        repairedSource: revisionBinding !== null,
+        verifiedRepairPolicy,
+        maxCandidateCorrections,
+        repairEvidence: row.verifiedRepair,
+        modelTurns: budgets.modelTurns,
+        substitutePlatform: substituteMacos ? process.platform : undefined,
+        followupGuidance: lkFollowupGuidance(
+          packageManifest,
+          provider,
+          task.id,
+          sample.kind,
+        ),
+      });
       save(`${sample.id}/prompt.txt`, prompt);
       const args = {
         sample,

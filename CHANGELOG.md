@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - cc CLI 0.166.188 and IDE pairing (2026-12-14)
+
+- Run ordinary Agent tasks without a default model-turn cap in terminal, headless, and stream-json sessions.
+- Continue active task checklists through execution and verification, and report blocked or stalled work as incomplete.
+- Register the unattended VERIFY01 edition for 36 maintenance tasks and nine first installations with independent acceptance.
+- Pair CLI 0.166.188 with VS Code extension 0.37.224 and JetBrains plugin 0.4.238.
+
 ### Fixed - cc CLI 0.166.187 and IDE pairing (candidate, 2026-12-13)
 
 - Apply turn steering before the next model request and expose live controls in native IDE chat.

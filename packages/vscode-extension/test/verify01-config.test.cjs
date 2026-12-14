@@ -61,9 +61,14 @@ test("live launcher accepts the 90-minute first-run deadline for 60 model turns"
     deadline: Date.now() + 89 * 60_000,
   };
   assert.equal(validateConfig(candidate), candidate);
+  const unattended = { ...candidate, modelTurns: 0 };
+  assert.equal(validateConfig(unattended), unattended);
   assert.throws(() => validateConfig({ ...candidate, modelTurns: 40 }));
   assert.throws(() =>
     validateConfig({ ...candidate, deadline: Date.now() + 91 * 60_000 }),
+  );
+  assert.throws(() =>
+    validateConfig({ ...unattended, deadline: Date.now() + 91 * 60_000 }),
   );
 });
 

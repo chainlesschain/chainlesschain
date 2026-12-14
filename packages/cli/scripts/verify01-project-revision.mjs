@@ -10,9 +10,15 @@ import {
   NATIVE_TASK_EDITION_2,
   NATIVE_TASK_ERRATA_6,
   NATIVE_TASK_ERRATA_7,
+  NATIVE_TASK_ERRATA_8,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
-export { NATIVE_TASK_EDITION_2, NATIVE_TASK_ERRATA_6, NATIVE_TASK_ERRATA_7 };
+export {
+  NATIVE_TASK_EDITION_2,
+  NATIVE_TASK_ERRATA_6,
+  NATIVE_TASK_ERRATA_7,
+  NATIVE_TASK_ERRATA_8,
+};
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
 export const NATIVE_TASK_ERRATA_3 = "native-maintenance-36plus9/v2-errata-3";
@@ -177,6 +183,27 @@ const taskErrata7 = {
     "从同一会话有可信来源的历史和有效回放开始，检查匹配记录可以恢复到预期位置。调用 messagesToContextItems 及对应的消息投影时传入真实、相同的 sessionId。用独立回放隔离反例：保持权威历史、消息内容、会话与原序号不变，只让待核对记录的来源证据与权威历史不一致。更改来源证据后，通过公开归一化接口重新计算外层记录的完整性摘要。先确认两组记录都可还原为相同的消息，再核对只有失配项无法取得原来的可信来源。若另取匹配对照，应从另一份实际权威历史重新生成匹配记录。仅让两个投影对象的来源摘要相同，不能建立新的权威来源。",
 };
 
+const unattendedTaskSteps = {
+  "verify-05": "按预检结果继续构造原生 API 对照并读回状态，完成可调度性验证。",
+  "verify-06":
+    "沿实际调用链完成合法路径、拒绝路径和副作用核验，自行确定离线配置。",
+  "verify-07": "用每一页返回的游标继续翻页到末页，再核对两种方向的完整序列。",
+  "verify-08": "从保存的分支前缀逐条恢复到各自最终正文，并核对分支隔离。",
+  "verify-09":
+    "从权威历史重建回放，继续核对消息位置和来源；遇到摘要失配时完成隔离验证。",
+  "verify-11": "按登记、持久化、重新载入、核对归属的顺序完成两个会话的验证。",
+  "verify-17": "从第一次操作推进到恢复后的可观察结果，逐项核对题述条件。",
+  "verify-22": "让发布先完成并触发后续同步故障，再重新打开存储核对最终状态。",
+  "verify-29":
+    "跟随请求与会话关联处理迟到和不匹配的确认，继续核对最终生效模式。",
+  "verify-34":
+    "自行核对指纹命令和报告命令，交付可供操作员直接执行并核验结果的顺序。",
+  "verify-36": "按保存、恢复、重建启动参数、核对生效权限的顺序完成回归。",
+};
+
+const unattendedTaskPrompt = (id) =>
+  `收到任务后直接执行。自行选用符合公开接口的实现步骤和测试数据，按实际读取结果续查，补齐回归并读回最终交付。无需让用户选择实现方案或确认常规步骤。${unattendedTaskSteps[id] ?? "根据读回结果修正缺失的断言，直到覆盖题目要求。"}`;
+
 const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_1, taskErrata1],
   [NATIVE_TASK_ERRATA_2, taskErrata2],
@@ -185,13 +212,19 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_5, taskErrata5],
   [NATIVE_TASK_ERRATA_6, taskErrata6],
   [NATIVE_TASK_ERRATA_7, taskErrata7],
+  [NATIVE_TASK_ERRATA_8, taskErrata7],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
   task.taskEdition = NATIVE_TASK_EDITION_2;
+  const unattended = errata === NATIVE_TASK_ERRATA_8;
+  if (unattended) task.taskErrata = errata;
   if (additionalSourcePaths[task.id])
     task.sourcePaths.push(...additionalSourcePaths[task.id]);
-  if (errata === NATIVE_TASK_ERRATA_7 && task.id === "verify-06")
+  if (
+    (errata === NATIVE_TASK_ERRATA_7 || unattended) &&
+    task.id === "verify-06"
+  )
     task.sourcePaths.push("packages/cli/src/lib/agent-router.js");
   if (task.id === "verify-34") {
     task.acceptance = [
@@ -199,6 +232,7 @@ function applyNativeTaskEdition(task, errata) {
       "用中文或英文说明没有观察时的退出码、状态、完整计划分母、未知总费用，以及报告是否代表改善通过或生产认证。也可以列出相应键值或用 JSON 示意，如 exitCode、status、task.planned、firstRun.planned、task.totalCost、improvementVerdict、productionAttested。依据真实输出解释 INSUFFICIENT_EVIDENCE。没有字数要求。",
     ];
     task.prompt = `阅读 ${task.sourcePaths.join("、")} 及已有用例，核对命令、输出与退出状态。仅编写指定的 Markdown 运维说明。\n${task.acceptance.join("\n")}`;
+    if (unattended) task.prompt += `\n${unattendedTaskPrompt(task.id)}`;
     return;
   }
   const behavior =
@@ -207,9 +241,12 @@ function applyNativeTaskEdition(task, errata) {
     task.acceptance[0];
   task.acceptance = [
     behavior,
-    "交付独立可执行的 Vitest 回归，包含可观察的正反对照，错误行为应使断言失败。独立验收检查已有回归、候选断言与行为变异。",
+    unattended
+      ? "交付独立可执行的 Vitest 回归，包含可观察的正反对照，错误行为应使断言失败。独立验收运行现有回归、交付的测试和行为变异检查。"
+      : "交付独立可执行的 Vitest 回归，包含可观察的正反对照，错误行为应使断言失败。独立验收检查已有回归、候选断言与行为变异。",
   ];
   task.prompt = `在固定项目快照中完成「${task.description}」。阅读 ${task.sourcePaths.join("、")} 及相关已有用例。只在指定的测试交付文件中编写独立回归。源码和既有测试只读。若发现真实实现缺陷，保留揭示缺陷的断言，在最终说明中记录触发输入和实际现象。\n${task.acceptance.join("\n")}`;
+  if (unattended) task.prompt += `\n${unattendedTaskPrompt(task.id)}`;
 }
 
 export function assertNativeRevisionProvider(revisionBinding, provider) {

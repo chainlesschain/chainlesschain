@@ -25,6 +25,7 @@ export function resolveAgentPolicy({
     model: connection.model || defaults.model || "qwen2:7b",
     contextMemoryModelWindowTokens: overrides.contextMemoryModelWindowTokens,
     maxOutputTokens: overrides.maxOutputTokens,
+    maxTurns: overrides.maxTurns,
     visionModel: overrides.visionModel,
     provider: connection.provider,
     baseUrl: connection.baseUrl,

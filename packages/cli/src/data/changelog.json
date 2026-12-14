@@ -3,6 +3,19 @@
   "releases": [
     {
       "productVersion": null,
+      "cliVersion": "0.166.188",
+      "cliVersions": ["0.166.188"],
+      "date": "2026-12-14",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Added - cc CLI 0.166.188 and IDE pairing (2026-12-14)",
+          "body": "- Run ordinary Agent tasks without a default model-turn cap in terminal, headless, and stream-json sessions.\n- Continue active task checklists through execution and verification, and report blocked or stalled work as incomplete.\n- Register the unattended VERIFY01 edition for 36 maintenance tasks and nine first installations with independent acceptance.\n- Pair CLI 0.166.188 with VS Code extension 0.37.224 and JetBrains plugin 0.4.238."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
       "cliVersion": "0.166.187",
       "cliVersions": ["0.166.187"],
       "date": "2026-12-13",
