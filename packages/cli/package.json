@@ -96,7 +96,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/longfa/chainlesschain.git",
+    "url": "git+https://github.com/chainlesschain/chainlesschain.git",
     "directory": "packages/cli"
   },
   "homepage": "https://www.chainlesschain.com",

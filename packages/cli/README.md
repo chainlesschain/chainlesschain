@@ -1,10 +1,10 @@
 # chainlesschain CLI
 
-## Release candidate 0.166.187
+## CLI 0.166.187 and IDE pairing
 
-CLI **0.166.187** pairs with VS Code extension **0.37.223** and JetBrains plugin **0.4.237**. After npm publication, install it with `npm i -g chainlesschain@0.166.187 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`. The IDE extensions follow verified npm availability.
+CLI **0.166.187** pairs with VS Code extension **0.37.223** and JetBrains plugin **0.4.237**. Install with `npm i -g chainlesschain@0.166.187 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`. The IDE extensions follow verified npm availability.
 
-This candidate adds live turn steering, workspace task pagination, optional saved-test checks, and protection against stale diff approvals. Opted-in VERIFY01 runs support up to two candidate corrections after independent rejection. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
+This release adds live turn steering, workspace task pagination, optional saved-test checks, and protection against stale diff approvals. Opted-in VERIFY01 runs support up to two candidate corrections after independent rejection. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
 
 ## CLI 0.166.186 and IDE pairing
 
@@ -715,7 +715,7 @@ Explicit Linux durable permissions require administrator provisioning. Cross-pro
 Install the CLI version published by this release:
 
 ```bash
-npm install -g chainlesschain@0.166.186 --registry https://registry.npmjs.org
+npm install -g chainlesschain@0.166.187 --registry https://registry.npmjs.org
 chainlesschain setup
 ```
 
