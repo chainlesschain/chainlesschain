@@ -1,5 +1,9 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
+## [0.37.224] - 2026-12-14
+
+- Recommend CLI 0.166.188 for unattended task execution and checklist continuation.
+
 ## [0.37.223] - Candidate
 
 - Add live turn steering and a workspace task status command.

@@ -1,5 +1,11 @@
 # chainlesschain CLI
 
+## CLI 0.166.188 and IDE pairing
+
+CLI **0.166.188** pairs with VS Code extension **0.37.224** and JetBrains plugin **0.4.238**. Install with `npm i -g chainlesschain@0.166.188 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`.
+
+Ordinary agent tasks run without a default model-turn cap. The agent proceeds with authorized work, follows an active checklist through verification, and reports unfinished work when progress is blocked. Explicit turn, cost, session, and permission settings apply. VERIFY01 diagnostics have separate provider request and time limits and require independent acceptance.
+
 ## CLI 0.166.187 and IDE pairing
 
 CLI **0.166.187** pairs with VS Code extension **0.37.223** and JetBrains plugin **0.4.237**. Install with `npm i -g chainlesschain@0.166.187 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`. The IDE extensions follow verified npm availability.
@@ -715,7 +721,7 @@ Explicit Linux durable permissions require administrator provisioning. Cross-pro
 Install the CLI version published by this release:
 
 ```bash
-npm install -g chainlesschain@0.166.187 --registry https://registry.npmjs.org
+npm install -g chainlesschain@0.166.188 --registry https://registry.npmjs.org
 chainlesschain setup
 ```
 

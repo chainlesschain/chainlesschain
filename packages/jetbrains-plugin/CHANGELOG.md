@@ -1,5 +1,9 @@
 # Changelog — ChainlessChain IDE Bridge (JetBrains)
 
+## [0.4.238] - 2026-12-14
+
+- Recommend CLI 0.166.188 for unattended task execution and checklist continuation.
+
 ## [0.4.237] - Candidate
 
 - Add live turn controls and a workspace task status action.
