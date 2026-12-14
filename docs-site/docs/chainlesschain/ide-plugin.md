@@ -2,7 +2,7 @@
 
 ## 当前公开版本（2026-11-22）
 
-CLI **0.166.187** 配对 Open VSX **0.37.223** 和 JetBrains **0.4.237**。 [IDE 配对与商店状态](./cli-ide-update-2026-12-14-187)
+CLI **0.166.188** 配对 Open VSX **0.37.224** 和 JetBrains **0.4.238**。 [IDE 配对与商店状态](./cli-ide-update-2026-12-15-188)
 
 从 Open VSX **0.37.199** 和 JetBrains **0.4.214** 起，新聊天默认自动批准常规工具调用。用 `/normal` 切换到常规确认。组织策略、显式拒绝规则和计划批准范围继续生效。
 
@@ -126,12 +126,12 @@ ChainlessChain IDE 插件是 `cc` CLI 在编辑器内的完整工作台，由两
 
 升级 CLI `0.166.77` 后，Git/CI 查询、保存日志解析和仓库调查会统一计入进度，避免包装命令绕过无进展恢复；上下文压缩保留已收集证据。Windows Bash 源码通过 stdin 执行，避免 Git Bash/WSL 误解本机临时路径。本版保留评测模块循环导入和并发文件锁交接修复，并将可选 Skill 决策请求与响应各限制为 256 KiB，未知模型用量不产生建议且阻断同一耐久会话后续决策调用。命令审批与沙箱边界保持不变。PM 效果计划和签名评测由 CLI/可信宿主管理，IDE 不获得评测或晋升 authority。
 
-## 长任务、大文件与聚焦恢复（CLI 0.166.77）
+## 长任务、大文件与聚焦恢复
 
-IDE 的交互式流式会话可以继续完成超过 50 次模型调用的任务；显式的轮次、费用、环境和会话预算仍会使任务停止。普通无人值守运行保留默认 50 次模型调用上限，按需用正整数明确提高上限：
+配套 CLI 0.166.188 的普通交互和无人值守任务默认不限模型轮次。IDE 的显式轮次、费用和会话设置继续生效。在集成终端也可以直接提交普通任务。
 
 ```bash
-cc agent -p "逐个检查模块并更新迁移说明" --max-turns 100
+cc agent -p "逐个检查模块并更新迁移说明"
 ```
 
 VS Code / VSCodium 扩展 `0.37.118` 支持 `chainlesschain.chat.maxTurns`。默认 `0` 跟随 CLI 交互默认；设为正整数可限制每条消息的模型轮次。设置改变后在下一个空闲回合重启聊天宿主并保留会话历史，不会打断正在执行的任务或待处理审批。它是 VS Code 设置，JetBrains `0.4.138` 没有同名设置。CLI `0.166.77` 继承读取游标恢复、重复输出抑制、长时间探索后的聚焦恢复、浏览器动作治理、可靠 Stop、受治理演进部署配置与默认关闭的 TypeSafe/Laya/System One 决策接入，并修复本地决策截止的观察与未知用量结算；IDE 交互会话仍不启用该决策模式。
@@ -140,7 +140,7 @@ VS Code / VSCodium 扩展 `0.37.118` 支持 `chainlesschain.chat.maxTurns`。默
 
 大文件按字节和行游标读取，超长 Unicode 单行也可以续读。上下文压缩保留最近读取位置；已读且未变化的页可复用，文件修改后缓存失效。因此续读不会把尚未读取的范围标成已读。慢命令运行时会话心跳继续处理；撤销或接管会话后，原宿主不能继续写入。
 
-若任务提前结束，检查实际停止原因、`--max-turns`、`CC_ITERATION_BUDGET`、费用/会话预算及审批状态。升级 CLI 后重启 IDE 聊天宿主，使新进程加载新版运行时。无默认轮次上限不表示无限上下文、无限费用或后台自动常驻。
+若任务提前结束，检查实际停止原因、`--max-turns`、`CC_ITERATION_BUDGET`、费用/会话预算及审批状态。升级 CLI 后重启 IDE 聊天宿主，使新进程加载新版运行时。模型上下文和显式预算继续生效。
 
 ## 安装与首次配置
 
@@ -149,8 +149,8 @@ VS Code / VSCodium 扩展 `0.37.118` 支持 `chainlesschain.chat.maxTurns`。默
 ### 1. 安装 / 升级 `cc` CLI
 
 ```bash
-npm i -g chainlesschain@0.166.187 --registry https://registry.npmjs.org # Node ≥ 22.12.0
-cc --version                # 0.166.187
+npm i -g chainlesschain@0.166.188 --registry https://registry.npmjs.org # Node ≥ 22.12.0
+cc --version                # 0.166.188
 cc ide --help               # 确认有 ide 子命令
 ```
 
@@ -158,12 +158,12 @@ cc ide --help               # 确认有 ide 子命令
 
 **VS Code 及兼容编辑器**（VSCodium / Cursor / Gitpod / 通义灵码 …）
 
-- 通过 Open VSX 安装扩展 ID `chainlesschain.chainlesschain-ide`。配套版本及公开下载状态以发行记录为准。[Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide) · [本轮升级指南](./cli-ide-update-2026-12-14-187)
+- 通过 Open VSX 安装扩展 ID `chainlesschain.chainlesschain-ide`。配套版本及公开下载状态以发行记录为准。[Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide) · [本轮升级指南](./cli-ide-update-2026-12-15-188)
 - 官方 VS Code 可下载商店已核验版本的 VSIX，再运行 **Extensions: Install from VSIX...**。
 
 **JetBrains（IDEA / PyCharm / WebStorm / GoLand …，2024.2+）**
 
-- 插件 ID 为 `com.chainlesschain.ide`。通过 _Settings → Plugins → Marketplace_ 搜 **ChainlessChain IDE**，按发行记录核对可下载版本。[JetBrains Marketplace](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge) · [本轮升级指南](./cli-ide-update-2026-12-14-187)
+- 插件 ID 为 `com.chainlesschain.ide`。通过 _Settings → Plugins → Marketplace_ 搜 **ChainlessChain IDE**，按发行记录核对可下载版本。[JetBrains Marketplace](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge) · [本轮升级指南](./cli-ide-update-2026-12-15-188)
 - 本地源码安装：`./gradlew buildPlugin` 生成 `build/distributions/*.zip`，通过 _Settings → Plugins → ⚙ → Install Plugin from Disk_ 安装；本地构建不是商店公开归档。
 
 IDE 只提交审阅决定、读取有界投影，不拥有 CLI writer、评测、发布或 Skill 执行 authority。TypeSafe/Laya/System One 决策仍仅限耐久、单 prompt、headless CLI。下方带版本与日期的能力说明保留历史首次核对范围。

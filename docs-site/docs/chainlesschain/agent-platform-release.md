@@ -1,6 +1,6 @@
 # Agent Platform 发布与升级指南
 
-> CLI **0.166.187** 配对 Open VSX **0.37.223** 和 JetBrains **0.4.237**。 [本轮升级与恢复](./cli-ide-update-2026-12-14-187)
+> CLI **0.166.188** 配对 Open VSX **0.37.224** 和 JetBrains **0.4.238**。 [本轮升级与恢复](./cli-ide-update-2026-12-15-188)
 
 <!-- release167-public -->
 
