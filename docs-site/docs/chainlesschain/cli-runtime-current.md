@@ -2,7 +2,7 @@
 
 ## 当前公开版本与源码核对（2026-12-10）
 
-CLI **0.166.187** 配对 Open VSX **0.37.223** 和 JetBrains **0.4.237**。CLI Agent 可在所选 LK 模型不可用时自动尝试同系列的候补模型，并在文件交付停滞时暂停重复读取和搜索。 [安装与恢复](./cli-ide-update-2026-12-14-187)
+CLI **0.166.188** 配对 Open VSX **0.37.224** 和 JetBrains **0.4.238**。CLI Agent 可在所选 LK 模型不可用时自动尝试同系列的候补模型，并在文件交付停滞时暂停重复读取和搜索。 [安装与恢复](./cli-ide-update-2026-12-15-188)
 
 公开 CLI 对应 `b8922b06be1f1aedc864b2da8bba55b0a74f3164`。任务日志已去除重复的子进程诊断，保留不同的失败证据。 [任务记录](./ide-task-worklog) · [npm 回读](https://github.com/longfa/chainlesschain/actions/runs/48459369548)
 

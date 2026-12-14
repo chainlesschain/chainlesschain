@@ -2,7 +2,7 @@
 
 ## 当前 CLI / IDE 公开版本
 
-CLI **0.166.187** 已在 npm 公开。配套版本为 Open VSX **0.37.223** 和 JetBrains **0.4.237**。运行 `npm i -g chainlesschain@0.166.187 --registry https://registry.npmjs.org`，重启宿主后执行 `cc doctor`。本版支持运行中发送引导消息、分页查看工作区任务，并保护待审查的编辑免受过时审批影响。[npm](https://www.npmjs.com/package/chainlesschain/v/0.166.187) · [升级与商店状态](docs-site/docs/chainlesschain/cli-ide-update-2026-12-14-187.md)
+CLI **0.166.188** ?? npm ???????? Open VSX **0.37.224** ? JetBrains **0.4.238**??? `npm i -g chainlesschain@0.166.188 --registry https://registry.npmjs.org`???????? `cc doctor`??? CLI ??????????????????????????????????????????[npm](https://www.npmjs.com/package/chainlesschain/v/0.166.188) ? [???????](docs-site/docs/chainlesschain/cli-ide-update-2026-12-15-188.md)
 
 CLI 发布提交通过 Linux 和 Windows 的 CLI CI 和 Strict Sandbox，npm 门禁记录了因容量延后的 macOS 检查。自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。[发布工作流](https://github.com/longfa/chainlesschain/actions/runs/49059305885)
 
