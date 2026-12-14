@@ -1,0 +1,60 @@
+{
+  "observedAt": "2026-12-14T23:21:24.478Z",
+  "repository": "chainlesschain/chainlesschain",
+  "cli": {
+    "status": "verified-public",
+    "version": "0.166.188",
+    "source": "7295c0ee2e06f180a0553d1942dd476cf0a45c59",
+    "publishRun": 49312126592,
+    "publishAttempt": 2,
+    "readbackArtifactId": 16791659469,
+    "gateArtifactId": 16788419736,
+    "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.188.tgz",
+    "integrity": "sha512-T2X0eFEMi8CBoz8hM7ogeGgAlbltXYY6xCMbhz9+ouUh8FgJXFFjahqzGqhltiJcZCHGXt/K9RslblEXZIRd8g==",
+    "archiveSha256": "a210975214b884503d707090d95067d62c01fbc2233b17052f5bab41d22a39af",
+    "archiveBytes": 9773746
+  },
+  "ide": {
+    "vscode": {
+      "status": "verified-public",
+      "channel": "open-vsx",
+      "version": "0.37.224",
+      "source": "7295c0ee2e06f180a0553d1942dd476cf0a45c59",
+      "recommendedCli": "0.166.188",
+      "publishRun": 49356656822,
+      "publishAttempt": 2,
+      "artifactId": 16792248151,
+      "public": {
+        "downloadUrl": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.224/file/chainlesschain.chainlesschain-ide-0.37.224.vsix",
+        "archiveSha256": "8d57ba2488e6e33b4e53460b9620674a8cdef7bee7e16fb364e41370acb29d52",
+        "bytes": 794386,
+        "officialArchiveByteIdentical": true
+      }
+    },
+    "jetbrains": {
+      "status": "verified-public",
+      "channel": "jetbrains",
+      "version": "0.4.238",
+      "source": "7295c0ee2e06f180a0553d1942dd476cf0a45c59",
+      "recommendedCli": "0.166.188",
+      "publishRun": 49356656869,
+      "publishAttempt": 3,
+      "artifactId": 16800619453,
+      "archiveSha256": "83065c7f538904eab2694508bb8256e90a61334cde7b015757440870aff33df8",
+      "archiveBytes": 1647987,
+      "marketplaceVerificationJob": 151964108941,
+      "public": {
+        "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1236821",
+        "updateId": 1236821,
+        "approved": true,
+        "listed": true,
+        "archiveSha256": "227b621259969a982d2688480cda749ccbed9a9858c130e83d31eadb0b655aaa",
+        "bytes": 1653647,
+        "officialArchiveSha256": "83065c7f538904eab2694508bb8256e90a61334cde7b015757440870aff33df8",
+        "matchingOfficialFiles": 2,
+        "addedMarketplaceFiles": []
+      }
+    }
+  },
+  "jetbrainsMarketplaceCheckedAt": "2026-12-14T23:21:24.478Z"
+}
