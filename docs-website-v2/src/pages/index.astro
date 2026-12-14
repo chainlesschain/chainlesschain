@@ -28,7 +28,7 @@ const OPEN_VSX_DOWNLOADS = releaseStatus.openVsxDownloadsDisplayZh;
 const ANDROID_TAG = releaseSizes.tag || PRODUCT_VERSION;
 const DOWNLOAD_VERSION = releaseSizes.productVersion || PRODUCT_VERSION;
 const ANDROID_VERSION = DOWNLOAD_VERSION;
-const ANDROID_RELEASE_URL = `https://github.com/longfa/chainlesschain/releases/tag/${ANDROID_TAG}`;
+const ANDROID_RELEASE_URL = `https://github.com/chainlesschain/chainlesschain/releases/tag/${ANDROID_TAG}`;
 const androidArm64 = releaseStatus.nativeDownloadsAvailable ? releaseSizes.sizes['android-arm64-v8a'] : null;
 const androidUniversal = releaseStatus.nativeDownloadsAvailable ? releaseSizes.sizes['android-universal'] : null;
 const iosIpa = releaseStatus.nativeDownloadsAvailable ? releaseSizes.sizes['ios-ipa'] : null;
@@ -151,10 +151,10 @@ const badges = [
           <span class="block mt-1">跨版本累计，包含修复源码后的补测；原冻结项目 41/45 单独保留。</span>
         </p>
         <p class="animate-fade-in-delay-3 mt-5 text-sm text-muted max-w-3xl">
-          CLI {CLI_VERSION} 支持 LK 模型渠道，主地址为 {releaseStatus.lkChannel.primary}，备用地址为 {releaseStatus.lkChannel.backup}。请使用所选地址接受的凭据。OpenAI 兼容协议默认 {releaseStatus.lkChannel.defaultOpenAiModel}；旧别名按原模型迁移，Luna 不变为 Sol，Fable 不变为 Opus。{releaseStatus.lkChannel.modelCount} 项目录中 {releaseStatus.lkChannel.chatModels} 项对话模型按协议筛选，目录不等于账户权限；各渠道（含火山）切回时恢复已保存 Key。动态价格、余额、Key 额度与真实 API 账单使用平台算力，账单没有 Token 数。桌面源码支持账户查询，历史客户端记录为 {releaseStatus.productVersion}，旧安装包下载源暂不可用；本次不新增模型任务验收。<a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>查看升级指南 →</a>
+          CLI {CLI_VERSION} 的普通任务默认不限模型轮次。Agent 自动执行下一项已授权操作，按检查清单推进并核验交付。显式轮次、预算和权限设置继续生效。 <a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>查看升级指南 →</a>
         </p>
         <p class="mt-3 text-xs text-muted leading-relaxed max-w-3xl">
-          Open VSX {VSCODE_VERSION} 推荐 CLI {releaseStatus.openVsxRecommendedCliVersion}。JetBrains 商店公开版 {JETBRAINS_VERSION} 推荐 CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}。两套 npm 门禁的 Linux 和 Windows 作业均通过，macOS 因 Runner 容量延后。<a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>查看发布验证范围</a>。<a class="text-ember hover:underline" href="https://docs.chainlesschain.com/chainlesschain/installation.html">{releaseStatus.productVersion} 历史产品记录</a>包含桌面与移动端制品，旧下载源暂不可用。主线核对至 {SOURCE_HEAD_COMMIT}。
+          Open VSX {VSCODE_VERSION} 推荐 CLI {releaseStatus.openVsxRecommendedCliVersion}。JetBrains 商店公开版 {JETBRAINS_VERSION} 推荐 CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}。两套 npm 门禁的 Linux 和 Windows 作业均通过，macOS 因 Runner 容量延后。<a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>查看发布验证范围</a>。<a class="text-ember hover:underline" href={ANDROID_RELEASE_URL}>{releaseStatus.productVersion} 客户端</a>的安装包由上游 GitHub 仓库独立提供。主线核对至 {SOURCE_HEAD_COMMIT}。
         </p>
 
         <!-- Trust badges -->
@@ -780,7 +780,7 @@ const badges = [
           <div class="flex flex-wrap gap-2 mb-4">
             {androidArm64 && (
               <a
-                href={`https://github.com/longfa/chainlesschain/releases/download/${ANDROID_TAG}/${androidArm64.name}`}
+                href={`https://github.com/chainlesschain/chainlesschain/releases/download/${ANDROID_TAG}/${androidArm64.name}`}
                 target="_blank"
                 rel="noopener"
                 class="chip hover:bg-ember hover:text-cream transition-colors"
@@ -788,14 +788,14 @@ const badges = [
             )}
             {androidUniversal && (
               <a
-                href={`https://github.com/longfa/chainlesschain/releases/download/${ANDROID_TAG}/${androidUniversal.name}`}
+                href={`https://github.com/chainlesschain/chainlesschain/releases/download/${ANDROID_TAG}/${androidUniversal.name}`}
                 target="_blank"
                 rel="noopener"
                 class="chip hover:bg-ember hover:text-cream transition-colors"
               >universal · {androidUniversal.label}</a>
             )}
             {iosIpa && (
-              <a href={`https://github.com/longfa/chainlesschain/releases/download/${ANDROID_TAG}/${iosIpa.name}`} target="_blank" rel="noopener" class="chip hover:bg-ember hover:text-cream transition-colors">iOS ad-hoc · {iosIpa.label}</a>
+              <a href={`https://github.com/chainlesschain/chainlesschain/releases/download/${ANDROID_TAG}/${iosIpa.name}`} target="_blank" rel="noopener" class="chip hover:bg-ember hover:text-cream transition-colors">iOS ad-hoc · {iosIpa.label}</a>
             )}
           </div>
           <p class="text-sm text-muted mb-3">L1 DID 钱包 · L2 移动捕获 · L3 REMOTE 遥控 · 25 Skills · 383+ 单测</p>

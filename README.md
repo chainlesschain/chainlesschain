@@ -2,11 +2,11 @@
 
 ## 当前 CLI / IDE 公开版本
 
-CLI **0.166.188** ?? npm ???????? Open VSX **0.37.224** ? JetBrains **0.4.238**??? `npm i -g chainlesschain@0.166.188 --registry https://registry.npmjs.org`???????? `cc doctor`??? CLI ??????????????????????????????????????????[npm](https://www.npmjs.com/package/chainlesschain/v/0.166.188) ? [???????](docs-site/docs/chainlesschain/cli-ide-update-2026-12-15-188.md)
+CLI **0.166.188**、Open VSX **0.37.224** 和 JetBrains **0.4.238** 均已公开并可下载。运行 `npm i -g chainlesschain@0.166.188 --registry https://registry.npmjs.org`，重启终端或编辑器后执行 `cc doctor`。普通 CLI 任务默认不限模型轮次，自动执行已授权的下一步并核验交付。显式预算和权限设置继续生效。 [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.188) · [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-15-188.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-15-188.html)
 
-CLI 发布提交通过 Linux 和 Windows 的 CLI CI 和 Strict Sandbox，npm 门禁记录了因容量延后的 macOS 检查。自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。[发布工作流](https://github.com/longfa/chainlesschain/actions/runs/49059305885)
+CLI 发布提交通过 Linux 和 Windows 的 CLI CI 和 Strict Sandbox，npm 门禁记录了因容量延后的 macOS 检查。自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。[发布工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/49312126592)
 
-本轮 VERIFY01 在 45 个计划槽位中通过 **38/44 个已计分样本（86.4%）**，有 6 项失败和 1 项因 Maven 限流中断。[验收与归因](docs/research/cli/evidence/release186-public/verify01-disposition.md)
+VERIFY01 已更新 36+9 题目，新题全量模型验收待测。历史 CLI **0.166.186** 的最终结果为 **38/44（86.4%）**，含两轮独立验收后的修正，另有 1 项因 Maven 限流中断。[历史验收与归因](docs/research/cli/evidence/release186-public/verify01-disposition.md)
 
 ## CLI 0.166.170 的公开配对
 

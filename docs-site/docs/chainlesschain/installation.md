@@ -1,12 +1,12 @@
 # ChainlessChain 安装部署
 
-> CLI **0.166.188** 配对 Open VSX **0.37.224** 和 JetBrains **0.4.238**。客户端 **v5.0.3.145** 的旧安装包下载源暂不可用。 [IDE 配对与商店状态](./cli-ide-update-2026-12-15-188)
+> CLI **0.166.188** 配对 Open VSX **0.37.224** 和 JetBrains **0.4.238**。客户端 **v5.0.3.145** 由官方仓库独立发行。 [IDE 配对与商店状态](./cli-ide-update-2026-12-15-188) · [客户端下载](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.145)
 
 > **2026-11-09 历史核对**：当时公开组合为 CLI **0.166.145**、Open VSX **0.37.181**、JetBrains **0.4.198**，两款 IDE 推荐 CLI .145；产品 **v5.0.3.145** 独立发行。以下 .145 文件名、系统要求与旧门禁记录保留历史范围，不证明当前旧下载源仍可用。
 
 ## 概述
 
-先选择需要的入口：终端 Agent 安装 npm CLI；浏览器工作台由 `cc ui` 启动；IDE 插件另外安装并连接 CLI。桌面与移动客户端需要独立安装包，当前旧下载源不可用，可使用已有且已核验的本地资产或按源码开发说明构建。仅使用 CLI 和云端模型时，不需要先部署整套 Docker 后端。
+终端 Agent 使用 npm CLI，浏览器工作台由 `cc ui` 启动，IDE 插件安装后连接 CLI。桌面与移动端按操作系统和架构选择独立安装包。仅使用 CLI 和云端模型时，可直接配置模型并开始使用。
 
 [系统概述](./overview) · [本轮升级指南](./cli-ide-update-2026-12-15-188) · [配置说明](./configuration)
 
@@ -34,7 +34,7 @@ Docker Compose → 按需启动本地模型、向量库和项目后端
 | 用途               | 要求                                                                                   |
 | ------------------ | -------------------------------------------------------------------------------------- |
 | npm CLI / 源码开发 | Node.js **22.12.0+**、npm **10+**；源码开发还需要 Git                                  |
-| 桌面客户端         | 历史资产按操作系统与架构匹配；当前旧下载源不可用                                       |
+| 桌面客户端         | 从官方 GitHub 发行页选择与操作系统和架构匹配的安装包                                   |
 | Android .145       | **Android 9 / API 28+**；按设备选择 APK 架构                                           |
 | iOS .145           | **iOS 16.0+**；历史 IPA 按 ad-hoc 签名设备范围安装                                     |
 | Docker 后端        | 已运行的 Docker Engine / Docker Desktop 与 Docker Compose；仅在使用相关服务时需要      |
@@ -79,9 +79,9 @@ cc ui
 
 ## PC 端安装
 
-**当前不可下载**：最后已核验的历史客户端为 `v5.0.3.145`，旧 Release 与安装包源返回 404；更换 GitHub 仓库地址不代表镜像安装包存在。本页不提供不可用资产链接。[官网桌面状态页](https://www.chainlesschain.com/desktop)显示当前状态，CLI / Web 用户可继续使用上方流程。
+客户端 **v5.0.3.145** 的 Windows、macOS 和 Linux 安装包由官方 GitHub 仓库提供。 [官方发行文件](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.145) · [官网桌面下载](https://www.chainlesschain.com/desktop)
 
-下表保留历史资产名称，供已经持有并核验该版本安装包的用户识别，不是当前下载列表。
+按系统和架构对照下列文件名选择安装包。
 
 | 平台                | 该版本资产示例                                          | 安装方式                           |
 | ------------------- | ------------------------------------------------------- | ---------------------------------- |
@@ -93,7 +93,7 @@ cc ui
 | Debian / Ubuntu     | `chainlesschain-desktop-vue_5.0.3-alpha.145_amd64.deb`  | 用系统包管理器安装本地 DEB         |
 | RPM 系统            | `chainlesschain-desktop-vue-5.0.3-alpha.145.x86_64.rpm` | 用对应系统包管理器安装本地 RPM     |
 
-历史产品标签使用 `v5.0.3.145`，桌面资产包含 `5.0.3-alpha.145`，两者是该发行的不同命名形式。当前没有可用下载资产供核对大小；本页不提供未经核验的镜像或 APT 软件源。
+GitHub 发行标签为 `v5.0.3.145`，同一发行的桌面文件名包含 `5.0.3-alpha.145`。
 
 仅对已持有并核验的历史 Linux 本地文件，在保存资产的目录执行：
 
@@ -111,14 +111,14 @@ sudo apt install ./chainlesschain-desktop-vue_5.0.3-alpha.145_amd64.deb
 
 | IDE                | 配套插件版本          | 商店入口                                                                                      |
 | ------------------ | --------------------- | --------------------------------------------------------------------------------------------- |
-| VS Code 兼容编辑器 | Open VSX **0.37.219** | [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.219)         |
-| JetBrains          | **0.4.233**           | [JetBrains 公开下载](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1234995) |
+| VS Code 兼容编辑器 | Open VSX **0.37.224** | [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.224)         |
+| JetBrains          | **0.4.238**           | [JetBrains 公开下载](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1236821) |
 
 Open VSX **0.37.224** 和 JetBrains **0.4.238** 的推荐 CLI 版本均为 **0.166.188**。 [IDE 指南](./ide-plugin) · [商店状态](./cli-ide-update-2026-12-15-188)
 
 ## 移动端安装
 
-- **当前状态**：历史产品 .145 的旧下载源返回 404，暂不提供 APK、AAB 或 IPA 下载链接。本次只更新网站与文档，没有发布新移动端安装包。
+- **当前版本**：公开移动端安装包为 `v5.0.3.145`。 [官方发行文件](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.145)
 - **Android 历史资产**：已持有并核验的 `app-arm64-v8a-release.apk`、`app-armeabi-v7a-release.apk` 或 `app-universal-release.apk` 按设备架构安装。`app-release.aab` 是分发构建，不是直接点击安装的 APK。
 - **iOS 历史资产**：已持有并核验的 `ChainlessChain.ipa` 仍受 ad-hoc 签名设备范围限制。源码构建需要 macOS、Xcode 及匹配的签名配置，本页不承诺 App Store / TestFlight 全设备可用。
 - **跨设备功能**：安装后仍需显式配对、身份确认和相应数据授权。详见 [Android 指南](/guide/mobile-android-usage) 与 [iOS 指南](/guide/mobile-ios-usage)。
@@ -181,7 +181,7 @@ chainlesschain --version
 chainlesschain doctor
 ```
 
-按[配套 IDE 发布状态](./cli-ide-update-2026-12-15-188)核对商店版本，升级后重启聊天宿主。桌面与移动客户端独立发行；当前旧下载源不可用，不因 CLI 更新而自动更换。
+按[配套 IDE 发布状态](./cli-ide-update-2026-12-15-188)核对商店版本，升级后重启聊天宿主。桌面与移动客户端通过各自的安装包独立升级。
 
 ### 安装后检查模型配置
 
@@ -218,7 +218,7 @@ cc llm providers --json
 | npm 安装 E404 或旧版本         | 核对 `--registry https://registry.npmjs.org`、固定版本与网络，再重新打开终端检查完整命令     |
 | `cc` 不是 ChainlessChain       | 使用 `chainlesschain --version`，检查 PATH 中实际命令来源                                    |
 | Electron / native 模块安装失败 | 核对 Node 版本、平台工具链和原始安装日志；不要把镜像或编译失败当作安装完成                   |
-| `cc start` 提示未 setup        | CLI / Web 用户运行跳过下载的向导，再用 `cc ui`；当前旧安装包源不可用                         |
+| `cc start` 提示未 setup        | CLI / Web 用户运行跳过客户端下载的向导，再用 `cc ui`                                         |
 | Docker 提示找不到编排          | 切换到目标目录或直接运行显式 `docker compose -f ...` 命令                                    |
 | 模型返回 401 / 不存在的模型    | 在配置入口核对同一个 provider、Base URL、API 模型 ID 与该端点的凭据                          |
 | 配置权限校验失败               | 先读 `cc config validate --json`；确认目标是自己的配置目录后再用 `--fix` 做安全迁移/权限修复 |

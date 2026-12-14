@@ -4,7 +4,7 @@ layout: home
 hero:
   name: ChainlessChain
   text: 系统设计文档
-  tagline: "CLI 0.166.185 与配套 IDE 插件已公开"
+  tagline: "CLI 0.166.188 与配套 IDE 插件已公开"
   image:
     src: /logo.png
     alt: ChainlessChain Logo
@@ -21,9 +21,9 @@ hero:
 
 features:
   - icon: 🛡️
-    title: CLI 与 IDE 的命令诊断
-    details: "查看后台命令结果、IDE 失败信息和 VERIFY01 候选复验流程。"
-    link: /release-runtime-update-2026-12-12-185
+    title: CLI 长任务与独立验收
+    details: "查看自动推进、检查清单、上下文压缩修复和 VERIFY01 36+9 的验收规则。"
+    link: /release-runtime-update-2026-12-15-188
   - icon: 🏢
     title: 组织目标、授权记忆与站内通知（主线）
     details: 历史产品 .140 已包含显式巡检、多级审批、独立验收、共享记忆与授权通知；当前 .145 独立发行，记忆不自动注入模型。
@@ -94,11 +94,11 @@ features:
   </div>
 </div>
 
-## 当前运行时与发行（2026-12-12）
+## 当前运行时与发行（2026-12-15）
 
-CLI **0.166.185**、Open VSX **0.37.221** 和 JetBrains **0.4.235** 已公开并完成下载核验。本轮覆盖后台命令失败诊断、IDE 聊天事件与 VERIFY01 候选修正。 [运行时设计](/release-runtime-update-2026-12-12-185) · [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-12-185.html)
+CLI **0.166.188**、Open VSX **0.37.224** 和 JetBrains **0.4.238** 已公开并可下载。本版增加普通任务的无默认轮次限制、按清单自动推进，以及更新后的 VERIFY01 36+9 题目。 [运行时设计](/release-runtime-update-2026-12-15-188) · [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-15-188.html)
 
-VERIFY01 最近一次全量实测使用 CLI **0.166.184**，严格通过 **28/45**，其中维护任务 **25/36**、独立首次安装 **3/9**。CLI **0.166.185** 的全量实测待完成。 [逐项结果](https://github.com/longfa/chainlesschain/blob/39a4dacc43ca9bd9886961b4678e199f3760df58/docs/research/cli/verify01-lk-public184-20261211/README.md)
+VERIFY01 的历史全量实测使用 CLI **0.166.184**，严格通过 **28/45**，其中普通任务 **25/36**、首次安装 **3/9**。CLI **0.166.188** 的新版题目全量模型验收待测。 [逐项结果](https://github.com/longfa/chainlesschain/blob/39a4dacc43ca9bd9886961b4678e199f3760df58/docs/research/cli/verify01-lk-public184-20261211/README.md)
 
 ## 历史发行与源码核对（2026-11-21）
 

@@ -4,7 +4,7 @@ layout: home
 hero:
   name: ChainlessChain
   text: 去中心化个人 AI 管理平台
-  tagline: "CLI 0.166.185 与配套 IDE 插件已公开"
+  tagline: "CLI 0.166.188 与配套 IDE 插件已公开"
   image:
     src: /logo.png
     alt: ChainlessChain Logo
@@ -21,9 +21,9 @@ hero:
 
 features:
   - icon: ⚠️
-    title: 会话恢复与可中断读取
-    details: "安装 CLI 0.166.185，使用 cc doctor 核对 IDE 的 CLI 路径与版本。"
-    link: /chainlesschain/cli-ide-update-2026-12-12-185
+    title: CLI 长任务自动推进
+    details: "普通任务默认不限模型轮次，Agent 自动执行已授权的下一步并核验交付。"
+    link: /chainlesschain/cli-ide-update-2026-12-15-188
   - icon: 🔗
     title: CLI / IDE 与桌面目标草稿
     details: "CLI .140 修复损坏工具参数恢复与可信摘要；桌面目标草稿互通仍需匹配客户端构建、显式授权及原生确认，CLI 或插件发布不能替代产品验收。"
@@ -46,7 +46,7 @@ features:
     link: /chainlesschain/rrsi-current
   - icon: 🧩
     title: Agent Platform 当前验收范围
-    details: .140 火山全量 36+9 最终成绩尚未核验；历史 .138 四项复验 2/4、原冻结项目 41/45 与跨版本修复项目 Sol 45/45 分别保留。NOT_PAID_READY、NOT_ADMITTED 与 HOLD 不变。
+    details: 最新 36+9 题目覆盖自动推进和最终交付。新题全量模型验收待测，当前状态为 NOT_PAID_READY、NOT_ADMITTED 和 HOLD。
     link: /chainlesschain/agent-platform-release
   - icon: 📝
     title: IDE 任务记录与新会话接力
@@ -74,8 +74,8 @@ features:
     link: /chainlesschain/desktop-model-governance
   - icon: 🧑‍💻
     title: CLI 和 IDE 配套版本
-    details: "Open VSX 0.37.221 和 JetBrains 0.4.235 配对 CLI 0.166.185，升级指南提供商店状态。"
-    link: /chainlesschain/cli-ide-update-2026-12-12-185
+    details: "Open VSX 0.37.224 和 JetBrains 0.4.238 已公开，两款扩展均推荐 CLI 0.166.188。"
+    link: /chainlesschain/cli-ide-update-2026-12-15-188
   - icon: 🔐
     title: 安全优先
     details: 本地优先、权限控制、会话恢复、Process Broker、跨平台沙箱与加密配置清单共同保护 Agent 执行边界。
@@ -100,11 +100,11 @@ features:
   </div>
 </div>
 
-## 当前公开版本（2026-12-12）
+## 当前公开版本（2026-12-15）
 
-CLI **0.166.185**、Open VSX **0.37.221** 和 JetBrains **0.4.235** 已公开并完成下载核验。CLI 和两个 IDE 插件现在都会显示后台命令的失败信息。 [升级指南与商店状态](/chainlesschain/cli-ide-update-2026-12-12-185)
+CLI **0.166.188**、Open VSX **0.37.224** 和 JetBrains **0.4.238** 已公开并可下载。给 CLI 输入任务后，Agent 会自动执行下一项已授权操作，并按检查清单核验交付。 [升级指南与商店状态](/chainlesschain/cli-ide-update-2026-12-15-188)
 
-VERIFY01 在 CLI **0.166.182** 上合并替代宿主补跑后通过 **27/45**，正式任务 **24/36**，独立首次运行 **3/9**。 [逐项结果](https://github.com/longfa/chainlesschain/blob/06ea303477d5137af69ef0e220107214ffd95812/docs/research/cli/verify01-lk-public182-20261209/failure-summary.md)
+VERIFY01 的历史全量实测使用 CLI **0.166.184**，严格通过 **28/45**，其中普通任务 **25/36**、首次安装 **3/9**。 [逐项结果](https://github.com/longfa/chainlesschain/blob/39a4dacc43ca9bd9886961b4678e199f3760df58/docs/research/cli/verify01-lk-public184-20261211/README.md)
 
 ## 历史发行与源码核对（2026-11-21）
 

@@ -2,11 +2,11 @@
 
 ## Current CLI / IDE release
 
-CLI **0.166.188** is available on npm and pairs with Open VSX **0.37.224** and JetBrains **0.4.238**. Install with `npm i -g chainlesschain@0.166.188 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`. Ordinary CLI tasks have no default model-turn cap. The agent takes authorized next steps and verifies the result. Explicit budgets and permissions still apply. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.188) ? [Upgrade and marketplace status](docs-site/docs/chainlesschain/cli-ide-update-2026-12-15-188.md)
+CLI **0.166.188** is available on npm and pairs with Open VSX **0.37.224** and JetBrains **0.4.238**, both publicly available. Install with `npm i -g chainlesschain@0.166.188 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`. Ordinary CLI tasks have no default model-turn cap. The agent takes authorized next steps and verifies the result. Explicit budgets and permissions still apply. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.188) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-15-188.html) · [Runtime design](https://design.chainlesschain.com/release-runtime-update-2026-12-15-188.html)
 
-CLI CI and Strict Sandbox passed on Linux and Windows for the exact release commit. The npm gate records the macOS capacity deferral. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**. [Release workflow](https://github.com/longfa/chainlesschain/actions/runs/49059305885)
+CLI CI and Strict Sandbox passed on Linux and Windows for the exact release commit. The npm gate records the macOS capacity deferral. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**. [Release workflow](https://github.com/chainlesschain/chainlesschain/actions/runs/49312126592)
 
-VERIFY01 passed **38/44 scored samples (86.4%)** across 45 planned slots. Six failed and one was interrupted by Maven rate limiting. [Acceptance and attribution](docs/research/cli/evidence/release186-public/verify01-disposition.md)
+VERIFY01 updates the 36+9 tasks. A full model run on the revised tasks is pending. The historical CLI **0.166.186** run passed **38/44 scored samples (86.4%)** after two correction rounds. Maven rate limiting interrupted one additional sample. [Historical acceptance and attribution](docs/research/cli/evidence/release186-public/verify01-disposition.md)
 
 ## CLI 0.166.170 public pairing
 

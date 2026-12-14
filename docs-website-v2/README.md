@@ -1,5 +1,9 @@
 # ChainlessChain 官方网站
 
+## 当前公开版本（2026-12-15）
+
+CLI **0.166.188**、Open VSX **0.37.224** 和 JetBrains **0.4.238** 均已公开并可下载。中英文官网同步发行状态、安装和配套版本。 [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-15-188.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-15-188.html)
+
 ## 2026-12-10 网站与文档同步
 
 CLI **0.166.183**、Open VSX **0.37.219** 和 JetBrains **0.4.233** 均已公开并完成下载核验。两个插件都推荐 CLI **0.166.183**。官网中英文首页与 IDE 页面已同步公开版本和核验范围。正式发布提交为 `b8922b06be`。 [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-10-183.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-10-183.html) · [发布核验](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release183-public/publication.json)

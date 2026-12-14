@@ -1,5 +1,9 @@
 # 更新日志
 
+## 2026-12-15 CLI 0.166.188 与 IDE 发行
+
+CLI **0.166.188**、Open VSX **0.37.224** 和 JetBrains **0.4.238** 均已公开并可下载。普通 CLI 任务默认自动推进已授权的操作，显式预算和权限继续生效。VERIFY01 更新了 36+9 题目和独立验收路径。 [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-15-188.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-15-188.html)
+
 ## 2026-11-22 CLI 0.166.160 与 IDE 发行
 
 - CLI 新增统一的 `cc tasks --json`、停止回执、结构化插件安装结果和 MCP 输入 Schema 校验。
