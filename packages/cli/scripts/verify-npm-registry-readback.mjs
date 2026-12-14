@@ -4,7 +4,10 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { NPM_RELEASE_AUTHORITY } from "./verify-npm-release-provenance.mjs";
+import {
+  isNpmReleaseRefForVersion,
+  NPM_RELEASE_AUTHORITY,
+} from "./verify-npm-release-provenance.mjs";
 
 const BUFFER_BYTES = 1024 * 1024;
 const MAX_JSON_BYTES = 4 * 1024 * 1024;
@@ -161,11 +164,9 @@ export function verifyNpmRegistryReadback(options) {
     NPM_RELEASE_AUTHORITY.workflow,
     "npm provenance workflow",
   );
-  assertExact(
-    provenance.ref,
-    `refs/tags/v-npm-${expectedVersion.replaceAll(".", "-")}`,
-    "npm provenance ref",
-  );
+  if (!isNpmReleaseRefForVersion(provenance.ref, expectedVersion)) {
+    throw new Error("npm provenance ref mismatch for the published CLI version");
+  }
   if (!Number.isSafeInteger(provenance.runId) || provenance.runId <= 0) {
     throw new Error("npm provenance run id is invalid");
   }

@@ -132,7 +132,8 @@ jobs:
           set -euo pipefail
           VERSION=$(node -p "require('./packages/cli/package.json').version")
           EXPECTED_REF="refs/tags/v-npm-${VERSION//./-}"
-          if [ "$GITHUB_REF" != "$EXPECTED_REF" ]; then
+          if [ "$GITHUB_REF" != "$EXPECTED_REF" ] &&
+             ! [[ "${GITHUB_REF#"$EXPECTED_REF"}" =~ ^-r[1-9][0-9]*$ && "$GITHUB_REF" == "$EXPECTED_REF"-r* ]]; then
             echo "Expected release ref $EXPECTED_REF, got $GITHUB_REF" >&2
             exit 1
           fi
@@ -380,8 +381,7 @@ jobs:
           set -euo pipefail
           PACKAGE_NAME="@chainlesschain/agent-protocol"
           PACKAGE_VERSION=$(node -p "require('./packages/agent-protocol/package.json').version")
-          CLI_VERSION="${{ steps.version.outputs.VERSION }}"
-          EXPECTED_REF="refs/tags/v-npm-${CLI_VERSION//./-}"
+          EXPECTED_REF="$GITHUB_REF"
           PUBLISHED="${{ steps.agent-protocol-publish.outputs.published }}"
           PROVENANCE_OUTPUT="release-artifacts/agent-protocol-npm-provenance.json"
           READBACK_ROOT=$(mktemp -d)
@@ -579,8 +579,7 @@ jobs:
           set -euo pipefail
           PACKAGE_NAME="@chainlesschain/session-core"
           PACKAGE_VERSION=$(node -p "require('./packages/session-core/package.json').version")
-          CLI_VERSION="${{ steps.version.outputs.VERSION }}"
-          EXPECTED_REF="refs/tags/v-npm-${CLI_VERSION//./-}"
+          EXPECTED_REF="$GITHUB_REF"
           PUBLISHED="${{ steps.session-core-publish.outputs.published }}"
           PROVENANCE_OUTPUT="release-artifacts/session-core-npm-provenance.json"
           READBACK_ROOT=$(mktemp -d)
@@ -678,8 +677,7 @@ jobs:
           set -euo pipefail
           PACKAGE_NAME="@chainlesschain/context-memory-kernel"
           PACKAGE_VERSION=$(node -p "require('./packages/context-memory-kernel/package.json').version")
-          CLI_VERSION="${{ steps.version.outputs.VERSION }}"
-          EXPECTED_REF="refs/tags/v-npm-${CLI_VERSION//./-}"
+          EXPECTED_REF="$GITHUB_REF"
           PUBLISHED="${{ steps.context-memory-kernel-publish.outputs.published }}"
           PROVENANCE_OUTPUT="release-artifacts/context-memory-kernel-npm-provenance.json"
           READBACK_ROOT=$(mktemp -d)
@@ -780,8 +778,7 @@ jobs:
           set -euo pipefail
           SDK_NAME="@chainlesschain/agent-sdk"
           SDK_VERSION=$(node -p "require('./packages/agent-sdk/package.json').version")
-          CLI_VERSION="${{ steps.version.outputs.VERSION }}"
-          EXPECTED_REF="refs/tags/v-npm-${CLI_VERSION//./-}"
+          EXPECTED_REF="$GITHUB_REF"
           PUBLISHED="${{ steps.agent-sdk-publish.outputs.published }}"
           PROVENANCE_OUTPUT="release-artifacts/agent-sdk-npm-provenance.json"
           READBACK_ROOT=$(mktemp -d)
@@ -993,7 +990,7 @@ jobs:
           MANIFEST=release-artifacts/chainlesschain-release.json
           VERSION=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version)' "$MANIFEST")
           EXPECTED_SHA512=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).sha512)' "$MANIFEST")
-          EXPECTED_REF="refs/tags/v-npm-${VERSION//./-}"
+          EXPECTED_REF="$GITHUB_REF"
           AUDIT_ROOT=$(mktemp -d)
           trap 'rm -rf "$AUDIT_ROOT"' EXIT
           (

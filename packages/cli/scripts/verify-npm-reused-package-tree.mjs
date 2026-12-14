@@ -4,10 +4,13 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  AGENT_PROTOCOL_WORKSPACE_RELEASE,
+  IMMUTABLE_NPM_TAG,
+} from "./verify-npm-release-provenance.mjs";
 
 const COMMIT_PATTERN = /^[0-9a-f]{40}$/u;
 const TREE_PATTERN = /^[0-9a-f]{40,64}$/u;
-const IMMUTABLE_NPM_TAG = /^refs\/tags\/v-npm-\d+-\d+-\d+$/u;
 const PACKAGE_PATH = /^packages\/[a-z0-9][a-z0-9-]*$/u;
 const MAX_EVIDENCE_BYTES = 1024 * 1024;
 
@@ -68,13 +71,18 @@ export function verifyNpmReusedPackageTree(
     "current commit",
   ).toLowerCase();
   const packagePath = requiredString(packagePathValue, "package path");
+  const pinnedWorkspaceRelease =
+    packagePath === "packages/agent-protocol" &&
+    Object.entries(AGENT_PROTOCOL_WORKSPACE_RELEASE).every(
+      ([key, value]) => evidence[key] === value,
+    );
   if (!COMMIT_PATTERN.test(anchorCommit)) {
     throw new Error("provenance anchor commit must be a full Git SHA");
   }
   if (!COMMIT_PATTERN.test(currentCommit)) {
     throw new Error("current commit must be a full Git SHA");
   }
-  if (!IMMUTABLE_NPM_TAG.test(anchorRef)) {
+  if (!pinnedWorkspaceRelease && !IMMUTABLE_NPM_TAG.test(anchorRef)) {
     throw new Error("provenance anchor ref must be an immutable v-npm tag");
   }
   if (!PACKAGE_PATH.test(packagePath)) {
@@ -102,7 +110,7 @@ export function verifyNpmReusedPackageTree(
     "--no-tags",
     "--depth=1",
     mirrorRepository || repository,
-    mirrorRepository ? anchorCommit : anchorRef,
+    mirrorRepository || pinnedWorkspaceRelease ? anchorCommit : anchorRef,
   ]);
   const fetchedCommit = git([
     "rev-parse",

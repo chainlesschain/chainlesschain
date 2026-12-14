@@ -7,6 +7,10 @@ on:
         description: "Published CLI version; empty uses package.json (manual) or npm latest (PR)"
         required: false
         type: string
+      release_tag:
+        description: "Immutable npm tag for a retry of the requested version"
+        required: false
+        type: string
   pull_request:
     paths:
       - ".github/workflows/cli-npm-release-readback.yml"
@@ -59,6 +63,7 @@ jobs:
         shell: bash
         env:
           REQUESTED_VERSION: ${{ inputs.version }}
+          REQUESTED_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
           VERSION="$REQUESTED_VERSION"
@@ -74,6 +79,14 @@ jobs:
             exit 1
           fi
           TAG="v-npm-${VERSION//./-}"
+          if [ -n "$REQUESTED_TAG" ]; then
+            RETRY_SUFFIX=${REQUESTED_TAG#"$TAG"}
+            if [ "$REQUESTED_TAG" != "$TAG" ] && ! [[ "$RETRY_SUFFIX" =~ ^-r[1-9][0-9]*$ && "$REQUESTED_TAG" == "$TAG"-r* ]]; then
+              echo "The requested tag does not match CLI $VERSION" >&2
+              exit 1
+            fi
+            TAG="$REQUESTED_TAG"
+          fi
           TAG_SHA=$(git rev-parse "${TAG}^{commit}")
           TAG_VERSION=$(git show "${TAG}:packages/cli/package.json" | node -e 'let s=""; process.stdin.on("data", c => s += c); process.stdin.on("end", () => process.stdout.write(JSON.parse(s).version))')
           test "$TAG_VERSION" = "$VERSION"
