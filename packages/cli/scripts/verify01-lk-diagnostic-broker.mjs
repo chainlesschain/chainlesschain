@@ -10,6 +10,7 @@ import {
   LK_PROVIDER_CONTEXT_BUDGETS,
   LK_LONG_RUN_BUDGETS,
   LK_RECOVERABLE_RUN_BUDGETS,
+  LK_UNATTENDED_RUN_BUDGETS,
   LK_SOL61_RUN_BUDGETS,
 } from "./verify01-lk-followup.mjs";
 import {
@@ -374,15 +375,19 @@ export function lkDiagnosticStreamUsage(raw, body) {
 }
 
 export function lkDiagnosticPolicy(budgets) {
-  if (budgets?.modelTurns === LK_LONG_RUN_BUDGETS.modelTurns) {
+  const unattended =
+    budgets?.modelTurns === LK_UNATTENDED_RUN_BUDGETS.modelTurns;
+  if (unattended || budgets?.modelTurns === LK_LONG_RUN_BUDGETS.modelTurns) {
     const recoverable = budgets.providerRetries === 1;
     const incompleteStreamReplay =
       recoverable && budgets.incompleteStreamReplay === true;
-    const expected = recoverable
-      ? budgets.model === undefined
-        ? LK_RECOVERABLE_RUN_BUDGETS
-        : LK_SOL61_RUN_BUDGETS
-      : LK_LONG_RUN_BUDGETS;
+    const expected = unattended
+      ? LK_UNATTENDED_RUN_BUDGETS
+      : recoverable
+        ? budgets.model === undefined
+          ? LK_RECOVERABLE_RUN_BUDGETS
+          : LK_SOL61_RUN_BUDGETS
+        : LK_LONG_RUN_BUDGETS;
     assert.deepEqual(
       budgets,
       incompleteStreamReplay

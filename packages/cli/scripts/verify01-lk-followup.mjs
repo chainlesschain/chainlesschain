@@ -13,6 +13,7 @@ import {
   NATIVE_TASK_ERRATA_5,
   NATIVE_TASK_ERRATA_6,
   NATIVE_TASK_ERRATA_7,
+  NATIVE_TASK_ERRATA_8,
 } from "./verify01-project-revision.mjs";
 import {
   NATIVE_TASK_EDITION_2,
@@ -71,6 +72,8 @@ export const LK_LONG_RUN_ID =
   "lk-sol62-36plus9-provider-context-output10240-turn60-v1";
 export const LK_RECOVERABLE_RUN_ID =
   "lk-sol62-36plus9-provider-context-output10240-turn60-retry-v1";
+export const LK_UNATTENDED_RUN_ID =
+  "lk-sol62-36plus9-provider-context-unattended-v1";
 export const LK_SOL61_RUN_ID =
   "lk-sol61-36plus9-provider-context-output10240-turn60-retry-v1";
 export const LK_SOL61_MODEL = "gpt-6.1-sol";
@@ -109,6 +112,14 @@ export const LK_RECOVERABLE_RUN_BUDGETS = Object.freeze({
   ...LK_RECOVERABLE_RUN_MANIFEST_BUDGETS,
   contextPolicy: "provider",
 });
+const LK_UNATTENDED_RUN_MANIFEST_BUDGETS = Object.freeze({
+  ...LK_RECOVERABLE_RUN_MANIFEST_BUDGETS,
+  modelTurns: 0,
+});
+export const LK_UNATTENDED_RUN_BUDGETS = Object.freeze({
+  ...LK_UNATTENDED_RUN_MANIFEST_BUDGETS,
+  contextPolicy: "provider",
+});
 export const LK_SOL61_RUN_BUDGETS = Object.freeze({
   ...LK_RECOVERABLE_RUN_BUDGETS,
   model: LK_SOL61_MODEL,
@@ -119,6 +130,7 @@ export function usesLkProviderContext(profileId) {
     LK_PROVIDER_CONTEXT_ID,
     LK_LONG_RUN_ID,
     LK_RECOVERABLE_RUN_ID,
+    LK_UNATTENDED_RUN_ID,
     LK_SOL61_RUN_ID,
   ].includes(profileId);
 }
@@ -127,11 +139,12 @@ export function assertVerify01IdeTurns(modelTurns, lkProfileId) {
   assert.ok(
     modelTurns === 20 ||
       modelTurns === 40 ||
+      (lkProfileId === LK_UNATTENDED_RUN_ID && modelTurns === 0) ||
       ([LK_LONG_RUN_ID, LK_RECOVERABLE_RUN_ID, LK_SOL61_RUN_ID].includes(
         lkProfileId,
       ) &&
         modelTurns === LK_LONG_RUN_BUDGETS.modelTurns),
-    "60 turns require the explicit LK long-run profile",
+    "60 turns or unlimited turns require the matching LK profile",
   );
 }
 
@@ -167,7 +180,13 @@ export function lkFollowupBudgets(manifest, provider) {
   if (profile === undefined) return null;
   assert.equal(provider, "lk", "LK follow-up is LK-only");
   const sol61 = profile.id === LK_SOL61_RUN_ID;
-  const recoverable = sol61 || profile.id === LK_RECOVERABLE_RUN_ID;
+  const unattended = profile.id === LK_UNATTENDED_RUN_ID;
+  if (unattended) {
+    assert.equal(manifest.cohort?.taskErrata, NATIVE_TASK_ERRATA_8);
+    assert.equal(profile.promptPolicy, LK_VERIFIED_REPAIR_POLICY);
+  }
+  const recoverable =
+    sol61 || unattended || profile.id === LK_RECOVERABLE_RUN_ID;
   const longRun = recoverable || profile.id === LK_LONG_RUN_ID;
   const providerContext = usesLkProviderContext(profile.id);
   const alignedWindow = lkPlanningContextWindow(profile.id);
@@ -185,13 +204,15 @@ export function lkFollowupBudgets(manifest, provider) {
       alignedWindow ?? 32768,
     );
   else assert.equal(profile.id, LK_FOLLOWUP_ID);
-  const budgets = recoverable
-    ? LK_RECOVERABLE_RUN_MANIFEST_BUDGETS
-    : longRun
-      ? LK_LONG_RUN_MANIFEST_BUDGETS
-      : extended
-        ? LK_EXTENDED_OUTPUT_BUDGETS
-        : LK_FOLLOWUP_BUDGETS;
+  const budgets = unattended
+    ? LK_UNATTENDED_RUN_MANIFEST_BUDGETS
+    : recoverable
+      ? LK_RECOVERABLE_RUN_MANIFEST_BUDGETS
+      : longRun
+        ? LK_LONG_RUN_MANIFEST_BUDGETS
+        : extended
+          ? LK_EXTENDED_OUTPUT_BUDGETS
+          : LK_FOLLOWUP_BUDGETS;
   assert.equal(profile.baselineRunId, 46228995428);
   assert.equal(
     profile.baselineSource,
@@ -249,7 +270,11 @@ export function lkFollowupBudgets(manifest, provider) {
     )
   )
     return Object.freeze({
-      ...(sol61 ? LK_SOL61_RUN_BUDGETS : LK_RECOVERABLE_RUN_BUDGETS),
+      ...(unattended
+        ? LK_UNATTENDED_RUN_BUDGETS
+        : sol61
+          ? LK_SOL61_RUN_BUDGETS
+          : LK_RECOVERABLE_RUN_BUDGETS),
       incompleteStreamReplay: true,
     });
   if (sol61) return LK_SOL61_RUN_BUDGETS;
@@ -498,14 +523,16 @@ const guidanceByErrata = new Map([
   [NATIVE_TASK_ERRATA_5, guidanceErrata5],
   [NATIVE_TASK_ERRATA_6, guidanceErrata5],
   [NATIVE_TASK_ERRATA_7, guidanceErrata5],
+  [NATIVE_TASK_ERRATA_8, guidanceErrata5],
 ]);
 
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
   if (!lkFollowupBudgets(manifest, provider)) return "";
   const updated = guidanceByErrata.get(manifest.cohort?.taskErrata)?.[taskId];
+  const unattended = manifest.cohort?.taskErrata === NATIVE_TASK_ERRATA_8;
   const original = `\nFollow-up execution policy ${manifest.lkFollowup.id} (a separate cohort; historical results are unchanged).
 The listed source files are starting points, not a read allowlist. You may inspect read-only transitive imports and related repository implementations needed to verify the public API, including the actual owner of a behavior. Never change those files.
-Write a concise working deliverable by the midpoint of the turn budget; use the remaining turns for bounded source/fixture checks and final readback. If the implementation is correct, still deliver independent tests. Do not end with an unchanged placeholder.
+${unattended ? "Save a working deliverable early. Continue from verified source, fixture and readback results until all required checks are covered. Repair identified gaps in the saved file before finishing." : "Write a concise working deliverable by the midpoint of the turn budget; use the remaining turns for bounded source/fixture checks and final readback. If the implementation is correct, still deliver independent tests. Do not end with an unchanged placeholder."}
 Resolve every relative import from the deliverable directory. Construct fixtures using the current API and repository helpers: preserve branded admission contexts and canonical digests; await asynchronous mocks; use the DOM window's own Event constructor; encode boundary buffers with correct base64 padding. Confirm positive controls satisfy every prerequisite before introducing a negative condition.
 Use actual exported constants and error codes. Do not guess price totals, return fields, persistence schema or error names. Keep assertions about observable behavior independent of implementation text. Bound all polling and pagination loops.
 ${controls[taskId] || "Cover every stated behavior using source-verified positive and negative controls."}`;
@@ -582,7 +609,7 @@ ${controls[taskId] || "Cover every stated behavior using source-verified positiv
     manifest.lkFollowup.promptPolicy === LK_VERIFIED_REPAIR_POLICY && repairText
       ? `\n${repairText}`
       : "";
-  return `${original}${verifiedRepairReadback}${requirementReadback}${sourceFixtureReadback}${deliveryFixtureReadback}${behaviorReplayReadback}${contrastReadback}${fixtureVerdictReadback}${behaviorPreflightReadback}${candidateContractReadback}
+  const guidance = `${original}${verifiedRepairReadback}${requirementReadback}${sourceFixtureReadback}${deliveryFixtureReadback}${behaviorReplayReadback}${contrastReadback}${fixtureVerdictReadback}${behaviorPreflightReadback}${candidateContractReadback}
 
 Candidate readback before delivery:
 - Check each non-local JavaScript identifier against its import or declaration and each import against the deliverable's own directory.
@@ -590,6 +617,14 @@ Candidate readback before delivery:
 - Follow the actual call chain from the public entry. Mock the external dependency or terminal side effect and keep the behavior being asserted on that chain real.
 - Assert the actual structured error field when the API exposes one. Assert a file or record exists before reading it so a missing value fails at the intended assertion.
 - Give each negative control one deliberate change from a working fixture and assert the observable rejection or resulting state. An unrelated exception does not establish the behavior.${fixtureReadback}${firstRun}`;
+  return unattended
+    ? guidance
+        .replaceAll("Candidate readback", "Deliverable readback")
+        .replaceAll("saved candidate", "saved deliverable")
+        .replaceAll("the candidate covers", "the deliverable covers")
+        .replaceAll("candidate test", "regression test")
+        .replaceAll("candidate preflight", "deliverable preflight")
+    : guidance;
 }
 
 export function createLkProjectRevision(
@@ -664,6 +699,7 @@ if (
       "edition-two-errata-four": { type: "boolean", default: false },
       "edition-two-errata-five": { type: "boolean", default: false },
       "edition-two-errata-seven": { type: "boolean", default: false },
+      "edition-two-errata-eight": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -680,6 +716,7 @@ if (
     "edition-two-errata-four": NATIVE_TASK_ERRATA_4,
     "edition-two-errata-five": NATIVE_TASK_ERRATA_5,
     "edition-two-errata-seven": NATIVE_TASK_ERRATA_7,
+    "edition-two-errata-eight": NATIVE_TASK_ERRATA_8,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");

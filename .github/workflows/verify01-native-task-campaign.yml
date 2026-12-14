@@ -117,13 +117,18 @@ env:
   NATIVE_PACKAGE_SET_FILE: >-
     ${{ inputs.package_set_file ||
     (inputs.provider == 'lk' && inputs.package_set == 'latest' && inputs.accept_existing_run == '' &&
-    'docs/research/cli/verify01-package-sets/2026-12-12-lk-public185-task-edition-2-errata-2.json') ||
+    ((inputs.repair_existing_run == '' &&
+    'docs/research/cli/verify01-package-sets/2026-12-14-lk-public185-task-edition-2-errata-8.json') ||
+    'docs/research/cli/verify01-package-sets/2026-12-12-lk-public185-task-edition-2-errata-2.json')) ||
     (inputs.package_set != 'prerelease' && 'docs/research/cli/verify01-package-sets/2026-10-18-latest.json') || '' }}
   NATIVE_PROJECT_REVISION_FILE: >-
     ${{ inputs.project_revision_file ||
     (inputs.provider == 'lk' && inputs.accept_existing_run == '' &&
     (inputs.package_set == 'latest' || inputs.package_set == 'prerelease') &&
-    (((inputs.package_set == 'latest' && inputs.package_set_file == '') ||
+    (((inputs.package_set == 'latest' && inputs.package_set_file == '' && inputs.repair_existing_run == '') ||
+    inputs.package_set_file == 'docs/research/cli/verify01-package-sets/2026-12-14-lk-public185-task-edition-2-errata-8.json')
+    && 'docs/research/cli/verify01-project-revisions/2026-12-14-lk-task-edition-2-errata-8.json' ||
+    ((inputs.package_set == 'latest' && inputs.package_set_file == '') ||
     inputs.package_set_file == 'docs/research/cli/verify01-package-sets/2026-12-12-lk-public185-task-edition-2-errata-2.json' ||
     inputs.package_set_file == 'docs/research/cli/verify01-package-sets/2026-12-12-lk-candidate185-task-edition-2-errata-2.json')
     && 'docs/research/cli/verify01-project-revisions/2026-12-12-lk-pricing-fix-task-edition-2-errata-2.json' ||

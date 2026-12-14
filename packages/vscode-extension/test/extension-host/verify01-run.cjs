@@ -77,10 +77,10 @@ function validateConfig(config) {
   );
   const modelTurns = config.modelTurns ?? 20;
   assert.ok(
-    [20, 40, 60].includes(modelTurns),
+    [0, 20, 40, 60].includes(modelTurns),
     "unsupported VERIFY01 model-turn budget",
   );
-  const deadlineLimitMs = modelTurns * 90_000;
+  const deadlineLimitMs = modelTurns === 0 ? 5_400_000 : modelTurns * 90_000;
   assert.ok(
     Number.isSafeInteger(config.deadline) &&
       config.deadline > Date.now() &&
