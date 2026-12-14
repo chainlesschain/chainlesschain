@@ -1542,6 +1542,41 @@ describe("headless-runner — output formats", () => {
 });
 
 describe("headless-runner — max-turns", () => {
+  it("admits more than 50 model turns by default in unattended mode", async () => {
+    const { deps } = makeDeps(vi.fn());
+    const agentLoop = vi.fn(async function* (_messages, options) {
+      const budget = options.iterationBudget;
+      for (let turn = 0; turn < 75; turn++) {
+        expect(budget.hasRemaining()).toBe(true);
+        budget.consume();
+      }
+      yield { type: "response-complete", content: "Completed." };
+      yield { type: "run-ended", reason: "complete" };
+    });
+    const result = await runAgentHeadless(
+      { prompt: "Complete all steps", outputFormat: "json" },
+      { ...deps, agentLoop },
+    );
+    expect(agentLoop).toHaveBeenCalledTimes(1);
+    expect(result.exitCode).toBe(0);
+  });
+
+  it("reports an unresolved task checklist as an unsuccessful run", async () => {
+    const { deps, out } = makeDeps(vi.fn());
+    const result = await runAgentHeadless(
+      { prompt: "Complete all steps", outputFormat: "json" },
+      {
+        ...deps,
+        agentLoop: async function* () {
+          yield { type: "response-complete", content: "Incomplete." };
+          yield { type: "run-ended", reason: "task-checklist-unresolved" };
+        },
+      },
+    );
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(out.join("").trim()).subtype).toBe("error");
+  });
+
   it("exhausts the budget and reports error_max_turns", async () => {
     // chatFn always asks for a tool call → loop never naturally completes.
     const chatFn = vi.fn(async () => ({

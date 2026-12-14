@@ -779,10 +779,12 @@ self-sustaining loop while preserving both task and six-real-attempt backstops.
 During global task recovery, a known repeated remote target remains available
 under its narrower remote guard; unrelated remote discovery stays paused.
 
-Interactive streamed Agent sessions have no implicit 50-model-call ceiling.
-Explicit turn, environment, cost and session budgets still apply. Unattended
-runs retain the default cap; use `cc agent -p "your task" --max-turns 100` to
-set an explicit limit. VS Code extension 0.37.109 provides
+Ordinary Agent tasks have no implicit model-turn ceiling in the terminal,
+with `-p`, or with `stream-json`. The agent chooses and executes authorized
+next steps and continues an active checklist through verification. A stalled
+or blocked checklist is reported as incomplete. Set an explicit limit with
+`cc agent -p "your task" --max-turns 100`. Configured environment, cost and
+session budgets still apply. VS Code extension 0.37.109 provides
 `chainlesschain.chat.maxTurns`: 0 follows the interactive default, and a
 positive integer limits each message while preserving session history.
 

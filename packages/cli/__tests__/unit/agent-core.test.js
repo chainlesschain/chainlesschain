@@ -1049,6 +1049,20 @@ describe("getBaseSystemPrompt", () => {
     expect(prompt).toContain("agentic coding assistant");
   });
 
+  it("instructs the default agent to carry out the next step in the same turn", () => {
+    const prompt = getBaseSystemPrompt("/my/project");
+    expect(prompt).toContain(
+      "take the next available step with the permitted tools",
+    );
+    expect(prompt).toContain(
+      "a menu of candidate approaches, or a promise to continue is not a completed task",
+    );
+    expect(prompt).toContain(
+      "After a failed check, use its evidence to diagnose the cause",
+    );
+    expect(prompt).toContain("Follow tool approvals");
+  });
+
   it("guides SSH deployments through the resolved server and requested public domain", () => {
     const prompt = getBaseSystemPrompt("/my/project");
     expect(prompt).toContain(

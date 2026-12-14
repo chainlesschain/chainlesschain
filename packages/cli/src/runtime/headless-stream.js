@@ -5628,14 +5628,10 @@ async function runAgentHeadlessStreamInWorkspace(
       });
     }
 
-    // Interactive hosts support interruption and steering. Do not silently
-    // stop long tasks at the unattended default of 50 model calls. Explicit
-    // --max-turns / CC_ITERATION_BUDGET and cost/session caps still apply.
+    // Ordinary turns continue until completion or an explicit runtime limit.
     const budget = IterationBudget.forRun({
       maxTurns: options.maxTurns,
-      continuous:
-        options.interactiveApprovals === true ||
-        options.interactiveQuestions === true,
+      continuous: true,
     });
 
     // Custom slash-command macro expansion per user event (Claude-Code parity:
@@ -6392,6 +6388,7 @@ async function runAgentHeadlessStreamInWorkspace(
       costStopped ||
       deniedDestructiveRequest ||
       outcome.endReason === "no-response" ||
+      outcome.endReason === "task-checklist-unresolved" ||
       outcome.endReason === "deferred-mutation-unresolved" ||
       Boolean(persistenceFailure);
     const delivery =

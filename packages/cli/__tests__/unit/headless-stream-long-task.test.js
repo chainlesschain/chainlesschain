@@ -21,7 +21,7 @@ describe("interactive long tasks", () => {
   });
 
   it.each(["shadow", "canonical_default"])(
-    "finishes an 80-page file task through repeated %s compactions without rereading pages",
+    "finishes an unattended 80-page file task through repeated %s compactions without rereading pages",
     async (stage) => {
       const source = Array.from(
         { length: 80 },
@@ -80,7 +80,7 @@ describe("interactive long tasks", () => {
           "\n";
       }
       const outcome = await runAgentHeadlessStream(
-        { cwd, expandFileRefs: false, interactiveApprovals: true },
+        { cwd, expandFileRefs: false },
         {
           bootstrap: async () => ({ db: null }),
           getApprovalGate: async () => null,

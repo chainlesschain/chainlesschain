@@ -10456,7 +10456,11 @@ async function startAgentReplInWorkspaceOwned(
         }
       }
       process.stdout.write("\n");
-      const iterationBudget = new IterationBudget({ owner: sessionId });
+      const iterationBudget = IterationBudget.forRun({
+        maxTurns: options.maxTurns,
+        continuous: true,
+        owner: sessionId,
+      });
       // Bind a cross-session goal (cc goal) into this run, if one resolves.
       // Composes WITH defaultPrepareCall — never replaces it. Best-effort.
       let prepareCall = defaultPrepareCall;
