@@ -20,7 +20,30 @@ const IN_TOTO_PAYLOAD = "application/vnd.in-toto+json";
 const SIGSTORE_BUNDLE = "application/vnd.dev.sigstore.bundle.v0.3+json";
 const MAX_AUDIT_BYTES = 64 * 1024 * 1024;
 const MAX_PAYLOAD_BYTES = 4 * 1024 * 1024;
-const IMMUTABLE_NPM_TAG = /^refs\/tags\/v-npm-\d+-\d+-\d+$/u;
+export const IMMUTABLE_NPM_TAG =
+  /^refs\/tags\/v-npm-\d+-\d+-\d+(?:-r[1-9]\d*)?$/u;
+
+// The workspace OIDC publication used a mutable dispatch ref. Reuse only
+// the exact signed archive and source commit from that successful run.
+export const AGENT_PROTOCOL_WORKSPACE_RELEASE = Object.freeze({
+  package: "@chainlesschain/agent-protocol",
+  version: "0.1.14",
+  repository: NPM_RELEASE_AUTHORITY.repository,
+  workflow: ".github/workflows/workspace-npm-publish.yml",
+  ref: "refs/heads/release/npm-0-166-187",
+  commit: "bafbb2a387edd136bc21482793fe5e33d1dbcea4",
+  sha512: "1b48b257ae5c80c11ead6a692430388f568c2028875fd98f29be2c9c7e81ce1de80cc774b63468592204439910cd6f206c7b68057ff1bc6ea9ea87f50b035945",
+  runId: 49125619048,
+  attempt: 1,
+});
+
+export function isNpmReleaseRefForVersion(ref, version) {
+  const base = "refs/tags/v-npm-" + version.replaceAll(".", "-");
+  return (
+    IMMUTABLE_NPM_TAG.test(ref) &&
+    (ref === base || ref.startsWith(base + "-r"))
+  );
+}
 
 function requiredString(value, label) {
   if (!value || typeof value !== "string") {
@@ -112,7 +135,15 @@ export function verifyNpmReleaseProvenance(audit, expected) {
     : requiredString(expected?.ref, "ref");
   const sha512 = requiredString(expected?.sha512, "sha512").toLowerCase();
   const repository = expected?.repository || NPM_RELEASE_AUTHORITY.repository;
-  const workflow = expected?.workflow || NPM_RELEASE_AUTHORITY.workflow;
+  const workspaceRelease = AGENT_PROTOCOL_WORKSPACE_RELEASE;
+  const useWorkspaceRelease =
+    allowTrustedReleaseAnchor &&
+    !expected?.workflow &&
+    packageName === workspaceRelease.package &&
+    version === workspaceRelease.version;
+  const workflow = useWorkspaceRelease
+    ? workspaceRelease.workflow
+    : expected?.workflow || NPM_RELEASE_AUTHORITY.workflow;
 
   if (expectedCommit !== null && !/^[0-9a-f]{40}$/u.test(expectedCommit)) {
     throw new Error("commit must be a full 40-character Git SHA");
@@ -202,7 +233,7 @@ export function verifyNpmReleaseProvenance(audit, expected) {
   assertExact(workflowAuthority.repository, repository, "workflow repository");
   assertExact(workflowAuthority.path, workflow, "workflow path");
   const ref = requiredString(workflowAuthority.ref, "workflow ref");
-  if (!IMMUTABLE_NPM_TAG.test(ref)) {
+  if (!useWorkspaceRelease && !IMMUTABLE_NPM_TAG.test(ref)) {
     throw new Error("workflow ref must be an immutable v-npm tag ref");
   }
   if (expectedRef !== null) {
@@ -210,7 +241,7 @@ export function verifyNpmReleaseProvenance(audit, expected) {
   }
   assertExact(
     definition.internalParameters?.github?.event_name,
-    "push",
+    useWorkspaceRelease ? "workflow_dispatch" : "push",
     "workflow event",
   );
 
@@ -257,7 +288,7 @@ export function verifyNpmReleaseProvenance(audit, expected) {
     throw new Error(`SLSA invocation id is outside ${repository}`);
   }
 
-  return {
+  const result = {
     schema: 1,
     verifiedAt: new Date().toISOString(),
     verifier: "npm audit signatures --include-attestations",
@@ -278,6 +309,12 @@ export function verifyNpmReleaseProvenance(audit, expected) {
       missing: Array.isArray(audit.missing) ? audit.missing.length : null,
     },
   };
+  if (useWorkspaceRelease) {
+    for (const [key, value] of Object.entries(workspaceRelease)) {
+      assertExact(result[key], value, "workspace publication " + key);
+    }
+  }
+  return result;
 }
 
 function readAudit(file) {

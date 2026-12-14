@@ -5,6 +5,8 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
+  AGENT_PROTOCOL_WORKSPACE_RELEASE,
+  isNpmReleaseRefForVersion,
   NPM_RELEASE_AUTHORITY,
   verifyNpmReleaseProvenance,
 } from "../../scripts/verify-npm-release-provenance.mjs";
@@ -255,6 +257,48 @@ describe("verified npm release provenance", () => {
       commit: priorCommit,
       ref: priorRef,
     });
+  });
+
+  it("reuses only the pinned Agent Protocol workspace publication", () => {
+    const anchor = AGENT_PROTOCOL_WORKSPACE_RELEASE;
+    const payload = statement();
+    payload.subject[0] = {
+      name: "pkg:npm/%40chainlesschain/agent-protocol@0.1.14",
+      digest: { sha512: anchor.sha512 },
+    };
+    const definition = payload.predicate.buildDefinition;
+    Object.assign(definition.externalParameters.workflow, {
+      path: anchor.workflow,
+      ref: anchor.ref,
+    });
+    definition.internalParameters.github.event_name = "workflow_dispatch";
+    definition.resolvedDependencies[0] = {
+      uri: `git+${anchor.repository}@${anchor.ref}`,
+      digest: { gitCommit: anchor.commit },
+    };
+    payload.predicate.runDetails.metadata.invocationId = `${anchor.repository}/actions/runs/${anchor.runId}/attempts/${anchor.attempt}`;
+    const verifyAnchor = () => {
+      const value = audit(payload);
+      Object.assign(value.verified[0], {
+        name: anchor.package,
+        version: anchor.version,
+      });
+      return verifyNpmReleaseProvenance(value, {
+        packageName: anchor.package,
+        version: anchor.version,
+        sha512: anchor.sha512,
+        allowTrustedReleaseAnchor: true,
+      });
+    };
+    expect(verifyAnchor()).toMatchObject(anchor);
+    definition.resolvedDependencies[0].digest.gitCommit = COMMIT;
+    expect(verifyAnchor).toThrow(/workspace publication commit mismatch/);
+  });
+
+  it("binds retry tags to the exact CLI version", () => {
+    expect(isNpmReleaseRefForVersion(REF + "-r2", VERSION)).toBe(true);
+    expect(isNpmReleaseRefForVersion(REF + "-r2-extra", VERSION)).toBe(false);
+    expect(isNpmReleaseRefForVersion(REF + "-r2", "1.2.4")).toBe(false);
   });
 
   it("rejects a mutable branch as a reused package provenance anchor", () => {

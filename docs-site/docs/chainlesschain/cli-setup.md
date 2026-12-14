@@ -2,7 +2,7 @@
 
 ## LK 渠道与账户查询（2026-11-19）
 
-CLI **0.166.186** 配对 Open VSX **0.37.222** 和 JetBrains **0.4.236**。 [IDE 配对与商店状态](./cli-ide-update-2026-12-13-186)
+CLI **0.166.187** 配对 Open VSX **0.37.223** 和 JetBrains **0.4.237**。 [IDE 配对与商店状态](./cli-ide-update-2026-12-14-187)
 
 通过 `cc setup --skip-download --skip-services`、`cc ui` 的 LLM 配置或 IDE「配置大模型 / Configure LLM」选择 LK，再选择协议、端点和模型。主地址为 `https://api.vv666.ai`，备用为 `https://api.lk666.ai`，主备手动切换；LK 三种对话协议可恢复已保存的 LK Key。OpenAI 兼容连接使用 `https://api.vv666.ai/v1` 和 `gpt-6.1-sol`，不要填写具体 `/chat/completions` 请求路径。
 

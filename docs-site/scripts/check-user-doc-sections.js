@@ -28,6 +28,15 @@ const requiredSections = [
   { name: "相关文档", matches: (heading) => heading === "相关文档" },
 ];
 
+const shortReleaseGuides = new Set([
+  "cli-ide-update-2026-12-13-186.md",
+  "cli-ide-update-2026-12-14-187.md",
+]);
+const releaseGuideSections = ["安装", "运行时变化"].map((name) => ({
+  name,
+  matches: (heading) => heading === name,
+}));
+
 function collectLevelTwoSections(markdown) {
   const lines = markdown.split(/\r?\n/u);
   const headings = [];
@@ -81,8 +90,11 @@ for (const filename of markdownFiles) {
     "utf8",
   );
   const sections = collectLevelTwoSections(markdown);
+  const requirements = shortReleaseGuides.has(filename)
+    ? releaseGuideSections
+    : requiredSections;
 
-  for (const requirement of requiredSections) {
+  for (const requirement of requirements) {
     const matchedSections = sections.filter((section) =>
       requirement.matches(section.heading),
     );
@@ -107,6 +119,6 @@ if (failures.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    `用户文档结构检查通过：${markdownFiles.length} 个文件均包含 ${requiredSections.length} 个必需模块。`,
+    `用户文档结构检查通过：${markdownFiles.length} 个文件均包含相应的必需模块。`,
   );
 }

@@ -132,11 +132,17 @@ jobs:
           set -euo pipefail
           VERSION=$(node -p "require('./packages/cli/package.json').version")
           EXPECTED_REF="refs/tags/v-npm-${VERSION//./-}"
-          if [ "$GITHUB_REF" != "$EXPECTED_REF" ]; then
+          if [ "$GITHUB_REF" != "$EXPECTED_REF" ] &&
+             ! [[ "${GITHUB_REF#"$EXPECTED_REF"}" =~ ^-r[1-9][0-9]*$ && "$GITHUB_REF" == "$EXPECTED_REF"-r* ]]; then
             echo "Expected release ref $EXPECTED_REF, got $GITHUB_REF" >&2
             exit 1
           fi
           test "$GITHUB_SHA" = "$(git rev-parse HEAD)"
+          REPOSITORY_URL=$(node -p "require('./packages/cli/package.json').repository.url")
+          if [ "$REPOSITORY_URL" != "git+${CC_NPM_RELEASE_REPOSITORY}.git" ]; then
+            echo "::error::CLI repository.url must match the signing repository $CC_NPM_RELEASE_REPOSITORY"
+            exit 1
+          fi
 
       - name: Verify CLI CI and CLI Strict Sandbox for exact SHA
         run: node packages/cli/scripts/verify-release-gates.mjs
@@ -380,8 +386,7 @@ jobs:
           set -euo pipefail
           PACKAGE_NAME="@chainlesschain/agent-protocol"
           PACKAGE_VERSION=$(node -p "require('./packages/agent-protocol/package.json').version")
-          CLI_VERSION="${{ steps.version.outputs.VERSION }}"
-          EXPECTED_REF="refs/tags/v-npm-${CLI_VERSION//./-}"
+          EXPECTED_REF="$GITHUB_REF"
           PUBLISHED="${{ steps.agent-protocol-publish.outputs.published }}"
           PROVENANCE_OUTPUT="release-artifacts/agent-protocol-npm-provenance.json"
           READBACK_ROOT=$(mktemp -d)
@@ -579,8 +584,7 @@ jobs:
           set -euo pipefail
           PACKAGE_NAME="@chainlesschain/session-core"
           PACKAGE_VERSION=$(node -p "require('./packages/session-core/package.json').version")
-          CLI_VERSION="${{ steps.version.outputs.VERSION }}"
-          EXPECTED_REF="refs/tags/v-npm-${CLI_VERSION//./-}"
+          EXPECTED_REF="$GITHUB_REF"
           PUBLISHED="${{ steps.session-core-publish.outputs.published }}"
           PROVENANCE_OUTPUT="release-artifacts/session-core-npm-provenance.json"
           READBACK_ROOT=$(mktemp -d)
@@ -678,8 +682,7 @@ jobs:
           set -euo pipefail
           PACKAGE_NAME="@chainlesschain/context-memory-kernel"
           PACKAGE_VERSION=$(node -p "require('./packages/context-memory-kernel/package.json').version")
-          CLI_VERSION="${{ steps.version.outputs.VERSION }}"
-          EXPECTED_REF="refs/tags/v-npm-${CLI_VERSION//./-}"
+          EXPECTED_REF="$GITHUB_REF"
           PUBLISHED="${{ steps.context-memory-kernel-publish.outputs.published }}"
           PROVENANCE_OUTPUT="release-artifacts/context-memory-kernel-npm-provenance.json"
           READBACK_ROOT=$(mktemp -d)
@@ -780,26 +783,25 @@ jobs:
           set -euo pipefail
           SDK_NAME="@chainlesschain/agent-sdk"
           SDK_VERSION=$(node -p "require('./packages/agent-sdk/package.json').version")
-          CLI_VERSION="${{ steps.version.outputs.VERSION }}"
-          EXPECTED_REF="refs/tags/v-npm-${CLI_VERSION//./-}"
+          EXPECTED_REF="$GITHUB_REF"
           PUBLISHED="${{ steps.agent-sdk-publish.outputs.published }}"
           PROVENANCE_OUTPUT="release-artifacts/agent-sdk-npm-provenance.json"
           READBACK_ROOT=$(mktemp -d)
           trap 'rm -rf "$READBACK_ROOT"' EXIT
 
           REGISTRY_TARBALL=""
-          for ATTEMPT in {1..30}; do
-            if npm pack "$SDK_NAME@$SDK_VERSION" --pack-destination "$READBACK_ROOT" \
+          for ATTEMPT in {1..90}; do
+            if npm pack "$SDK_NAME@$SDK_VERSION" --prefer-online --pack-destination "$READBACK_ROOT" \
               >/dev/null 2>"$READBACK_ROOT/npm-pack.err"; then
               REGISTRY_TARBALL=$(find "$READBACK_ROOT" -maxdepth 1 -name 'chainlesschain-agent-sdk-*.tgz' -type f -print -quit)
               break
             fi
-            if [ "$ATTEMPT" -eq 30 ]; then
-              echo "Registry did not expose $SDK_NAME@$SDK_VERSION after 30 attempts" >&2
+            if [ "$ATTEMPT" -eq 90 ]; then
+              echo "Registry did not expose $SDK_NAME@$SDK_VERSION after 90 attempts" >&2
               cat "$READBACK_ROOT/npm-pack.err" >&2
               exit 1
             fi
-            echo "::notice::Registry has not exposed $SDK_NAME@$SDK_VERSION yet (attempt $ATTEMPT/30); retrying in 10 seconds"
+            echo "::notice::Registry has not exposed $SDK_NAME@$SDK_VERSION yet (attempt $ATTEMPT/90); retrying in 10 seconds"
             sleep 10
           done
           test -n "$REGISTRY_TARBALL"
@@ -993,7 +995,7 @@ jobs:
           MANIFEST=release-artifacts/chainlesschain-release.json
           VERSION=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version)' "$MANIFEST")
           EXPECTED_SHA512=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).sha512)' "$MANIFEST")
-          EXPECTED_REF="refs/tags/v-npm-${VERSION//./-}"
+          EXPECTED_REF="$GITHUB_REF"
           AUDIT_ROOT=$(mktemp -d)
           trap 'rm -rf "$AUDIT_ROOT"' EXIT
           (
