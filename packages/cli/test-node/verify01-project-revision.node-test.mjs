@@ -21,6 +21,7 @@ import {
   NATIVE_TASK_ERRATA_8,
   NATIVE_TASK_ERRATA_9,
   NATIVE_TASK_ERRATA_10,
+  NATIVE_TASK_ERRATA_11,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -737,6 +738,68 @@ test("each errata changes only its selected assignments and first runs and keeps
     });
     assert.match(prompt, pattern, id);
   }
+  assert.equal(
+    errataTen.planDigest,
+    "sha256:154a8883b9b93dfcd14d627d68860286e4eb5a1b73ffb2d6d389c11768470843",
+  );
+  const revisionEleven =
+    root +
+    "/verify01-project-revisions/2026-12-15-lk-task-edition-2-errata-11.json";
+  const errataEleven = loadNativeProjectRevision({
+    ...options,
+    revisionFile: revisionEleven,
+  });
+  assert.equal(errataEleven.revisionBinding.taskErrata, NATIVE_TASK_ERRATA_11);
+  assert.deepEqual(allocation(errataEleven), allocation(errataTen));
+  assert.deepEqual(
+    reviewSpecsForTaskEdition(NATIVE_TASK_EDITION_2, NATIVE_TASK_ERRATA_11),
+    specsTen,
+  );
+  assert.deepEqual(
+    errataEleven.catalog.tasks
+      .filter(
+        (task, index) => task.prompt !== errataTen.catalog.tasks[index].prompt,
+      )
+      .map(({ id }) => id),
+    ["verify-03", "verify-07", "verify-09"],
+  );
+  const profileEleven = {
+    ...profileTen,
+    cohort: {
+      ...profileTen.cohort,
+      taskErrata: NATIVE_TASK_ERRATA_11,
+    },
+  };
+  validateVerify01Bundle({
+    ...errataEleven,
+    expectedPlanDigest: errataEleven.planDigest,
+  });
+  for (const [id, pattern] of [
+    ["verify-03", /\.\.\/src\/lib\/.*estimateCost\(\{/u],
+    ["first-run-win32-jetbrains", /\.\.\/src\/lib\/.*estimateCost\(\{/u],
+    ["verify-07", /before.*拼在前面.*after.*拼在后面/u],
+    ["verify-09", /compact 原地.*branchPrefix/u],
+    ["first-run-darwin-jetbrains", /compact 原地.*branchPrefix/u],
+    [
+      "first-run-linux-jetbrains",
+      /agentRouter dependency.*task-scoped ingress/u,
+    ],
+  ]) {
+    const sample = errataEleven.plan.samples.find((s) => s.id === id);
+    const task = errataEleven.catalog.tasks.find((t) => t.id === sample.taskId);
+    const spec = specsTen.find((s) => s.taskId === task.id);
+    const guidance = lkFollowupGuidance(
+      profileEleven,
+      "lk",
+      task.id,
+      sample.kind,
+    );
+    const prompt = nativeTaskPrompt(task, spec, sample, {
+      followupGuidance: guidance,
+    });
+    assert.doesNotMatch(prompt, /undefined在|\[object Object\]/u);
+    assert.match(prompt, pattern, id);
+  }
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
@@ -745,6 +808,7 @@ test("each errata changes only its selected assignments and first runs and keeps
     [unattended, ["--edition-two-errata-eight"]],
     [errataNine, ["--edition-two-errata-nine"]],
     [errataTen, ["--edition-two-errata-ten"]],
+    [errataEleven, ["--edition-two-errata-eleven"]],
   ]) {
     const output = fixture(t).file;
     const generated = spawnSync(

@@ -13,6 +13,7 @@ import {
   NATIVE_TASK_ERRATA_8,
   NATIVE_TASK_ERRATA_9,
   NATIVE_TASK_ERRATA_10,
+  NATIVE_TASK_ERRATA_11,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -22,6 +23,7 @@ export {
   NATIVE_TASK_ERRATA_8,
   NATIVE_TASK_ERRATA_9,
   NATIVE_TASK_ERRATA_10,
+  NATIVE_TASK_ERRATA_11,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -211,11 +213,25 @@ const taskErrata10 = {
     "若测试使用注入的 agentLoop，收到中断时须遵循传入的 AbortSignal，并以实际中断结束该轮。模拟循环在审批回调返回后检查 options.signal，再决定是否产生正常完成事件。观察第一轮的原生中断回执后提交第二轮用户输入，用实际发出的审批 ID 验证迟到响应与后续审批相互独立。",
 };
 
+const taskErrata11 = {
+  ...taskErrata10,
+  "verify-03":
+    taskErrata10["verify-03"] +
+    "交付文件位于 packages/cli/__tests__/，由 ../src/lib/ 导入 model-context-catalog.js 和 llm-pricing.js。可从 DOCUMENTED_ANTHROPIC_MODELS[完整 ID].pricing 读取 in、out，再独立核对查价和估算。调用 lookupRate(provider, model) 和 estimateCost({ provider, model, inputTokens, outputTokens })。非空费率还可能包含 pattern 和 terms，按字段核对价格和别名实际匹配的 pattern。用于 Ark 反例的末段以第三方家族名开头，并在段内包含 Doubao 档位词。",
+  "verify-07":
+    taskErrata10["verify-07"] +
+    "确认每页内按 ordinal 由早到晚排列。沿 before 取到的较早页应拼在前面，沿 after 取到的较新页应拼在后面。两种方向均按时间先后比较相邻页的边界。",
+  "verify-09":
+    taskErrata10["verify-09"] +
+    "使用公开的 snapshot 建立权威历史，compact 原地应用压缩结果，再用 branchPrefix 读取保留前缀及来源。对照各用独立的历史对象。",
+};
+
 export function isUnattendedTaskErrata(errata) {
   return [
     NATIVE_TASK_ERRATA_8,
     NATIVE_TASK_ERRATA_9,
     NATIVE_TASK_ERRATA_10,
+    NATIVE_TASK_ERRATA_11,
   ].includes(errata);
 }
 
@@ -251,6 +267,7 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_8, taskErrata7],
   [NATIVE_TASK_ERRATA_9, taskErrata9],
   [NATIVE_TASK_ERRATA_10, taskErrata10],
+  [NATIVE_TASK_ERRATA_11, taskErrata11],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
