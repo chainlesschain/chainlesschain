@@ -16,11 +16,22 @@ export function nativeProviderCells(
     isolateAllSamples = false,
     sampleIdsByGroup,
     substituteMacos = false,
+    replaceMacosInFullCampaign = false,
   } = {},
 ) {
   nativeProviderProfile(provider);
   assert.ok(Array.isArray(rows) && rows.length > 0);
   assert.equal(new Set(rows.map((row) => row.group)).size, rows.length);
+  if (replaceMacosInFullCampaign) {
+    assert.ok(
+      provider === "lk" &&
+        isolateAllSamples &&
+        !substituteMacos &&
+        !sampleIds &&
+        !sampleIdsByGroup,
+      "full macOS substitution requires an isolated LK campaign",
+    );
+  }
   if (
     provider === "volcengine" &&
     !isolateJetbrains &&
@@ -28,17 +39,30 @@ export function nativeProviderCells(
     !substituteMacos
   )
     return rows;
-  const result = rows.flatMap((row) => {
+  const result = rows.flatMap((plannedRow) => {
+    const plannedPlatform = plannedRow.group.split("-")[0];
+    const replaceMacos =
+      replaceMacosInFullCampaign && plannedPlatform === "darwin";
+    const chosenPlatform = plannedRow.entry === "jetbrains" ? "win32" : "linux";
+    const row = replaceMacos
+      ? rows.find(
+          ({ group }) => group === `${chosenPlatform}-${plannedRow.entry}`,
+        )
+      : plannedRow;
+    assert.ok(row, "missing equivalent Windows or Linux entry");
     const platform = row.group.split("-")[0];
     assert.ok(["win32", "linux", "darwin"].includes(platform));
     assert.ok(["cli", "vscode", "jetbrains"].includes(row.entry));
     assert.equal(row.group, `${platform}-${row.entry}`);
-    const selectedIds = sampleIdsByGroup
-      ? sampleIdsByGroup[row.group]
-      : sampleIds;
+    const selectedIds = replaceMacos
+      ? selectNativeSamples(plan, "darwin", row.entry).map(({ id }) => id)
+      : sampleIdsByGroup
+        ? sampleIdsByGroup[row.group]
+        : sampleIds;
     if (sampleIdsByGroup && !selectedIds?.length) return [];
+    const substituteCell = substituteMacos || replaceMacos;
     const samplePlatform = nativeSamplePlatform(platform, {
-      substituteMacos,
+      substituteMacos: substituteCell,
       sampleIds: selectedIds,
       provider,
     });
@@ -48,12 +72,12 @@ export function nativeProviderCells(
       row.entry,
       selectedIds,
     );
-    const cellGroup = substituteMacos ? `${row.group}-for-darwin` : row.group;
-    return row.entry === "jetbrains" || isolateAllSamples || substituteMacos
+    const cellGroup = substituteCell ? `${row.group}-for-darwin` : row.group;
+    return row.entry === "jetbrains" || isolateAllSamples || substituteCell
       ? samples.map((sample) => ({
           ...row,
           cell_id: `${cellGroup}-${sample.id}`,
-          ...(substituteMacos ? { substitute_platform: platform } : {}),
+          ...(substituteCell ? { substitute_platform: platform } : {}),
           sample_ids: sample.id,
           sample_count: 1,
         }))
@@ -61,12 +85,19 @@ export function nativeProviderCells(
           {
             ...row,
             cell_id: cellGroup,
-            ...(substituteMacos ? { substitute_platform: platform } : {}),
+            ...(substituteCell ? { substitute_platform: platform } : {}),
             sample_ids: selectedIds?.join(",") || "",
             sample_count: samples.length,
           },
         ];
   });
   assert.equal(new Set(result.map((row) => row.cell_id)).size, result.length);
+  if (replaceMacosInFullCampaign) {
+    assert.equal(result.length, plan.samples.length);
+    assert.equal(
+      new Set(result.map((row) => row.sample_ids)).size,
+      result.length,
+    );
+  }
   return result;
 }
