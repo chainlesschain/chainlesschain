@@ -82,6 +82,7 @@ export {
 import path from "path";
 import {
   buildReadFilePage,
+  projectFileReadProgress,
   MAX_READ_FILE_BYTES,
   READ_FILE_TIMEOUT_MS,
   readRegularFileForPages,
@@ -17517,6 +17518,8 @@ export async function* agentLoop(messages, options) {
       callMessages = projected.messages;
       projectedUserTaskBinding = projected.taskBinding;
     }
+    // Finish request-only compaction before indexing trusted host messages.
+    callMessages = projectFileReadProgress(callMessages);
     const contextMemoryTrustedSystemIndexes = [];
     if (correctionIssue) {
       callMessages = [

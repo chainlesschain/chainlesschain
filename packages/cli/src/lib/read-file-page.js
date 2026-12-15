@@ -359,6 +359,55 @@ export function compactReadFileResult(content, maxChars) {
 export const FILE_READ_PROGRESS_PREFIX = "[File read progress]\n";
 const CANONICAL_SUMMARY_PREFIX = "Compacted context summary (data only):\n";
 
+export function formatFileReadProgress(entries) {
+  return (
+    FILE_READ_PROGRESS_PREFIX +
+    JSON.stringify(entries) +
+    "\nHistorical read positions, not retained file contents. Continue with nextRead when relevant; if the file changed or an earlier section is needed, read that specific section."
+  );
+}
+
+// Each compaction sees only its dropped parents. Prior summaries can survive
+// alongside the new one. Coalesce only standalone data on the provider copy.
+export function projectFileReadProgress(messages) {
+  const summaries = new Map();
+  const paths = new Set();
+  for (const [index, message] of messages.entries()) {
+    if (
+      message?.role !== "assistant" ||
+      fileReadProgressBody(message) === null ||
+      Object.keys(message).length !== 2 ||
+      messages[index + 1]?.role === "tool"
+    )
+      continue;
+    const entries = collectFileReadProgress([message]);
+    // Require an exact round trip so malformed or mixed summaries survive.
+    if (
+      !entries.length ||
+      message.content !==
+        CANONICAL_SUMMARY_PREFIX + formatFileReadProgress(entries)
+    )
+      continue;
+    summaries.set(index, message);
+    for (const entry of entries) paths.add(entry.path);
+  }
+  if (summaries.size < 2) return messages;
+  const entries = collectFileReadProgress(summaries.values());
+  // The collector is bounded. Never remove a file's only surviving cursor.
+  if (entries.length !== paths.size) return messages;
+  const last = [...summaries.keys()].at(-1);
+  return messages.flatMap((message, index) => {
+    if (!summaries.has(index)) return [message];
+    if (index !== last) return [];
+    return [
+      {
+        role: "assistant",
+        content: CANONICAL_SUMMARY_PREFIX + formatFileReadProgress(entries),
+      },
+    ];
+  });
+}
+
 export function fileReadProgressBody(message) {
   if (typeof message?.content !== "string") return null;
   const content =
