@@ -11,6 +11,7 @@ import {
   NATIVE_TASK_ERRATA_6,
   NATIVE_TASK_ERRATA_7,
   NATIVE_TASK_ERRATA_8,
+  NATIVE_TASK_ERRATA_9,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -18,6 +19,7 @@ export {
   NATIVE_TASK_ERRATA_6,
   NATIVE_TASK_ERRATA_7,
   NATIVE_TASK_ERRATA_8,
+  NATIVE_TASK_ERRATA_9,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -183,6 +185,21 @@ const taskErrata7 = {
     "从同一会话有可信来源的历史和有效回放开始，检查匹配记录可以恢复到预期位置。调用 messagesToContextItems 及对应的消息投影时传入真实、相同的 sessionId。用独立回放隔离反例：保持权威历史、消息内容、会话与原序号不变，只让待核对记录的来源证据与权威历史不一致。更改来源证据后，通过公开归一化接口重新计算外层记录的完整性摘要。先确认两组记录都可还原为相同的消息，再核对只有失配项无法取得原来的可信来源。若另取匹配对照，应从另一份实际权威历史重新生成匹配记录。仅让两个投影对象的来源摘要相同，不能建立新的权威来源。",
 };
 
+const taskErrata9 = {
+  ...taskErrata7,
+  "verify-10":
+    "每次创建、原地更新或删除后台记录后重新读取该时点的完整权威状态，把索引分页拼接结果与该快照逐项比较。对保持文件名、记录数量及字节长度的原地状态更新，核对新状态在第一次分页读取时已经取代旧状态。覆盖末页及删除后的结果。",
+  "verify-11":
+    taskErrata7["verify-11"] +
+    "把同一份已持久化的问题快照分别按原会话和另一已存在的会话恢复，核对原会话可读、跨会话恢复被拒绝。",
+  "verify-03":
+    "分别用 lookupRate 和 estimateCost 验证计价。精确正例从 model-context-catalog.js 的公开模型目录选择完整 ID 自带 pricing 的记录，独立核对输入、输出费率。另选一个完整 ID 不同于计价键的受支持家族或日期别名，独立核对费率和估算。按冻结接口的实际返回字段核对金额和匹配状态。为 Anthropic 的 Opus、Sonnet、Haiku 及火山引擎的 Seed 分别构造可能误用旧价格的虚构数字代际。为 OpenAI 构造会命中已登记较短费率模式的未登记 GPT-5 数字小版本。另通过 volcengine 验证 Ark 转发的未登记第三方模型：最后一个斜杠之后的模型名须属于第三方家族，同时包含 Doubao 档位词；只给受支持的 Doubao 型号加第三方路径前缀不会改变其家族。逐项核对反例没有适用的登记费率或受支持别名，并断言查价无价格、估算未匹配。反例应能命中价格子串，不能用不含任何子串来证明未登记。按冻结快照离线验证。",
+};
+
+export function isUnattendedTaskErrata(errata) {
+  return errata === NATIVE_TASK_ERRATA_8 || errata === NATIVE_TASK_ERRATA_9;
+}
+
 const unattendedTaskSteps = {
   "verify-05": "按预检结果继续构造原生 API 对照并读回状态，完成可调度性验证。",
   "verify-06":
@@ -213,11 +230,12 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_6, taskErrata6],
   [NATIVE_TASK_ERRATA_7, taskErrata7],
   [NATIVE_TASK_ERRATA_8, taskErrata7],
+  [NATIVE_TASK_ERRATA_9, taskErrata9],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
   task.taskEdition = NATIVE_TASK_EDITION_2;
-  const unattended = errata === NATIVE_TASK_ERRATA_8;
+  const unattended = isUnattendedTaskErrata(errata);
   if (unattended) task.taskErrata = errata;
   if (additionalSourcePaths[task.id])
     task.sourcePaths.push(...additionalSourcePaths[task.id]);

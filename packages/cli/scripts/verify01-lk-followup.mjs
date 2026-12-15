@@ -14,6 +14,8 @@ import {
   NATIVE_TASK_ERRATA_6,
   NATIVE_TASK_ERRATA_7,
   NATIVE_TASK_ERRATA_8,
+  NATIVE_TASK_ERRATA_9,
+  isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
   NATIVE_TASK_EDITION_2,
@@ -182,7 +184,7 @@ export function lkFollowupBudgets(manifest, provider) {
   const sol61 = profile.id === LK_SOL61_RUN_ID;
   const unattended = profile.id === LK_UNATTENDED_RUN_ID;
   if (unattended) {
-    assert.equal(manifest.cohort?.taskErrata, NATIVE_TASK_ERRATA_8);
+    assert.ok(isUnattendedTaskErrata(manifest.cohort?.taskErrata));
     assert.equal(profile.promptPolicy, LK_VERIFIED_REPAIR_POLICY);
   }
   const recoverable =
@@ -524,12 +526,13 @@ const guidanceByErrata = new Map([
   [NATIVE_TASK_ERRATA_6, guidanceErrata5],
   [NATIVE_TASK_ERRATA_7, guidanceErrata5],
   [NATIVE_TASK_ERRATA_8, guidanceErrata5],
+  [NATIVE_TASK_ERRATA_9, guidanceErrata5],
 ]);
 
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
   if (!lkFollowupBudgets(manifest, provider)) return "";
   const updated = guidanceByErrata.get(manifest.cohort?.taskErrata)?.[taskId];
-  const unattended = manifest.cohort?.taskErrata === NATIVE_TASK_ERRATA_8;
+  const unattended = isUnattendedTaskErrata(manifest.cohort?.taskErrata);
   const original = `\nFollow-up execution policy ${manifest.lkFollowup.id} (a separate cohort; historical results are unchanged).
 The listed source files are starting points, not a read allowlist. You may inspect read-only transitive imports and related repository implementations needed to verify the public API, including the actual owner of a behavior. Never change those files.
 ${unattended ? "Save a working deliverable early. Continue from verified source, fixture and readback results until all required checks are covered. Repair identified gaps in the saved file before finishing." : "Write a concise working deliverable by the midpoint of the turn budget; use the remaining turns for bounded source/fixture checks and final readback. If the implementation is correct, still deliver independent tests. Do not end with an unchanged placeholder."}
@@ -700,6 +703,7 @@ if (
       "edition-two-errata-five": { type: "boolean", default: false },
       "edition-two-errata-seven": { type: "boolean", default: false },
       "edition-two-errata-eight": { type: "boolean", default: false },
+      "edition-two-errata-nine": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -717,6 +721,7 @@ if (
     "edition-two-errata-five": NATIVE_TASK_ERRATA_5,
     "edition-two-errata-seven": NATIVE_TASK_ERRATA_7,
     "edition-two-errata-eight": NATIVE_TASK_ERRATA_8,
+    "edition-two-errata-nine": NATIVE_TASK_ERRATA_9,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");

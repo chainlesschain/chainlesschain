@@ -18,13 +18,18 @@ import {
 const digest = (bytes) =>
   "sha256:" + createHash("sha256").update(bytes).digest("hex");
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+const INSTALL_INTERRUPTION_CODES = new Set([
+  "npm-tarball-http-404",
+  "npm-network-read-timeout",
+]);
 
 function isExternalProviderFailure(broker) {
   if (!broker) return false;
   if (
-    ["DIAGNOSTIC_LK_INCOMPLETE_STREAM", "DIAGNOSTIC_LK_PROVIDER_ERROR"].includes(
-      broker.poisoned,
-    )
+    [
+      "DIAGNOSTIC_LK_INCOMPLETE_STREAM",
+      "DIAGNOSTIC_LK_PROVIDER_ERROR",
+    ].includes(broker.poisoned)
   )
     return (
       broker.passed === false &&
@@ -51,7 +56,8 @@ function roundOutcome(row, stage, providerInterrupted, checkReceipt, summary) {
     return "external";
   if (
     (stage === "host_preparation" &&
-      row.host.failureCode === "gradle-classpath-http-429") ||
+      (row.host.failureCode === "gradle-classpath-http-429" ||
+        INSTALL_INTERRUPTION_CODES.has(row.host.failureCode))) ||
     (stage === "provider_request" && providerInterrupted)
   )
     return "external";
@@ -204,19 +210,29 @@ export function collectNativeAcceptance({
       const hostStage = row.host?.failureStage;
       const terminal = row.model?.final;
       const providerInterrupted = isExternalProviderFailure(row.brokerStatus);
-      const failureStage =
-        hostStage === "task_execution" &&
-        !row.host.failureCode &&
+      const allowanceExhausted =
         row.brokerStatus?.passed === false &&
-        row.generationPassed === false &&
-        terminal?.type === "result" &&
-        terminal.is_error === true &&
-        terminal.failure?.stage === "provider_request" &&
-        providerInterrupted
+        row.brokerStatus.errorCode ===
+          "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED" &&
+        !row.brokerStatus.poisoned &&
+        !row.generationPassed &&
+        (!hostStage || hostStage === "task_execution") &&
+        (!row.host?.failureCode ||
+          row.host.failureCode === "budget-exhausted-without-checkpoint");
+      const failureStage = allowanceExhausted
+        ? "diagnostic_budget"
+        : hostStage === "task_execution" &&
+            !row.host.failureCode &&
+            row.brokerStatus?.passed === false &&
+            row.generationPassed === false &&
+            terminal?.type === "result" &&
+            terminal.is_error === true &&
+            terminal.failure?.stage === "provider_request" &&
+            providerInterrupted
           ? "provider_request"
           : (hostStage ?? terminal?.failure?.stage);
       const brokerFailure =
-        failureStage === "provider_request"
+        failureStage === "provider_request" || allowanceExhausted
           ? (row.brokerStatus?.poisoned ?? row.brokerStatus?.errorCode)
           : undefined;
       rows.set(row.sampleId, {
@@ -240,8 +256,17 @@ export function collectNativeAcceptance({
           row.model?.failureCategory ||
           null,
         ...(failureStage ? { generationFailureStage: failureStage } : {}),
+        ...(allowanceExhausted
+          ? {
+              physicalRequestsStarted: row.brokerStatus.physicalRequestsStarted,
+              usageCompleteRequests: row.brokerStatus.usageCompleteRequests,
+            }
+          : {}),
         failure: row.failure ?? row.check?.detail ?? null,
         diagnostics: row.check?.failure ?? null,
+        ...(INSTALL_INTERRUPTION_CODES.has(row.host?.failureCode)
+          ? { installFailure: row.host.failure }
+          : {}),
         setupReceiptDigest: row.setup?.receiptDigest ?? null,
         checkReceiptDigest: row.check?.receiptDigest ?? null,
         ...(assisted
@@ -309,6 +334,7 @@ export function verifiedRepairOutcome(
   secondCorrections,
 ) {
   const original = new Map(firstPass.samples.map((row) => [row.sampleId, row]));
+  const latest = new Map(original);
   const corrected = [];
   for (const row of corrections.samples) {
     if (row.missing) continue;
@@ -331,6 +357,8 @@ export function verifiedRepairOutcome(
       "correction belongs to another draft",
     );
     if (row.passed) corrected.push(row.sampleId);
+    if (row.outcome === "passed" || row.outcome === "failed")
+      latest.set(row.sampleId, row);
   }
   const result = {
     total: firstPass.total,
@@ -340,8 +368,6 @@ export function verifiedRepairOutcome(
     repairsComplete: corrections.complete,
     repairs: corrections.samples,
   };
-  const latest = new Map(original);
-  for (const row of corrections.samples) latest.set(row.sampleId, row);
   result.firstCorrectionScoring = scoreRound(corrections.samples);
   result.afterFirstCorrectionScoring = scoreRound([...latest.values()]);
   if (secondCorrections) {
@@ -372,11 +398,12 @@ export function verifiedRepairOutcome(
         original.get(row.sampleId).checkReceiptDigest,
       );
       if (row.passed) secondPassed.push(row.sampleId);
+      if (row.outcome === "passed" || row.outcome === "failed")
+        latest.set(row.sampleId, row);
     }
     result.passedAfterFirstCorrection = result.passedAfterRepair;
     result.secondCorrected = secondPassed;
     result.secondRepairs = secondCorrections.samples;
-    for (const row of secondCorrections.samples) latest.set(row.sampleId, row);
     result.secondCorrectionScoring = scoreRound(secondCorrections.samples);
     result.afterSecondCorrectionScoring = scoreRound([...latest.values()]);
     result.passedAfterRepair += secondPassed.length;

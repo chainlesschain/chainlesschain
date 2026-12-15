@@ -55,7 +55,8 @@ import {
 } from "./verify01-prerelease-package-set.mjs";
 import {
   NATIVE_TASK_EDITION_2,
-  NATIVE_TASK_ERRATA_8,
+  NATIVE_TASK_ERRATA_9,
+  isUnattendedTaskErrata,
   isEditionTwoRunbook,
   assertNativeTaskEditionPair,
   loadNativeProjectRevision,
@@ -131,6 +132,44 @@ export function loadNativePackageSet(versionsFile) {
     versions: Object.freeze({ ...manifest.versions }),
     packageSetDigest: hash(bytes),
     bytes,
+  };
+}
+
+// Bind the selected policy even if installation fails before runtime negotiation.
+export function nativeSampleRecoveryBinding(manifest, provider) {
+  const recoveryPolicy = manifest?.nativeDeliveryRecovery;
+  if (recoveryPolicy === undefined) return {};
+  assert.equal(
+    provider,
+    "lk",
+    "native delivery recovery currently requires the LK follow-up provider",
+  );
+  assert.ok(isNativeDeliveryRecoveryPolicy(recoveryPolicy));
+  return { recoveryPolicy };
+}
+
+export function nativeInstallFailure(stderr) {
+  const host = { passed: false, failureStage: "host_preparation" };
+  if (
+    /^npm error code ETIMEDOUT\s*$/mu.test(stderr) &&
+    /^npm error network read ETIMEDOUT\s*$/mu.test(stderr)
+  )
+    return {
+      ...host,
+      failureCode: "npm-network-read-timeout",
+      failure: "npm network read ETIMEDOUT",
+    };
+  const tarball =
+    /^npm error 404 Not Found - GET (https:\/\/registry\.npmjs\.org\/[\w@./%-]+\/-\/[\w.+%-]+\.tgz) - Not found\s*$/mu.exec(
+      stderr,
+    );
+  const unavailable = tarball && /^npm error code E404\s*$/mu.test(stderr);
+  return {
+    ...host,
+    failureCode: unavailable ? "npm-tarball-http-404" : "npm-install-failed",
+    failure: unavailable
+      ? `npm E404 GET ${tarball[1]}`
+      : "selected CLI package install failed",
   };
 }
 
@@ -340,7 +379,7 @@ export function nativeTaskPrompt(
   const execution = substitutePlatform
     ? `functional substitute on ${substitutePlatform} for ${group}`
     : `native ${group} execution`;
-  const unattended = task.taskErrata === NATIVE_TASK_ERRATA_8;
+  const unattended = isUnattendedTaskErrata(task.taskErrata);
   const executionGuidance = unattended
     ? "Execute the next authorized step yourself. Continue through the evidence, saved delivery and final readback. Ask for input only if a required step is genuinely blocked."
     : `You have ${modelTurns} model turns.`;
@@ -886,6 +925,10 @@ export async function runNativeCampaign(options) {
     assert.ok(repairInput, "repair source requires a tested draft");
     assert.match(repairSourceSha, /^[a-f0-9]{40}$/u);
   }
+  const recoveryBinding = nativeSampleRecoveryBinding(
+    packageManifest,
+    provider,
+  );
   const recoveryEnabled = usesNativeDeliveryRecovery(packageManifest, entry);
   providerProfile = nativeProviderProfile(provider, { budgets });
   const runtimeProvider =
@@ -1281,6 +1324,7 @@ export async function runNativeCampaign(options) {
       ...revisionMetadata,
       versions,
       ...packageBinding,
+      ...recoveryBinding,
       ...(fetchDiagnostics
         ? {
             fetchDiagnostics: {
@@ -1403,7 +1447,10 @@ export async function runNativeCampaign(options) {
           ],
           install,
         );
-        assert.ok(installed.ok, "selected CLI package install failed");
+        if (!installed.ok) {
+          row.host = nativeInstallFailure(installed.stderr);
+          throw new Error(row.host.failureCode);
+        }
         const lock = json(path.join(install, "package-lock.json")),
           locked = lock.packages["node_modules/chainlesschain"];
         assert.equal(locked.version, versions.cli);
@@ -1533,18 +1580,7 @@ export async function runNativeCampaign(options) {
         );
         assert.ok(row.selfCheck.passed, row.selfCheck.failureCode);
       }
-      if (packageManifest?.nativeDeliveryRecovery !== undefined) {
-        assert.equal(
-          provider,
-          "lk",
-          "native delivery recovery currently requires the LK follow-up provider",
-        );
-        assert.ok(
-          isNativeDeliveryRecoveryPolicy(
-            packageManifest.nativeDeliveryRecovery,
-          ),
-        );
-        row.recoveryPolicy = packageManifest.nativeDeliveryRecovery;
+      if (row.recoveryPolicy !== undefined) {
         if (recoveryEnabled) {
           // Check the selected runtime before admitting model requests.
           const runtimePolicyFile = path.resolve(
@@ -1627,6 +1663,9 @@ export async function runNativeCampaign(options) {
         maximumResponseBytes: 16 * 1024 * 1024,
         allowTextOnlyRequests: true,
         budgetCheckpoint: recoveryEnabled,
+        stagedBudgetCheckpoint:
+          provider === "lk" &&
+          revisionBinding?.taskErrata === NATIVE_TASK_ERRATA_9,
       });
       capability = broker.childKey;
       secrets.push(capability);

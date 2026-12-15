@@ -241,7 +241,13 @@ test("loopback child receives only a scoped capability and durable Responses rec
     });
     assert.equal(denied.status, 403);
     assert.equal(dispatched.length, 1);
+    const exhausted = broker.taskStatus("verify-01");
+    assert.equal(exhausted.errorCode, "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED");
+    assert.equal(exhausted.passed, false);
+    assert.equal(exhausted.physicalRequestsStarted, 1);
+    assert.equal(exhausted.usageCompleteRequests, 1);
     const summary = await broker.close();
+    assert.equal(summary.tasks[0].errorCode, exhausted.errorCode);
     assert.equal(summary.formalSample, false);
     assert.equal(summary.actualBilledCostUsd, null);
     assert.equal(typeof summary.tokenOnlyEstimateUsd, "number");
