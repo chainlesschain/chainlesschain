@@ -35,3 +35,11 @@ Linux JetBrains 后台路由首装的 72 次请求均有完整用量。保存稿
 Astra 6.3 用原始独立回执复现了修正反馈遗漏。旧反馈只给出首装一修的前四个公开失败，漏掉第 48 行的 Ark 费率，还将常规题中来自不同调用行的相同断言合并。显式启用的新反馈带上公开用例名、候选助手位置和调用位置，按原有总长度预算传递更多独立失败。复放通告包含首装五条公开失败及常规题两处调用行，隐藏变异阶段依然只提供已有判定。 [首装一修回执](https://github.com/longfa/chainlesschain/actions/runs/49546476454/artifacts/16888795877) · [常规题一修回执](https://github.com/longfa/chainlesschain/actions/runs/49546476454/artifacts/16888726028) · [新反馈配置](../../verify01-package-sets/2026-12-15-lk-candidate189-errata11-public-failure-callsites.json)
 
 后台路由首装在单样本重试中完成交付并独立通过。Windows JetBrains 两项原生二修完成交付，但独立验收仍失败。截至这两轮结束，六个定向槽位已有四项独立通过。 [后台路由补跑回执](https://github.com/longfa/chainlesschain/actions/runs/49558607056/artifacts/16893307316) · [常规计价二修](https://github.com/longfa/chainlesschain/actions/runs/49546476454/artifacts/16892579002) · [计价首装二修](https://github.com/longfa/chainlesschain/actions/runs/49546476454/artifacts/16892264185)
+
+新的公开失败反馈在计价和后台路由的七份已下载失败回执上回放，保留了调用位置和额外断言。回归测试还验证了同一位置、同一标题而实际差异不同的断言，以及超过八条时的省略说明。两项 Windows JetBrains 计价使用此反馈策略重新进行定向验证。 [定向复测](https://github.com/longfa/chainlesschain/actions/runs/49566768188)
+
+定向复测中，Windows JetBrains 的常规计价 `verify-03` 首轮独立通过。首装 `first-run-win32-jetbrains` 的 72 次请求均收到完整用量，模型执行了 89 次读取和 86 次搜索，未写入交付文件。最后一次响应以文本结束，独立验收没有拿到完整交付。旧候选的六个定向样本已有五项独立通过，首装仍待验证。 [常规题验收](https://github.com/longfa/chainlesschain/actions/runs/49566768188/artifacts/16895954696) · [首装原生交付](https://github.com/longfa/chainlesschain/actions/runs/49566768188/artifacts/16895847836) · [首装验收](https://github.com/longfa/chainlesschain/actions/runs/49566768188/artifacts/16897170768)
+
+首装的最后一次请求为五个文件发送了 16 条读取进度摘要。CLI 提交 `a93eb33ee3661e87cdc99a6fbef99e7e59d6a670` 在构建发给服务商的请求时合并独立的历史进度，保留每个文件最新的分页位置。离线回放了全部 72 次请求，其中 61 次缩小，最后一次的读取进度摘要由 12,974 字符降至 1,907 字符。原始历史和工具调用组逐条核对一致。常规回归通过 101/101，默认和 canonical 模式的模拟服务商均收到了合并结果。
+
+同一首装回执还复现了 JetBrains 的错误显示问题。CLI 在模型停下后检测到交付文件还是占位符，随即尝试继续执行，但诊断请求已用完。插件正确显示任务已停止，同时把 HTTP 403 直接拼到了已有的流式正文末尾。JetBrains 提交 `07ab0aea22f1b8a2eea16059aeaafec8e5a8ab8b` 复用终态诊断，单独显示请求错误，保留流式正文和重试提示。真实事件回放符合预期，`ChatEventsTest` 在 JBR 21 上通过 45/45。两处产品修复进入同一次待发构建。 [构建](https://github.com/longfa/chainlesschain/actions/runs/49580522674)
