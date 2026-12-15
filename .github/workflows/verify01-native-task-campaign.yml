@@ -379,7 +379,11 @@ jobs:
               assertUnfinishedNativeSamples(ids, {versionsFile: process.env.NATIVE_PACKAGE_SET_FILE || undefined});
             }
             const taskPlan = JSON.parse(fs.readFileSync("docs/research/cli/verify01-plan-2026-10-13-volcengine/plan.json", "utf8"));
-            const {LK_VERIFIED_REPAIR_POLICY} = await import("./packages/cli/scripts/verify01-lk-followup.mjs");
+            const {LK_VERIFIED_REPAIR_POLICY, LK_LINUX_JETBRAINS_RETRY_ID, LK_LINUX_JETBRAINS_RETRY_SAMPLE} = await import("./packages/cli/scripts/verify01-lk-followup.mjs");
+            if (nativeManifest?.lkFollowup?.id === LK_LINUX_JETBRAINS_RETRY_ID &&
+                (!candidate || provider !== "lk" || selected !== "linux" || entries.length !== 1 ||
+                 entries[0] !== "jetbrains" || ids?.length !== 1 || ids[0] !== LK_LINUX_JETBRAINS_RETRY_SAMPLE ||
+                 substituteMacos || run || repairRun)) throw new Error("The LK request-exhaustion retry is bound to the Linux JetBrains first run");
             const verifiedRepair = !run && provider === "lk" && JSON.parse(packageBinding.bytes.toString("utf8")).lkFollowup?.promptPolicy === LK_VERIFIED_REPAIR_POLICY;
             if (repairRun && (!verifiedRepair || !ids || rows.length !== 1 || run || (substituteMacos && process.env.REPAIR_FULL_DELIVERY === "true"))) throw new Error("resuming correction requires explicit samples, their original execution host and entry, and the LK verified repair profile");
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `verified_repair=${verifiedRepair && !repairRun}\n`);

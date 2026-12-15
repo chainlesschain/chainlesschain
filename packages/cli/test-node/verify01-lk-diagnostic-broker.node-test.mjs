@@ -8,11 +8,14 @@ import {
   createLkDiagnosticBroker,
   lkDiagnosticBody,
   lkDiagnosticJsonUsage,
+  lkDiagnosticPolicy,
   lkDiagnosticStreamUsage,
 } from "../scripts/verify01-lk-diagnostic-broker.mjs";
 import { nativeEnvironment } from "../scripts/verify01-native-task-campaign.mjs";
 import {
   LK_RECOVERABLE_RUN_BUDGETS,
+  LK_LINUX_JETBRAINS_RETRY_BUDGETS,
+  LK_LINUX_JETBRAINS_RETRY_SAMPLE,
   LK_SOL61_MODEL,
   LK_SOL61_RUN_BUDGETS,
   lkFollowupBudgets,
@@ -788,6 +791,53 @@ test("the extended-turn LK profile keeps provider context and reserves 72 metere
   });
   const storedPolicy = JSON.parse(readFileSync(join(outputDir, "policy.json")));
   assert.equal(storedPolicy.maximumRequestsPerTask, 72);
+});
+
+test("the saved Linux JetBrains exhaustion retry meters 96 requests for one slot", async (t) => {
+  const manifest = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../../docs/research/cli/verify01-package-sets/2026-12-15-lk-candidate189-retry-verify06-errata-11.json",
+        import.meta.url,
+      ),
+    ),
+  );
+  const budgets = lkFollowupBudgets(manifest, "lk");
+  assert.deepEqual(budgets, {
+    ...LK_LINUX_JETBRAINS_RETRY_BUDGETS,
+    incompleteStreamReplay: true,
+  });
+  assert.equal(lkDiagnosticPolicy(budgets).maximumRequestsPerTask, 96);
+  assert.match(
+    lkFollowupGuidance(manifest, "lk", "verify-06", "first-run"),
+    /_llmOptions.callWrapper/u,
+  );
+  const root = mkdtempSync(join(tmpdir(), "verify01-linux-jetbrains-retry-"));
+  const options = {
+    key: "local-fake-key",
+    outputDir: join(root, "evidence"),
+    executionBudgets: budgets,
+  };
+  let broker;
+  t.after(async () => {
+    try {
+      await broker?.close();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+  await assert.rejects(
+    createLkDiagnosticBroker({ ...options, allowedTaskIds: ["verify-06"] }),
+  );
+  broker = await createLkDiagnosticBroker({
+    ...options,
+    allowedTaskIds: [LK_LINUX_JETBRAINS_RETRY_SAMPLE],
+  });
+  const policy = JSON.parse(
+    readFileSync(join(options.outputDir, "policy.json")),
+  );
+  assert.equal(policy.maximumRequestsPerTask, 96);
+  assert.equal(policy.contextWindowTokens, undefined);
 });
 
 test("verify-13 preserves real usage and applies the selected LK cohort ceiling", async (t) => {

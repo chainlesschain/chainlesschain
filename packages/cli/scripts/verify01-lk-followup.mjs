@@ -78,6 +78,9 @@ export const LK_RECOVERABLE_RUN_ID =
   "lk-sol62-36plus9-provider-context-output10240-turn60-retry-v1";
 export const LK_UNATTENDED_RUN_ID =
   "lk-sol62-36plus9-provider-context-unattended-v1";
+export const LK_LINUX_JETBRAINS_RETRY_ID =
+  "lk-sol62-verify06-linux-jetbrains-first-run-retry-v1";
+export const LK_LINUX_JETBRAINS_RETRY_SAMPLE = "first-run-linux-jetbrains";
 export const LK_SOL61_RUN_ID =
   "lk-sol61-36plus9-provider-context-output10240-turn60-retry-v1";
 export const LK_SOL61_MODEL = "gpt-6.1-sol";
@@ -124,6 +127,14 @@ export const LK_UNATTENDED_RUN_BUDGETS = Object.freeze({
   ...LK_UNATTENDED_RUN_MANIFEST_BUDGETS,
   contextPolicy: "provider",
 });
+const LK_LINUX_JETBRAINS_RETRY_MANIFEST_BUDGETS = Object.freeze({
+  ...LK_UNATTENDED_RUN_MANIFEST_BUDGETS,
+  physicalRequests: 96,
+});
+export const LK_LINUX_JETBRAINS_RETRY_BUDGETS = Object.freeze({
+  ...LK_LINUX_JETBRAINS_RETRY_MANIFEST_BUDGETS,
+  contextPolicy: "provider",
+});
 export const LK_SOL61_RUN_BUDGETS = Object.freeze({
   ...LK_RECOVERABLE_RUN_BUDGETS,
   model: LK_SOL61_MODEL,
@@ -135,6 +146,7 @@ export function usesLkProviderContext(profileId) {
     LK_LONG_RUN_ID,
     LK_RECOVERABLE_RUN_ID,
     LK_UNATTENDED_RUN_ID,
+    LK_LINUX_JETBRAINS_RETRY_ID,
     LK_SOL61_RUN_ID,
   ].includes(profileId);
 }
@@ -143,7 +155,10 @@ export function assertVerify01IdeTurns(modelTurns, lkProfileId) {
   assert.ok(
     modelTurns === 20 ||
       modelTurns === 40 ||
-      (lkProfileId === LK_UNATTENDED_RUN_ID && modelTurns === 0) ||
+      ([LK_UNATTENDED_RUN_ID, LK_LINUX_JETBRAINS_RETRY_ID].includes(
+        lkProfileId,
+      ) &&
+        modelTurns === 0) ||
       ([LK_LONG_RUN_ID, LK_RECOVERABLE_RUN_ID, LK_SOL61_RUN_ID].includes(
         lkProfileId,
       ) &&
@@ -184,7 +199,10 @@ export function lkFollowupBudgets(manifest, provider) {
   if (profile === undefined) return null;
   assert.equal(provider, "lk", "LK follow-up is LK-only");
   const sol61 = profile.id === LK_SOL61_RUN_ID;
-  const unattended = profile.id === LK_UNATTENDED_RUN_ID;
+  const linuxJetBrainsRetry = profile.id === LK_LINUX_JETBRAINS_RETRY_ID;
+  const unattended = profile.id === LK_UNATTENDED_RUN_ID || linuxJetBrainsRetry;
+  if (linuxJetBrainsRetry)
+    assert.equal(manifest.cohort?.taskErrata, NATIVE_TASK_ERRATA_11);
   if (unattended) {
     assert.ok(isUnattendedTaskErrata(manifest.cohort?.taskErrata));
     assert.equal(profile.promptPolicy, LK_VERIFIED_REPAIR_POLICY);
@@ -208,8 +226,11 @@ export function lkFollowupBudgets(manifest, provider) {
       alignedWindow ?? 32768,
     );
   else assert.equal(profile.id, LK_FOLLOWUP_ID);
+  const unattendedBudgets = linuxJetBrainsRetry
+    ? LK_LINUX_JETBRAINS_RETRY_MANIFEST_BUDGETS
+    : LK_UNATTENDED_RUN_MANIFEST_BUDGETS;
   const budgets = unattended
-    ? LK_UNATTENDED_RUN_MANIFEST_BUDGETS
+    ? unattendedBudgets
     : recoverable
       ? LK_RECOVERABLE_RUN_MANIFEST_BUDGETS
       : longRun
@@ -275,7 +296,9 @@ export function lkFollowupBudgets(manifest, provider) {
   )
     return Object.freeze({
       ...(unattended
-        ? LK_UNATTENDED_RUN_BUDGETS
+        ? linuxJetBrainsRetry
+          ? LK_LINUX_JETBRAINS_RETRY_BUDGETS
+          : LK_UNATTENDED_RUN_BUDGETS
         : sol61
           ? LK_SOL61_RUN_BUDGETS
           : LK_RECOVERABLE_RUN_BUDGETS),
@@ -622,7 +645,12 @@ ${controls[taskId] || "Cover every stated behavior using source-verified positiv
     ) && contractText
       ? `\n${contractText} Recheck assertions on the same object for conflicting expected values.`
       : "";
-  const repairText = updated?.verifiedRepair ?? verifiedRepairControls[taskId];
+  const repairText =
+    manifest.lkFollowup.id === LK_LINUX_JETBRAINS_RETRY_ID &&
+    taskId === "verify-06"
+      ? updated.verifiedRepair +
+        " The prior preflight found an unbound TASK_STATUS and a mock on _createChat that the decomposition path did not call. Set up the passing API case using the existing integration test's createTestEvolutionCompositionFactory and _llmOptions.callWrapper fixture. Read back the saved imports and confirm the actual injected callback before testing rejection."
+      : (updated?.verifiedRepair ?? verifiedRepairControls[taskId]);
   const verifiedRepairReadback =
     manifest.lkFollowup.promptPolicy === LK_VERIFIED_REPAIR_POLICY && repairText
       ? `\n${repairText}`

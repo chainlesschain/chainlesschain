@@ -14,3 +14,20 @@
 第十版 `verify-03` 二修中断后用同一题目和包重试。LK 再次返回 `DIAGNOSTIC_LK_PROVIDER_ERROR`，35 次已开始请求中 33 次有完整用量，宿主未记录成功终态。残留草稿仍有 Ark 反例费率断言错误，作为诊断保留。第十版已经独立计分的失败仍有效。 [重试验收回执](https://github.com/longfa/chainlesschain/actions/runs/49535285046/artifacts/16878073339)
 
 第十一版使用 CLI 0.166.189 候选包与同一构建中的 VS Code 0.37.224 和 JetBrains 0.4.238。候选源码为 `837f6ead9a992dbcbca2d2e955279f69adea59fb`，CLI 包摘要为 `sha256:984d5d21917f2c24fef007cb40b7c2dc1f2bcb5c3e96838038e5c5733851d981`。GitHub Actions 从原构建制品回读后核对了三份包的长度和 SHA-256。Linux 原生入口启用已隔离的保存稿测试反馈，最终成绩由独立验收判定。 [构建制品](https://github.com/longfa/chainlesschain/actions/runs/49541145197/artifacts/16879579128) · [回读](https://github.com/longfa/chainlesschain/actions/runs/49544981512) · [候选包登记](../../verify01-package-sets/2026-12-15-lk-candidate189-task-edition-2-errata-11.json)
+
+| 复测入口                   | 原样本                                    | 独立验收运行                                                              |
+| -------------------------- | ----------------------------------------- | ------------------------------------------------------------------------- |
+| Windows JetBrains          | `verify-03`、`first-run-win32-jetbrains`  | [运行](https://github.com/longfa/chainlesschain/actions/runs/49546476454) |
+| Linux CLI 替代 macOS       | `verify-07`                               | [运行](https://github.com/longfa/chainlesschain/actions/runs/49546477370) |
+| Linux JetBrains 替代 macOS | `verify-09`、`first-run-darwin-jetbrains` | [运行](https://github.com/longfa/chainlesschain/actions/runs/49546477095) |
+| Linux JetBrains            | `first-run-linux-jetbrains`               | [运行](https://github.com/longfa/chainlesschain/actions/runs/49546477441) |
+
+Linux 上替代 macOS 的 JetBrains 首装在模型调用前因 Gradle 配置失败而中断。保持同一个候选包、题目、样本 ID 和 Linux 入口补跑一次。补跑已通过 Gradle 准备阶段，第一个中断仍保留在原记录中。 [Gradle 回执](https://github.com/longfa/chainlesschain/actions/runs/49546477095/artifacts/16881479332) · [首装补跑](https://github.com/longfa/chainlesschain/actions/runs/49547973443)
+
+`verify-09` 在 Linux JetBrains 替代入口首轮取得独立通过。 [验收回执](https://github.com/longfa/chainlesschain/actions/runs/49546477095/artifacts/16885365492)
+
+`verify-07` 在 Linux CLI 替代入口首轮通过。macOS JetBrains 首装的 Linux 补跑也在首次有效交付中通过，原 Gradle 中断与结果保持独立。 [分页回执](https://github.com/longfa/chainlesschain/actions/runs/49546477370/artifacts/16883932473) · [首装补跑回执](https://github.com/longfa/chainlesschain/actions/runs/49547973443/artifacts/16885136236)
+
+Windows JetBrains 常规计价原稿通过 3/8，主要是 Haiku、Opus、Seed 与 Doubao 的费率或匹配键断言错误。首装原稿的六个反例通过，但缺少独立精确型号和受支持别名的正例，两个相应变异仍能存活。Astra 6.3 修正这两份当轮原稿后通过 16/16，检出 18/18 项变异。独立原生首轮的两项失败保留。 [常规题回执](https://github.com/longfa/chainlesschain/actions/runs/49546476454/artifacts/16885723259) · [首装回执](https://github.com/longfa/chainlesschain/actions/runs/49546476454/artifacts/16885553472)
+
+Linux JetBrains 后台路由首装的 72 次请求均有完整用量。保存稿预检找出未绑定的 `TASK_STATUS`，独立验收还复现了注入的分解回调未被真实路径调用。模型到最后一次请求才定位到两个原因，后续保存稿修正请求被诊断额度拒绝，原尝试待计分。单样本重试给这项保留 96 次请求，继续使用服务商上下文、同一候选包和第十一版验收，并提示检查冻结集成测试已有的离线注入夹具。 [原生交付](https://github.com/longfa/chainlesschain/actions/runs/49546477441/artifacts/16885749297) · [独立验收](https://github.com/longfa/chainlesschain/actions/runs/49546477441/artifacts/16886120549) · [单样本重试登记](../../verify01-package-sets/2026-12-15-lk-candidate189-retry-verify06-errata-11.json)
