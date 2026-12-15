@@ -48,6 +48,7 @@ export const LK_CANDIDATE_CONTRACT_POLICY =
   "source-verified-candidate-contracts-v11";
 
 export const LK_VERIFIED_REPAIR_POLICY = "source-verified-candidate-repair-v12";
+export const LK_PUBLIC_FAILURE_FEEDBACK_POLICY = "public-failure-callsites-v2";
 
 export function usesLkBehaviorPreflight(policy) {
   return (
@@ -279,6 +280,13 @@ export function lkFollowupBudgets(manifest, provider) {
     );
   }
   assert.equal(manifest.cohort?.provider, "lk");
+  if (profile.failureFeedbackPolicy !== undefined) {
+    assert.equal(profile.promptPolicy, LK_VERIFIED_REPAIR_POLICY);
+    assert.equal(
+      profile.failureFeedbackPolicy,
+      LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
+    );
+  }
   assert.equal(manifest.cohort?.id, profile.id);
   assert.equal(manifest.cohort?.model, sol61 ? LK_SOL61_MODEL : "gpt-6.2-sol");
   assert.equal(manifest.cohort?.historicalScoresUnchanged, true);
