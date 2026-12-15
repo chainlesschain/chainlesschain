@@ -3,6 +3,19 @@
   "releases": [
     {
       "productVersion": null,
+      "cliVersion": "0.166.189",
+      "cliVersions": ["0.166.189"],
+      "date": "2026-12-15",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.189 (candidate, 2026-12-15)",
+          "body": "- Keep interactive terminal replies focused on the current task. Request suggestions explicitly with `/suggestions refresh`."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
       "cliVersion": "0.166.188",
       "cliVersions": ["0.166.188"],
       "date": "2026-12-14",

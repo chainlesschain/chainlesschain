@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - cc CLI 0.166.189 (candidate, 2026-12-15)
+
+- Keep interactive terminal replies focused on the current task. Request suggestions explicitly with `/suggestions refresh`.
+
 ### Added - cc CLI 0.166.188 and IDE pairing (2026-12-14)
 
 - Run ordinary Agent tasks without a default model-turn cap in terminal, headless, and stream-json sessions.
