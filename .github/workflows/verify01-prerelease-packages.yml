@@ -10,8 +10,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v6
         with:
-          name: verify01-prerelease-packages-837f6ead9a992dbcbca2d2e955279f69adea59fb
-          run-id: 49541145197
+          name: verify01-prerelease-packages-e434a40b5f670099340725d79f5e9aa5e0949085
+          run-id: 49580522674
           github-token: ${{ github.token }}
           path: proof
       - name: Verify and print package proof
@@ -22,8 +22,8 @@ jobs:
           from pathlib import Path
           root = Path("proof")
           record = json.loads((root / "bundle.json").read_text(encoding="utf-8"))
-          assert record["runId"] == 49541145197
-          assert record["sourceCommit"] == "837f6ead9a992dbcbca2d2e955279f69adea59fb"
+          assert record["runId"] == 49580522674
+          assert record["sourceCommit"] == "e434a40b5f670099340725d79f5e9aa5e0949085"
           assert record["schema"] == "chainlesschain.verify01-prerelease-bundle/v1"
           for item in record["files"].values():
               name = item["file"]
