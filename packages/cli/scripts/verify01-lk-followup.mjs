@@ -16,6 +16,7 @@ import {
   NATIVE_TASK_ERRATA_8,
   NATIVE_TASK_ERRATA_9,
   NATIVE_TASK_ERRATA_10,
+  NATIVE_TASK_ERRATA_11,
   isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
@@ -529,6 +530,18 @@ const guidanceByErrata = new Map([
   [NATIVE_TASK_ERRATA_8, guidanceErrata5],
   [NATIVE_TASK_ERRATA_9, guidanceErrata5],
   [NATIVE_TASK_ERRATA_10, guidanceErrata5],
+  [
+    NATIVE_TASK_ERRATA_11,
+    {
+      ...guidanceErrata5,
+      "verify-06": {
+        ...guidanceErrata5["verify-06"],
+        verifiedRepair:
+          guidanceErrata5["verify-06"].verifiedRepair +
+          " Pass the constructed router through Orchestrator's agentRouter dependency and verify that the declared backends are effective before addTask. Reuse the existing tests' task-scoped ingress fixture for actual offline decomposition.",
+      },
+    },
+  ],
 ]);
 
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
@@ -707,6 +720,7 @@ if (
       "edition-two-errata-eight": { type: "boolean", default: false },
       "edition-two-errata-nine": { type: "boolean", default: false },
       "edition-two-errata-ten": { type: "boolean", default: false },
+      "edition-two-errata-eleven": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -726,6 +740,7 @@ if (
     "edition-two-errata-eight": NATIVE_TASK_ERRATA_8,
     "edition-two-errata-nine": NATIVE_TASK_ERRATA_9,
     "edition-two-errata-ten": NATIVE_TASK_ERRATA_10,
+    "edition-two-errata-eleven": NATIVE_TASK_ERRATA_11,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");

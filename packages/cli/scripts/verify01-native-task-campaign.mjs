@@ -57,6 +57,7 @@ import {
   NATIVE_TASK_EDITION_2,
   NATIVE_TASK_ERRATA_9,
   NATIVE_TASK_ERRATA_10,
+  NATIVE_TASK_ERRATA_11,
   isUnattendedTaskErrata,
   isEditionTwoRunbook,
   assertNativeTaskEditionPair,
@@ -1666,9 +1667,11 @@ export async function runNativeCampaign(options) {
         budgetCheckpoint: recoveryEnabled,
         stagedBudgetCheckpoint:
           provider === "lk" &&
-          [NATIVE_TASK_ERRATA_9, NATIVE_TASK_ERRATA_10].includes(
-            revisionBinding?.taskErrata,
-          ),
+          [
+            NATIVE_TASK_ERRATA_9,
+            NATIVE_TASK_ERRATA_10,
+            NATIVE_TASK_ERRATA_11,
+          ].includes(revisionBinding?.taskErrata),
       });
       capability = broker.childKey;
       secrets.push(capability);
