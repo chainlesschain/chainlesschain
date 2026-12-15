@@ -38,7 +38,7 @@ on:
         default: macos-15
         options: [macos-15, macos-26, macos-15-intel]
       substitute_macos:
-        description: "Run explicit planned macOS samples on the selected Windows or Linux host as functional substitutes"
+        description: "Use Windows or Linux for planned macOS slots in an explicit LK sample selection or complete prerelease check"
         type: boolean
         required: false
         default: false
@@ -348,9 +348,11 @@ jobs:
             if (process.env.EXISTING_FULL_DELIVERY === "true" && (!run || !ids)) throw new Error("Reading selected full campaign artifacts requires an existing run and explicit sample IDs");
             const macosRunner = process.env.MACOS_RUNNER || "macos-15";
             const substituteMacos = process.env.SUBSTITUTE_MACOS === "true";
+            const replaceMacosInFullCampaign = substituteMacos && selected === "all" &&
+              process.env.REQUIRE_PERFECT === "true" && provider === "lk" && Boolean(nativeManifest?.lkFollowup);
             if (provider === "lk") assertNativePrereleaseProject(candidate, {...project, provider, sampleIds: ids});
             if (substituteMacos) {
-              if (!["windows", "linux"].includes(selected)) throw new Error("macOS substitution requires one Windows or Linux host");
+              if (!replaceMacosInFullCampaign && !["windows", "linux"].includes(selected)) throw new Error("macOS substitution requires one Windows or Linux host or a complete LK prerelease check");
               assertNativeMacosSubstitutePackageSet(candidate, nativeManifest, project);
             }
             const alternateMacos = ["macos-26", "macos-15-intel"].includes(macosRunner);
@@ -372,7 +374,7 @@ jobs:
               const platform = nativeSamplePlatform(rows[0].group.split("-")[0], {substituteMacos, sampleIds: ids, provider});
               selectNativeSamples(plan, platform, rows[0].entry, ids);
             }
-            if (substituteMacos && !ids) throw new Error("macOS substitution requires explicit sample IDs");
+            if (substituteMacos && !ids && !replaceMacosInFullCampaign) throw new Error("macOS substitution requires explicit sample IDs");
             if (!run && provider === "volcengine" && !freshVolcengineRound) {
               assertUnfinishedNativeSamples(ids, {versionsFile: process.env.NATIVE_PACKAGE_SET_FILE || undefined});
             }
@@ -391,7 +393,7 @@ jobs:
               nativeExecutionBudgets(manifest, provider);
               if (!candidate) nativePublicPlanningContext(manifest);
             }
-            rows = nativeProviderCells(rows, taskPlan, ids, provider, {isolateJetbrains: freshVolcengineRound, isolateAllSamples: Boolean(budgetRetry) || lkFollowup, sampleIdsByGroup: budgetRetry?.sampleIdsByGroup, substituteMacos});
+            rows = nativeProviderCells(rows, taskPlan, ids, provider, {isolateJetbrains: freshVolcengineRound, isolateAllSamples: Boolean(budgetRetry) || lkFollowup, sampleIdsByGroup: budgetRetry?.sampleIdsByGroup, substituteMacos: substituteMacos && !replaceMacosInFullCampaign, replaceMacosInFullCampaign});
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify({include: rows})}\ngroups=${JSON.stringify([...new Set(rows.map(row => row.group))])}\n`);
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `acceptance_matrix=${JSON.stringify({include: rows.map(({group, cell_id, sample_ids, substitute_platform}) => ({group, cell_id, sample_ids, substitute_platform}))})}\n`);
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `sample_key=${sampleKey}\n`);
@@ -609,7 +611,7 @@ jobs:
           EXECUTION_SOURCE_SHA: ${{ github.sha }}
           REPAIR_SOURCE_SHA: ${{ inputs.repair_existing_commit }}
           NATIVE_SAMPLES: ${{ matrix.sample_ids || inputs.sample_ids }}
-          SUBSTITUTE_MACOS: ${{ inputs.substitute_macos && 'true' || 'false' }}
+          SUBSTITUTE_MACOS: ${{ matrix.substitute_platform && 'true' || 'false' }}
           FETCH_DIAGNOSTICS: ${{ inputs.fetch_diagnostics && 'true' || 'false' }}
           REVIEW_CHANGES: ${{ inputs.review_changes && 'true' || 'false' }}
         run: |
