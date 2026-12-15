@@ -12,6 +12,7 @@ import {
   NATIVE_TASK_ERRATA_7,
   NATIVE_TASK_ERRATA_8,
   NATIVE_TASK_ERRATA_9,
+  NATIVE_TASK_ERRATA_10,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -20,6 +21,7 @@ export {
   NATIVE_TASK_ERRATA_7,
   NATIVE_TASK_ERRATA_8,
   NATIVE_TASK_ERRATA_9,
+  NATIVE_TASK_ERRATA_10,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -196,8 +198,25 @@ const taskErrata9 = {
     "分别用 lookupRate 和 estimateCost 验证计价。精确正例从 model-context-catalog.js 的公开模型目录选择完整 ID 自带 pricing 的记录，独立核对输入、输出费率。另选一个完整 ID 不同于计价键的受支持家族或日期别名，独立核对费率和估算。按冻结接口的实际返回字段核对金额和匹配状态。为 Anthropic 的 Opus、Sonnet、Haiku 及火山引擎的 Seed 分别构造可能误用旧价格的虚构数字代际。为 OpenAI 构造会命中已登记较短费率模式的未登记 GPT-5 数字小版本。另通过 volcengine 验证 Ark 转发的未登记第三方模型：最后一个斜杠之后的模型名须属于第三方家族，同时包含 Doubao 档位词；只给受支持的 Doubao 型号加第三方路径前缀不会改变其家族。逐项核对反例没有适用的登记费率或受支持别名，并断言查价无价格、估算未匹配。反例应能命中价格子串，不能用不含任何子串来证明未登记。按冻结快照离线验证。",
 };
 
+const taskErrata10 = {
+  ...taskErrata9,
+  "verify-03":
+    taskErrata9["verify-03"] +
+    "目录 pricing、lookupRate 与 estimateCost.rate 中的输入和输出费率均为基础费率。验证基础费用时，用标准档、无缓存、无区域加价的小请求，提示令牌数低于所选模型的长上下文阈值，按每百万令牌费率与实际令牌量独立计算。若验证长上下文档位，只对费用应用对应的输入和输出倍率。完整 ID、费率和条件均以冻结目录为准，金额使用 estimateCost 的 totalCost 与浮点容差。验证家族或日期别名时选择确实走受支持别名分支的 ID。",
+  "verify-11":
+    taskErrata9["verify-11"] +
+    "如果用模拟存储，按实际 sessionId 维护各自的事件与日志，先提交待处理记录，再提交结算。区分跨会话恢复快照与用另一会话的绑定重放已完成回复，分别按对应公开接口的行为核对。调用 edit_file 等写文件工具时在 path 字段提供交付文件的工作区相对路径。",
+  "verify-19":
+    revisedRequirements["verify-19"] +
+    "若测试使用注入的 agentLoop，收到中断时须遵循传入的 AbortSignal，并以实际中断结束该轮。模拟循环在审批回调返回后检查 options.signal，再决定是否产生正常完成事件。观察第一轮的原生中断回执后提交第二轮用户输入，用实际发出的审批 ID 验证迟到响应与后续审批相互独立。",
+};
+
 export function isUnattendedTaskErrata(errata) {
-  return errata === NATIVE_TASK_ERRATA_8 || errata === NATIVE_TASK_ERRATA_9;
+  return [
+    NATIVE_TASK_ERRATA_8,
+    NATIVE_TASK_ERRATA_9,
+    NATIVE_TASK_ERRATA_10,
+  ].includes(errata);
 }
 
 const unattendedTaskSteps = {
@@ -231,6 +250,7 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_7, taskErrata7],
   [NATIVE_TASK_ERRATA_8, taskErrata7],
   [NATIVE_TASK_ERRATA_9, taskErrata9],
+  [NATIVE_TASK_ERRATA_10, taskErrata10],
 ]);
 
 function applyNativeTaskEdition(task, errata) {

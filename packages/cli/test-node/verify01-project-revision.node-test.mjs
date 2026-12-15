@@ -20,6 +20,7 @@ import {
   NATIVE_TASK_ERRATA_7,
   NATIVE_TASK_ERRATA_8,
   NATIVE_TASK_ERRATA_9,
+  NATIVE_TASK_ERRATA_10,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -677,6 +678,65 @@ test("each errata changes only its selected assignments and first runs and keeps
     assert.match(prompt, /最后一个斜杠之后的模型名须属于第三方家族/u);
     assert.match(prompt, /收到任务后直接执行/u);
   }
+  assert.equal(
+    errataNine.planDigest,
+    "sha256:f754962d094544aab094814e0f6cde1ebb17049289f8081d3d9001830ea33c5a",
+  );
+  const profileTen = read(
+    root +
+      "/verify01-package-sets/2026-12-15-lk-public188-task-edition-2-errata-10.json",
+  );
+  const errataTen = loadNativeProjectRevision({
+    ...options,
+    revisionFile: profileTen.cohort.projectSelection,
+  });
+  assert.equal(errataTen.revisionBinding.taskErrata, NATIVE_TASK_ERRATA_10);
+  assertNativeTaskEditionPair(profileTen, errataTen.revisionBinding);
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profileNine, errataTen.revisionBinding),
+  );
+  assert.notEqual(errataTen.planDigest, errataNine.planDigest);
+  assert.deepEqual(allocation(errataTen), allocation(errataNine));
+  assert.deepEqual(
+    profileTen.expectedPublicArtifacts,
+    profileNine.expectedPublicArtifacts,
+  );
+  assert.deepEqual(profileTen.lkFollowup, profileNine.lkFollowup);
+  const specsTen = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_10,
+  );
+  assert.deepEqual(specsTen, unattendedSpecs);
+  validateVerify01Bundle({
+    ...errataTen,
+    expectedPlanDigest: errataTen.planDigest,
+  });
+  const changedTen = errataTen.catalog.tasks.filter(
+    (task, index) => task.prompt !== errataNine.catalog.tasks[index].prompt,
+  );
+  assert.deepEqual(
+    changedTen.map(({ id }) => id),
+    ["verify-03", "verify-11", "verify-19"],
+  );
+  for (const [id, pattern] of [
+    ["verify-03", /每百万令牌费率.*totalCost/u],
+    ["first-run-win32-jetbrains", /每百万令牌费率.*totalCost/u],
+    ["verify-11", /按实际 sessionId.*path 字段/u],
+    ["verify-19", /审批回调返回后检查 options\.signal/u],
+  ]) {
+    const sample = errataTen.plan.samples.find((s) => s.id === id);
+    const task = errataTen.catalog.tasks.find((t) => t.id === sample.taskId);
+    const spec = specsTen.find((s) => s.taskId === task.id);
+    const prompt = nativeTaskPrompt(task, spec, sample, {
+      followupGuidance: lkFollowupGuidance(
+        profileTen,
+        "lk",
+        task.id,
+        sample.kind,
+      ),
+    });
+    assert.match(prompt, pattern, id);
+  }
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
@@ -684,6 +744,7 @@ test("each errata changes only its selected assignments and first runs and keeps
     [errataSeven, ["--edition-two-errata-seven"]],
     [unattended, ["--edition-two-errata-eight"]],
     [errataNine, ["--edition-two-errata-nine"]],
+    [errataTen, ["--edition-two-errata-ten"]],
   ]) {
     const output = fixture(t).file;
     const generated = spawnSync(
