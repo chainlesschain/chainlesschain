@@ -8,7 +8,7 @@ const source = fs.readFileSync(
 );
 
 describe("production agent REPL prompt interactions", () => {
-  it("wires registry dispatch, idle keys, live suggestions, and vision chips", () => {
+  it("wires registry dispatch, idle keys, on-demand suggestions, and vision chips", () => {
     expect(source).toContain("createPromptInteractionSurface({");
     expect(source).toContain("createSystemClipboardImageBinding()");
     expect(source).toContain(
@@ -30,8 +30,7 @@ describe("production agent REPL prompt interactions", () => {
     expect(source).toContain(
       "getSuggestionContext: () => ({ messages: messages.slice() })",
     );
-    expect(source).toContain("_promptInteractions.scheduleSuggestions({");
-    expect(source).toContain("await suggestionRun.promise;");
+    expect(source).not.toContain("_promptInteractions.scheduleSuggestions(");
     expect(source).toContain("_promptInteractions.takeClipboardImageChips()");
     expect(source).toContain("_promptInteractions.clearClipboardImageChips()");
     expect(source).toContain("mergeClipboardImageChips(");

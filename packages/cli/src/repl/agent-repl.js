@@ -10902,18 +10902,6 @@ async function startAgentReplInWorkspaceOwned(
         );
       }
 
-      // Generate follow-up suggestions from the settled assistant turn. Wait
-      // for their bounded local generation before reopening readline: writing
-      // and refreshing suggestions after rl.prompt() breaks Windows IME
-      // composition and can make subsequent Chinese input unusable.
-      if (!steeringPending) {
-        const suggestionRun = _promptInteractions.scheduleSuggestions({
-          messages: messages.slice(),
-          lastAssistantText: effectiveResponse || "",
-        });
-        await suggestionRun.promise;
-      }
-
       // Auto-save session
       if (sessionId) {
         try {

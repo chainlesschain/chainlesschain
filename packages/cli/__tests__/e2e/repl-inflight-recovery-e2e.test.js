@@ -238,6 +238,7 @@ async function journey() {
       () => first.stdout.includes(RESPONSE) && atPrompt(first),
       "warmup-settled",
     );
+    expect(first.stdout).not.toContain("Suggested next prompts:");
     receipt.beforeHeld = await inspect("before-held");
     phase = "held";
     first.child.stdin.write(OLD + "\n");

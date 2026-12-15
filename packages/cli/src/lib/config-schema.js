@@ -167,7 +167,7 @@ const DESCRIPTORS = [
   }),
   descriptor("cli.promptSuggestions", "boolean", {
     default: DEFAULT_CONFIG.cli.promptSuggestions,
-    description: "Show background prompt suggestions in the interactive REPL",
+    description: "Allow prompt suggestions requested in the interactive REPL",
   }),
   descriptor("cli.keybindings", "object", {
     default: DEFAULT_CONFIG.cli.keybindings,
