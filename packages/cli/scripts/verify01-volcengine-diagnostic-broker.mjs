@@ -834,17 +834,34 @@ export async function createBoundedDiagnosticBroker(options, profile) {
             Buffer.concat(chunks),
           ),
         );
+        const remainingRequests = maximumRequestsPerTask - active.requests;
+        const stagedCheckpoint = options.stagedBudgetCheckpoint === true;
         const checkpointRequested =
           options.budgetCheckpoint === true &&
           !active.checkpointRequested &&
-          maximumRequestsPerTask - active.requests <= 2;
+          remainingRequests <= (stagedCheckpoint ? 6 : 2) &&
+          (!stagedCheckpoint || remainingRequests > 1);
+        const finalCheckpoint =
+          options.budgetCheckpoint === true &&
+          stagedCheckpoint &&
+          remainingRequests === 1;
         const effective = profile.body(original, {
           allowTextOnlyRequests,
           budgetCheckpoint: checkpointRequested,
+          checkpointRequestsLeft:
+            stagedCheckpoint && (checkpointRequested || finalCheckpoint)
+              ? remainingRequests
+              : undefined,
         });
-        Object.assign(request, { original, effective, checkpointRequested });
+        Object.assign(request, {
+          original,
+          effective,
+          checkpointRequested,
+          finalCheckpoint,
+        });
       }
-      const { original, effective, checkpointRequested } = request;
+      const { original, effective, checkpointRequested, finalCheckpoint } =
+        request;
       const tokenReservation = tokenBudgetEnabled
         ? reserveTaskTokens(effective)
         : null;
@@ -863,12 +880,13 @@ export async function createBoundedDiagnosticBroker(options, profile) {
         errorCode: null,
         responseMode: effective.stream ? "sse" : "json",
         ...(retryOf ? { retryOf } : {}),
-        ...(checkpointRequested
+        ...(checkpointRequested || finalCheckpoint
           ? {
               budgetCheckpoint: {
                 requested: true,
                 remainingRequestsIncludingCurrent:
                   maximumRequestsPerTask - active.requests + 1,
+                ...(finalCheckpoint ? { finalResponseOnly: true } : {}),
               },
             }
           : {}),
@@ -1045,18 +1063,20 @@ export async function createBoundedDiagnosticBroker(options, profile) {
       rejectLocal("DIAGNOSTIC_BROKER_ACCESS_DENIED");
       return;
     }
-    if (
-      pending ||
-      poisoned ||
-      active?.errorCode ||
-      !active ||
-      active.requests >= maximumRequestsPerTask
-    ) {
+    if (pending || poisoned || active?.errorCode || !active) {
       rejectLocal(
         poisoned ||
           active?.errorCode ||
-          "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED",
+          (pending
+            ? "DIAGNOSTIC_REQUEST_PENDING"
+            : "DIAGNOSTIC_NO_ACTIVE_TASK"),
       );
+      return;
+    }
+    if (active.requests >= maximumRequestsPerTask) {
+      // A refused request has no upstream receipt. Preserve it on the task.
+      active.errorCode = "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED";
+      rejectLocal(active.errorCode);
       return;
     }
     pending = true;

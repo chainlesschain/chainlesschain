@@ -79,3 +79,49 @@ test("a qualified status never masks another conflicting exit", () => {
     );
   }
 });
+
+test("the substituted verify-34 runbook can capture a shell exit and document a scoped JSON example", () => {
+  const document = [
+    "第一条命令校验计划，成功时退出 0，并在标准输出打印指纹。",
+    'node packages/cli/scripts/task-outcome-report.mjs --plan "$PLAN" --fingerprint',
+    "核对指纹后填入 DIGEST。",
+    "report_exit=0",
+    'node packages/cli/scripts/task-outcome-report.mjs --plan "$PLAN" --plan-digest "$DIGEST" || report_exit=$?',
+    "核对报告命令的退出码为 2。若摘要不匹配或输入无效，脚本会向标准错误输出 Outcome report failed: ... 并退出 1。",
+    "对于各含一个 `task` 样本和一个 `first-run` 样本的计划，核对以下报告字段。",
+    "```json",
+    JSON.stringify({
+      status: "INSUFFICIENT_EVIDENCE",
+      task: { planned: 1, totalCost: null },
+      firstRun: { planned: 1 },
+      improvementVerdict: "NOT_EVALUATED",
+      productionAttested: false,
+    }),
+    "```",
+    "`task.planned` 和 `firstRun.planned` 分别统计计划中对应类型的全部样本。",
+  ].join("\n");
+  checkRunbookContent(document, fingerprint);
+  assert.throws(
+    () =>
+      checkRunbookContent(
+        document.replace("report_exit=$?", "exit 0"),
+        fingerprint,
+      ),
+    /report invocation/,
+  );
+  assert.throws(
+    () =>
+      checkRunbookContent(
+        document.replace(
+          '"firstRun":{"planned":1}',
+          '"firstRun":{"planned":2}',
+        ),
+        fingerprint,
+      ),
+    /firstRun\.planned/,
+  );
+  assert.throws(
+    () => checkRunbookContent(document + "\n没有观察时退出 1。", fingerprint),
+    /conflicting interpretations/,
+  );
+});

@@ -9,6 +9,7 @@ import {
   verifiedRepairOutcome,
 } from "../scripts/verify01-native-acceptance-report.mjs";
 import { outcomeDigest } from "../src/lib/eval/outcomes.js";
+import { nativeInstallFailure } from "../scripts/verify01-native-task-campaign.mjs";
 
 function fixture(t, id = "verify-01") {
   const inputDir = fs.mkdtempSync(
@@ -353,6 +354,75 @@ test("provider request timeout keeps the broker error and recorded stage", (t) =
   assert.equal(olderSample.generationFailureStage, "provider_request");
 });
 
+test("registry tarball 404 during install is external, an unrecognized install error remains pending", (t) => {
+  const f = fixture(t, "verify-32");
+  const url = "https://registry.npmjs.org/netmask/-/netmask-2.1.3.tgz";
+  const stderr = `npm error code E404\nnpm error 404 Not Found - GET ${url} - Not found\n`;
+  Object.assign(f.row, {
+    host: nativeInstallFailure(stderr),
+    generationPassed: false,
+    passed: false,
+    candidateAcceptancePassed: false,
+  });
+  f.save();
+  const [sample] = collectNativeAcceptance(f.options).samples;
+  assert.equal(sample.generationFailureStage, "host_preparation");
+  assert.equal(sample.installFailure, `npm E404 GET ${url}`);
+  assert.equal(sample.outcome, "external");
+  f.row.host = nativeInstallFailure(
+    "npm error code ETIMEDOUT\nnpm error network read ETIMEDOUT\n",
+  );
+  f.save();
+  const timeout = collectNativeAcceptance(f.options);
+  assert.equal(
+    timeout.samples[0].generationFailure,
+    "npm-network-read-timeout",
+  );
+  assert.equal(timeout.scoring.external, 1);
+  assert.equal(timeout.scoring.scored, 0);
+  f.row.host = nativeInstallFailure(
+    stderr.replace("registry.npmjs.org", "example.com"),
+  );
+  f.save();
+  assert.equal(
+    collectNativeAcceptance(f.options).samples[0].outcome,
+    "unresolved",
+  );
+});
+
+test("local allowance refusal preserves completed usage and stays pending", (t) => {
+  const f = fixture(t, "verify-19");
+  Object.assign(f.row, {
+    passed: false,
+    generationPassed: false,
+    host: { passed: false },
+    brokerStatus: {
+      passed: false,
+      poisoned: null,
+      physicalRequestsStarted: 72,
+      usageCompleteRequests: 72,
+      errorCode: "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED",
+    },
+    model: {
+      failureCategory: "agent-error",
+      final: { failure: { stage: "provider_request" } },
+    },
+  });
+  f.save();
+  const [sample] = collectNativeAcceptance(f.options).samples;
+  assert.equal(sample.generationFailureStage, "diagnostic_budget");
+  assert.equal(sample.physicalRequestsStarted, 72);
+  assert.equal(sample.usageCompleteRequests, 72);
+  assert.equal(sample.generationFailure, f.row.brokerStatus.errorCode);
+  assert.equal(sample.outcome, "unresolved");
+  f.row.host.failureStage = "task_execution";
+  f.row.host.failureCode = "budget-exhausted-without-checkpoint";
+  f.save();
+  const [wrapped] = collectNativeAcceptance(f.options).samples;
+  assert.equal(wrapped.generationFailureStage, "diagnostic_budget");
+  assert.equal(wrapped.generationFailure, f.row.brokerStatus.errorCode);
+});
+
 test("a poisoned LK stream is external when the IDE wraps provider failure as task execution", (t) => {
   const f = fixture(t, "verify-21");
   const code = "DIAGNOSTIC_LK_INCOMPLETE_STREAM";
@@ -467,13 +537,14 @@ test("a blocked correction preserves the scored first round and a retry scores t
   });
   assert.deepEqual(interrupted.afterFirstCorrectionScoring, {
     passed: 1,
-    failed: 0,
-    scored: 1,
-    external: 1,
+    failed: 1,
+    scored: 2,
+    external: 0,
     pending: 0,
-    rate: 1,
+    rate: 0.5,
   });
   assert.equal(interrupted.firstCorrectionScoring.rate, null);
+  assert.equal(interrupted.firstCorrectionScoring.external, 1);
   assert.equal(first.samples[0].outcome, "failed");
   Object.assign(repair, {
     generationPassed: true,

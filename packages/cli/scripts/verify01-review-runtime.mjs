@@ -671,8 +671,10 @@ function parseRunbookCommand(line) {
     if (quotedCapture && /[\x60;&|<>]|\$\(/u.test(command)) return null;
   }
   if (!/^node(?:\.exe)?\s/iu.test(command)) return null;
-  // Parse the two documented standalone invocations as data. Never evaluate
-  // a shell expression, read a candidate-specified path, or execute its argv.
+  // Allow the report command to document saving its shell exit status.
+  // This remains a textual parse and never executes a candidate command.
+  const exitCapture = /\s+\|\|\s+([A-Za-z_]\w*)=\$\?$/u.exec(command);
+  if (exitCapture) command = command.slice(0, exitCapture.index);
   const words = command.match(/(?:[^\s"']|"[^"]*"|'[^']*')+/gu) || [];
   if (words.length < 2) return null;
   if (words.some((word) => /'\$(?:\w|\{)/u.test(word))) return null;
@@ -695,10 +697,15 @@ function parseRunbookCommand(line) {
     });
     if (
       !values.plan ||
+      (exitCapture && (values.fingerprint || !values["plan-digest"])) ||
       new Set(tokens.map((token) => token.name)).size !== tokens.length
     )
       return null;
-    return { ...values, captured: assignment?.[1] };
+    return {
+      ...values,
+      captured: assignment?.[1],
+      exitStatusVariable: exitCapture?.[1],
+    };
   } catch {
     return null;
   }
@@ -708,10 +715,13 @@ function runbookExampleCounts(line) {
   const chinese = line.match(
     /^(?:对于上述|若示例计划包含)([零一二两三四五六七八九十]|\d+)\s*个任务样本[、，,]\s*([零一二两三四五六七八九十]|\d+)\s*个首次运行样本(?:的有效计划)?[，,]/u,
   );
+  const typedExample = line.match(
+    /^对于各含([零一二两三四五六七八九十]|\d+)\s*个 task 样本和([零一二两三四五六七八九十]|\d+)\s*个 first-run 样本的计划[，,]/u,
+  );
   const english = line.match(
     /^For (?:the|this) (?:example|illustrative) plan with (\d+) task samples? and (\d+) first-run samples?[,.:]/iu,
   );
-  const counts = chinese ?? english;
+  const counts = chinese ?? typedExample ?? english;
   if (!counts) return null;
   const normalize = (count) => {
     const digit = "零一二三四五六七八九十".indexOf(
@@ -733,12 +743,17 @@ function runbookFacts(body) {
     if (!fields.has(normalized)) fields.set(normalized, new Set());
     fields.get(normalized).add(String(value));
   };
-  const flatten = (object, prefix = "") => {
+  const flatten = (object, prefix = "", exampleCounts) => {
     if (!object || typeof object !== "object" || Array.isArray(object)) return;
     for (const [key, value] of Object.entries(object)) {
       const name = prefix + key;
+      if (
+        typeof value === "number" &&
+        exampleCounts?.[name.toLowerCase()] === String(value)
+      )
+        continue;
       if (!prefix && ["task", "firstRun"].includes(key))
-        flatten(value, name + ".");
+        flatten(value, name + ".", exampleCounts);
       else if (
         name.match(
           /^(?:exitCode|task\.planned|firstRun\.planned|task\.totalCost|productionAttested)$/u,
@@ -754,7 +769,11 @@ function runbookFacts(body) {
     /^\s*\x60{3}json\s*\r?\n([\s\S]*?)^\s*\x60{3}\s*$/gimu,
   )) {
     try {
-      flatten(JSON.parse(match[1]));
+      const scope = body.slice(0, match.index).trimEnd().split(/\r?\n/u).at(-1);
+      const exampleCounts = runbookExampleCounts(
+        (scope ?? "").replace(/[\x60*]/gu, "").trim(),
+      );
+      flatten(JSON.parse(match[1]), "", exampleCounts);
     } catch {
       /* prose or another example can still establish the outcome */
     }
@@ -838,8 +857,14 @@ export function checkRunbookContent(body, fingerprint) {
     );
 
   const fields = runbookFacts(body);
+  const exitStatusVariable = commands[second].exitStatusVariable;
   const prose = lines
-    .filter((line, index) => !commands[index] && !/^\s*\x60{3}/u.test(line))
+    .filter(
+      (line, index) =>
+        !commands[index] &&
+        !/^\s*\x60{3}/u.test(line) &&
+        !(exitStatusVariable && line.trim() === `${exitStatusVariable}=0`),
+    )
     .join("\n")
     .replace(/[\x60*]/gu, "");
   const recognizes = (pattern) => pattern.test(prose);
@@ -852,6 +877,14 @@ export function checkRunbookContent(body, fingerprint) {
   // The runbook may document fingerprint, invalid-input and baseline exits.
   // Exclude only those locally qualified codes from the empty-report check.
   const emptyReportExits = prose
+    .replace(
+      /(^|[。；\n])\s*第一条命令校验计划[，,]成功时退出\s*0(?=[。；，,\n]|$)/gu,
+      "$1",
+    )
+    .replace(
+      /(^|[。；\n])\s*若摘要不匹配或输入无效[，,]\s*脚本会向标准错误输出\s*Outcome report failed:\s*(?:(?!exit)[\w .:;-]){1,100}并退出\s*1(?=[。；\n]|$)/giu,
+      "$1",
+    )
     // A help legend describes several branches. Require all three mappings.
     .replace(
       /(^|[.\n])\s*Exit 0:\s*baseline recorded;\s*2:\s*insufficient evidence;\s*1:\s*invalid input(?=[.\n]|$)/giu,
@@ -917,6 +950,9 @@ export function checkRunbookContent(body, fingerprint) {
     ) ||
     recognizes(
       /(?:^|[。\n，,；;]|核对|确认|检查)(?:报告中(?:的)?)?(?:计划)?分母(?:仍|始终)?(?:覆盖|包含)(?:冻结)?计划(?:内|中)的?(?:全部|所有)样本|保留冻结计划中(?:相应|各)(?:种类|类别)的(?:全部|所有)样本/u,
+    ) ||
+    recognizes(
+      /task\.planned\s*和\s*firstRun\.planned\s*分别统计计划中对应类型的全部样本/u,
     );
   const requirements = [
     [

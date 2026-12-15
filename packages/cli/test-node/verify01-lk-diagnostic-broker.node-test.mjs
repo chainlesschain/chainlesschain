@@ -114,6 +114,70 @@ test("LK validates stream completion, tool names and usage", () => {
   );
 });
 
+test("the staged LK checkpoint saves time for readback and reserves the final request for text", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "cc-lk-staged-checkpoint-"));
+  const outputDir = join(root, "broker");
+  const task = "verify-19";
+  const bodies = [];
+  const broker = await createLkDiagnosticBroker({
+    outputDir,
+    key: "offline-fixture-provider-key",
+    allowedTaskIds: [task],
+    maximumRequestsPerTask: 7,
+    budgetCheckpoint: true,
+    stagedBudgetCheckpoint: true,
+    async requestImpl(body) {
+      bodies.push(body);
+      return {
+        status: 200,
+        raw: Buffer.from(
+          JSON.stringify({
+            model: LK_BROKER.model,
+            choices: [
+              {
+                index: 0,
+                finish_reason: "stop",
+                message: { role: "assistant", content: "saved" },
+              },
+            ],
+            usage,
+          }),
+        ),
+      };
+    },
+  });
+  t.after(async () => {
+    await broker.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  broker.beginTask(task);
+  for (let i = 0; i < 7; i += 1) {
+    const response = await fetch(`${broker.baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${broker.childKey}` },
+      body: JSON.stringify(request),
+    });
+    assert.equal(response.status, 200);
+    await response.text();
+  }
+  assert.deepEqual(bodies[0].messages, request.messages);
+  assert.match(
+    bodies[1].messages.at(-1).content,
+    /6 physical provider requests/u,
+  );
+  assert.deepEqual(
+    bodies.slice(0, 6).map((body) => body.tools),
+    Array(6).fill(request.tools),
+  );
+  assert.match(bodies[6].messages.at(-1).content, /final provider request/u);
+  assert.equal(bodies[6].tools, undefined);
+  const receipt = JSON.parse(
+    readFileSync(join(outputDir, "request-7.receipt.json"), "utf8"),
+  );
+  assert.equal(receipt.budgetCheckpoint.finalResponseOnly, true);
+  assert.equal(broker.taskStatus(task).usageCompleteRequests, 7);
+});
+
 test("LK reports an upstream error after the incomplete-stream trailer", () => {
   const frame = (value) => `data: ${JSON.stringify(value)}\n\n`;
   const model = LK_BROKER.model;
