@@ -19,6 +19,7 @@ import {
   verifiedRepairOutcome,
 } from "../scripts/verify01-native-acceptance-report.mjs";
 import {
+  LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
   lkFollowupGuidance,
   lkFollowupBudgets,
 } from "../scripts/verify01-lk-followup.mjs";
@@ -26,6 +27,79 @@ import { parseReviewTests } from "../scripts/verify01-review-runtime.mjs";
 
 const hash = (value) =>
   `sha256:${createHash("sha256").update(value).digest("hex")}`;
+
+test("opt-in feedback preserves distinct public call sites and a fifth failing test", () => {
+  const file = "packages/cli/__tests__/verify-followup-03.test.js";
+  const message = (line, col, detail) =>
+    `${detail}\n    at runner (/workspace/node_modules/vitest/runner.js:5:1)\n` +
+    `    at expectPriced (/workspace/${file}:11:19)\n    at /workspace/${file}:${line}:${col}`;
+  const failure = {
+    stage: "candidate",
+    failedTests: [
+      [42, 5, "dated alias", "expected 1 to be 0.8"],
+      [51, 5, "Haiku control", "expected 1 to be 0.8"],
+      [38, 41, "unknown OpenAI", "expected object to be null"],
+      [38, 41, "unknown Ark", "expected object to be null"],
+      [68, 5, "supported Ark fee", "expected doubao to be pro"],
+    ].map(([line, col, name, detail]) => ({
+      name,
+      messages: [message(line, col, detail), message(line, col, detail)],
+      difference: "actual vs expected\n".repeat(150),
+    })),
+  };
+  assert.equal(candidateFailureMessages(failure, [file]).length, 3);
+  const feedback = candidateFailureMessages(
+    failure,
+    [file],
+    LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
+  );
+  assert.equal(feedback.length, 5);
+  assert.ok(feedback[0].includes(`${file}:11:19 <- ${file}:42:5`));
+  assert.ok(feedback[1].includes(`${file}:11:19 <- ${file}:51:5`));
+  assert.match(feedback[2], /^unknown OpenAI/u);
+  assert.match(feedback[3], /^unknown Ark/u);
+  assert.match(feedback[4], /^supported Ark fee/u);
+  assert.doesNotMatch(feedback.join("\n"), /node_modules/u);
+  assert.ok(feedback.join("\n").length <= 5924);
+  const distinctValues = {
+    ...failure,
+    failedTests: [
+      { ...failure.failedTests[0], difference: "actual 1, expected 0.8" },
+      { ...failure.failedTests[0], difference: "actual 5, expected 2" },
+    ],
+  };
+  assert.equal(
+    candidateFailureMessages(
+      distinctValues,
+      [file],
+      LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
+    ).length,
+    2,
+  );
+  assert.deepEqual(
+    candidateFailureMessages(
+      { ...failure, stage: "mutation" },
+      [file],
+      LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
+    ),
+    [],
+  );
+  const many = {
+    ...failure,
+    failedTests: Array.from({ length: 10 }, (_, i) => ({
+      name: `public case ${i + 1}`,
+      messages: [message(100 + i, 5, "assertion failure")],
+      difference: "long diff\n".repeat(500),
+    })),
+  };
+  const bounded = candidateFailureMessages(
+    many,
+    [file],
+    LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
+  );
+  assert.equal(bounded.at(-1), "2 additional public test failures omitted.");
+  assert.ok(bounded.join("\n").length <= 5920);
+});
 test("public correction feedback keeps separate candidate sites below repeated runner frames", () => {
   const file = "tests/candidate.js";
   const message = (line) =>

@@ -8,6 +8,7 @@ import { isDeepStrictEqual, stripVTControlCharacters } from "node:util";
 import { HEADLESS_EXIT_CODES } from "../src/lib/exit-codes.cjs";
 import { inspectIdeProtocol } from "../src/lib/eval/verify01-host-evidence.js";
 import { lkDiagnosticStreamUsage } from "./verify01-lk-diagnostic-broker.mjs";
+import { LK_PUBLIC_FAILURE_FEEDBACK_POLICY } from "./verify01-lk-followup.mjs";
 import {
   parseAgentStream,
   verifyAgentTerminal,
@@ -776,7 +777,7 @@ export function repairableCandidate(row, checkReceipt, report) {
 }
 
 /** Keep public assertion sites visible even below a long Vitest/Chai stack. */
-export function candidateFailureMessages(failure, paths) {
+export function candidateFailureMessages(failure, paths, policy) {
   if (
     failure.stage === "document" &&
     failure.code === "RUNBOOK_REQUIREMENTS_MISSING"
@@ -786,26 +787,60 @@ export function candidateFailureMessages(failure, paths) {
       .slice(0, 8)
       .map((message) => stripVTControlCharacters(message).slice(0, 480));
   if (failure.stage !== "candidate") return [];
+  const includeCallers = policy === LK_PUBLIC_FAILURE_FEEDBACK_POLICY;
   const messages = new Set();
-  for (const { message, difference } of [
+  const publicFailures = new Map();
+  for (const { message, difference, testName } of [
     ...(failure.failedTests ?? []).flatMap((test) =>
       (test.messages ?? []).map((message) => ({
         message,
         difference: test.difference,
+        testName: test.name,
       })),
     ),
     ...(failure.fileFailures ?? []),
   ]) {
     if (typeof message !== "string") continue;
     const clean = stripVTControlCharacters(message);
-    const location = [
-      ...clean.matchAll(/\/workspace\/([^\n():]+):(\d+):(\d+)/gu),
-    ].find((match) => paths.includes(match[1]));
+    const matchingLocations = [
+      ...clean.matchAll(
+        includeCallers
+          ? /^\s*at\s+[^\n]*?\/workspace\/([^\n():]+):(\d+):(\d+)/gmu
+          : /\/workspace\/([^\n():]+):(\d+):(\d+)/gu,
+      ),
+    ].filter((match) => paths.includes(match[1]));
     const detail = clean
       .split(/^\s*at\s+/mu, 1)[0]
       .trim()
       .slice(0, 360);
     if (!detail) continue;
+    if (includeCallers) {
+      const sites = [
+        ...new Set(
+          matchingLocations.map(
+            ([, file, line, col]) => `${file}:${line}:${col}`,
+          ),
+        ),
+      ].slice(0, 2);
+      const title =
+        typeof testName === "string"
+          ? stripVTControlCharacters(testName)
+              .replace(/\s+/gu, " ")
+              .trim()
+              .slice(0, 100)
+          : "";
+      const header = [title, sites.join(" <- "), detail]
+        .filter(Boolean)
+        .join(" — ")
+        .slice(0, 620);
+      const delta =
+        typeof difference === "string"
+          ? stripVTControlCharacters(difference)
+          : "";
+      publicFailures.set(JSON.stringify([header, delta]), [header, delta]);
+      continue;
+    }
+    const [location] = matchingLocations;
     const site = location
       ? `${location[1]}:${location[2]}:${location[3]} — `
       : "";
@@ -817,7 +852,26 @@ export function candidateFailureMessages(failure, paths) {
     );
     if (messages.size === 4) break;
   }
-  return [...messages];
+  if (!includeCallers) return [...messages];
+  const selected = [...publicFailures.values()].slice(0, 8);
+  if (!selected.length) return [];
+  const omitted = publicFailures.size - selected.length;
+  const note = omitted
+    ? `${omitted} additional public test failures omitted.`
+    : "";
+  const headerChars = selected.reduce(
+    (total, [header]) => total + header.length + 2,
+    0,
+  );
+  const diffLimit = Math.min(
+    1000,
+    Math.floor((5920 - headerChars - note.length) / selected.length),
+  );
+  const feedback = selected.map(([header, difference]) =>
+    difference ? `${header}\n${difference.slice(0, diffLimit)}` : header,
+  );
+  if (note) feedback.push(note);
+  return feedback;
 }
 
 export function readAcceptanceReceipt(directory, row, stage) {
@@ -891,6 +945,7 @@ export function testedDraft({
   plannedPlatform,
   sample,
   task,
+  failureFeedbackPolicy,
 }) {
   const sourceBytes = read(deliveryDir, "summary.json");
   const delivery = JSON.parse(sourceBytes);
@@ -970,6 +1025,7 @@ export function testedDraft({
     : candidateFailureMessages(
         failure,
         files.map(({ file }) => file),
+        failureFeedbackPolicy,
       );
   return {
     files,
@@ -984,6 +1040,7 @@ export function testedDraft({
       checkReceiptDigest: row.check.receiptDigest,
       failureCode: failure.code,
       stage: failure.stage,
+      ...(failureFeedbackPolicy ? { failureFeedbackPolicy } : {}),
       messages,
       files: files.map(({ file, digest }) => ({ file, digest })),
     },

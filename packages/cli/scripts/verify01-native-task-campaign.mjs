@@ -1424,6 +1424,8 @@ export async function runNativeCampaign(options) {
           plannedPlatform: summary.plannedPlatform,
           sample,
           task,
+          failureFeedbackPolicy:
+            packageManifest?.lkFollowup?.failureFeedbackPolicy,
         });
         for (const { file, bytes } of draft.files)
           fs.writeFileSync(path.join(workspace, file), bytes);
