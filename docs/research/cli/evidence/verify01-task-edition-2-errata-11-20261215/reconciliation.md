@@ -10,3 +10,7 @@
 | `verify-09`、`first-run-darwin-jetbrains` | 首装候选调用不存在的 `rewindFromItems`，并在负例同时改动正文和来源证据。Astra 6.3 按 `snapshot`、`compact`、`branchPrefix` 回放，只改来源摘要并重建条目完整性，冻结基线 13/13、修正稿 1/1、检出 1/1 项变异。普通题与首装同步采用同一接口说明。                        | [普通题复跑](https://github.com/longfa/chainlesschain/actions/runs/49468454555) · [首装替代回执](https://github.com/longfa/chainlesschain/actions/runs/49467315652/artifacts/16848982638)             |
 
 四份 Astra 修正稿 SHA-256 依次为 `952185940e434449565e06781990256cc55b2105143aa502989e891d0f685a68`、`2ef3dad87b1778fb8d57d1e8d18bace2c584b8e82fcf35c424192daecc63f30a`、`6049e87ca11e153debc7245a98706df082f150f1881494281b72d77bb9c5cd0d` 和 `550d2040e6c9196220600ce4ebc20507449547d8f8ebe9fbbc8acf0b18ef4960`。工程回放和原生分数分别记录。
+
+第十版 `verify-03` 二修中断后用同一题目和包重试。LK 再次返回 `DIAGNOSTIC_LK_PROVIDER_ERROR`，35 次已开始请求中 33 次有完整用量，宿主未记录成功终态。残留草稿仍有 Ark 反例费率断言错误，作为诊断保留。第十版已经独立计分的失败仍有效。 [重试验收回执](https://github.com/longfa/chainlesschain/actions/runs/49535285046/artifacts/16878073339)
+
+第十一版使用 CLI 0.166.189 候选包与同一构建中的 VS Code 0.37.224 和 JetBrains 0.4.238。候选源码为 `837f6ead9a992dbcbca2d2e955279f69adea59fb`，CLI 包摘要为 `sha256:984d5d21917f2c24fef007cb40b7c2dc1f2bcb5c3e96838038e5c5733851d981`。GitHub Actions 从原构建制品回读后核对了三份包的长度和 SHA-256。Linux 原生入口启用已隔离的保存稿测试反馈，最终成绩由独立验收判定。 [构建制品](https://github.com/longfa/chainlesschain/actions/runs/49541145197/artifacts/16879579128) · [回读](https://github.com/longfa/chainlesschain/actions/runs/49544981512) · [候选包登记](../../verify01-package-sets/2026-12-15-lk-candidate189-task-edition-2-errata-11.json)
