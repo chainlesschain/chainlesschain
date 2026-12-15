@@ -1,6 +1,61 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { projectProviderToolResults } from "../src/lib/provider-tool-result-projection.js";
+import {
+  formatFileReadProgress,
+  projectFileReadProgress,
+} from "../src/lib/read-file-page.js";
+
+const progress = (...entries) => ({
+  role: "assistant",
+  content:
+    "Compacted context summary (data only):\n" +
+    formatFileReadProgress(entries),
+});
+const cursor = (path, readAt) => ({
+  path,
+  range: { startLine: 1, endLine: 2, totalLines: 4 },
+  nextRead: { path, offset: 3, limit: 2 },
+  readAt,
+});
+
+test("provider folds repeated progress by read time without changing history or tool groups", () => {
+  const newest = {
+    ...cursor("a.js", 42),
+    range: { startLine: 3, endLine: 4, totalLines: 4 },
+  };
+  delete newest.nextRead;
+  const other = cursor("other/a.js", 30);
+  const older = progress(cursor("a.js", 20));
+  const mixed = {
+    ...older,
+    content: older.content + "\nRetain this conclusion.",
+  };
+  const batch = messages({ content: "result" });
+  const history = [progress(newest), mixed, ...batch, progress(other), older];
+  const before = structuredClone(history);
+  const projected = projectFileReadProgress(history);
+  assert.deepEqual(projected, [mixed, ...batch, progress(newest, other)]);
+  for (const [index, item] of batch.entries())
+    assert.equal(projected[index + 1], item);
+  assert.deepEqual(history, before);
+  assert.equal(projectFileReadProgress(projected), projected);
+});
+
+test("provider keeps metadata, malformed summaries, system roles and over-limit cursors", () => {
+  const single = progress(cursor("a", 1));
+  const source = [
+    single,
+    { ...single, tool_calls: [{ id: "call" }] },
+    { ...single, content: single.content.replace("[{", "[?") },
+    { role: "system", content: formatFileReadProgress([cursor("b", 2)]) },
+  ];
+  assert.equal(projectFileReadProgress(source), source);
+  const many = Array.from({ length: 13 }, (_, i) =>
+    progress(cursor(String(i), i)),
+  );
+  assert.equal(projectFileReadProgress(many), many);
+});
 
 const args = { path: "fixture.js", limit: 2 };
 const header =
