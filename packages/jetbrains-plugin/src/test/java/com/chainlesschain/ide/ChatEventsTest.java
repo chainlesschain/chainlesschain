@@ -527,6 +527,29 @@ class ChatEventsTest {
     }
 
     @Test
+    void requestFailureAfterStreamedAnswerStaysOutsideAssistantMarkdown() {
+        for (String body : List.of("The file has not been written.", "Partial answer\n```js\nconst value =")) {
+            var state = new ChatEvents.TurnState();
+            var delta = ChatEvents.mapAgentEvent(Map.of("type", "stream_event", "event", Map.of(
+                    "type", "content_block_delta", "delta", Map.of("type", "text_delta", "text", body))), state);
+            assertEquals(body, delta.get("text"));
+            ChatEvents.mapAgentEvent(Map.of("type", "model_response_summary", "finishReason", "stop"), state);
+            ChatEvents.mapAgentEvent(Map.of("type", "native_delivery_recovery", "kind", "unchanged-delivery-continuation"), state);
+            String error = "custom API error: HTTP 403 — DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED.";
+            var terminal = ChatEvents.mapAgentEvent(Map.of("type", "result", "subtype", "error",
+                    "is_error", true, "error", error,
+                    "failure", Map.of("stage", "provider_request", "request_state", "response_received")), state);
+            assertEquals("turn_end", terminal.get("kind"));
+            assertEquals(true, terminal.get("isError"));
+            assertNull(terminal.get("text"));
+            assertEquals(error, terminal.get("terminalDiagnostic"));
+            assertEquals("Provider responded with an error. Review the provider details before retrying.",
+                    terminal.get("failureNotice"));
+            assertFalse(state.sawDelta);
+        }
+    }
+
+    @Test
     void repeatedReadStopIsATerminalDiagnostic() {
         Map<String, Object> result = Map.of(
                 "type", "result", "subtype", "error", "is_error", true,
