@@ -76,6 +76,11 @@ on:
         type: boolean
         required: false
         default: false
+      require_perfect:
+        description: "Fail the exact prerelease candidate check unless all 45 independent slots pass"
+        type: boolean
+        required: false
+        default: false
       accept_existing_run:
         description: "Optional completed delivery artifact run ID; performs acceptance only without paid model calls"
         type: string
@@ -234,6 +239,7 @@ jobs:
           VOLCENGINE_CREDENTIAL_PRESENT: ${{ secrets.VOLCENGINE_VERIFY01_API_KEY != '' }}
           LK_CREDENTIAL_PRESENT: ${{ secrets.LK_VERIFY01_API_KEY != '' }}
           REVIEW_CHANGES: ${{ inputs.review_changes && 'true' || 'false' }}
+          REQUIRE_PERFECT: ${{ inputs.require_perfect && 'true' || 'false' }}
           VOLCENGINE_API_KEY: ${{ inputs.fresh_volcengine_round && secrets.VOLCENGINE_VERIFY01_API_KEY || '' }}
           OPENAI_API_KEY: ${{ inputs.provider == 'openai' && secrets.OPENAI_API_KEY || '' }}
         run: |
@@ -334,6 +340,11 @@ jobs:
             }
             const selected = process.env.HOST_SELECTION;
             const ids = parseNativeSampleIds(process.env.SAMPLE_SELECTION);
+            if (process.env.REQUIRE_PERFECT === "true" &&
+                (!candidate || !["lk", "openai"].includes(provider) || selected !== "all" ||
+                 process.env.ENTRY_SELECTION !== "all" || ids || run || repairRun)) {
+              throw new Error("A perfect-pass check requires a fresh, complete prerelease campaign");
+            }
             if (process.env.EXISTING_FULL_DELIVERY === "true" && (!run || !ids)) throw new Error("Reading selected full campaign artifacts requires an existing run and explicit sample IDs");
             const macosRunner = process.env.MACOS_RUNNER || "macos-15";
             const substituteMacos = process.env.SUBSTITUTE_MACOS === "true";
@@ -733,6 +744,7 @@ jobs:
           SECOND_REPAIR_IDS: ${{ needs.plan_second_repair.outputs.sample_ids }}
           SECOND_PLAN_RESULT: ${{ needs.plan_second_repair.result }}
           REPAIR_PLAN_RESULT: ${{ needs.plan_verified_repair.result }}
+          REQUIRE_PERFECT: ${{ inputs.require_perfect && 'true' || 'false' }}
         run: |
           extra=()
           if [[ "$VERIFIED_REPAIR" == 'true' ]]; then
@@ -744,6 +756,9 @@ jobs:
             if [[ -n "$REPAIR_IDS" ]]; then test "$SECOND_PLAN_RESULT" = 'success'; fi
             mkdir -p "$RUNNER_TEMP/native-second-repair-artifacts"
             extra+=(--second-repair-dir "$RUNNER_TEMP/native-second-repair-artifacts" --second-repair-ids "$SECOND_REPAIR_IDS")
+          fi
+          if [[ "$REQUIRE_PERFECT" == 'true' ]]; then
+            extra+=(--require-complete-pass)
           fi
           node packages/cli/scripts/verify01-native-acceptance-report.mjs --input-dir "$RUNNER_TEMP/native-acceptance-artifacts" \
             --source "${{ github.sha }}" --package-set-file "$NATIVE_PACKAGE_SET_FILE" --project-revision-file "$NATIVE_PROJECT_REVISION_FILE" \

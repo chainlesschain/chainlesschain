@@ -412,6 +412,25 @@ export function verifiedRepairOutcome(
   return result;
 }
 
+export function hasCompleteNativePass(report) {
+  const corrections = report.verifiedRepair;
+  const score =
+    corrections?.afterSecondCorrectionScoring ??
+    corrections?.afterFirstCorrectionScoring ??
+    report.scoring;
+  return (
+    report.complete &&
+    corrections?.repairsComplete !== false &&
+    report.total === 45 &&
+    report.observed === 45 &&
+    score.passed === 45 &&
+    score.scored === 45 &&
+    score.failed === 0 &&
+    score.external === 0 &&
+    score.pending === 0
+  );
+}
+
 if (
   process.argv[1] &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
@@ -429,6 +448,7 @@ if (
       "second-repair-dir": { type: "string" },
       "second-repair-ids": { type: "string" },
       "project-revision-file": { type: "string" },
+      "require-complete-pass": { type: "boolean" },
     },
   });
   const baseDir = new URL(
@@ -496,4 +516,10 @@ if (
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, message + repairMessage);
   process.exitCode =
     report.complete && report.verifiedRepair?.repairsComplete !== false ? 0 : 2;
+  if (values["require-complete-pass"] && !hasCompleteNativePass(report)) {
+    console.error(
+      "The candidate requires independent passes for all 45 slots.",
+    );
+    process.exitCode = 2;
+  }
 }

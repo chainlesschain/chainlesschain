@@ -6,6 +6,7 @@ import os from "node:os";
 import { createHash } from "node:crypto";
 import {
   collectNativeAcceptance,
+  hasCompleteNativePass,
   verifiedRepairOutcome,
 } from "../scripts/verify01-native-acceptance-report.mjs";
 import { outcomeDigest } from "../src/lib/eval/outcomes.js";
@@ -577,5 +578,46 @@ test("substituted identities, unexpected samples and duplicates are rejected", (
   assert.throws(
     () => collectNativeAcceptance(f.options),
     /duplicate acceptance sample/,
+  );
+});
+
+test("a complete candidate requires all 45 scored passes after attributable corrections", () => {
+  const passing = {
+    passed: 45,
+    scored: 45,
+    failed: 0,
+    external: 0,
+    pending: 0,
+  };
+  const first = { complete: true, total: 45, observed: 45, scoring: passing };
+  assert.equal(hasCompleteNativePass(first), true);
+  assert.equal(
+    hasCompleteNativePass({ ...first, total: 44, observed: 44 }),
+    false,
+  );
+  assert.equal(hasCompleteNativePass({ ...first, complete: false }), false);
+  assert.equal(
+    hasCompleteNativePass({
+      ...first,
+      scoring: { ...passing, passed: 44, scored: 44, external: 1 },
+    }),
+    false,
+  );
+  const corrected = {
+    ...first,
+    scoring: { ...passing, passed: 43, failed: 2 },
+    verifiedRepair: {
+      repairsComplete: true,
+      afterFirstCorrectionScoring: { ...passing, passed: 44, failed: 1 },
+      afterSecondCorrectionScoring: passing,
+    },
+  };
+  assert.equal(hasCompleteNativePass(corrected), true);
+  assert.equal(
+    hasCompleteNativePass({
+      ...corrected,
+      verifiedRepair: { ...corrected.verifiedRepair, repairsComplete: false },
+    }),
+    false,
   );
 });
