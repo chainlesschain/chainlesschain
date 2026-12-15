@@ -27,3 +27,7 @@ Linux 上替代 macOS 的 JetBrains 首装在模型调用前因 Gradle 配置失
 `verify-09` 在 Linux JetBrains 替代入口首轮取得独立通过。 [验收回执](https://github.com/longfa/chainlesschain/actions/runs/49546477095/artifacts/16885365492)
 
 `verify-07` 在 Linux CLI 替代入口首轮通过。macOS JetBrains 首装的 Linux 补跑也在首次有效交付中通过，原 Gradle 中断与结果保持独立。 [分页回执](https://github.com/longfa/chainlesschain/actions/runs/49546477370/artifacts/16883932473) · [首装补跑回执](https://github.com/longfa/chainlesschain/actions/runs/49547973443/artifacts/16885136236)
+
+Windows JetBrains 常规计价原稿通过 3/8，主要是 Haiku、Opus、Seed 与 Doubao 的费率或匹配键断言错误。首装原稿的六个反例通过，但缺少独立精确型号和受支持别名的正例，两个相应变异仍能存活。Astra 6.3 修正这两份当轮原稿后通过 16/16，检出 18/18 项变异。独立原生首轮的两项失败保留。 [常规题回执](https://github.com/longfa/chainlesschain/actions/runs/49546476454/artifacts/16885723259) · [首装回执](https://github.com/longfa/chainlesschain/actions/runs/49546476454/artifacts/16885553472)
+
+Linux JetBrains 后台路由首装的 72 次请求均有完整用量。保存稿预检找出未绑定的 `TASK_STATUS`，独立验收还复现了注入的分解回调未被真实路径调用。模型到最后一次请求才定位到两个原因，后续保存稿修正请求被诊断额度拒绝，原尝试待计分。单样本重试给这项保留 96 次请求，继续使用服务商上下文、同一候选包和第十一版验收，并提示检查冻结集成测试已有的离线注入夹具。 [原生交付](https://github.com/longfa/chainlesschain/actions/runs/49546477441/artifacts/16885749297) · [独立验收](https://github.com/longfa/chainlesschain/actions/runs/49546477441/artifacts/16886120549) · [单样本重试登记](../../verify01-package-sets/2026-12-15-lk-candidate189-retry-verify06-errata-11.json)

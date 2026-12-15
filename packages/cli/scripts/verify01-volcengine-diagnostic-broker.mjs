@@ -701,7 +701,12 @@ export async function createBoundedDiagnosticBroker(options, profile) {
       maximumRequestsPerTask > 0 &&
       (maximumRequestsPerTask <= 32 ||
         ([48, 72].includes(profile.maximumRequestAllowance) &&
-          maximumRequestsPerTask <= profile.maximumRequestAllowance)),
+          maximumRequestsPerTask <= profile.maximumRequestAllowance) ||
+        (policy.provider === "lk" &&
+          profile.maximumRequestAllowance === 96 &&
+          maximumRequestsPerTask <= profile.maximumRequestAllowance &&
+          allowedTaskIds.length === 1 &&
+          allowedTaskIds[0] === "first-run-linux-jetbrains")),
     "DIAGNOSTIC_TASK_POLICY_INVALID",
   );
   check(

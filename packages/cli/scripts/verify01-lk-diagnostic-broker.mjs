@@ -11,6 +11,8 @@ import {
   LK_LONG_RUN_BUDGETS,
   LK_RECOVERABLE_RUN_BUDGETS,
   LK_UNATTENDED_RUN_BUDGETS,
+  LK_LINUX_JETBRAINS_RETRY_BUDGETS,
+  LK_LINUX_JETBRAINS_RETRY_SAMPLE,
   LK_SOL61_RUN_BUDGETS,
 } from "./verify01-lk-followup.mjs";
 import {
@@ -391,8 +393,13 @@ export function lkDiagnosticPolicy(budgets) {
     const recoverable = budgets.providerRetries === 1;
     const incompleteStreamReplay =
       recoverable && budgets.incompleteStreamReplay === true;
+    const unattendedBudgets =
+      budgets.physicalRequests ===
+      LK_LINUX_JETBRAINS_RETRY_BUDGETS.physicalRequests
+        ? LK_LINUX_JETBRAINS_RETRY_BUDGETS
+        : LK_UNATTENDED_RUN_BUDGETS;
     const expected = unattended
-      ? LK_UNATTENDED_RUN_BUDGETS
+      ? unattendedBudgets
       : recoverable
         ? budgets.model === undefined
           ? LK_RECOVERABLE_RUN_BUDGETS
@@ -444,6 +451,11 @@ export function lkDiagnosticPolicy(budgets) {
 
 export async function createLkDiagnosticBroker(options) {
   const policy = lkDiagnosticPolicy(options.executionBudgets);
+  if (
+    policy.maximumRequestsPerTask ===
+    LK_LINUX_JETBRAINS_RETRY_BUDGETS.physicalRequests
+  )
+    assert.deepEqual(options.allowedTaskIds, [LK_LINUX_JETBRAINS_RETRY_SAMPLE]);
   return createBoundedDiagnosticBroker(options, {
     policy,
     maximumRequestAllowance: policy.maximumRequestsPerTask,
