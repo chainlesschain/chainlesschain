@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { EXPLORATION_TOOLS } from "./task-progress-tracker.js";
 import { isToolRecoveryPaused } from "./tool-recovery-result.js";
 import {
@@ -12,6 +13,9 @@ import {
 const MAX_FILES = 12;
 const MAX_UNDELIVERED_READS = 6;
 const MAX_DELIVERY_SEARCH_OBSERVATIONS = 256;
+const SEARCH_HINT_LIMIT = 1600;
+const READ_PROGRESS_HEADER =
+  "[Current run file read progress — survives context compaction]\n";
 const DELIVERY_RETRY_LINES = 20;
 const DELIVERY_RETRY_MAX_CHARS = 6000;
 
@@ -51,6 +55,14 @@ function rereadFingerprint(span, restoring) {
     (restoring ? "restore:" : "review:") +
     createHash("sha256").update(JSON.stringify(span)).digest("hex")
   );
+}
+
+function pageFingerprint(page) {
+  const { start, end, total } = page.readSpan;
+  return createHash("sha256")
+    .update(JSON.stringify([start, end, total]))
+    .update(page.content)
+    .digest("hex");
 }
 
 function boundedSection(offset, limit) {
@@ -142,8 +154,10 @@ export class ReadFileLoopGuard {
     this.deliverySearches = new Set();
     this.pendingSearches = new Map();
     this.searchReadCursors = new Map();
+    this.usedSearchReadCursors = new Set();
     this.editRecoveryReads = new Map();
     this.visiblePages = null;
+    this.visiblePageCursors = new Map();
     this.visibleRequest = 0;
   }
 
@@ -151,6 +165,27 @@ export class ReadFileLoopGuard {
   observeVisibleMessages(messages) {
     this.visibleRequest++;
     this.visiblePages = [];
+    this.visiblePageCursors.clear();
+    // These are visibility witnesses only. Authorization requires an exact
+    // match to the cursor and source range confirmed by the reader below.
+    const retainCursor = (
+      { path, encoding, nextRead },
+      lastReadRange,
+      page,
+    ) => {
+      if (
+        typeof path !== "string" ||
+        !lastReadRange ||
+        !nextRead?.fileVersion ||
+        !encoding ||
+        nextRead.encoding !== encoding
+      )
+        return;
+      this.visiblePageCursors.set(cursorKey(path, nextRead), {
+        cursor: { nextRead, lastReadRange },
+        page,
+      });
+    };
     const retain = (value) => {
       if (
         typeof value?.path !== "string" ||
@@ -159,6 +194,12 @@ export class ReadFileLoopGuard {
         return;
       if (typeof value.content === "string" && !value.contentOmitted) {
         this.visiblePages.push(value);
+        if (
+          !value.contentTruncated &&
+          value.nextRead?.fileVersion === value.fileVersion &&
+          value.readSpan
+        )
+          retainCursor(value, value.range, value);
       }
       for (const excerpt of Array.isArray(value.excerpts)
         ? value.excerpts
@@ -173,12 +214,19 @@ export class ReadFileLoopGuard {
       }
     };
     const retainContext = (context) => {
-      if (
-        typeof context !== "string" ||
-        !context.startsWith("[File excerpts retained across compaction")
-      )
-        return;
+      if (typeof context !== "string") return;
       try {
+        if (context.startsWith(READ_PROGRESS_HEADER)) {
+          const entries = JSON.parse(context.split("\n", 2)[1]);
+          if (Array.isArray(entries)) {
+            for (const entry of entries)
+              if (entry?.reachedEnd === false)
+                retainCursor(entry, entry.lastReadRange);
+          }
+          return;
+        }
+        if (!context.startsWith("[File excerpts retained across compaction"))
+          return;
         const entries = JSON.parse(context.slice(context.indexOf("\n") + 1));
         if (Array.isArray(entries)) entries.forEach(retain);
       } catch {
@@ -204,6 +252,17 @@ export class ReadFileLoopGuard {
         // confirm original observations still present under this call ID.
         const visible = deliverySearchObservations(pending.args, value);
         this.confirmSearches(visible.filter((key) => pending.keys.has(key)));
+        for (const [index, key] of visible.entries()) {
+          const cursor = pending.cursors.get(key);
+          if (
+            cursor &&
+            value.path === pending.path &&
+            value.fileVersion === cursor.fileVersion &&
+            value.encoding === cursor.encoding &&
+            isDeepStrictEqual(value.matches?.[index]?.nextRead, cursor)
+          )
+            this.recordSearchRead(pending.path, cursor);
+        }
       }
       for (const context of Array.isArray(value?.retainedReadContext)
         ? value.retainedReadContext
@@ -224,6 +283,7 @@ export class ReadFileLoopGuard {
           );
           if (pending.page.readSpan.end >= entry.confirmedCursorEnd) {
             entry.confirmedCursorEnd = pending.page.readSpan.end;
+            entry.confirmedPageFingerprint = pageFingerprint(pending.page);
             entry.confirmedCursor = {
               lastReadRange: pending.page.range,
               nextRead: pending.page.nextRead || null,
@@ -334,9 +394,53 @@ export class ReadFileLoopGuard {
     return this.searchReadCursors.has(cursorKey(filePath, args));
   }
 
+  get hasVisiblePageContinuation() {
+    return [...this.progress.values()].some(
+      (entry) =>
+        entry.confirmedCursor?.nextRead &&
+        this.canFollowVisiblePage(
+          entry.summary.path,
+          entry.confirmedCursor.nextRead,
+        ),
+    );
+  }
+
+  canFollowVisiblePage(filePath, args = {}) {
+    const entry = this.progress.get(keyFor(filePath, args));
+    const cursor = entry?.confirmedCursor;
+    const next = cursor?.nextRead;
+    if (
+      !next?.fileVersion ||
+      next.fileVersion !== entry.fileVersion ||
+      next.encoding !== args.encoding ||
+      entry.summary.reachedEnd ||
+      entry.confirmedCursorEnd >= entry.total ||
+      !isDeepStrictEqual(next, entry.summary.nextRead)
+    )
+      return false;
+    const key = cursorKey(filePath, args);
+    const point = entry.confirmedCursorEnd;
+    const visible = this.visiblePageCursors.get(key);
+    return (
+      key === cursorKey(filePath, next) &&
+      isDeepStrictEqual(visible?.cursor, cursor) &&
+      (!visible.page ||
+        pageFingerprint(visible.page) === entry.confirmedPageFingerprint) &&
+      entry.confirmedSpans.some(
+        ([start, end]) => start < point && end === point,
+      ) &&
+      // The authorized reader reserves the range synchronously, including
+      // parallel calls that have not reached the next provider request yet.
+      !entry.spans.some(([start, end]) => start <= point && point < end)
+    );
+  }
+
   recordSearchRead(filePath, args) {
+    const key = cursorKey(filePath, args);
+    if (this.usedSearchReadCursors.has(key)) return;
     const { offset, column = 1, limit, raw, hashed } = args;
-    this.searchReadCursors.set(cursorKey(filePath, args), {
+    this.searchReadCursors.delete(key);
+    this.searchReadCursors.set(key, {
       path: filePath,
       offset,
       column,
@@ -346,6 +450,8 @@ export class ReadFileLoopGuard {
       ...(args.encoding ? { encoding: args.encoding } : {}),
       ...(args.fileVersion ? { fileVersion: args.fileVersion } : {}),
     });
+    while (this.searchReadCursors.size > MAX_DELIVERY_SEARCH_OBSERVATIONS)
+      this.searchReadCursors.delete(this.searchReadCursors.keys().next().value);
   }
 
   searchRecoveryReads(filePath, offset) {
@@ -363,10 +469,27 @@ export class ReadFileLoopGuard {
 
   get searchRecoveryHint() {
     if (!this.hasSearchRecoveryReads) return null;
-    return (
-      "[Retained search continuation cursors]\n" +
-      serializeRetainedContext(this.searchRecoveryReads(), 1600)
-    );
+    const header = "[Retained search continuation cursors]\n";
+    const total = this.searchReadCursors.size;
+    const cursors = [];
+    let body = JSON.stringify({ cursors, omitted: total });
+    for (const cursor of [...this.searchReadCursors.values()].reverse()) {
+      if (cursors.length === 8) break;
+      if (cursor.path.length > SEARCH_HINT_LIMIT) continue;
+      const candidate = [...cursors, cursor];
+      const omitted = total - candidate.length;
+      const value = omitted ? { cursors: candidate, omitted } : candidate;
+      const json = JSON.stringify(value);
+      // Never advertise a truncated or sanitized path as a usable cursor.
+      if (
+        json.length > SEARCH_HINT_LIMIT ||
+        serializeRetainedContext(value, SEARCH_HINT_LIMIT) !== json
+      )
+        continue;
+      cursors.push(cursor);
+      body = json;
+    }
+    return header + body;
   }
 
   completeSearchRead(filePath, args, page) {
@@ -378,6 +501,11 @@ export class ReadFileLoopGuard {
     )
       return;
     this.searchReadCursors.delete(key);
+    this.usedSearchReadCursors.add(key);
+    while (this.usedSearchReadCursors.size > MAX_DELIVERY_SEARCH_OBSERVATIONS)
+      this.usedSearchReadCursors.delete(
+        this.usedSearchReadCursors.values().next().value,
+      );
     const next = page.nextRead;
     if (
       next &&
@@ -777,30 +905,34 @@ export class ReadFileLoopGuard {
       const unseen = observations.filter(
         (key) => !this.deliverySearches.has(key),
       );
-      if (unseen.length === 0) {
-        this.batch.repeatedSearch = true;
-      } else {
-        this.batch.freshSearch = true;
-        for (const [index, match] of (result.matches ?? []).entries()) {
-          if (
-            match.nextRead &&
-            !this.deliverySearches.has(observations[index])
-          ) {
-            this.recordSearchRead(result.path, match.nextRead);
-          }
-        }
-        while (this.searchReadCursors.size > MAX_DELIVERY_SEARCH_OBSERVATIONS)
-          this.searchReadCursors.delete(
-            this.searchReadCursors.keys().next().value,
-          );
-        if (this.visiblePages === null) {
-          this.confirmSearches(unseen);
-        } else if (callId) {
-          this.pendingSearches.set(callId, {
-            args: deliverySearchArgs,
-            keys: new Set(unseen.slice(-MAX_DELIVERY_SEARCH_OBSERVATIONS)),
-          });
-        }
+      if (unseen.length === 0) this.batch.repeatedSearch = true;
+      else this.batch.freshSearch = true;
+      // The same source match may carry a different, still valid page when
+      // search context changes. Track its cursor separately from progress.
+      const cursors = new Map();
+      for (const [index, match] of (result.matches ?? []).entries()) {
+        const next = match.nextRead;
+        if (
+          !next ||
+          next.fileVersion !== result.fileVersion ||
+          next.encoding !== result.encoding ||
+          (!next.fileVersion && this.deliverySearches.has(observations[index]))
+        )
+          continue;
+        if (this.visiblePages === null)
+          this.recordSearchRead(result.path, next);
+        else if (cursors.size < MAX_DELIVERY_SEARCH_OBSERVATIONS)
+          cursors.set(observations[index], { ...next });
+      }
+      if (this.visiblePages === null) {
+        this.confirmSearches(unseen);
+      } else if (callId) {
+        this.pendingSearches.set(callId, {
+          args: deliverySearchArgs,
+          keys: new Set(unseen.slice(-MAX_DELIVERY_SEARCH_OBSERVATIONS)),
+          path: result.path,
+          cursors,
+        });
       }
       return;
     }
@@ -935,7 +1067,8 @@ export class ReadFileLoopGuard {
   canContinue(filePath, args = {}) {
     if (
       this.canRecoverEdit(filePath, args) ||
-      this.canFollowSearch(filePath, args)
+      this.canFollowSearch(filePath, args) ||
+      this.canFollowVisiblePage(filePath, args)
     )
       return true;
     const entry = this.progress.get(keyFor(filePath, args));
@@ -980,7 +1113,7 @@ export class ReadFileLoopGuard {
     while (entries.length && JSON.stringify(entries).length > 6000)
       entries.shift();
     return entries.length
-      ? "[Current run file read progress — survives context compaction]\n" +
+      ? READ_PROGRESS_HEADER +
           serializeRetainedContext(entries, 6000) +
           "\nContinue with nextRead. reachedEnd means full coverage, not task completion. Use the findings or search for specific missing details instead of restarting the scan."
       : null;

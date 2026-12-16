@@ -21,7 +21,8 @@ public final class FileContinuationSmokeMain {
                 "--sandbox-mode", "off", "--permission-mode", "acceptEdits",
                 "--allowed-tools", "read_file,write_file,search_files",
                 "--bare", "--no-mcp", "--context-window", "32768", "--max-turns", "34"));
-        options.extraArgs.addAll(Arrays.asList(args).subList(7, args.length));
+        int minCompactions = Integer.parseInt(args[7]);
+        options.extraArgs.addAll(Arrays.asList(args).subList(8, args.length));
         // Replace the installed npm shim with node + the checked-out source CLI.
         List<String> argv = new AgentChatSession(options).buildCommandLine();
         options.baseCommandOverride = new ArrayList<>(Arrays.asList(args[1], args[2]));
@@ -54,7 +55,7 @@ public final class FileContinuationSmokeMain {
                     if (!sent) throw new AssertionError("Prompt dispatch failed");
                 }
                 if ("turn_end".equals(ui.get("kind"))) {
-                    if (!sent || compactions < 2 || !Boolean.FALSE.equals(ui.get("isError"))
+                    if (!sent || compactions < minCompactions || !Boolean.FALSE.equals(ui.get("isError"))
                             || !args[6].equals(event.get("result"))) {
                         throw new AssertionError("Unexpected terminal event " + ui);
                     }

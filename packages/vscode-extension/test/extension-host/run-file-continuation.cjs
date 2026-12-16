@@ -11,11 +11,10 @@ const { runTests } = require("@vscode/test-electron");
 const { resolveConfiguredRuntime } = require("./configured-runtime.cjs");
 
 async function main(executable, version, mode) {
-  assert.ok(mode === undefined || mode === "--search-compaction");
   const runtime = resolveConfiguredRuntime(resolve(executable), version);
   const { CLI_BIN, testHome } =
     await import("../../../cli/__tests__/e2e/_helpers/cli-e2e.js");
-  const { createFileContinuationFixture, createSearchCompactionFixture } =
+  const { createHostFixture } =
     await import("../../../cli/__tests__/e2e/_helpers/stream-file-continuation.js");
   const home = testHome("vscode-file-pages");
   const root = resolve(home.workspace, "..");
@@ -23,9 +22,7 @@ async function main(executable, version, mode) {
   const capture = join(root, "capture");
   let fixture;
   try {
-    fixture = await (
-      mode ? createSearchCompactionFixture : createFileContinuationFixture
-    )(home.workspace);
+    fixture = await createHostFixture(home.workspace, mode);
     assert.match(fixture.baseUrl, /^http:\/\/127\.0\.0\.1:\d+(?:\/v1)?$/);
     mkdirSync(capture);
     mkdirSync(join(profile, "User"), { recursive: true });
@@ -137,6 +134,7 @@ async function main(executable, version, mode) {
     const host = JSON.parse(readFileSync(join(capture, "host.json"), "utf8"));
     assert.equal(host.vscode, version);
     const details = fixture.verify();
+    assert.ok(host.compactions >= (fixture.minCompactions ?? 2));
     assert.equal(host.terminal, fixture.terminal);
     console.log(JSON.stringify({ ...host, fixture: details }));
   } catch (error) {

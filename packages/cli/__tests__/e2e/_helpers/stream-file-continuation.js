@@ -8,6 +8,15 @@ const prompt =
 const marker = "[File read progress]\n";
 const answer = (content) => ({ role: "assistant", content });
 
+export function createHostFixture(workspace, mode) {
+  if (mode === "--search-compaction")
+    return createSearchCompactionFixture(workspace);
+  if (mode === "--search-recovery")
+    return createSearchRecoveryFixture(workspace);
+  assert.equal(mode, undefined, "unknown file-continuation scenario");
+  return createFileContinuationFixture(workspace);
+}
+
 async function serve(server) {
   server.keepAliveTimeout = 120000;
   await new Promise((resolve, reject) => {
@@ -71,7 +80,6 @@ export async function createSearchCompactionFixture(workspace) {
   let turn = 0;
   let confirmed = 0;
   let lastRequest;
-  let failure;
   const decide = ({ messages, tools, max_tokens }) => {
     if (!tools?.length) return answer("Continue checking the references.");
     assert.equal(max_tokens, 10240);
@@ -115,6 +123,147 @@ export async function createSearchCompactionFixture(workspace) {
     if (turn === rounds) return answer("Search complete.");
     return { ...answer(""), tool_calls: batches[turn++] };
   };
+  return serveCustom({
+    prompt,
+    terminal: "Search complete.",
+    decide,
+    diagnostics: () => lastRequest,
+    verify() {
+      assert.equal(
+        confirmed,
+        batches.flat().length,
+        JSON.stringify(lastRequest),
+      );
+      return { rounds, confirmed, promptBytes: Buffer.byteLength(prompt) };
+    },
+  });
+}
+
+// A repeated match is old evidence, but changing the context radius can
+// produce a new, valid read cursor. Use only the cursor seen over HTTP.
+export async function createSearchRecoveryFixture(workspace) {
+  const prompt =
+    "Save a draft in draft.txt. Search evidence.txt for needle, compare a narrower excerpt, and follow its exact cursor to confirm the line ending.";
+  const path = "evidence.txt";
+  const source =
+    "a".repeat(512) + "needle" + "b".repeat(200) + " confirmed ending";
+  writeFileSync(join(workspace, path), source, { flag: "wx" });
+  const draft = "Checking the matching passage.";
+  const terminal = "Cursor verified.";
+  const call = (id, name, args) => ({
+    id,
+    type: "function",
+    function: { name, arguments: JSON.stringify(args) },
+  });
+  const batch = (...tool_calls) => ({ ...answer(""), tool_calls });
+  const search = (id, contextChars) =>
+    batch(call(id, "search_files", { path, pattern: "needle", contextChars }));
+  let requests = 0;
+  let broad;
+  let narrow;
+  let denied;
+  let recovered;
+  const diagnostics = () => ({
+    requests,
+    broadColumn: broad?.column,
+    narrowColumn: narrow?.column,
+    denied: denied?.code,
+    offeredColumns: denied?.nextReads?.map((cursor) => cursor.column),
+    recovery: recovered?.code,
+    contentLength: recovered?.content?.length,
+  });
+  return serveCustom({
+    prompt,
+    terminal,
+    minCompactions: 0,
+    diagnostics,
+    decide({ messages, tools }) {
+      const result = (id) => {
+        const rows = messages.filter(
+          (m) => m.role === "tool" && m.tool_call_id === id,
+        );
+        assert.equal(rows.length, 1, id);
+        return JSON.parse(rows[0].content.split("\n\n[Budget ")[0]);
+      };
+      const cursor = (id) => {
+        const page = result(id);
+        assert.equal(page.matches?.length, 1, id);
+        const [match] = page.matches;
+        assert.equal(match.text, "needle");
+        assert.equal(match.offset, 512);
+        assert.ok(!match.context.includes("confirmed ending"));
+        assert.ok(match.nextRead?.fileVersion);
+        return match.nextRead;
+      };
+      switch (++requests) {
+        case 1:
+          // A successful workspace change starts delivery recovery in ordinary
+          // CLI and IDE sessions without an evaluation-only policy.
+          return batch(
+            call("draft", "write_file", { path: "draft.txt", content: draft }),
+          );
+        case 2:
+          assert.equal(result("draft").success, true);
+          assert.equal(
+            readFileSync(join(workspace, "draft.txt"), "utf8"),
+            draft,
+          );
+          return search("wide", 128);
+        case 3:
+          broad = cursor("wide");
+          assert.equal(broad.column, 385);
+          return search("narrow", 32);
+        case 4:
+          narrow = cursor("narrow");
+          assert.deepEqual(narrow, { ...broad, column: broad.column + 96 });
+          return search("repeat", 32);
+        case 5: {
+          assert.deepEqual(cursor("repeat"), narrow);
+          const names = tools.map((tool) => tool.function.name);
+          assert.ok(
+            names.includes("read_file") && !names.includes("search_files"),
+          );
+          assert.ok(
+            messages.some(
+              (m) =>
+                m.role === "system" &&
+                m.content.includes("read_file only accepts an exact cursor"),
+            ),
+          );
+          return batch(
+            call("altered", "read_file", {
+              ...narrow,
+              limit: narrow.limit + 1,
+            }),
+            call("exact", "read_file", narrow),
+          );
+        }
+        case 6:
+          denied = result("altered");
+          recovered = result("exact");
+          assert.equal(denied.code, "CC_TOOL_RECOVERY_PAUSED");
+          assert.equal(denied.content, undefined);
+          assert.equal(
+            recovered.content,
+            source.slice(narrow.column - 1),
+            JSON.stringify(diagnostics()),
+          );
+          assert.equal(recovered.fileVersion, narrow.fileVersion);
+          return answer(terminal);
+        default:
+          assert.fail("unexpected extra recovery request");
+      }
+    },
+    verify() {
+      assert.equal(requests, 6);
+      return diagnostics();
+    },
+  });
+}
+
+async function serveCustom({ decide, verify, ...scenario }) {
+  let failure;
+  let sequence = 0;
   const server = createServer(async (request, response) => {
     if (request.url !== "/v1/chat/completions")
       return response.writeHead(404).end();
@@ -136,7 +285,11 @@ export async function createSearchCompactionFixture(workspace) {
       total_tokens: 12200,
     };
     const finish_reason = message.tool_calls ? "tool_calls" : "stop";
-    const base = { id: "chatcmpl-" + turn, model: payload?.model, created: 1 };
+    const base = {
+      id: "chatcmpl-" + ++sequence,
+      model: payload?.model,
+      created: 1,
+    };
     if (!payload?.stream) {
       response.writeHead(200, { "Content-Type": "application/json" });
       response.end(
@@ -178,9 +331,8 @@ export async function createSearchCompactionFixture(workspace) {
   });
   const { baseUrl, close } = await serve(server);
   return {
-    prompt,
+    ...scenario,
     provider: "custom",
-    terminal: "Search complete.",
     baseUrl: baseUrl + "/v1",
     close,
     flags: ["--max-output-tokens", "10240"],
@@ -191,15 +343,9 @@ export async function createSearchCompactionFixture(workspace) {
       CHAINLESSCHAIN_EVOLUTION_DEPLOYMENT_DESCRIPTOR: undefined,
       CHAINLESSCHAIN_EVOLUTION_DEPLOYMENT_TRUST_ROOT: undefined,
     },
-    diagnostics: () => lastRequest,
     verify() {
       if (failure) throw failure;
-      assert.equal(
-        confirmed,
-        batches.flat().length,
-        JSON.stringify(lastRequest),
-      );
-      return { rounds, confirmed, promptBytes: Buffer.byteLength(prompt) };
+      return verify();
     },
   };
 }

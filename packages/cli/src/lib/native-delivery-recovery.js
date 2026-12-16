@@ -259,9 +259,15 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
           : " " +
             remaining +
             " physical requests remain including this one. " +
-            (pending.length
-              ? "Save a complete draft now. If blocked, identify the smallest missing public fact and use a focused search or the next authorized page."
-              : "Read back the draft and check imports and assertions against public sources. Repair verified issues.") +
+            (remaining === 2
+              ? "This is the last opportunity to use tools. " +
+                (pending.length
+                  ? "Save a complete draft now if supported by the evidence. Otherwise report the specific blocker."
+                  : "Apply any confirmed fix now or verify the saved files.") +
+                " New search or read results will arrive too late for another edit."
+              : pending.length
+                ? "Save a complete draft now. If blocked, identify the smallest missing public fact and use a focused search or the next authorized page."
+                : "Read back the draft and check imports and assertions against public sources. Repair verified issues.") +
             " Reserve the final request for text."),
     };
   }

@@ -17591,6 +17591,11 @@ export async function* agentLoop(messages, options) {
       readRecoveryTurn &&
       (!taskRecoveryTurn || deliveryReadRecovery) &&
       !readFileLoopGuard.hasEditRecoveryReads;
+    // A paused discovery turn must still admit the exact continuation of
+    // a confirmed page. Recheck visibility against the dispatched request
+    // below, after context selection, before normal file authority runs.
+    const pageRecoveryAvailable =
+      readToolRecoveryPaused && readFileLoopGuard.hasVisiblePageContinuation;
     if (newProgressIntervention) {
       lastTaskProgressIntervention = progressIntervention.key;
       // Reuse the existing warning event so CLI, REPL and IDE clients all show
@@ -17611,7 +17616,9 @@ export async function* agentLoop(messages, options) {
       ...(checkpoint?.kind === "candidate-repair-focus"
         ? ["search_files", "list_dir"]
         : []),
-      ...(readToolRecoveryPaused && !readFileLoopGuard.hasSearchRecoveryReads
+      ...(readToolRecoveryPaused &&
+      !pageRecoveryAvailable &&
+      !readFileLoopGuard.hasSearchRecoveryReads
         ? ["read_file"]
         : []),
       ...(deliveryReadRecovery ? ["search_files", "list_dir"] : []),
@@ -17637,14 +17644,15 @@ export async function* agentLoop(messages, options) {
           ],
         }
       : effectiveToolOptions;
-    const searchReadRecoveryHint =
+    const cursorReadAvailable =
       readToolRecoveryPaused &&
-      readFileLoopGuard.hasSearchRecoveryReads &&
+      (pageRecoveryAvailable || readFileLoopGuard.hasSearchRecoveryReads) &&
       getEffectiveToolDefinitions(iterationToolOptions).some(
         (tool) => tool.function.name === "read_file",
-      )
-        ? readFileLoopGuard.searchRecoveryHint
-        : null;
+      );
+    const searchReadRecoveryHint = cursorReadAvailable
+      ? readFileLoopGuard.searchRecoveryHint
+      : null;
     const readContext = [
       searchReadRecoveryHint,
       independentReviewContext?.active
@@ -17743,7 +17751,11 @@ export async function* agentLoop(messages, options) {
           ...callMessages,
           {
             role: "system",
-            content: `At the start of this turn, ${remaining} physical requests remain including this one. Retries count. Save a usable draft early and reserve time to verify it.`,
+            content:
+              `At the start of this turn, ${remaining} physical requests remain including this one. Retries count. ` +
+              (remaining === 2
+                ? "This is the last opportunity to use tools. Make any supported edits now. The next request is for reporting only."
+                : "Save a usable draft early and reserve time to verify it."),
           },
         ];
         contextMemoryTrustedSystemIndexes.push(callMessages.length - 1);
@@ -17837,7 +17849,10 @@ export async function* agentLoop(messages, options) {
       ];
       contextMemoryTrustedSystemIndexes.push(callMessages.length - 1);
     }
-    if (progressIntervention && !prInvestigationExhausted) {
+    // The signed delivery checkpoint owns the last tool turn and summary.
+    // Generic recovery guidance would promise tools after editing closes.
+    const closingDelivery = deliveryState?.remainingPhysicalRequests <= 2;
+    if (progressIntervention && !prInvestigationExhausted && !closingDelivery) {
       callMessages = [
         ...callMessages,
         {
@@ -17853,6 +17868,7 @@ export async function* agentLoop(messages, options) {
     }
     if (
       (readToolRecoveryPaused || deliveryReadRecovery) &&
+      deliveryState?.remainingPhysicalRequests !== 1 &&
       !prInvestigationExhausted
     ) {
       callMessages = [
@@ -17863,8 +17879,8 @@ export async function* agentLoop(messages, options) {
             (deliveryReadRecovery
               ? "Repeated local inspection returned the same evidence. Use the retained findings to make the requested file change, verify the saved work, or report the precise missing fact. Searches and directory listings are paused for this turn."
               : "Repeated file reads returned the same evidence. Use the retained findings to choose a concrete next action or a focused search. Do not claim the task is complete merely because the file was read.") +
-            (searchReadRecoveryHint
-              ? " For this turn, read_file only accepts an exact cursor from the retained search continuation cursors."
+            (cursorReadAvailable
+              ? " For this turn, read_file only accepts an exact cursor from a visible unfinished page or retained search result. Reuse nextRead unchanged, including its file version and range."
               : readToolRecoveryPaused
                 ? " Normal file reads are paused for this turn."
                 : ""),
@@ -17874,6 +17890,7 @@ export async function* agentLoop(messages, options) {
     }
     if (
       readFileLoopGuard.recoveryHint &&
+      !closingDelivery &&
       !deliveryReadRecovery &&
       !prInvestigationExhausted
     ) {
@@ -19268,17 +19285,24 @@ export async function* agentLoop(messages, options) {
           path.resolve(toolContext.cwd || process.cwd(), toolArgs.path),
           toolArgs,
         );
+      const continuationPath =
+        readToolRecoveryPaused &&
+        toolName === "read_file" &&
+        typeof toolArgs?.path === "string"
+          ? path.resolve(toolContext.cwd || process.cwd(), toolArgs.path)
+          : null;
       const earlyAuthorityDenial =
         ((pausedTools.has(toolName) && !editRecoveryRead) ||
         (readToolRecoveryPaused &&
           toolName === "read_file" &&
           !editRecoveryRead &&
           !(
-            typeof toolArgs?.path === "string" &&
-            readFileLoopGuard.canFollowSearch(
-              path.resolve(toolContext.cwd || process.cwd(), toolArgs.path),
-              toolArgs,
-            )
+            continuationPath &&
+            (readFileLoopGuard.canFollowSearch(continuationPath, toolArgs) ||
+              readFileLoopGuard.canFollowVisiblePage(
+                continuationPath,
+                toolArgs,
+              ))
           )) ||
         remoteReadLoopGuard.shouldPause(toolName, toolArgs) ||
         (taskRecoveryTurn &&

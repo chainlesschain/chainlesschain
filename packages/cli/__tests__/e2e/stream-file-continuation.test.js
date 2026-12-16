@@ -5,12 +5,18 @@ import { CLI_BIN, testHome } from "./_helpers/cli-e2e.js";
 import {
   createFileContinuationFixture,
   createSearchCompactionFixture,
+  createSearchRecoveryFixture,
 } from "./_helpers/stream-file-continuation.js";
 
 it.each([
   ["Unicode and large-file cursors", false, createFileContinuationFixture],
   ["Unicode and large-file cursors", true, createFileContinuationFixture],
   ["newest complete search batches", true, createSearchCompactionFixture],
+  [
+    "the narrower search cursor during recovery",
+    true,
+    createSearchRecoveryFixture,
+  ],
 ])(
   "delivers %s through the real stream-JSON provider (persistent %s)",
   async (_scenario, persistent, createFixture) => {
@@ -79,7 +85,7 @@ it.each([
           (event) =>
             event.type === "compaction" && event.stats.strategy === "canonical",
         ).length,
-      ).toBeGreaterThanOrEqual(2);
+      ).toBeGreaterThanOrEqual(fixture.minCompactions ?? 2);
       expect(events.find((event) => event.type === "result")).toMatchObject({
         subtype: "success",
         result: fixture.terminal,

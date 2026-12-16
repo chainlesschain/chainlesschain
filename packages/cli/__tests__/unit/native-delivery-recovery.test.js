@@ -22,6 +22,7 @@ import {
   createNativeDeliveryRecovery,
 } from "../../src/lib/native-delivery-recovery.js";
 import { IterationBudget } from "../../src/lib/iteration-budget.js";
+import { TaskProgressTracker } from "../../src/lib/task-progress-tracker.js";
 import { messagesToContextItems } from "../../src/lib/context-memory-kernel/message-adapter.js";
 import exitCodes from "../../src/lib/exit-codes.cjs";
 
@@ -443,6 +444,64 @@ it.each(["candidate-failed", "passed", "unchanged", "replaced"])(
   },
 );
 
+it("distinguishes the last tool opportunity from the final report after prolonged exploration", async () => {
+  const { publish } = await installMeter(3);
+  const taskProgressTracker = new TaskProgressTracker();
+  for (let i = 0; i < 300; i++)
+    taskProgressTracker.record(
+      "search_files",
+      { matches: [], count: 0 },
+      { pattern: String(i) },
+    );
+  expect(taskProgressTracker.intervention.recovery).toBe(true);
+  for (const i of [1, 2])
+    replies.push(() => {
+      publish(i);
+      return {
+        role: "assistant",
+        content: "",
+        tool_calls: [
+          {
+            id: "search-" + i,
+            type: "function",
+            function: {
+              name: "search_files",
+              arguments: JSON.stringify({
+                path: "test.js",
+                pattern: "fact" + i,
+              }),
+            },
+          },
+        ],
+      };
+    });
+  replies.push(() => {
+    publish(3);
+    return { role: "assistant", content: "Incomplete." };
+  });
+  await captureMeteredRequests(3, {
+    enabledToolNames: ["search_files", "read_file", "write_file"],
+    taskProgressTracker,
+    contextMemoryModelWindowTokens: 16384,
+  });
+  const hints = (request) =>
+    request.messages
+      .filter((m) => m.role === "system" || m.role === "user")
+      .map((m) => m.content)
+      .join("\n");
+  expect(hints(requests[0])).toContain("Task progress:");
+  expect(hints(requests[1])).toContain("last opportunity to use tools");
+  expect(hints(requests[1])).not.toContain(
+    "use a focused search or the next authorized page",
+  );
+  expect(requests[1].tools.map((t) => t.function.name)).toEqual(
+    expect.arrayContaining(["search_files", "write_file"]),
+  );
+  expect(hints(requests[2])).toContain("final text-only request");
+  expect(hints(requests[2])).not.toContain("Task progress:");
+  expect(requests[2].tools ?? []).toHaveLength(0);
+});
+
 it("checks the six and two request boundaries, observes the saved digest once and accepts a final summary", async () => {
   vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
   const { publish } = await installMeter(6);
@@ -704,6 +763,83 @@ it.each(["repeated searches", "repeated reads mixed with new searches"])(
       }),
     );
     expect(toolsAt(5)).toContain("search_files");
+    expect(events.at(-1)).toMatchObject({
+      type: "run-ended",
+      reason: "complete",
+    });
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "honors a visible unfinished page during %s delivery recovery without admitting a different range",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    const source = path.join(workspace, "continuation.txt");
+    fs.writeFileSync(
+      source,
+      Array.from({ length: 600 }, (_, i) => "row-" + (i + 1) + "\n").join(""),
+    );
+    const call = (id, name, args) => ({
+      id,
+      type: "function",
+      function: { name, arguments: JSON.stringify(args) },
+    });
+    const batch = (...tool_calls) => ({
+      role: "assistant",
+      content: "",
+      tool_calls,
+    });
+    const search = (id) =>
+      batch(
+        call(id, "search_files", { path: "test.js", pattern: "placeholder" }),
+      );
+    let cursor;
+    replies = [
+      batch(
+        call("read-start", "read_file", {
+          path: source,
+          offset: 1,
+          limit: 100,
+        }),
+      ),
+      search("search-start"),
+      search("repeat-1"),
+      search("repeat-2"),
+      (request) => {
+        const page = JSON.parse(
+          request.messages.find((m) => m.tool_call_id === "read-start").content,
+        );
+        cursor = page.nextRead;
+        expect(cursor).toMatchObject({
+          offset: 101,
+          limit: 100,
+          fileVersion: expect.any(String),
+        });
+        const tools = request.tools.map((t) => t.function.name);
+        expect(tools).toContain("read_file");
+        expect(tools).not.toContain("search_files");
+        return batch(
+          call("changed-cursor", "read_file", { ...cursor, offset: 102 }),
+          call("continue-page", "read_file", cursor),
+          call("already-used", "read_file", cursor),
+        );
+      },
+      write(),
+    ];
+    const { events } = await drive(30);
+    const result = (id) =>
+      events.find((e) => e.type === "tool-result" && e.tool_use_id === id)
+        ?.result;
+    expect(result("changed-cursor")).toMatchObject({
+      code: "CC_TOOL_RECOVERY_PAUSED",
+    });
+    expect(result("continue-page")).toMatchObject({
+      content: expect.stringContaining("row-101"),
+      fileVersion: cursor.fileVersion,
+    });
+    expect(result("already-used")).toMatchObject({
+      code: "CC_TOOL_RECOVERY_PAUSED",
+    });
     expect(events.at(-1)).toMatchObject({
       type: "run-ended",
       reason: "complete",

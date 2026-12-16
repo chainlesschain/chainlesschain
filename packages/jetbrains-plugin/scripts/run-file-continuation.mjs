@@ -4,16 +4,11 @@ import { delimiter, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { CLI_BIN, testHome } from "../../cli/__tests__/e2e/_helpers/cli-e2e.js";
-import {
-  createFileContinuationFixture,
-  createSearchCompactionFixture,
-} from "../../cli/__tests__/e2e/_helpers/stream-file-continuation.js";
+import { createHostFixture } from "../../cli/__tests__/e2e/_helpers/stream-file-continuation.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const search = process.argv.includes("--search-compaction");
-const kotlin = process.argv
-  .slice(2)
-  .find((value) => value !== "--search-compaction");
+const mode = process.argv.slice(2).find((value) => value.startsWith("--"));
+const kotlin = process.argv.slice(2).find((value) => !value.startsWith("--"));
 const t = testHome("jetbrains-pages");
 const jdk = (name) =>
   process.env.JAVA_HOME ? join(process.env.JAVA_HOME, "bin", name) : name;
@@ -44,9 +39,7 @@ try {
     ],
     { cwd: root, windowsHide: true },
   );
-  fixture = await (
-    search ? createSearchCompactionFixture : createFileContinuationFixture
-  )(t.workspace);
+  fixture = await createHostFixture(t.workspace, mode);
   const { stdout } = await exec(
     jdk("java"),
     [
@@ -61,8 +54,9 @@ try {
       fixture.prompt,
       fixture.provider,
       fixture.terminal,
+      String(fixture.minCompactions ?? 2),
       ...fixture.flags,
-      ...(search ? ["--resume", "panel-file-continuation"] : ["--ephemeral"]),
+      ...(mode ? ["--resume", "panel-file-continuation"] : ["--ephemeral"]),
     ],
     {
       cwd: root,

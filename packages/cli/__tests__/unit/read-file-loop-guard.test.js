@@ -46,6 +46,194 @@ function fixture({ maxChars = 2600 } = {}) {
 }
 
 describe("ReadFileLoopGuard recovery", () => {
+  it("admits a distinct visible cursor for the same search hit without resetting repeated progress", () => {
+    const guard = new ReadFileLoopGuard();
+    guard.observeVisibleMessages([]);
+    const path = "/work/report.md";
+    const version = { fileVersion: "v1", encoding: "utf8" };
+    const first = {
+      path: "report.md",
+      ...version,
+      raw: true,
+      offset: 90,
+      column: 1,
+      limit: 5,
+    };
+    const other = { ...first, offset: 89, column: 66, limit: 80 };
+    function search(id, cursor) {
+      const result = {
+        path,
+        ...version,
+        matches: [
+          { line: 92, column: 9, offset: 5650, text: "line", nextRead: cursor },
+        ],
+      };
+      guard.startBatch();
+      guard.record("search_files", result, false, { pattern: "line" }, id);
+      guard.finishBatch();
+      return {
+        role: "tool",
+        tool_call_id: id,
+        content: structuredClone(result),
+      };
+    }
+    guard.observeVisibleMessages([search("first", first)]);
+    expect(guard.canFollowSearch(path, first)).toBe(true);
+    const wrongId = search("new-context", other);
+    guard.observeVisibleMessages([{ ...wrongId, tool_call_id: "other-call" }]);
+    expect(guard.canFollowSearch(path, other)).toBe(false);
+    const altered = search("changed", other);
+    altered.content.matches[0].nextRead.limit++;
+    guard.observeVisibleMessages([altered]);
+    expect(guard.canFollowSearch(path, other)).toBe(false);
+    expect(guard.canFollowSearch(path, { ...other, limit: 81 })).toBe(false);
+    const visible = search("visible", other);
+    expect(guard.canFollowSearch(path, other)).toBe(false);
+    guard.observeVisibleMessages([visible]);
+    expect(guard.repeatCount).toBe(3);
+    expect(guard.canFollowSearch(path, other)).toBe(true);
+    expect(guard.canFollowSearch("/work/other.md", other)).toBe(false);
+    for (const change of [
+      { offset: 90 },
+      { column: 1 },
+      { limit: 81 },
+      { raw: false },
+      { encoding: "utf16le" },
+      { fileVersion: "v2" },
+    ])
+      expect(guard.canFollowSearch(path, { ...other, ...change })).toBe(false);
+    guard.completeSearchRead(path, other, { content: "source" });
+    guard.observeVisibleMessages([search("repeat", other)]);
+    expect(guard.canFollowSearch(path, other)).toBe(false);
+    expect(guard.canFollowSearch(path, first)).toBe(true);
+    expect(guard.repeatCount).toBe(4);
+  });
+
+  it("keeps complete recent search cursors and an omission count within the hint budget", () => {
+    const guard = new ReadFileLoopGuard();
+    const hint = () => JSON.parse(guard.searchRecoveryHint.split("\n")[1]);
+    for (let i = 1; i <= 8; i++) {
+      guard.recordSearchRead("/work/" + "source/".repeat(18) + i + ".js", {
+        offset: i,
+        column: 66,
+        limit: 80,
+        raw: true,
+        encoding: "utf8",
+        fileVersion: "v1",
+      });
+      if (i === 1) expect(hint()).toEqual(guard.searchRecoveryReads());
+    }
+    const { cursors, omitted } = hint();
+    expect(cursors?.length).toBeGreaterThan(0);
+    expect(omitted).toBeGreaterThan(0);
+    expect(cursors.length + omitted).toBe(8);
+    expect(cursors).toEqual(
+      guard.searchRecoveryReads().slice(0, cursors.length),
+    );
+    expect(guard.searchRecoveryHint.split("\n")[1].length).toBeLessThanOrEqual(
+      1600,
+    );
+    for (const cursor of cursors)
+      expect(guard.canFollowSearch(cursor.path, cursor)).toBe(true);
+  });
+
+  it("skips oversized and unprojectable search paths without inventing replacements", () => {
+    const guard = new ReadFileLoopGuard();
+    const cursor = { offset: 5, column: 1, limit: 80, raw: true };
+    const path = "/work/view.js";
+    guard.recordSearchRead(path, cursor);
+    for (let i = 0; i < 8; i++)
+      guard.recordSearchRead("/work/" + "dir/".repeat(400) + i, cursor);
+    guard.recordSearchRead('/work/{"unfinished":[', cursor);
+    expect(JSON.parse(guard.searchRecoveryHint.split("\n")[1])).toEqual({
+      cursors: [{ path, ...cursor }],
+      omitted: 9,
+    });
+  });
+
+  it("admits only the visible next page of a confirmed read once, including retained progress", () => {
+    const { guard, read } = fixture();
+    guard.observeVisibleMessages([]);
+    const page = read({ offset: 1, limit: 300, encoding: "utf8" });
+    const { path, nextRead } = page;
+    expect(guard.hasVisiblePageContinuation).toBe(false);
+    guard.observeVisibleMessages([
+      { role: "tool", content: JSON.stringify(page) },
+    ]);
+    expect(guard.hasVisiblePageContinuation).toBe(true);
+    expect(guard.canFollowVisiblePage(path, nextRead)).toBe(true);
+    expect(guard.canContinue(path, nextRead)).toBe(true);
+    expect(guard.canFollowVisiblePage("/work/other.md", nextRead)).toBe(false);
+    for (const change of [
+      { offset: nextRead.offset + 1 },
+      { column: 2 },
+      { limit: 301 },
+      { raw: true },
+      { hashed: true },
+      { encoding: "utf16le" },
+      { fileVersion: undefined },
+      { fileVersion: "v2" },
+    ])
+      expect(guard.canFollowVisiblePage(path, { ...nextRead, ...change })).toBe(
+        false,
+      );
+    const hint = guard.progressHint;
+    const context = (text) => ({
+      role: "tool",
+      content: JSON.stringify({ retainedReadContext: [text] }),
+    });
+    guard.observeVisibleMessages([]);
+    expect(guard.hasVisiblePageContinuation).toBe(false);
+    guard.observeVisibleMessages([
+      context(hint.replace('"limit":300', '"limit":301')),
+    ]);
+    expect(guard.hasVisiblePageContinuation).toBe(false);
+    guard.observeVisibleMessages([context(hint)]);
+    expect(guard.canFollowVisiblePage(path, nextRead)).toBe(true);
+    const second = read(nextRead);
+    expect(guard.canFollowVisiblePage(path, nextRead)).toBe(false);
+    guard.observeVisibleMessages([
+      { role: "tool", content: second },
+      context(hint),
+    ]);
+    expect(guard.canFollowVisiblePage(path, nextRead)).toBe(false);
+    expect(guard.canFollowVisiblePage(path, second.nextRead)).toBe(true);
+    read({}, document, "v2");
+    expect(guard.hasVisiblePageContinuation).toBe(false);
+  });
+
+  it("requires delivered source even if a cursor is visible and retains the last confirmed range after a dropped overlap", () => {
+    const { guard, read } = fixture();
+    const args = { encoding: "utf16le", raw: true, offset: 1, limit: 4 };
+    const tool = (content) => ({ role: "tool", content });
+    guard.observeVisibleMessages([]);
+    const hidden = read(args);
+    guard.observeVisibleMessages([
+      tool({
+        ...hidden,
+        content: hidden.content.slice(0, 20),
+        contentTruncated: true,
+      }),
+    ]);
+    expect(guard.hasVisiblePageContinuation).toBe(false);
+    const page = read(args);
+    guard.observeVisibleMessages([tool(page)]);
+    expect(guard.canFollowVisiblePage(page.path, page.nextRead)).toBe(true);
+    const overlap = read({ ...args, offset: 4 });
+    const pending = guard.progressHint;
+    expect(guard.canFollowVisiblePage(page.path, page.nextRead)).toBe(false);
+    guard.observeVisibleMessages([tool({ retainedReadContext: [pending] })]);
+    expect(guard.canFollowVisiblePage(page.path, page.nextRead)).toBe(true);
+    expect(guard.canFollowVisiblePage(page.path, overlap.nextRead)).toBe(false);
+    guard.observeVisibleMessages([
+      tool({
+        ...page,
+        readSpan: { ...page.readSpan, start: 1, end: page.readSpan.end + 1 },
+      }),
+    ]);
+    expect(guard.hasVisiblePageContinuation).toBe(false);
+  });
+
   it("keeps a search allowance at the omitted page without counting raw bytes as progress", () => {
     const { guard, read } = fixture();
     const path = "/work/report.md";
