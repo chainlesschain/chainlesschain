@@ -21,6 +21,7 @@ import {
   NATIVE_TASK_ERRATA_13,
   NATIVE_TASK_ERRATA_14,
   NATIVE_TASK_ERRATA_15,
+  NATIVE_TASK_ERRATA_16,
   isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
@@ -636,6 +637,17 @@ guidanceByErrata.set(NATIVE_TASK_ERRATA_15, {
   },
 });
 
+const guidanceErrata15 = guidanceByErrata.get(NATIVE_TASK_ERRATA_15);
+guidanceByErrata.set(NATIVE_TASK_ERRATA_16, {
+  ...guidanceErrata15,
+  "verify-04": {
+    ...guidanceErrata15["verify-04"],
+    behaviorReplay:
+      guidanceErrata15["verify-04"].behaviorReplay +
+      " Use the same public aggregation and pricing path for the single-request comparison. Supply any model-specific regional pricing evidence and verify each request was priced.",
+  },
+});
+
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
   if (!lkFollowupBudgets(manifest, provider)) return "";
   const updated = guidanceByErrata.get(manifest.cohort?.taskErrata)?.[taskId];
@@ -822,6 +834,7 @@ if (
       "edition-two-errata-thirteen": { type: "boolean", default: false },
       "edition-two-errata-fourteen": { type: "boolean", default: false },
       "edition-two-errata-fifteen": { type: "boolean", default: false },
+      "edition-two-errata-sixteen": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -846,6 +859,7 @@ if (
     "edition-two-errata-thirteen": NATIVE_TASK_ERRATA_13,
     "edition-two-errata-fourteen": NATIVE_TASK_ERRATA_14,
     "edition-two-errata-fifteen": NATIVE_TASK_ERRATA_15,
+    "edition-two-errata-sixteen": NATIVE_TASK_ERRATA_16,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");

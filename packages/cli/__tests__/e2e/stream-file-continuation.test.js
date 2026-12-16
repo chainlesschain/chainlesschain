@@ -9,9 +9,15 @@ import {
   createSearchCompactionFixture,
   createSearchRecoveryFixture,
   createSingleReadFixture,
+  createWriteVisibilityFixture,
 } from "./_helpers/stream-file-continuation.js";
 
 it.each([
+  [
+    "file-only tool guidance and current read versions",
+    true,
+    createWriteVisibilityFixture,
+  ],
   ["directory search phrases and pages", true, createDirectorySearchFixture],
   ["Unicode and large-file cursors", false, createFileContinuationFixture],
   ["Unicode and large-file cursors", true, createFileContinuationFixture],

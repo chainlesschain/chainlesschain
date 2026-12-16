@@ -26,6 +26,7 @@ import {
   NATIVE_TASK_ERRATA_13,
   NATIVE_TASK_ERRATA_14,
   NATIVE_TASK_ERRATA_15,
+  NATIVE_TASK_ERRATA_16,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -1131,6 +1132,88 @@ test("each errata changes only its selected assignments and first runs and keeps
       "verify-34",
     ],
   );
+  const revisionSixteen =
+    root +
+    "/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-16.json";
+  const errataSixteen = loadNativeProjectRevision({
+    ...options,
+    revisionFile: revisionSixteen,
+  });
+  assert.equal(
+    outcomeDigest(errataFifteen.catalog),
+    "sha256:5171b14911cdf62ab48b4e17514f7c10e240a11b60f2d13cb295fdb4bfd20658",
+  );
+  assert.equal(
+    outcomeDigest(specsFifteen),
+    "sha256:d0e151cccb21dc159fdd5b9259c4bdf352d0a78ad2c92c975a0d225551c35b2f",
+  );
+  assert.equal(errataSixteen.revisionBinding.taskErrata, NATIVE_TASK_ERRATA_16);
+  assert.equal(errataSixteen.projectCommit, errataFifteen.projectCommit);
+  assert.deepEqual(allocation(errataSixteen), allocation(errataFifteen));
+  validateVerify01Bundle({
+    ...errataSixteen,
+    expectedPlanDigest:
+      "sha256:4ae52e7bbaf7e5b18bb2928fbded6fe56b0da42e0d9a93d50ddf6c95bf53a64a",
+  });
+  const specsSixteen = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_16,
+  );
+  const profileSixteen = structuredClone(profileFifteen);
+  Object.assign(profileSixteen.cohort, {
+    executionId: "lk-sol62-candidate189-errata16-test-v8",
+    taskErrata: NATIVE_TASK_ERRATA_16,
+    projectSelection: revisionSixteen,
+    taskReviewDigest: outcomeDigest(specsSixteen),
+  });
+  profileSixteen.prepublication.comparisonProject.planDigest =
+    errataSixteen.planDigest;
+  assertNativeTaskEditionPair(profileSixteen, errataSixteen.revisionBinding);
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profileFifteen, errataSixteen.revisionBinding),
+  );
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profileSixteen, errataFifteen.revisionBinding),
+  );
+  assert.deepEqual(cells, replacements(errataSixteen, profileSixteen));
+  assert.deepEqual(
+    specsSixteen
+      .filter((s, i) => outcomeDigest(s) !== outcomeDigest(specsFifteen[i]))
+      .map((s) => s.taskId),
+    ["verify-03", "verify-04"],
+  );
+  const changedBillingPrompts = [];
+  for (const sample of errataSixteen.plan.samples) {
+    const before = promptFor(
+      errataFifteen,
+      profileFifteen,
+      sample,
+      specsFifteen,
+    );
+    const after = promptFor(
+      errataSixteen,
+      profileSixteen,
+      sample,
+      specsSixteen,
+    );
+    if (after === before) continue;
+    changedBillingPrompts.push(sample.id);
+    assert.match(
+      after,
+      sample.taskId === "verify-03"
+        ? /完整型号、算力单位.*输入、输出单价/u
+        : /完整 ID、算力单位.*实扣和退款金额.*单次对照.*同一公开聚合计价流程.*区域处理/su,
+    );
+    const spec = specsSixteen.find((s) => s.taskId === sample.taskId);
+    for (const mutation of spec.mutants)
+      assert.ok(!after.includes(mutation.name));
+  }
+  assert.deepEqual(changedBillingPrompts, [
+    "verify-03",
+    "verify-04",
+    "first-run-win32-jetbrains",
+    "first-run-linux-cli",
+  ]);
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
@@ -1144,6 +1227,7 @@ test("each errata changes only its selected assignments and first runs and keeps
     [errataThirteen, ["--edition-two-errata-thirteen"]],
     [errataFourteen, ["--edition-two-errata-fourteen"]],
     [errataFifteen, ["--edition-two-errata-fifteen"]],
+    [errataSixteen, ["--edition-two-errata-sixteen"]],
   ]) {
     const output = fixture(t).file;
     const generated = spawnSync(

@@ -6,6 +6,7 @@ import { applyReviewMutation } from "../scripts/verify01-review-runtime.mjs";
 import {
   NATIVE_TASK_EDITION_2,
   NATIVE_TASK_ERRATA_15,
+  NATIVE_TASK_ERRATA_16,
   reviewSpecsForTaskEdition,
 } from "../scripts/verify01-review-specs.mjs";
 import { normalizeLkAccountPart } from "../src/lib/lk-account-api.cjs";
@@ -14,7 +15,7 @@ import { aggregateUsage } from "../src/lib/session-usage.js";
 
 const specs = reviewSpecsForTaskEdition(
   NATIVE_TASK_EDITION_2,
-  NATIVE_TASK_ERRATA_15,
+  NATIVE_TASK_ERRATA_16,
 );
 const source = readFileSync(
   new URL("../src/lib/lk-account-api.cjs", import.meta.url),
@@ -148,6 +149,87 @@ test("LK grand total is already net of refunds and model rows retain their own a
       ...usage,
       total: { ...usage.total, cost: 17 - refund },
     });
+  }
+});
+
+test("each LK control catches one omission without changing the other reported values", () => {
+  const usage = {
+    unit: "算力",
+    grand_total: { cost: 17, refunded_cost: 3 },
+    by_model: [{ model, cost: 17, refunded_cost: 3 }],
+  };
+  const fields = {
+    "verify-03": {
+      kind: "pricing",
+      input: pricing,
+      read: (result) => ({
+        model: result.model,
+        unit: result.unit,
+        divisor: result.tokenDivisor,
+        input: result.groups[0].inputPerMillion,
+        output: result.groups[0].outputPerMillion,
+      }),
+      expected: {
+        model,
+        unit: "算力",
+        divisor: 1_000_000,
+        input: 6,
+        output: 13,
+      },
+      changes: {
+        "apply-lk-discount-twice": "input",
+        "change-lk-price-divisor": "divisor",
+        "reuse-lk-input-rate-for-output": "output",
+        "truncate-lk-pricing-model": "model",
+        "report-lk-pricing-in-usd": "unit",
+      },
+    },
+    "verify-04": {
+      kind: "usage",
+      input: usage,
+      read: (result) => ({
+        model: result.models[0].model,
+        unit: result.unit,
+        cost: result.total.cost,
+        refund: result.total.refunded_cost,
+      }),
+      expected: { model, unit: "算力", cost: 17, refund: 3 },
+      changes: {
+        "subtract-lk-refund-twice": "cost",
+        "omit-lk-usage-refund": "refund",
+        "truncate-lk-usage-model": "model",
+        "report-lk-usage-in-usd": "unit",
+      },
+    },
+  };
+  const previous = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_15,
+  );
+  for (const [id, { kind, input, read, expected, changes }] of Object.entries(
+    fields,
+  )) {
+    const before = previous.find((spec) => spec.taskId === id).mutants;
+    const current = specs.find((spec) => spec.taskId === id).mutants;
+    assert.deepEqual(current.slice(0, before.length), before);
+    assert.equal(current.length, before.length + 3);
+    const original = normalizeLkAccountPart(kind, input);
+    assert.deepEqual(read(original), expected);
+    for (const [name, field] of Object.entries(changes)) {
+      const changed = changedNormalizer(id, name);
+      const result = changed(kind, input);
+      const actual = read(result);
+      // Ignoring just the affected field makes this fault invisible.
+      assert.notEqual(actual[field], expected[field], name);
+      assert.deepEqual({ ...actual, [field]: expected[field] }, expected, name);
+      const otherKind = kind === "pricing" ? "usage" : "pricing";
+      const otherInput = kind === "pricing" ? usage : pricing;
+      assert.deepEqual(
+        changed(otherKind, otherInput),
+        normalizeLkAccountPart(otherKind, otherInput),
+        name,
+      );
+    }
   }
 });
 

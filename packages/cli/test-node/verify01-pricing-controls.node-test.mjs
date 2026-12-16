@@ -7,8 +7,9 @@ import {
   NATIVE_TASK_ERRATA_15,
   reviewSpecsForTaskEdition,
 } from "../scripts/verify01-review-specs.mjs";
-import { priceRollup } from "../src/lib/llm-pricing.js";
+import { estimateCost, priceRollup } from "../src/lib/llm-pricing.js";
 import {
+  DOCUMENTED_ANTHROPIC_MODELS,
   DOCUMENTED_OPENAI_MODELS,
   GPT6_PRICING_TERMS,
 } from "../src/lib/model-context-catalog.js";
@@ -155,6 +156,49 @@ test("equal component totals preserve distinct per-request price tiers", async (
   assert.ok(mixed > short);
   assert.equal(mergedCost(changed, at), short);
   assert.equal(mergedCost(changed, split), short);
+});
+
+test("an individual price estimate cannot verify cache handling by the aggregator", async () => {
+  const changed = await changedMerge(
+    "drop-cache-tokens-from-request-threshold",
+  );
+  const at = request(threshold);
+  const over = request(threshold, 1);
+  const original = verifyOriginal([over]);
+  const direct = estimateCost({ ...identity, ...over });
+  assert.equal(direct.matched, true);
+  assert.equal(direct.totalCost, original);
+  assert.equal(mergedCost(changed, [at]), verifyOriginal([at]));
+  assert.ok(mergedCost(changed, [over]) < original);
+});
+
+test("the aggregation path honors equivalent regional evidence for models that require it", () => {
+  const model = "claude-haiku-5-5";
+  const { threshold } =
+    DOCUMENTED_ANTHROPIC_MODELS[model].pricingTerms.longContext;
+  const raw = {
+    inputTokens: threshold,
+    cacheReadTokens: 1,
+    outputTokens: 1000,
+  };
+  const identity = { model, provider: "anthropic" };
+  const rollup = (extra) =>
+    aggregateUsage([
+      {
+        type: "token_usage",
+        data: { ...identity, usage: { ...raw, ...extra } },
+      },
+    ]);
+  const direct = estimateCost({ ...identity, ...raw });
+  assert.equal(direct.matched, true);
+  assert.equal(priceRollup(rollup({})).cost.unpricedCount, 1);
+  for (const evidence of [
+    { regional_processing: false },
+    { regionalProcessing: false },
+    { inference_geo: "global" },
+  ]) {
+    assert.equal(cost(rollup(evidence)), direct.totalCost);
+  }
 });
 
 test("omitted zero cache-write durations can mask a price-tier merge", async () => {

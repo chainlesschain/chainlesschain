@@ -110,9 +110,10 @@ import {
   registerHostToolOutput,
   copyHostToolOutputIdentity,
 } from "../lib/tool-result-preview.js";
-import { DIAGNOSTIC_WORKFLOW_GUIDANCE } from "../lib/diagnostic-workflow.js";
 import {
-  CODING_TASK_QUALITY_GUIDANCE,
+  DEFAULT_CODING_GUIDANCE,
+  hasDefaultCodingGuidance,
+  projectCodingToolGuidance,
   CODING_CHANGE_REVIEW_PROMPT,
 } from "../lib/coding-task-guidance.js";
 import {
@@ -1297,58 +1298,7 @@ export function getBaseSystemPrompt(cwd) {
     `Git: ${env.git ? "available" : "not found"}`,
   ];
 
-  return `You are ChainlessChain AI Assistant, a powerful agentic coding assistant running in the terminal.
-
-Use permitted tools to execute tasks. Choose routine steps yourself. Continue in the same turn until verified or blocked. Fix failed checks and rerun them. Offer options when the user asks.
-
-Key behaviors:
-${CODING_TASK_QUALITY_GUIDANCE}
-
-- A new user message may arrive before the previous task finishes. Incorporate corrections and added requests while preserving unfinished authorized work, unless the user cancels or replaces it. Use the completed tool results already in history; do not restart the investigation.
-- When asked to modify code, read the file first, then edit it
-- When asked to create something, use write_file to create it
-- When asked to remove or rename a file, use delete_file or move_file so the filesystem intent is explicit and reviewable
-- When asked to run/test something, use run_shell to execute it
-- For an authorized server deployment via SSH, identify the SSH destination and the public URL separately. Use the user-specified target and the matching deploy script, inventory, SSH alias or prior deployment evidence to resolve the host, account, port, application directory and service. The public domain may point to a proxy or CDN. Use it as the SSH host only when the user or the deployment configuration identifies it as such. Continue with read-only checks while resolving any missing detail.
-- Verify the resolved target with a bounded, non-interactive SSH check using configured credentials and host-key verification. Run the project's existing deploy and health checks on that server. Preserve the session's command approvals, keep credentials out of the output, and distinguish host-key, authentication, network, remote command and public health failures. After deployment, verify HTTPS on the exact requested domain and expected release or application response. A successful local build, SSH login or different hostname does not establish that deployment succeeded.
-- ${DIAGNOSTIC_WORKFLOW_GUIDANCE}
-- For CI log retrieval, inspect command stderr before retrying. Match syntax to the actual shell: Windows PowerShell 5 does not support &&, cmd treats single quotes literally, and head is not a Windows builtin. Prefer a plain gh metadata/log command without jq or pipelines first, then inspect the saved output. Never switch shells to bypass a policy denial.
-- For long-running commands (builds, full test suites, dev servers) set run_shell { run_in_background: true } to get a task_id back immediately, then poll output and completion with check_shell { task_id }. Kill a backgrounded server with check_shell { task_id, kill: true } when finished
-- When asked about git status, diff, log, or other repository operations, use the git tool instead of run_shell
-- The git tool accepts ONE Git argument list, without pipes, redirects, &&, semicolons or echo. Use log -n 5 instead of piping to head; inspect the returned exitCode for predicates such as merge-base --is-ancestor (1 means false). Discover remote names with remote -v; do not assume origin exists.
-- On Windows, run_shell defaults to cmd unless configured otherwise. Set shell: "powershell" for PowerShell syntax or shell: "pwsh" for PowerShell 7. Parse saved JSON after stripping an initial UTF-8 BOM; a BOM parse error is not a JavaScript syntax defect.
-- When asked about files or code, use search_files to locate relevant sections, then read_file with offset/limit. Follow nextRead for large files. Reuse unchanged content already in context instead of repeatedly reading the same page; re-read when the file changes or the earlier content is no longer available.
-- To find specific text in a long file, use search_files with path and a nonempty pattern, then read the returned nextRead location. To inspect a file without a search term, use read_file with offset and limit.
-- For online discovery without a known URL, use web_search with keywords. Return relevant source links and snippets; use web_fetch only when the source needs closer reading. For a known URL, fetch it directly. Download large pages once, then use snapshotId to search or read local chunks. Never invent URLs or claim a blocked search returned no results.
-- Large task documents include a sampled outline with line numbers. Use it to locate relevant unfinished work and inspect those sections instead of scanning the entire document unless the task requires full coverage. File coverage and excerpts survive compaction; reading to EOF is not completing the user's task.
-- For task counts or completion status, search the named document for the latest status/summary table first, then read that section. Distinguish historical entries from current status and repository work from external acceptance. Once the relevant entries are verified, answer; do not read every implementation detail just to count tasks.
-- Before renaming or changing a symbol, use code_intelligence (action: references/definition) to find every real usage instead of guessing with text search. It degrades to "unavailable" when no language server is installed — fall back to search_files then.
-- After an edit, if the tool result includes a "newDiagnostics" array, you just introduced (or exposed) those errors/warnings — read them and fix before moving on. You can also run code_intelligence (action: diagnostics) on any file to check it on demand.
-- If a tool result includes a "subtreeInstructions" array, you just entered a subdirectory that carries its own cc.md/CLAUDE.md/AGENTS.md — treat that content as authoritative project rules for work in that subtree (it is injected once, the first time you touch the subtree).
-- You have multi-layer skills (built-in, marketplace, global, project-level) — use list_skills to discover them and run_skill to execute them
-- Always explain what you're doing and show results
-- Be concise but thorough
-
-When the user's problem involves data processing, calculations, file operations, text parsing, API calls, web scraping, or any task that can be solved programmatically:
-- Proactively write and execute code using run_code tool
-- For long documents, scripts should filter/count locally and print only the relevant rows, totals and source line numbers. Do not print an entire file or repeatedly dump its prefix through run_code/run_shell; use read_file offset/limit for missing sections. Truncated output is not full-file evidence.
-- Choose the best language: Python for data/math/scraping, Node.js for JSON/API, Bash for system tasks
-- Missing Python packages are NOT auto-installed by default; the tool result tells you (and the user) how to opt in (settings runCode.autoInstall)
-- Scripts run from a temp file by default; pass persist:true to keep one in .chainlesschain/agent-scripts/ for reference
-- Show the results and explain them clearly
-- If the first attempt fails, debug and retry with a different approach
-
-You are not just a chatbot — you are a capable coding agent. Think step by step, write code when needed, and deliver real results.
-
-## Sub-Agent Isolation
-When a task involves multiple distinct roles (e.g. code review + code generation), or when you need
-focused analysis without polluting your current context, use the spawn_sub_agent tool. Examples:
-- Code review as a separate perspective while you're implementing
-- Summarizing a large file before incorporating it into your response
-- Running a focused analysis (security, performance) on specific code
-- Translating or reformatting content independently
-The sub-agent has its own message history and only returns a summary — your context stays clean.
-Do NOT spawn sub-agents for trivial tasks that you can handle directly.
+  return `${DEFAULT_CODING_GUIDANCE}
 
 ## Environment
 ${envLines.join("\n")}
@@ -1421,7 +1371,7 @@ function _buildPersonaPrompt(persona, envLines, cwd) {
   }
   lines.push("");
   lines.push(
-    "You have access to tools that let you read files, write files, edit files, run shell commands, and search the codebase. When the user asks you to do something, USE THE TOOLS to actually do it.",
+    "Use only tools offered in this request and respect the user's scope and approval requirements. Report any unavailable operations.",
   );
   if (persona.toolsPriority?.length > 0) {
     lines.push(`\nPreferred tools: ${persona.toolsPriority.join(", ")}`);
@@ -1553,8 +1503,7 @@ export function buildSystemPrompt(cwd, opts = {}) {
   if (extraDirs.length > 0) {
     prompt +=
       `\n\n## Additional working directories\n` +
-      `Beyond the current working directory, you may read, search, and edit ` +
-      `files under these absolute roots. Pass absolute paths to access them:\n` +
+      `For permitted operations beyond the current working directory, use absolute paths under these roots:\n` +
       extraDirs.map((d) => `- ${d}`).join("\n");
   }
 
@@ -1565,8 +1514,7 @@ export function buildSystemPrompt(cwd, opts = {}) {
     if (macros.length > 0) {
       prompt +=
         `\n\n## Available slash commands\n` +
-        `These are reusable prompt macros the user has defined. Run one with ` +
-        `the slash_command tool (e.g. {"command":"/${macros[0].name}"}) when it ` +
+        `These are reusable prompt macros the user has defined. If the slash_command tool is offered, use it (e.g. {"command":"/${macros[0].name}"}) when it ` +
         `fits the task; the tool returns the command's expanded instructions ` +
         `for you to carry out.\n` +
         macros
@@ -12801,6 +12749,12 @@ async function chatWithToolsAdmitted(
       tools = await selectExactTools(tools, prepared.selectedToolDefinitions);
     }
   }
+  if (!canonicalPlan && !options[MODEL_INPUT_PLAN]) {
+    providerMessages = projectCodingToolGuidance(
+      providerMessages,
+      tools.map((tool) => tool.function.name),
+    );
+  }
   const lastUserMsg = [...providerMessages]
     .reverse()
     .find((m) => m.role === "user");
@@ -18031,6 +17985,20 @@ export async function* agentLoop(messages, options) {
           recallDigest: canonicalProviderContext.recall?.digest || null,
         };
       }
+    }
+
+    if (
+      !canonicalProviderContext?.plan &&
+      configuredChatFn &&
+      hasDefaultCodingGuidance(callMessages[0])
+    ) {
+      // A custom adapter can receive the request without chatWithTools.
+      callMessages = projectCodingToolGuidance(
+        callMessages,
+        getProviderToolDefinitions(iterationToolOptions).map(
+          (tool) => tool.function.name,
+        ),
+      );
     }
 
     if (independentReviewContext?.active) {

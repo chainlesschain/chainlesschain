@@ -1097,6 +1097,203 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("ChainlessChain AI Assistant");
   });
 
+  describe("per-request built-in tool guidance", () => {
+    const files = [
+      "read_file",
+      "search_files",
+      "list_dir",
+      "write_file",
+      "edit_file",
+      "edit_file_hashed",
+    ];
+    const capture = async (system, options = {}) => {
+      let request;
+      const previous = globalThis.fetch;
+      globalThis.fetch = vi.fn(async (_url, init) => {
+        request = JSON.parse(init.body);
+        return {
+          ok: true,
+          json: async () => ({
+            message: { role: "assistant", content: "Done." },
+          }),
+        };
+      });
+      try {
+        await chatWithTools(
+          [system, { role: "user", content: "Review this project." }],
+          {
+            cwd: tempDir,
+            provider: "ollama",
+            model: "test",
+            baseUrl: "http://localhost:11434",
+            contextMemorySkipPlanning: true,
+            ...options,
+          },
+        );
+      } finally {
+        globalThis.fetch = previous;
+      }
+      return {
+        text: request.messages[0].content,
+        tools: request.tools.map((t) => t.function.name),
+      };
+    };
+
+    it("keeps the full default and appended rules intact across changing tool sets", async () => {
+      _mockProjectRoot = tempDir;
+      _mockProjectConfig = { name: "demo" };
+      fs.mkdirSync(join(tempDir, ".chainlesschain"));
+      writeFileSync(
+        join(tempDir, ".chainlesschain", "rules.md"),
+        "Project rule mentions run_shell.",
+      );
+      const original =
+        buildSystemPrompt(tempDir) + "\n\nCustom note about run_code.";
+      const suffix = original.slice(original.indexOf("## Project Rules"));
+      const system = Object.freeze({ role: "system", content: original });
+      expect((await capture(system)).text).toBe(original);
+      const onlyFiles = await capture(system, {
+        enabledToolNames: files,
+        exactToolNames: true,
+      });
+      expect(onlyFiles.tools.sort()).toEqual([...files].sort());
+      expect(onlyFiles.text.endsWith(suffix)).toBe(true);
+      const policy = onlyFiles.text.slice(0, -suffix.length);
+      expect(policy).toContain("write_file");
+      expect(policy).toContain("nextRead");
+      expect(policy).toContain("With file tools only");
+      expect(policy).not.toMatch(
+        /run_code|run_shell|check_shell|web_fetch|web_search|spawn_sub_agent|delete_file|move_file|list_skills|code_intelligence|use the git tool/,
+      );
+      const granted = await capture(system, {
+        enabledToolNames: [...files, "run_shell"],
+      });
+      expect(granted.text).toContain("use run_shell to execute it");
+      expect(granted.text).not.toContain("check_shell");
+      expect(granted.text).not.toContain("execute code using run_code");
+      expect(system.content).toBe(original);
+    });
+
+    it("respects no-tool and read-only selections without rewriting custom instructions", async () => {
+      const system = { role: "system", content: buildSystemPrompt(tempDir) };
+      const none = await capture(system, { enabledToolNames: [] });
+      expect(none.tools).toEqual([]);
+      expect(none.text).toContain("This request has no tools.");
+      expect(none.text).not.toMatch(/read_file|write_file|run_shell|run_code/);
+      const read = await capture(system, {
+        enabledToolNames: [...files, "run_code"],
+        disabledTools: ["run_code"],
+        contextMemorySelectedToolNames: ["read_file", "run_code"],
+      });
+      expect(read.tools).toEqual(["read_file"]);
+      expect(read.text).toContain("read_file");
+      expect(read.text).not.toMatch(
+        /write_file|search_files|run_shell|run_code/,
+      );
+      const custom = {
+        role: "system",
+        content: "Custom policy. Never use run_shell or run_code.",
+      };
+      expect((await capture(custom, { enabledToolNames: [] })).text).toBe(
+        custom.content,
+      );
+    });
+
+    it("uses the budget-selected schemas and keeps the request bound to its plan", async () => {
+      const {
+        prepareCanonicalProviderContext,
+        getCanonicalProviderSourceMapping,
+      } =
+        await import("../../src/lib/context-memory-kernel/provider-context.js");
+      const tools = getAgentToolDefinitions({
+        names: ["read_file", "run_shell"],
+      }).map((tool) =>
+        tool.function.name === "run_shell"
+          ? {
+              ...tool,
+              function: {
+                ...tool.function,
+                description: "oversized ".repeat(10000),
+              },
+            }
+          : tool,
+      );
+      const original =
+        buildSystemPrompt(tempDir) + "\n\nKeep this instruction.";
+      const prepared = await prepareCanonicalProviderContext(
+        [
+          { role: "system", content: original },
+          { role: "user", content: "Inspect the code." },
+        ],
+        {
+          provider: "ollama",
+          contextMemoryModelWindowTokens: 8192,
+          maxOutputTokens: 512,
+          contextMemoryEnv: {
+            CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default",
+          },
+          contextMemoryRecall: false,
+          contextMemoryFilePath: join(tempDir, "memory.json"),
+          contextMemoryToolDefinitions: tools,
+        },
+      );
+      expect(prepared.selectedToolNames).toEqual(["read_file"]);
+      expect(prepared.messages[0].content).toContain("read_file");
+      expect(prepared.messages[0].content).not.toContain("run_shell");
+      expect(
+        prepared.messages[0].content.endsWith("Keep this instruction."),
+      ).toBe(true);
+      expect(
+        getCanonicalProviderSourceMapping(prepared.plan, {
+          messages: prepared.messages,
+          tools: prepared.selectedToolDefinitions,
+        }),
+      ).not.toBeNull();
+    });
+
+    it("projects the current read pause for a custom adapter without changing history", async () => {
+      writeFileSync(join(tempDir, "sample.txt"), "one line");
+      const system = { role: "system", content: buildSystemPrompt(tempDir) };
+      const original = system.content;
+      const prompts = [];
+      for await (const _event of agentLoop(
+        [system, { role: "user", content: "Inspect sample.txt." }],
+        {
+          cwd: tempDir,
+          enabledToolNames: ["read_file", "list_dir"],
+          contextMemorySkipPlanning: true,
+          autoCompact: false,
+          chatFn: async (messages) => {
+            prompts.push(messages[0].content);
+            if (prompts.length > 3)
+              return { message: { role: "assistant", content: "Inspected." } };
+            return {
+              message: {
+                role: "assistant",
+                tool_calls: [
+                  {
+                    id: "pause-" + prompts.length,
+                    type: "function",
+                    function: {
+                      name: "read_file",
+                      arguments: JSON.stringify({ path: "sample.txt" }),
+                    },
+                  },
+                ],
+              },
+            };
+          },
+        },
+      )) {
+        // Exercise the real one-turn read pause.
+      }
+      expect(prompts).toHaveLength(4);
+      expect(prompts[0]).toContain("read_file");
+      expect(prompts[3]).not.toContain("read_file");
+      expect(system.content).toBe(original);
+    });
+  });
+
   it("appends rules.md when present", () => {
     _mockProjectRoot = tempDir;
     _mockProjectConfig = { name: "test" };

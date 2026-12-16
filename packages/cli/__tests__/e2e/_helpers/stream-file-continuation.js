@@ -9,6 +9,8 @@ const marker = "[File read progress]\n";
 const answer = (content) => ({ role: "assistant", content });
 
 export function createHostFixture(workspace, mode) {
+  if (mode === "--write-visibility")
+    return createWriteVisibilityFixture(workspace);
   if (mode === "--directory-search")
     return createDirectorySearchFixture(workspace);
   if (mode === "--search-compaction")
@@ -19,6 +21,111 @@ export function createHostFixture(workspace, mode) {
     return createSearchRecoveryFixture(workspace);
   assert.equal(mode, undefined, "unknown file-continuation scenario");
   return createFileContinuationFixture(workspace);
+}
+
+// Replay 49794788830 / 17005946193 with synthetic lines. The write succeeded,
+// but the next provider request still marked the superseded 72 lines as read.
+export function createWriteVisibilityFixture(workspace) {
+  const draft = "draft.txt";
+  const other = "notes.txt";
+  const lines = (n, label) =>
+    Array.from({ length: n }, (_, i) => label + " " + i).join("\n");
+  const updated = lines(59, "updated");
+  writeFileSync(join(workspace, draft), lines(72, "draft"), { flag: "wx" });
+  writeFileSync(join(workspace, other), "first\nsecond", { flag: "wx" });
+  const call = (id, name, args) => ({
+    id,
+    type: "function",
+    function: { name, arguments: JSON.stringify(args) },
+  });
+  const batch = (...tool_calls) => ({ ...answer(""), tool_calls });
+  const terminal = "Read context checked.";
+  let turn = 0;
+  const checks = [];
+  return serveCustom({
+    prompt:
+      "Check the draft and notes. Replace the draft and verify its contents.",
+    terminal,
+    minCompactions: 0,
+    diagnostics: () => ({ turn, checks }),
+    decide({ messages, tools }) {
+      const system = messages
+        .filter((m) => m.role === "system")
+        .map((m) => m.content)
+        .join("\n");
+      const names = tools.map((t) => t.function.name).sort();
+      assert.deepEqual(names, ["read_file", "search_files", "write_file"]);
+      // Verify the request, including turns after a mutation. The runtime
+      // must not recommend tools excluded by the selected tool set.
+      const unoffered =
+        system.match(
+          /\b(?:run_code|run_shell|check_shell|delete_file|move_file|web_search|web_fetch|code_intelligence|spawn_sub_agent|run_skill|list_skills)\b/g,
+        ) ?? [];
+      checks.push({
+        unoffered: [...new Set(unoffered)],
+        hasRead: system.includes("read_file"),
+      });
+      const result = (id) =>
+        JSON.parse(
+          messages
+            .findLast((m) => m.tool_call_id === id)
+            .content.split("\n\n[Budget ")[0],
+        );
+      const checkContext = (page, expected) => {
+        if (expected !== null) assert.equal(page.range.totalLines, expected);
+        const retained = page.retainedReadContext.filter(
+          (t) =>
+            t.startsWith("[Current run file read progress") ||
+            t.startsWith("[File excerpts retained across compaction"),
+        );
+        assert.equal(retained.length, 2);
+        for (const part of retained) {
+          const entries = JSON.parse(part.split("\n")[1]);
+          assert.ok(entries.some((row) => row.path.endsWith(other)));
+          const entry = entries.find((row) => row.path.endsWith(draft));
+          assert.equal(Boolean(entry), expected !== null);
+          // The first read of the new version has no confirmed cursor yet.
+          if (entry?.lastReadRange)
+            assert.equal(entry.lastReadRange.totalLines, expected);
+        }
+      };
+      switch (++turn) {
+        case 1:
+          return batch(
+            call("initial", "read_file", { path: draft, offset: 1, limit: 44 }),
+            call("notes", "read_file", { path: other, offset: 1, limit: 1 }),
+          );
+        case 2:
+          return batch(
+            call("tail", "read_file", { path: draft, offset: 35, limit: 50 }),
+          );
+        case 3:
+          checkContext(result("tail"), 72);
+          return batch(
+            call("write", "write_file", { path: draft, content: updated }),
+          );
+        case 4:
+          assert.equal(result("write").success, true);
+          assert.equal(readFileSync(join(workspace, draft), "utf8"), updated);
+          checkContext(result("write"), null);
+          return batch(
+            call("saved", "read_file", { path: draft, offset: 1, limit: 100 }),
+          );
+        case 5:
+          checkContext(result("saved"), 59);
+          assert.equal(result("saved").content, updated);
+          return answer(terminal);
+        default:
+          throw Error("unexpected extra request");
+      }
+    },
+    verify() {
+      assert.equal(turn, 5);
+      for (const check of checks)
+        assert.deepEqual(check, { unoffered: [], hasRead: true });
+      return { verifiedRequests: turn, savedLines: 59 };
+    },
+  });
 }
 
 // 49742816226 / 16977310025, event 233. Windows split the literal phrase

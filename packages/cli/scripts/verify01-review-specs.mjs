@@ -14,6 +14,7 @@ export const NATIVE_TASK_ERRATA_12 = "native-maintenance-36plus9/v2-errata-12";
 export const NATIVE_TASK_ERRATA_13 = "native-maintenance-36plus9/v2-errata-13";
 export const NATIVE_TASK_ERRATA_14 = "native-maintenance-36plus9/v2-errata-14";
 export const NATIVE_TASK_ERRATA_15 = "native-maintenance-36plus9/v2-errata-15";
+export const NATIVE_TASK_ERRATA_16 = "native-maintenance-36plus9/v2-errata-16";
 
 export const VERIFY01_REVIEW_SPECS = [
   {
@@ -692,10 +693,81 @@ function animationBudgetMutants15() {
   ];
 }
 
+function withLineEndings({ name, find, replace }) {
+  return {
+    name,
+    find,
+    replace,
+    alternatives: [
+      {
+        find: find.replaceAll("\n", "\r\n"),
+        replace: replace.replaceAll("\n", "\r\n"),
+      },
+    ],
+  };
+}
+
+// The same unit and model fields occur in other account responses. Bind each
+// change to the relevant branch, keeping the remaining public values intact.
+const lkBillingChecks16 = {
+  "verify-03": [
+    {
+      name: "reuse-lk-input-rate-for-output",
+      find: "outputPerMillion: number(row.output_token_price),",
+      replace: "outputPerMillion: number(row.input_token_price),",
+    },
+    {
+      name: "truncate-lk-pricing-model",
+      find: "model: text(data.name),",
+      replace: "model: text(data.name)?.slice(0, -1),",
+    },
+    withLineEndings({
+      name: "report-lk-pricing-in-usd",
+      find: 'unit: "算力",\n      tokenDivisor: 1000000,',
+      replace: 'unit: "USD",\n      tokenDivisor: 1000000,',
+    }),
+  ],
+  "verify-04": [
+    {
+      name: "omit-lk-usage-refund",
+      find: "total: counts(data.grand_total),",
+      replace: "total: { ...counts(data.grand_total), refunded_cost: 0 },",
+    },
+    withLineEndings({
+      name: "truncate-lk-usage-model",
+      find: "model: text(row.model),\n        type: text(row.model_type),",
+      replace:
+        "model: text(row.model)?.slice(0, -1),\n        type: text(row.model_type),",
+    }),
+    withLineEndings({
+      name: "report-lk-usage-in-usd",
+      find: 'unit: "算力",\n      scope: text(data.scope),',
+      replace: 'unit: "USD",\n      scope: text(data.scope),',
+    }),
+  ],
+};
+
 export function reviewSpecsForTaskEdition(edition, errata) {
   if (edition === undefined) return VERIFY01_REVIEW_SPECS;
   if (edition !== NATIVE_TASK_EDITION_2)
     throw new Error("unknown review task edition");
+  if (errata === NATIVE_TASK_ERRATA_16)
+    return reviewSpecsForTaskEdition(edition, NATIVE_TASK_ERRATA_15).map(
+      (spec) => {
+        const extra = lkBillingChecks16[spec.taskId];
+        if (!extra) return spec;
+        return {
+          ...spec,
+          mutants: [
+            ...spec.mutants,
+            ...extra.map((change) => ({
+              ...change,
+              sourcePath: "packages/cli/src/lib/lk-account-api.cjs",
+            })),
+          ],
+        };
+      },
+    );
   const matchBranch = "if (e.exact ? m === e.match : m.includes(e.match)) {";
   const additionalPricingMutants = [
     ...["sonnet", "haiku"].map((family) => ({
@@ -806,17 +878,6 @@ export function reviewSpecsForTaskEdition(edition, errata) {
       if (spec.taskId === "verify-09") {
         const strictResult =
           "            cutoff,\n            entries: context.map((entry) => ({";
-        const withLineEndings = ({ name, find, replace }) => ({
-          name,
-          find,
-          replace,
-          alternatives: [
-            {
-              find: find.replaceAll("\n", "\r\n"),
-              replace: replace.replaceAll("\n", "\r\n"),
-            },
-          ],
-        });
         return {
           ...spec,
           mutants: [
