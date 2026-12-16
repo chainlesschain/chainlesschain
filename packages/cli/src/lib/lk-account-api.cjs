@@ -200,10 +200,24 @@ async function fetchLkAccount(
   await Promise.all(
     Object.entries(requests).map(async ([kind, path]) => {
       try {
-        result[kind] = normalizeLkAccountPart(
-          kind,
-          await getJson(fetcher, origin, path, connection.apiKey),
-        );
+        const data = await getJson(fetcher, origin, path, connection.apiKey);
+        if (kind === "pricing") {
+          // Bind the raw identifier before display text can be truncated.
+          // Only explicitly registered LK aliases denote the same model.
+          const name = data?.name;
+          if (
+            typeof name !== "string" ||
+            name.length > 256 ||
+            /[\r\n\0]/.test(name) ||
+            canonicalLkModel(name) !== model
+          ) {
+            result.pricing = null;
+            result.errors.pricing = "无法核实价格对应的模型，请稍后刷新";
+            return;
+          }
+        }
+        result[kind] = normalizeLkAccountPart(kind, data);
+        if (kind === "pricing") result.pricing.model = model;
       } catch {
         result[kind] = null;
         result.errors[kind] = "查询失败，请检查 Key 权限或稍后刷新";

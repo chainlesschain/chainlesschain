@@ -71,30 +71,67 @@ const fetchFixture = (url) => {
         : "balance";
   return Promise.resolve(new Response(JSON.stringify(fixtures[kind])));
 };
+const withPricingName = (name) => (url) =>
+  url.endsWith("/pricing")
+    ? Promise.resolve(Response.json({ ...fixtures.pricing, name }))
+    : fetchFixture(url);
 
 describe("fresh LK account data", () => {
   it("queries pricing using the corresponding renamed model without changing its family", async () => {
     for (const [model, canonical] of [
+      ["tt-6.1-sol", "gpt-6.1-sol"],
       ["tt-6-luna", "gpt-6-luna"],
       ["fb-5-2", "claude-fable-5-2"],
       ["gem-3.8-flash", "gemini-3.8-flash"],
     ]) {
-      const fetcher = vi.fn(fetchFixture);
-      const result = await queryLkAccount(
-        {},
-        {
-          config: { llm: { ...config.llm, model } },
-          fetcher,
-        },
-      );
-      expect(result.model).toBe(canonical);
-      expect(
-        fetcher.mock.calls.some(([url]) =>
-          url.endsWith(`/models/${canonical}/pricing`),
-        ),
-      ).toBe(true);
+      for (const name of [model, canonical]) {
+        const fetcher = vi.fn(withPricingName(name));
+        const result = await queryLkAccount(
+          {},
+          { config: { llm: { ...config.llm, model } }, fetcher },
+        );
+        expect(result.model).toBe(canonical);
+        expect(result.partial).toBe(false);
+        expect(result.pricing.model).toBe(canonical);
+        expect(result.pricing.groups[0].inputPerMillion).toBe(2);
+        expect(
+          fetcher.mock.calls.some(([url]) =>
+            url.endsWith(`/models/${canonical}/pricing`),
+          ),
+        ).toBe(true);
+      }
     }
   });
+  it.each([
+    ["tt-6-luna", "claude-fable-5-2"],
+    ["gpt-6.1-sol", "gpt-6-sol"],
+    ["gpt-6.1-sol", "GPT-6.1-SOL"],
+    ["gpt-6.1-sol", "tt-6-luna"],
+    ["gpt-6.1-sol", "gpt-6.1-sol\n"],
+    ["gpt-6.1-sol", ""],
+    ["gpt-6.1-sol", undefined],
+    ["gpt-6.1-sol", 42],
+    ["x".repeat(256), "x".repeat(256) + "-different"],
+  ])(
+    "keeps the other account sections when pricing cannot be bound to %s (%s)",
+    async (model, name) => {
+      const result = await queryLkAccount(
+        { model },
+        { config, fetcher: withPricingName(name) },
+      );
+      expect(result.partial).toBe(true);
+      expect(Object.keys(result.errors)).toEqual(["pricing"]);
+      expect(result.pricing).toBeNull();
+      expect(result.balance.balance).toBe(0);
+      expect(result.usage.total.cost).toBe(2);
+      expect(result.records.rows).toHaveLength(2);
+      expect(formatLkAccount(result)).not.toContain("输入 2 / 输出 4");
+      expect(formatLkAccount(result)).toContain(result.errors.pricing);
+      expect(JSON.stringify(result)).not.toMatch(
+        /claude-fable-5-2|fixture-lk-secret|-different/,
+      );
+    },
+  );
   it("uses only the saved LK credential and returns explicit schemas, not secrets or inferred token joins", async () => {
     vi.stubEnv("OPENAI_API_KEY", "foreign-key");
     vi.stubEnv("CC_API_KEY", "foreign-key");
