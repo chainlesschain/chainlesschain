@@ -144,10 +144,21 @@ export function candidateExecutionDiagnostic(receipt, files) {
   const location = [
     ...message.matchAll(/\/workspace\/([^\n():]+):(\d+)(?::\d+)?/gu),
   ].find((match) => files.includes(match[1]));
-  const literalDifference =
-    /^AssertionError: (expected (?:true|false|null|undefined|-?\d+(?:\.\d+)?) to (?:be|equal) (?:true|false|null|undefined|-?\d+(?:\.\d+)?))(?=\s|$)/u.exec(
-      message,
-    )?.[1];
+  // Strip only Vitest's equality wrapper. candidatePreflightIssue validates
+  // the entire remaining line here and again when reading the mailbox.
+  const prefix = "AssertionError: ";
+  let literalDifference =
+    diagnosticCode === "CANDIDATE_ASSERTION_FAILED" &&
+    test?.outcome === "assertion_failure" &&
+    test.messages?.[0] === message &&
+    headline.startsWith(prefix)
+      ? headline.slice(prefix.length)
+      : undefined;
+  if (literalDifference?.includes(" to be "))
+    literalDifference = literalDifference.replace(
+      / \/\/ Object\.is equality$/u,
+      "",
+    );
   const candidate = {
     status: "candidate-failed",
     code: diagnosticCode,
