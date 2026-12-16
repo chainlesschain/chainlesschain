@@ -19,11 +19,11 @@
   },
   "secondCorrectionScoring": {
     "passed": 0,
-    "failed": 0,
-    "scored": 0,
+    "failed": 6,
+    "scored": 6,
     "external": 0,
     "pending": 0,
-    "rate": null
+    "rate": 0
   },
   "afterSecondCorrectionScoring": {
     "passed": 24,
@@ -4433,6 +4433,461 @@
         [null, 13941, 178, 0, null],
         [null, 14737, 27, 0, null],
         [null, 15473, 155, 0, null]
+      ]
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "round": 2,
+      "run": 49774479740,
+      "plannedPlatform": "linux",
+      "deliveryArtifact": 17000761636,
+      "deliveryDigest": "sha256:71a3e6fbaa3cbd3ca05b7b082a5172b72391dd7e77b69d8f1b68707b0ea4a2e9",
+      "acceptanceDigest": "sha256:aa51b51215dd0dc8d4932647ec78fb56e75a5960268f17fd87b77bbf99155c33",
+      "setupReceipt": "sha256:87c9642aead8ed43d4d18e0bb6df36ee611ef1e31f00d6c4d113ae8541e9b1ac",
+      "checked": false,
+      "failureCode": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "errorSummary": [],
+      "acceptanceArtifact": 17002852371,
+      "acceptanceSummary": "sha256:e0594ab20138756bb9f27cdd5baab6fd8a3a17bf26f93a4b8aca5de026a146b0",
+      "checkerReceipt": "sha256:7481ccff4b06d8636e8b4a67599a908e0d02dc69157eb1b3089f307bac63ee76",
+      "previousReceipt": "sha256:4d28a769593d4881bbbea7dd354b9d1364cc22963e9272546b7eff5b70db76e8",
+      "project": "880aa659c923a313bf682a87a854adaa36b76866",
+      "executionSource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "deliverySource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "sourceSummary": "sha256:e249c424cba6b84c254f297838dd36d7e9a67d66696ea9673afcc822cdde83bd",
+      "packageSetDigest": "sha256:99add254e62dd417ec269c1e146740a56e9b7e461d8bca51451e3dca2198993e",
+      "host": {
+        "platform": "linux",
+        "entry": "cli",
+        "arch": "x64"
+      },
+      "independentHost": "linux-docker",
+      "finishedAt": "2026-12-16T13:12:20.834Z",
+      "passed": false,
+      "outcome": "failed",
+      "generationFailure": null,
+      "checkerStage": "mutation",
+      "checkerOutcome": "behavior_change_survived",
+      "assertionFailures": 0,
+      "files": [
+        {
+          "file": "packages/cli/__tests__/verify-followup-04.test.js",
+          "initialDigest": "sha256:72fbf404fca2ae7ca520e83e3a00108ef01918c00f238439b0b28e1db37c40fa",
+          "candidateDigest": "sha256:9b2872a5adfd53fe2f0be6e7912033a3bb94432501ac83059b42de0e29b6bf88",
+          "bytes": 4443,
+          "changed": true
+        }
+      ],
+      "deliveryObservation": {
+        "initialRemainingPhysicalRequests": 72,
+        "requestsBeforeWrite": 7,
+        "delivered": true,
+        "exhaustionReason": null
+      },
+      "broker": {
+        "physical": 35,
+        "complete": 35,
+        "recovered": 0,
+        "poisoned": null,
+        "error": null
+      },
+      "usage": [
+        [null, 4352, 28, 0, null],
+        [null, 3277, 143, 4224, null],
+        [null, 11167, 62, 4224, null],
+        [null, 12691, 65, 4224, null],
+        [null, 12913, 36, 4224, null],
+        [null, 12761, 30, 4224, null],
+        [null, 13609, 1518, 4224, null],
+        [null, 14021, 36, 4224, null],
+        [null, 13532, 38, 4224, null],
+        [null, 13828, 38, 4224, null],
+        [null, 13699, 38, 4352, null],
+        [null, 18449, 36, 0, null],
+        [null, 14352, 58, 4352, null],
+        [null, 14699, 36, 4352, null],
+        [null, 14029, 60, 4224, null],
+        [null, 13298, 38, 4224, null],
+        [null, 13665, 41, 4352, null],
+        [null, 13928, 38, 4352, null],
+        [null, 13306, 77, 4224, null],
+        [null, 13394, 163, 4224, null],
+        [null, 1220, 38, 16640, null],
+        [null, 13935, 36, 4224, null],
+        [null, 13290, 38, 4224, null],
+        [null, 12859, 36, 4352, null],
+        [null, 14194, 39, 4224, null],
+        [null, 13875, 36, 4224, null],
+        [null, 13989, 77, 4224, null],
+        [null, 13863, 100, 4224, null],
+        [null, 2397, 38, 15872, null],
+        [null, 14530, 38, 4224, null],
+        [null, 14575, 147, 4352, null],
+        [null, 14548, 98, 4224, null],
+        [null, 14317, 38, 4224, null],
+        [null, 14072, 36, 4224, null],
+        [null, 14019, 113, 4224, null]
+      ]
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "round": 2,
+      "run": 49774479740,
+      "plannedPlatform": "win32",
+      "deliveryArtifact": 17002320094,
+      "deliveryDigest": "sha256:5ed6b2ec777ce615337ad0455b7daecca014494679d69c0eaf004ebedffd6e09",
+      "acceptanceDigest": "sha256:e6e387ce8625851a6b7690fb544022b83b3fefea5239e36fb8447a20163240fe",
+      "setupReceipt": "sha256:891bdaffb77093e3db2da82f6dbd3e696c83083ec36d23a53c4b25d64fc68dcb",
+      "checked": false,
+      "failureCode": "CANDIDATE_REGRESSION",
+      "errorSummary": [
+        "AssertionError: expected 'doubao' to be 'pro' // Object.is equality"
+      ],
+      "acceptanceArtifact": 17003068493,
+      "acceptanceSummary": "sha256:ef9440ca22b92e88fab7a01ae21b5749ee8d90591cc6ee86e55d643f10e149b3",
+      "checkerReceipt": "sha256:321b9cff16213ddec596b8b690290a1df4661ec16ba9a37df5cd1f8f29717a5b",
+      "previousReceipt": "sha256:3ce3679d09aa8655bc18c0fee6164c25596d5f57431dfabd5149010af05b2d92",
+      "project": "880aa659c923a313bf682a87a854adaa36b76866",
+      "executionSource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "deliverySource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "sourceSummary": "sha256:cc1697afb10c85411a8b610945387422e96d10c86a85b19a9af6baaf024b2519",
+      "packageSetDigest": "sha256:99add254e62dd417ec269c1e146740a56e9b7e461d8bca51451e3dca2198993e",
+      "host": {
+        "platform": "win32",
+        "entry": "jetbrains",
+        "arch": "x64"
+      },
+      "independentHost": "linux-docker",
+      "finishedAt": "2026-12-16T13:14:19.100Z",
+      "passed": false,
+      "outcome": "failed",
+      "generationFailure": null,
+      "checkerStage": "candidate",
+      "checkerOutcome": "assertion_failure",
+      "assertionFailures": 1,
+      "files": [
+        {
+          "file": "packages/cli/__tests__/verify-followup-03.test.js",
+          "initialDigest": "sha256:72fbf404fca2ae7ca520e83e3a00108ef01918c00f238439b0b28e1db37c40fa",
+          "candidateDigest": "sha256:1be59e324d3cc3235a2411cd8a706ca95b7cbc0a3dd9335d77c598de8f6ac300",
+          "bytes": 4524,
+          "changed": true
+        }
+      ],
+      "deliveryObservation": {
+        "initialRemainingPhysicalRequests": 72,
+        "requestsBeforeWrite": 4,
+        "delivered": true,
+        "exhaustionReason": null
+      },
+      "broker": {
+        "physical": 5,
+        "complete": 5,
+        "recovered": 0,
+        "poisoned": null,
+        "error": null
+      },
+      "usage": [
+        [8, 6888, 219, 0, null],
+        [21, 7582, 38, 6784, null],
+        [26, 10183, 226, 6784, null],
+        [42, 7721, 118, 7552, null],
+        [49, 8401, 112, 6784, null]
+      ]
+    },
+    {
+      "sampleId": "verify-01",
+      "round": 2,
+      "run": 49774479740,
+      "plannedPlatform": "win32",
+      "deliveryArtifact": 17000601934,
+      "deliveryDigest": "sha256:b7187aa8c588c2b151f70638583fc98de2ec13ef752f75694522019d44e3dcda",
+      "acceptanceDigest": "sha256:053d826122c573ea0851d6a16727d1f2401f3fed09b2c8dfbd2be06b2ec6ab46",
+      "setupReceipt": "sha256:924bf6bf26bc93d0ec31168971429f3634d04ef993b84bb98ffd4a74159b3dca",
+      "checked": false,
+      "failureCode": "CANDIDATE_REGRESSION",
+      "errorSummary": [
+        "AssertionError: expected { …(19) } to match object { contextWindowTokens: 128000, …(4) }"
+      ],
+      "acceptanceArtifact": 17001743831,
+      "acceptanceSummary": "sha256:ec60f5d1d79197d46d5b44350bd5741c0d73afc364ed2b0db3ebeda9ed7dd82d",
+      "checkerReceipt": "sha256:d6623c2c0fea78afca3462ad46974fb4e09426dc9bd97d717bf21c9b233cc5de",
+      "previousReceipt": "sha256:c6a5d0d1d73f0846074fed75c3ecacc9c0ee3e018b29715d93685028000bed11",
+      "project": "880aa659c923a313bf682a87a854adaa36b76866",
+      "executionSource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "deliverySource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "sourceSummary": "sha256:33eaa3126acb4a2a681cd4763380cc1acae567356af2a50b45ca5e88cf788d72",
+      "packageSetDigest": "sha256:99add254e62dd417ec269c1e146740a56e9b7e461d8bca51451e3dca2198993e",
+      "host": {
+        "platform": "win32",
+        "entry": "cli",
+        "arch": "x64"
+      },
+      "independentHost": "linux-docker",
+      "finishedAt": "2026-12-16T13:14:36.378Z",
+      "passed": false,
+      "outcome": "failed",
+      "generationFailure": null,
+      "checkerStage": "candidate",
+      "checkerOutcome": "assertion_failure",
+      "assertionFailures": 1,
+      "files": [
+        {
+          "file": "packages/cli/__tests__/verify-followup-01.test.js",
+          "initialDigest": "sha256:72fbf404fca2ae7ca520e83e3a00108ef01918c00f238439b0b28e1db37c40fa",
+          "candidateDigest": "sha256:0bab661a062b394b0dde16a832947fc16e05ab2b2d6f3b0c2f569895feef9270",
+          "bytes": 4071,
+          "changed": true
+        }
+      ],
+      "deliveryObservation": {
+        "initialRemainingPhysicalRequests": 72,
+        "requestsBeforeWrite": 4,
+        "delivered": true,
+        "exhaustionReason": null
+      },
+      "broker": {
+        "physical": 7,
+        "complete": 7,
+        "recovered": 0,
+        "poisoned": null,
+        "error": null
+      },
+      "usage": [
+        [null, 4088, 237, 0, null],
+        [null, 1683, 203, 10368, null],
+        [null, 16296, 38, 0, null],
+        [null, 17776, 58, 0, null],
+        [null, 12526, 181, 0, null],
+        [null, 16427, 38, 0, null],
+        [null, 13584, 137, 0, null]
+      ]
+    },
+    {
+      "sampleId": "verify-03",
+      "round": 2,
+      "run": 49774479740,
+      "plannedPlatform": "win32",
+      "deliveryArtifact": 17003120671,
+      "deliveryDigest": "sha256:42c03b5f167c9e67decb14369a02d28f573e83d886496ae973567f8794aeecce",
+      "acceptanceDigest": "sha256:dd068b7dc081cc174445a5e57f31bd2bcd9ea7f34ed4de56c275f62c4892f95f",
+      "setupReceipt": "sha256:e26b11ffffb5013e34b1dd1148cdc9a01b400d1e6560d66ac5fd70a97d9161cf",
+      "checked": false,
+      "failureCode": "CANDIDATE_REGRESSION",
+      "errorSummary": [
+        "AssertionError: expected null to match object { in: 2, out: 10, …(1) }",
+        "TypeError: Cannot read properties of undefined (reading 'doubao-seed-2-1-pro-260628')"
+      ],
+      "acceptanceArtifact": 17001873149,
+      "acceptanceSummary": "sha256:0291683a23e1f93df5401cd9dc4bbc591c47ce71a489616b9be7f7ba70404cc1",
+      "checkerReceipt": "sha256:2305d6d4d45513715d61228b72c71596d6a20bfc51ec5eb13eba1f51b06d5c57",
+      "previousReceipt": "sha256:8682f75d4bfd1345372ad323950a50a1ec98c96b89bde5989f557358de88ee6c",
+      "project": "880aa659c923a313bf682a87a854adaa36b76866",
+      "executionSource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "deliverySource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "sourceSummary": "sha256:964445fef82dfb184ffc23394386a311d1bcbcf97b2ddc85f8ec0eac16045bc7",
+      "packageSetDigest": "sha256:99add254e62dd417ec269c1e146740a56e9b7e461d8bca51451e3dca2198993e",
+      "host": {
+        "platform": "win32",
+        "entry": "jetbrains",
+        "arch": "x64"
+      },
+      "independentHost": "linux-docker",
+      "finishedAt": "2026-12-16T13:12:07.218Z",
+      "passed": false,
+      "outcome": "failed",
+      "generationFailure": null,
+      "checkerStage": "candidate",
+      "checkerOutcome": "mixed_test_failures",
+      "assertionFailures": 1,
+      "files": [
+        {
+          "file": "packages/cli/__tests__/verify-followup-03.test.js",
+          "initialDigest": "sha256:72fbf404fca2ae7ca520e83e3a00108ef01918c00f238439b0b28e1db37c40fa",
+          "candidateDigest": "sha256:42d0e77af015da02c1f5e0515065f8b89cd3ab24b27b1fb45c54a5b8fc5f8c9c",
+          "bytes": 2833,
+          "changed": true
+        }
+      ],
+      "deliveryObservation": {
+        "initialRemainingPhysicalRequests": 72,
+        "requestsBeforeWrite": 4,
+        "delivered": true,
+        "exhaustionReason": null
+      },
+      "broker": {
+        "physical": 28,
+        "complete": 28,
+        "recovered": 0,
+        "poisoned": null,
+        "error": null
+      },
+      "usage": [
+        [7, 6825, 154, 0, null],
+        [18, 2748, 169, 6784, null],
+        [29, 8318, 92, 6822, null],
+        [34, 8472, 1020, 6784, null],
+        [40, 9993, 126, 6822, null],
+        [49, 9682, 59, 6784, null],
+        [54, 11796, 40, 6784, null],
+        [59, 11129, 39, 6784, null],
+        [66, 11263, 519, 6784, null],
+        [71, 10856, 167, 6784, null],
+        [76, 11338, 40, 6784, null],
+        [81, 11840, 43, 6822, null],
+        [86, 10476, 224, 6784, null],
+        [91, 11249, 935, 6784, null],
+        [99, 10830, 116, 6784, null],
+        [104, 11145, 43, 6784, null],
+        [109, 11197, 35, 6784, null],
+        [114, 11153, 36, 6784, null],
+        [121, 11467, 30, 6784, null],
+        [126, 11773, 84, 6822, null],
+        [131, 9683, 181, 6822, null],
+        [136, 10327, 92, 6822, null],
+        [141, 10819, 49, 6822, null],
+        [146, 11114, 74, 6784, null],
+        [153, 10603, 38, 6784, null],
+        [158, 8464, 120, 6912, null],
+        [163, 9183, 132, 6784, null],
+        [169, 9769, 164, 6784, null]
+      ]
+    },
+    {
+      "sampleId": "verify-10",
+      "round": 2,
+      "run": 49774479740,
+      "plannedPlatform": "win32",
+      "deliveryArtifact": 16999163598,
+      "deliveryDigest": "sha256:4c55422427b43438ae81937908ee8ee4da0beea528254ab1a2052ddd8cf9f95f",
+      "acceptanceDigest": "sha256:702a9cbf4d77b370c84ab0dad269181750a215872096e5e1f274683e894b3523",
+      "setupReceipt": "sha256:c3d24dfcc5c503f21d674559d030fbd4651d0350e0d941497ee16c695fbfd257",
+      "checked": false,
+      "failureCode": "CANDIDATE_REGRESSION",
+      "errorSummary": [
+        "AssertionError: expected 48 to be 50 // Object.is equality"
+      ],
+      "acceptanceArtifact": 17003212206,
+      "acceptanceSummary": "sha256:b4e355704a10b172b325e4e86ab73801c22f0ad67dfd82f94e0f6690eef36304",
+      "checkerReceipt": "sha256:11094a22a3fafd8817f0e669416c2addc4ad48d2a498c95d226a52bad839e0bd",
+      "previousReceipt": "sha256:1dcf0aba1a96a4b3a3c08d82e5ad62143bf774ba35eb7d282aa7322bd3d01a63",
+      "project": "880aa659c923a313bf682a87a854adaa36b76866",
+      "executionSource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "deliverySource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "sourceSummary": "sha256:6e5c2594591a50d7746212867db22f5d167b69538cd0157b48699c4a82617cb6",
+      "packageSetDigest": "sha256:99add254e62dd417ec269c1e146740a56e9b7e461d8bca51451e3dca2198993e",
+      "host": {
+        "platform": "win32",
+        "entry": "cli",
+        "arch": "x64"
+      },
+      "independentHost": "linux-docker",
+      "finishedAt": "2026-12-16T13:12:34.793Z",
+      "passed": false,
+      "outcome": "failed",
+      "generationFailure": null,
+      "checkerStage": "candidate",
+      "checkerOutcome": "assertion_failure",
+      "assertionFailures": 1,
+      "files": [
+        {
+          "file": "packages/cli/__tests__/verify-followup-10.test.js",
+          "initialDigest": "sha256:72fbf404fca2ae7ca520e83e3a00108ef01918c00f238439b0b28e1db37c40fa",
+          "candidateDigest": "sha256:e39c5fcfd3bc5f162df043f43a366caace77a6d6faa01a713d96ff0a00779e15",
+          "bytes": 4452,
+          "changed": true
+        }
+      ],
+      "deliveryObservation": {
+        "initialRemainingPhysicalRequests": 72,
+        "requestsBeforeWrite": 5,
+        "delivered": true,
+        "exhaustionReason": null
+      },
+      "broker": {
+        "physical": 12,
+        "complete": 12,
+        "recovered": 0,
+        "poisoned": null,
+        "error": null
+      },
+      "usage": [
+        [null, 4082, 23, 0, null],
+        [null, 326, 95, 3968, null],
+        [null, 7766, 72, 4224, null],
+        [null, 9540, 89, 4224, null],
+        [null, 10094, 1516, 4224, null],
+        [null, 10211, 41, 4224, null],
+        [null, 10492, 30, 4224, null],
+        [null, 11049, 40, 4224, null],
+        [null, 13273, 75, 4224, null],
+        [null, 13067, 61, 4224, null],
+        [null, 13616, 80, 3968, null],
+        [null, 13262, 196, 4224, null]
+      ]
+    },
+    {
+      "sampleId": "verify-34",
+      "round": 2,
+      "run": 49774479740,
+      "plannedPlatform": "darwin",
+      "deliveryArtifact": 17001007091,
+      "deliveryDigest": "sha256:ed6cf480de28fa28cd8e29832c964f51b6f1d9cf1027fab1bbdf4416fcc76657",
+      "acceptanceDigest": "sha256:14abd767c24961fbb891d49a37b7b86c069877459854d1f9dd09f25f15f83f76",
+      "setupReceipt": "sha256:3bcc35a10cc00ea581a0804dd86b97e41865833b607bc32efe9a1af3a10cc35e",
+      "checked": false,
+      "failureCode": "RUNBOOK_REQUIREMENTS_MISSING",
+      "acceptanceArtifact": 17004066956,
+      "acceptanceSummary": "sha256:ba3c9ee5946753101e9d2dc1b7e658324bdfbe0d2c14964b1be41076eb2a0f19",
+      "checkerReceipt": "sha256:d5d45c3a1e18127ab45d30e59a5c2efc81644ebe964a46acaeb6af0632cb6131",
+      "previousReceipt": "sha256:90c4c227be42b3dd7df5b377a3890aeea15a9fa2f09e705faedf359fd558e720",
+      "project": "880aa659c923a313bf682a87a854adaa36b76866",
+      "executionSource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "deliverySource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "sourceSummary": "sha256:03d1b38447057d22292a72f5e405cc5f28c46a305cad0b4c5e13b5a99541597e",
+      "packageSetDigest": "sha256:99add254e62dd417ec269c1e146740a56e9b7e461d8bca51451e3dca2198993e",
+      "host": {
+        "platform": "linux",
+        "entry": "cli",
+        "arch": "x64"
+      },
+      "independentHost": "linux-docker",
+      "finishedAt": "2026-12-16T13:12:05.298Z",
+      "passed": false,
+      "outcome": "failed",
+      "generationFailure": null,
+      "checkerStage": "document",
+      "checkerOutcome": "document_rejected",
+      "files": [
+        {
+          "file": "docs/development/verify-followup-34.md",
+          "initialDigest": "sha256:20e3268e812a00e029ca3476778b358d8174bef49acc22da6b3db15745b89f47",
+          "candidateDigest": "sha256:3ae29049320c390a5948b8a1c0d7cb9621ea4df5e813dc7471e2cbc1eb3d60a7",
+          "bytes": 1769,
+          "changed": true
+        }
+      ],
+      "deliveryObservation": {
+        "initialRemainingPhysicalRequests": 72,
+        "requestsBeforeWrite": 5,
+        "delivered": true,
+        "exhaustionReason": null
+      },
+      "broker": {
+        "physical": 7,
+        "complete": 7,
+        "recovered": 0,
+        "poisoned": null,
+        "error": null
+      },
+      "usage": [
+        [null, 2875, 27, 0, null],
+        [null, 4235, 39, 0, null],
+        [null, 7061, 108, 0, null],
+        [null, 8407, 752, 0, null],
+        [null, 10923, 543, 0, null],
+        [null, 12819, 27, 0, null],
+        [null, 14312, 96, 0, null]
       ]
     }
   ]

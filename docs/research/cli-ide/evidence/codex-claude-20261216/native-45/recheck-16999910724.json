@@ -1,0 +1,10 @@
+{
+  "sampleId": "verify-25",
+  "acceptanceArtifact": 16999910724,
+  "checkerReceipt": "sha256:e3ffe6669a8fd410af3202cb8d7554b0e28e93dc764d4e42bd90a05bd0c1bb29",
+  "draftDigest": "sha256:8b56b154d3f1b56047f9dd7fc93bad0150b874e91b769b779cdf8f02a902d352",
+  "reviewerCommit": "0b5ebb12f475db9b601eef73488b714f61a3fb90",
+  "originalOutcome": "unresolved",
+  "reviewOutcome": "failed",
+  "secondCorrectionRun": 49801093526
+}

@@ -1,0 +1,107 @@
+{
+  "nativeRun": 49801093526,
+  "projectRevision": "docs/research/cli/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-13.json",
+  "firstPass": {
+    "passed": 0,
+    "failed": 1,
+    "scored": 1,
+    "external": 0,
+    "pending": 0,
+    "rate": 0
+  },
+  "firstCorrectionScoring": {
+    "passed": 0,
+    "failed": 1,
+    "scored": 1,
+    "external": 0,
+    "pending": 0,
+    "rate": 0
+  },
+  "secondCorrectionScoring": {
+    "passed": 1,
+    "failed": 0,
+    "scored": 1,
+    "external": 0,
+    "pending": 0,
+    "rate": 1
+  },
+  "afterSecondCorrectionScoring": {
+    "passed": 1,
+    "failed": 0,
+    "scored": 1,
+    "external": 0,
+    "pending": 0,
+    "rate": 1
+  },
+  "packageSet": "docs/research/cli/verify01-package-sets/2026-12-16-lk-candidate189-errata13-directory-v8.json",
+  "packageSource": "94c0b05e1f6fa0b9273d404f9771619fb832bdb3",
+  "usageColumns": [
+    "eventSequence",
+    "inputTokens",
+    "outputTokens",
+    "cacheReadInputTokens",
+    "cacheCreationInputTokens"
+  ],
+  "samples": [
+    {
+      "sampleId": "verify-25",
+      "round": 2,
+      "run": 49801093526,
+      "plannedPlatform": "darwin",
+      "deliveryArtifact": 17003535663,
+      "deliveryDigest": "sha256:d736c50bda3cf29859fd00de181039d5b75ead503359a1f8982c2dbd8be4b17f",
+      "acceptanceDigest": "sha256:f90a9cfac66068520c9ca2720378bcb064d9e62e826ad5a02b322e06a2457657",
+      "setupReceipt": "sha256:50fea58618a1a6159e1434fc39ebcb816f401c25ab3d4ecfaa197e39ec187244",
+      "checked": true,
+      "acceptanceArtifact": 17004035871,
+      "acceptanceSummary": "sha256:5c26bb3471ccba2a53b37ac8a9d696ccb5a140f7f161a21da6e0d33d876f728d",
+      "checkerReceipt": "sha256:a3a0ff076e97d96e7a5620ec78fb011d3a3bf4d4cc53571b56e304798675a71a",
+      "previousReceipt": "sha256:e3ffe6669a8fd410af3202cb8d7554b0e28e93dc764d4e42bd90a05bd0c1bb29",
+      "project": "880aa659c923a313bf682a87a854adaa36b76866",
+      "executionSource": "0b5ebb12f475db9b601eef73488b714f61a3fb90",
+      "deliverySource": "0b5ebb12f475db9b601eef73488b714f61a3fb90",
+      "sourceSummary": "sha256:1a4b29f1d3c830bebdce02a417d89dab8f766fe5caa947a321d88a73602b7a81",
+      "packageSetDigest": "sha256:99add254e62dd417ec269c1e146740a56e9b7e461d8bca51451e3dca2198993e",
+      "host": {
+        "platform": "linux",
+        "entry": "cli",
+        "arch": "x64"
+      },
+      "independentHost": "linux-docker",
+      "finishedAt": "2026-12-16T13:06:48.507Z",
+      "passed": true,
+      "outcome": "passed",
+      "generationFailure": null,
+      "files": [
+        {
+          "file": "packages/vscode-extension/__tests__/verify-followup-25.test.js",
+          "initialDigest": "sha256:72fbf404fca2ae7ca520e83e3a00108ef01918c00f238439b0b28e1db37c40fa",
+          "candidateDigest": "sha256:755be7b94796e8006336d0be0e6286300bb225f0da1a195f8c8d20d42e99fa86",
+          "bytes": 3923,
+          "changed": true
+        }
+      ],
+      "deliveryObservation": {
+        "initialRemainingPhysicalRequests": 72,
+        "requestsBeforeWrite": 4,
+        "delivered": true,
+        "exhaustionReason": null
+      },
+      "broker": {
+        "physical": 6,
+        "complete": 6,
+        "recovered": 0,
+        "poisoned": null,
+        "error": null
+      },
+      "usage": [
+        [null, 3916, 24, 0, null],
+        [null, 363, 98, 3712, null],
+        [null, 8095, 141, 3968, null],
+        [null, 11709, 414, 3968, null],
+        [null, 13476, 31, 3968, null],
+        [null, 12671, 129, 3968, null]
+      ]
+    }
+  ]
+}
