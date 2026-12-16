@@ -80,7 +80,7 @@ Web 草稿仅在当前标签页内存中保留。关闭或刷新标签页无持�
 
 ## 5. 原生验收与发布条件
 
-**发布条件为同一组候选包的 45 个槽位全部独立通过。** 先核对 6 个定向样本，再对 36 个常规任务和 9 个首次安装任务做完整验收。允许按前一份独立失败回执在相同入口纠正至多两次，通过即停。分轮计分只采用可归因结果。外部中断保留失败阶段、原始回执及补测身份，不消耗纠正次数。即使已计分样本的通过率为 100%，只要仍有未通过的槽位，仍不能发布。
+**发布条件为同一组候选包的 45 个槽位全部独立通过。** 勘误十六以前先核对 6 个定向样本。从勘误十六起按[并行安排](../plans/cli-ide-codex-claude-gap-review-2026-12-16.md#12-月-16-日执行调整)把它们放在 45 个独立槽位中观察一次。允许按前一份独立失败回执在相同入口纠正至多两次，通过即停。分轮计分只采用可归因结果。外部中断保留失败阶段、原始回执及补测身份，不消耗纠正次数。即使已计分样本的通过率为 100%，只要仍有未通过的槽位，仍不能发布。
 
 [候选包源码 `dea0f26ff1`](https://github.com/longfa/chainlesschain/commit/dea0f26ff141d44845dd411d4dc0baeacfe2f7d7)配对 CLI 0.166.189、VS Code 0.37.225、JetBrains 0.4.239。[正式配对的候选构建](https://github.com/longfa/chainlesschain/actions/runs/49687684796)与原包分开计分。上游仓库的 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49688160272) 和 [CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/49688170616)按此提交调度，未申请 macOS 延后。首轮严格沙箱通过。CLI CI 在 Ubuntu、Windows、macOS 上均报告压缩重启失败，Ubuntu 和 Windows 另有读取快照失败，三平台均出现写入竞态夹具失败。
 
@@ -588,7 +588,11 @@ Windows JetBrains 首装的合成输入 `claude-99-sonnet` 触发了一个可独
 
 - 03 原实现通过，14/14 个单一行为错误均检出。04 在 6 个 LK 和原厂阶梯目录共有的型号上先确认原实现通过，分别检出 6/6 个错误。区域处理证据按三种等价输入复验。行为检查无法凭自身证明交付一定包含每一组指定对照，未采用匹配候选源码文本的办法计分。
 - 保留之前所有版本的检查定义和原始身份。新计划与检查摘要前缀为 `4ae52e7b` 和 `79900903`。66 个 VERIFY01 Node 测试文件共 662 项通过、1 项跳过。出站检查通过，无未分类文件。
-- 新版来源为 [`39f8f5d006`](https://github.com/longfa/chainlesschain/commit/39f8f5d006acd32fb52e548fc2be789f6885b88e)。[预发布构建](https://github.com/longfa/chainlesschain/actions/runs/49823471698)、[CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49823653155)、[严格沙箱](https://github.com/chainlesschain/chainlesschain/actions/runs/49823665951)、[上下文内核](https://github.com/chainlesschain/chainlesschain/actions/runs/49823642370)分别记录。前述容量限制下 CLI 的两项 npm 门禁均以 `defer_macos=true` 调度。该选项不适用于 IDE 发布。
+- 第一版构建来源为 [`39f8f5d006`](https://github.com/longfa/chainlesschain/commit/39f8f5d006acd32fb52e548fc2be789f6885b88e)。[预发布构建](https://github.com/longfa/chainlesschain/actions/runs/49823471698)、[CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49823653155)、[严格沙箱](https://github.com/chainlesschain/chainlesschain/actions/runs/49823665951)、[上下文内核](https://github.com/chainlesschain/chainlesschain/actions/runs/49823642370)分别记录。前述容量限制下 CLI 的两项 npm 门禁均以 `defer_macos=true` 调度。该选项不适用于 IDE 发布。
+
+[第一版 Ubuntu 严格沙箱](https://github.com/chainlesschain/chainlesschain/actions/runs/49823665951/job/153524235897)通过 2,848 项、跳过 37 项、失败 1 项。测试从 `agent-core.js` 文件中寻找迁出的文字。另一个端到端测试也依赖该文件内的文字。[修复后](https://github.com/longfa/chainlesschain/commit/a40c8aa683404284a4a9ecb7ac79a43fc36d9104)直接验证默认提示、禁用代码执行工具时的提示和恢复权限后的提示。相关单测 152 项、端到端 24 项全部通过。旧构建的三份安装包和 28 项源码摘要核验通过，未用于计分。旧内核检查三平台通过，旧 CLI 检查已被新提交取代，未将取消或失败计为成功。
+
+新候选 `a40c8aa683` 的[构建](https://github.com/longfa/chainlesschain/actions/runs/49828802465)、[CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49829003737)和[严格沙箱](https://github.com/chainlesschain/chainlesschain/actions/runs/49829022084)并行执行。两项 npm 检查仍以 `defer_macos=true` 启动。依据以往 9 个并发任务已发生的限流和长尾等待，保留模型任务并发数，调整提交顺序，独立 Linux 检查改为每阶段最多 15 项。新旧调度展开后逐项对比 45 个槽位和验收身份，前 9 个作业从全部 Windows 改为 9 个计划组各 1 个，调度不保证 GitHub 实际分配机器的顺序。[工作流测试](../../../../scripts/__tests__/verify01-native-scheduling.test.mjs)与相关套件通过 680 项，1 项跳过。
 
 ### 原包对照
 

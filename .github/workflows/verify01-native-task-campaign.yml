@@ -405,6 +405,14 @@ jobs:
               if (!candidate) nativePublicPlanningContext(manifest);
             }
             rows = nativeProviderCells(rows, taskPlan, ids, provider, {isolateJetbrains: freshVolcengineRound, isolateAllSamples: Boolean(budgetRetry) || lkFollowup, sampleIdsByGroup: budgetRetry?.sampleIdsByGroup, substituteMacos: substituteMacos && !replaceMacosInFullCampaign, replaceMacosInFullCampaign});
+            // Spread host startup across the nine original groups. Reorder
+            // validated cells only, including the substituted macOS slots.
+            if (replaceMacosInFullCampaign) {
+              const lanes = Map.groupBy(rows, row => row.substitute_platform ? "darwin-" + row.entry : row.group);
+              const rank = new Map();
+              for (const lane of lanes.values()) lane.forEach((row, index) => rank.set(row, index));
+              rows = rows.toSorted((a, b) => rank.get(a) - rank.get(b));
+            }
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify({include: rows})}\ngroups=${JSON.stringify([...new Set(rows.map(row => row.group))])}\n`);
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `acceptance_matrix=${JSON.stringify({include: rows.map(({group, cell_id, sample_ids, substitute_platform}) => ({group, cell_id, sample_ids, substitute_platform}))})}\n`);
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `sample_key=${sampleKey}\n`);
@@ -860,7 +868,9 @@ jobs:
       REPAIR_ROUND: ${{ inputs.repair_existing_round || '1' }}
     strategy:
       fail-fast: false
-      max-parallel: 9
+      # Only isolated Linux checks run at higher concurrency. Generation
+      # and both correction stages retain their nine-job provider limit.
+      max-parallel: ${{ inputs.require_perfect && inputs.substitute_macos && inputs.provider == 'lk' && 15 || 9 }}
       matrix: ${{ fromJSON(needs.validate.outputs.acceptance_matrix) }}
     steps: &native_acceptance_steps
       - uses: actions/checkout@v5
@@ -1019,7 +1029,7 @@ jobs:
     timeout-minutes: 115
     strategy:
       fail-fast: false
-      max-parallel: 9
+      max-parallel: ${{ inputs.require_perfect && inputs.substitute_macos && inputs.provider == 'lk' && 15 || 9 }}
       matrix: ${{ fromJSON(needs.plan_verified_repair.outputs.matrix) }}
     env:
       VERIFIED_REPAIR: 'true'
@@ -1062,7 +1072,7 @@ jobs:
     timeout-minutes: 115
     strategy:
       fail-fast: false
-      max-parallel: 9
+      max-parallel: ${{ inputs.require_perfect && inputs.substitute_macos && inputs.provider == 'lk' && 15 || 9 }}
       matrix: ${{ fromJSON(needs.plan_second_repair.outputs.matrix) }}
     env:
       VERIFIED_REPAIR: 'true'
