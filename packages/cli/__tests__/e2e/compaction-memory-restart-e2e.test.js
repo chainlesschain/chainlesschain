@@ -13,7 +13,7 @@ const STATE_FIXTURE = fileURLToPath(
   new URL("../fixtures/cli-memory-restart-state.mjs", import.meta.url),
 );
 const temporaryParent = fs.realpathSync.native(os.tmpdir());
-const prompt = "RESTART_TOPIC read both local evidence files";
+const prompt = "RESTART_TOPIC list the workspace and read evidence.txt";
 
 function isolatedEnvironment(root) {
   // Do not carry deployment descriptors, provider credentials, NODE_OPTIONS,
@@ -165,14 +165,24 @@ describe("real CLI compaction and independent-process Memory recovery", () => {
                 message = {
                   role: "assistant",
                   content: "Read local evidence",
-                  tool_calls: ["a", "b"].map((name) => ({
-                    id: `read-${name}`,
-                    type: "function",
-                    function: {
-                      name: "read_file",
-                      arguments: { path: `${name}.txt` },
+                  tool_calls: [
+                    {
+                      id: "list-evidence",
+                      type: "function",
+                      function: {
+                        name: "list_dir",
+                        arguments: { path: "." },
+                      },
                     },
-                  })),
+                    {
+                      id: "read-evidence",
+                      type: "function",
+                      function: {
+                        name: "read_file",
+                        arguments: { path: "evidence.txt" },
+                      },
+                    },
+                  ],
                 };
               } else
                 message = {
@@ -232,14 +242,16 @@ describe("real CLI compaction and independent-process Memory recovery", () => {
             path.join(cwd, "file-memory.md"),
             "FILE_MEMORY_OLD_99317",
           );
-          for (const name of ["a", "b"])
-            fs.writeFileSync(
-              path.join(cwd, `${name}.txt`),
-              Array.from(
-                { length: 200 },
-                (_, index) => `${name}-${index}: ${name.repeat(250)}`,
-              ).join("\n"),
-            );
+          // A batch of read_file calls now shares the remaining context.
+          // Use a directory listing and one full page to cross both the
+          // message-count and token thresholds in the explicit 16K window.
+          fs.writeFileSync(
+            path.join(cwd, "evidence.txt"),
+            Array.from(
+              { length: 200 },
+              (_, index) => `a-${index}: ${"a".repeat(250)}`,
+            ).join("\n"),
+          );
           await new Promise((resolve, reject) => {
             provider.once("error", reject);
             provider.listen(0, "127.0.0.1", resolve);
@@ -250,10 +262,12 @@ describe("real CLI compaction and independent-process Memory recovery", () => {
             "ollama",
             "--model",
             "qwen2.5:7b",
+            "--context-window",
+            "16384",
             "--base-url",
             baseUrl,
             "--allowed-tools",
-            "read_file",
+            "read_file,list_dir",
             "--no-mcp",
             "--no-ide",
             "--no-pdh",
