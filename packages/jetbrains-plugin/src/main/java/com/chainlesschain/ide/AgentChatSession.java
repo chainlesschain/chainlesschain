@@ -59,6 +59,15 @@ public final class AgentChatSession {
     }
 
     public static final class Options {
+        private boolean interactiveApprovals;
+
+        /** Only the chat panel has a user to answer a blocking approval card. */
+        public static Options forChatPanel() {
+            Options options = new Options();
+            options.interactiveApprovals = !"1".equals(System.getenv("CC_FORMAL_QUALITY_EVAL_HERMETIC"));
+            return options;
+        }
+
         /** cc executable; null → resolve cc/chainlesschain/clc (skip a shadowed
          *  `cc`, e.g. the C compiler). Windows npm shims are .cmd → run via cmd.exe. */
         public String command = null;
@@ -117,14 +126,35 @@ public final class AgentChatSession {
             cmd.add("cmd.exe");
             cmd.add("/c");
         }
-        cmd.add(opts.command == null || opts.command.isEmpty() ? resolveBinary() : opts.command);
+        String binary = opts.command == null || opts.command.isEmpty() ? resolveBinary() : opts.command;
+        cmd.add(binary);
         cmd.addAll(Arrays.asList(
                 "agent",
                 "--input-format", "stream-json",
                 "--output-format", "stream-json",
                 "--include-partial-messages"));
+        // Probe the selected executable off the EDT before sending any user input.
+        // Older CLIs reject unknown flags. Never retry an already dispatched turn.
+        if (opts.interactiveApprovals
+                && (opts.extraArgs == null || !opts.extraArgs.contains("--interactive-approvals"))
+                && supportsInteractiveApprovals(runCaptureWith(binary,
+                        List.of("agent", "--capabilities"), null, opts.cwd, 5000))) {
+            cmd.add("--interactive-approvals");
+        }
         if (opts.extraArgs != null) cmd.addAll(opts.extraArgs);
         return cmd;
+    }
+
+    static boolean supportsInteractiveApprovals(String manifest) {
+        if (manifest == null || manifest.isBlank()) return false;
+        try {
+            Map<String, Object> capabilities = MiniJson.parseObject(manifest);
+            return "chainlesschain-cli".equals(capabilities.get("name"))
+                    && capabilities.get("features") instanceof Map<?, ?> features
+                    && Boolean.TRUE.equals(features.get("interactive_approvals"));
+        } catch (RuntimeException malformed) {
+            return false;
+        }
     }
 
     public boolean isRunning() {
