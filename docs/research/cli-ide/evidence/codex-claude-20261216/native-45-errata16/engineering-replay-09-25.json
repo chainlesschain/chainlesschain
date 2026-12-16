@@ -1,0 +1,26 @@
+﻿{
+  "date": "2026-12-17T06:14:50.9884989+08:00",
+  "source": "4333b054b84c31123c3d822ab3e522c304bb66d8",
+  "workingTree": true,
+  "engineeringOnly": true,
+  "scope": "Windows CLI processes using local custom provider, one-shot and persistent IDE stream contracts. No IDE UI, external model or candidate code.",
+  "evidence": {
+    "replay-17027130790-terminal.mjs": {
+      "sha256": "0a0617283000567a1fafd890f4e1ef542d34792252f7ea01053372b83f40be66",
+      "stdout": [
+        "original immutable acceptance {\"candidate\":true,\"generation\":false} original event stream {\"pass\":false,\"scoped\":true,\"settled\":false,\"delivered\":true,\"reason\":\"tool-settlement-unverified\",\"uses\":100,\"results\":101,\"refusals\":1}",
+        "cli {\"loopbackRequests\":3,\"refusalFeedback\":true,\"live\":{\"pass\":true,\"scoped\":true,\"settled\":true,\"delivered\":true,\"reason\":null,\"uses\":2,\"results\":2,\"refusals\":1},\"engineeringOnly\":{\"pass\":true,\"scoped\":true,\"settled\":true,\"delivered\":true,\"reason\":null,\"uses\":101,\"results\":101,\"refusals\":1}}",
+        "vscode {\"loopbackRequests\":3,\"refusalFeedback\":true,\"live\":{\"pass\":true,\"scoped\":true,\"settled\":true,\"delivered\":true,\"reason\":null,\"uses\":2,\"results\":2,\"refusals\":1},\"engineeringOnly\":{\"pass\":true,\"scoped\":true,\"settled\":true,\"delivered\":true,\"reason\":null,\"uses\":101,\"results\":101,\"refusals\":1}}",
+        "jetbrains {\"loopbackRequests\":3,\"refusalFeedback\":true,\"live\":{\"pass\":true,\"scoped\":true,\"settled\":true,\"delivered\":true,\"reason\":null,\"uses\":2,\"results\":2,\"refusals\":1},\"engineeringOnly\":{\"pass\":true,\"scoped\":true,\"settled\":true,\"delivered\":true,\"reason\":null,\"uses\":101,\"results\":101,\"refusals\":1}}"
+      ]
+    },
+    "replay-verify09-read-recovery.mjs": {
+      "sha256": "72a54b1c03c331e4069befaf260a5df6488690dff22af21b1e43a53decea4aec",
+      "stdout": [
+        "{\"entry\":\"cli\",\"loopbackRequests\":29,\"uses\":28,\"results\":28,\"pass\":true,\"scoped\":true,\"settled\":true,\"delivered\":true,\"initialListDir\":true,\"recoveryListDir\":false,\"readStillOffered\":true,\"editStillOffered\":true,\"sourceReadsSuccessful\":24,\"guard85\":\"CC_TOOL_RECOVERY_PAUSED\",\"blockedBeforeExecution\":true,\"receivedLimit\":true,\"receivedEditAdvice\":true,\"received80\":true,\"editOK\":true,\"verified\":true}",
+        "{\"entry\":\"vscode\",\"loopbackRequests\":29,\"uses\":28,\"results\":28,\"pass\":true,\"scoped\":true,\"settled\":true,\"delivered\":true,\"initialListDir\":true,\"recoveryListDir\":false,\"readStillOffered\":true,\"editStillOffered\":true,\"sourceReadsSuccessful\":24,\"guard85\":\"CC_TOOL_RECOVERY_PAUSED\",\"blockedBeforeExecution\":true,\"receivedLimit\":true,\"receivedEditAdvice\":true,\"received80\":true,\"editOK\":true,\"verified\":true}",
+        "{\"entry\":\"jetbrains\",\"loopbackRequests\":29,\"uses\":28,\"results\":28,\"pass\":true,\"scoped\":true,\"settled\":true,\"delivered\":true,\"initialListDir\":true,\"recoveryListDir\":false,\"readStillOffered\":true,\"editStillOffered\":true,\"sourceReadsSuccessful\":24,\"guard85\":\"CC_TOOL_RECOVERY_PAUSED\",\"blockedBeforeExecution\":true,\"receivedLimit\":true,\"receivedEditAdvice\":true,\"received80\":true,\"editOK\":true,\"verified\":true}"
+      ]
+    }
+  }
+}
