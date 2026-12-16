@@ -29,7 +29,10 @@
         <div
           class="template-card free"
           :class="{ active: store.selectedTemplate === null && hasInteracted }"
-          @click="store.selectTemplate(null); hasInteracted = true"
+          @click="
+            store.selectTemplate(null);
+            hasInteracted = true;
+          "
         >
           <div class="card-icon"><ThunderboltOutlined /></div>
           <div class="card-body">
@@ -49,7 +52,9 @@
         :class="{ dragging: isDragging }"
       >
         <FolderOpenOutlined class="drop-icon" />
-        <div class="drop-text">{{ isDragging ? '松开以添加文件' : '拖拽文件到此处' }}</div>
+        <div class="drop-text">
+          {{ isDragging ? "松开以添加文件" : "拖拽文件到此处" }}
+        </div>
         <div v-if="store.files.length" class="file-list">
           <a-tag
             v-for="f in store.files"
@@ -57,7 +62,8 @@
             closable
             @close="store.removeFile(f)"
             class="file-tag"
-          >{{ basename(f) }}</a-tag>
+            >{{ basename(f) }}</a-tag
+          >
         </div>
         <a-input
           v-model:value="manualFilePath"
@@ -82,7 +88,7 @@
           >
             <div class="history-summary">{{ h.userMessage }}</div>
             <div class="history-meta">
-              <span>{{ h.templateName || '自由模式' }}</span>
+              <span>{{ h.templateName || "自由模式" }}</span>
               <span>{{ h.status }}</span>
             </div>
           </div>
@@ -93,26 +99,46 @@
     <!-- Right Panel: Execution -->
     <div class="exec-panel">
       <!-- Empty state -->
-      <div v-if="!store.agentSessionId && !store.selectedTemplate" class="empty-state">
+      <div
+        v-if="!store.agentSessionId && !store.selectedTemplate"
+        class="empty-state"
+      >
         <div class="empty-icon"><RocketOutlined /></div>
         <div class="empty-title">选择一个任务模板开始</div>
         <div class="empty-sub">或选择「自由提问」处理任何问题</div>
         <div class="example-grid">
-          <div v-for="ex in quickExamples" :key="ex" class="example-chip" @click="quickStart(ex)">
+          <div
+            v-for="ex in quickExamples"
+            :key="ex"
+            class="example-chip"
+            @click="quickStart(ex)"
+          >
             {{ ex }}
           </div>
         </div>
       </div>
 
       <!-- Template selected but not started -->
-      <div v-else-if="store.selectedTemplate && !store.agentSessionId" class="ready-state">
+      <div
+        v-else-if="store.selectedTemplate && !store.agentSessionId"
+        class="ready-state"
+      >
         <div class="ready-header">
-          <component :is="iconMap[store.selectedTemplate.icon] || RocketOutlined" class="ready-icon" />
+          <component
+            :is="iconMap[store.selectedTemplate.icon] || RocketOutlined"
+            class="ready-icon"
+          />
           <span class="ready-name">{{ store.selectedTemplate.name }}</span>
         </div>
 
         <!-- Parallel mode toggle -->
-        <div v-if="store.selectedTemplate.parallelStrategy && store.selectedTemplate.parallelStrategy !== 'none'" class="parallel-toggle">
+        <div
+          v-if="
+            store.selectedTemplate.parallelStrategy &&
+            store.selectedTemplate.parallelStrategy !== 'none'
+          "
+          class="parallel-toggle"
+        >
           <a-switch v-model:checked="store.parallelMode" size="small" />
           <span class="parallel-label">多 Agent 并行</span>
           <a-input-number
@@ -133,23 +159,37 @@
             :key="ex"
             class="example-chip"
             @click="quickStart(ex)"
-          >{{ ex }}</div>
+          >
+            {{ ex }}
+          </div>
         </div>
       </div>
 
       <!-- Messages area (active session) -->
       <div v-else class="messages-area" ref="messagesEl">
-        <div v-for="(msg, i) in agentMessages" :key="i" class="message-row" :class="msg.role">
+        <div
+          v-for="(msg, i) in agentMessages"
+          :key="i"
+          class="message-row"
+          :class="msg.role"
+        >
           <!-- Tool call -->
           <div v-if="msg.role === 'tool'" class="tool-msg">
             <a-collapse ghost size="small">
               <a-collapse-panel class="tool-collapse">
                 <template #header>
-                  <ToolOutlined /> {{ msg.tool }} {{ msg.status === 'running' ? '(执行中...)' : '✓' }}
+                  <ToolOutlined /> {{ msg.tool }}
+                  {{ msg.status === "running" ? "(执行中...)" : "✓" }}
                 </template>
-                <pre class="tool-input">{{ JSON.stringify(msg.input, null, 2) }}</pre>
+                <pre class="tool-input">{{
+                  JSON.stringify(msg.input, null, 2)
+                }}</pre>
                 <div v-if="msg.result" class="tool-result-box">
-                  <pre class="tool-result">{{ typeof msg.result === 'string' ? msg.result : JSON.stringify(msg.result, null, 2) }}</pre>
+                  <pre class="tool-result">{{
+                    typeof msg.result === "string"
+                      ? msg.result
+                      : JSON.stringify(msg.result, null, 2)
+                  }}</pre>
                 </div>
               </a-collapse-panel>
             </a-collapse>
@@ -158,12 +198,22 @@
           <div v-else-if="msg.role === 'user'" class="user-msg">
             <div class="bubble user">{{ msg.content }}</div>
           </div>
+          <div v-else-if="msg.role === 'system'" role="status">
+            {{ msg.content }}
+          </div>
           <!-- Assistant -->
           <div v-else class="assistant-msg">
-            <div class="avatar">AI</div>
-            <div class="bubble assistant" v-html="renderMarkdown(msg.content)"></div>
+            <div class="avatar">{{ msg.interrupted ? "已中断" : "AI" }}</div>
+            <div
+              class="bubble assistant"
+              v-html="renderMarkdown(msg.content)"
+            ></div>
             <a-button
-              v-if="msg.content?.startsWith('Error:') && !store.isRunning && store.lastRequest"
+              v-if="
+                msg.content?.startsWith('Error:') &&
+                !store.isRunning &&
+                store.lastRequest
+              "
               size="small"
               type="link"
               @click="store.retry()"
@@ -176,35 +226,27 @@
         <!-- Streaming -->
         <div v-if="store.currentStreaming" class="assistant-msg">
           <div class="avatar">AI</div>
-          <div class="bubble assistant streaming" v-html="renderMarkdown(store.currentStreaming)"></div>
+          <div
+            class="bubble assistant streaming"
+            v-html="renderMarkdown(store.currentStreaming)"
+          ></div>
         </div>
 
-        <!-- Question -->
-        <div v-if="store.currentQuestion" class="question-card">
-          <div class="question-text">{{ store.currentQuestion.question }}</div>
-          <div v-if="store.currentQuestion.choices?.length" class="question-choices">
-            <a-button
-              v-for="choice in store.currentQuestion.choices"
-              :key="choice"
-              size="small"
-              @click="store.answerQuestion(choice)"
-            >{{ choice }}</a-button>
-          </div>
-          <a-input-search
-            v-else
-            placeholder="输入回答..."
-            enter-button="发送"
-            style="margin-top: 10px;"
-            @search="store.answerQuestion"
-          />
-        </div>
+        <SessionDelivery :session-id="store.agentSessionId" />
       </div>
 
       <!-- Debate result panel -->
-      <div v-if="store.result?.mode === 'debate' && !store.isRunning" class="debate-panel">
+      <div
+        v-if="store.result?.mode === 'debate' && !store.isRunning"
+        class="debate-panel"
+      >
         <div class="debate-verdict">
-          <a-tag :color="verdictColor(store.result.verdict)">{{ store.result.verdict }}</a-tag>
-          <span class="consensus">共识 {{ store.result.consensusScore || 0 }}/100</span>
+          <a-tag :color="verdictColor(store.result.verdict)">{{
+            store.result.verdict
+          }}</a-tag>
+          <span class="consensus"
+            >共识 {{ store.result.consensusScore || 0 }}/100</span
+          >
         </div>
         <a-collapse ghost size="small">
           <a-collapse-panel
@@ -213,44 +255,64 @@
             class="review-collapse"
           >
             <template #header>
-              <a-tag :color="verdictColor(review.verdict)">{{ review.verdict }}</a-tag>
+              <a-tag :color="verdictColor(review.verdict)">{{
+                review.verdict
+              }}</a-tag>
               {{ review.role }}
             </template>
-            <div class="review-body" v-html="renderMarkdown(review.review)"></div>
+            <div
+              class="review-body"
+              v-html="renderMarkdown(review.review)"
+            ></div>
           </a-collapse-panel>
         </a-collapse>
       </div>
 
       <!-- Task stats -->
       <div v-if="store.result && !store.isRunning" class="task-stats">
-        <a-tag v-if="store.result.mode === 'debate'" color="magenta">debate</a-tag>
-        <a-tag v-if="store.result.parallel" color="purple">{{ store.result.subtaskCount || 0 }} subtasks</a-tag>
-        <a-tag color="geekblue">{{ store.result.iterationCount || 0 }} iterations</a-tag>
-        <a-tag color="cyan">~{{ (store.result.tokenCount || 0).toLocaleString() }} tokens</a-tag>
-        <a-tag v-if="store.result.toolsUsed?.length" color="green">{{ store.result.toolsUsed.length }} tools</a-tag>
+        <a-tag v-if="store.result.mode === 'debate'" color="magenta"
+          >debate</a-tag
+        >
+        <a-tag v-if="store.result.parallel" color="purple"
+          >{{ store.result.subtaskCount || 0 }} subtasks</a-tag
+        >
+        <a-tag color="geekblue"
+          >{{ store.result.iterationCount || 0 }} iterations</a-tag
+        >
+        <a-tag color="cyan"
+          >~{{ (store.result.tokenCount || 0).toLocaleString() }} tokens</a-tag
+        >
+        <a-tag v-if="store.result.toolsUsed?.length" color="green"
+          >{{ store.result.toolsUsed.length }} tools</a-tag
+        >
       </div>
 
       <!-- Input area -->
       <div class="input-area">
+        <div v-if="sendError" role="status">{{ sendError }}</div>
         <div v-if="store.selectedTemplate" class="input-context">
           <a-tag color="blue" class="context-tag">
-            <component :is="iconMap[store.selectedTemplate.icon] || RocketOutlined" />
+            <component
+              :is="iconMap[store.selectedTemplate.icon] || RocketOutlined"
+            />
             {{ store.selectedTemplate.name }}
           </a-tag>
-          <a-tag v-for="f in store.files" :key="f" class="context-tag file">{{ basename(f) }}</a-tag>
+          <a-tag v-for="f in store.files" :key="f" class="context-tag file">{{
+            basename(f)
+          }}</a-tag>
         </div>
         <div class="input-row">
           <a-textarea
             v-model:value="inputText"
             :placeholder="inputPlaceholder"
             :auto-size="{ minRows: 1, maxRows: 6 }"
-            :disabled="chatStore.isLoading"
             class="msg-input"
             @keydown.enter.exact.prevent="send"
           />
           <a-button
             type="primary"
-            :loading="chatStore.isLoading"
+            :loading="sending"
+            :disabled="blocked"
             class="send-btn"
             @click="send"
           >
@@ -263,112 +325,156 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick, onMounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted } from "vue";
 import {
-  RocketOutlined, SendOutlined, ThunderboltOutlined, FolderOpenOutlined,
-  FileTextOutlined, PlayCircleOutlined, BarChartOutlined, SearchOutlined,
-  PictureOutlined, CodeOutlined, DesktopOutlined, GlobalOutlined, ReadOutlined,
-  ToolOutlined, HistoryOutlined, SafetyCertificateOutlined,
-} from '@ant-design/icons-vue'
-import { useCoworkStore } from '../stores/cowork.js'
-import { useChatStore } from '../stores/chat.js'
-import { renderMarkdown } from '../utils/markdown.js'
+  RocketOutlined,
+  SendOutlined,
+  ThunderboltOutlined,
+  FolderOpenOutlined,
+  FileTextOutlined,
+  PlayCircleOutlined,
+  BarChartOutlined,
+  SearchOutlined,
+  PictureOutlined,
+  CodeOutlined,
+  DesktopOutlined,
+  GlobalOutlined,
+  ReadOutlined,
+  ToolOutlined,
+  HistoryOutlined,
+  SafetyCertificateOutlined,
+} from "@ant-design/icons-vue";
+import { useCoworkStore } from "../stores/cowork.js";
+import { useChatStore } from "../stores/chat.js";
+import SessionDelivery from "../components/SessionDelivery.vue";
+import { renderMarkdown } from "../utils/markdown.js";
 
-const store = useCoworkStore()
-const chatStore = useChatStore()
+const store = useCoworkStore();
+const chatStore = useChatStore();
 
-const inputText = ref('')
-const messagesEl = ref(null)
-const isDragging = ref(false)
-const manualFilePath = ref('')
-const hasInteracted = ref(false)
-const showHistory = ref(false)
+const inputText = ref("");
+const submitting = ref(false);
+const sendError = ref("");
+const sending = computed(
+  () => submitting.value || chatStore.getIsLoading(store.agentSessionId),
+);
+const blocked = computed(
+  () =>
+    sending.value ||
+    !!store.currentQuestion ||
+    chatStore.refreshing[store.agentSessionId] ||
+    ["unknown", "unavailable"].includes(
+      chatStore.delivery[store.agentSessionId]?.status,
+    ),
+);
+const messagesEl = ref(null);
+const isDragging = ref(false);
+const manualFilePath = ref("");
+const hasInteracted = ref(false);
+const showHistory = ref(false);
 
 const iconMap = {
-  FileTextOutlined, PlayCircleOutlined, BarChartOutlined, SearchOutlined,
-  PictureOutlined, CodeOutlined, DesktopOutlined, FolderOpenOutlined,
-  GlobalOutlined, ReadOutlined, SafetyCertificateOutlined,
-}
+  FileTextOutlined,
+  PlayCircleOutlined,
+  BarChartOutlined,
+  SearchOutlined,
+  PictureOutlined,
+  CodeOutlined,
+  DesktopOutlined,
+  FolderOpenOutlined,
+  GlobalOutlined,
+  ReadOutlined,
+  SafetyCertificateOutlined,
+};
 
 const quickExamples = [
-  '把 report.docx 转成 PDF',
-  '压缩视频到 50MB',
-  '分析 CSV 生成图表',
-  '查询今天的汇率',
-  '批量压缩图片',
-  '写一个自动化脚本',
-]
+  "把 report.docx 转成 PDF",
+  "压缩视频到 50MB",
+  "分析 CSV 生成图表",
+  "查询今天的汇率",
+  "批量压缩图片",
+  "写一个自动化脚本",
+];
 
 const inputPlaceholder = computed(() => {
-  if (chatStore.isLoading) return '等待响应中...'
+  if (sending.value) return "等待响应中...";
   if (store.selectedTemplate) {
-    return store.selectedTemplate.examples?.[0] || '描述你的需求...'
+    return store.selectedTemplate.examples?.[0] || "描述你的需求...";
   }
-  return '描述你想完成的任务，Agent 会帮你搞定'
-})
+  return "描述你想完成的任务，Agent 会帮你搞定";
+});
 
-const agentMessages = computed(() => store.currentAgentMessages)
+const agentMessages = computed(() => store.currentAgentMessages);
 
 function verdictColor(verdict) {
-  if (verdict === 'APPROVE') return 'green'
-  if (verdict === 'REJECT') return 'red'
-  if (verdict === 'ERROR') return 'default'
-  return 'orange'
+  if (verdict === "APPROVE") return "green";
+  if (verdict === "REJECT") return "red";
+  if (verdict === "ERROR") return "default";
+  return "orange";
 }
 
 function basename(filepath) {
-  return filepath.split(/[\\/]/).pop() || filepath
+  return filepath.split(/[\\/]/).pop() || filepath;
 }
 
 function onDrop(e) {
-  isDragging.value = false
-  const items = e.dataTransfer?.files
+  isDragging.value = false;
+  const items = e.dataTransfer?.files;
   if (items) {
     for (const file of items) {
-      store.addFile(file.path || file.name)
+      store.addFile(file.path || file.name);
     }
   }
 }
 
 function addManualFile() {
-  const p = manualFilePath.value.trim()
+  const p = manualFilePath.value.trim();
   if (p) {
-    store.addFile(p)
-    manualFilePath.value = ''
+    store.addFile(p);
+    manualFilePath.value = "";
   }
 }
 
 async function send() {
-  const text = inputText.value.trim()
-  if (!text || chatStore.isLoading) return
-  inputText.value = ''
-
-  if (!store.agentSessionId) {
-    await store.execute(text)
-  } else {
-    await store.sendFollowUp(text)
+  const text = inputText.value.trim();
+  if (!text || blocked.value) return;
+  submitting.value = true;
+  sendError.value = "";
+  try {
+    const sent = store.agentSessionId
+      ? await store.sendFollowUp(text)
+      : await store.execute(text);
+    if (sent && inputText.value.trim() === text) inputText.value = "";
+  } catch {
+    sendError.value = "未发送，已保留输入。请检查连接。";
+  } finally {
+    submitting.value = false;
   }
 }
 
 function quickStart(example) {
-  inputText.value = example
-  nextTick(() => send())
+  inputText.value = example;
+  nextTick(() => send());
 }
 
 // Auto-scroll
-watch([agentMessages, () => store.currentStreaming], () => {
-  nextTick(() => {
-    if (messagesEl.value) {
-      messagesEl.value.scrollTop = messagesEl.value.scrollHeight
-    }
-  })
-}, { deep: true })
+watch(
+  [agentMessages, () => store.currentStreaming],
+  () => {
+    nextTick(() => {
+      if (messagesEl.value) {
+        messagesEl.value.scrollTop = messagesEl.value.scrollHeight;
+      }
+    });
+  },
+  { deep: true },
+);
 
 onMounted(() => {
-  chatStore.loadSessions()
-  store.loadTemplates()
-  store.loadHistory()
-})
+  chatStore.loadSessions();
+  store.loadTemplates();
+  store.loadHistory();
+});
 </script>
 
 <style scoped>
@@ -399,7 +505,10 @@ onMounted(() => {
   font-weight: 600;
   color: var(--text-primary);
 }
-.header-icon { font-size: 18px; color: #1677ff; }
+.header-icon {
+  font-size: 18px;
+  color: #1677ff;
+}
 .template-hint {
   padding: 0 16px 12px;
   font-size: 12px;
@@ -424,12 +533,16 @@ onMounted(() => {
   margin-bottom: 4px;
   border: 1px solid transparent;
 }
-.template-card:hover { background: var(--bg-card-hover); }
+.template-card:hover {
+  background: var(--bg-card-hover);
+}
 .template-card.active {
   background: rgba(22, 119, 255, 0.08);
   border-color: rgba(22, 119, 255, 0.3);
 }
-.template-card.free .card-icon { color: #faad14; }
+.template-card.free .card-icon {
+  color: #faad14;
+}
 
 .card-icon {
   width: 32px;
@@ -444,8 +557,17 @@ onMounted(() => {
   flex-shrink: 0;
   margin-top: 2px;
 }
-.card-name { font-size: 13px; font-weight: 500; color: var(--text-primary); }
-.card-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+.card-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.card-desc {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.4;
+}
 
 /* File zone */
 .file-zone {
@@ -457,11 +579,31 @@ onMounted(() => {
 .file-zone.dragging {
   background: rgba(22, 119, 255, 0.08);
 }
-.drop-icon { font-size: 20px; color: var(--text-muted); }
-.drop-text { font-size: 11px; color: var(--text-muted); margin: 4px 0 8px; }
-.file-list { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; justify-content: center; }
-.file-tag { max-width: 140px; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
-.path-input { font-size: 11px; }
+.drop-icon {
+  font-size: 20px;
+  color: var(--text-muted);
+}
+.drop-text {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: 4px 0 8px;
+}
+.file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+  justify-content: center;
+}
+.file-tag {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+}
+.path-input {
+  font-size: 11px;
+}
 
 /* ── Right Panel ────────────────────────────────────────── */
 .exec-panel {
@@ -475,7 +617,8 @@ onMounted(() => {
 }
 
 /* Empty state */
-.empty-state, .ready-state {
+.empty-state,
+.ready-state {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -483,9 +626,21 @@ onMounted(() => {
   justify-content: center;
   padding: 40px 24px;
 }
-.empty-icon { font-size: 48px; color: #1677ff40; margin-bottom: 16px; }
-.empty-title { font-size: 16px; color: var(--text-primary); margin-bottom: 6px; }
-.empty-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; }
+.empty-icon {
+  font-size: 48px;
+  color: #1677ff40;
+  margin-bottom: 16px;
+}
+.empty-title {
+  font-size: 16px;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+.empty-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 24px;
+}
 
 .ready-header {
   display: flex;
@@ -493,8 +648,15 @@ onMounted(() => {
   gap: 10px;
   margin-bottom: 20px;
 }
-.ready-icon { font-size: 28px; color: #1677ff; }
-.ready-name { font-size: 18px; font-weight: 600; color: var(--text-primary); }
+.ready-icon {
+  font-size: 28px;
+  color: #1677ff;
+}
+.ready-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
 
 /* Parallel toggle */
 .parallel-toggle {
@@ -507,12 +669,26 @@ onMounted(() => {
   border-radius: 8px;
   border: 1px solid var(--border-color);
 }
-.parallel-label { font-size: 13px; color: var(--text-primary); }
-.agent-count { width: 60px; }
-.parallel-hint { font-size: 12px; color: var(--text-muted); }
+.parallel-label {
+  font-size: 13px;
+  color: var(--text-primary);
+}
+.agent-count {
+  width: 60px;
+}
+.parallel-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
 
-.ready-examples { text-align: center; }
-.example-label { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
+.ready-examples {
+  text-align: center;
+}
+.example-label {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
 
 .example-grid {
   display: flex;
@@ -543,38 +719,84 @@ onMounted(() => {
   overflow-y: auto;
   padding: 20px;
 }
-.message-row { margin-bottom: 16px; }
-.user-msg { display: flex; justify-content: flex-end; }
-.assistant-msg { display: flex; gap: 10px; align-items: flex-start; }
+.message-row {
+  margin-bottom: 16px;
+}
+.user-msg {
+  display: flex;
+  justify-content: flex-end;
+}
+.assistant-msg {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
 .avatar {
-  width: 32px; height: 32px; border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
   background: #1677ff;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 11px; font-weight: 600; color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
   flex-shrink: 0;
 }
 .bubble {
-  padding: 10px 14px; border-radius: 12px;
-  max-width: 80%; line-height: 1.6; font-size: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  max-width: 80%;
+  line-height: 1.6;
+  font-size: 14px;
 }
 .bubble.user {
-  background: #1677ff; color: var(--text-primary);
+  background: #1677ff;
+  color: var(--text-primary);
   border-bottom-right-radius: 4px;
 }
 .bubble.assistant {
-  background: var(--bg-card-hover); color: var(--text-primary);
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
   border-bottom-left-radius: 4px;
 }
 .bubble.streaming::after {
-  content: '\25CB'; animation: blink 0.7s step-start infinite; color: #1677ff;
+  content: "\25CB";
+  animation: blink 0.7s step-start infinite;
+  color: #1677ff;
 }
-@keyframes blink { 50% { opacity: 0; } }
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
 
-.tool-msg { margin: 8px 0; }
-.tool-collapse { border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-card); }
-.tool-input { margin: 0; font-size: 11px; color: #aaa; white-space: pre-wrap; }
-.tool-result-box { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-color); }
-.tool-result { margin: 0; font-size: 11px; color: #52c41a; white-space: pre-wrap; }
+.tool-msg {
+  margin: 8px 0;
+}
+.tool-collapse {
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-card);
+}
+.tool-input {
+  margin: 0;
+  font-size: 11px;
+  color: #aaa;
+  white-space: pre-wrap;
+}
+.tool-result-box {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+}
+.tool-result {
+  margin: 0;
+  font-size: 11px;
+  color: #52c41a;
+  white-space: pre-wrap;
+}
 
 .question-card {
   background: var(--bg-card-hover);
@@ -583,8 +805,16 @@ onMounted(() => {
   padding: 14px 16px;
   margin-top: 8px;
 }
-.question-text { color: #aaa; font-size: 13px; }
-.question-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.question-text {
+  color: #aaa;
+  font-size: 13px;
+}
+.question-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
 
 /* Debate panel */
 .debate-panel {
@@ -593,16 +823,31 @@ onMounted(() => {
   background: var(--bg-card-hover);
 }
 .debate-verdict {
-  display: flex; align-items: center; gap: 12px;
-  margin-bottom: 8px; font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
 }
-.consensus { color: var(--text-muted); font-size: 12px; }
-.review-collapse { border-bottom: 1px solid var(--border-color); }
-.review-body { font-size: 12px; line-height: 1.6; color: var(--text-primary); padding: 4px 0; }
+.consensus {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.review-collapse {
+  border-bottom: 1px solid var(--border-color);
+}
+.review-body {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  padding: 4px 0;
+}
 
 /* Task stats */
 .task-stats {
-  display: flex; gap: 6px; padding: 6px 16px;
+  display: flex;
+  gap: 6px;
+  padding: 6px 16px;
   border-top: 1px solid var(--border-color);
   justify-content: flex-end;
 }
@@ -613,14 +858,22 @@ onMounted(() => {
   border-top: 1px solid var(--border-color);
 }
 .input-context {
-  display: flex; flex-wrap: wrap; gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
   margin-bottom: 8px;
 }
-.context-tag { font-size: 11px; }
-.context-tag.file { background: var(--bg-card-hover); }
+.context-tag {
+  font-size: 11px;
+}
+.context-tag.file {
+  background: var(--bg-card-hover);
+}
 
 .input-row {
-  display: flex; gap: 8px; align-items: flex-end;
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
 }
 .msg-input {
   flex: 1;
@@ -629,34 +882,79 @@ onMounted(() => {
   color: var(--text-primary);
   resize: none;
 }
-.send-btn { height: 40px; }
+.send-btn {
+  height: 40px;
+}
 
 /* Markdown in assistant bubbles */
 :deep(.bubble.assistant pre) {
-  background: var(--bg-base); border-radius: 6px;
-  padding: 12px; overflow-x: auto; font-size: 12px;
+  background: var(--bg-base);
+  border-radius: 6px;
+  padding: 12px;
+  overflow-x: auto;
+  font-size: 12px;
 }
 :deep(.bubble.assistant code:not(pre code)) {
-  background: var(--bg-card-hover); padding: 1px 5px;
-  border-radius: 3px; font-size: 12px; color: #f0a500;
+  background: var(--bg-card-hover);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 12px;
+  color: #f0a500;
 }
-:deep(.bubble.assistant p) { margin: 0 0 8px; }
-:deep(.bubble.assistant p:last-child) { margin: 0; }
+:deep(.bubble.assistant p) {
+  margin: 0 0 8px;
+}
+:deep(.bubble.assistant p:last-child) {
+  margin: 0;
+}
 
 /* History section */
-.history-section { margin-top: 12px; border-top: 1px solid var(--border-color); padding-top: 8px; }
+.history-section {
+  margin-top: 12px;
+  border-top: 1px solid var(--border-color);
+  padding-top: 8px;
+}
 .history-header {
-  display: flex; align-items: center; gap: 6px;
-  font-size: 12px; color: #888; cursor: pointer; padding: 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #888;
+  cursor: pointer;
+  padding: 4px 0;
 }
-.history-header:hover { color: #1677ff; }
-.history-list { max-height: 200px; overflow-y: auto; }
+.history-header:hover {
+  color: #1677ff;
+}
+.history-list {
+  max-height: 200px;
+  overflow-y: auto;
+}
 .history-item {
-  padding: 6px 8px; border-radius: 6px; margin-bottom: 4px;
-  background: var(--bg-card-hover); cursor: default;
+  padding: 6px 8px;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  background: var(--bg-card-hover);
+  cursor: default;
 }
-.history-item.failed { border-left: 2px solid #ff4d4f; }
-.history-item.completed { border-left: 2px solid #52c41a; }
-.history-summary { font-size: 12px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.history-meta { display: flex; justify-content: space-between; font-size: 10px; color: #888; margin-top: 2px; }
+.history-item.failed {
+  border-left: 2px solid #ff4d4f;
+}
+.history-item.completed {
+  border-left: 2px solid #52c41a;
+}
+.history-summary {
+  font-size: 12px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.history-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #888;
+  margin-top: 2px;
+}
 </style>

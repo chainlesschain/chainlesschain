@@ -1391,11 +1391,9 @@ class CodingAgentSessionService extends EventEmitter {
       throw new Error(`Approval binding does not match request ${requestId}`);
     }
 
-    const approved = [
-      "acceptOnce",
-      "acceptForTurn",
-      "acceptForSession",
-    ].includes(decision.kind);
+    let approved = ["acceptOnce", "acceptForTurn", "acceptForSession"].includes(
+      decision.kind,
+    );
     if (approved && !pending.binding) {
       throw new Error(`Approval request binding is required: ${requestId}`);
     }
@@ -1452,6 +1450,14 @@ class CodingAgentSessionService extends EventEmitter {
           throw new Error(
             `Approval request lost the settlement race: ${requestId}`,
           );
+        }
+        if (
+          approved &&
+          (response?.approved === false ||
+            response?.reason === "binding_mismatch_denied")
+        ) {
+          approved = false;
+          boundDecision = { kind: "decline" };
         }
       } else {
         this.bridge.send({

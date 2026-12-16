@@ -937,6 +937,42 @@ describe("CodingAgentSessionService", () => {
     ).rejects.toThrow("no longer pending");
   });
 
+  it.each([
+    { settled: true, success: true, reason: "binding_mismatch_denied" },
+    { settled: true, success: true, reason: "resolved", approved: false },
+  ])(
+    "records a settled denial even when Desktop requested approval %j",
+    async (response) => {
+      await service.createSession();
+      bridge.request = vi.fn().mockResolvedValue(response);
+      bridge.emit("message", {
+        type: "question",
+        sessionId: "session-1",
+        requestId: "bound",
+        binding: "ab_bound",
+        approval: { tool: "read_file" },
+      });
+      const result = await service.respondApproval("session-1", {
+        approvalType: "tool",
+        requestId: "bound",
+        decision: { kind: "acceptOnce" },
+      });
+      expect(result).toMatchObject({
+        status: "denied",
+        decision: { kind: "decline" },
+      });
+      expect(
+        service.getSessionState("session-1").session.pendingApprovals,
+      ).toEqual([]);
+      expect(service.getSessionEvents("session-1").events.at(-1)).toMatchObject(
+        {
+          type: CodingAgentEventType.APPROVAL_DENIED,
+          payload: { decision: { kind: "decline" } },
+        },
+      );
+    },
+  );
+
   it("does not report approval success after interrupt wins settlement", async () => {
     await service.createSession();
     bridge.request = vi.fn().mockResolvedValue({

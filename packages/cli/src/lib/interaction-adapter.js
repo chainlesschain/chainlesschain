@@ -17,6 +17,10 @@ import { createAbortError } from "./abort-utils.js";
 import { emitHooksV2Event } from "./hooks-v2-producers.js";
 import { verifyApprovalBinding } from "./agent-authority.js";
 import {
+  isWsApprovalGranted,
+  wsApprovalDecision,
+} from "./ws-approval-decision.js";
+import {
   normalizeInteractionBinding,
   sameInteractionBinding,
 } from "./interaction-binding.js";
@@ -276,6 +280,8 @@ export class WebSocketInteractionAdapter extends InteractionAdapter {
         timeoutId,
         kind: options.kind || null,
         approvalRequest,
+        structuredApproval: options.structuredApproval === true,
+        settleDecision: options.settleDecision,
         // Approval binding (authority §"权限来源"): when a permission gate raises
         // this request WITH a binding (tool_call_id + args + policy digest), an
         // *approve* answer must echo the SAME binding or it is a stale / mis-
@@ -337,6 +343,8 @@ export class WebSocketInteractionAdapter extends InteractionAdapter {
         // it; plain questions never carry one (message stays byte-identical).
         ...(options.binding ? { binding: options.binding } : {}),
         ...(options.requireBinding === true ? { requireBinding: true } : {}),
+        structuredApproval: options.structuredApproval,
+        settleDecision: options.settleDecision,
       },
     );
   }
@@ -379,38 +387,24 @@ export class WebSocketInteractionAdapter extends InteractionAdapter {
    * legacy boolean askConfirm path, this preserves the canonical decision
    * lifetime and requires the trusted host to echo the exact request binding.
    */
-  async askApproval(question, options = {}) {
+  async askApproval(question, options = {}, settleDecision) {
     const {
       binding = null,
       default: dflt = false,
       approval = {},
       ...extra
     } = options || {};
-    const answer = await this._ask(
+    return this._ask(
       "confirm",
       question,
       { default: dflt, approval, ...extra },
-      binding ? { binding, requireBinding: true } : {},
+      {
+        binding,
+        requireBinding: !!binding,
+        structuredApproval: true,
+        settleDecision,
+      },
     );
-    const candidate =
-      answer?.decision && typeof answer.decision === "object"
-        ? answer.decision
-        : answer;
-    if (
-      candidate &&
-      typeof candidate === "object" &&
-      [
-        "acceptOnce",
-        "acceptForTurn",
-        "acceptForSession",
-        "decline",
-        "cancel",
-      ].includes(candidate.kind)
-    ) {
-      return candidate;
-    }
-    if (answer === true) return { kind: "acceptOnce" };
-    return { kind: "decline" };
   }
 
   /**
@@ -792,31 +786,38 @@ export class WebSocketInteractionAdapter extends InteractionAdapter {
       effective = pending.requireBinding ? { kind: "decline" } : false;
     }
 
+    const bindingDenied = effective !== payload && pending.requireBinding;
     this._pending.delete(requestId);
     if (pending.timeoutId) {
       clearTimeout(pending.timeoutId);
     }
+    // Decide once, after binding validation and before journalling or ACK.
+    // A requested reusable grant may be rejected by the host ledger.
+    if (pending.structuredApproval) {
+      effective = wsApprovalDecision(effective);
+      if (pending.settleDecision) {
+        try {
+          effective = pending.settleDecision(effective);
+        } catch {
+          effective = { kind: "decline" };
+        }
+      }
+    }
+    let approved;
     if (pending.approvalRequest) {
-      const normalizedApproval =
-        effective === true ||
-        effective === "true" ||
-        effective === "yes" ||
-        effective === "y" ||
-        ["acceptOnce", "acceptForTurn", "acceptForSession"].includes(
-          effective?.kind || effective?.decision?.kind,
-        );
+      approved = pending.structuredApproval
+        ? isWsApprovalGranted(effective)
+        : [true, "true", "yes", "y"].includes(effective);
       this._notifyPendingApproval("approval.settled", {
         requestId,
-        reason: normalizedApproval ? "approved" : "denied",
+        reason: approved ? "approved" : "denied",
       });
     }
     pending.resolve(effective);
     return Object.freeze({
       settled: true,
-      reason:
-        effective !== payload && pending.requireBinding
-          ? "binding_mismatch_denied"
-          : "resolved",
+      reason: bindingDenied ? "binding_mismatch_denied" : "resolved",
+      ...(approved === undefined ? {} : { approved }),
     });
   }
 }

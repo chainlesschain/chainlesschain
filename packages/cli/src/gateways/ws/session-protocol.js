@@ -506,9 +506,8 @@ function sameSessionBudgetConfig(left, right) {
 
 async function _isPhase5EnvelopesEnabled() {
   try {
-    const { getBetaFlags } = await import(
-      "../../lib/session-core-singletons.js"
-    );
+    const { getBetaFlags } =
+      await import("../../lib/session-core-singletons.js");
     const flags = await getBetaFlags();
     return flags.isEnabled(PHASE5_ENVELOPE_FLAG);
   } catch (_e) {
@@ -534,9 +533,8 @@ async function ensureSessionHandler(
     throw error;
   }
 
-  const { WebSocketInteractionAdapter } = await import(
-    "../../lib/interaction-adapter.js"
-  );
+  const { WebSocketInteractionAdapter } =
+    await import("../../lib/interaction-adapter.js");
   const enablePhase5Envelopes = await _isPhase5EnvelopesEnabled();
   const stateSnapshot =
     typeof server.sessionManager.getSessionStateSnapshot === "function"
@@ -1652,6 +1650,9 @@ export function handleSessionAnswer(server, id, ws, message) {
       {
         success: settled,
         settled,
+        ...(settled && typeof settlement?.approved === "boolean"
+          ? { approved: settlement.approved }
+          : {}),
         ...(settlement?.reason ? { reason: settlement.reason } : {}),
       },
       sessionId,
@@ -1742,9 +1743,8 @@ export async function handleSubAgentList(server, id, ws, message) {
   const sessionId = message?.sessionId || null;
 
   try {
-    const { SubAgentRegistry } = await import(
-      "../../lib/sub-agent-registry.js"
-    );
+    const { SubAgentRegistry } =
+      await import("../../lib/sub-agent-registry.js");
     const registry = SubAgentRegistry.getInstance();
 
     let payload;
@@ -1806,9 +1806,8 @@ export async function handleSubAgentGet(server, id, ws, message) {
   }
 
   try {
-    const { SubAgentRegistry } = await import(
-      "../../lib/sub-agent-registry.js"
-    );
+    const { SubAgentRegistry } =
+      await import("../../lib/sub-agent-registry.js");
     const snapshot = SubAgentRegistry.getInstance().getById(subAgentId);
 
     if (!snapshot) {

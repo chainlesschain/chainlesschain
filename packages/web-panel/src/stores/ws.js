@@ -1,10 +1,10 @@
+/* global window */
 import { defineStore } from "pinia";
-import { ref, computed } from "vue";
+import { ref, shallowRef, computed } from "vue";
 import { tryParseJson } from "../utils/community-parser.js";
 
 let msgCounter = 0;
 const genId = () => `wp-${++msgCounter}`;
-const runtimeHandlers = new Set();
 
 // ── Idempotency identity (Phase 5 remote control) ─────────────────────────
 // `commandId` makes a re-send of the same command safe: the server's
@@ -89,6 +89,7 @@ function normalizeRuntimeEvent(msg) {
         {
           sessionId: sid,
           history,
+          stateSnapshot: msg.stateSnapshot || payload.stateSnapshot || null,
           historyCount: Array.isArray(history) ? history.length : 0,
           record: msg.record ||
             payload.record || {
@@ -154,10 +155,6 @@ function normalizeRuntimeEvent(msg) {
   }
 }
 
-function emitRuntimeEvent(runtimeEvent, rawMessage = null) {
-  runtimeHandlers.forEach((h) => h(runtimeEvent, rawMessage || runtimeEvent));
-}
-
 function normalizeSessionSummary(session) {
   if (!session) return null;
   const record = session.record || {
@@ -185,7 +182,11 @@ function normalizeSessionSummary(session) {
 }
 
 export const useWsStore = defineStore("ws", () => {
-  const socket = ref(null);
+  const socket = shallowRef(null);
+  const runtimeHandlers = new Set();
+  function emitRuntimeEvent(runtimeEvent, rawMessage = null) {
+    runtimeHandlers.forEach((h) => h(runtimeEvent, rawMessage || runtimeEvent));
+  }
   const status = ref("disconnected"); // 'connecting' | 'connected' | 'disconnected' | 'error'
   const error = ref(null);
 
@@ -220,22 +221,27 @@ export const useWsStore = defineStore("ws", () => {
       socket.value = ws;
 
       ws.onopen = () => {
+        if (socket.value !== ws) return;
         reconnectDelay = 1000;
         // Authenticate if token provided
         if (cfg.wsToken) {
           sendRaw({ type: "auth", id: genId(), token: cfg.wsToken })
             .then(() => {
-              status.value = "connected";
+              if (socket.value === ws) status.value = "connected";
             })
             .catch(() => {
-              status.value = "connected";
-            }); // still set connected even if auth fails
+              if (socket.value === ws) {
+                status.value = "error";
+                ws.close();
+              }
+            });
         } else {
           status.value = "connected";
         }
       };
 
       ws.onmessage = (event) => {
+        if (socket.value !== ws) return;
         let msg;
         try {
           msg = JSON.parse(event.data);
@@ -246,15 +252,20 @@ export const useWsStore = defineStore("ws", () => {
       };
 
       ws.onerror = () => {
+        if (socket.value !== ws) return;
         error.value = "WebSocket error";
         status.value = "error";
       };
 
       ws.onclose = () => {
-        status.value = "disconnected";
+        if (socket.value !== ws) return;
         socket.value = null;
+        status.value = "disconnected";
         // Reject all pending
-        pending.forEach(({ reject }) => reject(new Error("WebSocket closed")));
+        pending.forEach(({ reject, timeout }) => {
+          clearTimeout(timeout);
+          reject(new Error("WebSocket closed"));
+        });
         pending.clear();
         // Tear down any in-flight streams so their consumers can fail-fast
         // instead of hanging on a never-arriving terminal frame.
@@ -289,8 +300,11 @@ export const useWsStore = defineStore("ws", () => {
     clearTimeout(reconnectTimer);
     reconnectTimer = null;
     manualClose = true;
-    socket.value?.close();
-    socket.value = null;
+    const current = socket.value;
+    current?.close();
+    // A browser delivers close asynchronously. Settle the old requests
+    // before another socket can start using the same store.
+    if (current && current === socket.value) current.onclose();
     status.value = "disconnected";
   }
 
@@ -373,7 +387,16 @@ export const useWsStore = defineStore("ws", () => {
 
     // Resolve pending one-shot requests
     if (correlationId && pending.has(correlationId)) {
-      const { resolve, reject, timeout } = pending.get(correlationId);
+      const { resolve, reject, timeout, sessionId, expected } =
+        pending.get(correlationId);
+      if (expected && type !== "error" && !expected.includes(type))
+        return false;
+      if (
+        sessionId &&
+        type !== "error" &&
+        (msg.sessionId || msg.payload?.sessionId) !== sessionId
+      )
+        return false;
       clearTimeout(timeout);
       pending.delete(correlationId);
       wasPending = true;
@@ -390,7 +413,11 @@ export const useWsStore = defineStore("ws", () => {
     // Streaming session events — use envelope sessionId or payload sessionId
     const sessionId =
       msg.sessionId || (msg.payload && msg.payload.sessionId) || null;
-    if (sessionId && streamHandlers.has(sessionId)) {
+    if (
+      sessionId &&
+      streamHandlers.has(sessionId) &&
+      !(wasPending && type === "error")
+    ) {
       const flat = flattenEnvelope(msg);
       const handlers = streamHandlers.get(sessionId);
       handlers.forEach((h) => h(flat));
@@ -435,7 +462,11 @@ export const useWsStore = defineStore("ws", () => {
   function sendRaw(payload, timeoutMs = 15000) {
     return new Promise((resolve, reject) => {
       if (socket.value?.readyState !== WebSocket.OPEN) {
-        reject(new Error("WebSocket not connected"));
+        reject(
+          Object.assign(new Error("WebSocket not connected"), {
+            code: "NOT_SENT",
+          }),
+        );
         return;
       }
       const id = payload.id || genId();
@@ -443,8 +474,30 @@ export const useWsStore = defineStore("ws", () => {
         pending.delete(id);
         reject(new Error("Request timeout"));
       }, timeoutMs);
-      pending.set(id, { resolve, reject, timeout: timer });
-      socket.value.send(JSON.stringify({ ...payload, id }));
+      const expected =
+        payload.type === "session-answer"
+          ? ["command.response", "command-response", "result"]
+          : payload.type === "session-resume"
+            ? ["session.resumed", "session-resumed"]
+            : null;
+      pending.set(id, {
+        resolve,
+        reject,
+        timeout: timer,
+        expected,
+        sessionId: expected ? payload.sessionId : null,
+      });
+      try {
+        socket.value.send(JSON.stringify({ ...payload, id }));
+      } catch (cause) {
+        pending.delete(id);
+        clearTimeout(timer);
+        reject(
+          Object.assign(new Error("WebSocket send failed", { cause }), {
+            code: "NOT_SENT",
+          }),
+        );
+      }
     });
   }
 
@@ -695,30 +748,41 @@ export const useWsStore = defineStore("ws", () => {
 
   // Send message to session (returns immediately, listen for tokens via onSession)
   function sendSessionMessage(sessionId, content) {
-    if (socket.value?.readyState !== WebSocket.OPEN) return;
+    if (
+      status.value !== "connected" ||
+      socket.value?.readyState !== WebSocket.OPEN
+    )
+      throw new Error("WebSocket not connected");
+    const id = newCommandId();
     socket.value.send(
       JSON.stringify({
         type: "session-message",
-        id: genId(),
+        id,
         sessionId,
         content,
       }),
     );
+    return id;
   }
 
   // Answer an interactive question
   function answerQuestion(sessionId, requestId, answer, binding = null) {
-    if (socket.value?.readyState !== WebSocket.OPEN) return;
-    socket.value.send(
-      JSON.stringify({
-        type: "session-answer",
-        id: genId(),
-        sessionId,
-        requestId,
-        answer,
-        ...(binding && typeof binding === "object" ? { binding } : {}),
-      }),
-    );
+    if (status.value !== "connected")
+      return Promise.reject(
+        Object.assign(new Error("WebSocket not connected"), {
+          code: "NOT_SENT",
+        }),
+      );
+    return sendRaw({
+      type: "session-answer",
+      id: newCommandId(),
+      sessionId,
+      requestId,
+      answer,
+      ...(binding && ["string", "object"].includes(typeof binding)
+        ? { binding }
+        : {}),
+    });
   }
 
   // List sessions
