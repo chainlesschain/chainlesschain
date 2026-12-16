@@ -401,13 +401,13 @@ export function buildReadFilePage(
     hashed: args.hashed === true,
     content,
   };
-  const recovered = recoverCompleteSourceRead(page, rendered, args, maxChars);
-  const chosen =
-    measureBytes &&
-    recovered !== page &&
-    serializedLength(recovered) > maxChars - 2048
-      ? page
-      : recovered;
+  const chosen = recoverCompleteSourceRead(
+    page,
+    rendered,
+    args,
+    maxChars,
+    serializedLength,
+  );
   return fileVersion && args.encoding
     ? bindReadCursor(
         chosen,
@@ -464,6 +464,9 @@ export function compactReadFileResult(content, maxChars) {
     if (!result.path || !result.range || typeof result.content !== "string") {
       return null;
     }
+    const withheld =
+      result.contentOmitted === true &&
+      Number.isSafeInteger(result.contentOmittedChars);
     const value = {
       path: result.path,
       range: result.range,
@@ -474,7 +477,10 @@ export function compactReadFileResult(content, maxChars) {
         : {}),
       ...(result.nextRead ? { nextRead: result.nextRead } : {}),
       contentOmitted: true,
-      hint: "File content compacted. Continue with nextRead; re-read only a needed earlier section.",
+      ...(withheld ? { contentOmittedChars: result.contentOmittedChars } : {}),
+      hint: withheld
+        ? "No content delivered. Retry at the same start with a complete source range."
+        : "File content compacted. Continue with nextRead; re-read only a needed earlier section.",
     };
     let summary = JSON.stringify(value);
     if (summary.length > maxChars) {
@@ -578,6 +584,10 @@ function retainLatest(byPath, entry) {
 const positiveInteger = (n) => Number.isSafeInteger(n) && n > 0;
 
 function validReadPosition(value) {
+  // A withheld host excerpt was never delivered, including at EOF. Ordinary
+  // micro-compaction omits previously visible content without this marker.
+  if (value.contentOmitted && Number.isSafeInteger(value.contentOmittedChars))
+    return false;
   const { startLine, endLine, totalLines, startColumn = 1 } = value.range ?? {};
   if (
     !positiveInteger(startLine) ||

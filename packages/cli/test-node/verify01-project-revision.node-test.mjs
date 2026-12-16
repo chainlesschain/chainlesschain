@@ -23,6 +23,7 @@ import {
   NATIVE_TASK_ERRATA_10,
   NATIVE_TASK_ERRATA_11,
   NATIVE_TASK_ERRATA_12,
+  NATIVE_TASK_ERRATA_13,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -851,22 +852,17 @@ test("each errata changes only its selected assignments and first runs and keeps
   assert.throws(() =>
     assertNativeTaskEditionPair(candidate, errataEleven.revisionBinding),
   );
+  const promptFor = (project, profile, sample) => {
+    const spec = specsTen.find((s) => s.taskId === sample.taskId);
+    const task = project.catalog.tasks.find((t) => t.id === sample.taskId);
+    return nativeTaskPrompt(task, spec, sample, {
+      followupGuidance: lkFollowupGuidance(profile, "lk", task.id, sample.kind),
+    });
+  };
   const changed = [];
   for (const sample of errataTwelve.plan.samples) {
-    const spec = specsTen.find((s) => s.taskId === sample.taskId);
-    const promptFor = (project, profile) => {
-      const task = project.catalog.tasks.find((t) => t.id === sample.taskId);
-      return nativeTaskPrompt(task, spec, sample, {
-        followupGuidance: lkFollowupGuidance(
-          profile,
-          "lk",
-          task.id,
-          sample.kind,
-        ),
-      });
-    };
-    const before = promptFor(errataEleven, oldCandidate);
-    const after = promptFor(errataTwelve, candidate);
+    const before = promptFor(errataEleven, oldCandidate, sample);
+    const after = promptFor(errataTwelve, candidate, sample);
     if (before === after) continue;
     changed.push(sample.id);
     assert.match(after, /before.*回溯方向.*cursor 参数.*nextCursor.*null/u);
@@ -878,6 +874,75 @@ test("each errata changes only its selected assignments and first runs and keeps
     );
   }
   assert.deepEqual(changed, ["verify-07", "first-run-darwin-cli"]);
+  const revisionThirteen =
+    root +
+    "/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-13.json";
+  const errataThirteen = loadNativeProjectRevision({
+    ...options,
+    revisionFile: revisionThirteen,
+  });
+  assert.equal(
+    errataThirteen.revisionBinding.taskErrata,
+    NATIVE_TASK_ERRATA_13,
+  );
+  assert.equal(errataThirteen.projectCommit, errataTwelve.projectCommit);
+  assert.deepEqual(allocation(errataThirteen), allocation(errataTwelve));
+  assert.deepEqual(
+    reviewSpecsForTaskEdition(NATIVE_TASK_EDITION_2, NATIVE_TASK_ERRATA_13),
+    specsTen,
+  );
+  validateVerify01Bundle({
+    ...errataThirteen,
+    expectedPlanDigest:
+      "sha256:cd17da96d83b173694d1cd17c431f088e86b3b4bcd52dc6bb8def40b6cc26ad7",
+  });
+  const profileTwelve = read(
+    root +
+      "/verify01-package-sets/2026-12-16-lk-candidate189-errata12-mixed-pages-v8.json",
+  );
+  const profileThirteen = structuredClone(profileTwelve);
+  profileThirteen.cohort.taskErrata = NATIVE_TASK_ERRATA_13;
+  profileThirteen.cohort.projectSelection = revisionThirteen;
+  profileThirteen.prepublication.comparisonProject.planDigest =
+    errataThirteen.planDigest;
+  assertNativeTaskEditionPair(profileTwelve, errataTwelve.revisionBinding);
+  assertNativeTaskEditionPair(profileThirteen, errataThirteen.revisionBinding);
+  assertNativePrereleaseProject(prereleasePackageBinding(profileThirteen), {
+    ...errataThirteen,
+    provider: "lk",
+  });
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profileTwelve, errataThirteen.revisionBinding),
+  );
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profileThirteen, errataTwelve.revisionBinding),
+  );
+  const originChanges = [];
+  for (const sample of errataThirteen.plan.samples) {
+    const before = promptFor(errataTwelve, profileTwelve, sample);
+    const after = promptFor(errataThirteen, profileThirteen, sample);
+    if (before === after) continue;
+    originChanges.push(sample.id);
+    assert.match(before, /只有失配项.*可信来源/u);
+    assert.match(before, /metadata of individual items/u);
+    assert.doesNotMatch(
+      after,
+      /只有失配项|metadata of individual items|trust-tampered-source-digest/u,
+    );
+    assert.match(after, /公开归一化接口.*两组记录都可还原为相同的消息/u);
+    assert.match(
+      after,
+      /branchPrefix.*截止位置.*请求保留.*每条消息的可信来源/u,
+    );
+    assert.match(after, /仅一条记录的来源证据失配.*同一前缀请求被整体拒绝/u);
+    assert.match(after, /snapshot.*compact 原地.*各用独立的历史对象/u);
+    assert.match(
+      after,
+      /each returned message.*request is rejected as a whole/u,
+    );
+    assert.match(after, /well-formed but inconsistent source digest/u);
+  }
+  assert.deepEqual(originChanges, ["verify-09", "first-run-darwin-jetbrains"]);
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
@@ -888,6 +953,7 @@ test("each errata changes only its selected assignments and first runs and keeps
     [errataTen, ["--edition-two-errata-ten"]],
     [errataEleven, ["--edition-two-errata-eleven"]],
     [errataTwelve, ["--edition-two-errata-twelve"]],
+    [errataThirteen, ["--edition-two-errata-thirteen"]],
   ]) {
     const output = fixture(t).file;
     const generated = spawnSync(

@@ -15,6 +15,7 @@ import {
   NATIVE_TASK_ERRATA_10,
   NATIVE_TASK_ERRATA_11,
   NATIVE_TASK_ERRATA_12,
+  NATIVE_TASK_ERRATA_13,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -26,6 +27,7 @@ export {
   NATIVE_TASK_ERRATA_10,
   NATIVE_TASK_ERRATA_11,
   NATIVE_TASK_ERRATA_12,
+  NATIVE_TASK_ERRATA_13,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -235,6 +237,14 @@ const taskErrata12 = {
     "在 readSessionTranscriptHistory 的公开接口中，before 表示回溯方向。用 cursor 参数传入上一页的 nextCursor，回溯到最早一页时 nextCursor 为 null。增量查询使用 after 参数，hasMore 为 false 表示本次新增消息已读完，末页的 nextCursor 仍可用于后续同步。",
 };
 
+const taskErrata13 = {
+  ...taskErrata12,
+  "verify-09": taskErrata12["verify-09"].replace(
+    "，再核对只有失配项无法取得原来的可信来源。",
+    "。匹配时，用 branchPrefix 核对截止位置、请求保留的消息及每条消息的可信来源。仅一条记录的来源证据失配时，验证同一前缀请求被整体拒绝。",
+  ),
+};
+
 export function isUnattendedTaskErrata(errata) {
   return [
     NATIVE_TASK_ERRATA_8,
@@ -242,6 +252,7 @@ export function isUnattendedTaskErrata(errata) {
     NATIVE_TASK_ERRATA_10,
     NATIVE_TASK_ERRATA_11,
     NATIVE_TASK_ERRATA_12,
+    NATIVE_TASK_ERRATA_13,
   ].includes(errata);
 }
 
@@ -279,6 +290,7 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_10, taskErrata10],
   [NATIVE_TASK_ERRATA_11, taskErrata11],
   [NATIVE_TASK_ERRATA_12, taskErrata12],
+  [NATIVE_TASK_ERRATA_13, taskErrata13],
 ]);
 
 function applyNativeTaskEdition(task, errata) {

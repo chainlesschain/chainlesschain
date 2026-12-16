@@ -16,11 +16,12 @@ public final class FileContinuationSmokeMain {
         var options = new AgentChatSession.Options();
         options.cwd = new File(args[0]);
         options.command = args[1];
-        options.extraArgs = List.of(
-                "--provider", "ollama", "--model", "local-pages", "--base-url", args[3],
+        options.extraArgs = new ArrayList<>(List.of(
+                "--provider", args[5], "--model", "local-pages", "--base-url", args[3],
                 "--sandbox-mode", "off", "--permission-mode", "acceptEdits",
-                "--allowed-tools", "read_file,write_file,search_files", "--ephemeral",
-                "--bare", "--no-mcp", "--context-window", "32768", "--max-turns", "34");
+                "--allowed-tools", "read_file,write_file,search_files",
+                "--bare", "--no-mcp", "--context-window", "32768", "--max-turns", "34"));
+        options.extraArgs.addAll(Arrays.asList(args).subList(7, args.length));
         // Replace the installed npm shim with node + the checked-out source CLI.
         List<String> argv = new AgentChatSession(options).buildCommandLine();
         options.baseCommandOverride = new ArrayList<>(Arrays.asList(args[1], args[2]));
@@ -45,7 +46,8 @@ public final class FileContinuationSmokeMain {
                 var event = events.poll(45, TimeUnit.SECONDS);
                 if (event == null) throw new AssertionError("Timed out waiting for a CLI event");
                 var ui = ChatEvents.mapAgentEvent(event, state);
-                if ("compaction".equals(event.get("type"))) compactions++;
+                if ("compaction".equals(event.get("type")) && event.get("stats") instanceof Map<?, ?> stats
+                        && "canonical".equals(stats.get("strategy"))) compactions++;
                 if (ui == null) continue;
                 if (!sent && "init".equals(ui.get("kind"))) {
                     sent = session.send(args[4]);
@@ -53,7 +55,7 @@ public final class FileContinuationSmokeMain {
                 }
                 if ("turn_end".equals(ui.get("kind"))) {
                     if (!sent || compactions < 2 || !Boolean.FALSE.equals(ui.get("isError"))
-                            || !"Read complete.".equals(event.get("result"))) {
+                            || !args[6].equals(event.get("result"))) {
                         throw new AssertionError("Unexpected terminal event " + ui);
                     }
                     break;

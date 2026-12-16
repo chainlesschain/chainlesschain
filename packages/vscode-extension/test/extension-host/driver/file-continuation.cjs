@@ -43,7 +43,23 @@ exports.run = async () => {
     (view) => view.sendEnabled && view.text.includes("auto-accept edits"),
   );
   const prompt = process.env.CC_FILE_PAGE_PROMPT;
-  assert.equal((await relay({ action: "send", text: prompt })).sent, true);
+  if (prompt.length <= 512) {
+    assert.equal((await relay({ action: "send", text: prompt })).sent, true);
+  } else {
+    // The test relay caps short prompts at 512 characters. Use the same
+    // real webview composer as the native VERIFY01 long-prompt journey.
+    const { findChatWebview } = require("../cdp-journey.cjs");
+    const { fillAndSubmit } = require("./verify01-composer.cjs");
+    const { client } = await findChatWebview(
+      Number(process.env.CC_FILE_PAGE_CDP_PORT),
+      20000,
+    );
+    try {
+      await fillAndSubmit(client, prompt, () => relay({ action: "snapshot" }));
+    } finally {
+      client.close();
+    }
+  }
   await waitFor(
     "visible reply",
     (view) =>
@@ -63,7 +79,7 @@ exports.run = async () => {
     .filter((r) => r.direction === "output")
     .map((r) => r.event);
   const init = output.find((e) => e.subtype === "init");
-  assert.equal(init.provider, "ollama");
+  assert.equal(init.provider, process.env.CC_FILE_PAGE_PROVIDER);
   assert.equal(init.model, "local-pages");
   assert.equal(init.permission_mode, "acceptEdits");
   assert.equal(init.session_persistence, true);

@@ -8,6 +8,202 @@ const prompt =
 const marker = "[File read progress]\n";
 const answer = (content) => ({ role: "assistant", content });
 
+async function serve(server) {
+  server.keepAliveTimeout = 120000;
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  return {
+    baseUrl: "http://127.0.0.1:" + server.address().port,
+    async close() {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+    },
+  };
+}
+
+// Regression for 49713412222 / verify-03. The older three tool results could
+// survive repeated compactions while the entire newest search batch vanished.
+// Check the next HTTP request, since the local tool trace still contained hits.
+export async function createSearchCompactionFixture(workspace) {
+  const prompt =
+    "Find the requested references and check each matching passage.\n" +
+    "Read the frozen project notes before reporting progress. "
+      .repeat(210)
+      .trimEnd();
+  // Seed four incomplete file cursors. With searches alone the old build
+  // never accumulated the same history and all subsequent requests passed.
+  const rounds = 10;
+  const batchSize = (round) => [4, 5, 6][round % 3];
+  const batches = Array.from({ length: rounds }, (_, round) =>
+    Array.from({ length: batchSize(round) }, (_, index) => {
+      const key = `r${round}-lane${index}`;
+      const path = "evidence-" + index + ".txt";
+      return {
+        id: "call_" + key,
+        type: "function",
+        function: {
+          name: round ? "search_files" : "read_file",
+          arguments: JSON.stringify(
+            round
+              ? { path, pattern: "target-" + key, contextChars: 1200 }
+              : { path, offset: 1, limit: 1, raw: true },
+          ),
+        },
+      };
+    }),
+  );
+  for (let index = 0; index < 6; index++) {
+    const lines = batches.map((_, round) => {
+      const key = `r${round}-lane${index}`;
+      const detail = "context ".repeat(170);
+      return `${detail}target-${key} value-${key} ${detail}`;
+    });
+    writeFileSync(
+      join(workspace, "evidence-" + index + ".txt"),
+      lines.join("\n"),
+      {
+        flag: "wx",
+      },
+    );
+  }
+  let turn = 0;
+  let confirmed = 0;
+  let lastRequest;
+  let failure;
+  const decide = ({ messages, tools, max_tokens }) => {
+    if (!tools?.length) return answer("Continue checking the references.");
+    assert.equal(max_tokens, 10240);
+    if (turn > 0) {
+      const expected = batches[turn - 1];
+      const required = expected.map((call) => call.id);
+      const calls = messages.findLast((m) => m.tool_calls?.length)?.tool_calls;
+      const results = messages.filter((m) => m.role === "tool");
+      lastRequest = {
+        turn,
+        required,
+        received: results.map((m) => m.tool_call_id),
+        resultBytes: results.reduce(
+          (total, m) => total + Buffer.byteLength(m.content),
+          0,
+        ),
+      };
+      assert.deepEqual(
+        calls?.map((call) => call.id),
+        required,
+        JSON.stringify(lastRequest),
+      );
+      for (const { id, function: fn } of expected) {
+        const matching = results.filter((m) => m.tool_call_id === id);
+        assert.equal(matching.length, 1, id);
+        const page = JSON.parse(matching[0].content.split("\n\n[Budget ")[0]);
+        const proof = "value-" + id.slice(5);
+        if (fn.name === "read_file") {
+          assert.equal(page.nextRead?.offset, 2, id);
+          assert.ok(page.content.includes(proof), id);
+          confirmed++;
+          continue;
+        }
+        const { pattern } = JSON.parse(fn.arguments);
+        assert.equal(page.matches?.length, 1, id);
+        assert.equal(page.matches[0].text, pattern, id);
+        assert.ok(page.matches[0].context.includes(proof), id);
+        confirmed++;
+      }
+    }
+    if (turn === rounds) return answer("Search complete.");
+    return { ...answer(""), tool_calls: batches[turn++] };
+  };
+  const server = createServer(async (request, response) => {
+    if (request.url !== "/v1/chat/completions")
+      return response.writeHead(404).end();
+    let message;
+    let body = "";
+    let payload;
+    try {
+      request.setEncoding("utf8");
+      for await (const chunk of request) body += chunk;
+      payload = JSON.parse(body);
+      message = decide(payload);
+    } catch (error) {
+      failure ??= error;
+      message = answer("Fixture stopped.");
+    }
+    const usage = {
+      prompt_tokens: 12000,
+      completion_tokens: 200,
+      total_tokens: 12200,
+    };
+    const finish_reason = message.tool_calls ? "tool_calls" : "stop";
+    const base = { id: "chatcmpl-" + turn, model: payload?.model, created: 1 };
+    if (!payload?.stream) {
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(
+        JSON.stringify({
+          ...base,
+          choices: [{ index: 0, message, finish_reason }],
+          usage,
+        }),
+      );
+      return;
+    }
+    const delta = {
+      ...message,
+      tool_calls: message.tool_calls?.map((call, index) => ({
+        index,
+        ...call,
+      })),
+    };
+    response.setHeader("Content-Type", "text/event-stream");
+    const frames = [
+      { choices: [{ index: 0, delta, finish_reason: null }] },
+      { choices: [{ index: 0, delta: {}, finish_reason }] },
+      { choices: [], usage },
+    ];
+    response.end(
+      frames
+        .map(
+          (frame) =>
+            "data: " +
+            JSON.stringify({
+              ...base,
+              object: "chat.completion.chunk",
+              ...frame,
+            }) +
+            "\n\n",
+        )
+        .join("") + "data: [DONE]\n\n",
+    );
+  });
+  const { baseUrl, close } = await serve(server);
+  return {
+    prompt,
+    provider: "custom",
+    terminal: "Search complete.",
+    baseUrl: baseUrl + "/v1",
+    close,
+    flags: ["--max-output-tokens", "10240"],
+    // The native runner uses a plain profile with the work log disabled.
+    env: {
+      CC_API_KEY: "local-fixture",
+      CC_TASK_WORKLOG: "0",
+      CHAINLESSCHAIN_EVOLUTION_DEPLOYMENT_DESCRIPTOR: undefined,
+      CHAINLESSCHAIN_EVOLUTION_DEPLOYMENT_TRUST_ROOT: undefined,
+    },
+    diagnostics: () => lastRequest,
+    verify() {
+      if (failure) throw failure;
+      assert.equal(
+        confirmed,
+        batches.flat().length,
+        JSON.stringify(lastRequest),
+      );
+      return { rounds, confirmed, promptBytes: Buffer.byteLength(prompt) };
+    },
+  };
+}
+
 /** Local Ollama endpoint shared by CLI and IDE native stream-JSON journeys. */
 export async function createFileContinuationFixture(workspace) {
   const source = join(workspace, "unicode.txt");
@@ -241,18 +437,13 @@ export async function createFileContinuationFixture(workspace) {
       }) + "\n",
     );
   });
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
   return {
+    ...(await serve(server)),
     prompt,
+    provider: "ollama",
+    terminal: "Read complete.",
+    flags: [],
     diagnostics: () => lastRequest,
-    baseUrl: "http://127.0.0.1:" + server.address().port,
-    async close() {
-      server.closeAllConnections();
-      await new Promise((resolve) => server.close(resolve));
-    },
     verify() {
       if (failure) throw failure;
       assert.equal(received[1].matches[0].offset, 0);

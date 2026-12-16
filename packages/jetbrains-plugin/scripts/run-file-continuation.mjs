@@ -4,9 +4,16 @@ import { delimiter, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { CLI_BIN, testHome } from "../../cli/__tests__/e2e/_helpers/cli-e2e.js";
-import { createFileContinuationFixture } from "../../cli/__tests__/e2e/_helpers/stream-file-continuation.js";
+import {
+  createFileContinuationFixture,
+  createSearchCompactionFixture,
+} from "../../cli/__tests__/e2e/_helpers/stream-file-continuation.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const search = process.argv.includes("--search-compaction");
+const kotlin = process.argv
+  .slice(2)
+  .find((value) => value !== "--search-compaction");
 const t = testHome("jetbrains-pages");
 const jdk = (name) =>
   process.env.JAVA_HOME ? join(process.env.JAVA_HOME, "bin", name) : name;
@@ -16,7 +23,7 @@ const classpath = [
   classes,
   resolve(root, "build/classes/kotlin/main"),
   resolve(root, "build/classes/java/main"),
-  ...(process.argv[2] ? [resolve(process.argv[2])] : []),
+  ...(kotlin ? [resolve(kotlin)] : []),
 ].join(delimiter);
 let fixture;
 try {
@@ -37,7 +44,9 @@ try {
     ],
     { cwd: root, windowsHide: true },
   );
-  fixture = await createFileContinuationFixture(t.workspace);
+  fixture = await (
+    search ? createSearchCompactionFixture : createFileContinuationFixture
+  )(t.workspace);
   const { stdout } = await exec(
     jdk("java"),
     [
@@ -50,6 +59,10 @@ try {
       CLI_BIN,
       fixture.baseUrl,
       fixture.prompt,
+      fixture.provider,
+      fixture.terminal,
+      ...fixture.flags,
+      ...(search ? ["--resume", "panel-file-continuation"] : ["--ephemeral"]),
     ],
     {
       cwd: root,
@@ -59,10 +72,14 @@ try {
         APPDATA: t.configHome,
         XDG_CONFIG_HOME: t.configHome,
         CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default",
+        ...fixture.env,
       }),
     },
   );
   console.log(stdout.trim(), fixture.verify());
+} catch (error) {
+  console.error(fixture?.diagnostics());
+  throw error;
 } finally {
   await fixture?.close();
   t.cleanup();

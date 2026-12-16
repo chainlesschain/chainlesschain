@@ -10,11 +10,12 @@ const { pathToFileURL } = require("node:url");
 const { runTests } = require("@vscode/test-electron");
 const { resolveConfiguredRuntime } = require("./configured-runtime.cjs");
 
-async function main(executable, version) {
+async function main(executable, version, mode) {
+  assert.ok(mode === undefined || mode === "--search-compaction");
   const runtime = resolveConfiguredRuntime(resolve(executable), version);
   const { CLI_BIN, testHome } =
     await import("../../../cli/__tests__/e2e/_helpers/cli-e2e.js");
-  const { createFileContinuationFixture } =
+  const { createFileContinuationFixture, createSearchCompactionFixture } =
     await import("../../../cli/__tests__/e2e/_helpers/stream-file-continuation.js");
   const home = testHome("vscode-file-pages");
   const root = resolve(home.workspace, "..");
@@ -22,8 +23,10 @@ async function main(executable, version) {
   const capture = join(root, "capture");
   let fixture;
   try {
-    fixture = await createFileContinuationFixture(home.workspace);
-    assert.match(fixture.baseUrl, /^http:\/\/127\.0\.0\.1:\d+$/);
+    fixture = await (
+      mode ? createSearchCompactionFixture : createFileContinuationFixture
+    )(home.workspace);
+    assert.match(fixture.baseUrl, /^http:\/\/127\.0\.0\.1:\d+(?:\/v1)?$/);
     mkdirSync(capture);
     mkdirSync(join(profile, "User"), { recursive: true });
     // Keep the host-generated session ID, permissions and duplex protocol.
@@ -33,6 +36,7 @@ async function main(executable, version) {
       fixture.baseUrl,
       "--context-window",
       "32768",
+      ...fixture.flags,
       "--allowed-tools",
       "read_file,write_file,search_files",
       "--no-mcp",
@@ -45,6 +49,11 @@ async function main(executable, version) {
       launcher,
       [
         "process.argv[1] = " + JSON.stringify(CLI_BIN) + ";",
+        ...Object.entries(fixture.env ?? {}).map(([key, value]) =>
+          value === undefined
+            ? "delete process.env." + key + ";"
+            : "process.env." + key + " = " + JSON.stringify(value) + ";",
+        ),
         'if (process.argv[2] === "agent") process.argv.push(...' +
           JSON.stringify(flags) +
           ");",
@@ -67,7 +76,7 @@ async function main(executable, version) {
       join(profile, "User/settings.json"),
       JSON.stringify({
         "chainlesschain.cli.path": command,
-        "chainlesschain.chat.provider": "ollama",
+        "chainlesschain.chat.provider": fixture.provider,
         "chainlesschain.chat.model": "local-pages",
         "chainlesschain.chat.maxTurns": 34,
         "chainlesschain.ide.enabled": false,
@@ -88,11 +97,22 @@ async function main(executable, version) {
       )
         env[key] = undefined;
     }
+    const port =
+      fixture.prompt.length > 512
+        ? await require("./cdp-journey.cjs").reserveLoopbackPort()
+        : null;
     await runTests({
       vscodeExecutablePath: runtime.executablePath,
       extensionDevelopmentPath: resolve(__dirname, "../.."),
       extensionTestsPath: join(__dirname, "driver/file-continuation.cjs"),
       launchArgs: [
+        ...(port
+          ? [
+              `--remote-debugging-port=${port}`,
+              "--remote-debugging-address=127.0.0.1",
+              `--remote-allow-origins=http://127.0.0.1:${port}`,
+            ]
+          : []),
         home.workspace,
         "--user-data-dir",
         profile,
@@ -109,13 +129,15 @@ async function main(executable, version) {
         CHAINLESSCHAIN_HOST_DOM_TOKEN: randomBytes(32).toString("hex"),
         CHAINLESSCHAIN_VERIFY01_CAPTURE_DIR: capture,
         CC_FILE_PAGE_PROMPT: fixture.prompt,
+        CC_FILE_PAGE_PROVIDER: fixture.provider,
+        ...(port ? { CC_FILE_PAGE_CDP_PORT: String(port) } : {}),
         CC_MCP_TASK_AUTOWAKE: "0",
       },
     });
     const host = JSON.parse(readFileSync(join(capture, "host.json"), "utf8"));
     assert.equal(host.vscode, version);
     const details = fixture.verify();
-    assert.equal(host.terminal, "Read complete.");
+    assert.equal(host.terminal, fixture.terminal);
     console.log(JSON.stringify({ ...host, fixture: details }));
   } catch (error) {
     console.log(fixture?.diagnostics?.());

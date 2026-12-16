@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import { EXPLORATION_TOOLS } from "./task-progress-tracker.js";
 import { isToolRecoveryPaused } from "./tool-recovery-result.js";
-import { hostToolOutputIdentity } from "./tool-result-preview.js";
+import {
+  hostToolOutputIdentity,
+  wouldOmitReadFileContent,
+} from "./tool-result-preview.js";
 import {
   RETAINED_READ_EXCERPTS_HEADER,
   serializeRetainedContext,
@@ -367,8 +370,14 @@ export class ReadFileLoopGuard {
   }
 
   completeSearchRead(filePath, args, page) {
-    if (page.error || !this.searchReadCursors.delete(cursorKey(filePath, args)))
+    const key = cursorKey(filePath, args);
+    if (
+      page.error ||
+      !this.searchReadCursors.has(key) ||
+      wouldOmitReadFileContent(page)
+    )
       return;
+    this.searchReadCursors.delete(key);
     const next = page.nextRead;
     if (
       next &&
@@ -677,15 +686,22 @@ export class ReadFileLoopGuard {
       });
     }
     entry.lastReadRequest = this.visibleRequest;
+    const withheld = wouldOmitReadFileContent(page);
     // Coverage alone cannot restore source code after compaction. Keep bounded
     // observed pages for every file type, not only large Markdown outlines.
     // Label truncation explicitly; a retained prefix is not the whole range.
     if (typeof page.content === "string" && page.content) {
-      const excerpt = {
-        range: page.range,
-        content: page.content.slice(0, 3000),
-        contentTruncated: page.content.length > 3000,
-      };
+      const excerpt = withheld
+        ? {
+            range: page.range,
+            contentOmitted: true,
+            contentOmittedChars: page.content.length,
+          }
+        : {
+            range: page.range,
+            content: page.content.slice(0, 3000),
+            contentTruncated: page.content.length > 3000,
+          };
       const rangeKey = JSON.stringify(page.range);
       entry.excerpts = [
         ...entry.excerpts.filter(
@@ -732,7 +748,7 @@ export class ReadFileLoopGuard {
     // Later model calls receive the retained index once as source data; do
     // not also repeat it in every page's content.
     if (hadOutline) delete page.outline;
-    return { ...page, readProgress: { newContent } };
+    return { ...page, readProgress: { newContent: !withheld && newContent } };
   }
 
   confirmSearches(keys) {
@@ -807,6 +823,10 @@ export class ReadFileLoopGuard {
     )
       return;
     if (tool === "read_file") {
+      if (wouldOmitReadFileContent(result)) {
+        this.batch.duplicates++;
+        return;
+      }
       if (result?.readRecovery?.action === "edit-anchor-refresh")
         this.batch.advanced = true;
       if (result?.readRecovery?.action === "context-restore")

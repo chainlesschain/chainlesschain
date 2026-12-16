@@ -6,7 +6,13 @@ import { canProjectHostToolExcerpt } from "./tool-result-preview.js";
  * statements from the very same read snapshot, with explicit range metadata.
  * This does not exempt source from either projection or provider sanitization.
  */
-export function recoverCompleteSourceRead(page, source, args, maxChars) {
+export function recoverCompleteSourceRead(
+  page,
+  source,
+  args,
+  maxChars,
+  serializedLength = (value) => JSON.stringify(value).length,
+) {
   if (
     typeof page?.content !== "string" ||
     typeof page.fileVersion !== "string" ||
@@ -21,14 +27,20 @@ export function recoverCompleteSourceRead(page, source, args, maxChars) {
 
   let program;
   let tokens = 0;
+  let insideToken = false;
+  const from = page.readSpan.start;
   try {
     program = parse(source, {
       ecmaVersion: "latest",
       sourceType: "module",
       allowReturnOutsideFunction: true,
-      onToken() {
+      onToken({ start, end }) {
         if (++tokens > 32768)
           throw new RangeError("Source recovery token bound");
+        if (start < from && from < end) insideToken = true;
+      },
+      onComment(_block, _text, start, end) {
+        if (start < from && from < end) insideToken = true;
       },
     });
   } catch {
@@ -49,11 +61,62 @@ export function recoverCompleteSourceRead(page, source, args, maxChars) {
     followingNewline < 0 ? source.length : followingNewline + 1,
   );
   const content = source.slice(start, end);
-  if (
-    content === page.content ||
-    !canProjectHostToolExcerpt(content, "read_file")
-  )
-    return page;
+  if (content !== page.content) {
+    const recovered = surroundingStatements(
+      page,
+      source,
+      args,
+      start,
+      end,
+      content,
+    );
+    // Keep the same headroom for the guard, telemetry and delivery envelope.
+    if (
+      serializedLength(recovered) <= Math.max(0, maxChars - 2048) &&
+      canProjectHostToolExcerpt(content, "read_file")
+    )
+      return recovered;
+  }
+
+  // Try a bounded number of complete top-level statement boundaries. Never
+  // project separate lines from a rejected container or cut a literal/comment.
+  if (insideToken || (from && source[from - 1] !== "\n")) return page;
+  for (const node of statements.slice(-12).reverse()) {
+    const cut = source.indexOf("\n", node.end) + 1;
+    if (!cut || cut >= page.readSpan.end || source.slice(node.end, cut).trim())
+      continue;
+    const prefix = source.slice(from, cut);
+    const lines = (prefix.match(/\n/gu) || []).length;
+    if (lines < 2) break;
+    // For a read beginning inside an earlier statement also validate the
+    // enclosing source, so a hidden fragment cannot become its own evidence.
+    if (
+      !canProjectHostToolExcerpt(prefix, "read_file") ||
+      (start < from &&
+        !canProjectHostToolExcerpt(source.slice(start, cut), "read_file"))
+    )
+      continue;
+    const endLine = page.range.startLine + lines - 1;
+    return {
+      ...page,
+      content: prefix,
+      truncated: true,
+      size: page.size ?? page.content.length,
+      range: { ...page.range, endLine },
+      readSpan: { ...page.readSpan, end: cut },
+      nextRead: {
+        path: args.path,
+        offset: endLine + 1,
+        limit: page.nextRead?.limit ?? args.limit ?? 2000,
+        ...(args.raw === true ? { raw: true } : {}),
+      },
+      hint: "Only a complete source prefix was returned. Continue with nextRead at the first unseen line.",
+    };
+  }
+  return page;
+}
+
+function surroundingStatements(page, source, args, start, end, content) {
   const startLine = 1 + (source.slice(0, start).match(/\n/gu) || []).length;
   const endLine =
     startLine +
@@ -80,10 +143,5 @@ export function recoverCompleteSourceRead(page, source, args, maxChars) {
     recovered.nextRead = { ...args, offset: endLine + 1, column: 1 };
     recovered.hint = "Continue with nextRead only if more source is needed.";
   }
-  // The read guard, host telemetry and delivery envelope still add metadata.
-  // Reuse the ordinary page's headroom: an almost-full recovery would be
-  // projected back to an omission by the final cap before reaching a provider.
-  return JSON.stringify(recovered).length <= Math.max(0, maxChars - 2048)
-    ? recovered
-    : page;
+  return recovered;
 }

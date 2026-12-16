@@ -330,23 +330,25 @@ export async function prepareCanonicalProviderContext(
   // current position before image transformation and immutable item creation.
   requiredUserIndex = resolveRequiredUserIndex();
   const imageTransport = captureContextImageTransport(messages);
-  const messageItems = adjustContextImageTokenEstimates(
-    messagesToContextItems(imageTransport.messages, {
-      sessionId,
-      allowedSinks: [sink],
-      trustCurrentSystemPolicy: true,
-      trustedSystemIndexes: options.contextMemoryTrustedSystemIndexes,
-      requiredUserMessage:
-        requiredUserIndex === null
-          ? null
-          : {
-              index: requiredUserIndex,
-              message: imageTransport.messages[requiredUserIndex],
-            },
-      allowExternalization: false,
-    }),
-    imageTransport.captures,
-  );
+  const project = (request) =>
+    adjustContextImageTokenEstimates(
+      messagesToContextItems(request, {
+        sessionId,
+        allowedSinks: [sink],
+        trustCurrentSystemPolicy: true,
+        trustedSystemIndexes: options.contextMemoryTrustedSystemIndexes,
+        requiredUserMessage:
+          requiredUserIndex === null
+            ? null
+            : {
+                index: requiredUserIndex,
+                message: imageTransport.messages[requiredUserIndex],
+              },
+        allowExternalization: false,
+      }),
+      imageTransport.captures,
+    );
+  let messageItems = project(imageTransport.messages);
   const memoryItems = memoryRecordsToContextItems(
     recall.results.map((entry) => entry.record),
     { insertionSequence: Math.max(0, messages.length - 1) },
@@ -377,16 +379,16 @@ export async function prepareCanonicalProviderContext(
     (total, item) => total + (isProtected(item) ? item.tokenEstimate : 0),
     0,
   );
+  const toolTokens = toolItems.reduce(
+    (sum, item) => sum + (isProtected(item) ? 0 : item.tokenEstimate),
+    0,
+  );
   const availableInput =
     modelWindowTokens - reservedOutputTokens - safetyMarginTokens;
   const observedMargin = options[INPUT_ESTIMATE_MARGIN];
   if (Number.isSafeInteger(observedMargin) && observedMargin > 0) {
     // A learned estimate can evict optional history, but cannot expand the
     // budget or take the space needed for protected records and tool schemas.
-    const toolTokens = toolItems.reduce(
-      (sum, item) => sum + (isProtected(item) ? 0 : item.tokenEstimate),
-      0,
-    );
     const recoveryHeadroom = Math.max(32, Math.floor(availableInput * 0.05));
     safetyMarginTokens += Math.min(
       observedMargin,
@@ -409,6 +411,42 @@ export async function prepareCanonicalProviderContext(
     desiredRecoveryReserveTokens,
     Math.max(0, inputBudget - protectedTokens),
   );
+  // Read hints are a request-only copy of previous observations. They can
+  // exceed the size of a whole fresh tool batch. Omit only that supplement
+  // if it would evict the batch, before computing the authoritative digest.
+  const evidenceBudget =
+    inputBudget - recoveryReserveTokens - protectedTokens - toolTokens;
+  const optionalId = options.contextMemoryOptionalReadContextId;
+  const evidence = messageItems.findLast(
+    (item) => item.kind === "tool-evidence",
+  );
+  if (optionalId && evidence?.tokenEstimate > evidenceBudget) {
+    const projected = imageTransport.messages;
+    const index = projected.findLastIndex((m) => m.role === "tool");
+    const result = projected[index];
+    if (
+      result?.tool_call_id === optionalId &&
+      index > evidence.sourceRef.eventSequence &&
+      typeof result.content === "string"
+    ) {
+      let value;
+      try {
+        value = JSON.parse(result.content);
+      } catch {
+        // A host projection may have replaced the JSON envelope.
+      }
+      if (Array.isArray(value?.retainedReadContext)) {
+        delete value.retainedReadContext;
+        const reduced = projected.slice();
+        reduced[index] = { ...result, content: JSON.stringify(value) };
+        const fallback = project(reduced);
+        const group = fallback.findLast(
+          (item) => item.kind === "tool-evidence",
+        );
+        if (group?.tokenEstimate <= evidenceBudget) messageItems = fallback;
+      }
+    }
+  }
   const sessionHead =
     options.contextMemorySessionHead ||
     canonicalDigest(
@@ -420,7 +458,7 @@ export async function prepareCanonicalProviderContext(
     reservedOutputTokens,
     safetyMarginTokens,
     recoveryReserveTokens,
-    items,
+    items: [...messageItems, ...memoryItems, ...toolItems],
     sink,
     scopeAdmissions,
     partitionCeilings: {

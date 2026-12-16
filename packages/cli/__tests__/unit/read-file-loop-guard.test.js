@@ -46,6 +46,84 @@ function fixture({ maxChars = 2600 } = {}) {
 }
 
 describe("ReadFileLoopGuard recovery", () => {
+  it("keeps a search allowance at the omitted page without counting raw bytes as progress", () => {
+    const { guard, read } = fixture();
+    const path = "/work/report.md";
+    const cursor = {
+      path,
+      offset: 2,
+      column: 1,
+      limit: 2,
+      raw: true,
+      encoding: "utf8",
+      fileVersion: "v1",
+    };
+    guard.observeVisibleMessages([]);
+    guard.recordSearchRead(path, cursor);
+    guard.startBatch();
+    const page = read(cursor, 'first\n{"value": [\n"hidden",\n"last"]}\nnext');
+    expect(page.nextRead.offset).toBe(4);
+    guard.completeSearchRead(path, cursor, page);
+    expect(guard.canFollowSearch(path, cursor)).toBe(true);
+    expect(guard.canFollowSearch(path, page.nextRead)).toBe(false);
+    expect(guard.canFollowSearch(path, { ...cursor, column: 2 })).toBe(false);
+    expect(page.readProgress.newContent).toBe(false);
+    guard.record("read_file", page);
+    guard.finishBatch();
+    expect(guard.repeatCount).toBe(1);
+    const shown = safeHostToolResultForModel("read_file", page);
+    expect(shown.nextRead).toEqual(cursor);
+    guard.observeVisibleMessages([
+      { role: "tool", content: JSON.stringify(shown) },
+    ]);
+    const entry = [...guard.progress.values()][0];
+    expect(entry.excerpts).toEqual([
+      {
+        range: page.range,
+        contentOmitted: true,
+        contentOmittedChars: page.content.length,
+      },
+    ]);
+    expect(guard.findingsHint).not.toContain("hidden");
+    expect(entry.confirmedSpans).toEqual([]);
+    expect(entry.undeliveredReads).toBe(1);
+  });
+
+  it("does not advance on an omitted streaming page or a withheld recovery", () => {
+    const guard = new ReadFileLoopGuard();
+    const cursor = {
+      path: "/work/log.json",
+      offset: 4,
+      column: 8,
+      limit: 1,
+      raw: true,
+      encoding: "utf16le",
+      fileVersion: "v1",
+    };
+    const raw = {
+      path: cursor.path,
+      fileVersion: cursor.fileVersion,
+      encoding: cursor.encoding,
+      range: { startLine: 4, endLine: 4, startColumn: 8 },
+      content: '{"unfinished": [',
+      nextRead: { ...cursor, column: 24 },
+    };
+    guard.recordSearchRead(cursor.path, cursor);
+    guard.completeSearchRead(cursor.path, cursor, raw);
+    expect(guard.searchRecoveryReads()).toEqual([cursor]);
+    expect(safeHostToolResultForModel("read_file", raw).nextRead).toEqual(
+      cursor,
+    );
+    guard.startBatch();
+    guard.record("read_file", {
+      ...raw,
+      readRecovery: { action: "delivery-retry" },
+      readProgress: { newContent: true },
+    });
+    guard.finishBatch();
+    expect(guard.repeatCount).toBe(1);
+  });
+
   it("admits the returned search cursor once while the authorized reader still verifies the file", () => {
     const { guard, read } = fixture();
     const args = { offset: 15, column: 1, limit: 5 };

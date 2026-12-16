@@ -18,6 +18,7 @@ import {
   NATIVE_TASK_ERRATA_10,
   NATIVE_TASK_ERRATA_11,
   NATIVE_TASK_ERRATA_12,
+  NATIVE_TASK_ERRATA_13,
   isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
@@ -579,6 +580,16 @@ const guidanceByErrata = new Map([
   [NATIVE_TASK_ERRATA_10, guidanceErrata5],
   [NATIVE_TASK_ERRATA_11, guidanceErrata11],
   [NATIVE_TASK_ERRATA_12, guidanceErrata11],
+  [
+    NATIVE_TASK_ERRATA_13,
+    {
+      ...guidanceErrata11,
+      "verify-09": {
+        behaviorReplay:
+          "For the matching control, check the cutoff, the exact requested prefix and the origin of each returned message. In a separate replay, change only one item's origin evidence and verify that the same prefix request is rejected as a whole.",
+      },
+    },
+  ],
 ]);
 
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
@@ -764,6 +775,7 @@ if (
       "edition-two-errata-ten": { type: "boolean", default: false },
       "edition-two-errata-eleven": { type: "boolean", default: false },
       "edition-two-errata-twelve": { type: "boolean", default: false },
+      "edition-two-errata-thirteen": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -785,6 +797,7 @@ if (
     "edition-two-errata-ten": NATIVE_TASK_ERRATA_10,
     "edition-two-errata-eleven": NATIVE_TASK_ERRATA_11,
     "edition-two-errata-twelve": NATIVE_TASK_ERRATA_12,
+    "edition-two-errata-thirteen": NATIVE_TASK_ERRATA_13,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");

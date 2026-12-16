@@ -16584,13 +16584,20 @@ export async function* agentLoop(messages, options) {
       consecutiveDeliveryReadRounds,
       hasFileContentChanges,
     );
+    const physicalReminder =
+      deliveryState &&
+      (checkpoint?.kind === "physical-delivery-checkpoint" ||
+        checkpoint?.kind === "physical-final-status");
     if (checkpoint) {
-      appendMessages(
-        markRuntimeOnlySessionMessage({
-          role: "user",
-          content: checkpoint.prompt,
-        }),
-      );
+      // A physical counter and its file snapshot expire with this dispatch.
+      // Inserting them into live history repeats stale counts after a retry.
+      if (!physicalReminder)
+        appendMessages(
+          markRuntimeOnlySessionMessage({
+            role: "user",
+            content: checkpoint.prompt,
+          }),
+        );
       const evidence = { ...checkpoint, ...deliveryState };
       delete evidence.prompt;
       if (nativeDeliveryRecovery)
@@ -17611,6 +17618,7 @@ export async function* agentLoop(messages, options) {
       remoteReadLoopGuard.findingsHint,
       taskProgressTracker.checkpointFor(runId),
     ].filter(Boolean);
+    let optionalReadContextId;
     if (readContext.length) {
       // Preserve the last conversational turn and never split a tool call
       // from its results. Source data must neither become system authority
@@ -17631,6 +17639,8 @@ export async function* agentLoop(messages, options) {
             ...value,
             retainedReadContext: readContext,
           });
+          if (value && !Object.hasOwn(value, "retainedReadContext"))
+            optionalReadContextId = result.tool_call_id;
         } catch {
           content = original + "\n\n" + readContext.join("\n\n");
         }
@@ -17653,6 +17663,12 @@ export async function* agentLoop(messages, options) {
         ];
       }
     }
+    if (physicalReminder) {
+      callMessages = [
+        ...callMessages,
+        { role: "user", content: checkpoint.prompt },
+      ];
+    }
     // Role normalization is request-only: durable history remains unchanged
     // for tool settlement and canonical compaction authority comparisons.
     let projectedUserTaskBinding = currentUserTaskBinding;
@@ -17668,6 +17684,19 @@ export async function* agentLoop(messages, options) {
     // Finish request-only compaction before indexing trusted host messages.
     callMessages = projectFileReadProgress(callMessages);
     const contextMemoryTrustedSystemIndexes = [];
+    if (deliveryState && !physicalReminder) {
+      const remaining = deliveryState.remainingPhysicalRequests;
+      if (remaining > 1) {
+        callMessages = [
+          ...callMessages,
+          {
+            role: "system",
+            content: `At the start of this turn, ${remaining} physical requests remain including this one. Retries count. Save a usable draft early and reserve time to verify it.`,
+          },
+        ];
+        contextMemoryTrustedSystemIndexes.push(callMessages.length - 1);
+      }
+    }
     if (correctionIssue) {
       callMessages = [
         ...callMessages,
@@ -17892,6 +17921,7 @@ export async function* agentLoop(messages, options) {
           contextMemoryToolDefinitions:
             getProviderToolDefinitions(iterationToolOptions),
           contextMemoryTrustedSystemIndexes,
+          contextMemoryOptionalReadContextId: optionalReadContextId,
           // Independent review uses its existing merged requirement journal and
           // validates every original requirement after planning below.
           contextMemoryRequiredUserBinding: independentReviewContext?.active

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildReadFilePage } from "../../src/lib/read-file-page.js";
+import {
+  buildReadFilePage,
+  collectFileReadProgress,
+  compactReadFileResult,
+} from "../../src/lib/read-file-page.js";
 import {
   safeHostToolResultForModel,
   boundedToolResultText,
@@ -31,6 +35,134 @@ const read = (content, args = {}, maxChars = 12000, version = "v1") =>
   );
 
 describe("complete source recovery from the current read snapshot", () => {
+  it.each([
+    [
+      "starts inside an earlier statement",
+      ["function pre() {", "  return 1;", "}", "const visible = true;"],
+      2,
+      ["const payload = {", '  "value": 1,', '  "value": 2,', "};"],
+    ],
+    [
+      "ends inside an oversized statement",
+      ['export const tag = "🚀";', "export const seen = true;"],
+      1,
+      ["const values = [", '  "one",', "  // " + "界".repeat(1200), "];"],
+    ],
+  ])(
+    "delivers only the contiguous projectable prefix when the page %s",
+    (_name, head, offset, tail) => {
+      const snapshot = [...head, ...tail].join("\n");
+      const args = {
+        path: "feature.js",
+        offset,
+        limit: 80,
+        encoding: "utf8",
+        raw: true,
+      };
+      const file = { filePath: "/work/feature.js", fileVersion: "v1" };
+      const guard = new ReadFileLoopGuard();
+      guard.observeVisibleMessages([]);
+      const page = guard.read(
+        args,
+        file,
+        () =>
+          buildReadFilePage(snapshot, args, {
+            ...file,
+            maxChars: 4096,
+            measureBytes: true,
+          }),
+        () => {
+          throw new Error("Unexpected continuation");
+        },
+      );
+      const visible = safeHostToolResultForModel("read_file", page);
+      const messages = [{ role: "tool", content: JSON.stringify(visible) }];
+      expect(visible.contentOmitted).toBeUndefined();
+      expect(visible.content).toBe(head.slice(offset - 1).join("\n") + "\n");
+      expect(visible.range).toEqual({
+        startLine: offset,
+        endLine: head.length,
+        totalLines: head.length + tail.length,
+      });
+      expect(visible.readSpan.end).toBe(snapshot.indexOf(tail[0]));
+      expect(visible.readSpan.start).toBe(snapshot.indexOf(head[offset - 1]));
+      expect(visible.nextRead).toMatchObject({
+        ...args,
+        offset: head.length + 1,
+        fileVersion: file.fileVersion,
+      });
+      expect(visible.readProgress.newContent).toBe(true);
+      expect(Buffer.byteLength(messages[0].content)).toBeLessThanOrEqual(4096);
+      guard.observeVisibleMessages(messages);
+      expect([...guard.progress.values()][0].confirmedSpans).toEqual([
+        [visible.readSpan.start, visible.readSpan.end],
+      ]);
+      expect(collectFileReadProgress(messages)[0].nextRead).toEqual(
+        visible.nextRead,
+      );
+    },
+  );
+
+  it("keeps the same cursor for an omitted page without treating it as read", () => {
+    const snapshot = [
+      "const previous = 0;",
+      "function inspect() {",
+      "  const safe = 1;",
+      '  const value = {"id":1,"id":2};',
+      "}",
+      "const following = 2;",
+    ].join("\n");
+    const args = { offset: 2, limit: 4, raw: true, encoding: "utf16le" };
+    const raw = read(snapshot, args);
+    const visible = safeHostToolResultForModel("read_file", {
+      ...raw,
+      readProgress: { newContent: true },
+    });
+    expect(raw.nextRead.offset).toBe(6);
+    expect(visible.contentOmitted).toBe(true);
+    expect(visible.content).not.toContain("const safe");
+    expect(visible.nextRead).toMatchObject({
+      ...args,
+      path: "feature.test.js",
+      fileVersion: "v1",
+    });
+    expect(visible.readProgress.newContent).toBe(false);
+    expect(visible.hint).toContain("same");
+    const content = JSON.stringify(visible);
+    const compacted = compactReadFileResult(content, 400);
+    for (const body of [content, compacted]) {
+      expect(
+        collectFileReadProgress([{ role: "tool", content: body }]),
+      ).toEqual([]);
+    }
+  });
+
+  it("does not record a projection omission at EOF as successful coverage", () => {
+    const page = read('const value = {"id":1,"id":2};');
+    const visible = safeHostToolResultForModel("read_file", page);
+    expect(visible.contentOmitted).toBe(true);
+    expect(visible.hint).toContain("line 1, column 1");
+    const content = JSON.stringify(visible);
+    for (const body of [content, compactReadFileResult(content, 400)]) {
+      expect(
+        collectFileReadProgress([{ role: "tool", content: body }]),
+      ).toEqual([]);
+    }
+  });
+
+  it.each([
+    ["/* start", "hidden", "*/", "const safe = 1;"],
+    ["const value = `start", "hidden", "end`;", "const safe = 1;"],
+    ['const data = {"id":1,"id":2,', "  hidden: 3,", "};", "const safe = 1;"],
+  ])("does not isolate a fragment inside %s", (...head) => {
+    const snapshot = [...head, 'const rejected = {"id":1,"id":2};'].join("\n");
+    const page = read(snapshot, { offset: 2, limit: 80 });
+    const visible = safeHostToolResultForModel("read_file", page);
+    expect(visible.contentOmitted).toBe(true);
+    expect(visible.content).not.toContain("hidden");
+    expect(visible.readProgress.newContent).toBe(false);
+  });
+
   it.each([
     'const page = expectRestored(id, ["ancestor question", "ancestor answer", ...body]);',
     'const expected = new Map([["left", [...common, ...expectedPair("left body", "left answer")]], [parent, [...common, ...second]]]);',

@@ -306,6 +306,16 @@ export function messagesToContextItems(messagesInput, options = {}) {
   const lastIndex = items.findLastIndex(
     (item) => item.kind !== "system-policy",
   );
+  // A just-completed round has not yet been seen by the model. Select its
+  // call and results ahead of older assistant turns and past summaries.
+  // This is still untrusted, optional evidence. A later turn restores the
+  // ordinary priority, and protected state and tool schemas always go first.
+  const latest = items[lastIndex];
+  if (latest?.kind === "tool-evidence") {
+    const current = { ...latest, priority: 499_999 };
+    delete current.digest;
+    items[lastIndex] = normalizeContextItem(current);
+  }
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
     if (

@@ -3,7 +3,7 @@ import {
   LLM_PROBE_SCHEMA,
   llmProbeReceipt,
   priceLlmProbeUsage,
-} from "../llm-connection-probe.js";
+} from "../llm-probe-receipt.js";
 import {
   createEvalComparison,
   EVAL_EXECUTION_PROTOCOL,

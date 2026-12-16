@@ -2,15 +2,22 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { expect, it } from "vitest";
 import { CLI_BIN, testHome } from "./_helpers/cli-e2e.js";
-import { createFileContinuationFixture } from "./_helpers/stream-file-continuation.js";
+import {
+  createFileContinuationFixture,
+  createSearchCompactionFixture,
+} from "./_helpers/stream-file-continuation.js";
 
-it.each([false, true])(
-  "delivers versioned Unicode search and large-file cursors through the real stream-JSON provider (persistent %s)",
-  async (persistent) => {
+it.each([
+  ["Unicode and large-file cursors", false, createFileContinuationFixture],
+  ["Unicode and large-file cursors", true, createFileContinuationFixture],
+  ["newest complete search batches", true, createSearchCompactionFixture],
+])(
+  "delivers %s through the real stream-JSON provider (persistent %s)",
+  async (_scenario, persistent, createFixture) => {
     const t = testHome("stream-file-pages");
     let fixture;
     try {
-      fixture = await createFileContinuationFixture(t.workspace);
+      fixture = await createFixture(t.workspace);
       const run = promisify(execFile)(
         process.execPath,
         [
@@ -21,7 +28,7 @@ it.each([false, true])(
           "--output-format",
           "stream-json",
           "--provider",
-          "ollama",
+          fixture.provider,
           "--model",
           "local-pages",
           "--base-url",
@@ -39,6 +46,7 @@ it.each([false, true])(
           "--no-mcp",
           "--context-window",
           "32768",
+          ...fixture.flags,
           "--max-turns",
           "34",
         ],
@@ -48,10 +56,11 @@ it.each([false, true])(
             APPDATA: t.configHome,
             XDG_CONFIG_HOME: t.configHome,
             CC_TASK_WORKLOG: persistent ? "1" : "0",
+            ...fixture.env,
             CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default",
           }),
-          timeout: 90000,
-          maxBuffer: 8000000,
+          timeout: 120000,
+          maxBuffer: 16000000,
           windowsHide: true,
         },
       );
@@ -66,16 +75,19 @@ it.each([false, true])(
       fixture.verify();
       const events = result.stdout.trim().split(/\r?\n/).map(JSON.parse);
       expect(
-        events.filter((event) => event.type === "compaction").length,
+        events.filter(
+          (event) =>
+            event.type === "compaction" && event.stats.strategy === "canonical",
+        ).length,
       ).toBeGreaterThanOrEqual(2);
       expect(events.find((event) => event.type === "result")).toMatchObject({
         subtype: "success",
-        result: "Read complete.",
+        result: fixture.terminal,
       });
     } finally {
       await fixture?.close();
       t.cleanup();
     }
   },
-  100000,
+  130000,
 );

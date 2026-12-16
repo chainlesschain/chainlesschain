@@ -211,7 +211,7 @@ it("checks the six and two request boundaries, observes the saved digest once an
       };
     },
   );
-  const { events } = await drive(Infinity);
+  const { events, messages } = await drive(Infinity);
   expect(
     events.find((e) => e.kind === "policy-configured")?.requestBudget,
   ).toEqual({
@@ -243,6 +243,26 @@ it("checks the six and two request boundaries, observes the saved digest once an
   ).toBe("saved-pending-acceptance");
   expect(events.at(-1).reason).toBe("complete");
   expect(requests).toHaveLength(4);
+  const reminders = requests.map(({ messages }) =>
+    messages.flatMap(
+      ({ content }) =>
+        String(content).match(
+          /\d+ physical requests remain including this one/gu,
+        ) ?? [],
+    ),
+  );
+  expect(reminders).toEqual([
+    ["6 physical requests remain including this one"],
+    ["4 physical requests remain including this one"],
+    ["2 physical requests remain including this one"],
+    [],
+  ]);
+  expect(JSON.stringify(requests[1].messages)).not.toContain(
+    "Files without verified changes",
+  );
+  expect(JSON.stringify(messages)).not.toMatch(
+    /physical requests remain|final text-only request/u,
+  );
 });
 
 it("does not invent a zero balance when request metering is unavailable", async () => {
