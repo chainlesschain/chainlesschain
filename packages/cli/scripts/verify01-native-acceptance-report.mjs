@@ -62,7 +62,7 @@ function isExternalProviderFailure(broker) {
   );
 }
 
-function roundOutcome(row, stage, providerInterrupted, checkReceipt, summary) {
+function roundOutcome(row, stage, providerInterrupted, rejectedDraft) {
   if (row.passed) return "passed";
   if (
     row.check?.failure?.code === "RUNBOOK_CHECKER_INTERRUPTED" &&
@@ -76,7 +76,7 @@ function roundOutcome(row, stage, providerInterrupted, checkReceipt, summary) {
     (stage === "provider_request" && providerInterrupted)
   )
     return "external";
-  if (repairableCandidate(row, checkReceipt, summary)) return "failed";
+  if (rejectedDraft) return "failed";
   if (
     row.host?.passed &&
     row.brokerStatus?.passed &&
@@ -472,6 +472,15 @@ export function collectNativeAcceptance({
         failureStage === "provider_request" || allowanceExhausted
           ? (row.brokerStatus?.poisoned ?? row.brokerStatus?.errorCode)
           : undefined;
+      const rejectedDraft =
+        checkReceipt?.pass === false &&
+        repairableCandidate(row, checkReceipt, summary);
+      const outcome = roundOutcome(
+        row,
+        failureStage,
+        providerInterrupted,
+        rejectedDraft,
+      );
       rows.set(row.sampleId, {
         sampleId: row.sampleId,
         taskId: row.taskId,
@@ -485,13 +494,12 @@ export function collectNativeAcceptance({
         generationPassed: row.generationPassed,
         candidateAcceptancePassed: row.candidateAcceptancePassed,
         passed: row.passed,
-        outcome: roundOutcome(
-          row,
-          failureStage,
-          providerInterrupted,
-          checkReceipt,
-          summary,
-        ),
+        outcome,
+        // A scope or delivery failure can be scored even when its checker
+        // receipt is a pass or does not identify a repairable candidate.
+        ...(outcome === "failed" && checkReceipt && !rejectedDraft
+          ? { correctionEligible: false }
+          : {}),
         generationFailure:
           (row.host?.failureStage === "host_preparation" &&
             row.host.failureCode) ||
@@ -596,16 +604,26 @@ export function verifiedRepairOutcome(
   corrections,
   secondCorrections,
 ) {
+  // Only an entirely pre-scoring receipt chain can omit outcome. A partial
+  // modern report must never infer candidate failure from a receipt alone.
+  const legacy = ![firstPass, corrections, secondCorrections].some(
+    (report) =>
+      report?.scoring ||
+      report?.samples.some((row) => Object.hasOwn(row, "outcome")),
+  );
+  const rejected = (prior) =>
+    prior?.passed === false &&
+    !prior.missing &&
+    prior.checkReceiptDigest &&
+    prior.correctionEligible !== false &&
+    (legacy || prior.outcome === "failed");
   const original = new Map(firstPass.samples.map((row) => [row.sampleId, row]));
   const latest = new Map(original);
   const corrected = [];
   for (const row of corrections.samples) {
     if (row.missing) continue;
     const prior = original.get(row.sampleId);
-    assert.ok(
-      prior && !prior.passed && prior.checkReceiptDigest,
-      "unexpected repair attempt",
-    );
+    assert.ok(rejected(prior), "unexpected repair attempt");
     // A host may fail before the seed was loaded. Keep that failed attempt in
     // the report while requiring a bound first-pass receipt for any credit.
     if (
@@ -642,7 +660,9 @@ export function verifiedRepairOutcome(
       if (row.missing) continue;
       const prior = previous.get(row.sampleId);
       assert.ok(
-        prior?.checkReceiptDigest && !prior.passed,
+        rejected(prior) &&
+          prior.firstPassCheckReceiptDigest ===
+            original.get(row.sampleId)?.checkReceiptDigest,
         "unexpected second correction",
       );
       if (

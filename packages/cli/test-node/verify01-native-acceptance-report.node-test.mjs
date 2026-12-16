@@ -854,6 +854,106 @@ test("a poisoned LK stream is external when the IDE wraps provider failure as ta
   assert.equal(collect().samples[0].outcome, "unresolved");
 });
 
+test("neither correction can turn an interrupted or unclassified predecessor into a pass", () => {
+  const sampleId = "verify-34";
+  const draft = {
+    sampleId,
+    passed: false,
+    outcome: "failed",
+    checkReceiptDigest: "draft",
+  };
+  const repair = {
+    ...draft,
+    firstPassCheckReceiptDigest: "draft",
+    checkReceiptDigest: "repair",
+  };
+  const pass = {
+    sampleId,
+    passed: true,
+    outcome: "passed",
+    firstPassCheckReceiptDigest: "draft",
+  };
+  const first = {
+    total: 45,
+    observed: 45,
+    complete: true,
+    passed: 44,
+    samples: [
+      draft,
+      ...Array.from({ length: 44 }, (_, index) => ({
+        sampleId: "other-" + index,
+        passed: true,
+        outcome: "passed",
+      })),
+    ],
+  };
+  const round = (row) => ({ complete: true, samples: [row] });
+  const last = round({ ...pass, precedingCheckReceiptDigest: "repair" });
+  for (const outcome of [
+    "external",
+    "unresolved",
+    "pending",
+    null,
+    undefined,
+  ]) {
+    draft.outcome = outcome;
+    assert.throws(
+      () => verifiedRepairOutcome(first, round(pass)),
+      /unexpected repair attempt/,
+    );
+    draft.outcome = "failed";
+    assert.throws(
+      () => verifiedRepairOutcome(first, round({ ...repair, outcome }), last),
+      /unexpected second correction/,
+    );
+  }
+  assert.throws(
+    () =>
+      verifiedRepairOutcome(
+        first,
+        round({
+          ...repair,
+          generationPassed: false,
+          firstPassCheckReceiptDigest: undefined,
+        }),
+        last,
+      ),
+    /unexpected second correction/,
+  );
+  const verifiedRepair = verifiedRepairOutcome(first, round(repair), last);
+  assert.ok(hasCompleteNativePass({ ...first, verifiedRepair }));
+});
+
+test("a scored delivery failure with no independent rejection cannot seed a correction", (t) => {
+  const f = fixture(t);
+  Object.assign(f.row, {
+    generationPassed: false,
+    candidateAcceptancePassed: true,
+    passed: false,
+    host: { passed: true },
+    brokerStatus: { passed: true },
+    unexpectedChanges: ["extra.txt"],
+  });
+  f.save();
+  const initial = collectNativeAcceptance(f.options);
+  assert.equal(initial.scoring.failed, 1);
+  const correction = {
+    complete: true,
+    samples: [
+      {
+        sampleId: f.row.sampleId,
+        passed: true,
+        outcome: "passed",
+        firstPassCheckReceiptDigest: f.row.check.receiptDigest,
+      },
+    ],
+  };
+  assert.throws(
+    () => verifiedRepairOutcome(initial, correction),
+    /unexpected repair attempt/,
+  );
+});
+
 test("a blocked correction preserves the scored first round and a retry scores the slot once", () => {
   const prior = {
     sampleId: "original",
