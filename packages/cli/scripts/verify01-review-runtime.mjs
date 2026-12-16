@@ -712,27 +712,65 @@ function parseRunbookCommand(line) {
 }
 
 function runbookExampleCounts(line) {
-  const chinese = line.match(
-    /^(?:对于上述|若示例计划包含)([零一二两三四五六七八九十]|\d+)\s*个任务样本[、，,]\s*([零一二两三四五六七八九十]|\d+)\s*个首次运行样本(?:的有效计划)?[，,]/u,
-  );
-  const typedExample = line.match(
-    /^对于各含([零一二两三四五六七八九十]|\d+)\s*个 task 样本和([零一二两三四五六七八九十]|\d+)\s*个 first-run 样本的计划[，,]/u,
-  );
-  const english = line.match(
-    /^For (?:the|this) (?:example|illustrative) plan with (\d+) task samples? and (\d+) first-run samples?[,.:]/iu,
-  );
-  const counts = chinese ?? typedExample ?? english;
-  if (!counts) return null;
-  const normalize = (count) => {
+  // Bind an adjacent illustration to a pair of typed quantities. A title,
+  // "example" elsewhere in the document or two unlabelled numbers don't scope it.
+  const text = line.replace(/[\x60*]/gu, "").trim();
+  if (/[<>|$\\{}]/u.test(text)) return null;
+  const quantities = [
+    ...text.matchAll(
+      /(?<![\d.+-])([一二两三四五六七八九十]|[1-9]\d*)\s*(?:个\s*)?(?:kind\s*[:：=]\s*)?(任务|首次运行|first-run|task)(?![\w-])(?:\s*(?:样本|samples?\b))?/giu,
+    ),
+  ];
+  if (quantities.length !== 2) return null;
+  const [a, b] = quantities;
+  const between = text.slice(a.index + a[0].length, b.index).trim();
+  if (!/^(?:[，、,]|和|及|与|以及|,?\s*and)$/iu.test(between)) return null;
+  const before = text
+    .slice(0, a.index)
+    .split(/[。；;!?！？]|\.\s+/u)
+    .at(-1)
+    .trim();
+  const after = text.slice(b.index + b[0].length).trim();
+  if (!/^(?:的(?:有效)?计划)?(?:[，,。.:：;；]|$)/u.test(after)) return null;
+  const illustrative =
+    /^(?:for\s+)?(?:(?:the|this|an?)\s+)?(?:example|illustrative|hypothetical|sample)\s+plan\s+(?:with|containing)$/iu.test(
+      before,
+    ) ||
+    /^(?:若|如果|假设|假定|例如|下例|示例)(?:[，,]\s*)?(?:假设|假定)?(?:示例|有效)?计划(?:恰|共)?(?:有|包含|含有|含)$/u.test(
+      before,
+    ) ||
+    /^对于上述$/u.test(before) ||
+    (/^对(?:于)?(?:各含|(?:一[个份])?(?:含有|包含))$/u.test(before) &&
+      /^的(?:有效)?计划/u.test(after));
+  if (!illustrative) return null;
+  const counts = new Map();
+  for (const [, value, kind] of quantities) {
     const digit = "零一二三四五六七八九十".indexOf(
-      count === "两" ? "二" : count,
+      value === "两" ? "二" : value,
     );
-    return digit >= 0 ? String(digit) : count;
-  };
-  return {
-    "task.planned": normalize(counts[1]),
-    "firstrun.planned": normalize(counts[2]),
-  };
+    const key = /^(?:task|任务)$/iu.test(kind)
+      ? "task.planned"
+      : "firstrun.planned";
+    counts.set(key, digit >= 0 ? String(digit) : value);
+  }
+  return counts.size === 2 ? counts : null;
+}
+
+function parseRunbookJson(source) {
+  // JSON.parse otherwise silently discards earlier, possibly conflicting keys.
+  const report = JSON.parse(source);
+  const objects = [];
+  for (const [token] of source.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|[{}]/gu)) {
+    if (token === "{") objects.push(new Set());
+    else if (token === "}") objects.pop();
+    else if (token.endsWith(":")) {
+      const key = JSON.parse(token.slice(0, -1));
+      const keys = objects.at(-1);
+      if (keys.has(key)) throw new Error("duplicate report key");
+      keys.add(key);
+    }
+  }
+  return report;
 }
 
 function runbookFacts(body) {
@@ -743,67 +781,132 @@ function runbookFacts(body) {
     if (!fields.has(normalized)) fields.set(normalized, new Set());
     fields.get(normalized).add(String(value));
   };
-  const flatten = (object, prefix = "", exampleCounts) => {
+  const collect = (line, entries) => {
+    const counts = runbookExampleCounts(line);
+    const seen = new Set();
+    for (const [name, value] of entries) {
+      const key = name.toLowerCase();
+      if (counts?.has(key)) {
+        seen.add(key);
+        // Never compare an inconsistent illustration with the full plan, even
+        // when a wrong value happens to equal the full planned population.
+        if (counts.get(key) !== String(value))
+          add(key, "[inconsistent example]");
+      } else add(key, value);
+    }
+    if (seen.size === 1)
+      for (const key of counts.keys())
+        if (!seen.has(key)) add(key, "[incomplete example]");
+  };
+  const flatten = (object, entries, prefix = "") => {
     if (!object || typeof object !== "object" || Array.isArray(object)) return;
     for (const [key, value] of Object.entries(object)) {
       const name = prefix + key;
-      if (
-        typeof value === "number" &&
-        exampleCounts?.[name.toLowerCase()] === String(value)
-      )
-        continue;
-      if (!prefix && ["task", "firstRun"].includes(key))
-        flatten(value, name + ".", exampleCounts);
-      else if (
+      if (!prefix && ["task", "firstRun"].includes(key)) {
+        if (!value || typeof value !== "object" || Array.isArray(value))
+          throw new Error("invalid report category");
+        flatten(value, entries, name + ".");
+      } else if (
         name.match(
-          /^(?:exitCode|task\.planned|firstRun\.planned|task\.totalCost|productionAttested)$/u,
+          /^(?:exitCode|task\.planned|firstRun\.planned|task\.totalCost|productionAttested)$/iu,
         ) &&
         typeof value === "string"
       )
-        add(name, JSON.stringify(value)); // "null" in a JSON report is distinct from null.
-      else if (!value || typeof value !== "object") add(name, value);
-      else add(name, "[object]");
+        entries.push([name, JSON.stringify(value)]); // JSON "null" differs from null.
+      else
+        entries.push([
+          name,
+          value && typeof value === "object" ? "[object]" : value,
+        ]);
     }
   };
-  for (const match of body.matchAll(
-    /^\s*\x60{3}json\s*\r?\n([\s\S]*?)^\s*\x60{3}\s*$/gimu,
-  )) {
-    try {
-      const scope = body.slice(0, match.index).trimEnd().split(/\r?\n/u).at(-1);
-      const exampleCounts = runbookExampleCounts(
-        (scope ?? "").replace(/[\x60*]/gu, "").trim(),
-      );
-      flatten(JSON.parse(match[1]), "", exampleCounts);
-    } catch {
-      /* prose or another example can still establish the outcome */
+  const pairPattern =
+    /^(?:-|\|)?\s*(exitCode|status|task\.planned|firstRun\.planned|task\.totalCost|improvementVerdict|productionAttested)\s*(?:\||[:=：])\s*["']?([\w.-]+)["']?\s*\|?\s*$/iu;
+  const lines = body.split(/\r?\n/u);
+  let previous = "";
+  for (let i = 0; i < lines.length; i++) {
+    const text = lines[i].trim();
+    if (!text) continue;
+    if (/^\x60{3}json$/iu.test(text)) {
+      const start = ++i;
+      while (i < lines.length && lines[i].trim() !== "\x60\x60\x60") i++;
+      const entries = [];
+      try {
+        if (i === lines.length) throw new Error("unterminated JSON block");
+        flatten(parseRunbookJson(lines.slice(start, i).join("\n")), entries);
+      } catch {
+        runbookFailure(
+          "document",
+          "RUNBOOK_REQUIREMENTS_MISSING",
+          "document_rejected",
+          [
+            "Use valid fenced JSON with unique keys and object-valued task and firstRun fields for report examples.",
+          ],
+        );
+      }
+      collect(previous, entries);
+      // Example strings and comments inside report values cannot supply the
+      // independent explanation of the full plan or a command invocation.
+      lines.fill("", start - 1, i + 1);
+      previous = "";
+      continue;
     }
+    if (text.startsWith("|")) {
+      const entries = [];
+      for (; i < lines.length && lines[i].trim().startsWith("|"); i++) {
+        const pair = lines[i]
+          .replace(/[\x60*]/gu, "")
+          .trim()
+          .match(pairPattern);
+        if (pair) entries.push(pair.slice(1));
+      }
+      i--;
+      collect(previous, entries);
+      previous = "";
+      continue;
+    }
+    const plain = text.replace(/[\x60*]/gu, "");
+    const pair = plain.match(pairPattern);
+    if (pair) add(pair[1], pair[2]);
+    else
+      for (const [, key, count] of plain.matchAll(
+        /\b(task\.planned|firstRun\.planned)\s*[:=：]\s*["']?(-?\d+(?:\.\d+)?)\b/giu,
+      ))
+        add(key, count);
+    previous = text;
   }
-  const hasExample = /数值示例|示例计划|(?:example|illustrative) plan/iu.test(
-    body,
-  );
-  let exampleCounts = null;
-  let inTable = false;
-  for (const line of body.split(/\r?\n/u)) {
-    const text = line.replace(/[\x60*]/gu, "").trim();
-    const tableRow = text.startsWith("|");
-    if (!tableRow && (text || inTable))
-      exampleCounts = hasExample ? runbookExampleCounts(text) : null;
-    inTable = tableRow;
-    const pair = text.match(
-      /^\s*(?:[-*]|\|)?\s*(exitCode|status|task\.planned|firstRun\.planned|task\.totalCost|improvementVerdict|productionAttested)\s*(?:\||[:=：])\s*["']?([\w.-]+)["']?\s*\|?\s*$/iu,
+  return { fields, outsideJson: lines.join("\n") };
+}
+
+// Only consume a locally qualified input-error exit. Each alternative in a
+// condition must denote an input error; another status in the same sentence
+// or the next clause still participates in the no-observations check.
+function withoutInputErrorExits(prose) {
+  return prose
+    .replace(
+      /(^|[。；;\n])[ \t]*([^。；;\n]{1,100}?)时?[，,][ \t]*(?:脚本|命令|程序)?(?:写入错误并|报错并)?以?退出码(?:为|是)?[ \t]*1\b/gu,
+      (whole, boundary, condition) => {
+        const causes = condition
+          .replace(/^(?:计划|输入|文件)(?:发生)?(?:变化|改变|变更)时[，,]/u, "")
+          .split(/、|或|以及/u);
+        return causes.every((cause) =>
+          /^(?:缺少(?:文件|参数|输入)|(?:JSON|文件|输入|计划|参数)\s*(?:缺失|无效|不合法|解析失败|校验失败)|(?:人工)?(?:核对过的)?(?:计划)?(?:摘要|指纹)(?:会)?(?:失配|不匹配))$/iu.test(
+            cause.trim(),
+          ),
+        )
+          ? boundary
+          : whole;
+      },
+    )
+    .replace(
+      /(^|[.!?;\n])[ \t]*(?:if|when)[ \t]+(?:the[ \t]+)?(?:plan|input|file|digest|fingerprint)[ \t]+is[ \t]+(?:invalid|missing|mismatched),[ \t]*(?:the[ \t]+)?(?:script|command)[ \t]+exits?[ \t]+(?:with[ \t]+)?(?:code[ \t]+)?1\b/giu,
+      "$1",
     );
-    if (!pair) continue;
-    const [, key, value] = pair;
-    // An explicitly scoped fixture table can illustrate its own population.
-    // All other facts and tables still use the ordinary report checks.
-    if (tableRow && exampleCounts?.[key.toLowerCase()] === value) continue;
-    add(key, value);
-  }
-  return fields;
 }
 
 export function checkRunbookContent(body, fingerprint) {
-  const lines = body
+  const { fields, outsideJson } = runbookFacts(body);
+  const lines = outsideJson
     .replace(/(?:\\|(?<!\x60)\x60)\r?\n[ \t]+/gu, " ")
     .split(/\r?\n/u);
   const commands = lines.map(parseRunbookCommand);
@@ -856,7 +959,6 @@ export function checkRunbookContent(body, fingerprint) {
       errors,
     );
 
-  const fields = runbookFacts(body);
   const exitStatusVariable = commands[second].exitStatusVariable;
   const prose = lines
     .filter(
@@ -876,7 +978,7 @@ export function checkRunbookContent(body, fingerprint) {
     .replace(/(?:不能|不可以|无法|并未)(?:证明|表明|作为)/gu, "");
   // The runbook may document fingerprint, invalid-input and baseline exits.
   // Exclude only those locally qualified codes from the empty-report check.
-  const emptyReportExits = prose
+  const emptyReportExits = withoutInputErrorExits(prose)
     .replace(
       /(^|[。；\n])\s*第一条命令校验计划[，,]成功时退出\s*0(?=[。；，,\n]|$)/gu,
       "$1",

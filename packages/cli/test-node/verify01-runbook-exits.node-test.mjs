@@ -125,3 +125,138 @@ test("the substituted verify-34 runbook can capture a shell exit and document a 
     /conflicting interpretations/,
   );
 });
+
+const exampleReport = (scope, tasks, firstRuns) =>
+  [
+    report,
+    scope,
+    "```json",
+    JSON.stringify({
+      task: { planned: tasks, totalCost: null },
+      firstRun: { planned: firstRuns },
+    }),
+    "```",
+  ].join("\n");
+
+test("an adjacent example binds each planned count to its kind, in either order", () => {
+  for (const [scope, tasks, firstRuns] of [
+    // Both deliveries of 49774479740 describe a two-row public fixture.
+    [
+      "未传观察记录。对一个含有一个 `kind: task` 样本和一个 `kind: first-run` 样本的有效计划，标准输出是 JSON 报告。",
+      1,
+      1,
+    ],
+    [
+      "按类别保留分母。下例假设有效计划恰含一个 `kind: task` 样本和一个 `kind: first-run` 样本；应以实际计划计数核对。",
+      1,
+      1,
+    ],
+    ["例如，计划包含 2 个首次运行样本、5 个任务样本。", 5, 2],
+    ["若示例计划包含三个任务样本、两个首次运行样本，核对结果。", 3, 2],
+    [
+      "Use the actual plan. For an illustrative plan with 3 first-run samples and 7 task samples:",
+      7,
+      3,
+    ],
+    ["For this example plan with 6 task samples and 1 first-run sample,", 6, 1],
+  ]) {
+    checkRunbookContent(exampleReport(scope, tasks, firstRuns), fingerprint);
+    // Even the full campaign values are wrong if they contradict the example.
+    for (const [wrong, other] of [
+      [tasks + 1, firstRuns],
+      [tasks, firstRuns + 1],
+      [36, 9],
+      [String(tasks), firstRuns],
+    ]) {
+      assert.throws(
+        () =>
+          checkRunbookContent(exampleReport(scope, wrong, other), fingerprint),
+        /planned/,
+      );
+    }
+  }
+});
+
+test("an example cannot hide unscoped claims, malformed JSON, or conflicting counts", () => {
+  const scope =
+    "For the example plan with 4 task samples and 3 first-run samples:";
+  const example = exampleReport(scope, 4, 3);
+  for (const doc of [
+    example.replace(
+      scope,
+      "The plan has 4 task samples and 3 first-run samples.",
+    ),
+    example.replace(scope, "For an example plan with 4 task samples:"),
+    example.replace(
+      scope,
+      "For an example plan with 4 task samples and 3 task samples:",
+    ),
+    example.replace(scope, scope + "\nUnrelated report:"),
+    example.replace(scope, scope + " $(echo unrelated)"),
+    example.replace('"planned":4', '"planned":8,"planned":4'),
+    example.replace('"planned":4', '"planned":'),
+    example.replace('{"planned":4,"totalCost":null}', "false"),
+    example.replace('"planned":3', '"observed":3'),
+    example.replace('"totalCost":null', '"totalCost":0'),
+    example.replace("分母固定，", ""),
+    example
+      .replace("分母固定，", "")
+      .replace('"planned":4', '"planned":4,"note":"分母固定"'),
+    example.replace("--fingerprint", "--fingerprint && echo unexpected"),
+    example + "\ntask.planned: 4",
+    example + "\nThe report always uses firstRun.planned = 3.",
+    example + '\n```json\n{"task":{"planned":4}}\n```',
+    example + "\n| firstRun.planned | 3 |",
+    example + "\n没有观察时退出码为 1。",
+  ])
+    assert.throws(() => checkRunbookContent(doc, fingerprint), undefined, doc);
+});
+
+test("a fixture table is scoped to its adjacent explanation and its own rows", () => {
+  const table = "| firstRun.planned | 5 |\n| task.planned | 2 |";
+  const document =
+    report +
+    "\nFor an example plan with 5 first-run samples and 2 task samples:\n" +
+    table;
+  checkRunbookContent(document, fingerprint);
+  for (const invalid of [
+    document.replace("| 2 |", "| 36 |"),
+    document.replace("| 5 |", "| 9 |"),
+    document + "\n\n" + table,
+    document + "\n| task.planned | 6 |",
+    document.replace("first-run samples", "task samples"),
+  ])
+    assert.throws(() => checkRunbookContent(invalid, fingerprint), /planned/);
+});
+
+test("input and digest failures qualify only their own exit, never the empty report", () => {
+  for (const branch of [
+    "缺少文件、JSON 无效或计划不合法时，脚本写入错误并以退出码 `1` 结束。",
+    "计划发生变化时，人工核对过的摘要会失配，命令以退出码 `1` 失败。",
+    "计划无效时，命令以退出码 1 结束。",
+    "If the plan is invalid, the script exits with 1.",
+  ]) {
+    checkRunbookContent(report + "\n" + branch, fingerprint);
+    for (const invalid of [
+      branch.replace("1", "0"),
+      branch + "退出码 1。",
+      branch + "没有观察时退出码 1。",
+      branch
+        .replace("退出码", "没有观察时退出码")
+        .replace("exits", "with no observations exits"),
+    ])
+      assert.throws(
+        () => checkRunbookContent(report + "\n" + invalid, fingerprint),
+        /conflicting interpretations/,
+        invalid,
+      );
+  }
+  assert.throws(
+    () =>
+      checkRunbookContent(
+        report + "\n计划无效或没有观察时，命令以退出码 1 结束。",
+        fingerprint,
+      ),
+    /conflicting interpretations/,
+  );
+});
