@@ -1,0 +1,399 @@
+{
+  "source": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+  "packageSet": "docs/research/cli/verify01-package-sets/2026-12-16-lk-candidate189-errata13-directory-v8.json",
+  "attempts": [
+    {
+      "originalSampleId": "verify-11",
+      "plannedPlatform": "win32",
+      "platform": "win32",
+      "entry": "vscode",
+      "round": 0,
+      "run": 49774479740,
+      "job": 153341993126,
+      "deliveryArtifact": 16987741019,
+      "deliveryDigest": "sha256:d1df287927ff19379d91c28eedfe6f6ea0704800d437d7001f909b1e07d677a7",
+      "stage": "provider_request",
+      "requests": 1,
+      "complete": 0,
+      "poisoned": "DIAGNOSTIC_LK_PROVIDER_ERROR",
+      "errors": [
+        {
+          "i": 1,
+          "at": "2026-12-16T10:31:57.047Z",
+          "error": "DIAGNOSTIC_LK_PROVIDER_ERROR",
+          "status": 200,
+          "sha": "75e110f8fa5d0f1d4446dbe323f12991999ce8885f6af5c424946b7f77da65bb",
+          "err": [
+            [
+              "rate_limit_error",
+              null,
+              "Upstream rate limit exceeded, please retry later"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "originalSampleId": "verify-30",
+      "plannedPlatform": "win32",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "round": 0,
+      "run": 49774479740,
+      "job": 153351835487,
+      "deliveryArtifact": 16990919161,
+      "deliveryDigest": "sha256:58e45e5271718ffbff4cd180b9617b788f3de847d2cc4af9cdbca0fdee357f74",
+      "stage": "provider_request",
+      "requests": 62,
+      "complete": 61,
+      "poisoned": "DIAGNOSTIC_NON_200_NO_RETRY",
+      "errors": [
+        {
+          "i": 62,
+          "at": "2026-12-16T11:19:41.107Z",
+          "error": "DIAGNOSTIC_NON_200_NO_RETRY",
+          "status": 402,
+          "sha": "5249ce61224516b0a78e26538c720925e4c4b103e21195b2215b966ba79aba63",
+          "err": [["error", "billing_error", "Insufficient balance"]]
+        }
+      ]
+    },
+    {
+      "originalSampleId": "first-run-linux-jetbrains",
+      "plannedPlatform": "linux",
+      "platform": "linux",
+      "entry": "jetbrains",
+      "round": 0,
+      "run": 49774479740,
+      "job": 153363592537,
+      "deliveryArtifact": 16993376598,
+      "deliveryDigest": "sha256:582619c19ddbdbc7434b3ec1cbfa1a0c6d8619033788005aa5ef571aefae5e7a",
+      "stage": "provider_request",
+      "requests": 7,
+      "complete": 5,
+      "poisoned": "DIAGNOSTIC_LK_PROVIDER_ERROR",
+      "errors": [
+        {
+          "i": 2,
+          "at": "2026-12-16T11:07:41.226Z",
+          "error": "DIAGNOSTIC_LK_PROVIDER_ERROR",
+          "status": 200,
+          "sha": "80ee4d2b41da6db200c358c62d097dc2067785873f6c331e89b62205486da5f8",
+          "err": [
+            ["upstream_error", null, "Upstream service temporarily unavailable"]
+          ]
+        },
+        {
+          "i": 7,
+          "at": "2026-12-16T11:09:19.112Z",
+          "error": "DIAGNOSTIC_LK_PROVIDER_ERROR",
+          "status": 200,
+          "sha": "12544da4afa9f5237e77dbf2ea80e0513994453320787c91928647d7b25044fd",
+          "err": [
+            ["upstream_error", null, "Upstream service temporarily unavailable"]
+          ]
+        }
+      ]
+    },
+    {
+      "originalSampleId": "verify-16",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "cli",
+      "round": 0,
+      "run": 49774479740,
+      "job": 153371330551,
+      "deliveryArtifact": 16991553400,
+      "deliveryDigest": "sha256:c59ac6ebe5903c9682ebd22024438853a8aa59f4bc06e1e5f0912e52d2b30577",
+      "stage": "provider_request",
+      "requests": 42,
+      "complete": 41,
+      "poisoned": "DIAGNOSTIC_NON_200_NO_RETRY",
+      "errors": [
+        {
+          "i": 42,
+          "at": "2026-12-16T11:18:57.770Z",
+          "error": "DIAGNOSTIC_NON_200_NO_RETRY",
+          "status": 402,
+          "sha": "5249ce61224516b0a78e26538c720925e4c4b103e21195b2215b966ba79aba63",
+          "err": [["error", "billing_error", "Insufficient balance"]]
+        }
+      ]
+    },
+    {
+      "originalSampleId": "verify-25",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "cli",
+      "round": 0,
+      "run": 49774479740,
+      "job": 153372589077,
+      "deliveryArtifact": 16990934063,
+      "deliveryDigest": "sha256:7b7ebf348cfc7266fdfa06a9fe3894278c786003358299ceb6b8ab4695678583",
+      "stage": "provider_request",
+      "requests": 12,
+      "complete": 11,
+      "poisoned": "DIAGNOSTIC_NON_200_NO_RETRY",
+      "errors": [
+        {
+          "i": 12,
+          "at": "2026-12-16T11:19:14.500Z",
+          "error": "DIAGNOSTIC_NON_200_NO_RETRY",
+          "status": 402,
+          "sha": "5249ce61224516b0a78e26538c720925e4c4b103e21195b2215b966ba79aba63",
+          "err": [["error", "billing_error", "Insufficient balance"]]
+        }
+      ]
+    },
+    {
+      "originalSampleId": "first-run-darwin-vscode",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "vscode",
+      "round": 0,
+      "run": 49774479740,
+      "job": 153374661757,
+      "deliveryArtifact": 16991109953,
+      "deliveryDigest": "sha256:9dd9b5d072fd5b331d5d3b80b359cae8490370571c55e80a17307f7e8427a600",
+      "stage": "provider_request",
+      "requests": 13,
+      "complete": 12,
+      "poisoned": "DIAGNOSTIC_NON_200_NO_RETRY",
+      "errors": [
+        {
+          "i": 13,
+          "at": "2026-12-16T11:25:33.712Z",
+          "error": "DIAGNOSTIC_NON_200_NO_RETRY",
+          "status": 402,
+          "sha": "5249ce61224516b0a78e26538c720925e4c4b103e21195b2215b966ba79aba63",
+          "err": [["error", "billing_error", "Insufficient balance"]]
+        }
+      ]
+    },
+    {
+      "originalSampleId": "verify-08",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "vscode",
+      "round": 0,
+      "run": 49774479740,
+      "job": 153374946543,
+      "deliveryArtifact": 16992644816,
+      "deliveryDigest": "sha256:9348ae35fe93735b724cc2851d7f98eea258c0df2317c016086af0bc05cd6bf0",
+      "stage": "provider_request",
+      "requests": 4,
+      "complete": 3,
+      "poisoned": "DIAGNOSTIC_NON_200_NO_RETRY",
+      "errors": [
+        {
+          "i": 4,
+          "at": "2026-12-16T11:21:23.018Z",
+          "error": "DIAGNOSTIC_NON_200_NO_RETRY",
+          "status": 402,
+          "sha": "5249ce61224516b0a78e26538c720925e4c4b103e21195b2215b966ba79aba63",
+          "err": [["error", "billing_error", "Insufficient balance"]]
+        }
+      ]
+    },
+    {
+      "originalSampleId": "verify-17",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "vscode",
+      "round": 0,
+      "run": 49774479740,
+      "job": 153375527120,
+      "deliveryArtifact": 16993610067,
+      "deliveryDigest": "sha256:c3195e04b16507e6b280aec684c571a5910875fd75f8e943c68c46640debfa25",
+      "stage": "provider_request",
+      "requests": 1,
+      "complete": 0,
+      "poisoned": "DIAGNOSTIC_NON_200_NO_RETRY",
+      "errors": [
+        {
+          "i": 1,
+          "at": "2026-12-16T11:21:59.105Z",
+          "error": "DIAGNOSTIC_NON_200_NO_RETRY",
+          "status": 402,
+          "sha": "5249ce61224516b0a78e26538c720925e4c4b103e21195b2215b966ba79aba63",
+          "err": [["error", "billing_error", "Insufficient balance"]]
+        }
+      ]
+    },
+    {
+      "originalSampleId": "verify-26",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "vscode",
+      "round": 0,
+      "run": 49774479740,
+      "job": 153375748090,
+      "deliveryArtifact": 16991074382,
+      "deliveryDigest": "sha256:306760414bef4f2e6cad6c0b0e5e1bec2042ba94274091a4282b9dd55ecfdc77",
+      "stage": "provider_request",
+      "requests": 1,
+      "complete": 0,
+      "poisoned": "DIAGNOSTIC_NON_200_NO_RETRY",
+      "errors": [
+        {
+          "i": 1,
+          "at": "2026-12-16T11:22:19.752Z",
+          "error": "DIAGNOSTIC_NON_200_NO_RETRY",
+          "status": 402,
+          "sha": "5249ce61224516b0a78e26538c720925e4c4b103e21195b2215b966ba79aba63",
+          "err": [["error", "billing_error", "Insufficient balance"]]
+        }
+      ]
+    },
+    {
+      "originalSampleId": "verify-35",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "vscode",
+      "round": 0,
+      "run": 49774479740,
+      "job": 153376017783,
+      "deliveryArtifact": 16992888321,
+      "deliveryDigest": "sha256:c8cdb419bf62c0c086cda2809a7025d1114199704c591776dc96ac11e46e7c9b",
+      "stage": "provider_request",
+      "requests": 1,
+      "complete": 0,
+      "poisoned": "DIAGNOSTIC_NON_200_NO_RETRY",
+      "errors": [
+        {
+          "i": 1,
+          "at": "2026-12-16T11:22:28.568Z",
+          "error": "DIAGNOSTIC_NON_200_NO_RETRY",
+          "status": 402,
+          "sha": "5249ce61224516b0a78e26538c720925e4c4b103e21195b2215b966ba79aba63",
+          "err": [["error", "billing_error", "Insufficient balance"]]
+        }
+      ]
+    },
+    {
+      "originalSampleId": "first-run-darwin-jetbrains",
+      "plannedPlatform": "darwin",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "round": 0,
+      "run": 49774479740,
+      "job": 153376289344,
+      "deliveryArtifact": 16993935961,
+      "deliveryDigest": "sha256:74e2a0b43689a0d63561d7fd5b2b6a1ec2b66212ad4756cbccff64ee9e3ad7dc",
+      "stage": "provider_request",
+      "requests": 2,
+      "complete": 1,
+      "poisoned": "DIAGNOSTIC_NON_200_NO_RETRY",
+      "errors": [
+        {
+          "i": 2,
+          "at": "2026-12-16T11:32:14.619Z",
+          "error": "DIAGNOSTIC_NON_200_NO_RETRY",
+          "status": 402,
+          "sha": "5249ce61224516b0a78e26538c720925e4c4b103e21195b2215b966ba79aba63",
+          "err": [["error", "billing_error", "Insufficient balance"]]
+        }
+      ]
+    },
+    {
+      "originalSampleId": "verify-09",
+      "plannedPlatform": "darwin",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "round": 0,
+      "run": 49774479740,
+      "job": 153376593586,
+      "deliveryArtifact": 16995135469,
+      "deliveryDigest": "sha256:206a0d4165779a9e99fa4eb3b6e606066f870d27ed5c08a3bb4188cc64d2792f",
+      "stage": "provider_request",
+      "requests": 1,
+      "complete": 0,
+      "poisoned": "DIAGNOSTIC_NON_200_NO_RETRY",
+      "errors": [
+        {
+          "i": 1,
+          "at": "2026-12-16T11:34:53.741Z",
+          "error": "DIAGNOSTIC_NON_200_NO_RETRY",
+          "status": 402,
+          "sha": "5249ce61224516b0a78e26538c720925e4c4b103e21195b2215b966ba79aba63",
+          "err": [["error", "billing_error", "Insufficient balance"]]
+        }
+      ]
+    },
+    {
+      "originalSampleId": "verify-18",
+      "plannedPlatform": "darwin",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "round": 0,
+      "run": 49774479740,
+      "job": 153376853528,
+      "deliveryArtifact": 16994072820,
+      "deliveryDigest": "sha256:d42c94b76000cf0e6c65bacb3cd043611ca9c92bc525ddaf59430bce829607f6",
+      "stage": "provider_request",
+      "requests": 1,
+      "complete": 0,
+      "poisoned": "DIAGNOSTIC_NON_200_NO_RETRY",
+      "errors": [
+        {
+          "i": 1,
+          "at": "2026-12-16T11:36:10.841Z",
+          "error": "DIAGNOSTIC_NON_200_NO_RETRY",
+          "status": 402,
+          "sha": "5249ce61224516b0a78e26538c720925e4c4b103e21195b2215b966ba79aba63",
+          "err": [["error", "billing_error", "Insufficient balance"]]
+        }
+      ]
+    },
+    {
+      "originalSampleId": "verify-27",
+      "plannedPlatform": "darwin",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "round": 0,
+      "run": 49774479740,
+      "job": 153377009460,
+      "deliveryArtifact": 16995010705,
+      "deliveryDigest": "sha256:1522bfd67b700517977967e60787b1a33f274052cbcc5b29a998543beb769703",
+      "stage": "provider_request",
+      "requests": 1,
+      "complete": 0,
+      "poisoned": "DIAGNOSTIC_NON_200_NO_RETRY",
+      "errors": [
+        {
+          "i": 1,
+          "at": "2026-12-16T11:35:29.002Z",
+          "error": "DIAGNOSTIC_NON_200_NO_RETRY",
+          "status": 402,
+          "sha": "5249ce61224516b0a78e26538c720925e4c4b103e21195b2215b966ba79aba63",
+          "err": [["error", "billing_error", "Insufficient balance"]]
+        }
+      ]
+    },
+    {
+      "originalSampleId": "verify-36",
+      "plannedPlatform": "darwin",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "round": 0,
+      "run": 49774479740,
+      "job": 153377024824,
+      "deliveryArtifact": 16993813058,
+      "deliveryDigest": "sha256:bae66069e42ad3c8bf557744723a78dbd7d440847135d017ab90443caf77bee0",
+      "stage": "provider_request",
+      "requests": 2,
+      "complete": 1,
+      "poisoned": "DIAGNOSTIC_NON_200_NO_RETRY",
+      "errors": [
+        {
+          "i": 2,
+          "at": "2026-12-16T11:34:11.461Z",
+          "error": "DIAGNOSTIC_NON_200_NO_RETRY",
+          "status": 402,
+          "sha": "5249ce61224516b0a78e26538c720925e4c4b103e21195b2215b966ba79aba63",
+          "err": [["error", "billing_error", "Insufficient balance"]]
+        }
+      ]
+    }
+  ]
+}

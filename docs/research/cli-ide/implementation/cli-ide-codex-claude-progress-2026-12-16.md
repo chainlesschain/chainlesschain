@@ -8,7 +8,7 @@
 
 ## 当前进度
 
-按代码实施、6 项定向验收、45 项完整验收、CLI 发布、双 IDE 发布五个里程碑等权估算，已完成代码实施，目录搜索修复包的定向验收已经 **6/6** 独立通过，首轮 5/6，一修 1/1，无二修。当前候选进度估算 **40%**。后台状态锁修复包最终通过 4/6。续读修复包已通过 **6/6**，但同提交 Windows 预检和严格沙箱均有实际失败，仍然阻断发布。摘要修复包二修后 3 项通过、2 项失败、1 项未交付。这是工作进度估算。发布条件只看同一候选的独立验收和相应发布门禁。[完整 36+9 验收](https://github.com/longfa/chainlesschain/actions/runs/49774479740)已于北京时间 18:24 启动，45 项均待核验，尚无可计算的完整验收通过率。定向验收与旧候选的结果均不填入这 45 个槽位。
+按代码实施、6 项定向验收、45 项完整验收、CLI 发布、双 IDE 发布五个里程碑等权估算，已完成代码实施，目录搜索修复包的定向验收已经 **6/6** 独立通过，首轮 5/6，一修 1/1，无二修。按本轮旧包进度估算 **48.9%**，计价修复包单独验收。后台状态锁修复包最终通过 4/6。续读修复包已通过 **6/6**，但同提交 Windows 预检和严格沙箱均有实际失败，仍然阻断发布。摘要修复包二修后 3 项通过、2 项失败、1 项未交付。这是工作进度估算。发布条件只看同一候选的独立验收和相应发布门禁。[完整 36+9 验收](https://github.com/longfa/chainlesschain/actions/runs/49774479740)已于北京时间 18:24 启动，45 项已收到首次回执，可归因 30 项，20 项通过、10 项失败，15 项外部中断。首轮实际通过率 **66.7%**。定向验收与旧候选的结果均不填入这 45 个槽位。
 
 操作者已允许用 Linux 或 Windows 原生入口替代等待中的 macOS 样本。按现有矩阵，CLI 和 VS Code 由 Linux 承接，JetBrains 由 Windows 承接。每个样本保留原计划 ID，另记实际平台，不宣称已在 macOS 实测。正式 CLI 发布的工作流门禁独立执行，平台替代只适用于 VERIFY01。
 
@@ -16,7 +16,7 @@
 
 在仓库根目录运行 `node docs/research/cli-ide/evidence/codex-claude-20261216/tally-directed.mjs` 可按已保存的独立回执重新汇总。[统计脚本](../evidence/codex-claude-20261216/tally-directed.mjs)按候选摘要、任务、轮次核对前一份失败检查和原生入口。它只统计已登记的定向回执，不能签发发布通过结论。近期追加的台账分别对应[摘要修复](../evidence/codex-claude-20261216/handoff-errata13-v8.json)、[续读修复](../evidence/codex-claude-20261216/continuation-errata13-v8.json)、[后台状态锁修复](../evidence/codex-claude-20261216/keeper-errata13-v8.json)。
 
-截至 18:24，共有 89 份独立回执，82 次计分，31 次通过，51 次失败。首次交付 18/43 通过，一修 9/24 通过，二修 4/15 通过。合计有 13 次同一包内纠正通过。另有 5 次有回执的外部中断和 2 次未决。
+截至 18:24，定向验收共有 89 份独立回执，82 次计分，31 次通过，51 次失败。首次交付 18/43 通过，一修 9/24 通过，二修 4/15 通过。合计有 13 次同一包内纠正通过。另有 5 次有回执的外部中断和 2 次未决。
 
 12 月 16 日 16:30（北京时间）核对过 25 份报告的 60 条结果。两份补跑报告各引用一次同一份原始交付，按独立制品编号去重后有 58 份验收回执。其中 53 次可计分，17 次通过、36 次失败。首轮 11/30、一修 5/15、二修 1/8。这是各个版本上的尝试次数，同一题可以出现多次。另有 3 次外部中断、1 份有稿待核、1 次耗尽未交付。尚未生成独立验收回执的 6 次 macOS 调度中断和 2 次 Maven 限流另计。以下各批保留随后收到的回执。
 
@@ -410,6 +410,12 @@ CLI、VS Code 扩展宿主与 JetBrains Java 会话桥的同一回环用例，�
 
 完整矩阵另有 macOS 集成测试 [3/8](https://github.com/chainlesschain/chainlesschain/actions/runs/49756580684/job/153291449547) 和 [7/8](https://github.com/chainlesschain/chainlesschain/actions/runs/49756580684/job/153291449424) 未分配机器，二者记录同样的容量说明。完整运行 67 个作业成功、3 个取消、2 个跳过，[三平台汇总](https://github.com/chainlesschain/chainlesschain/actions/runs/49756580684/job/153331247529)因矩阵不完整失败。三个被取消作业均未开始测试。延后 macOS 的严格沙箱成功 4 个、跳过 1 个。
 
+北京时间 18:59，用发布工作流同版 `verify-release-gates.mjs` 分页复查提交 `94c0b05e1f` 的托管作业。[CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49763507312)成功 55 项、跳过 3 项，[严格沙箱](https://github.com/chainlesschain/chainlesschain/actions/runs/49763516804)成功 4 项、跳过 1 项。两次选定运行的 Linux 和 Windows 均通过。脚本列出的延后项为 `test-macos`、`Test-only PM exploration recovery three-OS aggregate` 和 `macOS native capability (macos-15)`。另有例行跳过的 `dry-run-publish`。正式 npm 标签运行仍须生成自身的发布门禁制品。平台延后不适用于[双插件独立预检](https://github.com/chainlesschain/chainlesschain/actions/runs/49774738283)，该预检在同一提交的发布分支上关闭商店发布选项。
+
+[macOS 2025.2 的宿主预检首次失败](https://github.com/chainlesschain/chainlesschain/actions/runs/49774738283/job/153342696911)。[完整证据](https://github.com/chainlesschain/chainlesschain/actions/runs/49774738283/artifacts/16992190595)中 75 次派发与回复都执行完毕，最终状态为 `done`。Workbench 预热观测只有 23 次低于 2 秒，最长连续 5 次，未满足连续 10 次的要求。预热中位数 2,444 ms，未进入正式 100 次测量。原始记录按现有判据回放仍失败。IDE 日志还记录了 135,948 ms 的 UI 冻结，索引结束后仍有慢响应。派发前的版本复核、动作和读回分别启动进程，单独更改观察间隔不足以解决。相同提交的 [macOS 2024.2](https://github.com/chainlesschain/chainlesschain/actions/runs/49774738283/artifacts/16988579397)、[Linux 2025.2](https://github.com/chainlesschain/chainlesschain/actions/runs/49774738283/artifacts/16988011842)、[Windows 2025.2](https://github.com/chainlesschain/chainlesschain/actions/runs/49774738283/artifacts/16988021716)分别有 39/40、40/40、40/40 次预热低于 2 秒，均完成正式测量。保留原阈值和原失效记录，按[同一提交独立复验该宿主](https://github.com/chainlesschain/chainlesschain/actions/runs/49774738283/job/153369554447)。
+
+[同宿主配置第二次实测](https://github.com/chainlesschain/chainlesschain/actions/runs/49774738283/artifacts/16994416208)在 40 次预热后达到条件，40 次均低于 2 秒。100 次正式观测最小 677 ms，最大 1,800 ms。没有改动产品、自动重试条件或验收阈值。该次结果证明同版能够通过，不能证明首个宿主上的性能问题已经消除。[预检第二次运行](https://github.com/chainlesschain/chainlesschain/actions/runs/49774738283/attempts/2)最终成功，汇总含 18 个成功作业，跳过 1 个仅发布后执行的 JetBrains 商店核验。没有触发商店发布。
+
 ### 目录查找修复后的单独验收批次
 
 [新清单](../../cli/verify01-package-sets/2026-12-16-lk-candidate189-errata13-directory-v8.json)绑定[构建制品 16978827779](https://github.com/longfa/chainlesschain/actions/runs/49756482818/artifacts/16978827779)，源码为 `94c0b05e1f`。两次下载核对摘要、制品来源和 28 份 CLI 源码。CLI、VS Code、JetBrains 摘要前缀依次为 `7d087b9c`、`b7ebe0c0`、`8c6bac2d`。CLI 包从 1,918 个文件增至 1,919 个，差异为 7 个源文件、2 个子进程管理程序清单和重建的 ARM64 程序。VS Code 共 189 个文件，JetBrains 共 641 个文件，解包后均无内容变化。
@@ -452,6 +458,33 @@ CLI、VS Code 扩展宿主与 JetBrains Java 会话桥的同一回环用例，�
 ### 同一候选的完整 36+9 验收
 
 [独立完整运行](https://github.com/longfa/chainlesschain/actions/runs/49774479740)绑定产品 `94c0b05e1f`、执行提交 `eec6fdde0b` 和上述清单。以 `hosts=all`、`entries=all`、`substitute_macos=true`、`require_perfect=true` 重新执行。每个入口 15 个不同样本，其中 12 个常规样本和 3 个首装样本。替代的 15 个槽位保留原 ID，实际宿主按前述矩阵记录。定向通过不计入本轮。
+
+[Windows VS Code 的 `verify-11`](https://github.com/longfa/chainlesschain/actions/runs/49774479740/job/153341993126)在首个模型请求期间中断。[交付证据](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16987741019)的 `broker/response-1.sse` 在 HTTP 200 流内返回 `rate_limit_error`，代理报告 `DIAGNOSTIC_LK_PROVIDER_ERROR`，1 次请求、0 份完整用量。无有效草稿，保留原记录，排除外部中断。补跑沿用同一平台、原生入口与样本 ID，不消耗候选纠正次数。
+
+[Linux JetBrains 首装](https://github.com/longfa/chainlesschain/actions/runs/49774479740/job/153363592537)在[第 2 和第 7 次请求](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16993376598)遇到 HTTP 200 流内 `upstream_error`，两次均为上游服务暂不可用，5/7 份完整用量，已使用一次请求恢复。首次交付受阻，待同入口补跑。
+
+北京时间 19:18:57 起另有 13 道题在生成阶段收到 LK HTTP 402，错误为 `billing_error / Insufficient balance`。其中最早的三次为 [Linux CLI 替代的 `verify-16` 第 42 次](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16991553400)、[同入口 `verify-25` 第 12 次](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16990934063)和 [Windows JetBrains 的 `verify-30` 第 62 次](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16990919161)。[中断明细](../evidence/codex-claude-20261216/native-45/interruptions.json)按轮次保留实际平台、原计划平台、入口、制品摘要、请求序号、响应摘要和错误。首轮 45 项中有 30 项完成生成，另外 15 项中断。已落盘的中间稿也须等独立核验结果，不自动取得纠正资格。
+
+首批[逐项回执与请求用量](../evidence/codex-claude-20261216/native-45/results.json)由仓库原生报告器在本地重新核验，复核了包摘要、计划摘要、原执行提交、真实入口和独立检查回执。首轮 45 份回执，1,167 条完整请求用量。常规任务通过 17/24，另有 12 项外部中断。首装通过 3/6，另有 3 项外部中断。计分 30 项，首轮通过 20 项、失败 10 项，另有 15 项中断。以 [`verify-16`](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16995276681)为例，检查器虽通过了中间稿，模型请求中断使完整原生交付不成立，不给通过分。充值后先补跑[同入口 `verify-16` 和 `verify-25`](https://github.com/longfa/chainlesschain/actions/runs/49789290857)，保留中断记录。
+
+| 本轮首轮失败样本                                                                                                                                                                                                            | 独立检查及冻结源码复核                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [`verify-01`](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16995121186) 和 [Windows CLI 首装](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16993854103)       | 常规题误判上下文窗口的来源。首装把未返回的属性当成值为 `undefined` 的自有字段。          |
+| [`verify-02`](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16993458579)                                                                                                                      | 将模型目录的内部字段直接作为公开接口断言。                                               |
+| [`verify-03`](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16994433384) 和 [Windows JetBrains 首装](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16995096384) | 常规题访问目录缺项及未导出名称。首装有两条费率、一条匹配键错误，另触发下述代际顺序问题。 |
+| [Linux CLI 首装](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16994261850)                                                                                                                   | 使用没有计价记录的通用型号构造阶梯用量。                                                 |
+| [`verify-06`](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16995366371)                                                                                                                      | 交付稿调用冻结源码未导出的 `testModelEgress`。                                           |
+| [`verify-10`](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16994422946)                                                                                                                      | 直接用原记录做深比较，未考虑列表附带的生命周期字段。                                     |
+| [`verify-28`](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16995405582)                                                                                                                      | 候选测试在绑定后单独调换字段描述顺序，实际适配器按相同顺序绑定。                         |
+| [`verify-34`](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16995092146)                                                                                                                      | 无观测值时的报告字段与公开脚本不符。                                                     |
+
+### 定价缺陷修复与勘误十四
+
+Windows JetBrains 首装的合成输入 `claude-99-sonnet` 触发了一个可独立复现的问题。主线与冻结源码均将数字在前的新代际当成旧家族计价，而数字在后的同类新代际返回未定价。[修复提交](https://github.com/longfa/chainlesschain/commit/97a54b3f66a2beb22c9411d63b808b1eb0022203)在定价组件补上数字在前的代际识别，保留旧日期别名、精确价格及操作员覆盖。修前 6 项断言失败，修后定向 16/16、计价相关 6 文件 104/104。原生验证、上下文与预算相关 26 个 Node 文件共 450 项通过。88 个出站源文件检查无漏项。
+
+工程回放写入隔离会话，分别给合成型号和 `claude-sonnet-4-6` 记入 10,000 个输入和 1,000 个输出令牌。`cc cost`、`cc insights`、VS Code 聊天 `/cost` 和 JetBrains `/cost` 通过真实本地 CLI 复现。修前合成项误计 0.045 美元，合计 0.09 美元。修后该项显示未定价，已知项及合计均为 0.045 美元。总用量始终为 22,000 个令牌。两个插件回放使用生产命令适配器，未启动图形应用，未调用模型。
+
+[勘误十四](../../cli/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-14.json)将三项反例的名称顺序明确为 `claude-家族名-数字主版本`。45 个提示中只有 `verify-03` 和 `first-run-win32-jetbrains` 变化。保留原项目、检查器、分配、勘误十三提示和原始判定。计价修复包与本次完整验收的源码不同，须另记成绩。
 
 ### 原包对照
 
