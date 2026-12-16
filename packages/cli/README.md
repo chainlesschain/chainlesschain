@@ -1,5 +1,13 @@
 # chainlesschain CLI
 
+## CLI 0.166.189 and IDE pairing
+
+CLI **0.166.189** targets VS Code **0.37.225** and JetBrains **0.4.239**. Until the new packages are available, the verified public pairing is **0.166.188** with **0.37.224** and **0.4.238**. After the CLI appears on npm, install it with `npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org`, restart the IDE and run `cc doctor`. The IDE packages follow npm verification. JetBrains listing can take additional time.
+
+File searches and reads share Unicode cursors across context compaction. For UTF-16LE without a BOM, specify `encoding: "utf16le"`. Save a UTF-8 copy before editing. Web Chat and Cowork keep interrupted drafts in the current browser tab and never resend an uncertain submission automatically. Prompt hooks receive image types and byte sizes without attachment paths or contents.
+
+The release requires independent passes for all 36 maintenance tasks and nine first installations, followed by the package CI checks. The optional diagnostic request counter leaves ordinary Agent limits unchanged. Automatic Skill promotion remains on hold.
+
 ## CLI 0.166.188 and IDE pairing
 
 CLI **0.166.188** pairs with VS Code extension **0.37.224** and JetBrains plugin **0.4.238**. Install with `npm i -g chainlesschain@0.166.188 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`.
@@ -718,10 +726,10 @@ Explicit Linux durable permissions require administrator provisioning. Cross-pro
 
 ## Quick Start
 
-Install the CLI version published by this release:
+Once the paired CLI is published, install this version. For the previous verified release, use the pinned 0.166.188 command above.
 
 ```bash
-npm install -g chainlesschain@0.166.188 --registry https://registry.npmjs.org
+npm install -g chainlesschain@0.166.189 --registry https://registry.npmjs.org
 chainlesschain setup
 ```
 
