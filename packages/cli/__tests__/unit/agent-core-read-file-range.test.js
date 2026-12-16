@@ -15,6 +15,7 @@ import { join } from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ReadFileLoopGuard } from "../../src/lib/read-file-loop-guard.js";
+import { hashLine } from "../../src/lib/hashline.js";
 import { snapshotDelivery } from "../../src/lib/workspace-delivery-receipt.js";
 
 function retainedContext(messages, prefix) {
@@ -128,6 +129,157 @@ describe("read_file offset/limit line ranges", () => {
 
   const read = (args) =>
     executeTool("read_file", { path: "f.txt", ...args }, { cwd: dir });
+
+  it.each([
+    ["write_file", { content: "replacement" }],
+    ["edit_file", { old_string: "line20", new_string: "replacement" }],
+    [
+      "edit_file_hashed",
+      { anchor_hash: hashLine("line20"), new_line: "replacement" },
+    ],
+  ])("drops stale read context immediately after %s", async (name, edit) => {
+    const other = join(dir, "other.txt");
+    writeFileSync(other, "still current\nsecond line");
+    const requests = [];
+    const target = join(dir, "f.txt");
+    const call = (id, tool, args) => ({
+      id,
+      type: "function",
+      function: { name: tool, arguments: JSON.stringify(args) },
+    });
+    const steps = [
+      [
+        call("before", "read_file", { path: "f.txt", offset: 1, limit: 100 }),
+        call("other", "read_file", { path: "other.txt", offset: 1, limit: 1 }),
+      ],
+      [call("mutation", name, { path: "f.txt", ...edit })],
+      [call("after", "read_file", { path: "f.txt" })],
+    ];
+    for await (const event of agentLoop(
+      [{ role: "user", content: "Update f.txt and check the saved text." }],
+      {
+        cwd: dir,
+        contextMemorySkipPlanning: true,
+        autoCompact: false,
+        enabledToolNames: ["read_file", name],
+        exactToolNames: true,
+        hermeticExecution: true,
+        fileMutationScope: {
+          exact: true,
+          worktreeRoot: dir,
+          allowedPaths: ["f.txt"],
+        },
+        chatFn: async (messages) => {
+          const calls = steps[requests.length];
+          requests.push(messages);
+          return {
+            message: calls
+              ? { role: "assistant", tool_calls: calls }
+              : { role: "assistant", content: "Saved and checked." },
+          };
+        },
+      },
+    )) {
+      if (event.type === "tool-result")
+        expect(event.result.error).toBeUndefined();
+    }
+    expect(requests).toHaveLength(4);
+    const entries = (turn, prefix) => {
+      const message = retainedContext(requests[turn], prefix);
+      return JSON.parse(message.content.split("\n")[1]);
+    };
+    const progress = (turn) => entries(turn, "[Current run file read progress");
+    const excerpts = (turn) =>
+      entries(turn, "[File excerpts retained across compaction");
+    for (const values of [progress, excerpts]) {
+      const before = values(1);
+      expect(before.some((entry) => entry.path === target)).toBe(true);
+      const untouched = before.find((entry) => entry.path === other);
+      expect(untouched).toBeDefined();
+      expect(values(2).map((entry) => entry.path)).toEqual([other]);
+    }
+    expect(progress(2)[0].nextRead.offset).toBe(2);
+    expect(excerpts(2)[0].excerpts[0].content).toContain("still current");
+    // The provider copy deduplicates an excerpt already in this tool result.
+    const after = JSON.parse(
+      requests[3].find((m) => m.tool_call_id === "after").content,
+    );
+    expect(after.content).toBe(fs.readFileSync(target, "utf8"));
+    expect(after.content).toContain("replacement");
+    expect(after.readProgress.newContent).toBe(true);
+    expect(excerpts(3).find((entry) => entry.path === target).fileVersion).toBe(
+      after.fileVersion,
+    );
+  });
+
+  it("keeps read context on denied, failed and unchanged edits, then retires every mode of the written path", async () => {
+    const guard = new ReadFileLoopGuard();
+    const context = { cwd: dir, readFileLoopGuard: guard };
+    const target = join(dir, "f.txt");
+    for (const mode of [{}, { raw: true }, { hashed: true }]) {
+      const page = await executeTool(
+        "read_file",
+        { path: "f.txt", offset: 1, limit: 2, ...mode },
+        context,
+      );
+      expect(page.nextRead).toBeDefined();
+      guard.recordSearchRead(target, page.nextRead);
+    }
+    const retained = () => [
+      guard.progressHint,
+      guard.findingsHint,
+      guard.searchRecoveryHint,
+    ];
+    const before = retained();
+    expect(JSON.parse(before[0].split("\n")[1])).toHaveLength(3);
+    const denied = await executeTool(
+      "write_file",
+      { path: "f.txt", content: "denied" },
+      { ...context, effectiveAllowedToolNames: [] },
+    );
+    expect(denied.error).toBeTruthy();
+    const edit = (old_string, new_string) =>
+      executeTool(
+        "edit_file",
+        { path: "f.txt", old_string, new_string },
+        context,
+      );
+    expect((await edit("absent", "also absent")).error).toBeTruthy();
+    expect((await edit("line20", "line20")).changed).toBe(false);
+    expect((await edit("absent", "line20")).alreadyApplied).toBe(true);
+    expect(retained()).toEqual(before);
+    expect((await edit("line20", "now different")).success).toBe(true);
+    expect(guard.progressHint).toBeNull();
+    expect(guard.findingsHint).toBeNull();
+    expect(guard.searchRecoveryReads(target)).toEqual([]);
+  });
+
+  it("cannot revive a pre-write search cursor when its tool result arrives later", async () => {
+    const guard = new ReadFileLoopGuard();
+    const context = { cwd: dir, readFileLoopGuard: guard };
+    writeFileSync(join(dir, "other.txt"), "line8");
+    guard.observeVisibleMessages([]);
+    guard.startBatch();
+    const messages = [];
+    for (const path of ["f.txt", "other.txt"]) {
+      const args = { path, pattern: "line8" };
+      const content = await executeTool("search_files", args, context);
+      expect(content.matches).toHaveLength(1);
+      guard.record("search_files", content, false, args, path);
+      messages.push({ role: "tool", tool_call_id: path, content });
+    }
+    guard.finishBatch();
+    expect(guard.hasSearchRecoveryReads).toBe(false);
+    const saved = await executeTool(
+      "write_file",
+      { path: "f.txt", content: "different" },
+      context,
+    );
+    expect(saved.success).toBe(true);
+    guard.observeVisibleMessages(messages);
+    expect(guard.searchRecoveryReads(join(dir, "f.txt"))).toEqual([]);
+    expect(guard.searchRecoveryReads(join(dir, "other.txt"))).toHaveLength(1);
+  });
 
   it("does not count a rejected model request as visible file evidence", async () => {
     const observation = vi.spyOn(

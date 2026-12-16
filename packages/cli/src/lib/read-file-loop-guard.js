@@ -162,6 +162,23 @@ export class ReadFileLoopGuard {
     this.visibleRequest = 0;
   }
 
+  /** A verified write supersedes every rendering of the previous file. */
+  invalidateFile(filePath) {
+    const target = keyFor(filePath, {});
+    const matches = (path) => keyFor(path, {}) === target;
+    for (const [key, entry] of this.progress) {
+      if (matches(entry.summary.path)) this.progress.delete(key);
+    }
+    // A later request can still include a pre-write search from this batch.
+    // Retire its continuations without resetting consumed cursor identities.
+    for (const cursors of [this.searchReadCursors, this.pendingSearches]) {
+      for (const [key, entry] of cursors) {
+        if (matches(entry.path)) cursors.delete(key);
+      }
+    }
+    this.editRecoveryReads.delete(keyFor(filePath, { hashed: true }));
+  }
+
   /** Observe only the request actually selected for the provider, not history. */
   observeVisibleMessages(messages) {
     this.visibleRequest++;

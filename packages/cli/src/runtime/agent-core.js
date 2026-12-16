@@ -6268,6 +6268,7 @@ async function executeToolInner(
           )
         : writeFileVerified(filePath, args.content);
       if (wrote.error) return attachDescriptor(wrote);
+      readFileLoopGuard?.invalidateFile?.(filePath);
       _recordFileObservation(filePath);
       return attachDescriptor(
         await _withSubtreeInstructions(
@@ -6475,6 +6476,7 @@ async function executeToolInner(
           )
         : writeFileVerified(filePath, newContent);
       if (wrote.error) return attachDescriptor(wrote);
+      readFileLoopGuard?.invalidateFile?.(filePath);
       _recordFileObservation(filePath);
       return attachDescriptor(
         await _withSubtreeInstructions(
@@ -6577,6 +6579,7 @@ async function executeToolInner(
           )
         : writeFileVerified(filePath, result.content);
       if (wrote.error) return attachDescriptor(wrote);
+      readFileLoopGuard?.invalidateFile?.(filePath);
       _recordFileObservation(filePath);
       return attachDescriptor(
         await _withSubtreeInstructions(
