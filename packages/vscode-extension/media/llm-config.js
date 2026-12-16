@@ -71,7 +71,8 @@ function update() {
   $("test").disabled = busy || dirty || !current?.model;
   $("reload").disabled = busy;
   $("account-card").hidden = !lk;
-  $("account").disabled = busy || querying || dirty || !current?.hasKey || !lk;
+  $("account").disabled =
+    busy || Boolean(querying) || dirty || !current?.hasKey || !lk;
   $("account-refresh").disabled = $("account").disabled;
   if (dirty) clearAccount();
   $("account-note").textContent = dirty
@@ -216,6 +217,14 @@ for (const key of ["model", "baseUrl", "visionModel", "apiKey", "allowHttp"])
     dirty = true;
     update();
   });
+// Disable competing operations synchronously, before the Extension Host
+// round trip. Its final busy:false re-enables the form on success or failure.
+function submitOperation(message) {
+  if (busy) return;
+  busy = true;
+  update();
+  vscode.postMessage(message);
+}
 $("form").onsubmit = (event) => {
   event.preventDefault();
   if (busy) return;
@@ -227,10 +236,10 @@ $("form").onsubmit = (event) => {
     apiKey: $("apiKey").value,
     allowHttp: $("allowHttp").checked,
   };
-  vscode.postMessage({ type: "save", answers });
+  submitOperation({ type: "save", answers });
 };
-$("reload").onclick = () => vscode.postMessage({ type: "reload" });
-$("lk-model-refresh").onclick = () => vscode.postMessage({ type: "lk-models" });
+$("reload").onclick = () => submitOperation({ type: "reload" });
+$("lk-model-refresh").onclick = () => submitOperation({ type: "lk-models" });
 $("saved-connection").onchange = () => {
   const index = $("saved-connection").value;
   if (index === "" || !savedConnections[index]) return;
@@ -238,10 +247,11 @@ $("saved-connection").onchange = () => {
   dirty = true;
   update();
 };
-$("test").onclick = () => vscode.postMessage({ type: "test" });
+$("test").onclick = () => submitOperation({ type: "test" });
 // Account data only lives in this webview and is cleared when its saved
 // connection changes. All server-provided text is inserted as plain text.
-let querying = false;
+let accountSequence = 0;
+let querying = null;
 const dialog = $("account-dialog");
 const accountViews = ["prices", "records"];
 function node(tag, text, className) {
@@ -298,7 +308,7 @@ for (const name of accountViews) {
 }
 function clearAccount() {
   if (dialog.open) dialog.close();
-  querying = false;
+  querying = null;
   $("account-details").hidden = true;
   $("account-content").hidden = true;
   $("account-status").hidden = true;
@@ -489,7 +499,7 @@ function queryAccount() {
     selectAccountView("prices");
     dialog.showModal();
   }
-  querying = true;
+  querying = ++accountSequence;
   clearAccountData();
   $("account-content").hidden = true;
   $("account-details").hidden = true;
@@ -500,12 +510,12 @@ function queryAccount() {
   $("account-source").textContent = current.model;
   $("account-updated").textContent = "";
   $("account-body").scrollTop = 0;
-  update();
-  vscode.postMessage({ type: "account" });
+  submitOperation({ type: "account", requestId: querying });
 }
-function showAccount({ account, error }) {
-  if (!querying || dirty) return;
-  querying = false;
+function showAccount({ requestId, account, error }) {
+  if (!querying || requestId !== querying || dirty) return;
+  querying = null;
+  update();
   const status = $("account-status");
   status.className = "lk-warning";
   if (!account) {

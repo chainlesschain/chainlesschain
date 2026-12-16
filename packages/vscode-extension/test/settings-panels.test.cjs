@@ -607,6 +607,7 @@ test("LLM webview preserves saved aliases and applies recommendations only on pr
     assert.equal(element("save").disabled, true);
     element("form").onsubmit({ preventDefault() {} });
     assert.equal(messages.at(-1).type, "save");
+    receive({ data: { type: "busy", value: false } });
     const validated = validateAnswers(messages.at(-1).answers, {
       provider,
       baseUrl,
@@ -708,6 +709,107 @@ test("LK billing is requested only for the saved connection and never forwards h
     JSON.stringify(h.messages),
     /private-cli-diagnostics|other-account/,
   );
+  assert.deepEqual(h.messages.at(-1), { type: "busy", value: false });
+});
+test("LK billing rejects a different model on the same origin but preserves every CLI alias", async (t) => {
+  const h = host(t);
+  const origin = "https://api.vv666.ai";
+  let saved = "gpt-6-luna";
+  let priceModel = "claude-fable-5-2";
+  const api = {
+    PROVIDER_PRESETS,
+    loadLkCatalog: async (models) => ({ source: "bundled", models }),
+    getConfiguredProvider: async () => "custom",
+    getConfiguredModel: async () => saved,
+    getConfiguredBaseUrl: async () => origin + "/v1",
+    getConfiguredVisionModel: async () => null,
+    hasConfiguredApiKey: async () => true,
+    queryLkAccount: async () => ({
+      ok: true,
+      account: { origin, model: priceModel, balance: { balance: 321.99 } },
+    }),
+  };
+  openLlmConfigPanel(h.vscode, { api, getCommand: () => "cc" });
+  const refresh = async () => {
+    await h.send({ type: "reload" });
+    await h.send({ type: "account", requestId: 1 });
+    return h.messages.findLast((m) => m.type === "account");
+  };
+  const rejected = await refresh();
+  assert.match(rejected.error, /重新读取/);
+  assert.doesNotMatch(JSON.stringify(rejected), /claude-fable|321\.99/);
+  const { LK_MODEL_ALIASES } =
+    await import("../../cli/src/lib/llm-channel-presets.js");
+  assert.deepEqual(
+    require("../src/vendor/lk-model-aliases.json"),
+    LK_MODEL_ALIASES,
+  );
+  for (const [legacy, id] of Object.entries(LK_MODEL_ALIASES)) {
+    saved = legacy;
+    priceModel = id;
+    assert.equal((await refresh()).account?.model, id, legacy);
+  }
+});
+test("LK billing replies to busy requests, coalesces duplicates and binds each reply to its request", async (t) => {
+  const h = host(t);
+  let finishTest, finishAccount;
+  const testGate = new Promise((resolve) => {
+    finishTest = resolve;
+  });
+  const accountGate = new Promise((resolve) => {
+    finishAccount = resolve;
+  });
+  const account = { origin: "https://api.vv666.ai", model: "gpt-6-luna" };
+  let queries = 0;
+  const api = {
+    PROVIDER_PRESETS,
+    loadLkCatalog: async (models) => ({ source: "bundled", models }),
+    getConfiguredProvider: async () => "custom",
+    getConfiguredModel: async () => account.model,
+    getConfiguredBaseUrl: async () => account.origin + "/v1",
+    getConfiguredVisionModel: async () => null,
+    hasConfiguredApiKey: async () => true,
+    testLlm: async () => {
+      await testGate;
+      return { ok: true };
+    },
+    queryLkAccount: async () => {
+      queries++;
+      await accountGate;
+      return { ok: true, account };
+    },
+  };
+  openLlmConfigPanel(h.vscode, {
+    api,
+    getCommand: () => "cc",
+    getTestCommand: () => "cc",
+  });
+  await h.send({ type: "ready" });
+  const request = (requestId) => h.send({ type: "account", requestId });
+  const replies = () => h.messages.filter((m) => m.type === "account");
+  const testRun = h.send({ type: "test" });
+  await request(1);
+  assert.equal(queries, 0);
+  assert.equal(replies()[0]?.requestId, 1);
+  assert.match(replies()[0].error, /重试/);
+  finishTest();
+  await testRun;
+  const active = request(2);
+  await request(2);
+  await request(3);
+  assert.equal(queries, 1);
+  assert.deepEqual(
+    replies().map((m) => m.requestId),
+    [1, 3],
+  );
+  assert.ok(replies().every((m) => m.error && !m.account));
+  finishAccount();
+  await active;
+  assert.deepEqual(replies().at(-1), {
+    type: "account",
+    requestId: 2,
+    account,
+  });
   assert.deepEqual(h.messages.at(-1), { type: "busy", value: false });
 });
 test("LLM panel reports unconfirmed writes when a successful CLI exit reads back old configuration", async (t) => {

@@ -708,6 +708,8 @@ body:has(.lk-dialog[open]) {
 }
 .lk-heading p {
   margin-top: 3px;
+  max-height: min(4.5em, 16vh);
+  overflow: auto;
 }
 .lk-wallet {
   color: var(--lk-link);

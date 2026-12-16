@@ -1,6 +1,9 @@
 "use strict";
 const llm = require("../llm-config");
 const lkCatalog = require("../vendor/lk-channel-presets.json");
+// Saved configurations can predate the CLI's model renames. Keep this small
+// compatibility list identical to LK_MODEL_ALIASES via settings-panels.test.
+const lkAliases = require("../vendor/lk-model-aliases.json");
 const { loadLkCatalog } = require("../vendor/lk-public-catalog.cjs");
 const { panelHtml, panelOptions } = require("./panel-shell");
 const REFRESH_ICON = `<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg>`;
@@ -153,6 +156,7 @@ function openLlmConfigPanel(
   );
   currentPanel = panel;
   let busy = false,
+    activeAccountRequest = null,
     disposed = false,
     current = null,
     savedConnections = [],
@@ -196,14 +200,27 @@ function openLlmConfigPanel(
   }
   panel.webview.onDidReceiveMessage(async (message) => {
     if (
-      busy ||
       disposed ||
       !["ready", "reload", "lk-models", "save", "test", "account"].includes(
         message?.type,
       )
     )
       return;
+    const requestId =
+      Number.isSafeInteger(message.requestId) && message.requestId > 0
+        ? message.requestId
+        : 0;
+    const replyAccount = (result) =>
+      post({ type: "account", ...(requestId ? { requestId } : {}), ...result });
+    if (busy) {
+      // A duplicate shares the in-flight reply. Other account requests must
+      // settle even if they arrived before the webview saw our busy state.
+      if (message.type === "account" && activeAccountRequest !== requestId)
+        replyAccount({ error: "正在处理其他操作，请稍后重试。" });
+      return;
+    }
     busy = true;
+    if (message.type === "account") activeAccountRequest = requestId;
     post({ type: "busy", value: true });
     try {
       if (["ready", "reload"].includes(message.type)) {
@@ -216,27 +233,28 @@ function openLlmConfigPanel(
         await refreshModels();
       } else if (message.type === "account") {
         if (!current?.hasKey || !isLkEndpoint(current.baseUrl)) {
-          post({ type: "account", error: "请先保存 LK 连接和密钥。" });
+          replyAccount({ error: "请先保存 LK 连接和密钥。" });
           return;
         }
         const result = await api.queryLkAccount({
           command: command(),
           structured: true,
         });
+        const model = Object.hasOwn(lkAliases, current.model)
+          ? lkAliases[current.model]
+          : current.model;
         if (
           result.ok &&
-          result.account?.origin !== new URL(current.baseUrl).origin
+          (result.account?.origin !== new URL(current.baseUrl).origin ||
+            result.account.model !== model)
         ) {
-          post({
-            type: "account",
-            error: "已保存的 LK 地址已变化，请重新读取配置。",
+          replyAccount({
+            error: "已保存的 LK 地址或模型已变化，请重新读取配置。",
           });
           return;
         }
-        post(
-          result.ok
-            ? { type: "account", account: result.account }
-            : { type: "account", error: result.detail },
+        replyAccount(
+          result.ok ? { account: result.account } : { error: result.detail },
         );
       } else if (message.type === "save") {
         const answers = validateAnswers(
@@ -288,12 +306,12 @@ function openLlmConfigPanel(
       }
     } catch (error) {
       if (message.type === "account")
-        post({
-          type: "account",
+        replyAccount({
           error: "无法查询 LK 账户，请检查已保存的连接后重试。",
         });
       else notice(error.message, "error");
     } finally {
+      activeAccountRequest = null;
       busy = false;
       post({ type: "busy", value: false });
     }

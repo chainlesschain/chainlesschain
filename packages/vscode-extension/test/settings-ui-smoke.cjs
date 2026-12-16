@@ -182,10 +182,19 @@ async function checkLkAccount(open, api, model, output) {
   const gate = new Promise((resolve) => {
     resume = resolve;
   });
+  let catalogs = 0,
+    releaseCatalog;
+  const catalogGate = new Promise((resolve) => {
+    releaseCatalog = resolve;
+  });
   const panel = await open(openLlmConfigPanel, {
     getCommand: () => "cc",
     api: {
       ...api,
+      async loadLkCatalog(models) {
+        if (++catalogs === 2) await catalogGate;
+        return api.loadLkCatalog(models);
+      },
       async queryLkAccount(options) {
         calls.push(options);
         const request = calls.length;
@@ -227,6 +236,19 @@ async function checkLkAccount(open, api, model, output) {
   assert.equal(await page.locator("#preset").inputValue(), "lk");
   assert.equal(await page.locator("#model").inputValue(), model);
   assert.equal(await page.locator("#apiKey").inputValue(), "");
+  assert.equal(calls.length, 0);
+  // Both clicks happen before an Extension Host round trip is possible.
+  // A dropped second request used to leave the account dialog busy forever.
+  await page.locator("#account:enabled").waitFor();
+  const opened = await page.evaluate(() => {
+    document.getElementById("lk-model-refresh").click();
+    document.getElementById("account").click();
+    return document.getElementById("account-dialog").open;
+  });
+  await page.locator("#fields:disabled").waitFor();
+  releaseCatalog();
+  await page.locator("#fields:enabled").waitFor();
+  assert.equal(opened, false);
   assert.equal(calls.length, 0);
   await page.locator("#account").click();
   await dialog.waitFor();
@@ -297,9 +319,18 @@ async function checkLkAccount(open, api, model, output) {
   await prices.filter({ hasText: "WD-codex" }).waitFor();
   assert.equal(calls.length, 1, "reopening the snapshot must not query LK");
 
+  const previous = panel.lastAccount();
+  const replay = () =>
+    page.evaluate(
+      (data) => window.dispatchEvent(new MessageEvent("message", { data })),
+      previous,
+    );
   await refresh.click();
   await page.locator("#account-refresh:disabled").waitFor();
   await refresh.evaluate((button) => button.click());
+  await replay();
+  assert.equal(await prices.isVisible(), false);
+  assert.doesNotMatch(await dialog.innerText(), /631\.25|17\.75/);
   resume();
   await prices.filter({ hasText: "当前 Key 无此模型权限" }).waitFor();
   assert.equal(calls.length, 2, "refresh in progress must be single-flight");
@@ -320,6 +351,11 @@ async function checkLkAccount(open, api, model, output) {
       assert.equal((await field.textContent()).trim(), "");
   }
   await editAndCheckCleared();
+  await page.locator("#lk-address").selectOption("backup");
+  await replay();
+  assert.equal(await details.isVisible(), false);
+  assert.equal((await result.textContent()).trim(), "");
+  assert.equal((await prices.textContent()).trim(), "");
   await page.locator("#reload").click();
   await page.locator("#account").click();
   await status.filter({ hasText: failure }).waitFor();
@@ -329,6 +365,39 @@ async function checkLkAccount(open, api, model, output) {
   assert.ok((await result.textContent()).includes(failure));
   await editAndCheckCleared();
   await panel.close();
+
+  // Long custom model IDs must leave room for both the body and footer.
+  const longModel = "M".repeat(256);
+  const compact = await open(openLlmConfigPanel, {
+    getCommand: () => "cc",
+    api: {
+      ...api,
+      getConfiguredModel: async () => longModel,
+      queryLkAccount: async () => ({
+        ok: true,
+        account: lkAccountFixture(longModel),
+      }),
+    },
+  });
+  await compact.page.setViewportSize({ width: 260, height: 380 });
+  await compact.page.locator("#account").click();
+  await compact.page
+    .locator("#account-prices")
+    .filter({ hasText: "WD-codex" })
+    .waitFor();
+  assert.ok(
+    await compact.page.evaluate(() => {
+      const body = document.getElementById("account-body");
+      const refresh = document.getElementById("account-refresh");
+      return (
+        body.clientHeight > 80 &&
+        body.scrollWidth <= body.clientWidth + 1 &&
+        refresh.getBoundingClientRect().bottom <= window.innerHeight
+      );
+    }),
+    "custom model label obscures account details or refresh",
+  );
+  await compact.close();
 }
 
 async function main() {
@@ -389,7 +458,7 @@ async function main() {
       const page = await context.newPage(),
         errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
-      let handler, dispose;
+      let handler, dispose, lastAccount;
       const panel = {
         reveal() {},
         onDidDispose: (fn) => {
@@ -401,12 +470,14 @@ async function main() {
           onDidReceiveMessage: (fn) => {
             handler = fn;
           },
-          postMessage: (message) =>
-            page.evaluate(
+          postMessage: (message) => {
+            if (message.type === "account") lastAccount = message;
+            return page.evaluate(
               (data) =>
                 window.dispatchEvent(new MessageEvent("message", { data })),
               message,
-            ),
+            );
+          },
         },
       };
       const vscode = {
@@ -438,6 +509,7 @@ async function main() {
       );
       return {
         page,
+        lastAccount: () => lastAccount,
         async close() {
           assert.deepEqual(errors, []);
           dispose();
