@@ -1,0 +1,183 @@
+{
+  "schema": "chainlesschain.native-package-set/v1",
+  "resolvedAt": "2026-12-16T06:33:56Z",
+  "versions": {
+    "cli": "0.166.189",
+    "vscode": "0.37.225",
+    "jetbrains": "0.4.239",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "nativeDeliveryRecovery": "native-delivery-recovery-v8",
+  "cohort": {
+    "id": "lk-sol62-36plus9-provider-context-unattended-v1",
+    "provider": "lk",
+    "model": "gpt-6.2-sol",
+    "endpoint": "https://api.vv666.ai/v1/chat/completions",
+    "executionId": "lk-sol62-candidate189-errata13-handoff-v8",
+    "taskEdition": "native-maintenance-36plus9/v2",
+    "taskReviewDigest": "sha256:df2488c94a6a660d9b6251538c5f15c1662a448033aa9f01184dc31f94136d34",
+    "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+    "parentProjectCommit": "b2aa3aba082873570e85dce39b00754e5504ff37",
+    "projectSelection": "docs/research/cli/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-13.json",
+    "samples": 45,
+    "ordinaryTasks": 36,
+    "independentFirstRuns": 9,
+    "historicalScoresUnchanged": true,
+    "formalObservation": false,
+    "taskErrata": "native-maintenance-36plus9/v2-errata-13"
+  },
+  "lkFollowup": {
+    "id": "lk-sol62-36plus9-provider-context-unattended-v1",
+    "baselineRunId": 46228995428,
+    "baselineSource": "f23fe0c07e06866d93b1f9f89c92987c0f27040f",
+    "promptPolicy": "source-verified-candidate-repair-v12",
+    "budgets": {
+      "modelTurns": 0,
+      "physicalRequests": 72,
+      "outputTokens": 10240,
+      "ordinaryDeadlineMs": 3600000,
+      "firstRunDeadlineMs": 5400000,
+      "providerRetries": 1
+    },
+    "maxCandidateCorrections": 2,
+    "failureFeedbackPolicy": "public-failure-callsites-v3"
+  },
+  "diagnosticExecution": {
+    "contextPolicy": "provider"
+  },
+  "prepublication": {
+    "schema": "chainlesschain.verify01-prerelease-package-set/v1",
+    "distribution": "prerelease-actions-artifact",
+    "repository": "longfa/chainlesschain",
+    "workflow": ".github/workflows/verify01-prerelease-packages.yml",
+    "sourceCommit": "3dee96b4df2f0714b79a9b867f5f4a126ce68820",
+    "runId": 49733370320,
+    "files": {
+      "cli": {
+        "file": "chainlesschain-0.166.189.tgz",
+        "digest": "sha256:527657b021e34fedc5cdd6bd7e3a9dbd24ef0882c289df142769fb4c5044502e",
+        "integrity": "sha512-zozmh+pXPSa//xEX0CffrDdd9lb+7IbQ1+zZ8eHFmHEgx6dM7b5H8BgQI56IP4dVuog83Yu5wJKxHZJuNxzJlg==",
+        "bytes": 9792673
+      },
+      "vscode": {
+        "file": "chainlesschain-ide-0.37.225.vsix",
+        "digest": "sha256:f237545b50120ef946f753fb06bbc10db74d6988e24231d23603cea24ff61f13",
+        "integrity": "sha512-nWz/tUSAI0UEpm/0ucJjVzrN26fvFW3prNLmswlO9TAJYXLd0vHWYgkrxFeJq8kgABXr5cc4zAtcK7mBReNHIQ==",
+        "bytes": 794726
+      },
+      "jetbrains": {
+        "file": "chainlesschain-ide-bridge-0.4.239.zip",
+        "digest": "sha256:48d6b249f1a9835a1dae63fd048e91a86a1d540efba726fba79f8922878eb0b4",
+        "integrity": "sha512-jHwpEeHjuoUI5CuaQkP92j33bB4Y4Ed4kj5JXLxcpHPz3vMMwiwKUt/bEiysDIOFUgsQUimgTOVFX4i1uJy2/g==",
+        "bytes": 1648546
+      }
+    },
+    "cliSourceFiles": [
+      {
+        "file": "bin/chainlesschain.js",
+        "digest": "sha256:32339064da330222d3f1129c201a5e9473441ed3d12b4758193696d3c3565547"
+      },
+      {
+        "file": "src/commands/agent.js",
+        "digest": "sha256:a2c4db812095cc909d9f746c02b3759c832d05c2e032125850f239bb8eee5748"
+      },
+      {
+        "file": "src/runtime/agent-core.js",
+        "digest": "sha256:c63b181d0e845b88a9ab974caadbc43907711606c51e3c00238f5e427555306b"
+      },
+      {
+        "file": "src/runtime/coding-agent-contract-shared.cjs",
+        "digest": "sha256:4ac7c00ae1f54fd129c90800e30ced02213b23c3173fc745e81e4879a341fecc"
+      },
+      {
+        "file": "src/lib/read-file-loop-guard.js",
+        "digest": "sha256:861bc66d0f17cef882d7487ba211aab03630f71d8a9e7026ba919acb8f3f2818"
+      },
+      {
+        "file": "src/lib/read-file-page.js",
+        "digest": "sha256:8eccc50e4ffd9382d953281e375436cc648f9a2dd929d3c1e06671efe6b0b719"
+      },
+      {
+        "file": "src/lib/text-file-encoding.js",
+        "digest": "sha256:330835ef404576c748eaeda9b2fe9fc7a2d1ff877fcf0775315780f60834682e"
+      },
+      {
+        "file": "src/lib/text-file-search.js",
+        "digest": "sha256:ac0cd5891b6c0ab16272fc99f4f288d8fdca44df264e267454c425fc738b7984"
+      },
+      {
+        "file": "src/lib/text-file-search-worker.js",
+        "digest": "sha256:64792638345c5cc2ab0db4de5334ed7e4f4652e604ebcfddeba8bfc02c2dad83"
+      },
+      {
+        "file": "src/lib/coding-change-review-context.js",
+        "digest": "sha256:41fb28f0ee7f99721e4153b7f73b8c6cd44b6aaebaf1931da152b20f6947e8f1"
+      },
+      {
+        "file": "src/lib/coding-task-guidance.js",
+        "digest": "sha256:ccdc367c2d59210ae3ccfbf07faccc3d95bd715f67a8852a0e78a27b730be7a1"
+      },
+      {
+        "file": "src/lib/tool-result-preview.js",
+        "digest": "sha256:c7aa1ef74112d368f8d7f8e7e9a9cb5f43e802e3a019938f36967f8acfc2cedb"
+      },
+      {
+        "file": "src/lib/evolution/evidence-json-text.js",
+        "digest": "sha256:2023b1958e107fb27314b0518e73970e5ae0bab94fba4da72e7b1dcd197820d2"
+      },
+      {
+        "file": "src/lib/evolution/evolution-evidence-projector.js",
+        "digest": "sha256:bb9a0f805b682614a9c9743bd797dee2180b83d6b71e684f44f364c420f0dad5"
+      },
+      {
+        "file": "src/lib/model-capabilities.js",
+        "digest": "sha256:698c5bcddca2c6dbf75380f70a06394c382035069c2f73dc3316a8bd59e4f9bd"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/provider-context.js",
+        "digest": "sha256:2a6eab198cc72625e46f2751ad03b4368ef2f8189b5bfb0d59a0c168f79aef09"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/live-compaction.js",
+        "digest": "sha256:80e53dd7fddba6896218ac69c8f14a0546b6425fd8bfb5039f752c5308281c8c"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/message-adapter.js",
+        "digest": "sha256:81714c1a3381487f00eb2416836b76ef8b0998d878ca3bbdc5564c4a93a7cad5"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/task-binding.js",
+        "digest": "sha256:44415b38b941fc0828a9830e20c46cdc13a87453aab94cd6ab0642f44a046257"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/jsonl-session-context-port.js",
+        "digest": "sha256:0ad674b5c94608974c6ffba76d3bcc83267928d61d629c02f98fe3e6b523486d"
+      },
+      {
+        "file": "src/runtime/message-roles.js",
+        "digest": "sha256:e60dcd7d2f24f5517d3ff706e9a5df9958aabd4390eb6fd655760ce1187b7a66"
+      },
+      {
+        "file": "src/lib/native-delivery-recovery.js",
+        "digest": "sha256:66fbc2a3c2e232c3a8bb96061ca810c4ce7ac616df64516eca328407837398bd"
+      },
+      {
+        "file": "src/lib/native-request-budget.js",
+        "digest": "sha256:3cacce4ab308803b25a31e1ed053518396e267ab978e93a7a0fad463d4119024"
+      },
+      {
+        "file": "src/runtime/tool-argument-recovery.js",
+        "digest": "sha256:749ca33229ff71c3438f8621b2ef0dc603355a6c0ab93c055bc37986731ebc7c"
+      }
+    ],
+    "published": false,
+    "artifactId": 16969164409,
+    "artifactName": "verify01-prerelease-packages-3dee96b4df2f0714b79a9b867f5f4a126ce68820",
+    "artifactDigest": "sha256:74e655f624435737516473a9be69b97a4634a90e97ffd25aaa281bfcb5a29a29",
+    "comparisonProject": {
+      "commit": "880aa659c923a313bf682a87a854adaa36b76866",
+      "planDigest": "sha256:cd17da96d83b173694d1cd17c431f088e86b3b4bcd52dc6bb8def40b6cc26ad7"
+    }
+  }
+}
