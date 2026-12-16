@@ -17515,7 +17515,7 @@ export async function* agentLoop(messages, options) {
         yield* nativeDeliveryRecovery.observeBudget(remainingTurns);
       checkpoint = await checkDelivery();
       if (checkpoint) {
-        const { prompt, ...evidence } = checkpoint;
+        const { prompt, feedbackPrompt, ...evidence } = checkpoint;
         const reminder = markRuntimeOnlySessionMessage({
           role: "user",
           content: prompt,
@@ -17523,9 +17523,19 @@ export async function* agentLoop(messages, options) {
         if (
           checkpoint.kind === "physical-delivery-checkpoint" ||
           checkpoint.kind === "physical-final-status"
-        )
+        ) {
           physicalReminder = reminder;
-        else if (checkpoint.issues?.length) {
+          // Keep the result separate from the budget notice. An IDE can
+          // replace the draft between this event and dispatch to the model.
+          if (checkpoint.issues?.length && feedbackPrompt) {
+            draftFeedback = {
+              files: checkpoint.files,
+              issues: checkpoint.issues,
+              prompt: feedbackPrompt,
+            };
+            correctionIssue = null;
+          }
+        } else if (checkpoint.issues?.length) {
           draftFeedback = checkpoint;
           correctionIssue = null;
         } else appendMessages(reminder);
@@ -17556,7 +17566,10 @@ export async function* agentLoop(messages, options) {
           "Repeated web/log, PR or policy-rejected requests made no progress. Use retained evidence; the repeating tool is paused for one model turn.",
       };
     }
-    const progressIntervention = taskProgressTracker.intervention;
+    const progressIntervention =
+      deliveryState && typeof taskProgressTracker.interventionFor === "function"
+        ? taskProgressTracker.interventionFor({ fileDelivery: true })
+        : taskProgressTracker.intervention;
     const newProgressIntervention =
       progressIntervention &&
       progressIntervention.key !== lastTaskProgressIntervention;
@@ -17760,7 +17773,9 @@ export async function* agentLoop(messages, options) {
               `At the start of this turn, ${remaining} physical requests remain including this one. Retries count. ` +
               (remaining === 2
                 ? "This is the last opportunity to use tools. Make any supported edits now. The next request is for reporting only."
-                : "Save a usable draft early and reserve time to verify it."),
+                : hasFileContentChanges
+                  ? "Check the saved work against each requirement. A check applies only to the revision it examined. Finish when the work is complete."
+                  : "Save a usable draft early and reserve time to verify it."),
           },
         ];
         contextMemoryTrustedSystemIndexes.push(callMessages.length - 1);

@@ -160,12 +160,16 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   let correctionChecked = false;
   let checkedCorrection = null;
   let finalCheckFiles;
+  let failedDraft;
   // Only a fresh operator reply can schedule a one-turn notification. Reusing
   // a cached verdict to close a delivery must not announce the pass again.
   let passedDraft;
   function recordDraftCheck(files, verdict) {
     finalCheckFiles = files;
-    if (physicalBudget) passedDraft = verdict?.passed ? files : undefined;
+    if (physicalBudget) {
+      passedDraft = verdict?.passed ? files : undefined;
+      failedDraft = verdict?.issue ? files : undefined;
+    }
   }
   let finalCheckNumber = 0;
   let lastFinalCheck;
@@ -238,7 +242,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
     );
   }
 
-  async function physicalCheckpoint(state) {
+  async function physicalCheckpoint(state, consecutiveReadOnlyRounds = 0) {
     const remaining = state.remainingPhysicalRequests;
     if (remaining === 0 || remaining > 6) return null;
     const final = remaining === 1;
@@ -250,16 +254,72 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
       initialCheckpoint = true;
       if (remaining === 2) finalCheckpoint = true;
     }
-    const { files } = await snapshot();
+    const receipt = await snapshot();
+    const { files } = receipt;
     const pending = files
       .filter((f) => f.status !== "changed")
       .map((f) => f.path);
-    const evidence = pending.length
+    let evidence = pending.length
       ? "Files without verified changes: " + JSON.stringify(pending) + "."
       : "All expected files have saved changes. Independent acceptance is pending.";
+    const focusRepair =
+      (remaining === 6 || remaining === 2) &&
+      consecutiveReadOnlyRounds >= 2 &&
+      receipt.status === "verified" &&
+      sameDraft(files, failedDraft);
+    // An early pass leaves no pending correction. The model can nevertheless
+    // keep editing until only the final text request remains. Reuse the same
+    // operator mailboxes as normal completion, without adding a model turn.
+    let feedback;
+    if (
+      remaining <= 2 &&
+      checkSavedDraft &&
+      receipt.status === "verified" &&
+      finalCheckFiles &&
+      !sameDraft(files, finalCheckFiles)
+    ) {
+      const verdict = await checkFinalDraft(receipt, remaining);
+      options.signal?.throwIfAborted();
+      if (verdict?.issue) {
+        const { candidatePreflightPrompt } =
+          await import("./native-candidate-execution-preflight.js");
+        feedback = {
+          issues: [verdict.issue],
+          feedbackPrompt: candidatePreflightPrompt(
+            verdict.issue,
+            feedbackOptions,
+          ),
+        };
+      } else if (!verdict?.passed) {
+        evidence +=
+          " Preflight could not verify the current draft. Earlier results do not cover these changes.";
+      }
+    }
+    let action;
+    if (pending.length) {
+      action =
+        remaining === 2
+          ? "Save a complete draft now if supported by the evidence. Otherwise report the specific blocker."
+          : "Save a complete draft now. If blocked, identify the smallest missing public fact and use a focused search or the next authorized page.";
+    } else if (focusRepair) {
+      action =
+        "Use the retained evidence to repair any confirmed preflight failure now. Avoid repeated readbacks and broad searches. If unresolved, report the specific blocker.";
+    } else if (
+      sameDraft(files, finalCheckFiles) &&
+      !sameDraft(files, failedDraft)
+    ) {
+      action =
+        "If the task requirements are covered, summarize the saved work. Make further edits only for a specific unmet requirement.";
+    } else {
+      action =
+        remaining === 2
+          ? "Apply any confirmed fix now or verify the saved files."
+          : "Read back the draft and check imports and assertions against public sources. Repair verified issues.";
+    }
     return {
       kind: final ? "physical-final-status" : "physical-delivery-checkpoint",
       ...state,
+      ...feedback,
       files,
       prompt:
         evidence +
@@ -270,13 +330,9 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
             " physical requests remain including this one. " +
             (remaining === 2
               ? "This is the last opportunity to use tools. " +
-                (pending.length
-                  ? "Save a complete draft now if supported by the evidence. Otherwise report the specific blocker."
-                  : "Apply any confirmed fix now or verify the saved files.") +
+                action +
                 " New search or read results will arrive too late for another edit."
-              : pending.length
-                ? "Save a complete draft now. If blocked, identify the smallest missing public fact and use a focused search or the next authorized page."
-                : "Read back the draft and check imports and assertions against public sources. Repair verified issues.") +
+              : action) +
             " Reserve the final request for text."),
     };
   }
@@ -306,7 +362,8 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   // Completion and the last two model requests share the operator's sequential
   // final-N mailboxes. A stale or unavailable reply cannot authorize synthesis.
   async function checkFinalDraft(receipt, remaining) {
-    const refresh = refreshRejectedDraft();
+    const refresh =
+      refreshRejectedDraft() || (physicalBudget && checkSavedDraft);
     if (refresh && lastFinalCheck) {
       if (sameDraft(receipt.files, lastFinalCheck.files))
         return lastFinalCheck.verdict;
@@ -520,6 +577,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
             issue.code === "CANDIDATE_BEHAVIOR_NOT_DETECTED" ||
             file.path === issue.path,
         );
+        if (physicalBudget) failedDraft = current.files;
         repairIssuedWithTurns = remaining;
         repairLocation = issue;
         continuationKind = CANDIDATE_PREFLIGHT_CONTINUATION;
@@ -673,7 +731,9 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
         continuationKind &&
         continuationKind !== "unchanged-delivery-continuation"
       )
-        return state ? physicalCheckpoint(state) : null;
+        return state
+          ? physicalCheckpoint(state, consecutiveReadOnlyRounds)
+          : null;
       // Leave time for a repair, and catch a draft saved after the first check.
       if (
         usesCandidateExecutionPreflight(policy) &&
@@ -689,7 +749,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
         if (repair) return repair;
       }
       return state
-        ? physicalCheckpoint(state)
+        ? physicalCheckpoint(state, consecutiveReadOnlyRounds)
         : deliveryCheckpoint(remaining, consecutiveReadOnlyRounds);
     },
     continuation: physicalBudget ? checkFinalDelivery : continuation,
