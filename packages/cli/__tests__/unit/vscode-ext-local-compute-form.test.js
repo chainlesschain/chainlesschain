@@ -14,7 +14,9 @@ it("local-compute selection remains custom through form load, edit and submit; r
       nodes.set(id, {
         value: "",
         children: [],
-        addEventListener() {},
+        addEventListener(name, callback) {
+          this[`on${name}`] = callback;
+        },
         replaceChildren() {
           this.children = [];
         },
@@ -38,25 +40,29 @@ it("local-compute selection remains custom through form load, edit and submit; r
       },
     },
   });
-  listeners.message({
-    data: {
-      type: "config",
-      presets: PROVIDER_PRESETS,
-      current: {
-        provider: "custom",
-        model: "glm5.3-flash-tensorfold",
-        baseUrl: "http://192.168.31.79:8889/v1",
-        visionModel: "",
-        hasKey: false,
-      },
+  const config = {
+    type: "config",
+    presets: PROVIDER_PRESETS,
+    current: {
+      provider: "custom",
+      model: "glm5.3-flash-tensorfold",
+      baseUrl: "http://192.168.31.79:8889/v1",
+      visionModel: "",
+      hasKey: false,
     },
-  });
+  };
+  const receive = (data) => listeners.message({ data });
+  const submit = () => node("form").onsubmit({ preventDefault() {} });
+  receive(config);
   expect(node("preset").value).toBe("custom");
   expect(node("protocol-field").hidden).toBe(true);
   expect(node("key-hint").textContent).toContain("可留空");
   expect(node("http-field").hidden).toBe(false);
   node("allowHttp").checked = true;
-  node("form").onsubmit({ preventDefault() {} });
+  node("allowHttp").oninput();
+  expect(node("save").disabled).toBe(false);
+  submit();
+  expect(posts.at(-1).type).toBe("save");
   expect(posts.at(-1).answers).toMatchObject({
     provider: "custom",
     model: "glm5.3-flash-tensorfold",
@@ -64,10 +70,24 @@ it("local-compute selection remains custom through form load, edit and submit; r
     baseUrl: "http://192.168.31.79:8889/v1",
     allowHttp: true,
   });
+  // A second click cannot race the host acknowledgement or its config readback.
+  const pending = posts.length;
+  expect(node("fields").disabled).toBe(true);
+  submit();
+  receive({ type: "busy", value: true });
+  receive(config);
+  expect(node("fields").disabled).toBe(true);
+  submit();
+  expect(posts).toHaveLength(pending);
+  receive({ type: "busy", value: false });
+  expect(node("fields").disabled).toBe(false);
   node("preset").value = "relay";
   node("protocol").value = "anthropic";
   node("preset").onchange();
   expect(node("protocol-field").hidden).toBe(false);
-  node("form").onsubmit({ preventDefault() {} });
+  expect(node("save").disabled).toBe(false);
+  submit();
+  expect(posts).toHaveLength(pending + 1);
+  expect(posts.at(-1).type).toBe("save");
   expect(posts.at(-1).answers.provider).toBe("anthropic");
 });
