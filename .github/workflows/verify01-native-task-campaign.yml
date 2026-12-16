@@ -543,6 +543,21 @@ jobs:
           --warm-kotlin-compiler
           --project-dir packages/jetbrains-plugin
           --artifact-dir "${{ runner.temp }}/verify01-native-gradle"
+      - name: Verify the JetBrains UI client before filling the native cache
+        # A cache miss must not replace the native preparation and its own
+        # interruption evidence. Only this extra cache probe may fail softly.
+        id: native-gradle-ui
+        if: >-
+          matrix.entry == 'jetbrains' &&
+          steps.native-gradle-bootstrap.outcome == 'success' &&
+          steps.native-gradle-cache.outputs.cache-hit != 'true' &&
+          steps.native-gradle-cache.outputs.cache-primary-key != ''
+        continue-on-error: true
+        run: >-
+          node scripts/lib/verify01-gradle-bootstrap.mjs
+          --warm-ui-client
+          --project-dir packages/jetbrains-plugin
+          --artifact-dir "${{ runner.temp }}/verify01-native-gradle/ui-client"
       - name: Preserve JetBrains dependency preparation evidence
         if: ${{ always() && steps.native-gradle-bootstrap.outcome != '' && steps.native-gradle-bootstrap.outcome != 'skipped' }}
         uses: actions/upload-artifact@v6
@@ -552,10 +567,11 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Save verified JetBrains Gradle dependencies
-        # Record a successful bootstrap before later model execution can fail.
+        # A failed optional probe has a successful conclusion but a failed outcome.
         if: >-
           matrix.entry == 'jetbrains' &&
           steps.native-gradle-bootstrap.outcome == 'success' &&
+          steps.native-gradle-ui.outcome == 'success' &&
           steps.native-gradle-cache.outputs.cache-hit != 'true' &&
           steps.native-gradle-cache.outputs.cache-primary-key != ''
         uses: actions/cache/save@v5

@@ -152,6 +152,115 @@ test("native preparation backs off only for proven classpath interruptions withi
   }
 });
 
+test("offline driver runtime throttling retries only the driver and keeps its evidence", async (t) => {
+  const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-driver-429-"));
+  t.after(() => fs.rmSync(outputDir, { recursive: true, force: true }));
+  const throttled = [
+    "> Task :compileUiTestJava UP-TO-DATE",
+    "> Task :uiSmokeTest FAILED",
+    "FAILURE: Build failed with an exception.",
+    "* What went wrong:",
+    "Execution failed for task ':uiSmokeTest'.",
+    "> Could not resolve all files for configuration ':uiTestRuntimeClasspath'.",
+    "   > Could not GET 'https://repo.maven.apache.org/maven2/example.pom'. Received status code 429 from server: Too Many Requests",
+    "   > Could not HEAD 'https://repo.maven.apache.org/maven2/another.pom'. Received status code 429 from server: Too Many Requests",
+    "* Try:",
+    "BUILD FAILED in 32s",
+  ].join("\n");
+  const labels = [
+    "driver-contracts",
+    "driver-contracts-retry",
+    "driver-contracts-retry-2",
+  ];
+  const attempt = (
+    logs,
+    { budget = 120000, signal = null, cleanupFailure = false } = {},
+  ) => {
+    const delays = [],
+      started = [];
+    function launch(label, log) {
+      started.push(label);
+      fs.writeFileSync(path.join(outputDir, label + ".log"), log);
+      const code = log ? 1 : 0;
+      const handle = {
+        closed: true,
+        child: { exitCode: code, signalCode: log ? signal : null },
+        done: Promise.resolve({ code, signal: log ? signal : null }),
+      };
+      if (log && cleanupFailure) {
+        handle.child.pid = process.pid;
+        handle.cleanupPromise = Promise.reject(new Error("cleanup failed"));
+      }
+      return handle;
+    }
+    const run = prepareNativeUi({
+      outputDir,
+      deadline: Date.now() + budget,
+      wait: async (ms) => delays.push(ms),
+      launchPreparation: (label) => launch(label, ""),
+      launchDriverContracts: (label) =>
+        launch(label, logs[started.length - 1] ?? logs.at(-1)),
+    });
+    return { run, started, delays };
+  };
+
+  const recovered = attempt([throttled, throttled, ""]);
+  await recovered.run;
+  assert.deepEqual(recovered.started, ["prepare", ...labels]);
+  assert.deepEqual(recovered.delays, [30000, 60000]);
+  for (const label of labels.slice(0, 2))
+    assert.equal(
+      fs.readFileSync(path.join(outputDir, label + ".log"), "utf8"),
+      throttled,
+    );
+
+  for (const [budget, count] of [
+    [120000, 3],
+    [20000, 1],
+  ]) {
+    const exhausted = attempt(Array(count).fill(throttled), { budget });
+    await assert.rejects(exhausted.run, (error) => {
+      assert.equal(error.code, "gradle-classpath-http-429");
+      assert.match(
+        error.cause.message,
+        /^offline native driver contracts.* exited 1\/null$/,
+      );
+      assert.ok(
+        error.message.endsWith(`HTTP 429 (see ${labels[count - 1]}.log)`),
+      );
+      return true;
+    });
+    assert.deepEqual(exhausted.started, ["prepare", ...labels.slice(0, count)]);
+    assert.deepEqual(exhausted.delays, [30000, 60000].slice(0, count - 1));
+  }
+
+  for (const [log, options] of [
+    [throttled.replace("status code 429", "status code 403")],
+    [throttled.replace("uiTestRuntimeClasspath", "uiTestCompileClasspath")],
+    [throttled.replaceAll("uiSmokeTest", "otherTest")],
+    [throttled.replaceAll("uiSmokeTest", "warmVerify01UiRuntime")],
+    [throttled + "\njava.lang.AssertionError: driver assertion failed"],
+    [throttled + "\n> There were failing tests."],
+    [throttled, { signal: "SIGTERM" }],
+    [throttled, { cleanupFailure: true }],
+    [throttled + "x".repeat(512 * 1024)],
+  ]) {
+    const failed = attempt([log], options);
+    await assert.rejects(failed.run, (error) => {
+      assert.equal(error.code, undefined);
+      assert.equal(
+        error.message,
+        "offline native driver contracts exited 1/" +
+          (options?.signal || "null"),
+      );
+      if (options?.cleanupFailure) assert.equal(error.cleanupUnconfirmed, true);
+      return true;
+    });
+    assert.deepEqual(failed.started, ["prepare", "driver-contracts"]);
+    assert.deepEqual(failed.delays, []);
+  }
+});
+
 function run(t, body, capture = {}, preload = "", reviewChanges = false) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-stderr-test-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

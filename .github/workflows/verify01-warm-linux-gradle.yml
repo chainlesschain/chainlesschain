@@ -42,13 +42,25 @@ jobs:
           if (!(Test-Path -PathType Container .gradle-native-tasks/caches/modules-2/metadata-2.106)) {
             throw 'Missing Gradle 8.7 metadata'
           }
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22.12.0"
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
-      - name: Resolve the isolated UI test client dependencies
-        working-directory: packages/jetbrains-plugin
-        run: .\gradlew.bat --no-daemon --no-configuration-cache --console=plain compileUiTestJava
+      - name: Resolve and verify the Windows UI client and offline driver dependencies
+        run: >-
+          node scripts/lib/verify01-gradle-bootstrap.mjs --warm-ui-client
+          --project-dir packages/jetbrains-plugin
+          --artifact-dir "${{ runner.temp }}/verify01-native-gradle/ui-client"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: windows-gradle-bootstrap-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/verify01-native-gradle
+          if-no-files-found: warn
+          retention-days: 14
       # Export dependency files only. Keep launcher, transforms, scripts,
       # runtime state and platform-specific Gradle installations on Windows.
       - uses: actions/upload-artifact@v6
@@ -94,26 +106,37 @@ jobs:
           node scripts/lib/verify01-gradle-bootstrap.mjs --warm-kotlin-compiler \
             --project-dir packages/jetbrains-plugin \
             --artifact-dir "$RUNNER_TEMP/verify01-native-gradle"
-      - name: Compile the UI test client on Linux
-        working-directory: packages/jetbrains-plugin
-        run: ./gradlew --no-daemon --no-configuration-cache --console=plain compileUiTestJava
-      - uses: actions/cache/save@v5
+      - name: Verify the Linux UI client and offline driver dependencies
+        run: >-
+          node scripts/lib/verify01-gradle-bootstrap.mjs --warm-ui-client
+          --project-dir packages/jetbrains-plugin
+          --artifact-dir "${{ runner.temp }}/verify01-native-gradle/ui-client"
+      # Cache entries are immutable. An old hit cannot prove this run saved its modules.
+      - uses: actions/cache/restore@v5
+        id: existing
         with:
-          path: |
+          lookup-only: true
+          path: &native-cache-path |
             .gradle-native-tasks/wrapper/dists
             .gradle-native-tasks/caches/modules-2
             !.gradle-native-tasks/caches/modules-2/**/*.lock
-          key: verify01-jetbrains-gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/jetbrains-plugin/gradle/wrapper/gradle-wrapper.properties', 'packages/jetbrains-plugin/build.gradle.kts', 'packages/jetbrains-plugin/settings.gradle.kts') }}
+          key: &native-cache-key verify01-jetbrains-gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/jetbrains-plugin/gradle/wrapper/gradle-wrapper.properties', 'packages/jetbrains-plugin/build.gradle.kts', 'packages/jetbrains-plugin/settings.gradle.kts') }}
+      - name: Require the Linux cache slot to be empty
+        if: steps.existing.outputs.cache-hit == 'true'
+        run: |
+          echo "::error::The matching Linux cache already exists. Review it before retrying the warmup."
+          exit 1
+      - uses: actions/cache/save@v5
+        with:
+          path: *native-cache-path
+          key: *native-cache-key
       - uses: actions/cache/restore@v5
         id: verify
         with:
           lookup-only: true
           fail-on-cache-miss: true
-          path: |
-            .gradle-native-tasks/wrapper/dists
-            .gradle-native-tasks/caches/modules-2
-            !.gradle-native-tasks/caches/modules-2/**/*.lock
-          key: verify01-jetbrains-gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/jetbrains-plugin/gradle/wrapper/gradle-wrapper.properties', 'packages/jetbrains-plugin/build.gradle.kts', 'packages/jetbrains-plugin/settings.gradle.kts') }}
+          path: *native-cache-path
+          key: *native-cache-key
       - name: Verify the exact Linux cache key
         env:
           HIT: ${{ steps.verify.outputs.cache-hit }}

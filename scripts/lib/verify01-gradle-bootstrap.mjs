@@ -51,10 +51,83 @@ export function isDistributionNetworkFailure(log, distributionUrl) {
   );
 }
 
+// Resolve only the UI worker's runtime classpath. Running uiSmokeTest, even
+// with a test filter, would also resolve the platform-specific IDEA SDK.
+const uiRuntimeInit = `gradle.rootProject { project ->
+    project.tasks.register("warmVerify01UiRuntime") {
+        def runtime = project.configurations.getByName("uiTestRuntimeClasspath")
+        inputs.files(runtime)
+        doLast {
+            def files = runtime.files
+            if (files.empty || !files.every { it.isFile() }) {
+                throw new GradleException("Missing UI runtime dependencies")
+            }
+            logger.lifecycle("Resolved " + files.size() + " uiTestRuntimeClasspath artifacts")
+        }
+    }
+}
+`;
+
+function isUiRuntimeRateLimit(log, task) {
+  if (
+    Buffer.byteLength(log) > 512 * 1024 ||
+    /Assertion(?:Failed)?Error|There were failing tests|\btests? (?:completed|failed)|^\s*[^>\s].+ > .+ (?:FAILED|SKIPPED|PASSED)\s*$|PKIX|certificate|checksum|verification failed|^BUILD SUCCESSFUL/imu.test(
+      log,
+    )
+  )
+    return false;
+  const lines = log
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  let i = lines.indexOf(`> Task :${task} FAILED`);
+  if (
+    i < 0 ||
+    lines.filter((line) => /^> Task \S+ FAILED$/u.test(line)).length !== 1 ||
+    lines.filter((line) => line.startsWith("FAILURE:")).length !== 1 ||
+    lines[++i] !== "FAILURE: Build failed with an exception." ||
+    lines[++i] !== "* What went wrong:" ||
+    lines[++i] !== `Execution failed for task ':${task}'.` ||
+    lines[++i] !==
+      "> Could not resolve all files for configuration ':uiTestRuntimeClasspath'."
+  )
+    return false;
+  let denied = 0;
+  while (lines[++i] !== "* Try:") {
+    const line = lines[i];
+    if (
+      /^> Could not (?:GET|HEAD) 'https:\/\/repo\.maven\.apache\.org\/maven2\/[^'\s]+'. Received status code 429 from server: Too Many Requests$/u.test(
+        line,
+      )
+    ) {
+      denied++;
+    } else if (
+      !/^(?:> Could not resolve [\w.-]+:[\w.-]+:[\w.-]+\.|Required by:|project :(?: > [\w.-]+:[\w.-]+:[\w.-]+)*|> Could not get resource 'https:\/\/repo\.maven\.apache\.org\/maven2\/[^'\s]+'\.)$/u.test(
+        line,
+      )
+    ) {
+      return false;
+    }
+  }
+  return (
+    denied > 0 &&
+    lines.filter((line) =>
+      /Could not (?:GET|HEAD)|Received status code/u.test(line),
+    ).length === denied &&
+    lines.slice(i).some((line) => /^BUILD FAILED in [\d.mhs ]+$/u.test(line))
+  );
+}
+
 export function isGradlePreparationRateLimit(
   log,
-  { includeKotlinCompiler = false, includeUiTestClasspath = false } = {},
+  {
+    includeKotlinCompiler = false,
+    includeUiTestClasspath = false,
+    includeUiRuntimeClasspath = false,
+  } = {},
 ) {
+  if (includeUiRuntimeClasspath)
+    return isUiRuntimeRateLimit(log, "uiSmokeTest");
   const rootClasspath =
     log.includes("A problem occurred configuring root project") &&
     log.includes(
@@ -178,6 +251,7 @@ export async function prepareGradle({
   retryDelayMs = 3000,
   configureProject = false,
   warmKotlinCompiler = false,
+  warmUiClient = false,
   configurationTimeoutMs = 240000,
   configurationRetryDelayMs = 30000,
 }) {
@@ -207,11 +281,13 @@ export async function prepareGradle({
   const result = {
     distributionUrl,
     version: match[1],
-    scope: warmKotlinCompiler
-      ? "wrapper --version and exact native Kotlin compiler classpath"
-      : configureProject
-        ? "wrapper --version and project help; build and IDE journeys are not retried"
-        : "wrapper --version only; build and IDE journeys are not retried",
+    scope: warmUiClient
+      ? "wrapper --version, UI client compilation and runtime classpath"
+      : warmKotlinCompiler
+        ? "wrapper --version and exact native Kotlin compiler classpath"
+        : configureProject
+          ? "wrapper --version and project help; build and IDE journeys are not retried"
+          : "wrapper --version only; build and IDE journeys are not retried",
     passed: false,
     attempts: [],
   };
@@ -302,6 +378,44 @@ export async function prepareGradle({
         timeoutMs: configurationTimeoutMs,
       });
     }
+    if (warmUiClient) {
+      result.uiClientAttempts = [];
+      const init = path.resolve(artifactDir, "ui-runtime.gradle");
+      fs.writeFileSync(init, uiRuntimeInit, { flag: "wx" });
+      const log = await runStage({
+        label: "Gradle offline UI client",
+        args: [
+          "--no-daemon",
+          "--no-configuration-cache",
+          "--console=plain",
+          "--rerun-tasks",
+          "--init-script",
+          init,
+          "compileUiTestJava",
+          "warmVerify01UiRuntime",
+        ],
+        attempts: result.uiClientAttempts,
+        logPrefix: "ui-client-attempt",
+        canRetry: (log) =>
+          isGradlePreparationRateLimit(log, { includeUiTestClasspath: true }) ||
+          isUiRuntimeRateLimit(log, "warmVerify01UiRuntime") ||
+          isGradlePreparationMavenDnsFailure(log),
+        backoffMs: configurationRetryDelayMs,
+        timeoutMs: configurationTimeoutMs,
+      });
+      const lines = log.split(/\r?\n/u);
+      assert(
+        lines.includes("> Task :compileUiTestJava"),
+        "Gradle did not compile the UI client",
+      );
+      assert(
+        lines.includes("> Task :warmVerify01UiRuntime") &&
+          lines.some((line) =>
+            /^Resolved [1-9]\d* uiTestRuntimeClasspath artifacts$/u.test(line),
+          ),
+        "Gradle did not verify the offline UI client runtime",
+      );
+    }
     result.passed = true;
     return result;
   } catch (error) {
@@ -326,6 +440,7 @@ if (
       "artifact-dir": { type: "string" },
       "configure-project": { type: "boolean" },
       "warm-kotlin-compiler": { type: "boolean" },
+      "warm-ui-client": { type: "boolean" },
     },
   });
   prepareGradle({
@@ -333,6 +448,7 @@ if (
     artifactDir: path.resolve(values["artifact-dir"]),
     configureProject: values["configure-project"],
     warmKotlinCompiler: values["warm-kotlin-compiler"],
+    warmUiClient: values["warm-ui-client"],
   }).then(
     (result) => console.log(JSON.stringify(result)),
     (error) => {
