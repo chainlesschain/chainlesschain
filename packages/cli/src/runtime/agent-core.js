@@ -19338,7 +19338,18 @@ export async function* agentLoop(messages, options) {
           ? {
               success: false,
               code: TOOL_RECOVERY_PAUSED_CODE,
-              error: `${toolName} is paused for loop recovery and was not executed. Use retained findings for an authorized action or report the specific blocker; do not repeat or disguise this call.`,
+              error:
+                toolName === "read_file" &&
+                taskRecoveryTurn &&
+                !readToolRecoveryPaused &&
+                !pausedTools.has(toolName)
+                  ? "This read_file request was not executed during loop recovery. " +
+                    (Number.isSafeInteger(toolArgs?.limit) &&
+                    toolArgs.limit > 80
+                      ? "The requested limit exceeds 80 lines. "
+                      : "") +
+                    "Follow the last page cursor or request an unreviewed section with explicit offset and limit (1–80 lines). This refusal does not block edits. Use retained evidence for authorized changes with the tools offered, then verify the saved file."
+                  : `${toolName} is paused for loop recovery and was not executed. Use retained findings for an authorized action or report the specific blocker; do not repeat or disguise this call.`,
               ...(searchReadRecoveryHint &&
               toolName === "read_file" &&
               typeof toolArgs?.path === "string"
@@ -19373,7 +19384,11 @@ export async function* agentLoop(messages, options) {
         );
         const preExecutionDenied =
           earlyAuthorityDenial.code === TOOL_RECOVERY_PAUSED_CODE ||
-          earlyAuthorityDenial.code === "CC_PLAN_TOOL_ARGS_NOT_APPROVED";
+          earlyAuthorityDenial.code === "CC_PLAN_TOOL_ARGS_NOT_APPROVED" ||
+          (GUARDED_FILE_MUTATION_TOOLS.has(toolName) &&
+            EXACT_FILE_MUTATION_SCOPE_TOOL_NAMES.has(toolName) &&
+            earlyAuthorityDenial.policy?.decision === "deny" &&
+            earlyAuthorityDenial.policy.via === "exact-file-mutation-scope");
         if (preExecutionDenied) {
           // Declare the rejected request without an execution/ledger boundary
           // or its arguments. Consumers can pair the refusal by provider ID.

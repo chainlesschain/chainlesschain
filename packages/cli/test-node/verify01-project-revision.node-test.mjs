@@ -27,6 +27,7 @@ import {
   NATIVE_TASK_ERRATA_14,
   NATIVE_TASK_ERRATA_15,
   NATIVE_TASK_ERRATA_16,
+  NATIVE_TASK_ERRATA_17,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -1214,6 +1215,105 @@ test("each errata changes only its selected assignments and first runs and keeps
     "first-run-win32-jetbrains",
     "first-run-linux-cli",
   ]);
+  const revisionSeventeen =
+    root +
+    "/verify01-project-revisions/2026-12-17-lk-task-edition-2-errata-17.json";
+  const errataSeventeen = loadNativeProjectRevision({
+    ...options,
+    revisionFile: revisionSeventeen,
+  });
+  const specsSeventeen = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_17,
+  );
+  assert.equal(
+    outcomeDigest(errataSixteen.catalog),
+    "sha256:f4f9420bb2494e393bef9d08db97772a0b1ade2f56904951b88cb7bc19e5a430",
+  );
+  assert.equal(
+    outcomeDigest(specsSixteen),
+    "sha256:799009038cc4290d948e5b108fe20b0205dfb36acd5181a8133b08ff127caab1",
+  );
+  assert.equal(
+    errataSeventeen.revisionBinding.taskErrata,
+    NATIVE_TASK_ERRATA_17,
+  );
+  assert.equal(errataSeventeen.projectCommit, errataSixteen.projectCommit);
+  assert.deepEqual(allocation(errataSeventeen), allocation(errataSixteen));
+  validateVerify01Bundle({
+    ...errataSeventeen,
+    expectedPlanDigest:
+      "sha256:79002fcae7f35a84a2a96928a3a7598b3000d31799b4ac1b65c380685563f43b",
+  });
+  const profileSeventeen = structuredClone(profileSixteen);
+  Object.assign(profileSeventeen.cohort, {
+    executionId: "lk-sol62-candidate189-errata17-test-v8",
+    taskErrata: NATIVE_TASK_ERRATA_17,
+    projectSelection: revisionSeventeen,
+    taskReviewDigest: outcomeDigest(specsSeventeen),
+  });
+  profileSeventeen.prepublication.comparisonProject.planDigest =
+    errataSeventeen.planDigest;
+  assertNativeTaskEditionPair(
+    profileSeventeen,
+    errataSeventeen.revisionBinding,
+  );
+  assert.throws(() =>
+    assertNativeTaskEditionPair(
+      profileSixteen,
+      errataSeventeen.revisionBinding,
+    ),
+  );
+  assert.throws(() =>
+    assertNativeTaskEditionPair(
+      profileSeventeen,
+      errataSixteen.revisionBinding,
+    ),
+  );
+  assert.deepEqual(cells, replacements(errataSeventeen, profileSeventeen));
+  assert.deepEqual(
+    specsSeventeen.filter((spec) => spec.taskId !== "verify-16"),
+    specsSixteen
+      .filter((spec) => spec.taskId !== "verify-16")
+      .map((spec) =>
+        spec.taskId === "verify-34"
+          ? {
+              ...spec,
+              runbookContract: "frozen-report-commands-and-outcomes/v4",
+            }
+          : spec,
+      ),
+  );
+  const changedSeventeen = [];
+  for (const sample of errataSeventeen.plan.samples) {
+    const before = promptFor(
+      errataSixteen,
+      profileSixteen,
+      sample,
+      specsSixteen,
+    );
+    const after = promptFor(
+      errataSeventeen,
+      profileSeventeen,
+      sample,
+      specsSeventeen,
+    );
+    if (after === before) continue;
+    changedSeventeen.push(sample.id);
+    if (sample.id === "verify-16") {
+      assert.match(
+        after,
+        /settings-loader\.cjs.*权限投影.*重新观察并投影.*Vitest expect 或 Node assert/su,
+      );
+      continue;
+    }
+    assert.match(
+      after,
+      /36 个 task 和 9 个 first-run.*两个 sh 代码块.*reportExitCode = N.*json 代码块.*原对象层级和数据类型/su,
+    );
+    assert.doesNotMatch(after, /reportExitCode\s*=\s*2|NOT_EVALUATED/u);
+  }
+  assert.deepEqual(changedSeventeen, ["verify-16", "verify-34"]);
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
@@ -1228,6 +1328,7 @@ test("each errata changes only its selected assignments and first runs and keeps
     [errataFourteen, ["--edition-two-errata-fourteen"]],
     [errataFifteen, ["--edition-two-errata-fifteen"]],
     [errataSixteen, ["--edition-two-errata-sixteen"]],
+    [errataSeventeen, ["--edition-two-errata-seventeen"]],
   ]) {
     const output = fixture(t).file;
     const generated = spawnSync(

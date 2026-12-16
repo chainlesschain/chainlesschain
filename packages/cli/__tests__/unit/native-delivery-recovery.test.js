@@ -10,6 +10,7 @@ import {
 } from "../helpers/test-model-egress.js";
 import { runAgentHeadlessStream } from "../../src/runtime/headless-stream.js";
 import { verifyAgentTerminal } from "../../src/lib/eval/stream-terminal.js";
+import { inspectModelTrace } from "../../scripts/verify01-volcengine-task-diagnostic.mjs";
 import { isFormalQualityHermeticRuntime } from "../../src/lib/formal-quality-eval-runtime.js";
 import {
   NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY,
@@ -1496,6 +1497,125 @@ it.each(["cli", "vscode", "jetbrains"])(
       ),
     ).toBe(true);
     expect(fs.readFileSync(path.join(workspace, file), "utf8")).toBe(repaired);
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "correlates a pathless edit refusal before a successful %s delivery",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    const id = "pathless-edit";
+    const tool = "edit_file";
+    const marker = "rejected replacement";
+    replies = [
+      {
+        role: "assistant",
+        content: "",
+        tool_calls: [
+          {
+            id,
+            type: "function",
+            function: {
+              name: tool,
+              arguments: JSON.stringify({
+                old_string: "placeholder",
+                new_string: marker,
+              }),
+            },
+          },
+        ],
+      },
+      (request) => {
+        expect(fs.readFileSync(path.join(workspace, "test.js"), "utf8")).toBe(
+          "// placeholder\n",
+        );
+        const refusal = request.messages.find((m) => m.tool_call_id === id);
+        expect(JSON.parse(refusal.content).policy).toEqual({
+          decision: "deny",
+          via: "exact-file-mutation-scope",
+          reason: "invalid-path",
+        });
+        return write();
+      },
+      { role: "assistant", content: "Written." },
+    ];
+    const output = [];
+    const options = {
+      cwd: workspace,
+      provider: "deepseek",
+      model: "deepseek-chat",
+      apiKey: "fixture",
+      baseUrl: "https://native-recovery.invalid/v1",
+      prompt: "Write independent tests.",
+      permissionMode: "acceptEdits",
+      hermeticExecution: true,
+      exactToolNames: true,
+      allowedTools: ["edit_file", "write_file"],
+      deliveryPaths: ["test.js"],
+      persist: false,
+      ephemeral: true,
+      outputFormat: "stream-json",
+      stream: false,
+      maxTurns: 6,
+      expandFileRefs: false,
+      slashMacros: false,
+      useRegisteredMcp: false,
+      projectMemory: false,
+    };
+    const deps = {
+      bootstrap: async () => ({ db: null }),
+      getApprovalGate: async () => null,
+      writeOut: (value) => output.push(value),
+      writeErr: () => {},
+    };
+    async function* input() {
+      yield JSON.stringify({ text: options.prompt }) + "\n";
+    }
+    const run =
+      entry === "cli"
+        ? await runAgentHeadless(options, deps)
+        : await runAgentHeadlessStream(withTestEvolutionIngress(options), {
+            ...deps,
+            input: input(),
+            agentLoop,
+          });
+    expect(run.exitCode).toBe(0);
+    expect(requests).toHaveLength(3);
+    expect(fs.readFileSync(path.join(workspace, "test.js"), "utf8")).toBe(
+      "// independent candidate\n",
+    );
+    const stream = output.join("");
+    const pair = stream
+      .trim()
+      .split("\n")
+      .map(JSON.parse)
+      .filter((e) => e.id === id);
+    expect(pair.map((e) => e.type)).toEqual(["tool_use", "tool_result"]);
+    expect(JSON.stringify(pair)).not.toContain(marker);
+    for (const row of pair) {
+      expect(row).toMatchObject({
+        tool,
+        preExecutionDenied: true,
+        execution_started: false,
+      });
+      expect(row).not.toHaveProperty("plan_item_id");
+    }
+    expect(pair[0].args).toEqual({});
+    expect(pair[1].is_error).toBe(true);
+    const trace = inspectModelTrace(stream, ["test.js"], workspace, {
+      expectedProvider: options.provider,
+      expectedModel: options.model,
+      allowSessionEnd: entry !== "cli",
+    });
+    expect(trace).toMatchObject({
+      pass: true,
+      settled: true,
+      scoped: true,
+      delivered: true,
+      preExecutionDenials: [
+        { id, tool, reason: "invalid-path", executionStarted: false },
+      ],
+    });
   },
 );
 

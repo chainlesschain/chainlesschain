@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { parseArgs } from "node:util";
+import { isDeepStrictEqual, parseArgs } from "node:util";
 import { generateReviewPack } from "./verify01-review-pack.mjs";
 import { reviewEnvironment, REVIEW_IMAGE } from "./verify01-review-runtime.mjs";
 import { VERIFY01_REVIEW_SPECS } from "./verify01-review-specs.mjs";
@@ -193,9 +193,6 @@ export function inspectModelTrace(
   const unknownUsageEvents = events.filter((event) =>
     /usage[_-]unknown/u.test(event.type || ""),
   );
-  const expected = new Set(
-    expectedFiles.map((file) => path.resolve(workspace, file)),
-  );
   const inWorkspace = (file) => {
     if (typeof file !== "string") return false;
     const relative = path.relative(workspace, path.resolve(workspace, file));
@@ -208,14 +205,6 @@ export function inspectModelTrace(
   const uniqueIds =
     uses.every((use) => typeof use.id === "string" && use.id.length > 0) &&
     new Set(uses.map((use) => use.id)).size === uses.length;
-  const scoped = uses.every(
-    (use) =>
-      fileTools.includes(use.tool) &&
-      (writeTools.has(use.tool)
-        ? typeof use.args?.path === "string" &&
-          expected.has(path.resolve(workspace, use.args.path))
-        : inWorkspace(use.args?.path ?? use.args?.directory ?? ".")),
-  );
   const settled =
     uniqueIds &&
     results.length === uses.length &&
@@ -227,14 +216,19 @@ export function inspectModelTrace(
         matches.length === 1 && events.indexOf(matches[0]) > events.indexOf(use)
       );
     });
-  // Authority can refuse a request before tool-executing. Keep these denials
-  // visible without treating a result-only trace as a verified invocation.
+  const refusedOrUnstarted = (event) =>
+    event.preExecutionDenied === true ||
+    event.execution_started === false ||
+    event.permission_decision?.decision === "deny" ||
+    event.result?.policy?.decision === "deny";
+  // Preserve legacy result-only refusals for diagnostics. They still fail
+  // settlement. Only the runtime's ordered, argument-free declaration plus
+  // its matching permission decision can attest to an unstarted request.
   const preExecutionDenials = results
     .filter((result) => {
       const policy = result.result?.policy;
       const decision = result.permission_decision;
       return (
-        !uses.some((use) => use.id === result.id) &&
         typeof result.id === "string" &&
         result.id.length > 0 &&
         result.is_error === true &&
@@ -260,21 +254,70 @@ export function inspectModelTrace(
         ].includes(policy.reason)
       );
     })
+    .filter((result) => {
+      const use = uses.find((event) => event.id === result.id);
+      if (!use) return true;
+      const decision = result.permission_decision;
+      return (
+        settled &&
+        [use, result].every(
+          (event) =>
+            event.preExecutionDenied === true &&
+            event.execution_started === false &&
+            !Object.hasOwn(event, "attempted_args") &&
+            !Object.hasOwn(event, "plan_item_id"),
+        ) &&
+        isDeepStrictEqual(use.args, {}) &&
+        !Object.hasOwn(result, "args") &&
+        isDeepStrictEqual(result.result, {
+          error: result.error,
+          policy: {
+            decision: decision.decision,
+            via: decision.via,
+            reason: decision.reason,
+          },
+        }) &&
+        decision.rule === null &&
+        isDeepStrictEqual(decision.chain, [])
+      );
+    })
     .map((result) => ({
       id: result.id,
       tool: result.tool,
       reason: result.result.policy.reason,
       executionStarted: result.execution_started === false ? false : null,
     }));
+  const scoped = uses.every((use) => {
+    if (!fileTools.includes(use.tool)) return false;
+    if (!writeTools.has(use.tool))
+      return inWorkspace(use.args?.path ?? use.args?.directory ?? ".");
+    // A missing target cannot have escaped the scope. A supplied target
+    // rejected as non-canonical, out of scope or rebound still fails.
+    if (
+      refusedOrUnstarted(use) ||
+      results.some((r) => r.id === use.id && refusedOrUnstarted(r))
+    )
+      return preExecutionDenials.some(
+        (denial) => denial.id === use.id && denial.reason === "invalid-path",
+      );
+    // Exact write targets are canonical repository-relative names. Resolving
+    // a traversal or an absolute path could erase a scope violation.
+    return expectedFiles.includes(use.args?.path);
+  });
   const delivered = expectedFiles.every((file) =>
     uses.some(
       (use) =>
         writeTools.has(use.tool) &&
-        path.resolve(workspace, use.args?.path || ".") ===
-          path.resolve(workspace, file) &&
+        !refusedOrUnstarted(use) &&
+        use.args?.path === file &&
         results.some(
           (result) =>
-            result.id === use.id && result.is_error === false && !result.error,
+            result.id === use.id &&
+            result.tool === use.tool &&
+            !refusedOrUnstarted(result) &&
+            result.is_error === false &&
+            result.result?.success !== false &&
+            !result.error,
         ),
     ),
   );
