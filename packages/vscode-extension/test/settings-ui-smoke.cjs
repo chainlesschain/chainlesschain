@@ -93,6 +93,244 @@ const retrieval = {
   },
 };
 
+// Synthetic, already normalized CLI response. No account or network is used.
+function lkAccountFixture(model, partial = false) {
+  const unit = "算力";
+  const total = {
+    count: 4,
+    success_count: 2,
+    failed_count: 2,
+    refunded_count: 1,
+    refunded_cost: 1.75,
+    cost: 17.75,
+  };
+  const group = (name, inputPerMillion, outputPerMillion, active = true) => ({
+    name,
+    active,
+    allowed: !partial,
+    billingMethod: "按token",
+    basePrice: null,
+    inputPerMillion,
+    outputPerMillion,
+    discount: 0.8,
+  });
+  const record = (minute, group, state, cost, refund = null) => ({
+    taskId: `demo-${minute}`,
+    model,
+    group,
+    state,
+    cost,
+    refunded: refund !== null,
+    refundedAmount: refund,
+    createdAt: `2026-03-08T08:${minute}:00Z`,
+    completedAt: cost === null ? null : `2026-03-08T08:${minute}:14Z`,
+  });
+  return {
+    channel: "lk",
+    model,
+    origin: "https://api.vv666.ai",
+    fetchedAt: partial ? "2026-03-08T09:15:00Z" : "2026-03-08T09:00:00Z",
+    days: 1,
+    scope: "key",
+    unit,
+    partial,
+    errors: partial ? { records: "账单明细暂时不可用" } : {},
+    balance: {
+      balance: partial ? 582.25 : 631.25,
+      unit,
+      quota: { used: 87.5, limit: 0, remaining: null, unlimited: true },
+    },
+    usage: {
+      from: "2026-03-07T09:00:00Z",
+      to: "2026-03-08T09:00:00Z",
+      scope: "key",
+      unit,
+      total,
+      models: [{ model, type: "chat", ...total }],
+    },
+    pricing: {
+      model,
+      unit,
+      available: !partial,
+      tokenDivisor: 1_000_000,
+      groups: [
+        group("WD-codex", 7.25, 20.75),
+        group("Plus", 12.5, 34.5),
+        group("Standard", 5.5, 18.25, false),
+      ],
+    },
+    records: partial
+      ? null
+      : {
+          total: 4,
+          limit: 20,
+          offset: 0,
+          rows: [
+            record(48, "WD-codex", "success", 13.5),
+            record(42, "Plus", "failed", 0, 1.75),
+            record(37, "WD-codex", "success", 4.25),
+            record(22, "Standard", "failed", null),
+          ],
+        },
+  };
+}
+
+async function checkLkAccount(open, api, model, output) {
+  const calls = [];
+  const failure = "本次未能读取 LK 账户，请稍后再试。";
+  let resume;
+  const gate = new Promise((resolve) => {
+    resume = resolve;
+  });
+  const panel = await open(openLlmConfigPanel, {
+    getCommand: () => "cc",
+    api: {
+      ...api,
+      async queryLkAccount(options) {
+        calls.push(options);
+        const request = calls.length;
+        if (request === 2) await gate;
+        if (request > 2) return { ok: false, detail: failure };
+        return { ok: true, account: lkAccountFixture(model, request === 2) };
+      },
+    },
+  });
+  const { page } = panel;
+  const dialog = page.locator("#account-dialog");
+  const result = page.locator("#account-result");
+  const prices = page.locator("#account-prices");
+  const bills = page.locator("#account-records");
+  const refresh = page.locator("#account-refresh");
+  const status = page.locator("#account-status");
+  const details = page.locator("#account-details");
+  async function capture(name) {
+    assert.ok(
+      await dialog.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return (
+          rect.left >= 0 &&
+          rect.right <= window.innerWidth &&
+          rect.top >= 0 &&
+          rect.bottom <= window.innerHeight &&
+          element.scrollWidth <= element.clientWidth + 1 &&
+          document.documentElement.scrollWidth <= window.innerWidth
+        );
+      }),
+      `${name} exceeds the viewport`,
+    );
+    await page.screenshot({
+      path: path.join(output, `${name}.png`),
+      fullPage: false,
+      animations: "disabled",
+    });
+  }
+  assert.equal(await page.locator("#preset").inputValue(), "lk");
+  assert.equal(await page.locator("#model").inputValue(), model);
+  assert.equal(await page.locator("#apiKey").inputValue(), "");
+  assert.equal(calls.length, 0);
+  await page.locator("#account").click();
+  await dialog.waitFor();
+  await prices.filter({ hasText: "WD-codex" }).waitFor();
+  assert.deepEqual(calls, [{ command: "cc", structured: true }]);
+  const summary = await result.innerText();
+  assert.match(summary, /631\.25/);
+  assert.match(summary, /17\.75/);
+  assert.doesNotMatch(summary, /WD-codex/);
+  assert.match(await page.locator("#account-metrics").innerText(), /不限额/);
+  assert.ok((await page.locator("#account-updated").innerText()).trim());
+  assert.ok((await dialog.innerText()).includes(model));
+  assert.match(await prices.innerText(), /百万 Token/);
+  const rows = prices.locator("tbody tr");
+  assert.equal(await rows.count(), 3);
+  for (const [name, input, outputRate, state] of [
+    ["WD-codex", 7.25, 20.75, "可用"],
+    ["Plus", 12.5, 34.5, "可用"],
+    ["Standard", 5.5, 18.25, "已停用"],
+  ]) {
+    const cells = await rows
+      .filter({ hasText: name })
+      .locator("td")
+      .allTextContents();
+    assert.deepEqual(
+      [cells[0], Number(cells[1]), Number(cells[2]), cells[3]],
+      [name, input, outputRate, state],
+    );
+  }
+  assert.equal(await bills.isVisible(), false);
+  await capture("llm-account-prices");
+  await page.locator("#account-prices-tab").press("ArrowRight");
+  assert.equal(
+    await page.evaluate(() => document.activeElement.id),
+    "account-records-tab",
+  );
+  await bills.waitFor();
+  assert.equal(await prices.isVisible(), false);
+  const records = bills.locator("tbody tr");
+  const refund = await records.filter({ hasText: "demo-42" }).innerText();
+  assert.match(refund, /已退款/);
+  assert.match(refund, /1\.75/);
+  assert.match(
+    await records.filter({ hasText: "demo-22" }).innerText(),
+    /未知|—/,
+  );
+  assert.doesNotMatch(await bills.innerText(), /null|undefined|NaN/);
+  await capture("llm-account-records");
+  await page.setViewportSize({ width: 420, height: 850 });
+  await capture("llm-account-records-narrow");
+  await page.locator("#account-prices-tab").click();
+  await prices.waitFor();
+  await capture("llm-account-prices-narrow");
+  await page.setViewportSize({ width: 320, height: 580 });
+  await capture("llm-account-compact");
+  await page.setViewportSize({ width: 1280, height: 940 });
+  await page.evaluate(() => document.body.classList.add("vscode-light"));
+  await capture("llm-account-light");
+  await page.evaluate(() => document.body.classList.remove("vscode-light"));
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(await page.evaluate(() => document.activeElement.id), "account");
+  await page.locator("#account-card").scrollIntoViewIfNeeded();
+  await page
+    .locator("#account-card")
+    .screenshot({ path: path.join(output, "llm-account-summary.png") });
+  await details.click();
+  await prices.filter({ hasText: "WD-codex" }).waitFor();
+  assert.equal(calls.length, 1, "reopening the snapshot must not query LK");
+
+  await refresh.click();
+  await page.locator("#account-refresh:disabled").waitFor();
+  await refresh.evaluate((button) => button.click());
+  resume();
+  await prices.filter({ hasText: "当前 Key 无此模型权限" }).waitFor();
+  assert.equal(calls.length, 2, "refresh in progress must be single-flight");
+  assert.match(await status.innerText(), /账单明细暂时不可用/);
+  assert.match(await result.innerText(), /部分/);
+  assert.match(await result.innerText(), /582\.25/);
+  await page.locator("#account-records-tab").click();
+  await bills.waitFor();
+  assert.match(await bills.innerText(), /账单明细暂时不可用/);
+  assert.doesNotMatch(await bills.innerText(), /13\.5|1\.75/);
+  async function editAndCheckCleared() {
+    await page.locator("#account-close").click();
+    await dialog.waitFor({ state: "hidden" });
+    await page.locator("#model").fill("gpt-6-sol");
+    assert.equal(await page.locator("#account").isDisabled(), true);
+    assert.equal(await details.isVisible(), false);
+    for (const field of [result, status, prices, bills])
+      assert.equal((await field.textContent()).trim(), "");
+  }
+  await editAndCheckCleared();
+  await page.locator("#reload").click();
+  await page.locator("#account").click();
+  await status.filter({ hasText: failure }).waitFor();
+  assert.equal(calls.length, 3);
+  assert.ok(calls.every(({ structured }) => structured === true));
+  assert.doesNotMatch(await dialog.innerText(), /WD-codex|582\.25|17\.75/);
+  assert.ok((await result.textContent()).includes(failure));
+  await editAndCheckCleared();
+  await panel.close();
+}
+
 async function main() {
   const output = process.env.CC_SETTINGS_UI_REPORT_DIRECTORY
     ? path.resolve(process.env.CC_SETTINGS_UI_REPORT_DIRECTORY)
@@ -132,8 +370,10 @@ async function main() {
     const theme =
       ":root{--vscode-foreground:#d4d4d4;--vscode-editor-background:#1f1f1f;--vscode-input-background:#303030;--vscode-input-foreground:#ddd;--vscode-button-background:#0078d4;--vscode-button-foreground:#fff;--vscode-list-activeSelectionBackground:#094771;--vscode-list-activeSelectionForeground:#fff;--vscode-list-inactiveSelectionBackground:#2a2d2e;--vscode-font-family:'Segoe UI','Microsoft YaHei',sans-serif;}";
     res.end(
-      (name.endsWith(".css") ? theme : "") +
-        fs.readFileSync(path.join(__dirname, "../media", name), "utf8"),
+      (name.endsWith(".css")
+        ? theme +
+          ".vscode-light{--vscode-foreground:#252526;--vscode-editor-background:#fff;--vscode-input-background:#fff;--vscode-input-foreground:#252526;--vscode-button-secondaryBackground:#e5e5e5;--vscode-textLink-foreground:#006ab1;--vscode-descriptionForeground:#595959;--line:#ccc;--muted:#595959;--surface:#f4f4f4;}"
+        : "") + fs.readFileSync(path.join(__dirname, "../media", name), "utf8"),
     );
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -461,6 +701,7 @@ async function main() {
       tests = 0;
     const api = {
       PROVIDER_PRESETS,
+      loadLkCatalog: async (models) => ({ source: "bundled", models }),
       getConfiguredProvider: async () => saved.provider,
       getConfiguredModel: async () => saved.model,
       getConfiguredBaseUrl: async () => saved.baseUrl,
@@ -496,6 +737,15 @@ async function main() {
     await shot(llm.page, "llm-config");
     await narrow(llm.page, "llm-narrow");
     await llm.close();
+
+    saved = {
+      provider: "custom",
+      model: "gpt-6.2-sol",
+      baseUrl: "https://api.vv666.ai/v1",
+      visionModel: "",
+      hasKey: true,
+    };
+    await checkLkAccount(open, api, saved.model, output);
 
     const calls = [];
     const skills = await open(openSkillCatalogPanel, {

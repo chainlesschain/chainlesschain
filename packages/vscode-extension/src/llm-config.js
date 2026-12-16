@@ -156,7 +156,12 @@ function withLlmErrorGuidance(message) {
   );
 }
 
-function runCli(command, args, deps, { stdin, timeoutMs = 60000 } = {}) {
+function runCli(
+  command,
+  args,
+  deps,
+  { stdin, timeoutMs = 60000, maxBuffer } = {},
+) {
   const run = deps?.execFile || execFile;
   const executable =
     typeof command === "string" && command.trim()
@@ -169,6 +174,7 @@ function runCli(command, args, deps, { stdin, timeoutMs = 60000 } = {}) {
       script ? [executable, ...args] : args,
       {
         timeout: timeoutMs,
+        ...(maxBuffer === undefined ? {} : { maxBuffer }),
         windowsHide: true,
         // Hardened so cmd.exe doesn't resolve a repo-local `cc.bat` before PATH.
         env: hardenedEnv({
@@ -412,14 +418,204 @@ async function applyLlmConnection({ command, answers, deps } = {}) {
   };
 }
 
-async function queryLkAccount({ command, deps } = {}) {
-  const result = await runCli(command, ["llm", "account"], deps);
-  return result.ok
-    ? { ok: true, detail: result.stdout.slice(0, 40000) }
-    : {
-        ok: false,
-        detail: "无法查询 LK 账户，请更新 CLI 并确认已保存 LK 连接及 Key。",
-      };
+const LK_ACCOUNT_BYTES = 4 * 1024 * 1024;
+const LK_ACCOUNT_ERRORS = {
+  balance: "暂时无法读取余额和额度，请稍后刷新。",
+  usage: "暂时无法读取用量，请稍后刷新。",
+  pricing: "暂时无法确认该模型的价格，请稍后刷新。",
+  records: "暂时无法读取账单记录，请稍后刷新。",
+};
+
+// Only the public CLI projection crosses into the webview. An absent field is
+// not an explicit null, and neither one represents a zero amount.
+function projectLkAccount(data) {
+  const check = (condition) => {
+    if (!condition) throw new Error("Invalid LK account response");
+  };
+  const object = (v) =>
+    v !== null && typeof v === "object" && !Array.isArray(v);
+  const fields = (schema) => (value) => {
+    check(object(value));
+    return Object.fromEntries(
+      Object.entries(schema).map(([key, read]) => [key, read(value[key])]),
+    );
+  };
+  const rows = (limit, read) => (list) => {
+    check(Array.isArray(list) && list.length <= limit);
+    return list.map(read);
+  };
+  const nullable = (read) => (value) => (value === null ? null : read(value));
+  const number = (value) => {
+    check(Number.isFinite(value) && value >= 0);
+    return value;
+  };
+  const bool = (value) => {
+    check(typeof value === "boolean");
+    return value;
+  };
+  const unit = (value) => {
+    check(value === "算力");
+    return value;
+  };
+  const text = (value) => {
+    check(
+      typeof value === "string" &&
+        value.length <= 256 &&
+        !/[\p{Cc}\p{Cs}]|\bBearer\s+\S|\bsk-[\w-]{8,}|(?:api[-_]?key|authorization|access_token)["']?\s*[:=]/iu.test(
+          value,
+        ),
+    );
+    return value;
+  };
+  const label = nullable(text);
+  const amount = nullable(number);
+  const count = nullable((value) => {
+    check(Number.isSafeInteger(value) && value >= 0);
+    return value;
+  });
+  const totals = {
+    cost: amount,
+    count,
+    success_count: count,
+    failed_count: count,
+    refunded_count: count,
+    refunded_cost: amount,
+  };
+  const sections = {
+    balance: fields({
+      balance: number,
+      unit,
+      quota: fields({
+        used: amount,
+        limit: amount,
+        remaining: amount,
+        unlimited: bool,
+      }),
+    }),
+    usage: fields({
+      from: label,
+      to: label,
+      unit,
+      scope: label,
+      total: fields(totals),
+      models: rows(1000, fields({ model: label, type: label, ...totals })),
+    }),
+    pricing: fields({
+      model: text,
+      available: nullable(bool),
+      unit,
+      tokenDivisor: number,
+      groups: rows(
+        200,
+        fields({
+          name: label,
+          active: bool,
+          allowed: bool,
+          billingMethod: label,
+          basePrice: amount,
+          inputPerMillion: amount,
+          outputPerMillion: amount,
+          discount: amount,
+        }),
+      ),
+    }),
+    records: fields({
+      total: count,
+      limit: count,
+      offset: count,
+      rows: rows(
+        200,
+        fields({
+          taskId: text,
+          model: label,
+          group: label,
+          state: label,
+          cost: amount,
+          refunded: bool,
+          refundedAmount: amount,
+          createdAt: label,
+          completedAt: label,
+        }),
+      ),
+    }),
+  };
+
+  check(object(data) && object(data.errors) && data.channel === "lk");
+  const { addresses } = require("./vendor/lk-channel-presets.json").channel;
+  check(Object.values(addresses).includes(data.origin));
+  check(Number.isInteger(data.days) && data.days >= 1 && data.days <= 30);
+  check(data.scope === "key" || data.scope === "user");
+  check(text(data.model).trim() !== "");
+  check(new Date(text(data.fetchedAt)).toISOString() === data.fetchedAt);
+  const result = {
+    channel: data.channel,
+    model: data.model,
+    origin: data.origin,
+    fetchedAt: data.fetchedAt,
+    days: data.days,
+    scope: data.scope,
+    unit: unit(data.unit),
+    partial: bool(data.partial),
+    errors: {},
+  };
+  for (const [key, read] of Object.entries(sections)) {
+    if (data[key] === null) {
+      check(typeof data.errors[key] === "string");
+      result[key] = null;
+      result.errors[key] = LK_ACCOUNT_ERRORS[key];
+    } else {
+      check(!Object.hasOwn(data.errors, key));
+      result[key] = read(data[key]);
+    }
+  }
+  const failures = Object.keys(result.errors).length;
+  check(
+    result.partial === failures > 0 && failures < Object.keys(sections).length,
+  );
+  if (result.balance) {
+    const quota = result.balance.quota;
+    check(quota.unlimited === (quota.limit === 0));
+    check(!quota.unlimited || quota.remaining === null);
+  }
+  if (result.pricing) {
+    check(
+      result.pricing.model === result.model &&
+        result.pricing.tokenDivisor === 1000000,
+    );
+    check(
+      result.pricing.available !== false ||
+        !result.pricing.groups.some((row) => row.allowed),
+    );
+  }
+  return result;
+}
+
+async function queryLkAccount({ command, deps, structured = false } = {}) {
+  try {
+    const args = ["llm", "account"];
+    if (structured) args.push("--json");
+    const result = await runCli(
+      command,
+      args,
+      deps,
+      structured ? { maxBuffer: LK_ACCOUNT_BYTES } : {},
+    );
+    if (result.ok) {
+      if (!structured)
+        return { ok: true, detail: result.stdout.slice(0, 40000) };
+      if (Buffer.byteLength(result.stdout, "utf8") <= LK_ACCOUNT_BYTES)
+        return {
+          ok: true,
+          account: projectLkAccount(JSON.parse(result.stdout)),
+        };
+    }
+  } catch {
+    // Never forward process diagnostics or JSON parse errors to the webview.
+  }
+  return {
+    ok: false,
+    detail: "无法查询 LK 账户，请更新 CLI 并确认已保存 LK 连接及 Key。",
+  };
 }
 
 async function getSavedLlmConnections({ command, deps } = {}) {

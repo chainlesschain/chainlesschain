@@ -70,14 +70,21 @@ function update() {
   $("save").disabled = busy || !dirty;
   $("test").disabled = busy || dirty || !current?.model;
   $("reload").disabled = busy;
-  $("account").disabled = busy || dirty || !current?.hasKey || !lk;
-  if (dirty) $("account-result").textContent = "";
+  $("account-card").hidden = !lk;
+  $("account").disabled = busy || querying || dirty || !current?.hasKey || !lk;
+  $("account-refresh").disabled = $("account").disabled;
+  if (dirty) clearAccount();
+  $("account-note").textContent = dirty
+    ? "保存连接后可查询账户。"
+    : !current?.hasKey
+      ? "请先保存 LK 连接和密钥。"
+      : "查询当前 Key 的模型价格和近 1 天实扣。";
   $("dirty").textContent = dirty
     ? "有未保存的修改 · 保存后再测试"
     : "配置已同步";
 }
 function fill(c) {
-  $("account-result").textContent = "";
+  clearAccount();
   const lk =
     lkCatalog &&
     Object.values(lkCatalog.channel.addresses).some((origin) =>
@@ -106,8 +113,10 @@ function fill(c) {
     $(key).value = c[key] || "";
   $("apiKey").value = "";
   $("allowHttp").checked = false;
-  $("saved-provider").textContent =
-    presets.find((p) => p.id === c.provider)?.label || c.provider;
+  $("saved-provider").textContent = lk
+    ? "LK · " +
+      ($("protocol").selectedOptions?.[0]?.textContent || $("protocol").value)
+    : presets.find((p) => p.id === c.provider)?.label || c.provider;
   $("saved-model").textContent = c.model || "未配置";
   $("saved-url").textContent = c.baseUrl || "未配置";
   $("saved-key").textContent = c.hasKey
@@ -230,11 +239,302 @@ $("saved-connection").onchange = () => {
   update();
 };
 $("test").onclick = () => vscode.postMessage({ type: "test" });
-$("account").onclick = () => {
-  if (busy || dirty) return;
-  $("account-result").textContent = "正在读取动态价格与账单…";
+// Account data only lives in this webview and is cleared when its saved
+// connection changes. All server-provided text is inserted as plain text.
+let querying = false;
+const dialog = $("account-dialog");
+const accountViews = ["prices", "records"];
+function node(tag, text, className) {
+  const el = document.createElement(tag);
+  if (text != null) el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+const secondary = (value) => node("span", value, "lk-secondary");
+function amount(value) {
+  if (!Number.isFinite(value)) return "—";
+  if (value > 0 && value < 1e-8) return String(value);
+  return value.toLocaleString("zh-CN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 8,
+  });
+}
+function localTime(value, full = false) {
+  if (!value || !Number.isFinite(Date.parse(value))) return "";
+  return new Date(value).toLocaleString("zh-CN", {
+    ...(full ? { year: "numeric" } : {}),
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    ...(full ? { second: "2-digit" } : {}),
+    hour12: false,
+  });
+}
+function selectAccountView(view) {
+  for (const name of accountViews) {
+    const selected = name === view;
+    const tab = $("account-" + name + "-tab");
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    $("account-" + name).hidden = !selected;
+  }
+}
+for (const name of accountViews) {
+  const tab = $("account-" + name + "-tab");
+  tab.onclick = () => selectAccountView(name);
+  tab.onkeydown = (event) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const next =
+      event.key === "Home"
+        ? "prices"
+        : event.key === "End"
+          ? "records"
+          : accountViews.find((v) => v !== name);
+    selectAccountView(next);
+    $("account-" + next + "-tab").focus();
+  };
+}
+function clearAccount() {
+  if (dialog.open) dialog.close();
+  querying = false;
+  $("account-details").hidden = true;
+  $("account-content").hidden = true;
+  $("account-status").hidden = true;
+  for (const id of ["result", "source", "updated", "status"]) {
+    $("account-" + id).textContent = "";
+  }
+  clearAccountData();
+}
+function amountLabel(value) {
+  const label = node("strong", amount(value));
+  if (Number.isFinite(value)) label.append(secondary("算力"));
+  return label;
+}
+function renderTotals({ balance, usage, days, scope }) {
+  const quota = balance?.quota;
+  const summary = $("account-result");
+  const metrics = $("account-metrics");
+  summary.replaceChildren();
+  metrics.replaceChildren();
+  const count = usage?.total?.count;
+  for (const [label, value, note, isQuota] of [
+    ["账户余额", balance?.balance, "LK 账户"],
+    [
+      "近 " + days + " 天实扣",
+      usage?.total?.cost,
+      (scope === "user" ? "全部 Key" : "当前 Key") +
+        (count == null ? "" : " · " + count + " 次请求"),
+    ],
+    [
+      "Key 剩余额度",
+      quota?.remaining,
+      "已用 " + amount(quota?.used) + (quota?.used == null ? "" : " 算力"),
+      true,
+    ],
+  ]) {
+    const metric = node("div");
+    metric.append(
+      secondary(label),
+      isQuota && quota?.unlimited
+        ? node("strong", "不限额")
+        : amountLabel(value),
+      secondary(note),
+    );
+    metrics.append(metric);
+    if (!isQuota) {
+      const line = node("div", null, "lk-line");
+      line.append(secondary(label), amountLabel(value));
+      summary.append(line);
+    }
+  }
+}
+function tableFor(panel, headings) {
+  const table = node("table", null, "lk-table");
+  const row = table.createTHead().insertRow();
+  for (const text of headings) {
+    const th = node("th", text);
+    th.scope = "col";
+    row.append(th);
+  }
+  const body = table.createTBody();
+  panel.append(table);
+  return (...values) => {
+    const row = body.insertRow();
+    values.forEach((value, i) => {
+      const cell = row.insertCell();
+      cell.dataset.label = headings[i];
+      cell.append(value);
+    });
+  };
+}
+function linePair(main, small) {
+  const label = node("div", main || "—", "lk-pair");
+  if (small) label.append(secondary(small));
+  return label;
+}
+function stateLabel(text, status = "") {
+  return node("span", text, "lk-state " + status);
+}
+function renderPrices({ pricing, errors }) {
+  const panel = $("account-prices");
+  panel.replaceChildren();
+  if (!pricing) {
+    panel.append(secondary(errors?.pricing || "暂无价格信息"));
+    return;
+  }
+  if (pricing.available === false)
+    panel.append(
+      node("p", "当前 Key 无此模型权限，以下价格仅供参考。", "lk-warning"),
+    );
+  if (!pricing.groups.length) {
+    panel.append(secondary("该模型暂无渠道报价"));
+    return;
+  }
+  const perToken = pricing.groups.filter((g) => g.billingMethod === "按token");
+  const fixed = pricing.groups.filter((g) => g.billingMethod !== "按token");
+  const status = (group) =>
+    !group.active
+      ? stateLabel("已停用")
+      : group.allowed && pricing.available !== false
+        ? stateLabel("可用", "ok")
+        : stateLabel("无权限", "warn");
+  if (perToken.length) {
+    panel.append(
+      node("p", "算力 / 百万 Token · 单价已含当前时段折扣", "lk-secondary"),
+    );
+    const add = tableFor(panel, ["渠道分组", "输入单价", "输出单价", "状态"]);
+    for (const g of perToken)
+      add(
+        g.name || "—",
+        amount(g.inputPerMillion),
+        amount(g.outputPerMillion),
+        status(g),
+      );
+  }
+  if (fixed.length) {
+    panel.append(node("p", "其他计费方式 · 单位为算力", "lk-secondary"));
+    const add = tableFor(panel, ["渠道分组", "计费方式", "基础价", "状态"]);
+    for (const g of fixed)
+      add(
+        g.name || "—",
+        g.billingMethod || "—",
+        amount(g.basePrice),
+        status(g),
+      );
+  }
+  panel.append(node("p", "实际使用的渠道分组以账单为准。", "lk-caption"));
+}
+function renderRecords({ records, errors, days, scope }) {
+  const panel = $("account-records");
+  panel.replaceChildren();
+  if (!records?.rows.length) {
+    panel.append(
+      secondary(errors?.records || "近 " + days + " 天暂无账单记录"),
+    );
+    return;
+  }
+  const { rows, total, offset } = records;
+  const start = offset ?? 0;
+  panel.append(
+    node(
+      "p",
+      (scope === "user" ? "全部 Key" : "当前 Key") +
+        " · 第 " +
+        (start + 1) +
+        "–" +
+        (start + rows.length) +
+        " 条" +
+        (total == null ? "" : "，共 " + total + " 条") +
+        " · 单位为算力",
+      "lk-secondary",
+    ),
+  );
+  const add = tableFor(panel, [
+    "模型 / 渠道",
+    "时间 / 任务 ID",
+    "状态",
+    "实扣",
+  ]);
+  for (const r of rows) {
+    const state = r.refunded
+      ? stateLabel("已退款", "warn")
+      : r.state === "success"
+        ? stateLabel("成功", "ok")
+        : r.state === "failed"
+          ? stateLabel("失败", "error")
+          : stateLabel(r.state === "running" ? "运行中" : r.state || "未知");
+    add(
+      linePair(r.model, r.group),
+      linePair(localTime(r.createdAt || r.completedAt), r.taskId),
+      state,
+      linePair(
+        amount(r.cost),
+        r.refunded ? "已退 " + amount(r.refundedAmount) : "",
+      ),
+    );
+  }
+  panel.append(
+    node(
+      "p",
+      "实扣已计入退款。运行中可能为预扣，显示 0 不代表免费。更多日期和翻页请用 cc llm account --help。",
+      "lk-caption",
+    ),
+  );
+}
+function queryAccount() {
+  if ($("account").disabled || querying) return;
+  if (!dialog.open) {
+    selectAccountView("prices");
+    dialog.showModal();
+  }
+  querying = true;
+  clearAccountData();
+  $("account-content").hidden = true;
+  $("account-details").hidden = true;
+  $("account-status").hidden = false;
+  $("account-status").className = "lk-loading";
+  $("account-result").textContent = $("account-status").textContent =
+    "正在查询价格与余额…";
+  $("account-source").textContent = current.model;
+  $("account-updated").textContent = "";
+  $("account-body").scrollTop = 0;
+  update();
   vscode.postMessage({ type: "account" });
-};
+}
+function showAccount({ account, error }) {
+  if (!querying || dirty) return;
+  querying = false;
+  const status = $("account-status");
+  status.className = "lk-warning";
+  if (!account) {
+    $("account-result").textContent = status.textContent =
+      error || "查询失败，请重试。";
+    return;
+  }
+  const warnings = Object.values(account.errors || {});
+  status.hidden = !warnings.length;
+  status.textContent = warnings.join(" ");
+  $("account-source").textContent =
+    account.model + " · " + account.origin.replace(/^https:\/\//, "");
+  const time = localTime(account.fetchedAt, true);
+  $("account-updated").textContent = time ? "更新于 " + time : "";
+  renderTotals(account);
+  renderPrices(account);
+  renderRecords(account);
+  if (warnings.length)
+    $("account-result").append(node("p", "部分数据未能获取", "lk-warning"));
+  $("account-content").hidden = false;
+  $("account-details").hidden = false;
+}
+function clearAccountData() {
+  for (const id of ["metrics", "prices", "records"])
+    $("account-" + id).textContent = "";
+}
+$("account").onclick = $("account-refresh").onclick = queryAccount;
+$("account-details").onclick = () => dialog.showModal();
+$("account-close").onclick = () => dialog.close();
 window.addEventListener("message", ({ data: m }) => {
   if (m.type === "lk-catalog" && lkCatalog) {
     lkCatalog = { ...lkCatalog, ...m.catalog };
@@ -278,7 +578,7 @@ window.addEventListener("message", ({ data: m }) => {
     $("notice").textContent = m.text;
     $("notice").className = "notice " + m.kind;
   } else if (m.type === "account") {
-    $("account-result").textContent = m.text;
+    showAccount(m);
   }
 });
 vscode.postMessage({ type: "ready" });

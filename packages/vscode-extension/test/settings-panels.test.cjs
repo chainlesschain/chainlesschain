@@ -666,6 +666,50 @@ test("LLM panel never returns an existing or newly submitted key to the webview"
     true,
   );
 });
+test("LK billing is requested only for the saved connection and never forwards host errors", async (t) => {
+  const h = host(t);
+  let calls = 0;
+  const api = {
+    PROVIDER_PRESETS,
+    loadLkCatalog: async (models) => ({ source: "bundled", models }),
+    getConfiguredProvider: async () => "custom",
+    getConfiguredModel: async () => "gpt-6.2-sol",
+    getConfiguredBaseUrl: async () => "https://api.vv666.ai/v1",
+    getConfiguredVisionModel: async () => null,
+    hasConfiguredApiKey: async () => true,
+    queryLkAccount: async (input) => {
+      assert.deepEqual(input, { command: "cc", structured: true });
+      if (++calls === 1)
+        return {
+          ok: true,
+          account: { origin: "https://api.lk666.ai", model: "other-account" },
+        };
+      throw new Error("private-cli-diagnostics");
+    },
+  };
+  openLlmConfigPanel(h.vscode, { api, getCommand: () => "cc" });
+  await h.send({ type: "account" });
+  assert.equal(calls, 0);
+  await h.send({ type: "ready" });
+  const request = {
+    type: "account",
+    command: "forged",
+    scope: "user",
+    model: "other-account",
+  };
+  await h.send(request);
+  await h.send(request);
+  assert.equal(calls, 2);
+  const replies = h.messages.filter((m) => m.type === "account");
+  assert.equal(replies.length, 3);
+  assert.match(replies[1].error, /重新读取/);
+  assert.match(replies[2].error, /重试/);
+  assert.doesNotMatch(
+    JSON.stringify(h.messages),
+    /private-cli-diagnostics|other-account/,
+  );
+  assert.deepEqual(h.messages.at(-1), { type: "busy", value: false });
+});
 test("LLM panel reports unconfirmed writes when a successful CLI exit reads back old configuration", async (t) => {
   const h = host(t);
   let configured = 0;
