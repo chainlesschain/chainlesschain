@@ -23,7 +23,10 @@ import {
 import { TaskProgressTracker } from "../../src/lib/task-progress-tracker.js";
 import { ReadFileLoopGuard } from "../../src/lib/read-file-loop-guard.js";
 import { RemoteReadLoopGuard } from "../../src/lib/remote-read-loop-guard.js";
-import { safeHostToolResultForModel } from "../../src/lib/tool-result-preview.js";
+import {
+  canProjectHostToolExcerpt,
+  safeHostToolResultForModel,
+} from "../../src/lib/tool-result-preview.js";
 import { toOpenAIResponsesInput } from "../../src/lib/openai-responses.js";
 import { createTaskWorklogHarness } from "../helpers/task-worklog-harness.js";
 import { createSkillDecisionRequest } from "../../src/lib/decision-layer/contracts.js";
@@ -59,6 +62,7 @@ import {
   EVOLUTION_AGENT_MODEL_PROJECTION_RULESET_V7_DIGEST,
   EVOLUTION_AGENT_MODEL_PROJECTION_RULESET_V8_DIGEST,
   EVOLUTION_AGENT_MODEL_PROJECTION_RULESET_V9_DIGEST,
+  EVOLUTION_AGENT_MODEL_PROJECTION_RULESET_V10_DIGEST,
   EVOLUTION_SKILL_DECISION_PROJECTION_RULESET_DIGEST,
   EVOLUTION_PROJECTION_SOURCE_DENIED_CODE,
   EVOLUTION_PROJECTION_STORAGE_FAILED_CODE,
@@ -970,6 +974,54 @@ describe("EvolutionEvidenceProjector", () => {
   };
 
   it.each([
+    'const table = {"code-generation":["refactor",], testing:["test"],};',
+    'export function fixture() { return {open(file){return test(/\\.jpe?g$/i.test(file) ? "jpeg" : /\\.webp$/i.test(file) ? "webp" : /\\.gif$/i.test(file) ? "gif" : "png");}}; }',
+  ])(
+    "retains verified source through host preview and model ingress: %s",
+    async (content) => {
+      expect(canProjectHostToolExcerpt(content, "read_file")).toBe(true);
+      expect(canProjectHostToolExcerpt(content, "other_tool")).toBe(false);
+      const result = safeHostToolResultForModel("read_file", { content });
+      expect(result.content).toBe(content);
+      const h = harness();
+      const request = runCodeRequest(JSON.stringify(result));
+      request.messages[0].tool_calls[0].function.name = "read_file";
+      const bundle = await h.projector.projectAgentModelRequest(
+        input(request, "signed-source:free-form-tool"),
+      );
+      expect(bundle.modelProjection.content).toEqual(request);
+      await expect(h.verifier.verify(bundle)).resolves.toMatchObject({
+        verified: true,
+      });
+      await expect(
+        h.verifier.verify(
+          await reattest(
+            h,
+            bundle,
+            bundle.modelProjection.content,
+            EVOLUTION_AGENT_MODEL_PROJECTION_RULESET_V10_DIGEST,
+          ),
+        ),
+      ).rejects.toThrow(/malformed|ambiguous/);
+    },
+  );
+
+  it("redacts decoded sensitive bare properties in a mixed source literal", async () => {
+    const h = harness();
+    const code =
+      'const table = {"a":["one",], inner:{p\\u0061ssword:"unprefixedSecretValue"}};';
+    const bundle = await h.projector.projectAgentModelRequest(
+      input(runCodeRequest(code, "arguments"), "signed-source:free-form-tool"),
+    );
+    expect(JSON.stringify(bundle.modelProjection.content)).not.toContain(
+      "unprefixedSecretValue",
+    );
+    await expect(h.verifier.verify(bundle)).resolves.toMatchObject({
+      verified: true,
+    });
+  });
+
+  it.each([
     ["read_file", { content: 'const values = ["one", "two",];' }],
     ["read_file", { content: "const sizes = [0, 40_000_001];" }],
     ["run_code", { output: 'const values = {"one":1,};' }],
@@ -999,6 +1051,11 @@ describe("EvolutionEvidenceProjector", () => {
 
   it.each([
     { metadata: { content: 'const values = ["one",];' } },
+    { metadata: { content: 'const t = {"a":["x",], b:2};' } },
+    { content: JSON.stringify('const x = c ? "a" : /abc/.test(f);') },
+    { content: 'const t = {"a":["x",], \\u0061:2};' },
+    { content: 'const t = {a:2, "\\u0061":3};' },
+    { content: 'const t = {"a":["x",], inner:"{\\"k\\":1,\\"k\\":2}"};' },
     { content: JSON.stringify('const values = ["one",];') },
     { content: '["one",]' },
     { content: 'const values = {"one":1,"\\u006fne":2,};' },
@@ -1377,6 +1434,14 @@ describe("EvolutionEvidenceProjector", () => {
 
   it.each([
     'const password = ["one",];',
+    'const password = {"a":["x",], b:2};',
+    'const password = {b:2, "a":["x",]};',
+    'const table = {b:2, "p\\u0061ssword":["x",]};',
+    'const table = {[name]: {b:2,"a":["x",]}};',
+    'const password = c ? "secret" : /abc/.test(f);',
+    'const t = {p\\u0061ssword: c ? "secret" : /abc/.test(f)};',
+    'const t = {[key]: c ? "secret" : /abc/.test(f)};',
+    'const t = c ? "password" : /abc/.test(f);',
     'const value = {password: ["one",]};',
     'const password = () => ["one",];',
     'const password = (() => { const values = ["one",]; function unfinished(',
@@ -3074,6 +3139,26 @@ settings = {'\u0070assword': 'unprefixedSecretValue'}`,
         await reattest(h, current, jsonRequest({ nested: marker }, true)),
       ),
     ).rejects.toThrow();
+  });
+
+  it("preserves v10 receipts and their authenticated opaque digest scanning", async () => {
+    expect(EVOLUTION_AGENT_MODEL_PROJECTION_RULESET_V10_DIGEST).toBe(
+      "sha256:8f24ae807ab9ac74c2c4892063abd7b3be58d03594e57da84f85addc7a0c737b",
+    );
+    const h = harness();
+    const current = await h.projector.projectAgentModelRequest(
+      input(phoneDigestRequest(), "signed-source:free-form-tool"),
+    );
+    await expect(
+      h.verifier.verify(
+        await reattest(
+          h,
+          current,
+          current.modelProjection.content,
+          EVOLUTION_AGENT_MODEL_PROJECTION_RULESET_V10_DIGEST,
+        ),
+      ),
+    ).resolves.toMatchObject({ verified: true });
   });
 
   it("retains the exact Agent v9 digest, historical reads and historical digest scanning", async () => {

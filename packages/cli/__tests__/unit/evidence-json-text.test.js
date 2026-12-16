@@ -164,3 +164,78 @@ describe("explicit source container grammar", () => {
     ).toThrow(/budget/);
   });
 });
+
+describe("source-proven static keys and conditional tests", () => {
+  const policy = {
+    ...EVIDENCE_JSON_POLICY,
+    sourceExpressionPolicy: "bounded-source-tokens-v1",
+    sourceLiteralPolicy: "explicit-source-containers-v1",
+    sourceSyntaxPolicy: "static-keys-and-conditional-tests-v1",
+    maxSourceTokens: 32768,
+  };
+  const source = () => boundary(true, policy, true);
+  it.each([
+    'const table = {"first":1, second:fn()};',
+    'const table = {"first":1, second:[fn()]};',
+    'const table = {first:1, "second":{item:fn()}};',
+    'const table = {"first":1, second: ["data", ...more]};',
+    'const table = {"first":1, second: /* data */ 2};',
+    'const table = {first:1, "inner":["x", fn(),]};',
+  ])("preserves previously supported dynamic source: %s", (text) => {
+    expect(
+      boundary(true, { ...policy, sourceSyntaxPolicy: undefined }, true)(text),
+    ).toBe(text);
+    expect(source()(text)).toBe(text);
+  });
+  it.each([
+    'const table = {"a-b":["one",], group:["two"],};',
+    'const table = {"a-b":["one",], \\u0067roup:{"a":["two",], other:true},};',
+    'const table = {group:2, "a-b":["one",]};',
+    'const table = {"a":1, group:2, "a-b":["one",]};',
+    'const tag = ok ? "first" : /abc/.test(file);',
+    'function kind(f) { return a ? "jpeg" : /\\.webp$/i.test(f) ? "webp" : /\\.gif$/i.test(f) ? "gif" : "png"; }',
+  ])("requires complete, explicit source for %s", (text) => {
+    expect(source()(text)).toBe(text);
+    expect(() => boundary(true, policy)(text)).toThrow();
+    expect(() => source()(JSON.stringify(text))).toThrow();
+    expect(() =>
+      boundary(true, { ...policy, sourceSyntaxPolicy: undefined }, true)(text),
+    ).toThrow();
+    expect(() =>
+      boundary(true, { ...policy, maxSourceTokens: 3 }, true)(text),
+    ).toThrow(/budget/);
+  });
+  it.each([
+    'const table = {"a":["one",], a:2};',
+    'const table = {"a":["one",], \\u0061:2};',
+    'const table = {"\\u0061":1, a:2};',
+    'const table = {a:1, "\\u0061":2};',
+    'const table = {"ab":1, a\\u0062:2};',
+    'const table = {a\\u0062:1, "ab":2};',
+    'const table = {"ab":1, ab /* static */ :2};',
+    '{"ab":1, a\\u0062:2}',
+    'const table = {"ab":1, ab:2',
+    'const table = {a:1,"\\u0061":2}; const broken = "',
+    "const table = {a:1, \\u0061:2};",
+    'const table = {"a":["one",], inner:{key:1,"k\\u0065y":2}};',
+    'const table = {"a":["one",], inner:{"k":1, "k":2}};',
+    'const table = {first:1, "inner":["x",], more:{"k":1,"k":2}};',
+    'const table = {first:1, "inner":["x", ["bad",},]};',
+    'const table = {"a":["one",], inner:{"k":[1e999]}};',
+    'const table = {"a":["one",], inner:[9_007_199_254_740_992]};',
+    'const table = {"a":["one",], other:factory()};',
+    'const table = {"a":["one",], ["b"]:2};',
+    'const table = {"a":["one",], ...x};',
+    'const table = {"a":["one",], b:1',
+    'const table = {"a":["one",], b:"{\\"k\\":1,\\"k\\":2}"};',
+    '{"a":["one",], b:2}',
+    '/* const table = {"a":["one",], b:1}; */',
+    '"jpeg": /abc/.test(f)',
+    'const x = {"jpeg":/abc/.test(f)};',
+    'const x = ok ? "jpeg" : /abc/.test(',
+    'const x = ok ? "jpeg" : /\\u0061bc/.test(f);',
+    'const x = ok ? "jpeg" : /abc/.test(f) ? "x" : {"k":1,"k":2};',
+  ])("keeps ambiguous or unproven source closed: %s", (text) => {
+    expect(() => source()(text)).toThrow();
+  });
+});

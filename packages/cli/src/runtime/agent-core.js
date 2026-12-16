@@ -16534,9 +16534,10 @@ export async function* agentLoop(messages, options) {
         const checkedPaths = new Set(inspected.map(({ path }) => path));
         const unverified = files.filter(({ path }) => !checkedPaths.has(path));
         let execution;
+        let executionFeedback;
         const command = options.savedTestCommand;
         if (command && options.shouldYieldToUser?.() !== true) {
-          const { summarizeSavedTestExecution } =
+          const { summarizeSavedTestExecution, savedTestExecutionFeedback } =
             await import("../lib/saved-test-execution.js");
           const canRunShell =
             toolContext.effectiveAllowedToolNames.includes("run_shell");
@@ -16561,6 +16562,7 @@ export async function* agentLoop(messages, options) {
           if (JSON.stringify(current) !== versions) {
             execution.status = "workspace-changed";
           }
+          executionFeedback = savedTestExecutionFeedback(execution);
         }
         yield {
           type: "saved-test-check",
@@ -16575,24 +16577,21 @@ export async function* agentLoop(messages, options) {
             : {}),
           firstIssue: issues[0] || null,
         };
+        let warning;
         if (issues.length) {
           const { path, line, code, name } = issues[0];
-          const message = `Saved test static check: ${path}:${line} ${code}${name ? ` (${name})` : ""}. Tests have not run.`;
+          warning = `Saved test static check: ${path}:${line} ${code}${name ? ` (${name})` : ""}.`;
+          if (!execution) warning += " Tests have not run.";
+        }
+        if (warning || executionFeedback) {
           appendMessages(
             markRuntimeOnlySessionMessage({
               role: "user",
-              content: message,
-            }),
-          );
-          yield { type: "iteration-warning", message };
-        } else if (execution?.status === "failed") {
-          appendMessages(
-            markRuntimeOnlySessionMessage({
-              role: "user",
-              content: `Saved test validation failed. Diagnostic from the test process: ${JSON.stringify(execution.firstError)}`,
+              content: [warning, executionFeedback].filter(Boolean).join("\n"),
             }),
           );
         }
+        if (warning) yield { type: "iteration-warning", message: warning };
       }
     }
     const remainingTurns = budget.remaining();
@@ -19001,11 +19000,12 @@ export async function* agentLoop(messages, options) {
       );
 
     // The context planner retains or drops an assistant call group as a unit.
-    // Budget its file reads and searches together, including sequential calls.
+    // Even a short single read can resume with a full page. Budget it with
+    // the same provider headroom as a group of reads or searches.
     // Directory content searches use that share for matching paths.
     const readFilePageMaxChars =
       canonicalProviderContext?.plan &&
-      toolCalls.length > 1 &&
+      toolCalls.length > 0 &&
       toolCalls.every((call) => {
         const name = call?.function?.name;
         return (

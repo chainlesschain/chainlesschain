@@ -67,6 +67,30 @@ const CODE_DOUBLE_QUOTED_PREFIX = /^"(?:[^"\\\x00-\x1f]|\\[\s\S])*"/u;
 const CODE_SINGLE_QUOTED_PREFIX = /^'(?:[^'\\\x00-\x1f]|\\[\s\S])*'/u;
 /* eslint-enable no-control-regex */
 
+// Prove the colon after a string is conditional punctuation. Keep the regex
+// and its operand in the normal scanner. Encoded regex escapes cannot be
+// decoded as source strings, so only an escaped literal dot is allowed here.
+function conditionalTest(node) {
+  const { consequent, alternate } = node;
+  if (consequent.type !== "Literal" || typeof consequent.value !== "string")
+    return false;
+  const test =
+    alternate.type === "ConditionalExpression" ? alternate.test : alternate;
+  const callee = test.callee;
+  return (
+    test.type === "CallExpression" &&
+    test.arguments.length === 1 &&
+    test.arguments[0].type === "Identifier" &&
+    callee.type === "MemberExpression" &&
+    !callee.computed &&
+    callee.property.name === "test" &&
+    callee.object.type === "Literal" &&
+    callee.object.start === alternate.start &&
+    callee.object.regex &&
+    !/\\(?!\.)/u.test(callee.object.regex.pattern)
+  );
+}
+
 // Only closed, bounded display formats qualify. Never accept quotes, escapes,
 // commas or nested containers here. Exponent-shaped hashes remain JSON numbers
 // so non-finite/unsafe numeric values cannot evade the existing budget checks.
@@ -310,6 +334,7 @@ export function createEvidenceJsonTextBoundary(
       allowSingleQuotedStrings = false,
       allowSourceExpressions = false,
       allowSourceLiteralSyntax = false,
+      sourceKeys,
     } = {},
   ) => {
     let index = start;
@@ -364,18 +389,27 @@ export function createEvidenceJsonTextBoundary(
         while (index < text.length) {
           let key;
           if (!array) {
-            if (allowSourceExpressions && sourcePrefix(text.slice(index), true))
-              parserReject("source-expression");
-            if (
-              text[index] !== '"' &&
-              !(allowSingleQuotedStrings && text[index] === "'")
-            )
-              parserReject(
-                text[index] === "'" || /^[A-Za-z_$]/u.test(text[index] ?? "")
-                  ? "code-expression"
-                  : "syntax",
-              );
-            key = text[index] === "'" ? singleQuotedString() : string();
+            const identifier = sourceKeys?.get(index);
+            if (identifier) {
+              key = identifier.name;
+              index = identifier.end;
+            } else {
+              if (
+                allowSourceExpressions &&
+                sourcePrefix(text.slice(index), true)
+              )
+                parserReject("source-expression");
+              if (
+                text[index] !== '"' &&
+                !(allowSingleQuotedStrings && text[index] === "'")
+              )
+                parserReject(
+                  text[index] === "'" || /^[A-Za-z_$]/u.test(text[index] ?? "")
+                    ? "code-expression"
+                    : "syntax",
+                );
+              key = text[index] === "'" ? singleQuotedString() : string();
+            }
             if (Object.hasOwn(output, key)) parserReject("ambiguous");
             whitespace();
             if (text[index++] !== ":") parserReject("syntax");
@@ -560,6 +594,14 @@ export function createEvidenceJsonTextBoundary(
     let tokenStarts;
     let containerEnds;
     let interpolationStarts;
+    const sourceSyntax =
+      codeText &&
+      sourceText &&
+      policy.sourceLiteralPolicy === "explicit-source-containers-v1" &&
+      policy.sourceSyntaxPolicy === "static-keys-and-conditional-tests-v1";
+    const sourceKeys = sourceSyntax ? new Map() : null;
+    const sourceMembers = sourceSyntax ? new Set() : null;
+    const sourceTests = sourceSyntax ? new Map() : null;
     const sourceOptions = {
       ecmaVersion: "latest",
       sourceType: "module",
@@ -627,6 +669,42 @@ export function createEvidenceJsonTextBoundary(
             parentBindings && ownBindings
               ? [...parentBindings, ...ownBindings]
               : null;
+          if (sourceSyntax && isSource && provenAncestry) {
+            if (node.type === "ObjectExpression") {
+              // Only static, ordinary property names can supplement the JSON
+              // parser. Acorn decodes identifier escapes before comparison.
+              const members = [];
+              let bare = false;
+              for (const prop of node.properties) {
+                if (
+                  prop.type !== "Property" ||
+                  prop.kind !== "init" ||
+                  prop.computed ||
+                  prop.method ||
+                  prop.shorthand
+                )
+                  continue;
+                const key = prop.key;
+                if (key.type === "Identifier") {
+                  sourceKeys.set(key.start, key);
+                  bare = true;
+                } else if (
+                  typeof key.value === "string" &&
+                  ["ArrayExpression", "ObjectExpression"].includes(
+                    prop.value.type,
+                  )
+                )
+                  members.push(key.start);
+              }
+              if (bare) for (const key of members) sourceMembers.add(key);
+            }
+            if (node.type === "ConditionalExpression" && conditionalTest(node))
+              sourceTests.set(node.consequent.start, {
+                end: node.consequent.end,
+                alternate: node.alternate.start,
+                bindings: activeBindings,
+              });
+          }
           if (
             isSource &&
             ["ArrayExpression", "ObjectExpression"].includes(node.type)
@@ -655,6 +733,9 @@ export function createEvidenceJsonTextBoundary(
         interpolationStarts = new Set();
         const templates = [];
         const delimiters = [];
+        const propertyNames = sourceSyntax ? new WeakMap() : null;
+        let previous;
+        let propertyName;
         let completePrefixEnd = 0;
         try {
           for (const token of tokenizer(text, sourceOptions)) {
@@ -662,6 +743,27 @@ export function createEvidenceJsonTextBoundary(
               parserReject("budget");
             tokenStarts.add(token.start);
             const label = token.type.label;
+            // Reject duplicate decoded keys even if an incomplete program
+            // cannot prove a container. Tokens alone never admit syntax.
+            if (sourceSyntax) {
+              const opening = delimiters.at(-1);
+              if (
+                label === ":" &&
+                propertyName !== undefined &&
+                opening?.type.label === "{"
+              ) {
+                const names = propertyNames.get(opening) ?? new Set();
+                if (names.has(propertyName)) parserReject("ambiguous");
+                names.add(propertyName);
+                propertyNames.set(opening, names);
+              }
+              propertyName =
+                (previous === "{" || previous === ",") &&
+                (label === "name" || label === "string" || token.type.keyword)
+                  ? token.value
+                  : undefined;
+              previous = label;
+            }
             if (label === "`") {
               if (templates.at(-1)?.inText) templates.pop();
               else templates.push({ start: token.start, inText: true });
@@ -780,12 +882,32 @@ export function createEvidenceJsonTextBoundary(
       return equal(parsed, safe) ? text : JSON.stringify(safe);
     }
 
+    const proveSyntax = () => {
+      if (sourceRanges) return;
+      try {
+        // No token position means no isolated expression fallback. Only the
+        // bounded program (or complete statement prefix) proves ancestry.
+        sourceContainer(null);
+      } catch (error) {
+        rejectParseFailure(error);
+      }
+    };
+    // A bare first key bypasses the JSON container scanner. Check ambiguous
+    // mixed spellings even if a later literal would be scanned independently.
+    if (
+      sourceSyntax &&
+      /[{,]\s*(?:[$_\p{ID_Start}][$_\p{ID_Continue}]*\s*[:/\\]|\\u|\/)/u.test(
+        text,
+      )
+    )
+      proveSyntax();
+
     // Scan once, consuming each JSON span in full. Quoted scalar fragments
     // decode escaped secrets; quoted key/value fragments use the same key rules
     // as objects. Ordinary code braces and projection markers are not JSON.
     let output = "";
     let plainStart = 0;
-    for (let index = 0; index < text.length; ) {
+    for (let index = 0; index < text.length;) {
       const char = text[index];
       // A tokenizer-proven template interpolation is source punctuation,
       // not a JSON object. Its complete expression must parse independently;
@@ -967,7 +1089,10 @@ export function createEvidenceJsonTextBoundary(
           } else requireSafeSourceAssignments(index);
           const key = assignmentKeyBefore(text, plainStart, index);
           if (key) requireSafeSourceKey(key);
-          reader = parser(text, index, { allowSourceLiteralSyntax: true });
+          reader = parser(text, index, {
+            allowSourceLiteralSyntax: true,
+            sourceKeys,
+          });
           try {
             parsed = reader.value();
             valueEnd = reader.end();
@@ -1002,6 +1127,26 @@ export function createEvidenceJsonTextBoundary(
         // could expose its string literals when scanning resumes inside it.
         requireSafeSourceKey(parsed);
       };
+      if (
+        pair &&
+        sourceSyntax &&
+        /^\s*\//u.test(text.slice(reader.end() + 1))
+      ) {
+        proveSyntax();
+        const test = sourceTests.get(index);
+        if (
+          test?.end === valueEnd &&
+          /^\s*$/u.test(text.slice(reader.end() + 1, test.alternate))
+        ) {
+          if (!test.bindings)
+            reject(
+              "Agent model code expression under an opaque source context cannot be safely projected",
+            );
+          test.bindings.forEach(requireSafeSourceKey);
+          requireSafeExpressionKey();
+          pair = false;
+        }
+      }
       if (pair) {
         const rhsStart = reader.end() + 1;
         const codeExpression = codeText
@@ -1042,9 +1187,16 @@ export function createEvidenceJsonTextBoundary(
           } catch (error) {
             const kind = error?.[PARSE_FAILURE];
             if (kind === undefined) throw error;
+            // A bare key before a quoted member made the outer JSON parse
+            // fall back to literal scanning. Revisit this proven member's
+            // value as a full container, with its own ancestry and budget.
+            const sourceMember =
+              sourceMembers?.has(index) &&
+              ["trailing-comma", "source-number"].includes(kind);
             if (
               (!codeText && !policy.proseQuotedPairPolicy) ||
               (kind !== "code-expression" &&
+                !sourceMember &&
                 !(codeText && kind === "source-expression"))
             )
               rejectParseFailure(error);

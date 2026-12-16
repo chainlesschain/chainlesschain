@@ -13,6 +13,8 @@ export function createHostFixture(workspace, mode) {
     return createDirectorySearchFixture(workspace);
   if (mode === "--search-compaction")
     return createSearchCompactionFixture(workspace);
+  if (mode === "--single-read") return createSingleReadFixture(workspace);
+  if (mode === "--overlap-read") return createOverlapReadFixture(workspace);
   if (mode === "--search-recovery")
     return createSearchRecoveryFixture(workspace);
   assert.equal(mode, undefined, "unknown file-continuation scenario");
@@ -245,6 +247,123 @@ export async function createSearchCompactionFixture(workspace) {
         JSON.stringify(lastRequest),
       );
       return { rounds, confirmed, promptBytes: Buffer.byteLength(prompt) };
+    },
+  });
+}
+
+// 49790283330 / 16997662409. A repeated short read triggered a long
+// continuation. Compaction dropped the entire successful tool response.
+export async function createSingleReadFixture(workspace) {
+  const path = "catalog.js";
+  const lines = [
+    ...Array.from(
+      { length: 60 },
+      (_, i) => `const entry${i} = "chapter ${i} — 示例 📖";`,
+    ),
+    'withEntries("catalog", () => {',
+    '  start("ready");',
+    ...Array.from({ length: 259 }, (_, i) => [
+      "  record([",
+      `    "chapter ${i} — 示例 📖",`,
+      `    "detail ${i} — ${"notes 📚 ".repeat(9)}",`,
+      "  ]);",
+    ]).flat(),
+    '  finish("done");',
+    "});",
+  ];
+  return readPageScenario(workspace, path, lines, [
+    { offset: 1, limit: 60 },
+    { offset: 0, limit: 55 },
+  ]);
+}
+
+// The overlap is with the second range. A gap after the first range must not
+// redirect continuation to line 145, outside the requested section.
+export async function createOverlapReadFixture(workspace) {
+  const lines = Array.from({ length: 505 }, (_, i) =>
+    i < 356 ? `row ${i + 1}` : `row ${i + 1} ${"示例 📚 ".repeat(37)}`,
+  );
+  return readPageScenario(workspace, "catalog.txt", lines, [
+    { offset: 1, limit: 144 },
+    { offset: 300, limit: 57 },
+    { offset: 356, limit: 150 },
+  ]);
+}
+
+function readPageScenario(workspace, path, lines, initialReads) {
+  writeFileSync(join(workspace, path), lines.join("\n"), { flag: "wx" });
+  let turn = 0;
+  let seen = 0;
+  let version;
+  let lastRequest;
+  let continuedAt;
+  const terminal = "Catalog complete.";
+  const decide = ({ messages, tools, max_tokens }) => {
+    if (!tools?.length) return answer("Continue reading the catalog.");
+    assert.equal(max_tokens, 10240);
+    let args = { path, ...initialReads[turn] };
+    if (turn) {
+      const id = "call_read_" + turn;
+      const results = messages.filter((m) => m.role === "tool");
+      lastRequest = { id, seen, received: results.map((m) => m.tool_call_id) };
+      const current = results.filter((m) => m.tool_call_id === id);
+      assert.equal(current.length, 1, JSON.stringify(lastRequest));
+      const page = JSON.parse(current[0].content.split("\n\n[Budget ")[0]);
+      version ??= page.fileVersion;
+      assert.ok(version);
+      assert.equal(page.fileVersion, version);
+      if (turn < initialReads.length) {
+        const { offset, limit } = initialReads[turn - 1];
+        seen = offset - 1;
+        assert.equal(page.range.endLine, seen + limit);
+      } else if (turn === initialReads.length) {
+        assert.equal(page.readRecovery?.action, "continued");
+        continuedAt = page.range.startLine;
+        assert.ok(page.nextRead, "expected a bounded continuation page");
+      }
+      assert.equal(page.range.startLine, seen + 1, JSON.stringify(lastRequest));
+      assert.ok(page.range.endLine > seen);
+      assert.equal(
+        page.content.replace(/\n$/, ""),
+        lines.slice(seen, page.range.endLine).join("\n"),
+      );
+      seen = page.range.endLine;
+      if (seen === lines.length) {
+        assert.equal(page.nextRead, undefined);
+        return answer(terminal);
+      }
+      assert.equal(page.nextRead?.offset, seen + 1);
+      assert.equal(page.nextRead.fileVersion, version);
+      // After triggering automatic continuation use only the actual cursor.
+      if (turn >= initialReads.length) args = page.nextRead;
+    }
+    return {
+      ...answer(""),
+      tool_calls: [
+        {
+          id: "call_read_" + ++turn,
+          type: "function",
+          function: { name: "read_file", arguments: JSON.stringify(args) },
+        },
+      ],
+    };
+  };
+  return serveCustom({
+    prompt:
+      `Read ${path} and check the requested sections.\n` +
+      "Retain the original row order and all Unicode text. "
+        .repeat(215)
+        .trimEnd(),
+    terminal,
+    // Budgeting can prevent compaction entirely. The assertion is delivery
+    // of each new page in the immediate HTTP request, even after eviction.
+    minCompactions: 0,
+    decide,
+    diagnostics: () => lastRequest,
+    verify() {
+      assert.equal(seen, lines.length);
+      assert.ok(turn > initialReads.length);
+      return { pages: turn, continuedAt, endLine: seen };
     },
   });
 }

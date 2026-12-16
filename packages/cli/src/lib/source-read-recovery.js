@@ -78,10 +78,25 @@ export function recoverCompleteSourceRead(
       return recovered;
   }
 
-  // Try a bounded number of complete top-level statement boundaries. Never
-  // project separate lines from a rejected container or cut a literal/comment.
+  // Try bounded statement boundaries. Never project separate lines from a
+  // rejected container or cut a literal/comment.
   if (insideToken || (from && source[from - 1] !== "\n")) return page;
-  for (const node of statements.slice(-12).reverse()) {
+  let boundaries = statements.slice(-12).reverse();
+  let enclosingStart = start;
+  if (statements.length === 1 && content !== page.content) {
+    // A single large function or callback may span many pages. Only split it
+    // after validating the whole enclosing statement from this file version.
+    const nested = blockBoundaries(statements[0], from, page.readSpan.end);
+    if (nested.length && canProjectHostToolExcerpt(content, "read_file")) {
+      enclosingStart = Math.min(from, nested[0].start);
+      // Also try the first child when a page starts inside that statement.
+      boundaries =
+        nested.length > 12
+          ? [...nested.slice(-11).reverse(), nested[0]]
+          : nested.reverse();
+    }
+  }
+  for (const node of boundaries) {
     const cut = source.indexOf("\n", node.end) + 1;
     if (!cut || cut >= page.readSpan.end || source.slice(node.end, cut).trim())
       continue;
@@ -92,8 +107,11 @@ export function recoverCompleteSourceRead(
     // enclosing source, so a hidden fragment cannot become its own evidence.
     if (
       !canProjectHostToolExcerpt(prefix, "read_file") ||
-      (start < from &&
-        !canProjectHostToolExcerpt(source.slice(start, cut), "read_file"))
+      (enclosingStart < from &&
+        !canProjectHostToolExcerpt(
+          source.slice(enclosingStart, cut),
+          "read_file",
+        ))
     )
       continue;
     const endLine = page.range.startLine + lines - 1;
@@ -114,6 +132,22 @@ export function recoverCompleteSourceRead(
     };
   }
   return page;
+}
+
+function blockBoundaries(statement, from, end) {
+  const call = statement.expression;
+  const fn =
+    call?.type === "CallExpression" ? call.arguments.at(-1) : statement;
+  if (
+    ![
+      "FunctionDeclaration",
+      "FunctionExpression",
+      "ArrowFunctionExpression",
+    ].includes(fn?.type) ||
+    fn.body.type !== "BlockStatement"
+  )
+    return [];
+  return fn.body.body.filter((node) => node.end > from && node.end < end);
 }
 
 function surroundingStatements(page, source, args, start, end, content) {

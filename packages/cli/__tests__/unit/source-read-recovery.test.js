@@ -35,6 +35,83 @@ const read = (content, args = {}, maxChars = 12000, version = "v1") =>
   );
 
 describe("complete source recovery from the current read snapshot", () => {
+  it("recovers a cut object from the same cursor on a standalone call", () => {
+    const snapshot = [
+      "const title = 1;",
+      "export const rows = Object.freeze({",
+      '  "entries": [',
+      ...Array.from(
+        { length: 75 },
+        (_, i) => `    { "id": ${i}, "value": "${"x".repeat(25)}" },`,
+      ),
+      "  ],",
+      "});",
+      "const tail = 1;",
+    ].join("\n");
+    const args = { offset: 2, limit: 200, encoding: "utf8" };
+    const first = safeHostToolResultForModel(
+      "read_file",
+      read(snapshot, args, 4096),
+    );
+    expect(first.contentOmitted).toBe(true);
+    expect(first.nextRead).toMatchObject({ ...args, fileVersion: "v1" });
+    expect(first.hint).toContain("read_file alone");
+    const retry = safeHostToolResultForModel(
+      "read_file",
+      read(snapshot, first.nextRead, 15000),
+    );
+    expect(retry.contentOmitted).toBeUndefined();
+    expect(retry.content).toBe(snapshot.slice(snapshot.indexOf("export")));
+  });
+
+  it("pages an oversized callback only at complete statement boundaries", () => {
+    const snapshot = [
+      'withEntries("catalog", () => {',
+      '  start("ready");',
+      ...Array.from({ length: 20 }, (_, index) => [
+        "  record([",
+        `    "row ${index}",`,
+        `    "value-${"x".repeat(160)}",`,
+        "  ]);",
+      ]).flat(),
+      "});",
+    ].join("\n");
+    let cursor = { offset: 1, limit: 2000, encoding: "utf8", raw: true };
+    let seen = "";
+    for (let i = 0; i < 8 && cursor; i++) {
+      const page = safeHostToolResultForModel(
+        "read_file",
+        read(snapshot, cursor, 4096),
+      );
+      expect(page.contentOmitted).toBeUndefined();
+      expect(page.readSpan.start).toBe(seen.length);
+      expect(Buffer.byteLength(JSON.stringify(page))).toBeLessThanOrEqual(4096);
+      seen += page.content;
+      if (seen.length < snapshot.length) {
+        expect(page.truncated).toBe(true);
+        expect(page.content).toMatch(/;\n$/);
+        expect(page.nextRead).toMatchObject({
+          offset: page.range.endLine + 1,
+          encoding: "utf8",
+          fileVersion: "v1",
+          raw: true,
+        });
+      }
+      cursor = page.nextRead;
+    }
+    expect(seen).toBe(snapshot);
+
+    // A later ambiguous value must block extraction of this callback's head.
+    const rejected = snapshot.replace(
+      "});",
+      '  const record = {"id":1,"id":2};\n});',
+    );
+    const unsafe = read(rejected, { offset: 1, limit: 2000 }, 4096);
+    expect(safeHostToolResultForModel("read_file", unsafe).contentOmitted).toBe(
+      true,
+    );
+  });
+
   it.each([
     [
       "starts inside an earlier statement",

@@ -5,8 +5,10 @@ import { CLI_BIN, testHome } from "./_helpers/cli-e2e.js";
 import {
   createDirectorySearchFixture,
   createFileContinuationFixture,
+  createOverlapReadFixture,
   createSearchCompactionFixture,
   createSearchRecoveryFixture,
+  createSingleReadFixture,
 } from "./_helpers/stream-file-continuation.js";
 
 it.each([
@@ -14,6 +16,8 @@ it.each([
   ["Unicode and large-file cursors", false, createFileContinuationFixture],
   ["Unicode and large-file cursors", true, createFileContinuationFixture],
   ["newest complete search batches", true, createSearchCompactionFixture],
+  ["single large read continuations", true, createSingleReadFixture],
+  ["overlapping read continuations", true, createOverlapReadFixture],
   [
     "the narrower search cursor during recovery",
     true,

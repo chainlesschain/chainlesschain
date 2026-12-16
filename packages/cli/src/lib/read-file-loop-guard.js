@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { EXPLORATION_TOOLS } from "./task-progress-tracker.js";
 import { isToolRecoveryPaused } from "./tool-recovery-result.js";
 import {
+  canProjectHostToolExcerpt,
   hostToolOutputIdentity,
   wouldOmitReadFileContent,
 } from "./tool-result-preview.js";
@@ -623,10 +624,29 @@ export class ReadFileLoopGuard {
     );
     const explicitRange =
       Number(args.offset) > 0 && Number(args.limit) > 0 && !page.truncated;
-    let targeted = explicitRange || deliveryRetry;
-    const coveredPrefix = entry.spans.some(
+    const coveredPrefix = entry.spans.find(
       ([start, end]) => start <= span.start && end > span.start,
     );
+    // A missing suffix can be a cut source container. If the caller actually
+    // requested the whole file and it fits, allow the ordinary uncut read once
+    // instead of forcing it back to the same missing excerpt. The provider
+    // still has to receive the bytes before coverage can advance.
+    const wholeFileRetry = Boolean(
+      !covered &&
+      coveredPrefix &&
+      entry.undeliveredReads > 0 &&
+      !entry.wholeFileRetryOffered &&
+      args.offset == null &&
+      args.limit == null &&
+      args.column == null &&
+      !page.range &&
+      !page.truncated &&
+      !page.nextRead &&
+      span.start === 0 &&
+      span.end === span.total &&
+      canProjectHostToolExcerpt(page.content, "read_file"),
+    );
+    let targeted = explicitRange || deliveryRetry || wholeFileRetry;
     let newContent = !covered;
     const hadOutline = !!entry.summary?.outline;
     const canRestoreSection = (candidate, request) => {
@@ -700,7 +720,14 @@ export class ReadFileLoopGuard {
         };
         if (restoring) page.readRecovery.fileVersion = fileVersion;
       } else {
-        const unread = entry.spans[0]?.[0] === 0 ? entry.spans[0][1] : 0;
+        // A truncated request may straddle the end of a later section. Its
+        // unread suffix takes priority over unrelated gaps near the file head.
+        const unread =
+          !covered && coveredPrefix
+            ? coveredPrefix[1]
+            : entry.spans[0]?.[0] === 0
+              ? entry.spans[0][1]
+              : 0;
         if (unread < span.total && !explicitRange && !deliveryRetry) {
           const requestedRange = page.range;
           page = continuePage(unread);
@@ -788,8 +815,9 @@ export class ReadFileLoopGuard {
         }
       }
     }
-    if (deliveryRetry) {
-      entry.deliveryRetryOffered = true;
+    if (deliveryRetry || wholeFileRetry) {
+      if (wholeFileRetry) entry.wholeFileRetryOffered = true;
+      else entry.deliveryRetryOffered = true;
       page.readRecovery = { action: "delivery-retry" };
     }
     entry.spans = mergeSpan(entry.spans, page.readSpan);

@@ -38,6 +38,7 @@ export function canProjectHostToolExcerpt(text, tool) {
     ...EVIDENCE_JSON_POLICY,
     sourceExpressionPolicy: "bounded-source-tokens-v1",
     sourceLiteralPolicy: "explicit-source-containers-v1",
+    sourceSyntaxPolicy: "static-keys-and-conditional-tests-v1",
     maxSourceTokens: 32768,
   });
   const visit = (value, layer) => {
@@ -282,7 +283,7 @@ export function safeHostToolResultForModel(tool, result) {
       const position = hasStart
         ? ` (line ${startLine}, column ${startColumn})`
         : "";
-      safe.hint = `No content delivered. Retry from the same start${position} with a complete surrounding range, or use a focused search. Do not skip this section or repeat an identical request.`;
+      safe.hint = `No content delivered. Retry from the same start${position} with a complete surrounding range. If this was a batch, call read_file alone to give the page more room. Otherwise use a focused search or a whole-file read if it fits. Do not skip this section or repeat an identical batch.`;
     }
   }
   return safe;

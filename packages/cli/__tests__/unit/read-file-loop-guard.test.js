@@ -46,6 +46,38 @@ function fixture({ maxChars = 2600 } = {}) {
 }
 
 describe("ReadFileLoopGuard recovery", () => {
+  it.each([0, 30])(
+    "continues a truncated overlap at its own gap with %i earlier lines read",
+    (prefix) => {
+      const { read } = fixture({ maxChars: 5800 });
+      const lines = Array.from(
+        { length: 600 },
+        (_, i) => "section " + (i + 1) + " " + "x".repeat(90),
+      );
+      const source = lines.join("\n");
+      if (prefix) read({ offset: 1, limit: prefix }, source);
+      const section = read({ offset: 300, limit: 20 }, source);
+      expect(section.range.endLine).toBe(319);
+      const request = { offset: 319, limit: 150 };
+      const overlap = read(request, source);
+      expect(overlap.readRecovery).toMatchObject({
+        action: "continued",
+        requestedRange: { startLine: 319 },
+        resumedRange: { startLine: 320 },
+      });
+      expect(overlap.readSpan.start).toBe(section.readSpan.end);
+      expect(overlap.content.startsWith(lines[319])).toBe(true);
+      expect(overlap.readProgress.newContent).toBe(true);
+      const next = read(overlap.nextRead, source);
+      expect(next.readSpan.start).toBe(overlap.readSpan.end);
+      const gap = read({ offset: 40, limit: 8 }, source);
+      expect(gap.content.startsWith(lines[39])).toBe(true);
+      const changed = read(request, source, "v2");
+      expect(changed.range.startLine).toBe(319);
+      expect(changed.readRecovery).toBeUndefined();
+    },
+  );
+
   it("admits a distinct visible cursor for the same search hit without resetting repeated progress", () => {
     const guard = new ReadFileLoopGuard();
     guard.observeVisibleMessages([]);
@@ -691,6 +723,84 @@ describe("ReadFileLoopGuard recovery", () => {
     expect(entry.summary.reachedEnd).toBe(false);
     expect(entry.undeliveredReads).toBe(0);
     expect(entry.summary.pendingDelivery).toBe(false);
+  });
+
+  it.each([true, false])(
+    "honors one explicit whole-file retry after a lost suffix (delivered: %s)",
+    (deliver) => {
+      const { guard, read } = fixture({ maxChars: 8000 });
+      const show = (page) =>
+        guard.observeVisibleMessages(
+          page ? [{ role: "tool", content: JSON.stringify(page) }] : [],
+        );
+      show();
+      const first = read({ offset: 1, limit: 12 });
+      show(first);
+      const suffix = read(first.nextRead);
+      expect(suffix.range.startLine).toBe(13);
+      show();
+      const whole = read({});
+      expect(whole.content).toBe(document);
+      expect(whole.range).toBeUndefined();
+      expect(whole.readRecovery?.action).toBe("delivery-retry");
+      const state = [...guard.progress.values()][0];
+      expect(state.summary.reachedEnd).toBe(false);
+      show(deliver ? whole : undefined);
+      expect(state.summary.reachedEnd).toBe(deliver);
+      const again = read({});
+      expect(again.content).not.toBe(document);
+      if (!deliver) expect(again.range.startLine).toBe(13);
+    },
+  );
+
+  it("does not restore an ambiguous container as a successful whole-file retry", () => {
+    const { guard, read } = fixture();
+    const source = [
+      "const visible = 1;",
+      "const payload = {",
+      '  "key": 1,',
+      '  "key": 2',
+      "};",
+      "const tail = 2;",
+    ].join("\n");
+    guard.observeVisibleMessages([]);
+    const observe = (page) => {
+      const visible = safeHostToolResultForModel("read_file", page);
+      guard.observeVisibleMessages([{ role: "tool", content: visible }]);
+      return visible;
+    };
+    observe(read({ offset: 1, limit: 1 }, source));
+    expect(observe(read({ offset: 2, limit: 4 }, source)).contentOmitted).toBe(
+      true,
+    );
+    const next = observe(read({}, source));
+    expect(next.contentOmitted).toBe(true);
+    expect(next.readProgress.newContent).toBe(false);
+    expect(next.content).not.toContain("payload");
+  });
+
+  it("retains the bounded small-page retry if the whole file was dropped too", () => {
+    const { guard, read } = fixture({ maxChars: 8000 });
+    const source = document + "\n" + document;
+    guard.observeVisibleMessages([]);
+    guard.observeVisibleMessages([
+      { role: "tool", content: read({ offset: 1, limit: 1 }, source) },
+    ]);
+    for (const args of [
+      { offset: 2, limit: 8 },
+      {},
+      ...Array(4).fill({ offset: 2, limit: 8 }),
+    ]) {
+      read(args, source);
+      guard.observeVisibleMessages([]);
+    }
+    const final = read({ offset: 70, limit: 5 }, source);
+    expect(final.readRecovery.action).toBe("delivery-retry");
+    expect(final.range).toMatchObject({ startLine: 70, endLine: 74 });
+    guard.observeVisibleMessages([]);
+    expect(read({ offset: 70, limit: 5 }, source).code).toBe(
+      "CC_READ_SOURCE_NOT_DELIVERED",
+    );
   });
 
   it("keeps a focused read available when delivery resumes between omissions", () => {

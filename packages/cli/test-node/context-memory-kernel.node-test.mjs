@@ -1923,13 +1923,11 @@ for (const pressureLines of [350, 450]) {
       (_, i) => `entry ${i} ${"A".repeat(184)}`,
     ).join("\n");
     writeFileSync(join(directory, "source.txt"), source);
-    writeFileSync(
-      join(directory, "pressure.txt"),
-      Array.from(
-        { length: pressureLines },
-        (_, i) => `log ${i} ${"z".repeat(91)}`,
-      ).join("\n"),
+    const pressure = Array.from(
+      { length: pressureLines },
+      (_, i) => `log ${i} ${"z".repeat(91)}`,
     );
+    writeFileSync(join(directory, "pressure.txt"), pressure.join("\n"));
     const read = (id, args) => [
       {
         id,
@@ -1938,9 +1936,21 @@ for (const pressureLines of [350, 450]) {
       },
     ];
     const page = { path: "source.txt", offset: 1, limit: 48 };
+    // Individual reads are now paged to fit the provider. Deliver all of the
+    // pressure over multiple turns to exercise eviction, including compaction.
+    const pageSize = 150;
+    const pressureReads = Array.from(
+      { length: Math.ceil(pressureLines / pageSize) },
+      (_, i) =>
+        read("pressure-" + i, {
+          path: "pressure.txt",
+          offset: 1 + i * pageSize,
+          limit: pageSize,
+        }),
+    );
     const { requests, compactions } = await captureFileRequests(directory, [
       read("initial", page),
-      read("pressure", { path: "pressure.txt" }),
+      ...pressureReads,
       read("reread", page),
     ]);
     const result = (request, id) => {
@@ -1949,18 +1959,25 @@ for (const pressureLines of [350, 450]) {
     };
     const initial = result(requests[1], "initial");
     assert.equal(initial.content, source);
-    // With the smaller pressure page the planner has already evicted the
-    // original. With the larger page it can disappear *after* the reread.
-    if (pressureLines === 350)
-      assert.equal(result(requests[2], "initial"), undefined);
-    else {
-      assert.equal(result(requests[2], "initial")?.content, source);
-      assert.ok(compactions.length > 0);
+    for (const [i, [call]] of pressureReads.entries()) {
+      const output = result(requests[i + 2], call.id);
+      assert.equal(
+        output?.content,
+        pressure.slice(i * pageSize, (i + 1) * pageSize).join("\n"),
+      );
     }
-    const reread = result(requests[3], "reread");
+    assert.ok(compactions.length > 0);
+    // Exercise both timing cases. A shorter final page still allows the
+    // original to be visible when the model requests the reread.
+    const before = result(requests.at(-2), "initial");
+    if (pressureLines === 350) assert.equal(before?.content, source);
+    else assert.equal(before, undefined);
+    const last = requests.at(-1);
+    assert.equal(result(last, "initial"), undefined);
+    const reread = result(last, "reread");
     assert.ok(reread, "the provider never received the reread");
     const visible = reread.previousToolCallId
-      ? result(requests[3], reread.previousToolCallId)
+      ? result(last, reread.previousToolCallId)
       : reread;
     assert.ok(visible, "the reread points to an evicted tool result");
     assert.equal(visible.fileVersion, initial.fileVersion);
