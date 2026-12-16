@@ -19,6 +19,7 @@ import {
   NATIVE_TASK_ERRATA_11,
   NATIVE_TASK_ERRATA_12,
   NATIVE_TASK_ERRATA_13,
+  NATIVE_TASK_ERRATA_14,
   isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
@@ -567,6 +568,14 @@ const guidanceErrata11 = {
   },
 };
 
+const guidanceErrata13 = {
+  ...guidanceErrata11,
+  "verify-09": {
+    behaviorReplay:
+      "For the matching control, check the cutoff, the exact requested prefix and the origin of each returned message. In a separate replay, change only one item's origin evidence and verify that the same prefix request is rejected as a whole.",
+  },
+};
+
 const guidanceByErrata = new Map([
   [NATIVE_TASK_ERRATA_1, guidanceErrata1],
   [NATIVE_TASK_ERRATA_2, guidanceErrata2],
@@ -580,13 +589,16 @@ const guidanceByErrata = new Map([
   [NATIVE_TASK_ERRATA_10, guidanceErrata5],
   [NATIVE_TASK_ERRATA_11, guidanceErrata11],
   [NATIVE_TASK_ERRATA_12, guidanceErrata11],
+  [NATIVE_TASK_ERRATA_13, guidanceErrata13],
   [
-    NATIVE_TASK_ERRATA_13,
+    NATIVE_TASK_ERRATA_14,
     {
-      ...guidanceErrata11,
-      "verify-09": {
+      ...guidanceErrata13,
+      "verify-03": {
+        ...guidanceErrata13["verify-03"],
         behaviorReplay:
-          "For the matching control, check the cutoff, the exact requested prefix and the origin of each returned message. In a separate replay, change only one item's origin evidence and verify that the same prefix request is rejected as a whole.",
+          guidanceErrata13["verify-03"].behaviorReplay +
+          " For the three Anthropic negative controls, join claude, the family name and a fictional numeric major version in that order with hyphens.",
       },
     },
   ],
@@ -776,6 +788,7 @@ if (
       "edition-two-errata-eleven": { type: "boolean", default: false },
       "edition-two-errata-twelve": { type: "boolean", default: false },
       "edition-two-errata-thirteen": { type: "boolean", default: false },
+      "edition-two-errata-fourteen": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -798,6 +811,7 @@ if (
     "edition-two-errata-eleven": NATIVE_TASK_ERRATA_11,
     "edition-two-errata-twelve": NATIVE_TASK_ERRATA_12,
     "edition-two-errata-thirteen": NATIVE_TASK_ERRATA_13,
+    "edition-two-errata-fourteen": NATIVE_TASK_ERRATA_14,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");

@@ -16,6 +16,7 @@ import {
   NATIVE_TASK_ERRATA_11,
   NATIVE_TASK_ERRATA_12,
   NATIVE_TASK_ERRATA_13,
+  NATIVE_TASK_ERRATA_14,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -28,6 +29,7 @@ export {
   NATIVE_TASK_ERRATA_11,
   NATIVE_TASK_ERRATA_12,
   NATIVE_TASK_ERRATA_13,
+  NATIVE_TASK_ERRATA_14,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -245,6 +247,13 @@ const taskErrata13 = {
   ),
 };
 
+const taskErrata14 = {
+  ...taskErrata13,
+  "verify-03":
+    taskErrata13["verify-03"] +
+    "构造 Opus、Sonnet、Haiku 三项 Anthropic 反例时，按冻结目录的命名顺序依次写出 claude、家族名和虚构的数字主版本，用连字符分隔。",
+};
+
 export function isUnattendedTaskErrata(errata) {
   return [
     NATIVE_TASK_ERRATA_8,
@@ -253,6 +262,7 @@ export function isUnattendedTaskErrata(errata) {
     NATIVE_TASK_ERRATA_11,
     NATIVE_TASK_ERRATA_12,
     NATIVE_TASK_ERRATA_13,
+    NATIVE_TASK_ERRATA_14,
   ].includes(errata);
 }
 
@@ -291,6 +301,7 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_11, taskErrata11],
   [NATIVE_TASK_ERRATA_12, taskErrata12],
   [NATIVE_TASK_ERRATA_13, taskErrata13],
+  [NATIVE_TASK_ERRATA_14, taskErrata14],
 ]);
 
 function applyNativeTaskEdition(task, errata) {

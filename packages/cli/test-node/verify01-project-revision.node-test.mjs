@@ -24,6 +24,7 @@ import {
   NATIVE_TASK_ERRATA_11,
   NATIVE_TASK_ERRATA_12,
   NATIVE_TASK_ERRATA_13,
+  NATIVE_TASK_ERRATA_14,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -48,6 +49,7 @@ import { outcomeDigest } from "../src/lib/eval/outcomes.js";
 import { validateVerify01Bundle } from "../src/lib/eval/verify01-contracts.js";
 import { prereleasePackageBinding } from "../scripts/verify01-prerelease-package-set.mjs";
 import { assertNativePrereleaseProject } from "../scripts/verify01-native-provider-profile.mjs";
+import { substitutedCampaignCells } from "../scripts/verify01-native-acceptance-report.mjs";
 
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
 const baseProjectCommit = "a".repeat(40);
@@ -943,6 +945,92 @@ test("each errata changes only its selected assignments and first runs and keeps
     assert.match(after, /well-formed but inconsistent source digest/u);
   }
   assert.deepEqual(originChanges, ["verify-09", "first-run-darwin-jetbrains"]);
+  const revisionFourteen =
+    root +
+    "/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-14.json";
+  const errataFourteen = loadNativeProjectRevision({
+    ...options,
+    revisionFile: revisionFourteen,
+  });
+  assert.equal(
+    errataFourteen.revisionBinding.taskErrata,
+    NATIVE_TASK_ERRATA_14,
+  );
+  assert.equal(errataFourteen.projectCommit, errataThirteen.projectCommit);
+  assert.deepEqual(allocation(errataFourteen), allocation(errataThirteen));
+  assert.deepEqual(
+    reviewSpecsForTaskEdition(NATIVE_TASK_EDITION_2, NATIVE_TASK_ERRATA_14),
+    specsTen,
+  );
+  validateVerify01Bundle({
+    ...errataFourteen,
+    expectedPlanDigest:
+      "sha256:358f08c8541c7e7167b8f635371aa25c73856ab6dad15308feb8531004f0f5ca",
+  });
+  const directoryProfile = read(
+    root +
+      "/verify01-package-sets/2026-12-16-lk-candidate189-errata13-directory-v8.json",
+  );
+  const profileFourteen = structuredClone(directoryProfile);
+  profileFourteen.cohort.executionId = "lk-sol62-candidate189-errata14-test-v8";
+  profileFourteen.cohort.taskErrata = NATIVE_TASK_ERRATA_14;
+  profileFourteen.cohort.projectSelection = revisionFourteen;
+  profileFourteen.prepublication.comparisonProject.planDigest =
+    errataFourteen.planDigest;
+  assertNativeTaskEditionPair(directoryProfile, errataThirteen.revisionBinding);
+  assertNativeTaskEditionPair(profileFourteen, errataFourteen.revisionBinding);
+  assert.throws(() =>
+    assertNativeTaskEditionPair(
+      directoryProfile,
+      errataFourteen.revisionBinding,
+    ),
+  );
+  assert.throws(() =>
+    assertNativeTaskEditionPair(
+      profileFourteen,
+      errataThirteen.revisionBinding,
+    ),
+  );
+  const replacements = (project, profile) =>
+    substitutedCampaignCells(
+      { bytes: Buffer.from(JSON.stringify(profile)) },
+      project.plan,
+      project.revisionBinding,
+    );
+  const cells = replacements(errataFourteen, profileFourteen);
+  assert.equal(cells.size, 45);
+  assert.equal(
+    [...cells.values()].filter((c) => c.substitute_platform).length,
+    15,
+  );
+  assert.deepEqual(cells, replacements(errataThirteen, directoryProfile));
+  const oldPrompts = [];
+  const pricingChanges = [];
+  for (const sample of errataFourteen.plan.samples) {
+    const before = promptFor(errataThirteen, directoryProfile, sample);
+    const after = promptFor(errataFourteen, profileFourteen, sample);
+    oldPrompts.push(before);
+    if (before === after) continue;
+    pricingChanges.push(sample.id);
+    assert.match(after, /三项 Anthropic 反例.*claude.*家族名.*数字主版本/u);
+    assert.match(
+      after,
+      /three Anthropic negative controls.*family name.*major version/u,
+    );
+    assert.doesNotMatch(
+      after,
+      /claude-(?:99-|(?:opus|sonnet|haiku)-99)|inherits-legacy-price/u,
+    );
+  }
+  assert.deepEqual(pricingChanges, ["verify-03", "first-run-win32-jetbrains"]);
+  assert.equal(
+    outcomeDigest(oldPrompts),
+    "sha256:5d81edb09ba226e230fa34ba17a8afb7bca08a58ccff58c876655e44d24e0d59",
+  );
+  assert.equal(
+    outcomeDigest(errataThirteen.catalog),
+    "sha256:d1a0403e050378408537d348b5aa68a723a777f10b925c3e0fc4829effbf5ec9",
+  );
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
@@ -954,6 +1042,7 @@ test("each errata changes only its selected assignments and first runs and keeps
     [errataEleven, ["--edition-two-errata-eleven"]],
     [errataTwelve, ["--edition-two-errata-twelve"]],
     [errataThirteen, ["--edition-two-errata-thirteen"]],
+    [errataFourteen, ["--edition-two-errata-fourteen"]],
   ]) {
     const output = fixture(t).file;
     const generated = spawnSync(

@@ -318,6 +318,14 @@ export function lookupRate(provider, model, table = PRICE_TABLE) {
         )
       : null;
   const [, family, major, revision] = anthropicVersion || [];
+  // In older IDs such as claude-3-5-sonnet-20241022 the major precedes
+  // the family. The trailing date must not be read as a new generation.
+  const versionFirstMajor =
+    p === "anthropic" && !anthropicVersion
+      ? /(?:^|[.:/])claude-(\d+)(?:[.-]\d+)?-(?:opus|sonnet|haiku)(?=[.:-]|$)/u.exec(
+          requested,
+        )?.[1]
+      : undefined;
   const datedSnapshot = /^\d{8}$/u.test(revision);
   // Normalize the version separator only for built-in alias matching.
   const alias =
@@ -381,7 +389,7 @@ export function lookupRate(provider, model, table = PRICE_TABLE) {
       }
       if (
         ["opus", "sonnet", "haiku"].includes(e.match) &&
-        Number(major) >= 5 &&
+        Number(major ?? versionFirstMajor) >= 5 &&
         !e.explicitOverride
       )
         continue;
