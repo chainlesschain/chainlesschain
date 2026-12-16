@@ -25,6 +25,7 @@ import {
   NATIVE_TASK_ERRATA_12,
   NATIVE_TASK_ERRATA_13,
   NATIVE_TASK_ERRATA_14,
+  NATIVE_TASK_ERRATA_15,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -854,8 +855,8 @@ test("each errata changes only its selected assignments and first runs and keeps
   assert.throws(() =>
     assertNativeTaskEditionPair(candidate, errataEleven.revisionBinding),
   );
-  const promptFor = (project, profile, sample) => {
-    const spec = specsTen.find((s) => s.taskId === sample.taskId);
+  const promptFor = (project, profile, sample, specs = specsTen) => {
+    const spec = specs.find((s) => s.taskId === sample.taskId);
     const task = project.catalog.tasks.find((t) => t.id === sample.taskId);
     return nativeTaskPrompt(task, spec, sample, {
       followupGuidance: lkFollowupGuidance(profile, "lk", task.id, sample.kind),
@@ -1031,6 +1032,105 @@ test("each errata changes only its selected assignments and first runs and keeps
     outcomeDigest(errataThirteen.catalog),
     "sha256:d1a0403e050378408537d348b5aa68a723a777f10b925c3e0fc4829effbf5ec9",
   );
+  const revisionFifteen =
+    root +
+    "/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-15.json";
+  const errataFifteen = loadNativeProjectRevision({
+    ...options,
+    revisionFile: revisionFifteen,
+  });
+  assert.equal(
+    outcomeDigest(errataFourteen.catalog),
+    "sha256:1d4721734d23954ed9e9bc47107f4036671c4aff564ed77d1a18779bfdb8e8aa",
+  );
+  assert.equal(errataFifteen.revisionBinding.taskErrata, NATIVE_TASK_ERRATA_15);
+  assert.equal(errataFifteen.projectCommit, errataFourteen.projectCommit);
+  assert.deepEqual(allocation(errataFifteen), allocation(errataFourteen));
+  validateVerify01Bundle({
+    ...errataFifteen,
+    expectedPlanDigest:
+      "sha256:01077aa2fb6a3ebe210ad19c7ebdf689cf92ded7435aa3b46b5b21967eb40b7e",
+  });
+  const specsFifteen = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_15,
+  );
+  const profileFifteen = structuredClone(profileFourteen);
+  Object.assign(profileFifteen.cohort, {
+    executionId: "lk-sol62-candidate189-errata15-test-v8",
+    taskErrata: NATIVE_TASK_ERRATA_15,
+    projectSelection: revisionFifteen,
+    taskReviewDigest: outcomeDigest(specsFifteen),
+  });
+  profileFifteen.prepublication.comparisonProject.planDigest =
+    errataFifteen.planDigest;
+  assertNativeTaskEditionPair(profileFifteen, errataFifteen.revisionBinding);
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profileFourteen, errataFifteen.revisionBinding),
+  );
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profileFifteen, errataFourteen.revisionBinding),
+  );
+  assert.deepEqual(cells, replacements(errataFifteen, profileFifteen));
+  const clarifications = [];
+  const requirements = {
+    "verify-01": /LK 聚合目录.*相同的原厂 provider.*只改变 baseUrl/u,
+    "verify-02": /LK 聚合目录.*官方端点记录/u,
+    "verify-03":
+      /离线 LK pricing.*normalizeLkAccountPart.*不能重复打折.*原厂美元估算.*两个独立反例/su,
+    "verify-04":
+      /离线 LK usage.*normalizeLkAccountPart.*不重复扣退款.*原厂美元估算.*内置费率.*不预填 requestInputTokens.*写入时长分量/su,
+    "verify-09": /非空的严格前缀.*用户轮次之前.*重新从权威历史/u,
+    "verify-10":
+      /同名等字节.*indexObserver.*listBackgroundAgentsPage.*不足一页/u,
+    "verify-30": /仅触及所测约束.*额外回退画布.*decodedPixels/u,
+    "verify-34": /单独说明.*进程退出码.*不能把 exitCode 写成报告 JSON 字段/u,
+  };
+  for (const sample of errataFifteen.plan.samples) {
+    const before = promptFor(errataFourteen, profileFourteen, sample);
+    const after = promptFor(
+      errataFifteen,
+      profileFifteen,
+      sample,
+      specsFifteen,
+    );
+    if (before === after) continue;
+    clarifications.push(sample.id);
+    assert.match(after, requirements[sample.taskId]);
+    const spec = specsFifteen.find((s) => s.taskId === sample.taskId);
+    for (const mutation of spec.mutants) {
+      assert.ok(!after.includes(mutation.name));
+      if (mutation.sourcePath) assert.ok(after.includes(mutation.sourcePath));
+    }
+  }
+  assert.deepEqual(clarifications, [
+    "verify-01",
+    "verify-02",
+    "verify-03",
+    "verify-04",
+    "verify-09",
+    "verify-10",
+    "verify-30",
+    "verify-34",
+    "first-run-win32-cli",
+    "first-run-win32-vscode",
+    "first-run-win32-jetbrains",
+    "first-run-linux-cli",
+    "first-run-darwin-jetbrains",
+  ]);
+  assert.deepEqual(
+    specsFifteen
+      .filter((s, i) => outcomeDigest(s) !== outcomeDigest(specsTen[i]))
+      .map((s) => s.taskId),
+    [
+      "verify-03",
+      "verify-04",
+      "verify-09",
+      "verify-10",
+      "verify-30",
+      "verify-34",
+    ],
+  );
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
@@ -1043,6 +1143,7 @@ test("each errata changes only its selected assignments and first runs and keeps
     [errataTwelve, ["--edition-two-errata-twelve"]],
     [errataThirteen, ["--edition-two-errata-thirteen"]],
     [errataFourteen, ["--edition-two-errata-fourteen"]],
+    [errataFifteen, ["--edition-two-errata-fifteen"]],
   ]) {
     const output = fixture(t).file;
     const generated = spawnSync(

@@ -20,6 +20,7 @@ import {
   NATIVE_TASK_ERRATA_12,
   NATIVE_TASK_ERRATA_13,
   NATIVE_TASK_ERRATA_14,
+  NATIVE_TASK_ERRATA_15,
   isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
@@ -604,6 +605,37 @@ const guidanceByErrata = new Map([
   ],
 ]);
 
+const guidanceErrata14 = guidanceByErrata.get(NATIVE_TASK_ERRATA_14);
+guidanceByErrata.set(NATIVE_TASK_ERRATA_15, {
+  ...guidanceErrata14,
+  "verify-03": {
+    ...guidanceErrata14["verify-03"],
+    behaviorReplay:
+      guidanceErrata14["verify-03"].behaviorReplay +
+      " Test LK group rates using an offline pricing response. Keep the discounted LK compute units distinct from the original provider's USD estimate. A native Seed model and a third-party Ark model are separate controls.",
+  },
+  "verify-04": {
+    ...guidanceErrata14["verify-04"],
+    behaviorReplay:
+      guidanceErrata14["verify-04"].behaviorReplay +
+      " Separate the offline LK net usage and refunds from the built-in USD rates. Include a threshold comparison using raw usage components without a precomputed requestInputTokens. Aggregate requests across both tiers with all other grouping conditions held constant.",
+  },
+  "verify-09": {
+    behaviorReplay:
+      guidanceErrata14["verify-09"].behaviorReplay +
+      " Both compacted histories include the user turn immediately after the nonempty prefix. Change only the provenance of a retained item.",
+  },
+  "verify-10": {
+    behaviorReplay:
+      "Check the first index lookup after a same-size update. Independently compare each page including the partial last page with the ordered public fields in the authoritative snapshot.",
+  },
+  "verify-30": {
+    behaviorReplay:
+      behaviorReplayControls["verify-30"] +
+      " Keep the canvas size fixed within each pair. One additional frame should exceed only the selected budget. Include a rejection where only the additional fallback canvas pushes the total over the pixel limit.",
+  },
+});
+
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
   if (!lkFollowupBudgets(manifest, provider)) return "";
   const updated = guidanceByErrata.get(manifest.cohort?.taskErrata)?.[taskId];
@@ -789,6 +821,7 @@ if (
       "edition-two-errata-twelve": { type: "boolean", default: false },
       "edition-two-errata-thirteen": { type: "boolean", default: false },
       "edition-two-errata-fourteen": { type: "boolean", default: false },
+      "edition-two-errata-fifteen": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -812,6 +845,7 @@ if (
     "edition-two-errata-twelve": NATIVE_TASK_ERRATA_12,
     "edition-two-errata-thirteen": NATIVE_TASK_ERRATA_13,
     "edition-two-errata-fourteen": NATIVE_TASK_ERRATA_14,
+    "edition-two-errata-fifteen": NATIVE_TASK_ERRATA_15,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");

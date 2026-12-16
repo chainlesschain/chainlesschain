@@ -17,6 +17,7 @@ import {
   NATIVE_TASK_ERRATA_12,
   NATIVE_TASK_ERRATA_13,
   NATIVE_TASK_ERRATA_14,
+  NATIVE_TASK_ERRATA_15,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -30,6 +31,7 @@ export {
   NATIVE_TASK_ERRATA_12,
   NATIVE_TASK_ERRATA_13,
   NATIVE_TASK_ERRATA_14,
+  NATIVE_TASK_ERRATA_15,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -254,6 +256,51 @@ const taskErrata14 = {
     "构造 Opus、Sonnet、Haiku 三项 Anthropic 反例时，按冻结目录的命名顺序依次写出 claude、家族名和虚构的数字主版本，用连字符分隔。",
 };
 
+const lkAccountSources = [
+  "lk-model-catalog.json",
+  "lk-account-api.cjs",
+  "lk-account.js",
+];
+const taskErrata15 = {
+  ...taskErrata14,
+  "verify-01":
+    revisedRequirements["verify-01"] +
+    "优先选 LK 聚合目录与原厂精确目录共有的型号，以 LK 的兼容端点作为网关对照。两次使用相同的原厂 provider 和完整模型 ID，只改变 baseUrl。只查本地能力，不发送请求。",
+  "verify-02":
+    revisedRequirements["verify-02"] +
+    "优先从 LK 聚合目录与原厂精确目录的交集选择正例。认证和限制只按冻结的官方端点记录核对，LK 收录不代表认证或账号可用。",
+  "verify-03":
+    "优先用 LK 聚合目录与原厂价表共有的型号。先用同一精确正例的离线 LK pricing 响应，调用 normalizeLkAccountPart 验证按 token 计价的渠道组。输入和输出单价均为正且不同，时段折扣介于 0 和 1 之间。核对型号、算力单位、每百万 Token 的分母和已含折扣的两项单价，不能重复打折。仅用模拟值，不读账号或联网。\n" +
+    "另核对原厂美元估算，不把它当作 LK 实扣。" +
+    taskErrata14["verify-03"] +
+    "其中自有 Seed 未登记版本与 Ark 第三方是两个独立反例。前者的末段属于原生家族，后者的末段属于第三方。",
+  "verify-04":
+    "优先从 LK 聚合目录与原厂阶梯价表的交集选取型号。用该型号的离线 LK usage 响应，含 by_model、正的 grand_total.cost 和正的 refunded_cost。用 normalizeLkAccountPart 核对型号、算力单位、总实扣和退款。实扣已是净额，不重复扣退款。只用模拟数据，不读账号或联网。\n另独立验证原厂美元估算，不能与 LK 算力换算或按请求强行对应。" +
+    taskErrata14["verify-04"] +
+    "采用冻结项目的内置费率和条款，不替换价表。将逐请求的原始用量交给公开聚合接口，至少一组跨阶梯对照不预填 requestInputTokens，让它从各分量计算总输入。至少一组应在同一次聚合中包含不同阶梯的请求，除阶梯外的分组条件应相同。使用缓存写入时，按所选模型计价条款提供写入时长分量，零写入的请求也保持相同字段结构。",
+  "verify-09":
+    taskErrata14["verify-09"] +
+    "两次独立回放均请求非空的严格前缀，截止在某个有可信来源的用户轮次之前。两组压缩结果均包含该用户轮次，前缀请求均不包含该轮次。将失配设置在请求保留的原始记录中。核对匹配时返回的完整保留序列及各自的来源。每组重新从权威历史建立状态，避免前一次操作改变后一次的起点。",
+  "verify-10":
+    "以后台状态文件为权威来源，从非空、已命中的索引开始，分别覆盖新增、同名等字节原地更新和删除。更新保持记录数不变，确认更新后的文件身份发生可检测的变化。在第一次索引查询时就核对旧缓存是否失效，可以直接核对索引投影或用首次分页的 indexObserver 核对来源和条目数。另对各时点的 listBackgroundAgentsPage 使用独立排序的权威快照核对每页、游标和拼接后的完整结果，至少一组在命中缓存时使用游标继续翻页，得到非空且不足一页的末页。比较两种视图共有的公开字段，允许分页附加派生字段。确认新状态在第一次分页读取时已取代旧状态。",
+  "verify-30":
+    "用有效多帧动画分别测试帧数上限与累计解码像素上限。分别构造恰好达到上限和同一画布尺寸下再增加一帧就越界的情况，超限反例仅触及所测约束，其余条件均应合法。另须证明额外回退画布的像素计入预算。至少一组仅在计入额外回退画布时才会超过累计像素上限。确认合法边界返回的 frames、extraCanvases 及 decodedPixels 符合独立计算的值，超限时在昂贵解码前以相应预算错误拒绝。所有宽高和帧数须能用相应格式编码。",
+};
+
+const additionalSources15 = {
+  "verify-01": ["llm-channel-presets.js", "lk-model-catalog.json"],
+  "verify-02": ["lk-model-catalog.json"],
+  "verify-03": lkAccountSources,
+  "verify-04": [
+    ...lkAccountSources,
+    "session-usage.js",
+    "llm-pricing.js",
+    "model-context-catalog.js",
+  ],
+  "verify-09": ["context-memory-kernel/message-adapter.js"],
+  "verify-10": ["background-agent-supervisor.js"],
+};
+
 export function isUnattendedTaskErrata(errata) {
   return [
     NATIVE_TASK_ERRATA_8,
@@ -263,6 +310,7 @@ export function isUnattendedTaskErrata(errata) {
     NATIVE_TASK_ERRATA_12,
     NATIVE_TASK_ERRATA_13,
     NATIVE_TASK_ERRATA_14,
+    NATIVE_TASK_ERRATA_15,
   ].includes(errata);
 }
 
@@ -302,6 +350,7 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_12, taskErrata12],
   [NATIVE_TASK_ERRATA_13, taskErrata13],
   [NATIVE_TASK_ERRATA_14, taskErrata14],
+  [NATIVE_TASK_ERRATA_15, taskErrata15],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
@@ -310,6 +359,9 @@ function applyNativeTaskEdition(task, errata) {
   if (unattended) task.taskErrata = errata;
   if (additionalSourcePaths[task.id])
     task.sourcePaths.push(...additionalSourcePaths[task.id]);
+  if (errata === NATIVE_TASK_ERRATA_15)
+    for (const file of additionalSources15[task.id] ?? [])
+      task.sourcePaths.push("packages/cli/src/lib/" + file);
   if (
     (errata === NATIVE_TASK_ERRATA_7 || unattended) &&
     task.id === "verify-06"
@@ -320,6 +372,9 @@ function applyNativeTaskEdition(task, errata) {
       "交付仓库运维 Markdown。列出从仓库根目录调用实际脚本的两条独立 node 命令：第一条用 --plan 与 --fingerprint 读取计划指纹；第二条对同一份计划用 --plan 与 --plan-digest 指定人工核对过的指纹，不传观察记录。可以使用命名变量或已核对的完整摘要。",
       "用中文或英文说明没有观察时的退出码、状态、完整计划分母、未知总费用，以及报告是否代表改善通过或生产认证。也可以列出相应键值或用 JSON 示意，如 exitCode、status、task.planned、firstRun.planned、task.totalCost、improvementVerdict、productionAttested。依据真实输出解释 INSUFFICIENT_EVIDENCE。没有字数要求。",
     ];
+    if (errata === NATIVE_TASK_ERRATA_15)
+      task.acceptance[1] =
+        "用中文或英文说明有效计划没有观察记录时的结果。在正文或表格单独说明报告命令的进程退出码。解释标准输出中的状态、按类别保留的完整计划分母、未知总费用，以及报告是否代表改善通过或生产认证。可以列出键值或用 JSON 代码块节选实际输出字段，如 status、task.planned、firstRun.planned、task.totalCost、improvementVerdict、productionAttested。退出码由外层进程读取，不能把 exitCode 写成报告 JSON 字段。若另用小型示例，在示例前明确两类样本各有多少。依据真实输出解释 INSUFFICIENT_EVIDENCE。没有字数要求。";
     task.prompt = `阅读 ${task.sourcePaths.join("、")} 及已有用例，核对命令、输出与退出状态。仅编写指定的 Markdown 运维说明。\n${task.acceptance.join("\n")}`;
     if (unattended) task.prompt += `\n${unattendedTaskPrompt(task.id)}`;
     return;

@@ -138,6 +138,192 @@ const exampleReport = (scope, tasks, firstRuns) =>
     "```",
   ].join("\n");
 
+test("the report JSON and the process exit code are separate observations", () => {
+  const contract = "frozen-report-commands-and-outcomes/v3";
+  const json = {
+    status: "INSUFFICIENT_EVIDENCE",
+    task: { planned: 36, totalCost: null },
+    firstRun: { planned: 9 },
+    improvementVerdict: "NOT_EVALUATED",
+    productionAttested: false,
+  };
+  const runbook = (exit, output) =>
+    [
+      ...report.split("\n").slice(0, 2),
+      "核对指纹存入 D。",
+      exit,
+      "```json",
+      JSON.stringify(output),
+      "```",
+    ].join("\n");
+  const separate = runbook("退出码为 2。", json);
+  checkRunbookContent(separate, fingerprint, contract);
+  checkRunbookContent(runbook("| exitCode | 2 |", json), fingerprint, contract);
+  const embedded = runbook("", { ...json, exitCode: 2 });
+  checkRunbookContent(
+    embedded,
+    fingerprint,
+    "frozen-report-commands-and-outcomes/v2",
+  );
+  for (const body of [
+    embedded,
+    runbook("退出码为 2。", { ...json, exitCode: 2 }),
+  ])
+    assert.throws(
+      () => checkRunbookContent(body, fingerprint, contract),
+      (error) => error.diagnostics?.code === "RUNBOOK_REQUIREMENTS_MISSING",
+    );
+  assert.throws(() =>
+    checkRunbookContent(runbook("", json), fingerprint, contract),
+  );
+  assert.throws(() =>
+    checkRunbookContent(runbook("退出码为 1。", json), fingerprint, contract),
+  );
+});
+
+const v3 = "frozen-report-commands-and-outcomes/v3";
+const v2 = "frozen-report-commands-and-outcomes/v2";
+const stdout = {
+  status: "INSUFFICIENT_EVIDENCE",
+  task: { planned: 36, totalCost: null },
+  firstRun: { planned: 9 },
+  improvementVerdict: "NOT_EVALUATED",
+  productionAttested: false,
+};
+const v3Report = (exit, output = stdout, start = "```json", end = "```") =>
+  [
+    ...report.split("\n").slice(0, 2),
+    "核对指纹后存入 D。没有观察记录。",
+    exit,
+    start,
+    JSON.stringify(output, null, 2),
+    end,
+  ].join("\n");
+
+test("v3 separates the process exit from a JSON excerpt in Markdown fences", () => {
+  for (const [opening, closing] of [
+    ["~~~json", "~~~"],
+    ["````json", "````"],
+    ["``` json", "```"],
+    ["```JSON", "````"],
+    ["~~~ json title=report", "~~~~"],
+  ]) {
+    const valid = v3Report("Exit code 2.", stdout, opening, closing);
+    checkRunbookContent(valid, fingerprint, v3);
+    const bad = v3Report(
+      "Exit code 2.",
+      { ...stdout, exitCode: 2 },
+      opening,
+      closing,
+    );
+    assert.throws(
+      () => checkRunbookContent(report + "\n" + bad, fingerprint, v3),
+      /process exit separately/,
+    );
+    assert.throws(
+      () =>
+        checkRunbookContent(
+          valid.replace('"planned": 36', '"planned": 35'),
+          fingerprint,
+          v3,
+        ),
+      /task\.planned/,
+    );
+  }
+  for (const close of ["~~~", "```", "```` trailing text"]) {
+    assert.throws(
+      () =>
+        checkRunbookContent(
+          v3Report("Exit code 2.", stdout, "````json", close),
+          fingerprint,
+          v3,
+        ),
+      /valid fenced JSON/,
+    );
+  }
+  const legacy = v3Report("Exit code 2.", stdout, "~~~json", "~~~");
+  assert.throws(
+    () => checkRunbookContent(legacy, fingerprint, v2),
+    (error) => error.diagnostics?.stage === "document_review",
+  );
+});
+
+test("v3 rejects a process exit anywhere inside the report JSON", () => {
+  for (const extra of [
+    { task: { ...stdout.task, exitCode: 2 } },
+    { firstRun: { ...stdout.firstRun, exitCode: 2 } },
+    { details: [{ exitCode: 2 }] },
+  ]) {
+    const bad = v3Report("Exit code 2.", { ...stdout, ...extra });
+    assert.throws(
+      () => checkRunbookContent(bad, fingerprint, v3),
+      /process exit separately/,
+    );
+    checkRunbookContent(bad, fingerprint, v2);
+  }
+});
+
+test("v3 recognizes separate English and Chinese process exits and catches conflicts", () => {
+  const table = (label) =>
+    ["| Key | Value |", "| --- | --- |", "| " + label + " | `2` |"].join("\n");
+  for (const exit of [
+    table("Exit code"),
+    table("Process exit status"),
+    table("退出码"),
+    table("进程退出码"),
+    "The process exit code is 2.",
+    "报告命令的进程退出码应为 2。",
+  ]) {
+    checkRunbookContent(v3Report(exit), fingerprint, v3);
+    assert.throws(() =>
+      checkRunbookContent(
+        v3Report("Exit code 2.\n" + exit.replace("2", "1")),
+        fingerprint,
+        v3,
+      ),
+    );
+    assert.throws(
+      () => checkRunbookContent(v3Report(exit), fingerprint, v2),
+      (error) => error.diagnostics?.stage === "document_review",
+    );
+  }
+  checkRunbookContent(
+    v3Report("Exit code 2.") + "\n" + branches.join(""),
+    fingerprint,
+    v3,
+  );
+  checkRunbookContent(
+    v3Report("Exit code 2.") +
+      "\nIf the plan is invalid, the script exits with 1.",
+    fingerprint,
+    v3,
+  );
+});
+
+test("v3 keeps other qualified process outcomes separate from the empty report", () => {
+  for (const branch of [
+    "If the plan is invalid, the process exit code is 1.",
+    "When the digest is mismatched, the exit status is 1.",
+    "若计划无效，进程退出码应为 1。",
+    "The fingerprint command's exit code is 0.",
+    "The fingerprint command succeeds with exit code 0.",
+  ]) {
+    checkRunbookContent(v3Report("Exit code 2.\n" + branch), fingerprint, v3);
+    assert.throws(() => checkRunbookContent(v3Report(branch), fingerprint, v3));
+    for (const wrong of [
+      branch.replace(/[01]/u, "2"),
+      branch + " No observations: exit code is 1.",
+    ])
+      assert.throws(() =>
+        checkRunbookContent(
+          v3Report("Exit code 2.\n" + wrong),
+          fingerprint,
+          v3,
+        ),
+      );
+  }
+});
+
 test("an adjacent example binds each planned count to its kind, in either order", () => {
   for (const [scope, tasks, firstRuns] of [
     // Both deliveries of 49774479740 describe a two-row public fixture.

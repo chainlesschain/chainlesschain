@@ -453,7 +453,7 @@ export function parseReviewTests(result, options = {}) {
   }
 }
 
-export function applyReviewMutation(source, mutant) {
+function locateReviewChange(source, mutant) {
   const alternatives =
     mutant.alternatives === undefined ? [] : mutant.alternatives;
   requireCondition(Array.isArray(alternatives), "invalid behavioral mutation");
@@ -484,8 +484,40 @@ export function applyReviewMutation(source, mutant) {
       source.indexOf(matches[0].find, matches[0].offset + 1) < 0,
     `mutation ${mutant.name} no longer has one exact match; independent re-review required`,
   );
-  const { find, replace, offset } = matches[0];
-  return source.slice(0, offset) + replace + source.slice(offset + find.length);
+  return matches[0];
+}
+
+export function applyReviewMutation(source, mutant) {
+  const edits = [locateReviewChange(source, mutant)];
+  // One public constraint may be enforced at several independent stages.
+  // Resolve every anchor against the same unmodified source before applying any.
+  if (mutant.additionalReplacements !== undefined) {
+    requireCondition(
+      Array.isArray(mutant.additionalReplacements) &&
+        mutant.additionalReplacements.length > 0,
+      "invalid behavioral mutation",
+    );
+    for (const part of mutant.additionalReplacements) {
+      requireCondition(
+        part && Object.keys(part).sort().join(",") === "find,replace",
+        "invalid behavioral mutation",
+      );
+      edits.push(locateReviewChange(source, { ...part, name: mutant.name }));
+    }
+  }
+  let end = source.length;
+  for (const { offset, find, replace } of edits.sort(
+    (a, b) => b.offset - a.offset,
+  )) {
+    requireCondition(
+      offset + find.length <= end,
+      "overlapping behavioral mutation",
+    );
+    source =
+      source.slice(0, offset) + replace + source.slice(offset + find.length);
+    end = offset;
+  }
+  return source;
 }
 
 export function reviewStageDeadline(now, externalDeadline) {
@@ -773,7 +805,20 @@ function parseRunbookJson(source) {
   return report;
 }
 
-function runbookFacts(body) {
+function containsReportExit(report) {
+  const pending = [report];
+  while (pending.length) {
+    const value = pending.pop();
+    if (!value || typeof value !== "object") continue;
+    for (const [key, child] of Object.entries(value)) {
+      if (key.toLowerCase() === "exitcode") return true;
+      if (child && typeof child === "object") pending.push(child);
+    }
+  }
+  return false;
+}
+
+function runbookFacts(body, separateExit) {
   // A report excerpt or Markdown field/value table is an alternative to prose.
   const fields = new Map();
   const add = (key, value) => {
@@ -827,13 +872,30 @@ function runbookFacts(body) {
   for (let i = 0; i < lines.length; i++) {
     const text = lines[i].trim();
     if (!text) continue;
-    if (/^\x60{3}json$/iu.test(text)) {
+    // V2 retains its literal three-backtick delimiters. V3 uses Markdown's
+    // matching fence character and allows a closing fence at least as long.
+    const fence = separateExit
+      ? /^(\x60{3,}|~{3,})[ \t]*json(?:[ \t]+.*)?$/iu.exec(text)?.[1]
+      : /^(\x60{3})json$/iu.exec(text)?.[1];
+    if (fence) {
       const start = ++i;
-      while (i < lines.length && lines[i].trim() !== "\x60\x60\x60") i++;
+      while (i < lines.length) {
+        const close = lines[i].trim();
+        if (
+          close === fence ||
+          (separateExit &&
+            close.startsWith(fence) &&
+            /^(?:\x60+|~+)$/u.test(close))
+        )
+          break;
+        i++;
+      }
       const entries = [];
+      let report;
       try {
         if (i === lines.length) throw new Error("unterminated JSON block");
-        flatten(parseRunbookJson(lines.slice(start, i).join("\n")), entries);
+        report = parseRunbookJson(lines.slice(start, i).join("\n"));
+        flatten(report, entries);
       } catch {
         runbookFailure(
           "document",
@@ -844,6 +906,15 @@ function runbookFacts(body) {
           ],
         );
       }
+      if (separateExit && containsReportExit(report))
+        runbookFailure(
+          "document",
+          "RUNBOOK_REQUIREMENTS_MISSING",
+          "document_rejected",
+          [
+            "Describe the command's process exit separately from its standard output. Show only actual report fields in a JSON example.",
+          ],
+        );
       collect(previous, entries);
       // Example strings and comments inside report values cannot supply the
       // independent explanation of the full plan or a command invocation.
@@ -854,10 +925,13 @@ function runbookFacts(body) {
     if (text.startsWith("|")) {
       const entries = [];
       for (; i < lines.length && lines[i].trim().startsWith("|"); i++) {
-        const pair = lines[i]
-          .replace(/[\x60*]/gu, "")
-          .trim()
-          .match(pairPattern);
+        let row = lines[i].replace(/[\x60*]/gu, "").trim();
+        if (separateExit)
+          row = row.replace(
+            /^\|\s*(?:(?:process\s+)?exit\s+(?:code|status)|(?:进程)?退出(?:码|状态|代码))\s*\|/iu,
+            "| exitCode |",
+          );
+        const pair = row.match(pairPattern);
         if (pair) entries.push(pair.slice(1));
       }
       i--;
@@ -904,8 +978,39 @@ function withoutInputErrorExits(prose) {
     );
 }
 
-export function checkRunbookContent(body, fingerprint) {
-  const { fields, outsideJson } = runbookFacts(body);
+function separateProcessExits(prose) {
+  // A qualified fingerprint or invalid-input exit cannot establish the
+  // no-observations result, even if the author put 2 in the wrong branch.
+  const qualified = (expected) => (_, boundary, code) => {
+    if (code !== expected)
+      runbookFailure(
+        "document_review",
+        "RUNBOOK_INTERPRETATION_UNRESOLVED",
+        "requires_review",
+        ["Resolve the conflicting interpretations of the command's exit code."],
+      );
+    return boundary;
+  };
+  return prose
+    .replace(/\b(exit\s+(?:code|status))\s+is(?=\s*\d)/giu, "$1")
+    .replace(/(退出(?:码|状态|代码))应为(?=\s*\d)/gu, "$1为")
+    .replace(
+      /(^|[.!?;\n])[ \t]*(?:if|when) (?:the )?(?:plan|input|file|digest|fingerprint) is (?:invalid|missing|mismatched),[ \t]*(?:the )?(?:process )?exit (?:code|status) (\d+)\b/giu,
+      qualified("1"),
+    )
+    .replace(
+      /(^|[。；;\n])[ \t]*(?:若|如果)?(?:计划|输入|文件|参数)(?:无效|缺失|不合法)时?[，,][ \t]*(?:进程)?退出(?:码|状态|代码)(?:为|是)?[ \t]*(\d+)\b/gu,
+      qualified("1"),
+    )
+    .replace(
+      /(^|[.!?;\n])[ \t]*(?:the )?fingerprint command(?:['’]s (?:process )?exit (?:code|status)| succeeds with exit (?:code|status)| exits with(?: code)?) (\d+)\b/giu,
+      qualified("0"),
+    );
+}
+
+export function checkRunbookContent(body, fingerprint, contract) {
+  const separateExit = contract === "frozen-report-commands-and-outcomes/v3";
+  const { fields, outsideJson } = runbookFacts(body, separateExit);
   const lines = outsideJson
     .replace(/(?:\\|(?<!\x60)\x60)\r?\n[ \t]+/gu, " ")
     .split(/\r?\n/u);
@@ -978,7 +1083,8 @@ export function checkRunbookContent(body, fingerprint) {
     .replace(/(?:不能|不可以|无法|并未)(?:证明|表明|作为)/gu, "");
   // The runbook may document fingerprint, invalid-input and baseline exits.
   // Exclude only those locally qualified codes from the empty-report check.
-  const emptyReportExits = withoutInputErrorExits(prose)
+  const exitProse = separateExit ? separateProcessExits(prose) : prose;
+  const emptyReportExits = withoutInputErrorExits(exitProse)
     .replace(
       /(^|[。；\n])\s*第一条命令校验计划[，,]成功时退出\s*0(?=[。；，,\n]|$)/gu,
       "$1",
@@ -1239,6 +1345,8 @@ export function verifyDocument(workspace, spec, runner) {
   if (spec.runbookContract) {
     if (
       !baselineMatches ||
+      (spec.runbookContract === "frozen-report-commands-and-outcomes/v3" &&
+        containsReportExit(report)) ||
       report.task.planned !== 36 ||
       report.firstRun.planned !== 9 ||
       report.improvementVerdict !== "NOT_EVALUATED" ||
@@ -1252,7 +1360,7 @@ export function verifyDocument(workspace, spec, runner) {
           "The trusted script's no-observations report differs from its public contract.",
         ],
       );
-    checkRunbookContent(body, fingerprint.stdout.trim());
+    checkRunbookContent(body, fingerprint.stdout.trim(), spec.runbookContract);
   } else
     requireCondition(
       baselineMatches,
@@ -1298,6 +1406,35 @@ function assertRunbookExecution(result, expected, operation) {
     ]);
 }
 
+// Source owners come from the pinned operator spec. The next change must see
+// pristine bytes even if it targets a different file or an assertion fails.
+export function runReviewMutation(workspace, spec, mutant, runner, mutation) {
+  const sourcePath = mutant.sourcePath ?? spec.sourcePath;
+  const file = regularFile(workspace, sourcePath);
+  const original = fs.readFileSync(file);
+  const changed = applyReviewMutation(original.toString("utf8"), mutant);
+  mutation.sourceSha256 = hash(Buffer.from(changed));
+  if (mutant.sourcePath) {
+    mutation.sourcePath = sourcePath;
+    mutation.originalSha256 = hash(original);
+  }
+  try {
+    fs.writeFileSync(file, changed);
+    const syntax = runner.run(["node", "--check", `/workspace/${sourcePath}`]);
+    requireCondition(
+      syntax.status === 0 && !syntax.error && !syntax.signal,
+      "behavioral mutation has invalid syntax",
+    );
+    return runner.tests(spec.expectedFiles, true);
+  } finally {
+    requireCondition(
+      regularFile(workspace, sourcePath) === file,
+      "mutated source identity changed before restoration",
+    );
+    fs.writeFileSync(file, original);
+  }
+}
+
 export function runReviewStage(
   workspaceInput,
   spec,
@@ -1329,7 +1466,6 @@ export function runReviewStage(
     mutations: [],
     executions: runner.executions,
   };
-  let sourceFile, original;
   try {
     const version = runner.run(["node", "--version"]);
     requireCondition(
@@ -1429,8 +1565,6 @@ export function runReviewStage(
         kind: "candidate",
         ...runner.tests(spec.expectedFiles),
       });
-      sourceFile = regularFile(workspace, spec.sourcePath);
-      original = fs.readFileSync(sourceFile);
       requireCondition(
         spec.mutants.length > 0,
         "behavioral mutants are required",
@@ -1438,30 +1572,18 @@ export function runReviewStage(
       for (const mutant of spec.mutants) {
         const mutation = { name: mutant.name };
         try {
-          const changed = applyReviewMutation(
-            original.toString("utf8"),
+          const result = runReviewMutation(
+            workspace,
+            spec,
             mutant,
+            runner,
+            mutation,
           );
-          mutation.sourceSha256 = hash(Buffer.from(changed));
-          fs.writeFileSync(sourceFile, changed);
-          const syntax = runner.run([
-            "node",
-            "--check",
-            `/workspace/${spec.sourcePath}`,
-          ]);
-          requireCondition(
-            syntax.status === 0 && !syntax.error && !syntax.signal,
-            "behavioral mutation has invalid syntax",
-          );
-          receipt.mutations.push({
-            ...mutation,
-            ...runner.tests(spec.expectedFiles, true),
-          });
+          receipt.mutations.push({ ...mutation, ...result });
         } catch (error) {
           receipt.failedMutation = { ...mutation, failure: error.message };
           throw error;
         }
-        fs.writeFileSync(sourceFile, original);
       }
     }
     receipt.pass = true;
@@ -1476,13 +1598,6 @@ export function runReviewStage(
     receipt.detail = error.message;
     receipt.failure = error.diagnostics;
   } finally {
-    if (sourceFile && original) {
-      requireCondition(
-        regularFile(workspace, spec.sourcePath) === sourceFile,
-        "mutated source identity changed before restoration",
-      );
-      fs.writeFileSync(sourceFile, original);
-    }
     try {
       runner.close();
     } catch (error) {
