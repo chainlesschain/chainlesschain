@@ -6,7 +6,7 @@ CLI **0.166.189** targets VS Code **0.37.225** and JetBrains **0.4.239**. Until 
 
 File searches and reads share Unicode cursors across context compaction. For UTF-16LE without a BOM, specify `encoding: "utf16le"`. Save a UTF-8 copy before editing. Web Chat and Cowork keep interrupted drafts in the current browser tab and never resend an uncertain submission automatically. Prompt hooks receive image types and byte sizes without attachment paths or contents.
 
-The release requires independent passes for all 36 maintenance tasks and nine first installations, followed by the package CI checks. The optional diagnostic request counter leaves ordinary Agent limits unchanged. Automatic Skill promotion remains on hold.
+The preceding VERIFY01 candidate passed 31 of 36 maintenance tasks and all nine first installations, including one infrastructure retry. Five maintenance cases remain under investigation for a later version. These results apply to the earlier candidate and do not certify this build. The optional diagnostic request counter leaves ordinary Agent limits unchanged. Automatic Skill promotion remains on hold.
 
 ## CLI 0.166.188 and IDE pairing
 

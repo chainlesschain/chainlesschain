@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import { executing } from "../helpers/linux-process-state.js";
 import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -17,16 +18,6 @@ const environment = Object.fromEntries(
   Object.entries(process.env).filter(([, value]) => typeof value === "string"),
 );
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function executing(pid) {
-  try {
-    const stat = fs.readFileSync(`/proc/${pid}/stat`, "utf8");
-    return !["Z", "X"].includes(stat.slice(stat.lastIndexOf(")") + 2)[0]);
-  } catch (error) {
-    if (error.code === "ENOENT") return false;
-    throw error;
-  }
-}
 
 describe.skipIf(process.platform !== "linux")(
   "Linux subreaper: real adopted descendants",

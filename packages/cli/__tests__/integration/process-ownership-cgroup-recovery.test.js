@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { executing } from "../helpers/linux-process-state.js";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -24,15 +25,6 @@ const brokerUrl = new URL(
   "../../src/lib/process-execution-broker/index.js",
   import.meta.url,
 ).href;
-const executing = (pid) => {
-  try {
-    const stat = fs.readFileSync(`/proc/${pid}/stat`, "utf8");
-    return !["Z", "X"].includes(stat.slice(stat.lastIndexOf(")") + 2)[0]);
-  } catch (error) {
-    if (error.code === "ENOENT") return false;
-    throw error;
-  }
-};
 
 describe.skipIf(!eligible)("real delegated cgroup2 restart recovery", () => {
   afterAll(() => {

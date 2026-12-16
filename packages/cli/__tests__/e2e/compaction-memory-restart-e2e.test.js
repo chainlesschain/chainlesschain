@@ -14,6 +14,10 @@ const STATE_FIXTURE = fileURLToPath(
 );
 const temporaryParent = fs.realpathSync.native(os.tmpdir());
 const prompt = "RESTART_TOPIC list the workspace and read evidence.txt";
+const evidenceIndex = Array.from(
+  { length: 320 },
+  (_, index) => `evidence-${index}-${"section-".repeat(10)}index.txt`,
+);
 
 function isolatedEnvironment(root) {
   // Do not carry deployment descriptors, provider credentials, NODE_OPTIONS,
@@ -242,9 +246,11 @@ describe("real CLI compaction and independent-process Memory recovery", () => {
             path.join(cwd, "file-memory.md"),
             "FILE_MEMORY_OLD_99317",
           );
-          // A batch of read_file calls now shares the remaining context.
-          // Use a directory listing and one full page to cross both the
-          // message-count and token thresholds in the explicit 16K window.
+          // Mixed read batches share the context budget, even when there
+          // is just one read_file. Give list_dir about 40 KiB of real entries
+          // so compaction in the 16K window does not rely on a full file page.
+          for (const name of evidenceIndex)
+            fs.writeFileSync(path.join(cwd, name), "");
           fs.writeFileSync(
             path.join(cwd, "evidence.txt"),
             Array.from(
@@ -319,6 +325,16 @@ describe("real CLI compaction and independent-process Memory recovery", () => {
           await writer.done;
           if (entry === "headless") expect(writer.code, writer.stderr).toBe(0);
           else expect(writer.signal !== null || writer.code !== 0).toBe(true);
+          const results = writer.events.filter(
+            (event) => event.type === "tool_result",
+          );
+          const listed = results.find((event) => event.tool === "list_dir");
+          const read = results.find((event) => event.tool === "read_file");
+          expect(listed?.is_error).toBe(false);
+          expect(read?.is_error).toBe(false);
+          const names = new Set(listed.result.entries.map((item) => item.name));
+          expect(evidenceIndex.every((name) => names.has(name))).toBe(true);
+          expect(read.result.content).toContain("a-0: ");
           const compactions = writer.events.filter(
             (event) => event.type === "compaction",
           );
