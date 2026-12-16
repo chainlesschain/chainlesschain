@@ -5164,6 +5164,7 @@ export async function _withPostEditDiagnostics(
   additionalDirectories,
   managedCheckpoint = false,
   writtenContent = null,
+  readFileLoopGuard = null,
 ) {
   // Parsing the bytes we just wrote is safe even when starting a language
   // server is forbidden. Feed definite local import mistakes back in the same
@@ -5176,8 +5177,9 @@ export async function _withPostEditDiagnostics(
             persisted: true,
             testsExecuted: false,
             relativeImports: "not-checked",
+            namedImports: "unverified",
             message:
-              "File saved. This file operation did not run tests. Any import feedback checks explicit JavaScript relative references only and does not establish test or task acceptance.",
+              "File saved. This file operation did not run tests. relativeImports checks paths only. For explicit relative JS imports, verify any unchecked names against the module's exports. Static feedback does not establish test or task acceptance.",
           },
         }
       : result;
@@ -5199,12 +5201,21 @@ export async function _withPostEditDiagnostics(
           filePath,
           content: writtenContent,
           workspaceRoot: root,
+          namedExportEvidence: (target, stat) =>
+            readFileLoopGuard?.namedExportEvidence?.(target, stat),
         });
         enriched = {
           ...enriched,
           validation: {
             ...enriched.validation,
             relativeImports: checked.status,
+            namedImports: !checked.checkedNamedImports
+              ? "unverified"
+              : checked.uncheckedNamedImports || checked.truncated
+                ? "partial"
+                : "checked",
+            checkedNamedImports: checked.checkedNamedImports,
+            uncheckedNamedImports: checked.uncheckedNamedImports,
             checkedReferences: checked.checkedReferences,
             uncheckedReferences: checked.uncheckedReferences.length,
             truncated: checked.truncated,
@@ -6151,7 +6162,7 @@ async function executeToolInner(
           return readFileLoopGuard
             ? readFileLoopGuard.read(
                 { ...args, encoding: decoded.encoding },
-                { filePath, fileVersion },
+                { filePath, fileVersion, toolCallId, device: fileStat.dev },
                 readPage,
                 (charOffset) => {
                   const prefix = render().slice(0, charOffset);
@@ -6230,6 +6241,7 @@ async function executeToolInner(
             additionalDirectories,
             managedCheckpoint || hermeticExecution,
             args.content,
+            readFileLoopGuard,
           ),
           filePath,
           cwd,
@@ -6443,6 +6455,7 @@ async function executeToolInner(
             additionalDirectories,
             managedCheckpoint || hermeticExecution,
             newContent,
+            readFileLoopGuard,
           ),
           filePath,
           cwd,
@@ -6547,6 +6560,7 @@ async function executeToolInner(
             additionalDirectories,
             managedCheckpoint || hermeticExecution,
             result.content,
+            readFileLoopGuard,
           ),
           filePath,
           cwd,

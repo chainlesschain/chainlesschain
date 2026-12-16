@@ -3,6 +3,11 @@ import { isDeepStrictEqual } from "node:util";
 import { EXPLORATION_TOOLS } from "./task-progress-tracker.js";
 import { isToolRecoveryPaused } from "./tool-recovery-result.js";
 import {
+  FILE_IMPORT_LIMITS,
+  summarizeDirectExports,
+} from "./file-import-diagnostics.js";
+import { textFileVersion } from "./text-file-encoding.js";
+import {
   canProjectHostToolExcerpt,
   hostToolOutputIdentity,
   wouldOmitReadFileContent,
@@ -64,6 +69,42 @@ function pageFingerprint(page) {
     .update(JSON.stringify([start, end, total]))
     .update(page.content)
     .digest("hex");
+}
+
+// Reassemble only exact, simultaneously visible built-in pages. Coverage
+// counters, search results, assistant text and retained excerpts cannot prove
+// a module's export surface. Never keep a source copy after this observation.
+function summarizeVisibleModule(entry, visibleTools) {
+  const pages = [];
+  for (const [id, digest] of entry.modulePages) {
+    const page = visibleTools.get(id);
+    if (
+      page?.path === entry.summary.path &&
+      page.fileVersion === entry.fileVersion &&
+      page.encoding === "utf8" &&
+      page.hashed === false &&
+      !page.contentOmitted &&
+      !page.contentTruncated &&
+      typeof page.content === "string" &&
+      page.content.length <= entry.total &&
+      page.content.isWellFormed() &&
+      page.readSpan?.total === entry.total &&
+      pageFingerprint(page) === digest
+    )
+      pages.push(page);
+  }
+  let text = "";
+  for (const page of pages.sort(
+    (a, b) => a.readSpan.start - b.readSpan.start,
+  )) {
+    if (page.readSpan.start !== text.length) continue;
+    text += page.content;
+    // A line-bounded page excludes the separator consumed by its readSpan.
+    if (page.readSpan.end === text.length + 1) text += "\n";
+    if (page.readSpan.end !== text.length) return null;
+    if (text.length === entry.total) return summarizeDirectExports(text);
+  }
+  return undefined;
 }
 
 function boundedSection(offset, limit) {
@@ -240,6 +281,7 @@ export class ReadFileLoopGuard {
     this.visibleRequest++;
     this.visiblePages = [];
     this.visiblePageCursors.clear();
+    const visibleTools = new Map();
     // These are visibility witnesses only. Authorization requires an exact
     // match to the cursor and source range confirmed by the reader below.
     const retainCursor = (
@@ -320,6 +362,12 @@ export class ReadFileLoopGuard {
         continue;
       }
       retain(value);
+      const id = message.tool_call_id;
+      if (typeof id === "string" && id.length <= 256)
+        visibleTools.set(
+          id,
+          visibleTools.has(id) || !value?.readSpan ? null : value,
+        );
       const pending = this.pendingSearches.get(message.tool_call_id);
       if (pending) {
         // Compaction may omit a whole tool batch or shorten a page. Only
@@ -351,6 +399,15 @@ export class ReadFileLoopGuard {
       for (const pending of entry.pendingPages) {
         if (this.isPageVisible(pending.page)) {
           delivered = true;
+          if (pending.moduleCallId) {
+            entry.modulePages ??= new Map();
+            entry.modulePages.set(
+              pending.moduleCallId,
+              pageFingerprint(pending.page),
+            );
+            if (entry.modulePages.size > FILE_IMPORT_LIMITS.modulePages)
+              entry.modulePages.delete(entry.modulePages.keys().next().value);
+          }
           entry.confirmedSpans = mergeSpan(
             entry.confirmedSpans,
             pending.page.readSpan,
@@ -388,6 +445,10 @@ export class ReadFileLoopGuard {
           entry.confirmedSpans[0]?.[0] === 0 ? entry.confirmedSpans[0][1] : 0;
         entry.summary.readThrough = through;
         entry.summary.reachedEnd = through >= entry.total;
+        if (delivered && entry.summary.reachedEnd && entry.modulePages) {
+          entry.exportHashes = summarizeVisibleModule(entry, visibleTools);
+          if (entry.exportHashes !== undefined) delete entry.modulePages;
+        }
         entry.summary.pendingDelivery = false;
         if (entry.confirmedCursor)
           Object.assign(entry.summary, entry.confirmedCursor);
@@ -397,6 +458,20 @@ export class ReadFileLoopGuard {
         }
       }
     }
+  }
+
+  namedExportEvidence(filePath, stat) {
+    for (const raw of [false, true]) {
+      const entry = this.progress.get(keyFor(filePath, { raw }));
+      if (
+        entry?.exportHashes &&
+        entry.summary.path === filePath &&
+        entry.device === stat.dev &&
+        entry.fileVersion === textFileVersion(stat)
+      )
+        return entry.exportHashes;
+    }
+    return null;
   }
 
   isPageVisible(page) {
@@ -615,12 +690,18 @@ export class ReadFileLoopGuard {
    * readPage accepts normal tool arguments; continuePage accepts a character
    * offset into the same rendered file and returns a bounded page there.
    */
-  read(args, { filePath, fileVersion }, readPage, continuePage) {
+  read(
+    args,
+    { filePath, fileVersion, toolCallId, device },
+    readPage,
+    continuePage,
+  ) {
     const key = keyFor(filePath, args);
     let entry = this.progress.get(key);
     if (!entry || entry.fileVersion !== fileVersion) {
       entry = {
         fileVersion,
+        device,
         spans: [],
         confirmedSpans: [],
         pendingPages: [],
@@ -942,6 +1023,20 @@ export class ReadFileLoopGuard {
       entry.confirmedSpans = entry.spans.map((span) => [...span]);
     } else {
       entry.pendingPages.push({
+        moduleCallId:
+          entry.exportHashes === undefined &&
+          process.env.CC_EDIT_DIAGNOSTICS !== "0" &&
+          typeof toolCallId === "string" &&
+          toolCallId.length > 0 &&
+          toolCallId.length <= 256 &&
+          device !== undefined &&
+          entry.device === device &&
+          /\.(?:m?js)$/.test(filePath) &&
+          page.encoding === "utf8" &&
+          page.hashed === false &&
+          page.readSpan.total <= FILE_IMPORT_LIMITS.moduleBytes
+            ? toolCallId
+            : null,
         page: {
           path: page.path,
           fileVersion: page.fileVersion,

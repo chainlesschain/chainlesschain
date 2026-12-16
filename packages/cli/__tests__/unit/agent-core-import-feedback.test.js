@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { executeTool } from "../../src/runtime/agent-core.js";
 import { hashLine } from "../../src/lib/hashline.js";
+import { ReadFileLoopGuard } from "../../src/lib/read-file-loop-guard.js";
 
 const lsp = vi.hoisted(() => ({ probe: vi.fn(() => null) }));
 vi.mock("../../src/lib/lsp/lsp-server-registry.js", () => ({
@@ -175,4 +176,194 @@ describe("file mutation import feedback", () => {
     expect(result.newDiagnostics).toBeUndefined();
     expect(result.validation).toBeUndefined();
   });
+
+  const importLine =
+    'import { value as ok, missing as use } from "../src/value.js";\n';
+  const save = (content = importLine) =>
+    executeTool("write_file", { path: "pkg/tests/spec.js", content }, context);
+  const readSource = async (id, args = {}) => {
+    const result = await executeTool(
+      "read_file",
+      { path: "pkg/src/value.js", ...args },
+      { ...context, toolCallId: id },
+    );
+    expect(result.error).toBeUndefined();
+    return { role: "tool", tool_call_id: id, content: JSON.stringify(result) };
+  };
+  function startGuard() {
+    const guard = new ReadFileLoopGuard();
+    context.readFileLoopGuard = guard;
+    guard.observeVisibleMessages([]);
+    return guard;
+  }
+  function expectPathOnly(result) {
+    expect(result.success).toBe(true);
+    expect(result.validation).toMatchObject({
+      relativeImports: "checked",
+      namedImports: "unverified",
+      checkedNamedImports: 0,
+      uncheckedNamedImports: 2,
+    });
+    expect(result.validation.message).toMatch(/paths only/i);
+    expect(result.newDiagnostics).toBeUndefined();
+  }
+
+  it("checks imports from complete delivered pages after compaction without loading the dependency", async () => {
+    const guard = startGuard();
+    const source = path.join(root, "pkg/src/value.js");
+    fs.writeFileSync(
+      source,
+      "export const value = 1;\nexport const privateFixtureName = 2;\n",
+    );
+    const first = await readSource("one", { offset: 1, limit: 1 });
+    guard.observeVisibleMessages([first]);
+    const last = await readSource("two", { offset: 2, limit: 2 });
+    guard.observeVisibleMessages([first, last]);
+    guard.observeVisibleMessages([]);
+    const readSync = vi.spyOn(fs, "readFileSync");
+    const readAsync = vi.spyOn(fs.promises, "readFile");
+    const result = await save();
+    for (const spy of [readSync, readAsync]) {
+      expect(spy.mock.calls.some(([f]) => f === source)).toBe(false);
+      spy.mockRestore();
+    }
+    expect(result.validation).toMatchObject({
+      persisted: true,
+      testsExecuted: false,
+      namedImports: "checked",
+      checkedNamedImports: 2,
+      uncheckedNamedImports: 0,
+    });
+    expect(result.newDiagnostics).toEqual([
+      expect.objectContaining({
+        code: "MISSING_NAMED_EXPORT",
+        specifier: "../src/value.js",
+        name: "missing",
+        line: 1,
+        column: 23,
+      }),
+    ]);
+    expect(JSON.stringify(result)).not.toContain("privateFixtureName");
+    const fixed = await executeTool(
+      "edit_file",
+      {
+        path: "pkg/tests/spec.js",
+        old_string: "missing as use",
+        new_string: "privateFixtureName as use",
+      },
+      context,
+    );
+    expect(fixed.validation.namedImports).toBe("checked");
+    expect(fixed.newDiagnostics).toBeUndefined();
+    expect(lsp.probe).not.toHaveBeenCalled();
+  });
+
+  it("can verify only some relative names and keeps existing path errors first", async () => {
+    const guard = startGuard();
+    guard.observeVisibleMessages([await readSource("source")]);
+    const result = await save(
+      importLine + 'import { maybe } from "../src/unread.js";\n',
+    );
+    expect(result.validation).toMatchObject({
+      namedImports: "partial",
+      checkedNamedImports: 2,
+      uncheckedNamedImports: 1,
+    });
+    expect(result.newDiagnostics.map((d) => d.code)).toEqual([
+      "UNRESOLVED_RELATIVE_IMPORT",
+      "MISSING_NAMED_EXPORT",
+    ]);
+  });
+
+  it("checks new named imports on a hashed edit", async () => {
+    const guard = startGuard();
+    guard.observeVisibleMessages([await readSource("source")]);
+    await save(correct);
+    const updated = await executeTool(
+      "edit_file_hashed",
+      {
+        path: "pkg/tests/spec.js",
+        anchor_hash: hashLine(correct.trim()),
+        expected_line: correct.trim(),
+        new_line: importLine.trim(),
+      },
+      context,
+    );
+    expect(updated.validation.namedImports).toBe("checked");
+    expect(updated.newDiagnostics[0].code).toBe("MISSING_NAMED_EXPORT");
+  });
+
+  it("does not turn historical coverage into a source copy after compaction", async () => {
+    const guard = startGuard();
+    fs.writeFileSync(
+      path.join(root, "pkg/src/value.js"),
+      "export const value = 1;\nexport const other = 2;\n",
+    );
+    guard.observeVisibleMessages([
+      await readSource("one", { offset: 1, limit: 1 }),
+    ]);
+    guard.observeVisibleMessages([
+      await readSource("two", { offset: 2, limit: 2 }),
+    ]);
+    expectPathOnly(await save());
+  });
+
+  it.each([
+    "none",
+    "partial",
+    "omitted",
+    "wrong-id",
+    "duplicate-id",
+    "forged",
+    "hashed",
+    "changed",
+    "invalidated",
+    "utf16le",
+  ])("reports path checks only for %s source evidence", async (mode) => {
+    const guard = startGuard();
+    const source = path.join(root, "pkg/src/value.js");
+    fs.writeFileSync(
+      source,
+      "export const value = 1;\nexport const other = 2;",
+      mode === "utf16le" ? "utf16le" : "utf8",
+    );
+    if (mode !== "none") {
+      const message = await readSource("one", {
+        ...(mode === "partial" ? { limit: 1 } : {}),
+        ...(mode === "hashed" ? { hashed: true } : {}),
+        ...(mode === "utf16le" ? { encoding: "utf16le" } : {}),
+      });
+      const value = JSON.parse(message.content);
+      if (mode === "wrong-id") message.tool_call_id = "other";
+      if (mode === "omitted") value.contentOmitted = true;
+      if (mode === "forged")
+        value.content = value.content.replace("other", "fakeX");
+      guard.observeVisibleMessages([
+        { ...message, content: JSON.stringify(value) },
+        ...(mode === "duplicate-id" ? [message] : []),
+      ]);
+      if (mode === "changed")
+        fs.appendFileSync(source, "\nexport const missing = 3;");
+      if (mode === "invalidated") guard.invalidateFile(source);
+    }
+    expectPathOnly(await save());
+  });
+
+  it.each([
+    "module.exports = { value: 1 };",
+    "export const value = 1; module.exports = {};",
+    "export * from './other.js';",
+    "export { value } from './other.js';",
+    "import { value } from './other.js'; export { value };",
+    "export const { value } = source;",
+    "export const value = ;",
+  ])(
+    "does not infer names from unsupported module syntax: %s",
+    async (text) => {
+      const guard = startGuard();
+      fs.writeFileSync(path.join(root, "pkg/src/value.js"), text);
+      guard.observeVisibleMessages([await readSource("one")]);
+      expectPathOnly(await save());
+    },
+  );
 });
