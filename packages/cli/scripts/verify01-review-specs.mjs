@@ -10,6 +10,7 @@ export const NATIVE_TASK_ERRATA_8 = "native-maintenance-36plus9/v2-errata-8";
 export const NATIVE_TASK_ERRATA_9 = "native-maintenance-36plus9/v2-errata-9";
 export const NATIVE_TASK_ERRATA_10 = "native-maintenance-36plus9/v2-errata-10";
 export const NATIVE_TASK_ERRATA_11 = "native-maintenance-36plus9/v2-errata-11";
+export const NATIVE_TASK_ERRATA_12 = "native-maintenance-36plus9/v2-errata-12";
 
 export const VERIFY01_REVIEW_SPECS = [
   {
@@ -703,6 +704,7 @@ export function reviewSpecsForTaskEdition(edition, errata) {
         NATIVE_TASK_ERRATA_9,
         NATIVE_TASK_ERRATA_10,
         NATIVE_TASK_ERRATA_11,
+        NATIVE_TASK_ERRATA_12,
       ].includes(errata) &&
       additionalErrata6Mutants[spec.taskId]
     )

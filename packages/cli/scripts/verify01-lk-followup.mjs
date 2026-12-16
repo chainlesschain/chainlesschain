@@ -17,6 +17,7 @@ import {
   NATIVE_TASK_ERRATA_9,
   NATIVE_TASK_ERRATA_10,
   NATIVE_TASK_ERRATA_11,
+  NATIVE_TASK_ERRATA_12,
   isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
@@ -555,6 +556,16 @@ const guidanceErrata5 = {
   },
 };
 
+const guidanceErrata11 = {
+  ...guidanceErrata5,
+  "verify-06": {
+    ...guidanceErrata5["verify-06"],
+    verifiedRepair:
+      guidanceErrata5["verify-06"].verifiedRepair +
+      " Pass the constructed router through Orchestrator's agentRouter dependency and verify that the declared backends are effective before addTask. Reuse the existing tests' task-scoped ingress fixture for actual offline decomposition.",
+  },
+};
+
 const guidanceByErrata = new Map([
   [NATIVE_TASK_ERRATA_1, guidanceErrata1],
   [NATIVE_TASK_ERRATA_2, guidanceErrata2],
@@ -566,18 +577,8 @@ const guidanceByErrata = new Map([
   [NATIVE_TASK_ERRATA_8, guidanceErrata5],
   [NATIVE_TASK_ERRATA_9, guidanceErrata5],
   [NATIVE_TASK_ERRATA_10, guidanceErrata5],
-  [
-    NATIVE_TASK_ERRATA_11,
-    {
-      ...guidanceErrata5,
-      "verify-06": {
-        ...guidanceErrata5["verify-06"],
-        verifiedRepair:
-          guidanceErrata5["verify-06"].verifiedRepair +
-          " Pass the constructed router through Orchestrator's agentRouter dependency and verify that the declared backends are effective before addTask. Reuse the existing tests' task-scoped ingress fixture for actual offline decomposition.",
-      },
-    },
-  ],
+  [NATIVE_TASK_ERRATA_11, guidanceErrata11],
+  [NATIVE_TASK_ERRATA_12, guidanceErrata11],
 ]);
 
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
@@ -762,6 +763,7 @@ if (
       "edition-two-errata-nine": { type: "boolean", default: false },
       "edition-two-errata-ten": { type: "boolean", default: false },
       "edition-two-errata-eleven": { type: "boolean", default: false },
+      "edition-two-errata-twelve": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -782,6 +784,7 @@ if (
     "edition-two-errata-nine": NATIVE_TASK_ERRATA_9,
     "edition-two-errata-ten": NATIVE_TASK_ERRATA_10,
     "edition-two-errata-eleven": NATIVE_TASK_ERRATA_11,
+    "edition-two-errata-twelve": NATIVE_TASK_ERRATA_12,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");
