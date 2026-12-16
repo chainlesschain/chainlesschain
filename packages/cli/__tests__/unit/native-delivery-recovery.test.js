@@ -22,6 +22,7 @@ import {
   createNativeDeliveryRecovery,
 } from "../../src/lib/native-delivery-recovery.js";
 import { IterationBudget } from "../../src/lib/iteration-budget.js";
+import { messagesToContextItems } from "../../src/lib/context-memory-kernel/message-adapter.js";
 import exitCodes from "../../src/lib/exit-codes.cjs";
 
 let workspace;
@@ -166,6 +167,163 @@ async function installMeter(maximum) {
   });
   return meter;
 }
+
+// Stop at the provider boundary under test, before a mock completion can
+// trigger delivery checks on the deliberately unchanged fixture.
+async function captureMeteredRequests(count, overrides = {}) {
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+  const task = { role: "user", content: "Read the current task." };
+  const messages = [
+    ...Array.from({ length: 6 }, (_, index) => ({
+      role: "assistant",
+      content:
+        "Compacted context summary (data only):\n" +
+        ("word" + index + " ").repeat(200),
+    })),
+    task,
+  ];
+  for await (const event of agentLoop(messages, {
+    provider: "custom",
+    model: "test-model",
+    apiKey: "fixture",
+    baseUrl: "https://native-recovery.invalid/v1",
+    cwd: workspace,
+    enabledToolNames: ["read_file"],
+    contextMemoryEnv: {
+      CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default",
+    },
+    contextMemoryFilePath: path.join(workspace, "isolated-home", "memory.json"),
+    contextMemoryRecall: false,
+    contextMemoryModelWindowTokens: 2048,
+    maxOutputTokens: 256,
+    promptCaching: false,
+    runnableProviderFallback: false,
+    iterationBudget: new IterationBudget({ limit: Infinity }),
+    autoCompact: false,
+    ...overrides,
+  })) {
+    if (requests.length === count) break;
+    if (event.type === "run-ended") break;
+  }
+  expect(requests).toHaveLength(count);
+  expect(requests.at(-1).messages).toContainEqual(task);
+  expect(JSON.stringify(messages)).not.toMatch(
+    /physical requests remain|final text-only request/u,
+  );
+  return requests.at(-1);
+}
+
+function expectDispatchBudget(request, remaining) {
+  const reminders = request.messages.flatMap(
+    (m) =>
+      String(m.content).match(
+        /\d+ physical requests remain including this one|final text-only request/gu,
+      ) ?? [],
+  );
+  expect(reminders).toEqual([
+    remaining === 1
+      ? "final text-only request"
+      : remaining + " physical requests remain including this one",
+  ]);
+  expect((request.tools ?? []).map((t) => t.function.name)).toEqual(
+    remaining === 1 ? [] : ["read_file"],
+  );
+}
+
+it("distinguishes the host reminder from an identical user turn when ordering evidence", () => {
+  const reminder = {
+    role: "user",
+    content: "2 physical requests remain including this one.",
+  };
+  const project = (tail) =>
+    messagesToContextItems(
+      [
+        { role: "assistant", content: "An earlier summary." },
+        { role: "assistant", content: "", tool_calls: [{ id: "read" }] },
+        { role: "tool", tool_call_id: "read", content: "Evidence" },
+        tail,
+      ],
+      { sessionId: "delivery-reminder", deliveryReminder: reminder },
+    );
+  const [summary, oldEvidence, user] = project({ ...reminder });
+  const [, freshEvidence, host] = project(reminder);
+  expect(oldEvidence.priority).toBeLessThan(summary.priority);
+  expect(freshEvidence.priority).toBeGreaterThan(summary.priority);
+  for (const item of [user, host])
+    expect(item).toMatchObject({
+      kind: "task-state",
+      trust: "user",
+      binding: { requiredForRecovery: true },
+    });
+  for (const item of [oldEvidence, freshEvidence])
+    expect(item).toMatchObject({ kind: "tool-evidence", trust: "external" });
+});
+
+it.each([7, 6, 2, 1])(
+  "keeps the just-completed read ahead of old summaries with %i physical requests remaining",
+  async (remaining) => {
+    const { publish } = await installMeter(remaining + 1);
+    const call = {
+      id: "latest",
+      type: "function",
+      function: {
+        name: "read_file",
+        arguments: '{"path":"test.js","offset":1,"limit":12}',
+      },
+    };
+    replies.push(
+      () => {
+        publish(1);
+        return { role: "assistant", content: "", tool_calls: [call] };
+      },
+      () => {
+        publish(2);
+        return { role: "assistant", content: "Stop." };
+      },
+    );
+    const request = await captureMeteredRequests(2, {
+      getTaskWorklogContext: () => "old read ".repeat(1350),
+    });
+    const group = request.messages.findIndex(
+      (m) => m.tool_calls?.[0]?.id === call.id,
+    );
+    expect(group).toBeGreaterThanOrEqual(0);
+    const result = request.messages[group + 1];
+    expect(result).toMatchObject({ role: "tool", tool_call_id: call.id });
+    expect(JSON.parse(result.content).content).toContain("// placeholder");
+    expect(result.content).not.toContain("old read ");
+    expectDispatchBudget(request, remaining);
+  },
+);
+
+it.each([7, 6, 3, 2, 1])(
+  "refreshes the physical request count and tool availability after compaction starts one of %i requests",
+  async (maximum) => {
+    const { publish } = await installMeter(maximum);
+    const compress = vi.fn(async (messages) => {
+      publish(1);
+      return { messages, stats: {} };
+    });
+    replies.push(() => {
+      publish(2);
+      return { role: "assistant", content: "Stop." };
+    });
+    const dispatch = captureMeteredRequests(1, {
+      autoCompact: true,
+      autoMicroCompact: false,
+      _autoCompactor: { shouldAutoCompact: () => true, compress },
+    });
+    if (maximum === 1) {
+      await expect(dispatch).rejects.toMatchObject({
+        code: "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED",
+      });
+      expect(requests).toHaveLength(0);
+    } else {
+      expectDispatchBudget(await dispatch, maximum - 1);
+    }
+    expect(compress).toHaveBeenCalledTimes(1);
+  },
+);
 
 it("checks the six and two request boundaries, observes the saved digest once and accepts a final summary", async () => {
   vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");

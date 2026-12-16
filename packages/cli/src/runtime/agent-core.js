@@ -16572,32 +16572,28 @@ export async function* agentLoop(messages, options) {
         }
       }
     }
-    const deliveryState = nativeDeliveryRecovery?.physicalState?.(
-      budget.remaining(),
-    );
+    const remainingTurns = budget.remaining();
+    let deliveryState = nativeDeliveryRecovery?.physicalState?.(remainingTurns);
     const deliveryRemaining = Math.min(
       budget.remaining(),
       deliveryState?.remainingPhysicalRequests ?? Infinity,
     );
-    const checkpoint = await deliveryCheckpoint?.(
-      budget.remaining(),
-      consecutiveDeliveryReadRounds,
-      hasFileContentChanges,
-    );
-    const physicalReminder =
-      deliveryState &&
-      (checkpoint?.kind === "physical-delivery-checkpoint" ||
-        checkpoint?.kind === "physical-final-status");
+    const checkDelivery = () =>
+      deliveryCheckpoint?.(
+        remainingTurns,
+        consecutiveDeliveryReadRounds,
+        hasFileContentChanges,
+      );
+    // Compaction can consume physical requests. Let signed profiles take
+    // their checkpoint only after that work, before selecting tools.
+    let checkpoint = deliveryState ? null : await checkDelivery();
     if (checkpoint) {
-      // A physical counter and its file snapshot expire with this dispatch.
-      // Inserting them into live history repeats stale counts after a retry.
-      if (!physicalReminder)
-        appendMessages(
-          markRuntimeOnlySessionMessage({
-            role: "user",
-            content: checkpoint.prompt,
-          }),
-        );
+      appendMessages(
+        markRuntimeOnlySessionMessage({
+          role: "user",
+          content: checkpoint.prompt,
+        }),
+      );
       const evidence = { ...checkpoint, ...deliveryState };
       delete evidence.prompt;
       if (nativeDeliveryRecovery)
@@ -17505,6 +17501,32 @@ export async function* agentLoop(messages, options) {
     _throwBackgroundUsageFailureState(backgroundUsageFailureState);
     _throwSettledBackgroundUsageFailure(backgroundSubAgents);
 
+    let physicalReminder;
+    if (deliveryState) {
+      deliveryState = nativeDeliveryRecovery.physicalState(remainingTurns);
+      if (deliveryState?.remainingPhysicalRequests === 0)
+        yield* nativeDeliveryRecovery.observeBudget(remainingTurns);
+      checkpoint = await checkDelivery();
+      if (checkpoint) {
+        const { prompt, ...evidence } = checkpoint;
+        const reminder = markRuntimeOnlySessionMessage({
+          role: "user",
+          content: prompt,
+        });
+        if (
+          checkpoint.kind === "physical-delivery-checkpoint" ||
+          checkpoint.kind === "physical-final-status"
+        )
+          physicalReminder = reminder;
+        else appendMessages(reminder);
+        yield {
+          type: "native-delivery-recovery",
+          ...evidence,
+          ...deliveryState,
+        };
+      }
+    }
+
     // Turn-scoped context injection (open-agents prepareCall parity).
     // prepareCall runs fresh each iteration and returns an ephemeral
     // system-message supplement that is NOT persisted to messages history.
@@ -17663,12 +17685,7 @@ export async function* agentLoop(messages, options) {
         ];
       }
     }
-    if (physicalReminder) {
-      callMessages = [
-        ...callMessages,
-        { role: "user", content: checkpoint.prompt },
-      ];
-    }
+    if (physicalReminder) callMessages = [...callMessages, physicalReminder];
     // Role normalization is request-only: durable history remains unchanged
     // for tool settlement and canonical compaction authority comparisons.
     let projectedUserTaskBinding = currentUserTaskBinding;
@@ -17922,6 +17939,7 @@ export async function* agentLoop(messages, options) {
             getProviderToolDefinitions(iterationToolOptions),
           contextMemoryTrustedSystemIndexes,
           contextMemoryOptionalReadContextId: optionalReadContextId,
+          contextMemoryDeliveryReminder: physicalReminder,
           // Independent review uses its existing merged requirement journal and
           // validates every original requirement after planning below.
           contextMemoryRequiredUserBinding: independentReviewContext?.active

@@ -337,6 +337,7 @@ export async function prepareCanonicalProviderContext(
         allowedSinks: [sink],
         trustCurrentSystemPolicy: true,
         trustedSystemIndexes: options.contextMemoryTrustedSystemIndexes,
+        deliveryReminder: options.contextMemoryDeliveryReminder,
         requiredUserMessage:
           requiredUserIndex === null
             ? null
