@@ -156,6 +156,135 @@ it.each(["cli", "vscode", "jetbrains"])(
   },
 );
 
+it.each([
+  ["cli", "const { test } = require('vitest');\n", "vitest-commonjs-require"],
+  ["vscode", "it('works', () => missingHelper());\n", "unbound-identifier"],
+  ["jetbrains", "it('works', () => { await run(); });\n", "javascript-syntax"],
+])(
+  "rechecks the edited test after a static warning and a read on %s",
+  async (entry, invalid, code) => {
+    const file = "sample.test.js";
+    fs.writeFileSync(path.join(workspace, file), "// placeholder\n");
+    vi.stubEnv("CC_FORMAL_QUALITY_EVAL_ALLOWED_FILES", JSON.stringify([file]));
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+    vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
+    const { publish } = await installMeter(12);
+    const box = fs.mkdtempSync(path.join(workspace, "operator-"));
+    vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
+    const updated = 'it("works", () => expect(1).toBe(2));\n';
+    const digest =
+      "sha256:" + createHash("sha256").update(updated).digest("hex");
+    const checks = [];
+    const timer = setInterval(() => {
+      const pending = path.join(box, "request.json");
+      const response = path.join(box, "response.json");
+      if (!fs.existsSync(pending) || fs.existsSync(response)) return;
+      const request = JSON.parse(fs.readFileSync(pending, "utf8"));
+      checks.push([requests.length, request.files]);
+      fs.writeFileSync(
+        response,
+        JSON.stringify({
+          id: request.id,
+          status: "candidate-failed",
+          code: "CANDIDATE_ASSERTION_FAILED",
+          path: file,
+          line: 1,
+        }),
+      );
+    }, 10);
+    const read = {
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id: "read-after-save",
+          type: "function",
+          function: {
+            name: "read_file",
+            arguments: JSON.stringify({ path: file }),
+          },
+        },
+      ],
+    };
+    const done = {
+      role: "assistant",
+      content: "Reported the unresolved check.",
+    };
+    replies = [
+      write(file, invalid),
+      read,
+      write(file, updated),
+      done,
+      done,
+    ].map((reply, i) => () => {
+      publish(i + 1);
+      return reply;
+    });
+    try {
+      const { events } = await drive(Infinity);
+      const warnings = events.filter(
+        (e) => e.kind === "candidate-static-preflight-checkpoint",
+      );
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0].issues[0].code).toBe(code);
+      expect(checks).toEqual([[3, [{ path: file, digest }]]]);
+      expect(
+        events
+          .filter((e) => e.kind?.endsWith("-continuation"))
+          .map((e) => e.kind),
+      ).toEqual(["candidate-execution-preflight-continuation"]);
+      expect(JSON.stringify(requests[3])).toContain(
+        "CANDIDATE_ASSERTION_FAILED",
+      );
+      expect(requests.length).toBeLessThanOrEqual(5);
+    } finally {
+      clearInterval(timer);
+    }
+  },
+);
+
+it("retains a terminal static warning after interim reads of an invalid draft", async () => {
+  const file = "example.spec.js";
+  const absolute = path.join(workspace, file);
+  fs.writeFileSync(absolute, "// placeholder\n");
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+  const box = fs.mkdtempSync(path.join(workspace, "operator-"));
+  vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
+  vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
+  const meter = await installMeter(12);
+  const recovery = await createNativeDeliveryRecovery({
+    cwd: workspace,
+    hermeticExecution: true,
+    exactToolNames: true,
+    fileMutationScope: { allowedPaths: [file] },
+  });
+  fs.writeFileSync(absolute, "it('example', () => absent());\n");
+  meter.publish(1);
+  expect(await recovery.checkpoint(Infinity, 0, true)).toMatchObject({
+    kind: "candidate-static-preflight-checkpoint",
+    issues: [{ name: "absent" }],
+  });
+  for (const n of [2, 3, 4]) {
+    meter.publish(n);
+    expect(await recovery.checkpoint(Infinity, n - 1, true)).toBeNull();
+  }
+  fs.writeFileSync(absolute, "it('example', () => anotherMissing());\n");
+  meter.publish(5);
+  expect(await recovery.checkpoint(Infinity, 0, true)).toMatchObject({
+    kind: "candidate-static-preflight-checkpoint",
+    issues: [{ name: "anotherMissing" }],
+  });
+  meter.publish(6);
+  expect(await recovery.continuation(Infinity)).toMatchObject({
+    kind: "candidate-static-preflight-continuation",
+    issues: [{ name: "anotherMissing" }],
+    attempt: 1,
+  });
+  expect(await recovery.continuation(Infinity)).toBeNull();
+  expect(fs.existsSync(path.join(box, "request.json"))).toBe(false);
+});
+
 async function installMeter(maximum) {
   const { createNativeRequestPublisher } =
     await import("../../src/lib/native-request-budget.js");

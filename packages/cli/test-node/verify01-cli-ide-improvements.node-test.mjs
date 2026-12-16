@@ -372,6 +372,66 @@ test("public candidate fixture errors release only a fixed reason with a matchin
   );
 });
 
+test("Vitest length diagnostics accept signed zero only in the assertion headline", () => {
+  const file = "tests/example.test.js";
+  const project = (headline) =>
+    candidateExecutionDiagnostic(
+      {
+        stage: "candidate-preflight",
+        failure: {
+          stage: "candidate",
+          code: "CANDIDATE_REGRESSION",
+          failedTests: [
+            {
+              outcome: "assertion_failure",
+              messages: [
+                `${headline}\r\n    at /workspace/${file}:42:8\nprivate stack`,
+              ],
+            },
+          ],
+        },
+      },
+      [file],
+    );
+  const base = {
+    status: "candidate-failed",
+    code: "CANDIDATE_ASSERTION_FAILED",
+    path: file,
+    line: 42,
+  };
+  const message = (expected, actual) =>
+    `AssertionError: expected [private] to have a length of ${expected} but got ${actual}`;
+  for (const zero of ["0", "+0"]) {
+    assert.deepEqual(project(message(1, zero)), {
+      ...base,
+      lengths: { expected: 1, actual: 0 },
+    });
+    assert.deepEqual(project(message(zero, 2)), {
+      ...base,
+      lengths: { expected: 0, actual: 2 },
+    });
+  }
+  for (const invalid of [
+    "+123",
+    "+00",
+    "-0",
+    "9007199254740992",
+    "9".repeat(128),
+  ]) {
+    assert.deepEqual(project(message(invalid, 1)), base);
+    assert.deepEqual(project(message(1, invalid)), base);
+  }
+  for (const header of [
+    message(1, "+0").replace("AssertionError", "TypeError"),
+    "AssertionError: other failure\n" + message(1, "+0"),
+    message(1, "\n+0"),
+    message(1, "+0") + " private suffix",
+    "AssertionError: expected undefined to be close to +0",
+  ]) {
+    assert.deepEqual(project(header), base);
+  }
+});
+
 test("execution diagnostics are bounded to the original candidate and require operator evidence", () => {
   const lengthDiagnostic = candidateExecutionDiagnostic(
     {

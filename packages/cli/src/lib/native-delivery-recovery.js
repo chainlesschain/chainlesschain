@@ -163,6 +163,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   let lastFinalCheck;
   let terminalReminderIssued = false;
   let staticCheckFiles;
+  let staticWarningFiles;
   let observedWrite = false;
   let initialCheckpoint = false;
   let finalCheckpoint = false;
@@ -457,6 +458,15 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
     );
     if (!pending.length) {
       if (!usesCandidateStaticPreflight(policy)) return null;
+      // A read-only turn after a save can revisit the same warning. It is
+      // not a completion attempt and must not spend the one continuation
+      // needed to check the edited draft. A real completion still checks it.
+      if (
+        completeOnly &&
+        physicalBudget &&
+        sameDraft(receipt.files, staticWarningFiles)
+      )
+        return null;
       const { inspectNativeCandidate } =
         await import("./native-candidate-static-preflight.js");
       const issues = await inspectNativeCandidate(
@@ -610,6 +620,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
           );
           if (options.signal?.aborted) return null;
           staticCheckFiles = receipt.files;
+          staticWarningFiles = issues.length ? receipt.files : undefined;
           if (issues.length) {
             return {
               kind: "candidate-static-preflight-checkpoint",
