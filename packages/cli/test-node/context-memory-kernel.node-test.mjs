@@ -1424,6 +1424,87 @@ test("canonical live compaction keeps a recent multi-read round that fits the in
   }
 });
 
+test("the agent delivers a large batch of file reads as resumable pages", async (t) => {
+  const directory = realpathSync(
+    mkdtempSync(join(TEMPORARY_ROOT, "cc-context-file-read-batch-")),
+  );
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const { agentLoop } = await import("../src/runtime/agent-core.js");
+  const paths = Array.from({ length: 5 }, (_, index) => `source-${index}.txt`);
+  const lines = Array.from(
+    { length: 620 },
+    (_, index) =>
+      `const entry${index} = { name: "demo", value: 12 }; // ${"来源与条目".repeat(5)}`,
+  );
+  for (const path of paths)
+    writeFileSync(join(directory, path), lines.join("\n"));
+
+  const calls = paths.map((path, index) => ({
+    type: "function",
+    id: `batch-read-${index}`,
+    function: { name: "read_file", arguments: JSON.stringify({ path }) },
+  }));
+  const requests = [];
+  const messages = [
+    { role: "system", content: "Use these instructions. ".repeat(625) },
+    {
+      role: "user",
+      content:
+        "Read the five source files. " + "Keep the input task. ".repeat(475),
+    },
+  ];
+  for await (const _event of agentLoop(messages, {
+    provider: "custom",
+    model: "test-custom-model",
+    baseUrl: "http://127.0.0.1:1/v1",
+    maxOutputTokens: 10240,
+    maxTurns: 3,
+    cwd: directory,
+    hermeticExecution: true,
+    exactToolNames: true,
+    enabledToolNames: ["read_file"],
+    contextMemoryEnv: {
+      CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default",
+    },
+    contextMemoryFilePath: join(directory, "memory.json"),
+    contextMemoryRecall: false,
+    runnableProviderFallback: false,
+    chatFn(input) {
+      requests.push(structuredClone(input));
+      return {
+        message:
+          requests.length === 1
+            ? { role: "assistant", content: "", tool_calls: calls }
+            : { role: "assistant", content: "Read the first pages." },
+        usage: { input_tokens: 2000, output_tokens: 100 },
+      };
+    },
+  })) {
+    // Consume the normal settlement and automatic compaction boundaries.
+  }
+  assert.equal(requests.length, 2);
+  const secondRequest = requests[1];
+  const group = secondRequest.findIndex(
+    (message) => message.tool_calls?.[0]?.id === calls[0].id,
+  );
+  assert.ok(
+    group >= 0,
+    "the next provider request dropped the whole read batch",
+  );
+  assert.deepEqual(secondRequest[group].tool_calls, calls);
+  for (const [index, path] of paths.entries()) {
+    const result = secondRequest[group + 1 + index];
+    assert.equal(result.tool_call_id, calls[index].id);
+    const page = JSON.parse(result.content);
+    assert.equal(page.nextRead.path, path);
+    assert.ok(page.nextRead.offset > 1 && page.nextRead.offset <= lines.length);
+    assert.equal(
+      page.content,
+      lines.slice(0, page.nextRead.offset - 1).join("\n") + "\n",
+    );
+  }
+});
+
 test("canonical live compaction bounds an oversized local handoff", async () => {
   const directory = mkdtempSync(
     join(TEMPORARY_ROOT, "cc-context-local-handoff-"),

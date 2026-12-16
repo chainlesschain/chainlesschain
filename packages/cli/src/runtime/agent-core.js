@@ -85,6 +85,7 @@ import {
   projectFileReadProgress,
   MAX_READ_FILE_BYTES,
   READ_FILE_TIMEOUT_MS,
+  readBatchPageMaxChars,
   readRegularFileForPages,
   readLargeTextPage,
   withFileReadDeadline,
@@ -4251,6 +4252,7 @@ export async function executeTool(name, args, context = {}) {
       hostResourceBudget: context.hostResourceBudget || null,
       readFileCache: context.readFileCache || null,
       readFileAccess,
+      readFilePageMaxChars: context.readFilePageMaxChars,
       readFileLoopGuard: context.readFileLoopGuard || null,
       taskProgressTracker: context.taskProgressTracker || null,
       // Effective contract of THIS loop (parent ceiling for a nested spawn) +
@@ -5874,6 +5876,7 @@ async function executeToolInner(
     hostResourceBudget = null,
     readFileCache = null,
     readFileAccess = null,
+    readFilePageMaxChars = MAX_TOOL_RESULT_CHARS,
     readFileLoopGuard = null,
     unattendedActionPolicy = null,
     managedCheckpoint = false,
@@ -5952,6 +5955,11 @@ async function executeToolInner(
   switch (name) {
     case "read_file": {
       const filePath = path.resolve(cwd, args.path);
+      const resultMaxChars = Math.min(
+        MAX_TOOL_RESULT_CHARS,
+        readFilePageMaxChars,
+      );
+      const measurePageBytes = resultMaxChars < MAX_TOOL_RESULT_CHARS;
       const pathChanged = {
         code: "CC_READ_FILE_PATH_CHANGED",
         error: "The file path changed during authorization. Retry the read.",
@@ -6005,7 +6013,8 @@ async function executeToolInner(
                 fileStat,
                 readSignal,
                 args,
-                MAX_TOOL_RESULT_CHARS,
+                resultMaxChars,
+                measurePageBytes,
               );
             }
             return {
@@ -6024,7 +6033,12 @@ async function executeToolInner(
               args.raw === true,
               pageBudget ?? null,
             ]);
-          const initialCached = readFileCache?.get(cacheKeyFor(args));
+          const initialCached = readFileCache?.get(
+            cacheKeyFor(
+              args,
+              resultMaxChars === MAX_TOOL_RESULT_CHARS ? null : resultMaxChars,
+            ),
+          );
           // Guarded reads can need a continuation or a bounded recovery page.
           // Prepare their source before the guard synchronously records coverage.
           const content =
@@ -6061,7 +6075,7 @@ async function executeToolInner(
             return rendered;
           };
           const readPage = (request, maxChars = MAX_TOOL_RESULT_CHARS) => {
-            const pageBudget = Math.min(maxChars, MAX_TOOL_RESULT_CHARS);
+            const pageBudget = Math.min(maxChars, resultMaxChars);
             const cacheKey = cacheKeyFor(
               request,
               pageBudget === MAX_TOOL_RESULT_CHARS ? null : pageBudget,
@@ -6070,16 +6084,18 @@ async function executeToolInner(
             if (cached?.fileVersion === fileVersion)
               return structuredClone(cached.page);
             render();
+            const pageOutline = pageBudget >= 12000 ? outline : null;
             const page = buildReadFilePage(rendered, request, {
               filePath,
               fileVersion,
               // An unbounded large-document request starts with an index and a
               // small preview. A task-specific search can then avoid a full scan.
               maxChars:
-                outline && request.offset == null && request.limit == null
+                pageOutline && request.offset == null && request.limit == null
                   ? Math.min(pageBudget, 12000)
                   : pageBudget,
-              outline,
+              outline: pageOutline,
+              measureBytes: measurePageBytes,
             });
             if (nbView) page.notebook = true;
             if (readFileCache && !page.error) {
@@ -18711,6 +18727,13 @@ export async function* agentLoop(messages, options) {
     // Any mutating/unknown/MCP tool in the batch, a single call, an interactive
     // session (concurrent prompts would race), or `parallelReadOnlyTools: false`
     // falls through to the strictly sequential loop below.
+    const readFilePageMaxChars =
+      canonicalProviderContext?.plan &&
+      toolCalls.length > 1 &&
+      !effectiveToolOptions.externalToolExecutors?.read_file &&
+      toolCalls.every((call) => call?.function?.name === "read_file")
+        ? readBatchPageMaxChars(canonicalProviderContext.plan, toolCalls)
+        : undefined;
     const parallelReads =
       !remoteReadLoopGuard.recoveryHint &&
       !readToolRecoveryPaused &&
@@ -18779,6 +18802,7 @@ export async function* agentLoop(messages, options) {
       const inflight = prepared.map(({ call, toolArgs, workflowBinding }) => {
         const promise = executeTool(call.function.name, toolArgs, {
           ...toolContext,
+          readFilePageMaxChars,
           toolCallId: call.id,
           turnId: `${runId}:t${budget.consumed}`,
           ...(workflowBinding || {}),
@@ -19259,6 +19283,7 @@ export async function* agentLoop(messages, options) {
               () =>
                 executeTool(toolName, toolArgs, {
                   ...toolContext,
+                  readFilePageMaxChars,
                   toolCallId: call.id,
                   turnId: `${runId}:t${budget.consumed}`,
                   ...(workflowBinding || {}),

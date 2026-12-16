@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed - cc CLI 0.166.189 (candidate, 2026-12-15)
 
 - Keep interactive terminal replies focused on the current task. Request suggestions explicitly with `/suggestions refresh`.
+- Deliver large batches of file reads as resumable pages and consolidate repeated read-progress summaries sent to the model.
+- Show provider failures as separate diagnostics in JetBrains chat while preserving the streamed response and retry guidance.
 
 ### Added - cc CLI 0.166.188 and IDE pairing (2026-12-14)
 

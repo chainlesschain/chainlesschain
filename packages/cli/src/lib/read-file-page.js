@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { isProtected } from "@chainlesschain/context-memory-kernel";
 import { raceWithAbort, throwIfAborted } from "./abort-utils.js";
 import { recoverCompleteSourceRead } from "./source-read-recovery.js";
 
@@ -8,6 +9,29 @@ const READ_FILE_CHUNK_BYTES = 64 * 1024;
 const MAX_PENDING_FILE_READS = 2;
 let pendingFileReads = 0;
 const fileReadWaiters = new Set();
+
+export function readBatchPageMaxChars(plan, calls) {
+  const requiredTokens = plan.selected.reduce(
+    (tokens, item) =>
+      tokens +
+      (item.kind === "tool-schema" || isProtected(item)
+        ? item.tokenEstimate
+        : 0),
+    0,
+  );
+  const callTokens = Math.ceil(
+    Buffer.byteLength(JSON.stringify(calls), "utf8") / 4,
+  );
+  // Leave room for the entire response group. Each result is itself embedded
+  // as a JSON string in the context planner, which can double its escaping.
+  return Math.max(
+    4096,
+    Math.floor(
+      (2 * (plan.selectableBudget - requiredTokens - callTokens)) /
+        calls.length,
+    ),
+  );
+}
 
 async function withFileReadSlot(operation, signal) {
   while (pendingFileReads >= MAX_PENDING_FILE_READS) {
@@ -123,7 +147,14 @@ export function readRegularFileForPages(path, before, signal) {
 }
 
 /** Stream to a raw line/column cursor. Keep at most a chunk and one response page. */
-export function readLargeTextPage(path, before, signal, args, maxChars) {
+export function readLargeTextPage(
+  path,
+  before,
+  signal,
+  args,
+  maxChars,
+  measureBytes = false,
+) {
   return withStableReadFile(path, before, signal, async (descriptor) => {
     const buffer = Buffer.allocUnsafe(READ_FILE_CHUNK_BYTES);
     const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
@@ -169,7 +200,7 @@ export function readLargeTextPage(path, before, signal, args, maxChars) {
     const page = buildReadFilePage(
       text,
       { ...args, offset: 1, column: 1 },
-      { filePath: path, maxChars },
+      { filePath: path, maxChars, measureBytes },
     );
     if (page.error) return page;
     // Totals in a bounded slice are local. Only report global lines we saw.
@@ -192,7 +223,7 @@ export function readLargeTextPage(path, before, signal, args, maxChars) {
 export function buildReadFilePage(
   rendered,
   args,
-  { filePath, fileVersion, maxChars, outline = null },
+  { filePath, fileVersion, maxChars, outline = null, measureBytes = false },
 ) {
   const positive = (value) => {
     const n = typeof value === "number" ? value : parseInt(value, 10);
@@ -211,18 +242,21 @@ export function buildReadFilePage(
 
   // Budget the JSON-escaped content, not raw characters: newlines, quotes and
   // backslashes otherwise cause a SECOND truncation that loses the cursor.
+  const serializedLength = (value) => {
+    const json = JSON.stringify(value);
+    return measureBytes ? Buffer.byteLength(json, "utf8") : json.length;
+  };
   const contentBudget = Math.max(
     0,
-    maxChars - 2048 - (outline ? JSON.stringify(outline).length : 0),
+    maxChars - 2048 - (outline ? serializedLength(outline) : 0),
   );
   let count = requested.length;
-  if (JSON.stringify(requested).length > contentBudget) {
+  if (serializedLength(requested) > contentBudget) {
     let lo = 0;
     let hi = count;
     while (lo < hi) {
       const mid = Math.ceil((lo + hi) / 2);
-      if (JSON.stringify(requested.slice(0, mid)).length <= contentBudget)
-        lo = mid;
+      if (serializedLength(requested.slice(0, mid)) <= contentBudget) lo = mid;
       else hi = mid - 1;
     }
     count = lo;
@@ -286,7 +320,12 @@ export function buildReadFilePage(
     hashed: args.hashed === true,
     content,
   };
-  return recoverCompleteSourceRead(page, rendered, args, maxChars);
+  const recovered = recoverCompleteSourceRead(page, rendered, args, maxChars);
+  return measureBytes &&
+    recovered !== page &&
+    serializedLength(recovered) > maxChars - 2048
+    ? page
+    : recovered;
 }
 
 /** A bounded navigation index, not a substitute for reading the cited lines. */

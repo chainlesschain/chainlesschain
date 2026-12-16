@@ -10,7 +10,7 @@
       "sections": [
         {
           "heading": "Fixed - cc CLI 0.166.189 (candidate, 2026-12-15)",
-          "body": "- Keep interactive terminal replies focused on the current task. Request suggestions explicitly with `/suggestions refresh`."
+          "body": "- Keep interactive terminal replies focused on the current task. Request suggestions explicitly with `/suggestions refresh`.\n- Deliver large batches of file reads as resumable pages and consolidate repeated read-progress summaries sent to the model.\n- Show provider failures as separate diagnostics in JetBrains chat while preserving the streamed response and retry guidance."
         }
       ]
     },
