@@ -706,6 +706,16 @@ const BEHAVIOR_ASSERTION_CONTROLS = {
     guidance:
       "Assert that recovering a completed interaction returns without throwing, then check the public result.",
   },
+  "verify-25": {
+    mutation: "delete-prior-draft-before-atomic-publication",
+    source: "/workspace/packages/vscode-extension/src/chat/draft-store.js",
+    project: "880aa659c923a313bf682a87a854adaa36b76866",
+    mutatedDigest:
+      "3b2c1dacf9365f2a5dd850078650a2d6a30087a0252eabd9e2c80c9970849936",
+    file: "packages/vscode-extension/__tests__/verify-followup-25.test.js",
+    guidance:
+      "Assert that the durable draft still exists after a failed publication before reading its metadata or reopening it.",
+  },
   "verify-30": {
     mutation: "collapse-animation-frame-count-and-cumulative-budget",
     source:
@@ -717,7 +727,118 @@ const BEHAVIOR_ASSERTION_CONTROLS = {
   },
 };
 
-function unassertedBehaviorGuidance(row, receipt) {
+// The failed stat in 49789290857/16999910724 happened before expect() ran.
+// Bind it to a successful run of the same tests and the reviewed change.
+// A missing file elsewhere is not evidence of a candidate defect.
+function draftStatFailure(control, row, receipt, report, mutant) {
+  if (
+    report?.projectCommit !== control.project ||
+    report.acceptanceHost !== "linux-docker" ||
+    row.frozenSourceAssessment?.exact !== true ||
+    row.frozenSourceAssessment.contentVerified !== true ||
+    row.generationPassed !== true ||
+    row.candidateAcceptancePassed !== false ||
+    row.candidateDelivery.passed !== true ||
+    row.candidateDelivery.files.length !== 1 ||
+    row.candidateDelivery.files[0]?.file !== control.file ||
+    receipt.failedMutation.sourceSha256 !== control.mutatedDigest ||
+    !isDeepStrictEqual(receipt.failedMutation, row.check.failedMutation) ||
+    !isDeepStrictEqual(receipt.tests, row.check.tests) ||
+    !isDeepStrictEqual(receipt.failure, row.check.failure) ||
+    receipt.executions.length !== 5 ||
+    receipt.tests.length !== 2 ||
+    mutant.testResults?.length !== 1
+  )
+    return false;
+  const [version, baseline, candidate, syntax, changed] = receipt.executions;
+  const ok = (run) =>
+    run?.exitCode === 0 && run.signal === null && run.error === null;
+  if (
+    !ok(version) ||
+    !isDeepStrictEqual(version.command, ["node", "--version"]) ||
+    !ok(baseline) ||
+    !ok(candidate) ||
+    !isDeepStrictEqual(syntax.command, ["node", "--check", control.source]) ||
+    !isDeepStrictEqual(changed.command, [
+      "node",
+      "/workspace/node_modules/vitest/vitest.mjs",
+      "run",
+      "--config",
+      "/review/vitest.config.mjs",
+      "--configLoader",
+      "native",
+      "--reporter=json",
+    ]) ||
+    !isDeepStrictEqual(baseline.command, changed.command) ||
+    !isDeepStrictEqual(candidate.command, [
+      ...changed.command,
+      "--reporter=/review/public-assertion-reporter.mjs",
+    ])
+  )
+    return false;
+  const file = "/workspace/" + control.file;
+  const runs = [
+    [
+      "baseline",
+      baseline,
+      "/workspace/packages/cli/__tests__/unit/vscode-ext-draft-store.test.js",
+    ],
+    ["candidate", candidate, file],
+  ];
+  let original;
+  try {
+    for (const [i, [kind, run, expectedFile]] of runs.entries()) {
+      const stats = parseReviewTests(
+        { ...run, status: run.exitCode },
+        { baseline: kind === "baseline" },
+      );
+      const files = JSON.parse(run.stdout).testResults;
+      if (
+        !isDeepStrictEqual(receipt.tests[i], { kind, ...stats }) ||
+        files.length !== 1 ||
+        files[0].message ||
+        files[0].name !== expectedFile ||
+        !files[0].assertionResults.every((c) => c.status === "passed")
+      )
+        return false;
+      if (kind === "candidate") original = files[0].assertionResults;
+    }
+  } catch {
+    return false;
+  }
+  const [result] = mutant.testResults;
+  const cases = result.assertionResults;
+  const failed = cases.filter((c) => c.status === "failed");
+  if (
+    result.name !== file ||
+    mutant.numFailedTests !== failed.length ||
+    mutant.numPassedTests !== cases.length - failed.length ||
+    cases.length !== original.length ||
+    !cases.every((c, i) => c.fullName && c.fullName === original[i].fullName)
+  )
+    return false;
+  return failed.every((test) => {
+    if (
+      test.failureMessages?.length !== 1 ||
+      typeof test.failureMessages[0] !== "string"
+    )
+      return false;
+    const [error, stat, caller, ...rest] =
+      test.failureMessages[0].split(/\r?\n/u);
+    return (
+      /^Error: ENOENT: no such file or directory, stat '\/tmp\/[a-zA-Z0-9_-]+\/[a-f0-9-]{36}\/draft\.json'$/u.test(
+        error,
+      ) &&
+      /^\s+at Object\.stat \(node:internal\/fs\/promises:\d+:\d+\)$/u.test(
+        stat,
+      ) &&
+      caller?.match(/^\s+at (.+):\d+:\d+$/u)?.[1] === file &&
+      rest.every((line) => /^\s+at /u.test(line))
+    );
+  });
+}
+
+function unassertedBehaviorGuidance(row, receipt, report) {
   const control = Object.hasOwn(BEHAVIOR_ASSERTION_CONTROLS, row.taskId)
     ? BEHAVIOR_ASSERTION_CONTROLS[row.taskId]
     : null;
@@ -732,10 +853,15 @@ function unassertedBehaviorGuidance(row, receipt) {
     failure.fileFailures?.length !== 0 ||
     failure.nonAssertionFailures < 1 ||
     failure.failedTests?.length !== failure.nonAssertionFailures ||
-    !Array.isArray(row.candidateDelivery?.files) ||
-    !recordedMutationReport(receipt, failure, 1, control.source)
+    !Array.isArray(row.candidateDelivery?.files)
   )
     return null;
+  const mutant = recordedMutationReport(receipt, failure, 1, control.source);
+  if (!mutant) return null;
+  if (row.taskId === "verify-25")
+    return draftStatFailure(control, row, receipt, report, mutant)
+      ? control.guidance
+      : null;
   return failure.failedTests.every((test) =>
     test.messages?.some(
       (message) =>
@@ -771,7 +897,7 @@ export function repairableCandidate(row, checkReceipt, report) {
       (failure?.stage === "mutation" &&
         failure.outcome === "behavior_change_survived" &&
         failure.code === "MUTANT_NOT_REJECTED_BY_ASSERTION") ||
-      unassertedBehaviorGuidance(row, checkReceipt) !== null ||
+      unassertedBehaviorGuidance(row, checkReceipt, report) !== null ||
       (row.taskId === "verify-34" &&
         failure?.stage === "document" &&
         failure.code === "RUNBOOK_REQUIREMENTS_MISSING" &&
@@ -1058,7 +1184,7 @@ export function testedDraft({
   const { failure } = receipt;
   // Only failures on the unchanged, public source carry test output. A hidden
   // control releases a verdict, never its name, source, or process output.
-  const guidance = unassertedBehaviorGuidance(row, receipt);
+  const guidance = unassertedBehaviorGuidance(row, receipt, acceptance);
   const messages = guidance
     ? [guidance]
     : candidateFailureMessages(
