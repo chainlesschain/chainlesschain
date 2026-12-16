@@ -378,7 +378,7 @@
     },
     {
       "path": "packages/cli/src/lib/lk-account-api.cjs",
-      "digest": "sha256:2295019c68283e955839fccba7770222ccb41651a231772a38fbb3c655e62c83",
+      "digest": "sha256:e29df02cd5ede9428df160310e5e06494592d473c0b6b67ab8a756fe8b0b52e0",
       "category": "SERVICE_API",
       "rationale": "2026-11-15 source inspection: four fresh parallel authenticated GETs to fixed HTTPS api.vv666.ai or api.lk666.ai Skills paths for balance, aggregate usage, paginated billing records and encoded-model pricing. Validates saved LK base paths and bounded options, uses the saved LK Key only, rejects redirects, applies a 12-second abort and 2 MiB decoded response bound, and projects explicit schemas with generic partial errors. Does not submit inference, media tasks, account mutations or automatic retries. The injected request parameter is named fetchImpl so the existing static scanner records this network site. Desktop receives the identical generated copy. Source review establishes no financial admission or per-request Token-to-invoice correspondence. Reviewed 2026-12-16. Bind the response name to the requested canonical LK model before presenting group prices. Dropping mismatches affects pricing alone. The four requests, saved credentials, paths, deadlines and response bounds are unchanged."
     },

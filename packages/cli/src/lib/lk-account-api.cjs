@@ -31,11 +31,13 @@ const counts = (row = {}) =>
 
 /** Explicit schemas prevent upstream account metadata or credentials reaching UIs. */
 function normalizeLkAccountPart(kind, data) {
-  if (!data || typeof data !== "object" || Array.isArray(data))
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error("Invalid account response");
+  }
   if (kind === "balance") {
-    if (number(data.balance) === null || data.unit !== "算力")
+    if (number(data.balance) === null || data.unit !== "算力") {
       throw new Error("Invalid balance response");
+    }
     const quota = data.api_key_quota || {};
     return {
       balance: number(data.balance),
@@ -49,8 +51,9 @@ function normalizeLkAccountPart(kind, data) {
     };
   }
   if (kind === "usage") {
-    if (!Array.isArray(data.by_model) || data.unit !== "算力")
+    if (!Array.isArray(data.by_model) || data.unit !== "算力") {
       throw new Error("Invalid usage response");
+    }
     return {
       from: text(data.from),
       to: text(data.to),
@@ -65,8 +68,9 @@ function normalizeLkAccountPart(kind, data) {
     };
   }
   if (kind === "records") {
-    if (!Array.isArray(data.records) || data.unit !== "算力")
+    if (!Array.isArray(data.records) || data.unit !== "算力") {
       throw new Error("Invalid billing response");
+    }
     return {
       total: number(data.total),
       limit: number(data.limit),
@@ -85,8 +89,9 @@ function normalizeLkAccountPart(kind, data) {
     };
   }
   if (kind === "pricing") {
-    if (!Array.isArray(data.channel_groups))
+    if (!Array.isArray(data.channel_groups)) {
       throw new Error("Invalid pricing response");
+    }
     return {
       model: text(data.name),
       available:
@@ -119,7 +124,9 @@ async function getJson(fetchImpl, origin, path, apiKey) {
     signal: AbortSignal.timeout(12000),
     redirect: "error",
   });
-  if (!response.ok) throw new Error("Account request failed");
+  if (!response.ok) {
+    throw new Error("Account request failed");
+  }
   // Bound decoded bytes too; Content-Length may be absent or compressed.
   const reader = response.body.getReader();
   const chunks = [];
@@ -127,10 +134,13 @@ async function getJson(fetchImpl, origin, path, apiKey) {
   try {
     for (;;) {
       const { done, value } = await reader.read();
-      if (done) break;
+      if (done) {
+        break;
+      }
       length += value.byteLength;
-      if (length > 2 * 1024 * 1024)
+      if (length > 2 * 1024 * 1024) {
         throw new Error("Account response too large");
+      }
       chunks.push(value);
     }
   } finally {
@@ -159,26 +169,29 @@ async function fetchLkAccount(
     !Number.isSafeInteger(offset) ||
     offset < 0 ||
     !["key", "user"].includes(scope)
-  )
+  ) {
     throw new Error(
       "Use days 1–30, limit 1–200, nonnegative offset and scope key/user",
     );
+  }
   if (
     !connection ||
     !/^https:\/\/api\.(?:vv666|lk666)\.ai\/(?:v1|v1beta)\/?$/.test(
       connection.baseUrl || "",
     ) ||
     !connection.apiKey
-  )
+  ) {
     throw new Error("An LK connection with its own API key is required");
+  }
   const model = canonicalLkModel(options.model ?? connection.model);
   if (
     typeof model !== "string" ||
     !model.trim() ||
     model.length > 256 ||
     /[\r\n\0]/.test(model)
-  )
+  ) {
     throw new Error("A valid pricing model is required");
+  }
   const origin = new URL(connection.baseUrl).origin;
   const query = new URLSearchParams({ days: String(days), scope });
   const requests = {
@@ -217,7 +230,9 @@ async function fetchLkAccount(
           }
         }
         result[kind] = normalizeLkAccountPart(kind, data);
-        if (kind === "pricing") result.pricing.model = model;
+        if (kind === "pricing") {
+          result.pricing.model = model;
+        }
       } catch {
         result[kind] = null;
         result.errors[kind] = "查询失败，请检查 Key 权限或稍后刷新";
