@@ -10,6 +10,7 @@ import { loadNativePackageSet } from "./verify01-native-task-campaign.mjs";
 import { DIAGNOSTIC } from "./verify01-volcengine-task-diagnostic.mjs";
 import { loadNativeProjectRevision } from "./verify01-project-revision.mjs";
 import { outcomeDigest } from "../src/lib/eval/outcomes.js";
+import { NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY } from "../src/lib/native-delivery-recovery.js";
 import {
   readAcceptanceReceipt,
   repairableCandidate,
@@ -85,6 +86,56 @@ function scoreRound(samples) {
     external,
     pending: samples.length - scored - external,
     rate: scored ? passed / scored : null,
+  };
+}
+
+// These observations never authorize a correction or override an independent
+// verdict. In particular, a missing delivery receipt is not evidence of no write.
+function deliveryObservation(row) {
+  const events = row.model?.recovery;
+  if (!Array.isArray(events)) return null;
+  const policy = events.find(
+    (event) =>
+      event.kind === "policy-configured" &&
+      event.policy === NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY,
+  );
+  if (!policy) return null;
+  const requests = row.brokerStatus?.physicalRequestsStarted;
+  const matches = (event) =>
+    event.taskId === row.sampleId &&
+    Number.isSafeInteger(requests) &&
+    Number.isSafeInteger(event.physicalRequestsStarted) &&
+    event.physicalRequestsStarted >= 0 &&
+    event.physicalRequestsStarted <= requests;
+  const first = events.find(
+    (event) =>
+      event.kind === "first-verified-write" &&
+      matches(event) &&
+      event.requestsBeforeWrite === event.physicalRequestsStarted &&
+      event.files?.some(
+        (file) =>
+          file.status === "changed" &&
+          /^sha256:[a-f0-9]{64}$/u.test(file.digest),
+      ),
+  );
+  const exhausted = events.find(
+    (event) =>
+      event.kind === "physical-budget-exhausted" &&
+      matches(event) &&
+      event.physicalRequestsStarted === requests &&
+      event.remainingPhysicalRequests === 0,
+  );
+  return {
+    initialRemainingPhysicalRequests:
+      policy.requestBudget &&
+      matches(policy.requestBudget) &&
+      Number.isSafeInteger(policy.requestBudget.remainingPhysicalRequests) &&
+      policy.requestBudget.remainingPhysicalRequests >= 0
+        ? policy.requestBudget.remainingPhysicalRequests
+        : null,
+    requestsBeforeWrite: first?.requestsBeforeWrite ?? null,
+    delivered: row.candidateDelivery?.passed ?? null,
+    exhaustionReason: exhausted?.reason ?? null,
   };
 }
 
@@ -210,10 +261,15 @@ export function collectNativeAcceptance({
       const hostStage = row.host?.failureStage;
       const terminal = row.model?.final;
       const providerInterrupted = isExternalProviderFailure(row.brokerStatus);
+      const observation = deliveryObservation(row);
       const allowanceExhausted =
-        row.brokerStatus?.passed === false &&
-        row.brokerStatus.errorCode ===
-          "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED" &&
+        ((row.brokerStatus?.passed === false &&
+          row.brokerStatus.errorCode ===
+            "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED") ||
+          (row.brokerStatus?.passed === true &&
+            ["delivery-unverified", "final-response-missing"].includes(
+              observation?.exhaustionReason,
+            ))) &&
         !row.brokerStatus.poisoned &&
         !row.generationPassed &&
         (!hostStage || hostStage === "task_execution") &&
@@ -253,8 +309,10 @@ export function collectNativeAcceptance({
           (row.host?.failureStage === "host_preparation" &&
             row.host.failureCode) ||
           brokerFailure ||
+          (allowanceExhausted && "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED") ||
           row.model?.failureCategory ||
           null,
+        ...(observation ? { deliveryObservation: observation } : {}),
         ...(failureStage ? { generationFailureStage: failureStage } : {}),
         ...(allowanceExhausted
           ? {
@@ -291,6 +349,7 @@ export function collectNativeAcceptance({
     (s) => rows.get(s.id) ?? { sampleId: s.id, passed: false, missing: true },
   );
   const missing = samples.filter((s) => s.missing).map((s) => s.sampleId);
+  const observations = samples.flatMap((s) => s.deliveryObservation ?? []);
   const complete =
     missing.length === 0 &&
     samples.every((s) => s.finishedAt) &&
@@ -318,6 +377,23 @@ export function collectNativeAcceptance({
     observed: rows.size,
     passed: samples.filter((s) => s.passed).length,
     scoring: scoreRound(samples),
+    ...(observations.length
+      ? {
+          deliveryObservations: {
+            observed: observations.length,
+            unknownInitialBudget: observations.filter(
+              (o) => o.initialRemainingPhysicalRequests === null,
+            ).length,
+            noDelivery: observations.filter((o) => o.delivered === false)
+              .length,
+            unknownDelivery: observations.filter((o) => o.delivered === null)
+              .length,
+            requestsBeforeWrite: observations.flatMap(
+              (o) => o.requestsBeforeWrite ?? [],
+            ),
+          },
+        }
+      : {}),
     generationPassed: samples.filter((s) => s.generationPassed).length,
     candidateAcceptancePassed: samples.filter(
       (s) => s.candidateAcceptancePassed,

@@ -2224,6 +2224,7 @@ async function runAgentHeadlessInWorkspace(
         await import("../lib/settings-hook-events.js");
       const ups = await runUserPromptSubmitHooks(settingsHooks, {
         prompt: userContent,
+        images: options.images,
         cwd,
         sessionId,
       });

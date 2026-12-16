@@ -35,11 +35,13 @@ import {
 import { parseAgentStream } from "../src/lib/eval/stream-terminal.js";
 import {
   NATIVE_DELIVERY_RECOVERY_POLICY,
+  NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY,
   usesCandidateExecutionPreflight,
   canContinueNativeDelivery,
   isNativeDeliveryRecoveryPolicy,
   usesCandidateStaticPreflight,
 } from "../src/lib/native-delivery-recovery.js";
+import { NATIVE_REQUEST_BUDGET_ENV } from "../src/lib/native-request-budget.js";
 import { CANDIDATE_PREFLIGHT_ENV } from "../src/lib/native-candidate-execution-preflight.js";
 import {
   nativeExecutionBudgets,
@@ -365,6 +367,7 @@ export function nativeTaskPrompt(
   {
     repairedSource = false,
     modelTurns = 20,
+    recoveryPolicy,
     followupGuidance = "",
     repairEvidence,
     verifiedRepairPolicy = false,
@@ -397,6 +400,9 @@ Only write ${task.expectedFiles.join(", ")}. Include copyable repository-root co
 The independent checker verifies the document and runs the underlying commands on the frozen source. Report only observations available in this workspace.
 ${executionGuidance} Save the document and read it back before finishing.`;
   }
+  if (!spec.doc && recoveryPolicy === NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY)
+    followupGuidance +=
+      "\nBefore implementing tests, record a concise public contract in your test comments or case descriptions. Identify the visible export, a real call site, the source of the expected value, and matching positive and negative cases. Save an initial runnable draft early. Read it back, check imports and public assertions against that draft, and distinguish actual check results from checks still pending.";
   let introduction = `This is an unseeded ${execution}, sample ${sample.id}, kind ${sample.kind}. ${unattended ? "Start with the frozen source and an empty delivery." : followupGuidance ? "No previous candidate is supplied. This follow-up includes an explicit source/fixture guidance policy." : "No previous candidate or repair feedback is supplied."}`;
   if (repairEvidence) {
     const finding =
@@ -985,6 +991,7 @@ export async function runNativeCampaign(options) {
     "packages/cli/scripts/verify01-prerelease-package-set.mjs",
     "packages/cli/src/lib/eval/stream-terminal.js",
     "packages/cli/src/lib/native-delivery-recovery.js",
+    "packages/cli/src/lib/native-request-budget.js",
     "packages/cli/src/lib/workspace-delivery-receipt.js",
     "packages/cli/scripts/verify01-first-run-cli-diagnostic.mjs",
     `${planRoot}/plan.json`,
@@ -1618,6 +1625,7 @@ export async function runNativeCampaign(options) {
                   runtime.NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY,
                   runtime.NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY,
                   runtime.NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY,
+                  runtime.NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY,
                 ].includes(row.recoveryPolicy),
                 "selected CLI lacks the requested candidate preflight",
               );
@@ -1667,14 +1675,23 @@ export async function runNativeCampaign(options) {
         maximumResponseBytes: 16 * 1024 * 1024,
         allowTextOnlyRequests: true,
         budgetCheckpoint: recoveryEnabled,
+        ...(row.recoveryPolicy === NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY
+          ? { requestBudgetDirectory: root }
+          : {}),
         stagedBudgetCheckpoint:
           provider === "lk" &&
-          [
-            NATIVE_TASK_ERRATA_9,
-            NATIVE_TASK_ERRATA_10,
-            NATIVE_TASK_ERRATA_11,
-          ].includes(revisionBinding?.taskErrata),
+          (row.recoveryPolicy === NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY ||
+            [
+              NATIVE_TASK_ERRATA_9,
+              NATIVE_TASK_ERRATA_10,
+              NATIVE_TASK_ERRATA_11,
+            ].includes(revisionBinding?.taskErrata)),
       });
+      if (broker.requestBudgetBinding) {
+        environment[NATIVE_REQUEST_BUDGET_ENV] = JSON.stringify(
+          broker.requestBudgetBinding,
+        );
+      }
       capability = broker.childKey;
       secrets.push(capability);
       setNativeBrokerCapability(environment, providerProfile, capability);
@@ -1755,6 +1772,7 @@ export async function runNativeCampaign(options) {
         independentProfile: true,
       };
       const prompt = nativeTaskPrompt(task, taskSpec, sample, {
+        recoveryPolicy: row.recoveryPolicy,
         repairedSource: revisionBinding !== null,
         verifiedRepairPolicy,
         maxCandidateCorrections,

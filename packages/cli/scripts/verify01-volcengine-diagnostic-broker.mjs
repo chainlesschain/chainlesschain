@@ -7,6 +7,7 @@ import https from "node:https";
 import { createHash, randomBytes } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { requireUnscopedModelTransport } from "../src/lib/formal-budget-provider-scope.js";
+import { createNativeRequestPublisher } from "../src/lib/native-request-budget.js";
 
 export const BROKER = Object.freeze({
   endpoint: "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
@@ -716,6 +717,21 @@ export async function createBoundedDiagnosticBroker(options, profile) {
     "DIAGNOSTIC_TIMEOUT_POLICY_INVALID",
   );
   check(typeof key === "string" && key.length > 0, "DIAGNOSTIC_KEY_REQUIRED");
+  const publisher = options.requestBudgetDirectory
+    ? createNativeRequestPublisher(
+        options.requestBudgetDirectory,
+        allowedTaskIds[0],
+        maximumRequestsPerTask,
+      )
+    : null;
+  if (publisher)
+    check(
+      allowedTaskIds.length === 1 &&
+        policy.provider === "lk" &&
+        options.budgetCheckpoint === true &&
+        options.stagedBudgetCheckpoint === true,
+      "DIAGNOSTIC_REQUEST_BUDGET_POLICY_INVALID",
+    );
   // A restarted broker cannot reuse this request allowance.
   fs.mkdirSync(outputDir, { mode: 0o700 });
   const token = randomBytes(32).toString("hex");
@@ -900,6 +916,8 @@ export async function createBoundedDiagnosticBroker(options, profile) {
       // Persist the physical dispatch slot before network egress.
       save(`request-${id}.dispatch.json`, row);
       receipts.push(row);
+      // A replay has its own immutable receipt and consumes its own slot.
+      publisher?.publish(active.requests);
       captured = await requestImpl(effective, key, {
         // Fit the initial attempt, outage wait, and replay inside the
         // installed client's loopback HTTP headers deadline (300 seconds).
@@ -1002,6 +1020,9 @@ export async function createBoundedDiagnosticBroker(options, profile) {
           !tokenBudgetEnabled &&
           !active.retryUsed &&
           active.requests < maximumRequestsPerTask &&
+          // Replays must retain the exact original body. Never spend the
+          // reserved text-only slot replaying a tool-enabled request.
+          (!publisher || active.requests + 1 < maximumRequestsPerTask) &&
           !res.destroyed &&
           profile.retryableResponse?.(error, captured),
         );
@@ -1142,6 +1163,7 @@ export async function createBoundedDiagnosticBroker(options, profile) {
   return {
     baseUrl: `http://127.0.0.1:${server.address().port}${profile.basePath}`,
     childKey: token,
+    ...(publisher && { requestBudgetBinding: publisher.binding }),
     beginTask(taskId) {
       requireUnscopedModelTransport();
       check(
@@ -1152,6 +1174,7 @@ export async function createBoundedDiagnosticBroker(options, profile) {
         "DIAGNOSTIC_TASK_ALLOWANCE_INVALID",
       );
       active = { taskId, requests: 0, errorCode: null };
+      publisher?.publish(0);
       tasks.push(active);
     },
     taskStatus(taskId) {

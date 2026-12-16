@@ -10,7 +10,7 @@ export function searchTextFile(file, options = {}) {
     maxMatches = 20,
     contextChars = 150,
     timeout = 5000,
-    encoding = "utf8",
+    encoding,
   } = options;
   if (typeof pattern !== "string" || !pattern) {
     return Promise.resolve({
@@ -42,7 +42,7 @@ export function searchTextFile(file, options = {}) {
     !Number.isSafeInteger(timeout) ||
     timeout < 1 ||
     timeout > 30000 ||
-    !["utf8", "utf16le"].includes(encoding)
+    (encoding !== undefined && !["utf8", "utf16le"].includes(encoding))
   ) {
     return Promise.resolve({
       error: "Invalid text search options",

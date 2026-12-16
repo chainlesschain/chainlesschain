@@ -80,8 +80,10 @@ export {
 } from "./provider-stream-state.js";
 
 import path from "path";
+import { textFileDecoder, textFileVersion } from "../lib/text-file-encoding.js";
 import {
   buildReadFilePage,
+  changedReadVersion,
   projectFileReadProgress,
   MAX_READ_FILE_BYTES,
   READ_FILE_TIMEOUT_MS,
@@ -2190,11 +2192,71 @@ function applyLiteralEdit(content, oldStr, newStr, replaceAll) {
   return { count, newContent };
 }
 
+// An unmarked UTF-16LE file can consist entirely of valid ASCII bytes. Keep
+// the observed interpretation for that version alongside edit freshness.
+const utf16ReadVersions = new Map();
+
+function observeReadEncoding(filePath, result) {
+  if (result?.error || !result?.fileVersion || !result.encoding) return;
+  if (result.encoding === "utf16le") {
+    utf16ReadVersions.set(filePath, result.fileVersion);
+  } else {
+    utf16ReadVersions.delete(filePath);
+  }
+}
+
+function verifyTextMutation(filePath) {
+  const stat = fs.statSync(filePath);
+  if (!stat.isFile()) {
+    return { error: "Text writes require an ordinary file." };
+  }
+  if (utf16ReadVersions.get(filePath) === textFileVersion(stat)) {
+    return {
+      code: "CC_EDIT_UTF16_READ_ONLY",
+      error:
+        "UTF-16LE is read-only. Save a UTF-8 copy before editing or overwriting this file.",
+    };
+  }
+  return null;
+}
+
+// A whole-file write does not otherwise read the destination. Check its
+// signature without loading a potentially multi-gigabyte file into memory.
+function checkOverwriteEncoding(filePath) {
+  const denied = verifyTextMutation(filePath);
+  if (denied) return denied;
+  const descriptor = fs.openSync(
+    filePath,
+    fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK || 0),
+  );
+  try {
+    const buffer = Buffer.allocUnsafe(65536);
+    const count = fs.readSync(descriptor, buffer, 0, buffer.length, 0);
+    const bytes = buffer.subarray(0, count);
+    textFileDecoder(bytes, "utf8").decode(
+      bytes,
+      count < fs.fstatSync(descriptor).size,
+    );
+    return null;
+  } catch (error) {
+    if (error.code !== "CC_TEXT_FILE_ENCODING") throw error;
+    return {
+      code: "CC_EDIT_INVALID_UTF8",
+      error:
+        "Text overwrites require UTF-8. Save a UTF-8 copy before editing this file.",
+    };
+  } finally {
+    fs.closeSync(descriptor);
+  }
+}
+
 // Edits derive their output from the entire existing file. A replacement
 // decoder would silently rewrite unrelated legacy or malformed bytes.
 function readUtf8ForEdit(filePath) {
+  const denied = verifyTextMutation(filePath);
+  if (denied) return denied;
   const bytes = fs.readFileSync(filePath);
-  if (!isUtf8(bytes)) {
+  if (!isUtf8(bytes) || bytes.includes(0)) {
     return {
       error: "File is not valid UTF-8; text edits require valid UTF-8 bytes.",
       code: "CC_EDIT_INVALID_UTF8",
@@ -2220,7 +2282,9 @@ export function computeProposedEdit(name, args = {}, cwd = process.cwd()) {
     if (name === "write_file") {
       if (typeof args.content !== "string") return null;
       const exists = fs.existsSync(filePath);
-      const originalText = exists ? fs.readFileSync(filePath, "utf8") : "";
+      const decoded = exists ? readUtf8ForEdit(filePath) : { content: "" };
+      if (decoded.error) return null;
+      const originalText = decoded.content;
       return {
         filePath,
         newContent: args.content,
@@ -4757,6 +4821,7 @@ function _checkFileFreshness(filePath, fsImpl = fs) {
 /** Clear the read-freshness map (new session / tests). */
 export function _resetFileFreshness() {
   _fileObservedMtimes.clear();
+  utf16ReadVersions.clear();
 }
 
 // Short, stable-ish id for a freshly inserted notebook cell (nbformat 4.5+).
@@ -5955,6 +6020,14 @@ async function executeToolInner(
   switch (name) {
     case "read_file": {
       const filePath = path.resolve(cwd, args.path);
+      if (
+        args.encoding !== undefined &&
+        !["utf8", "utf16le"].includes(args.encoding)
+      )
+        return attachDescriptor({
+          code: "CC_TEXT_FILE_ENCODING",
+          error: "Unsupported text encoding. Use utf8 or utf16le.",
+        });
       const resultMaxChars = Math.min(
         MAX_TOOL_RESULT_CHARS,
         readFilePageMaxChars,
@@ -5997,6 +6070,12 @@ async function executeToolInner(
                 "Read requires a regular file. Pipes and device files are unsupported.",
             };
           }
+          const fileVersion = textFileVersion(fileStat);
+          if (
+            args.fileVersion !== undefined &&
+            args.fileVersion !== fileVersion
+          )
+            return changedReadVersion();
           if (fileStat.size > MAX_READ_FILE_BYTES) {
             if (
               args.raw === true &&
@@ -6015,6 +6094,7 @@ async function executeToolInner(
                 args,
                 resultMaxChars,
                 measurePageBytes,
+                readFileCache ?? fileStat,
               );
             }
             return {
@@ -6022,10 +6102,10 @@ async function executeToolInner(
               error: `File exceeds the ${MAX_READ_FILE_BYTES}-byte whole-file read limit. Search for the section or request a raw page with offset and limit.`,
             };
           }
-          const fileVersion = `${fileStat.size}:${fileStat.mtimeMs}:${fileStat.ctimeMs}`;
           const cacheKeyFor = (request, pageBudget) =>
             JSON.stringify([
               canonicalPath,
+              args.encoding ?? "auto",
               request.offset ?? null,
               request.limit ?? null,
               request.column ?? null,
@@ -6041,14 +6121,16 @@ async function executeToolInner(
           );
           // Guarded reads can need a continuation or a bounded recovery page.
           // Prepare their source before the guard synchronously records coverage.
-          const content =
+          const decoded =
             readFileLoopGuard || initialCached?.fileVersion !== fileVersion
               ? await readRegularFileForPages(
                   canonicalPath,
                   fileStat,
                   readSignal,
+                  args.encoding,
                 )
               : null;
+          const content = decoded?.content;
           throwIfAborted(readSignal);
           _fileObservedMtimes.set(filePath, fileStat.mtimeMs);
           let rendered;
@@ -6085,18 +6167,22 @@ async function executeToolInner(
               return structuredClone(cached.page);
             render();
             const pageOutline = pageBudget >= 12000 ? outline : null;
-            const page = buildReadFilePage(rendered, request, {
-              filePath,
-              fileVersion,
-              // An unbounded large-document request starts with an index and a
-              // small preview. A task-specific search can then avoid a full scan.
-              maxChars:
-                pageOutline && request.offset == null && request.limit == null
-                  ? Math.min(pageBudget, 12000)
-                  : pageBudget,
-              outline: pageOutline,
-              measureBytes: measurePageBytes,
-            });
+            const page = buildReadFilePage(
+              rendered,
+              { ...request, encoding: decoded.encoding },
+              {
+                filePath,
+                fileVersion,
+                // An unbounded large-document request starts with an index and a
+                // small preview. A task-specific search can then avoid a full scan.
+                maxChars:
+                  pageOutline && request.offset == null && request.limit == null
+                    ? Math.min(pageBudget, 12000)
+                    : pageBudget,
+                outline: pageOutline,
+                measureBytes: measurePageBytes,
+              },
+            );
             if (nbView) page.notebook = true;
             if (readFileCache && !page.error) {
               readFileCache.delete(cacheKey);
@@ -6111,7 +6197,7 @@ async function executeToolInner(
           };
           return readFileLoopGuard
             ? readFileLoopGuard.read(
-                args,
+                { ...args, encoding: decoded.encoding },
                 { filePath, fileVersion },
                 readPage,
                 (charOffset) => {
@@ -6130,9 +6216,15 @@ async function executeToolInner(
         );
       } catch (error) {
         throwIfAborted(signal);
-        if (error?.code !== "CC_READ_FILE_TIMEOUT") throw error;
+        if (
+          !["CC_READ_FILE_TIMEOUT", "CC_TEXT_FILE_ENCODING"].includes(
+            error?.code,
+          )
+        )
+          throw error;
         return attachDescriptor({ code: error.code, error: error.message });
       }
+      observeReadEncoding(filePath, page);
       readFileLoopGuard?.completeSearchRead?.(filePath, args, page);
       return attachDescriptor(
         await _withSubtreeInstructions(
@@ -6159,6 +6251,8 @@ async function executeToolInner(
       if (fs.existsSync(filePath)) {
         const stale = _checkFileFreshness(filePath);
         if (stale) return attachDescriptor({ error: stale });
+        const denied = checkOverwriteEncoding(filePath);
+        if (denied) return attachDescriptor(denied);
       }
       if (!fileMutationScope && !fs.existsSync(dir)) {
         fs.mkdirSync(dir, { recursive: true });
@@ -8937,6 +9031,7 @@ async function executeToolInner(
           ...args,
           hostResourceBudget,
         });
+        observeReadEncoding(file, result);
         return attachDescriptor({
           ...result,
           path: file,
@@ -11023,6 +11118,7 @@ export function toolResultForModel(tool, result, messages) {
       return (
         prior.path === result.path &&
         prior.fileVersion === result.fileVersion &&
+        prior.encoding === result.encoding &&
         prior.content === result.content &&
         prior.hashed === result.hashed &&
         JSON.stringify(prior.range) === JSON.stringify(result.range)
@@ -11036,6 +11132,8 @@ export function toolResultForModel(tool, result, messages) {
     path: result.path,
     alreadyRead: true,
     previousToolCallId: previous.tool_call_id,
+    ...(result.fileVersion ? { fileVersion: result.fileVersion } : {}),
+    ...(result.encoding ? { encoding: result.encoding } : {}),
     readAt: result.toolTelemetryRecord?.timestamp,
     ...(result.range ? { range: result.range } : {}),
     ...(result.nextRead ? { nextRead: result.nextRead } : {}),
@@ -15814,6 +15912,13 @@ export async function* agentLoop(messages, options) {
       type: "native-delivery-recovery",
       kind: "policy-configured",
       policy: nativeDeliveryRecovery.policy,
+      ...(nativeDeliveryRecovery.physicalState
+        ? {
+            requestBudget: nativeDeliveryRecovery.physicalState(
+              budget.remaining(),
+            ),
+          }
+        : {}),
     };
   if (options.reviewChanges === true && hermeticExecution) {
     if (changeReviewState.independentReviewPending === true) {
@@ -16353,6 +16458,11 @@ export async function* agentLoop(messages, options) {
   let consecutiveDeliveryReadRounds = 0;
   let lastInspectedTestVersions;
   while (budget.hasRemaining()) {
+    if (nativeDeliveryRecovery?.observeBudget) {
+      yield* nativeDeliveryRecovery.observeBudget(budget.remaining(), {
+        changed: hasFileContentChanges,
+      });
+    }
     if (
       options.checkSavedTests &&
       !hermeticExecution &&
@@ -16450,6 +16560,13 @@ export async function* agentLoop(messages, options) {
         }
       }
     }
+    const deliveryState = nativeDeliveryRecovery?.physicalState?.(
+      budget.remaining(),
+    );
+    const deliveryRemaining = Math.min(
+      budget.remaining(),
+      deliveryState?.remainingPhysicalRequests ?? Infinity,
+    );
     const checkpoint = await deliveryCheckpoint?.(
       budget.remaining(),
       consecutiveDeliveryReadRounds,
@@ -16462,7 +16579,7 @@ export async function* agentLoop(messages, options) {
           content: checkpoint.prompt,
         }),
       );
-      const evidence = { ...checkpoint };
+      const evidence = { ...checkpoint, ...deliveryState };
       delete evidence.prompt;
       if (nativeDeliveryRecovery)
         yield { type: "native-delivery-recovery", ...evidence };
@@ -16555,10 +16672,10 @@ export async function* agentLoop(messages, options) {
       consecutiveDeliveryReadRounds >= 6 &&
       !readFileLoopGuard.hasEditRecoveryReads;
     const lastCandidateCorrectionTurn =
-      budget.remaining() === 1 && nativeDeliveryRecovery?.correctionPending;
+      deliveryRemaining === 1 && nativeDeliveryRecovery?.correctionPending;
     const earlyCandidateCorrectionTurn =
       nativeDeliveryRecovery?.shouldCheckEarlyCorrection(
-        budget.remaining(),
+        deliveryRemaining,
         consecutiveDeliveryReadRounds,
       );
     let deliverySynthesisRequired = false;
@@ -16587,7 +16704,7 @@ export async function* agentLoop(messages, options) {
       ) {
         const correction = await nativeDeliveryRecovery.checkCorrection(
           receipt,
-          budget.remaining(),
+          deliveryRemaining,
         );
         throwIfAborted(signal);
         deliverySynthesisRequired =
@@ -16599,6 +16716,7 @@ export async function* agentLoop(messages, options) {
             type: "native-delivery-recovery",
             kind: "candidate-correction-failed",
             remainingModelTurns: budget.remaining(),
+            ...deliveryState,
             issues: [correctionIssue],
           };
         }
@@ -17445,6 +17563,7 @@ export async function* agentLoop(messages, options) {
       ...remoteRecoveryTools,
       ...(prInvestigationExhausted ||
       inspectionSynthesisRequired ||
+      deliveryState?.remainingPhysicalRequests === 1 ||
       deliverySynthesisRequired
         ? getEffectiveToolDefinitions(effectiveToolOptions).map(
             (tool) => tool.function.name,
@@ -17875,6 +17994,9 @@ export async function* agentLoop(messages, options) {
         );
       }
     }
+    // Compaction can itself dispatch through the diagnostic broker.
+    if (nativeDeliveryRecovery?.observeBudget)
+      yield* nativeDeliveryRecovery.observeBudget(budget.remaining() + 1);
     const modelUsageCall = {
       type: "model-usage-started",
       callId: _newModelUsageCallId("model"),
@@ -18249,6 +18371,15 @@ export async function* agentLoop(messages, options) {
       compactionOptions = options;
     }
 
+    if (nativeDeliveryRecovery?.observeBudget) {
+      yield* nativeDeliveryRecovery.observeBudget(budget.remaining(), {
+        finalAnswer:
+          !msg?.tool_calls?.length &&
+          result?.finishReason !== "length" &&
+          typeof msg?.content === "string" &&
+          Boolean(msg.content.trim()),
+      });
+    }
     if (deliverySynthesisRequired) {
       if (
         result?.finishReason === "length" ||
@@ -18513,7 +18644,10 @@ export async function* agentLoop(messages, options) {
             content: continuation.prompt,
           }),
         );
-        const evidence = { ...continuation };
+        const evidence = {
+          ...continuation,
+          ...nativeDeliveryRecovery.physicalState?.(budget.remaining()),
+        };
         delete evidence.prompt;
         yield { type: "native-delivery-recovery", ...evidence };
         continue;

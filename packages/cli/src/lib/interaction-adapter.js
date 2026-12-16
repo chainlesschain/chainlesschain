@@ -818,6 +818,7 @@ export class WebSocketInteractionAdapter extends InteractionAdapter {
       settled: true,
       reason: bindingDenied ? "binding_mismatch_denied" : "resolved",
       ...(approved === undefined ? {} : { approved }),
+      ...(pending.structuredApproval ? { decisionKind: effective.kind } : {}),
     });
   }
 }

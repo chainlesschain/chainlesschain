@@ -7,6 +7,7 @@ describe("WebSocket pending approval persistence hook", () => {
   it.each([
     ["plain text", "yes", true, false],
     ["single grant", { kind: "acceptOnce" }, true, true],
+    ["unpersisted session grant", { kind: "acceptForSession" }, true, true],
     ["explicit decline", { decision: { kind: "decline" } }, true, false],
     ["missing binding", true, false, false],
     [
@@ -67,7 +68,11 @@ describe("WebSocket pending approval persistence hook", () => {
       );
       expect(frames[0]).toMatchObject({
         requestId: "reply-1",
-        payload: { settled: true, approved: expected },
+        payload: {
+          settled: true,
+          approved: expected,
+          decisionKind: expected ? "acceptOnce" : "decline",
+        },
       });
       expect(frames[1].payload).toEqual({
         success: false,

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -27,6 +27,7 @@ import exitCodes from "../../src/lib/exit-codes.cjs";
 let workspace;
 let requests;
 let replies;
+const loopbackFetch = globalThis.fetch;
 beforeEach(() => {
   const temporaryWorkspace = fs.mkdtempSync(
     path.join(os.tmpdir(), "cc-native-recovery-"),
@@ -119,6 +120,248 @@ async function drive(maxIterations = 4, priorTurns = 0) {
     events.push(event);
   return { events, messages };
 }
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "stops %s before a physical overrun even with unbounded model turns",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    const { publish } = await installMeter(2);
+    replies.push(
+      () => {
+        publish(1);
+        return { role: "assistant", content: "I will finish shortly." };
+      },
+      () => {
+        publish(2);
+        return { role: "assistant", content: "Done." };
+      },
+    );
+    await expect(drive(Infinity)).rejects.toMatchObject({
+      code: "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED",
+    });
+    expect(requests).toHaveLength(2);
+    expect(requests[0].messages.at(-1).content).toContain("test.js");
+    expect(requests[1].messages.at(-1).content).toContain("final");
+    expect(requests[0].tools.map((t) => t.function.name)).toContain(
+      "search_files",
+    );
+    expect(requests[1].tools ?? []).toHaveLength(0);
+    await expect(drive(Infinity)).rejects.toMatchObject({
+      code: "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED",
+    });
+    expect(requests).toHaveLength(2);
+  },
+);
+
+async function installMeter(maximum) {
+  const { createNativeRequestPublisher } =
+    await import("../../src/lib/native-request-budget.js");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-physical-"));
+  const meter = createNativeRequestPublisher(root, "verify-03", maximum);
+  vi.stubEnv("CC_VERIFY01_REQUEST_BUDGET", JSON.stringify(meter.binding));
+  meter.publish(0);
+  onTestFinished(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  return meter;
+}
+
+it("checks the six and two request boundaries, observes the saved digest once and accepts a final summary", async () => {
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+  const { publish } = await installMeter(6);
+  replies.push(
+    () => {
+      publish(2); // A transport replay was also billed against the allowance.
+      return write();
+    },
+    () => {
+      publish(4);
+      return {
+        role: "assistant",
+        content: "",
+        tool_calls: [
+          {
+            id: "read-draft",
+            type: "function",
+            function: { name: "read_file", arguments: '{"path":"test.js"}' },
+          },
+        ],
+      };
+    },
+    () => {
+      publish(5);
+      return {
+        role: "assistant",
+        content: "",
+        tool_calls: [
+          {
+            id: "read-final",
+            type: "function",
+            function: { name: "read_file", arguments: '{"path":"test.js"}' },
+          },
+        ],
+      };
+    },
+    () => {
+      publish(6);
+      return {
+        role: "assistant",
+        content: "Saved. Independent verification still pending.",
+      };
+    },
+  );
+  const { events } = await drive(Infinity);
+  expect(
+    events.find((e) => e.kind === "policy-configured")?.requestBudget,
+  ).toEqual({
+    taskId: "verify-03",
+    physicalRequestsStarted: 0,
+    remainingPhysicalRequests: 6,
+    remainingModelTurns: null,
+  });
+  const checkpoints = events.filter(
+    (e) => e.kind === "physical-delivery-checkpoint",
+  );
+  expect(checkpoints.map((e) => e.remainingPhysicalRequests)).toEqual([6, 2]);
+  expect(checkpoints[0].files[0].status).toBe("unchanged");
+  expect(checkpoints[1].files[0].status).toBe("changed");
+  expect(events.filter((e) => e.kind === "first-verified-write")).toEqual([
+    expect.objectContaining({
+      requestsBeforeWrite: 2,
+      remainingModelTurns: null,
+      files: [
+        expect.objectContaining({
+          path: "test.js",
+          digest: expect.stringMatching(/^sha256:/u),
+        }),
+      ],
+    }),
+  ]);
+  expect(
+    events.find((e) => e.kind === "physical-budget-exhausted")?.reason,
+  ).toBe("saved-pending-acceptance");
+  expect(events.at(-1).reason).toBe("complete");
+  expect(requests).toHaveLength(4);
+});
+
+it("does not invent a zero balance when request metering is unavailable", async () => {
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+  vi.stubEnv("CC_VERIFY01_REQUEST_BUDGET", "unavailable");
+  replies.push(write());
+  const { events } = await drive(Infinity);
+  expect(
+    events.find((e) => e.kind === "first-verified-write")?.requestsBeforeWrite,
+  ).toBeNull();
+  expect(events.at(-1).reason).toBe("complete");
+  expect(requests).toHaveLength(2);
+});
+
+it("does not report a repeated early text-only answer as successful delivery", async () => {
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+  const { publish } = await installMeter(72);
+  replies.push(
+    () => publish(1),
+    () => publish(2),
+  );
+  await expect(drive(Infinity)).rejects.toMatchObject({
+    code: "CC_DELIVERABLE_UNVERIFIED",
+    files: [expect.objectContaining({ status: "unchanged" })],
+  });
+  expect(requests).toHaveLength(2);
+});
+
+it("keeps v7 unaware of an exhausted v8 meter", async () => {
+  vi.stubEnv(
+    "CC_VERIFY01_RECOVERY_POLICY",
+    NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY,
+  );
+  const { publish } = await installMeter(1);
+  publish(1);
+  replies.push(write());
+  const { events } = await drive(Infinity);
+  expect(events.some((e) => e.kind === "first-verified-write")).toBe(false);
+  expect(events.at(-1).reason).toBe("complete");
+  expect(requests).toHaveLength(2);
+});
+
+it("does not send a 73rd request after an unchanged delivery on the real loopback broker", async () => {
+  const { createLkDiagnosticBroker, LK_BROKER } =
+    await import("../../scripts/verify01-lk-diagnostic-broker.mjs");
+  const { LK_UNATTENDED_RUN_BUDGETS } =
+    await import("../../scripts/verify01-lk-followup.mjs");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-physical-end-"));
+  const sample = "first-run-win32-jetbrains";
+  const broker = await createLkDiagnosticBroker({
+    outputDir: path.join(root, "broker"),
+    requestBudgetDirectory: root,
+    maximumRequestsPerTask: 72,
+    executionBudgets: LK_UNATTENDED_RUN_BUDGETS,
+    key: "fixture-upstream",
+    allowedTaskIds: [sample],
+    budgetCheckpoint: true,
+    stagedBudgetCheckpoint: true,
+    allowTextOnlyRequests: true,
+    async requestImpl(body) {
+      requests.push(body);
+      return {
+        status: 200,
+        raw: Buffer.from(
+          JSON.stringify({
+            model: LK_BROKER.model,
+            choices: [
+              {
+                index: 0,
+                finish_reason: "stop",
+                message: { role: "assistant", content: "Done." },
+              },
+            ],
+            usage: { prompt_tokens: 5, completion_tokens: 2, total_tokens: 7 },
+          }),
+        ),
+      };
+    },
+  });
+  onTestFinished(async () => {
+    await broker.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  broker.beginTask(sample);
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+  vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", "jetbrains");
+  vi.stubEnv(
+    "CC_VERIFY01_REQUEST_BUDGET",
+    JSON.stringify(broker.requestBudgetBinding),
+  );
+  const post = (messages, tools) =>
+    loopbackFetch(broker.baseUrl + "/chat/completions", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + broker.childKey },
+      body: JSON.stringify({ model: LK_BROKER.model, messages, tools }),
+    });
+  // Reproduce the budget boundary, not the historical model's answers.
+  for (let i = 0; i < 71; i++) {
+    const response = await post([{ role: "user", content: "probe" }]);
+    expect(response.status).toBe(200);
+    await response.text();
+  }
+  const relay = vi.fn(async (_url, init) => {
+    const body = JSON.parse(init.body);
+    return post(body.messages, body.tools);
+  });
+  vi.stubGlobal("fetch", relay);
+  await expect(drive(Infinity)).rejects.toMatchObject({
+    code: "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED",
+  });
+  expect(relay).toHaveBeenCalledTimes(1);
+  expect(requests).toHaveLength(72);
+  expect(requests.at(-1).tools).toBeUndefined();
+  expect(broker.taskStatus(sample)).toMatchObject({
+    physicalRequestsStarted: 72,
+    usageCompleteRequests: 72,
+    errorCode: null,
+  });
+});
 
 it.each(["repeated searches", "repeated reads mixed with new searches"])(
   "interrupts %s during task recovery and resumes discovery after an edit",
@@ -300,13 +543,24 @@ it("allows the search result's exact read cursor during recovery and still denie
   ]);
   replies = [
     ...[0, 1, 2].map((i) => batch("search" + i, searches)),
-    batch("follow", [
-      [
-        "read_file",
-        { path: "test.js", offset: 1, column: 1, limit: 5, raw: true },
-      ],
-      ["read_file", { path: "test.js" }],
-    ]),
+    (request) => {
+      const hit = request.messages
+        .filter(({ role }) => role === "tool")
+        .flatMap(({ content }) => JSON.parse(content).matches ?? [])[0];
+      expect(hit.nextRead).toMatchObject({
+        path: "test.js",
+        offset: 1,
+        column: 1,
+        limit: 5,
+        raw: true,
+        encoding: "utf8",
+        fileVersion: expect.any(String),
+      });
+      return batch("follow", [
+        ["read_file", hit.nextRead],
+        ["read_file", { path: "test.js" }],
+      ]);
+    },
     write(),
   ];
   const { events } = await drive(40);

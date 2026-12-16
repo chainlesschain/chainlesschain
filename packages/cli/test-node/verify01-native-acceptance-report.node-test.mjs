@@ -112,6 +112,70 @@ test("complete report binds samples, source, package identities and receipt byte
   );
 });
 
+test("v8 measures first changed drafts and exhausted attempts separately from scoring", (t) => {
+  const f = fixture(t);
+  const policy = {
+    kind: "policy-configured",
+    policy: "native-delivery-recovery-v8",
+  };
+  const first = {
+    kind: "first-verified-write",
+    taskId: f.row.sampleId,
+    requestsBeforeWrite: 3,
+    physicalRequestsStarted: 3,
+    files: [{ status: "changed", digest: "sha256:" + "a".repeat(64) }],
+  };
+  f.row.model = { recovery: [policy, first] };
+  f.row.brokerStatus = {
+    passed: true,
+    physicalRequestsStarted: 6,
+    usageCompleteRequests: 6,
+  };
+  f.row.candidateDelivery = { passed: true };
+  f.save();
+  const saved = collectNativeAcceptance(f.options);
+  assert.equal(saved.scoring.rate, 1);
+  assert.deepEqual(saved.deliveryObservations.requestsBeforeWrite, [3]);
+  assert.equal(saved.deliveryObservations.unknownInitialBudget, 1);
+  policy.requestBudget = {
+    taskId: f.row.sampleId,
+    remainingPhysicalRequests: 6,
+    physicalRequestsStarted: 0,
+  };
+  f.row.model.recovery.push({
+    kind: "physical-budget-exhausted",
+    taskId: f.row.sampleId,
+    physicalRequestsStarted: 6,
+    remainingPhysicalRequests: 0,
+    reason: "delivery-unverified",
+  });
+  first.taskId = "verify-02";
+  f.row.passed =
+    f.row.candidateAcceptancePassed =
+    f.row.generationPassed =
+      false;
+  f.row.candidateDelivery = { passed: false };
+  f.save();
+  const exhausted = collectNativeAcceptance(f.options);
+  assert.equal(exhausted.deliveryObservations.unknownInitialBudget, 0);
+  assert.equal(
+    exhausted.samples[0].deliveryObservation.initialRemainingPhysicalRequests,
+    6,
+  );
+  assert.equal(exhausted.scoring.scored, 0);
+  assert.equal(exhausted.scoring.pending, 1);
+  assert.equal(exhausted.deliveryObservations.noDelivery, 1);
+  assert.deepEqual(exhausted.deliveryObservations.requestsBeforeWrite, []);
+  assert.equal(
+    exhausted.samples[0].generationFailureStage,
+    "diagnostic_budget",
+  );
+  assert.equal(
+    exhausted.samples[0].generationFailure,
+    "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED",
+  );
+});
+
 test("an acceptance-only recheck binds the original delivery and updated checker commits", (t) => {
   const fixtureResult = fixture(t, "verify-34");
   const deliverySource = fixtureResult.options.source;

@@ -233,6 +233,70 @@ describe("runAgentHeadlessStream", () => {
     yield jsonObjs.map((o) => JSON.stringify(o)).join("\n") + "\n";
   }
 
+  it("validates images before prompt hooks and cancels during a hook without leaking the attachment to the next turn", async () => {
+    const { PNG_BYTES } = await import("../helpers/image-file-fixtures.js");
+    const cwd = mkdtempSync(path.join(tmpdir(), "cc-stream-attachments-"));
+    const image = path.join(cwd, "private-file.png");
+    const invalid = path.join(cwd, "invalid.png");
+    const stream = new PassThrough();
+    const hooks = (await import("../../src/lib/hooks-v2-runtime.js")).default;
+    const actual = hooks.executeHooks.bind(hooks);
+    const seen = [],
+      model = [];
+    const spy = vi
+      .spyOn(hooks, "executeHooks")
+      .mockImplementation(async (event, context, ...rest) => {
+        if (event !== "UserPromptSubmit")
+          return actual(event, context, ...rest);
+        seen.push(context);
+        if (context.prompt === "cancel") {
+          stream.end('{"type":"interrupt"}\n{"text":"plain"}\n');
+          await new Promise((resolve) => setImmediate(resolve));
+        }
+        return { blocked: false, decision: "continue", results: [] };
+      });
+    try {
+      writeFileSync(image, PNG_BYTES);
+      writeFileSync(invalid, "not an image");
+      const deps = baseDeps({
+        input: stream,
+        agentLoop: async function* (history) {
+          model.push(history.at(-1).content);
+          yield { type: "response-complete", content: "ok" };
+          yield { type: "run-ended", reason: "complete" };
+        },
+      });
+      stream.write(
+        JSON.stringify({ text: "invalid", images: [invalid] }) + "\n",
+      );
+      stream.write(JSON.stringify({ text: "cancel", images: [image] }) + "\n");
+      await runAgentHeadlessStream(
+        {
+          cwd,
+          persist: false,
+          settingsHooks: {},
+          useRegisteredMcp: false,
+          expandFileRefs: false,
+        },
+        deps,
+      );
+      expect(seen.map((c) => c.prompt)).toEqual(["cancel", "plain"]);
+      expect(seen[0].attachments).toEqual([
+        { mediaType: "image/png", sizeBytes: PNG_BYTES.length },
+      ]);
+      expect(JSON.stringify(seen)).not.toContain("private-file.png");
+      expect(JSON.stringify(seen)).not.toContain(PNG_BYTES.toString("base64"));
+      expect(seen[1]).not.toHaveProperty("attachments");
+      expect(model).toEqual(["plain"]);
+      expect(deps._lines.join("")).toContain("image attach failed");
+      expect(deps._lines.join("")).toContain('"interrupted":true');
+    } finally {
+      stream.destroy();
+      spy.mockRestore();
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
   it("reports unverifiable delivery on the declared IDE turn without carrying the request to later turns", async () => {
     const cwd = mkdtempSync(path.join(tmpdir(), "cc-stream-delivery-"));
     try {

@@ -1,5 +1,9 @@
 import fs from "node:fs";
-import { StringDecoder } from "node:string_decoder";
+import {
+  alignTextOffset,
+  textFileDecoder,
+  textFileVersion,
+} from "./text-file-encoding.js";
 import { parentPort, workerData } from "node:worker_threads";
 
 // Large single lines are scanned in overlapping windows, never accumulated in
@@ -30,6 +34,7 @@ let line = 1;
 let column = 1;
 let pending = "";
 let matcher;
+let cursor;
 try {
   const source = regex
     ? pattern
@@ -45,6 +50,7 @@ try {
 
 function result(hasMore, nextOffset = null) {
   return {
+    ...cursor,
     matches,
     count: matches.length,
     hasMore,
@@ -62,9 +68,9 @@ function scan(text, committed, eof = false) {
   // Prevent ^ from treating the middle of a long line as a new line.
   const prefix = column > 1 ? "\u0001" : "";
   const searchable = prefix + text;
-  matcher.lastIndex = Math.max(
-    prefix.length,
-    offset - position + prefix.length,
+  matcher.lastIndex = alignTextOffset(
+    searchable,
+    Math.max(prefix.length, offset - position + prefix.length),
   );
   let match;
   while ((match = matcher.exec(searchable)) !== null) {
@@ -77,11 +83,17 @@ function scan(text, committed, eof = false) {
     const matchColumn = newlines
       ? start - before.lastIndexOf("\n")
       : column + start;
-    const center = match[0].slice(0, 512);
+    const center = match[0].slice(
+      0,
+      alignTextOffset(match[0], 512) > 512 ? 511 : 512,
+    );
     const rightStart = start + center.length;
-    const excerpt = (size) =>
-      (start < size ? previous.slice(start - size) : "") +
-      pending.slice(Math.max(0, start - size), rightStart + size);
+    const excerpt = (size) => {
+      const value =
+        (start < size ? previous.slice(start - size) : "") +
+        pending.slice(Math.max(0, start - size), rightStart + size);
+      return value.replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/gu, "");
+    };
     const hit = {
       line: matchLine,
       column: matchColumn,
@@ -90,6 +102,7 @@ function scan(text, committed, eof = false) {
       context: excerpt(radius),
       ...(match[0].length > 512 ? { matchTruncated: true } : {}),
       nextRead: {
+        ...cursor,
         offset: matchLine,
         column: Math.max(1, matchColumn - contextChars),
         limit: 5,
@@ -107,7 +120,7 @@ function scan(text, committed, eof = false) {
       if (matches.length) return result(true, absolute);
       hit.contextTruncated = true;
       hit.contextStartOffset = Math.max(0, absolute - contextChars);
-      hit.nextRead = { offset: 1, column: 1, limit: 80, raw: true };
+      hit.nextRead = { ...cursor, offset: 1, column: 1, limit: 80, raw: true };
       // Escaped control characters can be six times larger in JSON. Account
       // for the serialized hit, including space for the resolved line cursor.
       let size = radius;
@@ -119,12 +132,14 @@ function scan(text, committed, eof = false) {
     }
     matches.push(hit);
     outputChars += hitChars;
-    const next = absolute + Math.max(1, match[0].length);
-    if (hit.contextTruncated || matches.length >= maxMatches)
-      return result(true, next);
+    // RegExp.lastIndex does not advance after an empty match. Share one
+    // Unicode-aware increment between in-window matching and page handoff.
     if (!match[0].length)
       matcher.lastIndex +=
         searchable.codePointAt(matcher.lastIndex) > 0xffff ? 2 : 1;
+    const next = position + matcher.lastIndex - prefix.length;
+    if (hit.contextTruncated || matches.length >= maxMatches)
+      return result(true, next);
   }
   return null;
 }
@@ -143,15 +158,20 @@ function advance(count) {
 
 async function* chunksFrom(handle) {
   const buffer = Buffer.allocUnsafe(65536);
-  const decoder = new StringDecoder(encoding);
+  let decoder;
   let offset = 0;
   for (;;) {
     const { bytesRead } = await handle.read(buffer, 0, buffer.length, offset);
+    const bytes = buffer.subarray(0, bytesRead);
+    if (!decoder) {
+      decoder = textFileDecoder(bytes, encoding);
+      cursor.encoding = decoder.encoding;
+    }
     if (!bytesRead) break;
     offset += bytesRead;
-    yield decoder.write(buffer.subarray(0, bytesRead));
+    yield decoder.decode(bytes, true);
   }
-  const tail = decoder.end();
+  const tail = decoder.decode();
   if (tail) yield tail;
 }
 
@@ -164,15 +184,25 @@ async function sendResult(page, handle) {
     let row = 1;
     let col = 1;
     for await (const chunk of chunksFrom(handle)) {
-      const part = chunk.slice(0, remaining);
+      const part = chunk.slice(0, alignTextOffset(chunk, remaining));
       const last = part.lastIndexOf("\n");
       row += (part.match(/\n/g) || []).length;
       col = last < 0 ? col + part.length : part.length - last;
       remaining -= part.length;
-      if (!remaining) break;
+      if (remaining <= 0) break;
     }
-    clipped.nextRead = { offset: row, column: col, limit: 80, raw: true };
+    clipped.nextRead = {
+      ...cursor,
+      offset: row,
+      column: col,
+      limit: 80,
+      raw: true,
+    };
   }
+  if (textFileVersion(await handle.stat()) !== cursor.fileVersion)
+    throw new Error(
+      "File changed during search. Search again to refresh the read positions.",
+    );
   parentPort.postMessage(page);
 }
 
@@ -198,6 +228,7 @@ function scanWindows(eof) {
 let handle;
 try {
   handle = await fs.promises.open(file, "r");
+  cursor = { fileVersion: textFileVersion(await handle.stat()) };
   let found;
   for await (const chunk of chunksFrom(handle)) {
     pending += chunk;
@@ -206,7 +237,11 @@ try {
   }
   await sendResult(found || scanWindows(true) || result(false), handle);
 } catch (error) {
-  parentPort.postMessage({ error: error.message, code: "ERR_TEXT_SEARCH" });
+  parentPort.postMessage({
+    error: error.message,
+    code:
+      error.code === "CC_TEXT_FILE_ENCODING" ? error.code : "ERR_TEXT_SEARCH",
+  });
 } finally {
   await handle?.close();
 }

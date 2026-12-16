@@ -1653,6 +1653,9 @@ export function handleSessionAnswer(server, id, ws, message) {
         ...(settled && typeof settlement?.approved === "boolean"
           ? { approved: settlement.approved }
           : {}),
+        ...(settled && settlement?.decisionKind
+          ? { decisionKind: settlement.decisionKind }
+          : {}),
         ...(settlement?.reason ? { reason: settlement.reason } : {}),
       },
       sessionId,

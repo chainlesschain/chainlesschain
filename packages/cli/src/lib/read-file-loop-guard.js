@@ -17,12 +17,14 @@ function keyFor(filePath, args) {
     process.platform === "win32" ? filePath.toLowerCase() : filePath,
     args.hashed === true,
     args.raw === true,
+    args.encoding ?? "utf8",
   ]);
 }
 
 function cursorKey(filePath, args) {
   return JSON.stringify([
     keyFor(filePath, args),
+    args.fileVersion ?? null,
     args.offset,
     args.column ?? 1,
     args.limit,
@@ -94,7 +96,7 @@ function deliverySearchObservations(args, result) {
   } else if (!result.error && Array.isArray(result.matches)) {
     const file =
       process.platform === "win32" ? result.path.toLowerCase() : result.path;
-    const encoding = args.encoding ?? "utf8";
+    const encoding = result.encoding ?? args.encoding ?? "utf8";
     // A different page boundary or amount of surrounding context can show
     // the same match again. Track each source match so overlapping result
     // pages cannot turn previously seen evidence into progress.
@@ -163,6 +165,7 @@ export class ReadFileLoopGuard {
             ...excerpt,
             path: value.path,
             fileVersion: value.fileVersion,
+            encoding: value.encoding,
           });
       }
     };
@@ -265,6 +268,7 @@ export class ReadFileLoopGuard {
         (visible) =>
           keyFor(visible.path, {}) === keyFor(page.path, {}) &&
           visible.fileVersion === page.fileVersion &&
+          (visible.encoding ?? "utf8") === (page.encoding ?? "utf8") &&
           typeof page.content === "string" &&
           (page.content.length > 0 || page.readSpan?.total === 0) &&
           ((visible.readSpan &&
@@ -336,6 +340,8 @@ export class ReadFileLoopGuard {
       limit,
       ...(raw === true ? { raw: true } : {}),
       ...(hashed === true ? { hashed: true } : {}),
+      ...(args.encoding ? { encoding: args.encoding } : {}),
+      ...(args.fileVersion ? { fileVersion: args.fileVersion } : {}),
     });
   }
 
@@ -660,6 +666,7 @@ export class ReadFileLoopGuard {
         page: {
           path: page.path,
           fileVersion: page.fileVersion,
+          encoding: page.encoding,
           content: page.content,
           readSpan: { ...page.readSpan },
           ...(page.range ? { range: { ...page.range } } : {}),
@@ -697,6 +704,7 @@ export class ReadFileLoopGuard {
     entry.summary = {
       ...entry.summary,
       path: filePath,
+      ...(page.encoding ? { encoding: page.encoding } : {}),
       ...(updateCursor
         ? {
             lastReadRange: page.range,
@@ -964,6 +972,7 @@ export class ReadFileLoopGuard {
       .map(({ summary, fileVersion, excerpts }) => ({
         path: summary.path,
         fileVersion,
+        ...(summary.encoding ? { encoding: summary.encoding } : {}),
         ...(summary.outline ? { outline: summary.outline } : {}),
         ...(excerpts?.length ? { excerpts: [...excerpts] } : {}),
       }));

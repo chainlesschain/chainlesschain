@@ -1,5 +1,6 @@
 import events from "./settings-hook-events.cjs";
 import { executeHooksV2Event } from "./hooks-v2-producers.js";
+import { imageHookMetadata } from "./image-input.js";
 
 export const { withDeliveryId, partitionAsyncHooks } = events;
 
@@ -53,12 +54,17 @@ async function executeCanonicalSettingsEvent(
 
 export async function runUserPromptSubmitHooks(
   settingsHooks,
-  { prompt, cwd, sessionId } = {},
+  { prompt, cwd, sessionId, images } = {},
 ) {
   const outcome = await executeCanonicalSettingsEvent(
     settingsHooks,
     "UserPromptSubmit",
-    { prompt: String(prompt || ""), cwd, session_id: sessionId || null },
+    {
+      prompt: String(prompt || ""),
+      cwd,
+      session_id: sessionId || null,
+      ...imageHookMetadata(images),
+    },
     { cwd, failClosed: true },
   );
   const result = {

@@ -1,5 +1,8 @@
 import path from "node:path";
+import { nativeRequestReader } from "./native-request-budget.js";
 import {
+  DELIVERY_UNVERIFIED,
+  DELIVERY_UNVERIFIED_MESSAGE,
   snapshotDelivery,
   verifyDelivery,
 } from "./workspace-delivery-receipt.js";
@@ -16,6 +19,8 @@ export const NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY =
   "native-delivery-recovery-v6";
 export const NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY =
   "native-delivery-recovery-v7";
+export const NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY =
+  "native-delivery-recovery-v8";
 export const NATIVE_DELIVERY_RECOVERY_ENTRIES = Object.freeze([
   "cli",
   "jetbrains",
@@ -49,7 +54,8 @@ export function usesCandidateExecutionPreflight(policy) {
     policy === NATIVE_DELIVERY_EXECUTION_PREFLIGHT_POLICY ||
     policy === NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY ||
     policy === NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY ||
-    policy === NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY
+    policy === NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY ||
+    policy === NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY
   );
 }
 
@@ -126,8 +132,10 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   const executionPreflight =
     usesCandidateExecutionPreflight(policy) &&
     Boolean(preflightDirectory && path.isAbsolute(preflightDirectory));
+  const physicalBudget = policy === NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY;
+  const readBudget = physicalBudget ? nativeRequestReader(cwd, env) : null;
   const finalDraftPreflight =
-    policy === NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY;
+    policy === NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY || physicalBudget;
   const savedTestPreflight =
     finalDraftPreflight ||
     policy === NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY;
@@ -155,6 +163,108 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   let lastFinalCheck;
   let terminalReminderIssued = false;
   let staticCheckFiles;
+  let observedWrite = false;
+  let initialCheckpoint = false;
+  let finalCheckpoint = false;
+  let finalStatusRequested = false;
+  let exhaustedReported = false;
+  const snapshot = () =>
+    verifyDelivery(cwd, before, { signal: options.signal });
+  const physicalState = (turns) => {
+    const state = readBudget?.();
+    return (
+      state && {
+        ...state,
+        remainingModelTurns: Number.isFinite(turns) ? turns : null,
+      }
+    );
+  };
+
+  // Only host-owned counters can establish exhaustion. Missing data leaves the
+  // original iteration policy and the broker's hard cap in force.
+  async function* observeBudget(
+    turns,
+    { changed = false, finalAnswer = false } = {},
+  ) {
+    const state = physicalState(turns);
+    const exhausted = state?.remainingPhysicalRequests === 0;
+    if (!exhausted && (!changed || observedWrite)) return;
+    const receipt = await snapshot();
+    options.signal?.throwIfAborted();
+    const files = receipt.files;
+    const writes = files.filter((f) => f.status === "changed");
+    if (changed && !observedWrite && writes.length) {
+      observedWrite = true;
+      yield {
+        type: "native-delivery-recovery",
+        kind: "first-verified-write",
+        ...state,
+        requestsBeforeWrite: state?.physicalRequestsStarted ?? null,
+        files: writes,
+      };
+    }
+    if (!exhausted) return;
+    const saved = receipt.status === "verified";
+    if (!exhaustedReported) {
+      exhaustedReported = true;
+      yield {
+        type: "native-delivery-recovery",
+        kind: "physical-budget-exhausted",
+        stage: "diagnostic_budget",
+        ...state,
+        files,
+        reason: !saved
+          ? "delivery-unverified"
+          : finalAnswer
+            ? "saved-pending-acceptance"
+            : "final-response-missing",
+      };
+    }
+    if (saved && finalAnswer) return;
+    throw Object.assign(
+      new Error(
+        "Physical request allowance exhausted. Delivery incomplete. Review saved files before resuming.",
+      ),
+      { code: "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED" },
+    );
+  }
+
+  async function physicalCheckpoint(state) {
+    const remaining = state.remainingPhysicalRequests;
+    if (remaining === 0 || remaining > 6) return null;
+    const final = remaining === 1;
+    if (final && finalStatusRequested) return null;
+    if (final) finalStatusRequested = true;
+    if (!final) {
+      if (remaining > 2 && initialCheckpoint) return null;
+      if (remaining === 2 && finalCheckpoint) return null;
+      initialCheckpoint = true;
+      if (remaining === 2) finalCheckpoint = true;
+    }
+    const { files } = await snapshot();
+    const pending = files
+      .filter((f) => f.status !== "changed")
+      .map((f) => f.path);
+    const evidence = pending.length
+      ? "Files without verified changes: " + JSON.stringify(pending) + "."
+      : "All expected files have saved changes. Independent acceptance is pending.";
+    return {
+      kind: final ? "physical-final-status" : "physical-delivery-checkpoint",
+      ...state,
+      files,
+      prompt:
+        evidence +
+        (final
+          ? " This is the final text-only request. Report observed checks, missing evidence and unfinished work accurately."
+          : " " +
+            remaining +
+            " physical requests remain including this one. " +
+            (pending.length
+              ? "Save a complete draft now. If blocked, identify the smallest missing public fact and use a focused search or the next authorized page."
+              : "Read back the draft and check imports and assertions against public sources. Repair verified issues.") +
+            " Reserve the final request for text."),
+    };
+  }
   const sameDraft = (files, checked) =>
     checked?.length === files.length &&
     files.every(
@@ -250,6 +360,16 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   }
   async function continuation(remaining, completeOnly = false) {
     if (!canContinueNativeDelivery(policy, entry) || remaining < 1) return null;
+    const state = physicalState(remaining);
+    if (state) {
+      if (state.remainingPhysicalRequests === 0) return null;
+      if (state.remainingPhysicalRequests === 1) {
+        if (completeOnly || (await snapshot()).status === "verified")
+          return null;
+        return physicalCheckpoint(state);
+      }
+      remaining = Math.min(remaining, state.remainingPhysicalRequests);
+    }
     if (!completeOnly && finalCheckFiles) {
       const receipt = await verifyDelivery(cwd, before, {
         signal: options.signal,
@@ -411,9 +531,24 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
         : "The expected deliverable still has unchanged placeholder content. Continue this same task once within the remaining budget. Inspect the read-only implementation as needed, write the expected files, then give your final response. Do not claim tests ran or weaken the task requirements.",
     };
   }
+  async function checkFinalDelivery(remaining) {
+    const next = await continuation(remaining);
+    if (next || remaining < 1) return next;
+    if (physicalState(remaining)?.remainingPhysicalRequests === 0) return null;
+    // A model can stop twice well before exhaustion without writing a file.
+    // Report this separately from exhaustion, without inventing more work.
+    const receipt = await snapshot();
+    if (receipt.status !== "verified")
+      throw Object.assign(new Error(DELIVERY_UNVERIFIED_MESSAGE), {
+        code: DELIVERY_UNVERIFIED,
+        files: receipt.files,
+      });
+    return null;
+  }
   return {
     policy,
     before,
+    ...(physicalBudget ? { observeBudget, physicalState } : {}),
     get correctionPending() {
       return Boolean(rejectedFiles?.length);
     },
@@ -433,6 +568,12 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
       consecutiveReadOnlyRounds,
       hasFileContentChanges = false,
     ) {
+      const state = physicalState(remaining);
+      if (state) {
+        remaining = Math.min(remaining, state.remainingPhysicalRequests);
+        if (state.remainingPhysicalRequests <= 1)
+          return physicalCheckpoint(state);
+      }
       if (
         savedTestPreflight &&
         hasFileContentChanges &&
@@ -467,6 +608,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
         }
       }
       if (
+        !physicalBudget &&
         rejectedFiles?.length > 0 &&
         (remaining === 2 || (earlyPreflight && remaining === 4)) &&
         repairIssuedWithTurns - remaining >= 2 &&
@@ -492,7 +634,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
         continuationKind &&
         continuationKind !== "unchanged-delivery-continuation"
       )
-        return null;
+        return state ? physicalCheckpoint(state) : null;
       // Leave time for a repair, and catch a draft saved after the first check.
       if (
         usesCandidateExecutionPreflight(policy) &&
@@ -507,8 +649,10 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
         const repair = await continuation(remaining, true);
         if (repair) return repair;
       }
-      return deliveryCheckpoint(remaining, consecutiveReadOnlyRounds);
+      return state
+        ? physicalCheckpoint(state)
+        : deliveryCheckpoint(remaining, consecutiveReadOnlyRounds);
     },
-    continuation,
+    continuation: physicalBudget ? checkFinalDelivery : continuation,
   };
 }

@@ -33,6 +33,17 @@ const CODING_AGENT_TOOL_CONTRACTS = Object.freeze([
       type: "object",
       properties: {
         path: { type: "string", description: "File path to read" },
+        encoding: {
+          type: "string",
+          enum: ["utf8", "utf16le"],
+          description:
+            "Defaults to the BOM or UTF-8. Specify utf16le for unmarked UTF-16LE.",
+        },
+        fileVersion: {
+          type: "string",
+          description:
+            "Copy from nextRead to reject stale positions after the file changes.",
+        },
         offset: {
           type: "integer",
           description:
@@ -404,6 +415,12 @@ const CODING_AGENT_TOOL_CONTRACTS = Object.freeze([
           type: "string",
           description:
             "One text file to search by literal keyword (takes precedence over directory/content_search).",
+        },
+        encoding: {
+          type: "string",
+          enum: ["utf8", "utf16le"],
+          description:
+            "Single-file search only. Defaults to the BOM or UTF-8. Specify utf16le for unmarked UTF-16LE.",
         },
         regex: {
           type: "boolean",
