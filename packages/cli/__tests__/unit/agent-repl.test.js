@@ -1407,11 +1407,13 @@ describe("agent-core TOOLS includes run_code (used by agent-repl)", () => {
     expect(content).toContain('"bash"');
   });
 
-  it("system prompt includes proactive coding guidance", () => {
-    const content = readFileSync(agentCorePath, "utf8");
-    expect(content).toContain("run_code tool");
-    expect(content).toContain("capable coding agent");
-  });
+  it("the default system prompt includes proactive coding guidance", async () => {
+    const { getBaseSystemPrompt } =
+      await import("../../src/runtime/agent-core.js");
+    const prompt = getBaseSystemPrompt(tmpdir());
+    expect(prompt).toContain("run_code tool");
+    expect(prompt).toContain("capable coding agent");
+  }, 60000);
 
   it("formatToolArgs handles run_code", () => {
     const content = readFileSync(agentCorePath, "utf8");

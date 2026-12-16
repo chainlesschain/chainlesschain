@@ -111,14 +111,29 @@ describe("E2E: Agent v0.42.0 Enhancements", () => {
       expect(coreContent).toContain("IterationBudget");
     });
 
-    it("should have enhanced system prompt with run_code guidance in agent-core", () => {
-      coreContent = coreContent || readFileSync(agentCorePath, "utf8");
-      expect(coreContent).toContain("run_code tool");
-      expect(coreContent).toContain("capable coding agent");
-      expect(coreContent).toContain(
+    it("offers proactive code execution only with run_code enabled", async () => {
+      const { getBaseSystemPrompt, getAgentToolDefinitions } =
+        await import("../../src/runtime/agent-core.js");
+      const { projectCodingToolGuidance } =
+        await import("../../src/lib/coding-task-guidance.js");
+      const system = { role: "system", content: getBaseSystemPrompt(tmpdir()) };
+      const render = (disabledTools) => {
+        const names = getAgentToolDefinitions({ disabledTools }).map(
+          (tool) => tool.function.name,
+        );
+        return projectCodingToolGuidance([system], names)[0].content;
+      };
+      const full = render([]);
+      expect(full).toContain("run_code tool");
+      expect(full).toContain("capable coding agent");
+      expect(full).toContain(
         "Proactively write and execute code using run_code tool",
       );
-    });
+      const restricted = render(["run_code"]);
+      expect(restricted).not.toContain("run_code tool");
+      expect(restricted).toContain("run_shell");
+      expect(render([])).toBe(full);
+    }, 60000);
 
     it("routes Anthropic max_tokens through the model-aware output budget", () => {
       coreContent = coreContent || readFileSync(agentCorePath, "utf8");
