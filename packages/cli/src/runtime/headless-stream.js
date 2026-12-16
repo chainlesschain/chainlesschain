@@ -6245,15 +6245,18 @@ async function runAgentHeadlessStreamInWorkspace(
       const providerDetails = providerStreamErrorDetails(err);
       const errorDetails = providerDetails || transportErrorDetails(err);
       const failure = describeProviderFailure(err, providerDetails);
+      const stopCode = err?.code;
       const code =
         providerDetails?.code ??
-        (err?.code === REPEATED_FILE_READ_CODE
-          ? REPEATED_FILE_READ_CODE
+        (stopCode === REPEATED_FILE_READ_CODE ||
+        stopCode === "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED"
+          ? stopCode
           : null);
       emit({
         type: "result",
         subtype: "error",
         is_error: true,
+        session_id: sessionId,
         error: err?.message || String(err),
         ...(code ? { code } : {}),
         ...(errorDetails ? { error_details: errorDetails } : {}),

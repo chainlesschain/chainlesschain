@@ -27,17 +27,32 @@ describe("search_files required pattern", () => {
     },
   );
 
-  it("still launches searches with an explicit valid pattern", async () => {
+  it("sends valid filename patterns to the command broker", async () => {
     const runner = vi
       .spyOn(_agentToolProcessDeps, "runSearch")
       .mockReturnValue("packages/cli/src/lib/usage-pricing-context.js\n");
     const result = await executeTool(
       "search_files",
-      { pattern: "usage-pricing-context", content_search: true },
+      { pattern: "usage-pricing-context" },
       { cwd: process.cwd() },
     );
     expect(result.error).toBeUndefined();
     expect(runner).toHaveBeenCalledOnce();
     expect(runner.mock.calls[0][0]).toContain("usage-pricing-context");
+  });
+
+  it("keeps directory content patterns out of the shell and finds the whole phrase", async () => {
+    const runner = vi.spyOn(_agentToolProcessDeps, "runSearch");
+    const result = await executeTool(
+      "search_files",
+      {
+        pattern: "export async function searchDirectoryContents",
+        directory: "src/lib",
+        content_search: true,
+      },
+      { cwd: process.cwd() },
+    );
+    expect(result.matches).toEqual(["text-file-search.js"]);
+    expect(runner).not.toHaveBeenCalled();
   });
 });

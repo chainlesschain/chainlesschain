@@ -327,6 +327,7 @@ import {
   readModelFallback,
 } from "../lib/model-decision.js";
 import {
+  canonicalReadExclusions,
   resolveSandboxPolicyPath,
   resolveSandboxPolicyPathAsync,
 } from "../lib/agent-sandbox.js";
@@ -5013,20 +5014,21 @@ export function _ingestSearchOutput(output, ctx) {
     .trim()
     .split("\n")) {
     const v = line.trim();
-    if (!v || ctx.seen.has(v)) continue;
+    const labeled = ctx.multiRoot ? `${ctx.root}: ${v}` : v;
+    if (!v) continue;
+    const key = ctx.fileKey ? ctx.fileKey(v) : labeled;
+    if (!key || ctx.seen.has(key)) continue;
     if (ctx.isContent) {
       // content hit is `file:line:text` (findstr /n) or a bare filename
       // (grep -l); pull the source file and redact credential matches.
       const src = v.match(/^(.+?):\d+:/)?.[1] ?? v;
       if (ctx.credentialFileReason(src)) {
         ctx.redactedCreds.add(src.replace(/\\/g, "/"));
-        ctx.seen.add(v);
+        ctx.seen.add(key);
         continue;
       }
     }
-    // Qualify with the root so multi-root results stay unambiguous.
-    const labeled = ctx.multiRoot ? `${ctx.root}: ${v}` : v;
-    ctx.seen.add(v);
+    ctx.seen.add(key);
     ctx.hits.push(labeled);
     if (ctx.hits.length >= limit) return;
   }
@@ -9059,50 +9061,73 @@ async function executeToolInner(
       }
       // An explicit directory scopes the search to one root; otherwise span
       // cwd plus any --add-dir roots so cross-package searches find matches.
-      const extraRoots = Array.isArray(additionalDirectories)
-        ? additionalDirectories.filter(Boolean)
-        : [];
+      const workspaceRoots = workspaceRootsFor(cwd, additionalDirectories);
       const roots = args.directory
         ? [path.resolve(cwd, args.directory)]
-        : [cwd, ...extraRoots];
-      const isContent = Boolean(args.content_search);
-      // Pattern is model/user-supplied and flows into a shell — build the
-      // command with it SAFELY quoted (see search-command.js). Raw interpolation
-      // here was a command-injection bypass of the run_shell guards.
+        : workspaceRoots;
+      if (args.content_search) {
+        const { searchDirectoryContents } =
+          await import("../lib/text-file-search.js");
+        const maxPageBytes = Math.max(
+          0,
+          Math.min(
+            24000,
+            readFilePageMaxChars -
+              512 -
+              2 * Buffer.byteLength(JSON.stringify(args)),
+          ),
+        );
+        return attachDescriptor(
+          await searchDirectoryContents(roots, args, {
+            denied: canonicalReadExclusions(cwd, sandbox?.policy),
+            hostResourceBudget,
+            maxPageBytes,
+          }),
+        );
+      }
       const built = buildSearchCommand({
         pattern: args.pattern,
-        isContent,
-        regex: args.regex,
+        isContent: false,
       });
-      if (built.error) {
-        return attachDescriptor({ error: built.error });
-      }
+      if (built.error) return attachDescriptor({ error: built.error });
+      const { offset = 0, maxMatches = 20 } = args;
+      if (
+        !Number.isSafeInteger(offset) ||
+        offset < 0 ||
+        !Number.isSafeInteger(maxMatches) ||
+        maxMatches < 1 ||
+        maxMatches > 100
+      )
+        return attachDescriptor({
+          code: "ERR_TEXT_SEARCH_OPTIONS",
+          error: "Use a nonnegative integer offset and maxMatches 1..100.",
+        });
       const cmd = built.cmd;
-
-      // Credential guard (Claude-Code 2.1.189 parity): a CONTENT search must not
-      // become a side channel that exfils secrets the read_file / run_shell
-      // guards already block. Windows `findstr /n` embeds the matching LINE
-      // (e.g. `API_KEY=…` from a .env); POSIX `grep -l` returns only names. Any
-      // hit whose source is a credential file is redacted to an existence-only
-      // marker — the agent must read_file (confirm-gated) to view it.
-      const { credentialFileReason } = isContent
-        ? await import("../lib/credential-guard.js")
-        : { credentialFileReason: () => null };
-
+      const limit = offset + maxMatches + 1;
       const hits = [];
       const seen = new Set();
-      const redactedCreds = new Set();
       const searchFailures = [];
       for (const root of roots) {
-        if (hits.length >= 20) break;
+        if (hits.length >= limit) break;
         const ictx = {
-          isContent,
+          limit,
+          isContent: false,
+          fileKey(name) {
+            const file = path.resolve(root, name);
+            if (!sandbox?.policy?.denyRead?.length && roots.length === 1)
+              return file;
+            const check = resolveSandboxPolicyPath(file, {
+              cwd,
+              workspaceRoots,
+              sandbox,
+              access: "read",
+            });
+            return check.ok ? check.canonicalPath : null;
+          },
           root,
           multiRoot: roots.length > 1,
           seen,
           hits,
-          redactedCreds,
-          credentialFileReason,
         };
         try {
           if (!fs.existsSync(root)) {
@@ -9134,17 +9159,16 @@ async function executeToolInner(
         }
       }
 
-      // One existence-only marker per credential file (never its contents).
-      for (const f of redactedCreds) {
-        if (hits.length >= 20) break;
-        hits.push(
-          `<credential file ${f}: matches redacted — use read_file (requires confirmation) to view>`,
-        );
-      }
-
+      const files = hits.slice(offset, offset + maxMatches);
+      const hasMore = hits.length > offset + files.length;
+      const page = {
+        files,
+        hasMore,
+        nextOffset: hasMore ? offset + files.length : null,
+      };
       if (searchFailures.length) {
         return attachDescriptor({
-          ...(isContent ? { matches: hits } : { files: hits }),
+          ...page,
           error: "Search did not complete; returned hits may be partial",
           code: "ERR_SEARCH_INCOMPLETE",
           failures: searchFailures,
@@ -9152,18 +9176,14 @@ async function executeToolInner(
           hint: "Do not infer that the requested text or files are absent. Narrow directory to an existing relevant folder, or use path for a known file. Inspect the failure code before retrying the same search.",
         });
       }
-      if (hits.length === 0) {
+      if (files.length === 0) {
         return attachDescriptor({
-          files: [],
-          message: "No matches found",
-          ...(!isContent
-            ? {
-                hint: "This searched filenames only. To find text inside files, set content_search:true and scope directory, or supply path for a known file.",
-              }
-            : {}),
+          ...page,
+          message: offset ? "No further matches" : "No matches found",
+          hint: "This searched filenames only. To find text inside files, set content_search:true and scope directory, or supply path for a known file.",
         });
       }
-      return attachDescriptor(isContent ? { matches: hits } : { files: hits });
+      return attachDescriptor(page);
     }
 
     case "code_intelligence": {
@@ -18982,7 +19002,7 @@ export async function* agentLoop(messages, options) {
 
     // The context planner retains or drops an assistant call group as a unit.
     // Budget its file reads and searches together, including sequential calls.
-    // Directory searches reserve a share but keep their existing result shape.
+    // Directory content searches use that share for matching paths.
     const readFilePageMaxChars =
       canonicalProviderContext?.plan &&
       toolCalls.length > 1 &&
@@ -19014,13 +19034,23 @@ export async function* agentLoop(messages, options) {
       !taskRecoveryTurn &&
       toolCalls.length > 1 &&
       !toolContext.permissionConfirm &&
-      toolCalls.every(
-        (c) =>
-          typeof c?.function?.name === "string" &&
-          parseToolArguments(c.function.arguments) !== null &&
-          !pausedTools.has(c.function.name) &&
-          _CHECKPOINT_READ_ONLY.has(c.function.name),
-      );
+      toolCalls.every((call) => {
+        const name = call?.function?.name;
+        if (
+          typeof name !== "string" ||
+          pausedTools.has(name) ||
+          !_CHECKPOINT_READ_ONLY.has(name)
+        )
+          return false;
+        const args = parseToolArguments(call.function.arguments);
+        if (args === null) return false;
+        // A synchronous filename search can drain sibling read deadlines.
+        return (
+          name !== "search_files" ||
+          Boolean(args.content_search) ||
+          (typeof args.path === "string" && args.path.length > 0)
+        );
+      });
     if (parallelReads) {
       throwIfAborted(signal);
       const turnId = `${runId}:t${budget.consumed}`;

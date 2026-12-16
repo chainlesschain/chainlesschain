@@ -193,6 +193,10 @@ test("a generated v8 candidate proof round-trips with the current CLI source and
     "src/lib/text-file-encoding.js",
     "src/lib/text-file-search.js",
     "src/lib/text-file-search-worker.js",
+    "src/lib/directory-content-search-worker.js",
+    "src/lib/agent-sandbox.js",
+    "src/lib/search-command.js",
+    "src/runtime/headless-stream.js",
   ]) {
     assert.ok(
       proof.cliSourceFiles.some((r) => r.file === file),

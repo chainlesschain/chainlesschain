@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 
@@ -9,12 +9,122 @@ const marker = "[File read progress]\n";
 const answer = (content) => ({ role: "assistant", content });
 
 export function createHostFixture(workspace, mode) {
+  if (mode === "--directory-search")
+    return createDirectorySearchFixture(workspace);
   if (mode === "--search-compaction")
     return createSearchCompactionFixture(workspace);
   if (mode === "--search-recovery")
     return createSearchRecoveryFixture(workspace);
   assert.equal(mode, undefined, "unknown file-continuation scenario");
   return createFileContinuationFixture(workspace);
+}
+
+// 49742816226 / 16977310025, event 233. Windows split the literal phrase
+// into two alternatives and filled the result with unrelated functions.
+export async function createDirectorySearchFixture(workspace) {
+  const query = {
+    directory: "packages",
+    content_search: true,
+    pattern: "function normalizeContextItem",
+    maxMatches: 8,
+  };
+  const root = join(workspace, query.directory);
+  mkdirSync(root);
+  const write = (name, text) =>
+    writeFileSync(join(root, name), text + "\n", { flag: "wx" });
+  for (let i = 0; i < 21; i++)
+    write("noise-" + i + ".js", "export function unrelated" + i + "() {}");
+  write("split.js", "export function\nnormalizeContextItem() {}");
+  write("suffix.js", "export function expandContextItemExtra() {}");
+  const targets = Array.from({ length: 10 }, (_, i) => "target-" + i + ".js");
+  for (const name of targets)
+    write(
+      name,
+      "export function normalizeContextItem() {}\n// function normalizeContextItem()",
+    );
+  write("variant.js", "export function expandContextItem() {}");
+
+  const terminal = "Directory search complete.";
+  let pending;
+  const search = (id, args) => {
+    pending = id;
+    return {
+      ...answer(""),
+      tool_calls: [
+        {
+          id,
+          type: "function",
+          function: { name: "search_files", arguments: JSON.stringify(args) },
+        },
+      ],
+    };
+  };
+  const pages = [];
+  const diagnostics = () =>
+    pages.map(({ matches, hasMore, nextOffset, code }) => ({
+      count: matches?.length,
+      unrelated: matches?.filter((hit) => String(hit).includes("noise-"))
+        .length,
+      first: matches?.[0],
+      hasMore,
+      nextOffset,
+      code,
+    }));
+  return serveCustom({
+    prompt:
+      "Search packages for the complete function declarations and check all pages.",
+    terminal,
+    minCompactions: 0,
+    diagnostics,
+    decide({ messages }) {
+      if (!pending) return search("phrase", query);
+      const rows = messages.filter(
+        (m) => m.role === "tool" && m.tool_call_id === pending,
+      );
+      assert.equal(rows.length, 1, pending);
+      const page = JSON.parse(rows[0].content.split("\n\n[Budget ")[0]);
+      pages.push(page);
+      if (pending === "phrase" && page.hasMore)
+        return search("continuation", { ...query, offset: page.nextOffset });
+      if (pending === "regex") return answer(terminal);
+      return search("regex", {
+        ...query,
+        regex: true,
+        pattern:
+          "function normalizeContextItem\\(|function expandContextItem\\(",
+        maxMatches: 20,
+      });
+    },
+    verify() {
+      const [first, second, regex] = pages;
+      const names = (page) => {
+        assert.equal(page.error, undefined);
+        assert.ok(Array.isArray(page.matches), JSON.stringify(diagnostics()));
+        return page.matches.map((hit) => {
+          assert.equal(typeof hit, "string");
+          // Some backends include the line number and text, others only the path.
+          const match = hit.match(/^(.+\.js)(?::(\d+):.*)?$/u);
+          assert.ok(match, hit);
+          if (match[2]) assert.equal(match[2], "1", hit);
+          return match[1].split(/[\\/]/).at(-1);
+        });
+      };
+      const firstNames = names(first);
+      assert.equal(
+        firstNames.length,
+        query.maxMatches,
+        JSON.stringify(diagnostics()),
+      );
+      assert.equal(first.hasMore, true);
+      assert.ok(Number.isSafeInteger(first.nextOffset) && first.nextOffset > 0);
+      assert.equal(pages.length, 3);
+      assert.equal(second.hasMore, false);
+      assert.deepEqual([...firstNames, ...names(second)].sort(), targets);
+      assert.equal(regex.hasMore, false);
+      assert.deepEqual(names(regex).sort(), [...targets, "variant.js"]);
+      return diagnostics();
+    },
+  });
 }
 
 async function serve(server) {

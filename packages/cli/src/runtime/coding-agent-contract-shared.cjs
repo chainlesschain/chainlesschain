@@ -401,7 +401,7 @@ const CODING_AGENT_TOOL_CONTRACTS = Object.freeze([
     kind: "filesystem",
     tier: "mvp",
     description:
-      "Find files by name or search for matching text. For one text file, supply path and a nonempty pattern to get line/column positions, nearby text, and nextRead arguments. Continue capped results with nextOffset as offset. To inspect a known file without a search term, use read_file with path, offset, and limit. For a directory search, omit path and set content_search:true to search file contents.",
+      "Find files by name or search for matching text. For one text file, supply path and a nonempty pattern to get line/column positions, nearby text, and nextRead arguments. Continue capped results with nextOffset as offset. To inspect a known file without a search term, use read_file with path, offset, and limit. For directory contents omit path, set directory and content_search:true. Match the whole literal phrase unless regex is true. Each matching text file appears once, relative to the search root. Use its path for excerpts. Keep the same query while paging.",
     inputSchema: {
       type: "object",
       properties: {
@@ -409,7 +409,7 @@ const CODING_AGENT_TOOL_CONTRACTS = Object.freeze([
           type: "string",
           minLength: 1,
           description:
-            "Nonempty filename pattern or text to match. For a single file, use at most 2048 characters.",
+            "Nonempty filename pattern or text to match. For text searches, use at most 2048 characters.",
         },
         path: {
           type: "string",
@@ -425,24 +425,24 @@ const CODING_AGENT_TOOL_CONTRACTS = Object.freeze([
         regex: {
           type: "boolean",
           description:
-            "Single-file search only: evaluate a regular expression in overlapping 64K text windows (default false). Prefer literals for exact coverage across window boundaries.",
+            "For text searches, evaluate a regular expression in overlapping 64K text windows (default false). Prefer literals for exact coverage across window boundaries.",
         },
         caseSensitive: {
           type: "boolean",
-          description: "Single-file search only: match case (default false).",
+          description: "For text searches, match case (default false).",
         },
         offset: {
           type: "integer",
           minimum: 0,
           description:
-            "Single-file search: zero-based character offset to continue from nextOffset (default 0).",
+            "Continue from nextOffset (default 0). For a file this counts characters. For directory searches it counts matching files.",
         },
         maxMatches: {
           type: "integer",
           minimum: 1,
           maximum: 100,
           description:
-            "Single-file search: maximum matching excerpts (default 20).",
+            "Maximum matching excerpts for one file, or matching files for directory search (default 20).",
         },
         contextChars: {
           type: "integer",

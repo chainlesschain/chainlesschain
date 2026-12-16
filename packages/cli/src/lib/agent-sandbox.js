@@ -112,6 +112,13 @@ function canonicalPolicyPath(candidate, fsImpl) {
   return path.resolve(realpath(existing), ...missing);
 }
 
+/** Resolve exclusions once for workers scanning an already authorized tree. */
+export function canonicalReadExclusions(cwd, policy) {
+  return resolvePolicyPaths(policy?.denyRead, cwd).map((entry) =>
+    canonicalPolicyPath(entry, fs),
+  );
+}
+
 function pathIsWithin(candidate, root) {
   const relative = path.relative(root, candidate);
   return (

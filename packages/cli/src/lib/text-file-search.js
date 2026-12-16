@@ -82,10 +82,37 @@ export function searchTextFile(file, options = {}, { maxPageBytes } = {}) {
       hint: "Use a nonempty pattern (at most 2048 characters), offset as a nonnegative integer character position (default 0), maxMatches 1..100 (default 20), nonnegative integer contextChars (default 150), timeout 1..30000 milliseconds (default 5000), and encoding utf8 or utf16le. Omit optional values to use defaults; do not pass null or numeric strings. For a directory use directory plus content_search:true instead of path.",
     });
   }
+  return runSearchWorker(
+    new URL("./text-file-search-worker.js", import.meta.url),
+    {
+      file,
+      pattern,
+      regex,
+      caseSensitive,
+      offset,
+      maxMatches,
+      contextChars,
+      encoding,
+      pageBudget,
+    },
+    options.hostResourceBudget,
+    timeout,
+    deadlinePage,
+  );
+}
+
+function runSearchWorker(
+  url,
+  workerData,
+  hostResourceBudget,
+  timeout,
+  onTimeout,
+) {
+  const { pattern, regex, offset } = workerData;
   let toolLease = null;
-  if (options.hostResourceBudget) {
+  if (hostResourceBudget) {
     try {
-      toolLease = options.hostResourceBudget.admitTool({ kind: "text-search" });
+      toolLease = hostResourceBudget.admitTool({ kind: "text-search" });
     } catch (error) {
       return Promise.resolve({
         error: "Text search unavailable: host resource budget",
@@ -125,24 +152,11 @@ export function searchTextFile(file, options = {}, { maxPageBytes } = {}) {
         });
     };
     try {
-      worker = new Worker(
-        new URL("./text-file-search-worker.js", import.meta.url),
-        {
-          workerData: {
-            file,
-            pattern,
-            regex,
-            caseSensitive,
-            offset,
-            maxMatches,
-            contextChars,
-            encoding,
-            pageBudget,
-          },
-          execArgv: [],
-          resourceLimits: { maxOldGenerationSizeMb: 64 },
-        },
-      );
+      worker = new Worker(url, {
+        workerData,
+        execArgv: [],
+        resourceLimits: { maxOldGenerationSizeMb: 64 },
+      });
       worker.on("message", (message) => {
         if (message.progress) progress = message.progress;
         else finish(message);
@@ -156,9 +170,91 @@ export function searchTextFile(file, options = {}, { maxPageBytes } = {}) {
           code: "ERR_TEXT_SEARCH",
         }),
       );
-      timer = setTimeout(() => finish(deadlinePage(progress)), timeout);
+      timer = setTimeout(() => finish(onTimeout(progress)), timeout);
     } catch (error) {
       finish({ error: error.message, code: "ERR_TEXT_SEARCH" });
     }
   });
+}
+
+/** Only the caller supplies the authorized roots, page budget and deadline. */
+export async function searchDirectoryContents(
+  roots,
+  args,
+  { hostResourceBudget, maxPageBytes, timeout = 10000, denied = [] } = {},
+) {
+  const {
+    pattern,
+    regex = false,
+    caseSensitive = false,
+    offset = 0,
+    maxMatches = 20,
+  } = args;
+  if (typeof pattern !== "string" || !pattern)
+    return { error: "search_files requires a non-empty string pattern" };
+  if (/[\r\n]/.test(pattern))
+    return {
+      error:
+        "Directory content search requires a single-line pattern. Use path for multiline search in a file.",
+    };
+  if (
+    pattern.length > 2048 ||
+    typeof regex !== "boolean" ||
+    typeof caseSensitive !== "boolean" ||
+    !Number.isSafeInteger(offset) ||
+    offset < 0 ||
+    !Number.isSafeInteger(maxMatches) ||
+    maxMatches < 1 ||
+    maxMatches > 100
+  )
+    return {
+      code: "ERR_TEXT_SEARCH_OPTIONS",
+      error:
+        "Use a pattern of at most 2048 characters, boolean regex and caseSensitive, a nonnegative integer offset, and maxMatches 1..100.",
+    };
+  const page = await runSearchWorker(
+    new URL("./directory-content-search-worker.js", import.meta.url),
+    {
+      roots,
+      denied,
+      pattern,
+      regex,
+      caseSensitive,
+      offset,
+      maxMatches,
+      maxPageBytes,
+    },
+    hostResourceBudget,
+    timeout,
+    (progress) => ({
+      ...(progress.matches.length ? progress : { matches: [] }),
+      failures: [...(progress.failures || []), { code: "ETIMEDOUT" }],
+    }),
+  );
+  if (page.error) return page;
+  if (page.failures?.some((f) => f.code === "ERR_TEXT_SEARCH_PAGE_BUDGET"))
+    return {
+      matches: [],
+      code: "ERR_TEXT_SEARCH_PAGE_BUDGET",
+      truncated: true,
+      error:
+        "A matching path exceeds the page budget. Retry this search separately or scope it to a narrower directory.",
+    };
+  if (page.failures?.length)
+    return {
+      ...page,
+      error: "Search did not complete; returned hits may be partial",
+      code: "ERR_SEARCH_INCOMPLETE",
+      truncated: true,
+      hint: "Narrow directory or use path for a known file. A partial search cannot establish absence.",
+    };
+  if (!page.matches.length)
+    return {
+      files: [],
+      message: offset ? "No further matches" : "No matches found",
+      hasMore: false,
+      nextOffset: null,
+      ...(page.hint ? { hint: page.hint } : {}),
+    };
+  return page;
 }

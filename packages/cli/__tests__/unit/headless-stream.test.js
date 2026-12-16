@@ -23,6 +23,7 @@ import { createPermissionRulesProvider } from "../../src/lib/permission-authorit
 import { PlanModeManager } from "../../src/lib/plan-mode.js";
 import { prepareCanonicalProviderContext } from "../../src/lib/context-memory-kernel/provider-context.js";
 import { SideEffectLedger } from "../../src/lib/side-effect-ledger.js";
+import { verifyAgentTerminal } from "../../src/lib/eval/stream-terminal.js";
 import {
   inputSubmissionDigest,
   appendSessionInputWithReceipt,
@@ -500,11 +501,13 @@ describe("runAgentHeadlessStream", () => {
     // This scenario intentionally fails before a generator can emit an event.
     // eslint-disable-next-line require-yield
     const agentLoop = vi.fn(async function* () {
-      throw new TypeError("fetch failed", {
+      const failure = new TypeError("fetch failed", {
         cause: Object.assign(new Error("private endpoint"), {
           code: "ECONNREFUSED",
         }),
       });
+      failure.code = "UNRECOGNIZED_PRIVATE_PROVIDER_CODE";
+      throw failure;
     });
     const deps = baseDeps({ input: input({ text: "go" }), agentLoop });
     const outcome = await runAgentHeadlessStream(
@@ -513,20 +516,70 @@ describe("runAgentHeadlessStream", () => {
     );
     expect(outcome).toEqual({ exitCode: 1, turns: 1 });
     expect(agentLoop).toHaveBeenCalledTimes(1);
-    const terminal = parseEmitted(deps._lines).find(
-      (row) => row.type === "result" && row.is_error,
-    );
+    const rows = parseEmitted(deps._lines);
+    const terminal = rows.find((row) => row.type === "result" && row.is_error);
     expect(terminal).toMatchObject({
       subtype: "error",
       error: "fetch failed",
       turn: 1,
+      session_id: rows.find((row) => row.subtype === "init").session_id,
       error_details: {
         kind: "transport",
         name: "TypeError",
         causeCode: "ECONNREFUSED",
       },
     });
+    expect(terminal).not.toHaveProperty("code");
     expect(JSON.stringify(terminal)).not.toContain("private endpoint");
+  });
+
+  it("binds a failed IDE delivery to its session without masking exhausted requests as a trailing event", async () => {
+    const code = "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED";
+    const deps = baseDeps({
+      input: input({ text: "Save the draft." }),
+      agentLoop: async function* () {
+        yield {
+          type: "native-delivery-recovery",
+          kind: "physical-budget-exhausted",
+          remainingPhysicalRequests: 0,
+          reason: "delivery-unverified",
+        };
+        throw Object.assign(new Error("Delivery incomplete."), { code });
+      },
+    });
+    const run = await runAgentHeadlessStream(
+      { persist: false, expandFileRefs: false, useRegisteredMcp: false },
+      deps,
+    );
+    expect(run).toMatchObject({ exitCode: 1, turns: 1 });
+    const rows = parseEmitted(deps._lines);
+    const init = rows.find((row) => row.subtype === "init");
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        type: "native_delivery_recovery",
+        kind: "physical-budget-exhausted",
+        reason: "delivery-unverified",
+      }),
+    );
+    expect(rows.at(-2)).toMatchObject({
+      type: "result",
+      subtype: "error",
+      is_error: true,
+      code,
+      error: "Delivery incomplete.",
+      session_id: init.session_id,
+    });
+    expect(rows.at(-1)).toMatchObject({
+      type: "system",
+      subtype: "end",
+      session_id: init.session_id,
+    });
+    expect(
+      verifyAgentTerminal(deps._lines.join(""), { allowSessionEnd: true }),
+    ).toMatchObject({
+      terminalVerified: false,
+      failureCodes: ["result-is-error"],
+    });
   });
 
   it.each(["json", "stream-json", "IDE stream"])(

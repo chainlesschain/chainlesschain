@@ -3,12 +3,14 @@ import { promisify } from "node:util";
 import { expect, it } from "vitest";
 import { CLI_BIN, testHome } from "./_helpers/cli-e2e.js";
 import {
+  createDirectorySearchFixture,
   createFileContinuationFixture,
   createSearchCompactionFixture,
   createSearchRecoveryFixture,
 } from "./_helpers/stream-file-continuation.js";
 
 it.each([
+  ["directory search phrases and pages", true, createDirectorySearchFixture],
   ["Unicode and large-file cursors", false, createFileContinuationFixture],
   ["Unicode and large-file cursors", true, createFileContinuationFixture],
   ["newest complete search batches", true, createSearchCompactionFixture],

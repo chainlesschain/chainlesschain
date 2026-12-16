@@ -15,6 +15,7 @@ import {
 } from "../../src/runtime/coding-agent-contract.js";
 import { SessionResourceBudget } from "../../src/lib/session-resource-budget.js";
 import { ReadFileLoopGuard } from "../../src/lib/read-file-loop-guard.js";
+import { READ_FILE_TIMEOUT_MS } from "../../src/lib/read-file-page.js";
 import { IterationBudget } from "../../src/lib/iteration-budget.js";
 import { CODING_CHANGE_REVIEW_PROMPT } from "../../src/lib/coding-task-guidance.js";
 import { snapshotAgentModelRequest } from "../../src/lib/evolution/agent-model-projection.js";
@@ -3184,6 +3185,89 @@ describe("agentLoop", () => {
       expect(toolMsgs[0].content).toContain("AAA-content");
       expect(toolMsgs[1].content).toContain("BBB-content");
     });
+
+    it.each([{}, { directory: ".", content_search: false }])(
+      "isolates read deadlines from a synchronous filename search with %j",
+      async (scope) => {
+        writeFileSync(join(tmp, "a.txt"), "AAA-content");
+        writeFileSync(join(tmp, "b.txt"), "BBB-content");
+        const calls = [
+          readCall("r-a", "a.txt"),
+          readCall("r-b", "b.txt"),
+          {
+            id: "find",
+            type: "function",
+            function: {
+              name: "search_files",
+              arguments: JSON.stringify({ pattern: "needle", ...scope }),
+            },
+          },
+        ];
+        const chatFn = vi
+          .fn()
+          .mockResolvedValueOnce({
+            message: { role: "assistant", content: "", tool_calls: calls },
+          })
+          .mockResolvedValue({
+            message: { role: "assistant", content: "done" },
+          });
+        const completed = [];
+        let completedAtSearch;
+        // Advance the elapsed deadline as a stalled synchronous broker would,
+        // without sleeping for ten seconds or invoking a platform command.
+        const now = performance.now.bind(performance);
+        let delay = 0;
+        const clock = vi
+          .spyOn(performance, "now")
+          .mockImplementation(() => now() + delay);
+        const search = vi
+          .spyOn(_agentToolProcessDeps, "runSearch")
+          .mockImplementation(() => {
+            completedAtSearch = [...completed];
+            delay += READ_FILE_TIMEOUT_MS + 1;
+            throw Object.assign(new Error("timed out"), {
+              code: "ETIMEDOUT",
+              status: null,
+            });
+          });
+        try {
+          const messages = [
+            {
+              role: "user",
+              content: "Read both files and look up a filename.",
+            },
+          ];
+          for await (const event of agentLoop(messages, {
+            provider: "ollama",
+            model: "test",
+            cwd: tmp,
+            chatFn,
+            runnableProviderFallback: false,
+          })) {
+            if (event.type === "tool-result") completed.push(event.tool_use_id);
+          }
+          expect(search).toHaveBeenCalledTimes(1);
+          const delivered = chatFn.mock.calls[1][0].filter(
+            (m) => m.role === "tool",
+          );
+          expect(delivered.map((m) => m.tool_call_id)).toEqual([
+            "r-a",
+            "r-b",
+            "find",
+          ]);
+          expect(delivered[0].content).toContain("AAA-content");
+          expect(delivered[1].content).toContain("BBB-content");
+          expect(JSON.parse(delivered[2].content)).toMatchObject({
+            code: "ERR_SEARCH_INCOMPLETE",
+            failures: [{ code: "ETIMEDOUT" }],
+          });
+          expect(completedAtSearch).toEqual(["r-a", "r-b"]);
+        } finally {
+          search.mockRestore();
+          clock.mockRestore();
+        }
+      },
+    );
 
     it("does not enter tool execution until all starts are consumed and keeps both reads in flight", async () => {
       writeFileSync(join(tmp, "a.txt"), "AAA-content", "utf-8");

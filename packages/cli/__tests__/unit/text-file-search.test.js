@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { searchTextFile } from "../../src/lib/text-file-search.js";
+import {
+  searchTextFile,
+  searchDirectoryContents,
+} from "../../src/lib/text-file-search.js";
 import {
   executeTool,
   _agentToolProcessDeps,
@@ -205,7 +208,23 @@ describe("long text file keyword search", () => {
     });
   });
 
-  it("does not report a timed-out directory search as no matches", async () => {
+  it("does not report a directory content worker deadline as no matches", async () => {
+    const { dir } = fixture("needle".repeat(200000));
+    const result = await searchDirectoryContents(
+      [dir],
+      { pattern: "absent" },
+      { timeout: 1 },
+    );
+    expect(result).toMatchObject({
+      code: "ERR_SEARCH_INCOMPLETE",
+      truncated: true,
+      matches: [],
+      failures: [{ code: "ETIMEDOUT" }],
+    });
+    expect(result.message).not.toBe("No matches found");
+  });
+
+  it("does not report a timed-out filename search as no matches", async () => {
     const { dir } = fixture("needle");
     const spy = vi
       .spyOn(_agentToolProcessDeps, "runSearch")
@@ -218,13 +237,13 @@ describe("long text file keyword search", () => {
     try {
       const result = await executeTool(
         "search_files",
-        { directory: dir, pattern: "needle", content_search: true },
+        { directory: dir, pattern: "needle" },
         { cwd: dir },
       );
       expect(result).toMatchObject({
         code: "ERR_SEARCH_INCOMPLETE",
         truncated: true,
-        matches: [],
+        files: [],
       });
       expect(result.failures[0].code).toBe("ETIMEDOUT");
       expect(result.message).not.toBe("No matches found");
