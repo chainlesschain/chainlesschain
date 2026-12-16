@@ -298,11 +298,11 @@ export const useChatStore = defineStore("chat", () => {
         if (!sessionId) return;
         transport.reconcile(sessionId, payload.stateSnapshot);
         if (Array.isArray(payload.history)) {
-          messages[sessionId] = payload.history.map((item) => ({
-            role: item.role,
-            content: item.content,
-            timestamp: item.timestamp || Date.now(),
-          }));
+          messages[sessionId] = transport.replaceHistory(
+            sessionId,
+            payload.history,
+            payload.stateSnapshot,
+          );
         }
         if (!streaming[sessionId])
           streaming[sessionId] = { content: "", active: false };
@@ -385,7 +385,7 @@ export const useChatStore = defineStore("chat", () => {
         "tool-result",
         "error",
       ].includes(type) ||
-      !transport.acceptEvent(sessionId, requestId, type)
+      !transport.acceptEvent(sessionId, requestId, type, msg.code || p.code)
     )
       return;
 
@@ -398,10 +398,7 @@ export const useChatStore = defineStore("chat", () => {
       streaming[sessionId].active = true;
       setSessionLoading(sessionId, true);
     } else if (type === "response-complete") {
-      const content =
-        msg.content || p.content || streaming[sessionId]?.content || "";
-      msgs.push({ role: "assistant", content, timestamp: Date.now() });
-      transport.finish(sessionId);
+      transport.complete(sessionId, msg.content || p.content);
       const session = sessions.value.find((item) => item.id === sessionId);
       if (
         session &&
@@ -461,6 +458,8 @@ export const useChatStore = defineStore("chat", () => {
    */
   async function submitUserInput(sessionId, content) {
     if (!sessionId || !content?.trim() || getIsLoading(sessionId)) return;
+    if (transport.unavailable[sessionId] || transport.refreshing[sessionId])
+      return false;
     const draft = transport.drafts[sessionId];
     const version = draft?.text === content ? draft.version : null;
     const mode = contextMode.value;
@@ -677,6 +676,7 @@ export const useChatStore = defineStore("chat", () => {
     delivery: transport.delivery,
     drafts: transport.drafts,
     refreshing: transport.refreshing,
+    unavailable: transport.unavailable,
     setDraft: transport.setDraft,
     reviewDelivery: transport.reviewDelivery,
     reviewQuestion: transport.reviewQuestion,

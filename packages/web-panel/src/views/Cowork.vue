@@ -363,9 +363,8 @@ const blocked = computed(
     sending.value ||
     !!store.currentQuestion ||
     chatStore.refreshing[store.agentSessionId] ||
-    ["unknown", "unavailable"].includes(
-      chatStore.delivery[store.agentSessionId]?.status,
-    ),
+    !!chatStore.unavailable[store.agentSessionId] ||
+    chatStore.delivery[store.agentSessionId]?.status === "unknown",
 );
 const messagesEl = ref(null);
 const isDragging = ref(false);

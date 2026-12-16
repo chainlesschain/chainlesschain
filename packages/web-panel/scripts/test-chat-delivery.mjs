@@ -20,6 +20,7 @@ const sessions = [
 let current,
   adapter,
   lastAcceptedRequestId,
+  rejectResume = false,
   lookups = 0;
 server.on("connection", (socket) => {
   current = socket;
@@ -33,6 +34,11 @@ server.on("connection", (socket) => {
       return reply("session.list", { sessions });
     if (frame.type === "session-resume") {
       lookups++;
+      if (rejectResume)
+        return reply("error", {
+          code: "SESSION_RESUME_FAILED",
+          message: "not bound",
+        });
       return reply("session.resumed", {
         history: sessionId === "s" ? history : [],
         record: sessions.find((s) => s.id === sessionId),
@@ -72,7 +78,7 @@ try {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript((port) => {
-    window.__CC_CONFIG_PLACEHOLDER__ = { wsPort: port };
+    globalThis.__CC_CONFIG_PLACEHOLDER__ = { wsPort: port };
   }, server.address().port);
   await page.goto(app.resolvedUrls.local[0] + "#/chat");
   const composer = page.locator("textarea:visible").first();
@@ -111,6 +117,26 @@ try {
   );
 
   // Use the real approval adapter, settlement and response. No tool is run.
+  current.send(
+    JSON.stringify({
+      type: "question",
+      sessionId: "s",
+      requestId: "bad",
+      question: "Incomplete approval",
+      binding: "ab_" + "a".repeat(32),
+      approval: { tool: "read_file", requestedPermissions: [null] },
+    }),
+  );
+  await page.getByText("Approval details are incomplete.").waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "Allow once" }).isDisabled(),
+    true,
+  );
+  await page
+    .getByRole("button", { name: "Reviewed, dismiss question" })
+    .click();
+  assert.equal(answers.length, 0);
+
   const ask = buildWsApprovalConfirmer({
     interaction: adapter,
     sessionId: "s",
@@ -174,6 +200,16 @@ try {
   });
   await page.locator(".bubble.streaming").waitFor({ state: "detached" });
   assert.equal(await page.getByText("late result").count(), 0);
+  rejectResume = true;
+  current.terminate();
+  const unavailable = page.locator('[data-session="unavailable"]');
+  await unavailable.waitFor();
+  await composer.fill("do not send while detached");
+  await composer.press("Enter");
+  rejectResume = false;
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await unavailable.waitFor({ state: "detached" });
+  assert.equal(await composer.inputValue(), "do not send while detached");
   assert.deepEqual(
     history.map((item) => item.content),
     ["draft A", "newer draft", "one more message"],

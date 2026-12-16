@@ -11,6 +11,7 @@ export function createChatDelivery(
   const pendingQuestion = reactive(Object.create(null));
   const answerStatus = reactive(Object.create(null));
   const refreshing = reactive(Object.create(null));
+  const unavailable = reactive(Object.create(null));
   const active = new Map();
   const disconnected = new Set();
   const opened = new Set();
@@ -23,7 +24,9 @@ export function createChatDelivery(
   }
 
   function clearDraft(id, version) {
-    if (drafts[id]?.version === version) setDraft(id, "");
+    if (drafts[id]?.version !== version) return;
+    setDraft(id, "");
+    return drafts[id].version;
   }
 
   function reviewDelivery(id, restore = false) {
@@ -45,7 +48,8 @@ export function createChatDelivery(
     if (
       active.has(id) ||
       refreshing[id] ||
-      ["unknown", "unavailable"].includes(delivery[id]?.status) ||
+      unavailable[id] ||
+      delivery[id]?.status === "unknown" ||
       pendingQuestion[id]
     )
       return false;
@@ -61,14 +65,20 @@ export function createChatDelivery(
     opened.add(id);
     active.set(id, requestId);
     delete answerStatus[id];
-    delivery[id] = { status: "pending", requestId, content, version };
+    const clearedVersion = clearDraft(id, version);
+    delivery[id] = {
+      status: "pending",
+      requestId,
+      content,
+      version,
+      clearedVersion,
+    };
     getMessages(id).push({
       role: "user",
       content,
       requestId,
       timestamp: Date.now(),
     });
-    clearDraft(id, version);
     streaming[id] = { content: "", active: true };
     setSessionLoading(id, true);
     return true;
@@ -79,6 +89,7 @@ export function createChatDelivery(
     if (interrupted && partial) {
       getMessages(id).push({
         role: "assistant",
+        requestId: active.get(id),
         content: partial,
         interrupted: true,
         timestamp: Date.now(),
@@ -89,12 +100,83 @@ export function createChatDelivery(
     setSessionLoading(id, false);
   }
 
-  function acceptEvent(id, requestId, type) {
+  function acceptEvent(id, requestId, type, code) {
     // An untagged legacy stream can own the single active turn only.
     if (requestId && requestId !== active.get(id)) return false;
     if (!active.has(id)) return !requestId && type.startsWith("tool-");
-    if (delivery[id]?.status === "pending") delivery[id].status = "delivered";
+    const entry = delivery[id];
+    if (entry?.status === "pending") {
+      // The CLI rejects these before it records a user turn. A model or
+      // handler failure after acceptance must leave the user's row intact.
+      if (
+        type === "error" &&
+        requestId &&
+        ["SESSION_NOT_FOUND", "REVIEW_BLOCKING", "BUSY"].includes(code)
+      ) {
+        entry.status = "unsent";
+        const rows = getMessages(id);
+        const at = rows.findIndex(
+          (row) => row.role === "user" && row.requestId === requestId,
+        );
+        if (at >= 0) rows.splice(at, 1);
+        if (drafts[id]?.version === entry.clearedVersion)
+          setDraft(id, entry.content);
+        if (code === "SESSION_NOT_FOUND") unavailable[id] = true;
+      } else {
+        entry.status = "delivered";
+      }
+    }
+    const question = pendingQuestion[id];
+    if (
+      (type === "response-complete" || type === "error") &&
+      question?.turnRequestId === active.get(id) &&
+      ["ready", "unsent", "invalid"].includes(question?.status)
+    ) {
+      answerStatus[id] = "expired";
+      delete pendingQuestion[id];
+    }
     return true;
+  }
+
+  function replaceHistory(id, history, snapshot) {
+    const rows = getMessages(id);
+    const requestId = delivery[id]?.requestId;
+    // History contains complete replies only. A resumed run can fail before
+    // it produces one, so retain its locally observed fragments by ID.
+    const incomplete =
+      requestId &&
+      (active.get(id) === requestId ||
+        (delivery[id].status === "interrupted" &&
+          (!snapshot?.lastAcceptedRequestId ||
+            snapshot.lastAcceptedRequestId === requestId)));
+    const fragments = incomplete
+      ? rows.filter((row) => row.interrupted && row.requestId === requestId)
+      : [];
+    return history
+      .map((item) => ({
+        role: item.role,
+        content: item.content,
+        timestamp: item.timestamp || Date.now(),
+      }))
+      .concat(fragments);
+  }
+
+  function complete(id, content) {
+    const rows = getMessages(id);
+    const requestId = active.get(id);
+    let prefix = "";
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const row = rows[i];
+      if (!row.interrupted || row.requestId !== requestId) continue;
+      prefix = row.content + prefix;
+      rows.splice(i, 1);
+    }
+    rows.push({
+      role: "assistant",
+      content: content || prefix + (streaming[id]?.content || ""),
+      timestamp: Date.now(),
+    });
+    finish(id);
   }
 
   async function refreshSession(id) {
@@ -102,13 +184,14 @@ export function createChatDelivery(
     refreshing[id] = true;
     try {
       await ws.resumeSession(id);
+      delete unavailable[id];
       opened.add(id);
       detached.delete(id);
       disconnected.delete(id);
     } catch {
       disconnected.add(id);
       if (pendingQuestion[id]) pendingQuestion[id].status = "unknown";
-      if (!delivery[id]) delivery[id] = { status: "unavailable" };
+      unavailable[id] = true;
     } finally {
       refreshing[id] = false;
     }
@@ -116,7 +199,6 @@ export function createChatDelivery(
 
   function reconcile(id, snapshot) {
     const entry = delivery[id];
-    if (entry?.status === "unavailable") delete delivery[id];
     if (
       entry?.requestId &&
       snapshot?.lastAcceptedRequestId === entry.requestId
@@ -200,11 +282,19 @@ export function createChatDelivery(
       );
     pendingQuestion[id] = {
       requestId,
+      // Adapter questions have their own ID. Only blocking questions end
+      // with this turn. A deferred question can outlive its originating run.
+      turnRequestId:
+        frame.mode === "deferred" || frame.blocking === false
+          ? null
+          : active.get(id),
       question: frame.question || frame.message || "",
       choices: Array.isArray(frame.choices || frame.options)
         ? (frame.choices || frame.options).filter((x) => x != null)
         : [],
-      approval: isApproval ? approval || {} : null,
+      // Keep malformed permissions out of the UI even after a disconnect
+      // changes the card status to unknown.
+      approval: isApproval ? (validApproval ? approval : {}) : null,
       binding: frame.binding ?? null,
       status: isApproval && !validApproval ? "invalid" : "ready",
       draft: "",
@@ -217,6 +307,7 @@ export function createChatDelivery(
     const question = pendingQuestion[id];
     if (
       !question ||
+      unavailable[id] ||
       (expectedRequestId && question.requestId !== expectedRequestId) ||
       !["ready", "unsent"].includes(question.status)
     )
@@ -287,6 +378,7 @@ export function createChatDelivery(
       answerStatus,
       drafts,
       refreshing,
+      unavailable,
     ])
       delete state[id];
   }
@@ -295,12 +387,15 @@ export function createChatDelivery(
     drafts,
     delivery,
     refreshing,
+    unavailable,
     pendingQuestion,
     answerStatus,
     setDraft,
     clearDraft,
     start,
     finish,
+    complete,
+    replaceHistory,
     acceptEvent,
     receiveQuestion,
     answerQuestion,

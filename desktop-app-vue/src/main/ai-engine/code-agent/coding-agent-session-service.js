@@ -1458,6 +1458,10 @@ class CodingAgentSessionService extends EventEmitter {
         ) {
           approved = false;
           boundDecision = { kind: "decline" };
+        } else if (approved && response?.decisionKind === "acceptOnce") {
+          // Persistence may have failed. Never report a reusable grant when
+          // the host only approved the current operation.
+          boundDecision = { kind: "acceptOnce" };
         }
       } else {
         this.bridge.send({

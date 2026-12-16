@@ -462,7 +462,8 @@ const sendBlocked = computed(() => {
     isLoading.value ||
     !!chatStore.pendingQuestion[id] ||
     !!chatStore.refreshing[id] ||
-    ["unknown", "unavailable"].includes(chatStore.delivery[id]?.status)
+    !!chatStore.unavailable[id] ||
+    chatStore.delivery[id]?.status === "unknown"
   );
 });
 

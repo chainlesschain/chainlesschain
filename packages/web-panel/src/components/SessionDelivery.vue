@@ -1,9 +1,12 @@
 <template>
   <div
-    v-if="question || receipt || notice"
+    v-if="question || receipt || notice || unavailable"
     class="session-delivery"
     aria-live="polite"
   >
+    <div v-if="unavailable" data-session="unavailable">
+      {{ t("unavailable") }}
+    </div>
     <div v-if="notice" class="delivery-state" :data-delivery="entry.status">
       {{ t(notice) }}
       <template v-if="entry.status === 'unknown' || entry.status === 'unsent'">
@@ -32,9 +35,7 @@
       <strong>{{ question.question }}</strong>
       <template v-if="question.approval">
         <p>{{ t("tool") }} · {{ question.approval.tool }}</p>
-        <pre
-          v-for="(permission, i) in question.approval.requestedPermissions"
-          :key="i"
+        <pre v-for="(permission, i) in permissions" :key="i"
           >{{ permission.capability }} · {{ permission.scope }}</pre>
         <a-button
           type="primary"
@@ -97,17 +98,26 @@ const entry = computed(() => chat.delivery[props.sessionId]);
 const draft = computed(() => chat.drafts[props.sessionId]?.text);
 const receipt = computed(() => chat.answerStatus[props.sessionId]);
 const question = computed(() => chat.pendingQuestion[props.sessionId]);
+const permissions = computed(() =>
+  question.value?.status === "invalid"
+    ? []
+    : question.value?.approval?.requestedPermissions,
+);
 const refreshing = computed(() => chat.refreshing[props.sessionId]);
+const unavailable = computed(() => chat.unavailable[props.sessionId]);
 const locked = computed(
   () =>
-    refreshing.value || !["ready", "unsent"].includes(question.value?.status),
+    unavailable.value ||
+    refreshing.value ||
+    !["ready", "unsent"].includes(question.value?.status),
 );
 const notice = computed(() =>
   entry.value?.status === "delivered" ? null : entry.value?.status,
 );
 const canRefresh = computed(
   () =>
-    ["unknown", "unavailable", "interrupted"].includes(notice.value) ||
+    unavailable.value ||
+    ["unknown", "interrupted"].includes(notice.value) ||
     ["unknown", "unverified"].includes(receipt.value) ||
     ["unknown", "rejected", "expired", "invalid"].includes(
       question.value?.status,

@@ -973,6 +973,37 @@ describe("CodingAgentSessionService", () => {
     },
   );
 
+  it("records an accepted operation only once if a reusable grant was not persisted", async () => {
+    await service.createSession();
+    bridge.request = vi.fn().mockResolvedValue({
+      success: true,
+      settled: true,
+      approved: true,
+      decisionKind: "acceptOnce",
+    });
+    bridge.emit("message", {
+      type: "question",
+      sessionId: "session-1",
+      requestId: "volatile",
+      binding: "ab_bound",
+      approval: {
+        tool: "read_file",
+        requestedPermissions: [
+          { capability: "tool:read_file", scope: "demo.txt" },
+        ],
+      },
+    });
+    const result = await service.respondApproval("session-1", {
+      approvalType: "tool",
+      requestId: "volatile",
+      decision: { kind: "acceptForSession" },
+    });
+    expect(result.decision).toEqual({ kind: "acceptOnce" });
+    const event = service.getSessionEvents("session-1").events.at(-1);
+    expect(event.type).toBe(CodingAgentEventType.APPROVAL_GRANTED);
+    expect(event.payload.decision).toEqual(result.decision);
+  });
+
   it("does not report approval success after interrupt wins settlement", async () => {
     await service.createSession();
     bridge.request = vi.fn().mockResolvedValue({

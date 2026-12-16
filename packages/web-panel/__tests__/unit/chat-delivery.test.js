@@ -66,6 +66,137 @@ afterEach(() => {
 });
 
 describe("session delivery over the panel socket", () => {
+  it.each(["SESSION_NOT_FOUND", "REVIEW_BLOCKING", "BUSY"])(
+    "restores the rejected submission and rolls back only its optimistic row on %s",
+    async (code) => {
+      await chat.submitUserInput("s", "repeat");
+      socket.emit("assistant.final", socket.sent.at(-1).id, { content: "ok" });
+      chat.setDraft("s", "repeat");
+      await chat.submitUserInput("s", "repeat");
+      const id = socket.sent.at(-1).id;
+      socket.emit("error", id, { code, message: "not accepted" });
+      expect(chat.delivery.s).toMatchObject({
+        status: "unsent",
+        requestId: id,
+        content: "repeat",
+      });
+      expect(chat.drafts.s.text).toBe("repeat");
+      expect(chat.messages.s.map((row) => row.role)).toEqual([
+        "user",
+        "assistant",
+        "system",
+      ]);
+      expect(chat.messages.s.at(-1).content).toContain("not accepted");
+      expect(chat.getIsLoading("s")).toBe(false);
+    },
+  );
+
+  it.each(["newer", ""])(
+    "protects newer edits after a rejection, draft=%j",
+    async (text) => {
+      chat.setDraft("s", "first");
+      await chat.submitUserInput("s", "first");
+      const id = socket.sent.at(-1).id;
+      chat.setDraft("s", text);
+      socket.emit("error", id, { code: "BUSY" });
+      expect(chat.drafts.s.text).toBe(text);
+      expect(chat.delivery.s).toMatchObject({
+        status: "unsent",
+        content: "first",
+      });
+    },
+  );
+
+  it.each(["CHAT_ERROR", "MESSAGE_FAILED"])(
+    "retains acceptance on execution failure %s",
+    async (code) => {
+      chat.setDraft("s", "sent");
+      await chat.submitUserInput("s", "sent");
+      const id = socket.sent.at(-1).id;
+      socket.emit("error", "another", { code: "BUSY" });
+      expect(chat.delivery.s.status).toBe("pending");
+      socket.emit("error", id, { code });
+      expect(chat.delivery.s.status).toBe("delivered");
+      expect(chat.drafts.s.text).toBe("");
+      expect(chat.messages.s.map((row) => row.role)).toEqual([
+        "user",
+        "system",
+      ]);
+    },
+  );
+
+  it("requires a successful manual refresh after a failed resume, keeping previous receipts", async () => {
+    await chat.submitUserInput("s", "sent");
+    socket.emit("assistant.final", socket.sent.at(-1).id, { content: "done" });
+    socket.close();
+    await vi.advanceTimersByTimeAsync(1000);
+    socket.open();
+    await vi.advanceTimersByTimeAsync(0);
+    const frame = socket.sent.at(-1);
+    expect(frame.type).toBe("session-resume");
+    socket.emit("error", frame.id, { code: "SESSION_RESUME_FAILED" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(chat.delivery.s.status).toBe("delivered");
+    expect(chat.unavailable.s).toBe(true);
+    chat.setDraft("s", "next");
+    expect(await chat.submitUserInput("s", "next")).toBe(false);
+    expect(await chat.sendMessage("s", "direct")).toBe(false);
+    expect(chat.drafts.s.text).toBe("next");
+    expect(socket.sent.map((f) => f.type)).toEqual(["session-resume"]);
+    const refreshing = chat.refreshSession("s");
+    await resume();
+    await refreshing;
+    expect(chat.unavailable.s).toBeFalsy();
+    expect(await chat.submitUserInput("s", "next")).toBe(true);
+    expect(socket.sent.map((f) => f.type)).toEqual([
+      "session-resume",
+      "session-resume",
+      "session-message",
+    ]);
+  });
+
+  it.each(["error", "assistant.final"])(
+    "keeps a matching interrupted fragment through resume until %s",
+    async (type) => {
+      await chat.submitUserInput("s", "hello");
+      const requestId = socket.sent.at(-1).id;
+      socket.emit("assistant.delta", requestId, { token: "partial" });
+      socket.close();
+      await vi.advanceTimersByTimeAsync(1000);
+      socket.open();
+      await resume("s", {
+        history: [{ role: "user", content: "hello" }],
+        stateSnapshot: {
+          lastAcceptedRequestId: requestId,
+          run: { status: "running", requestId },
+        },
+      });
+      expect(chat.messages.s.at(-1)).toMatchObject({
+        interrupted: true,
+        content: "partial",
+        requestId,
+      });
+      socket.emit("assistant.final", "unrelated", { content: "ignore" });
+      socket.emit(type, requestId, {
+        code: "CHAT_ERROR",
+        message: "failed",
+        content: "partial completed",
+      });
+      const replies = chat.messages.s.filter((row) => row.role === "assistant");
+      expect(replies).toHaveLength(1);
+      if (type === "error") {
+        expect(replies[0]).toMatchObject({
+          interrupted: true,
+          content: "partial",
+        });
+        expect(chat.messages.s.at(-1).content).toContain("failed");
+      } else {
+        expect(replies[0].content).toBe("partial completed");
+        expect(replies[0].interrupted).toBeFalsy();
+      }
+    },
+  );
+
   it.each(["closed", "throws"])(
     "retains an unsent draft if transport %s",
     async (failure) => {
@@ -242,6 +373,84 @@ const approval = {
 };
 
 describe("session-answer receipts", () => {
+  it("does not expose invalid permission entries to the renderer or send a decision", async () => {
+    socket.emit("question", "invalid", {
+      ...approval,
+      approval: { tool: "read_file", requestedPermissions: [null] },
+    });
+    expect(chat.pendingQuestion.s.status).toBe("invalid");
+    expect(
+      chat.pendingQuestion.s.approval.requestedPermissions,
+    ).toBeUndefined();
+    await chat.answerQuestion("s", { kind: "acceptOnce" });
+    expect(socket.sent.some((frame) => frame.type === "session-answer")).toBe(
+      false,
+    );
+  });
+
+  it("leaves explicitly deferred questions open after a terminal response", async () => {
+    await chat.submitUserInput("s", "first");
+    const first = socket.sent.at(-1).id;
+    socket.emit("question_request", "q", {
+      question: "Later?",
+      mode: "deferred",
+      blocking: false,
+    });
+    socket.emit("assistant.final", first, { content: "done" });
+    expect(chat.pendingQuestion.s).toMatchObject({
+      requestId: "q",
+      status: "ready",
+    });
+  });
+
+  it.each(["assistant.final", "error"])(
+    "expires only an unanswered question belonging to the turn that ends with %s",
+    async (type) => {
+      await chat.submitUserInput("s", "first");
+      const first = socket.sent.at(-1).id;
+      socket.emit("question", "q", approval);
+      socket.emit(type, first, { content: "ended", message: "ended" });
+      expect(chat.pendingQuestion.s).toBeUndefined();
+      expect(chat.answerStatus.s).toBe("expired");
+      expect(await chat.submitUserInput("s", "next")).toBe(true);
+      socket.emit("question", "new", approval);
+      socket.emit("assistant.final", first, { content: "late" });
+      expect(chat.pendingQuestion.s).toMatchObject({
+        requestId: "new",
+        status: "ready",
+      });
+    },
+  );
+
+  it("keeps the in-flight approval until its own receipt even if the turn ends first", async () => {
+    await chat.submitUserInput("s", "first");
+    const first = socket.sent.at(-1).id;
+    socket.emit("question", "q", approval);
+    const ack = chat.answerQuestion("s", { kind: "acceptOnce" });
+    const frame = socket.sent.at(-1);
+    socket.emit("assistant.final", first, { content: "ended" });
+    expect(chat.pendingQuestion.s.status).toBe("sending");
+    socket.emit("command.response", frame.id, {
+      success: true,
+      settled: true,
+      approved: false,
+    });
+    await ack;
+    expect(chat.answerStatus.s).toBe("denied");
+    expect(chat.getIsLoading("s")).toBe(false);
+  });
+
+  it("keeps pending questions for manual review on a transport interruption", async () => {
+    await chat.submitUserInput("s", "first");
+    socket.emit("question", "q", approval);
+    socket.close();
+    expect(chat.pendingQuestion.s).toMatchObject({
+      requestId: "q",
+      status: "unknown",
+    });
+    expect(chat.answerStatus.s).toBeUndefined();
+  });
+
   it.each([true, false])(
     "keeps the exact approval binding and awaits one verdict, approved=%s",
     async (approved) => {
