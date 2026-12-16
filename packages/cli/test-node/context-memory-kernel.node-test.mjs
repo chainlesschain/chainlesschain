@@ -1912,8 +1912,12 @@ test("later compactions keep the most recent search group ahead of old handoffs"
   }
 });
 
-for (const pressureLines of [350, 450]) {
-  test(`a reread after context eviction resolves to visible evidence (${pressureLines} lines of pressure)`, async (t) => {
+test("a reread after context eviction resolves to visible evidence", async (t) => {
+  // The planner budgets serialized bytes, including absolute paths and
+  // telemetry. Exercise both eviction timings without treating one file
+  // length as a portable token boundary.
+  const timings = new Set();
+  for (const pressureLines of [350, 375, 450, 600]) {
     const directory = realpathSync(
       mkdtempSync(join(TEMPORARY_ROOT, "cc-context-reread-")),
     );
@@ -1967,13 +1971,21 @@ for (const pressureLines of [350, 450]) {
       );
     }
     assert.ok(compactions.length > 0);
-    // Exercise both timing cases. A shorter final page still allows the
-    // original to be visible when the model requests the reread.
     const before = result(requests.at(-2), "initial");
-    if (pressureLines === 350) assert.equal(before?.content, source);
-    else assert.equal(before, undefined);
+    if (before) assert.equal(before.content, source);
     const last = requests.at(-1);
-    assert.equal(result(last, "initial"), undefined);
+    const reselected = result(last, "initial");
+    if (reselected) {
+      assert.equal(reselected.fileVersion, initial.fileVersion);
+      assert.equal(reselected.content, source);
+    } else {
+      timings.add(before ? "evicted-on-reread" : "evicted-before-reread");
+    }
+    if (pressureLines === 600) {
+      assert.ok(compactions.length >= 2);
+      assert.equal(before, undefined);
+      assert.equal(reselected, undefined);
+    }
     const reread = result(last, "reread");
     assert.ok(reread, "the provider never received the reread");
     const visible = reread.previousToolCallId
@@ -1982,8 +1994,12 @@ for (const pressureLines of [350, 450]) {
     assert.ok(visible, "the reread points to an evicted tool result");
     assert.equal(visible.fileVersion, initial.fileVersion);
     assert.equal(visible.content, source);
-  });
-}
+  }
+  assert.deepEqual(
+    timings,
+    new Set(["evicted-on-reread", "evicted-before-reread"]),
+  );
+});
 
 test("canonical live compaction bounds an oversized local handoff", async () => {
   const directory = mkdtempSync(
