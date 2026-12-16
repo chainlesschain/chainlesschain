@@ -8,10 +8,24 @@ import { parseArgs } from "node:util";
 import { artifactFile } from "./verify01-native-task-checker.mjs";
 import { loadNativePackageSet } from "./verify01-native-task-campaign.mjs";
 import { DIAGNOSTIC } from "./verify01-volcengine-task-diagnostic.mjs";
-import { loadNativeProjectRevision } from "./verify01-project-revision.mjs";
+import {
+  assertNativeTaskEditionPair,
+  loadNativeProjectRevision,
+} from "./verify01-project-revision.mjs";
+import { nativeProviderCells } from "./verify01-native-round-matrix.mjs";
+import {
+  assertNativeMacosSubstitutePackageSet,
+  assertNativePrereleaseProject,
+} from "./verify01-native-provider-profile.mjs";
+import { prereleasePackageBinding } from "./verify01-prerelease-package-set.mjs";
+import {
+  isDistributionNetworkFailure,
+  isGradlePreparationRateLimit,
+} from "../../../scripts/lib/verify01-gradle-bootstrap.mjs";
 import { outcomeDigest } from "../src/lib/eval/outcomes.js";
 import { NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY } from "../src/lib/native-delivery-recovery.js";
 import {
+  canContinueRejectedDraft,
   readAcceptanceReceipt,
   repairableCandidate,
 } from "./verify01-native-verified-repair.mjs";
@@ -139,6 +153,152 @@ function deliveryObservation(row) {
   };
 }
 
+// Rebuild the approved 45-cell matrix from the bound project, never from
+// host declarations in the acceptance artifacts.
+export function substitutedCampaignCells(packages, plan, revisionBinding) {
+  const manifest = JSON.parse(packages.bytes);
+  const candidate = prereleasePackageBinding(manifest);
+  assert.ok(
+    candidate && manifest.lkFollowup && manifest.cohort?.provider === "lk",
+  );
+  assert.equal(plan.samples.length, 45);
+  const project = {
+    provider: "lk",
+    projectCommit: plan.commitSha,
+    planDigest: outcomeDigest(plan),
+    revisionBinding,
+  };
+  assertNativeTaskEditionPair(manifest, revisionBinding);
+  assertNativePrereleaseProject(candidate, project);
+  assertNativeMacosSubstitutePackageSet(candidate, manifest, project);
+  const rows = ["win32", "linux", "darwin"].flatMap((platform) =>
+    ["cli", "vscode", "jetbrains"].map((entry) => ({
+      group: `${platform}-${entry}`,
+      entry,
+    })),
+  );
+  const cells = nativeProviderCells(rows, plan, undefined, "lk", {
+    isolateAllSamples: true,
+    replaceMacosInFullCampaign: true,
+  });
+  return new Map(cells.map((cell) => [cell.sample_ids, cell]));
+}
+
+function assertGradleInterruption(directory) {
+  const bootstrap = read(artifactFile(directory, "bootstrap-result.json"));
+  assert.equal(bootstrap.passed, false);
+  const last = (bootstrap.configurationAttempts ?? bootstrap.attempts).at(-1);
+  assert.ok(
+    last?.retryable && last.code !== 0 && last.error === bootstrap.error,
+  );
+  const log = fs.readFileSync(artifactFile(directory, last.logFile));
+  assert.equal(digest(log), "sha256:" + last.logSha256);
+  assert.ok(
+    bootstrap.configurationAttempts
+      ? isGradlePreparationRateLimit(log.toString("utf8"), {
+          includeKotlinCompiler: true,
+        })
+      : isDistributionNetworkFailure(
+          log.toString("utf8"),
+          bootstrap.distributionUrl,
+        ),
+    "Gradle failure is not a verified network interruption",
+  );
+}
+
+// A full-campaign retry must use the same failed draft and the same correction
+// ordinal. The generator separately verifies its raw delivery in testedDraft.
+export function assertInterruptedSubstituteRepair({
+  directory,
+  source,
+  runId,
+  repository,
+  sampleId,
+  group,
+  round,
+  packages,
+  project,
+}) {
+  const run = read(artifactFile(directory, "run.json"));
+  assert.equal(String(run.id), runId);
+  assert.equal(run.head_repository.full_name, repository);
+  assert.equal(run.head_sha, source);
+  assert.equal(run.path, ".github/workflows/verify01-native-task-campaign.yml");
+  assert.equal(run.event, "workflow_dispatch");
+  assert.equal(run.status, "completed");
+  assert.equal(run.conclusion, "failure");
+  assert.ok([1, 2].includes(round));
+  const { plan, revisionBinding } = project;
+  const cells = substitutedCampaignCells(packages, plan, revisionBinding);
+  const cell = cells.get(sampleId);
+  assert.ok(cell?.substitute_platform && cell.group === group);
+  const report = read(artifactFile(directory, "campaign/results.json"));
+  assert.deepEqual(report.substitutionRun, {
+    id: runId,
+    attempt: run.run_attempt,
+  });
+  assert.equal(report.source, source);
+  assert.equal(report.packageSetDigest, packages.packageSetDigest);
+  assert.equal(report.projectCommit, project.projectCommit);
+  assert.equal(report.planDigest, project.planDigest);
+  assert.deepEqual(
+    report.samples.map((row) => row.sampleId),
+    plan.samples.map((sample) => sample.id),
+  );
+  const first = report.samples.find((row) => row.sampleId === sampleId);
+  const repair = report.verifiedRepair.repairs.find(
+    (row) => row.sampleId === sampleId,
+  );
+  const second = report.verifiedRepair.secondRepairs.find(
+    (row) => row.sampleId === sampleId,
+  );
+  const prior = round === 1 ? first : repair;
+  const interrupted = round === 1 ? repair : second;
+  assert.ok(
+    first.outcome === "failed" && prior?.outcome === "failed" && interrupted,
+  );
+  if (round === 1) assert.ok(!second);
+  else
+    assert.equal(prior.firstPassCheckReceiptDigest, first.checkReceiptDigest);
+  const inputDir = path.join(directory, "acceptance");
+  const original = collectNativeAcceptance({
+    inputDir,
+    source,
+    packages,
+    plan,
+    revisionBinding,
+    sampleIds: [sampleId],
+    assisted: round === 2,
+    substituteMacos: true,
+  });
+  assert.deepEqual(original.samples[0], prior);
+  assert.ok(
+    canContinueRejectedDraft(
+      inputDir,
+      read(artifactFile(inputDir, "summary.json")),
+      round,
+    ),
+  );
+  if (interrupted.missing) {
+    assert.equal(cell.entry, "jetbrains");
+    assertGradleInterruption(path.join(directory, "gradle"));
+  } else {
+    assert.equal(interrupted.group, group);
+    assert.equal(interrupted.plannedPlatform, "darwin");
+    assert.equal(interrupted.outcome, "external");
+    if (interrupted.firstPassCheckReceiptDigest)
+      assert.equal(
+        interrupted.firstPassCheckReceiptDigest,
+        first.checkReceiptDigest,
+      );
+    if (round === 2 && interrupted.precedingCheckReceiptDigest)
+      assert.equal(
+        interrupted.precedingCheckReceiptDigest,
+        prior.checkReceiptDigest,
+      );
+  }
+}
+
 export function collectNativeAcceptance({
   inputDir,
   source,
@@ -149,9 +309,13 @@ export function collectNativeAcceptance({
   revisionBinding = null,
   assisted = false,
   repairRound = 1,
+  substituteMacos = false,
 }) {
   assert.match(source, /^[a-f0-9]{40}$/u);
   assert.match(deliverySource, /^[a-f0-9]{40}$/u);
+  const cells = substituteMacos
+    ? substitutedCampaignCells(packages, plan, revisionBinding)
+    : null;
   const selected =
     sampleIds === undefined
       ? plan.samples
@@ -229,9 +393,26 @@ export function collectNativeAcceptance({
       const sample = expected.get(row.sampleId);
       assert.equal(row.taskId, sample.taskId);
       const plannedGroup = sample.stratum.replace(/-volcengine$/u, "");
+      if (cells) {
+        const cell = cells.get(row.sampleId);
+        assert.deepEqual(summary.selectedSampleIds, [row.sampleId]);
+        assert.equal(summary.selectionScope, "operator-subset");
+        assert.equal(
+          summary.plannedPlatform,
+          cell.substitute_platform ? "darwin" : undefined,
+        );
+        assert.equal(summary.group, cell.group);
+        assert.equal(summary.actualGenerationHost?.entry, cell.entry);
+        assert.equal(
+          summary.actualGenerationHost?.platform,
+          cell.group.split("-")[0],
+        );
+      }
       if (summary.plannedPlatform === "darwin") {
         const { platform, entry } = summary.actualGenerationHost ?? {};
-        assert.ok(sampleIds && summary.selectionScope === "operator-subset");
+        assert.ok(
+          (sampleIds || cells) && summary.selectionScope === "operator-subset",
+        );
         assert.ok(["linux", "win32"].includes(platform));
         assert.equal(plannedGroup, `darwin-${entry}`);
         assert.equal(summary.group, `${platform}-${entry}`);
@@ -295,6 +476,12 @@ export function collectNativeAcceptance({
         sampleId: row.sampleId,
         taskId: row.taskId,
         group: summary.group,
+        ...(summary.plannedPlatform === "darwin"
+          ? {
+              plannedPlatform: "darwin",
+              actualGenerationHost: summary.actualGenerationHost,
+            }
+          : {}),
         generationPassed: row.generationPassed,
         candidateAcceptancePassed: row.candidateAcceptancePassed,
         passed: row.passed,
@@ -507,6 +694,21 @@ export function hasCompleteNativePass(report) {
   );
 }
 
+export function loadAcceptanceProject(revisionFile) {
+  const baseDir = new URL(
+    "../../../docs/research/cli/verify01-plan-2026-10-13-volcengine/",
+    import.meta.url,
+  );
+  return loadNativeProjectRevision({
+    revisionFile,
+    plan: read(new URL("plan.json", baseDir)),
+    catalog: read(new URL("tasks.json", baseDir)),
+    bindings: read(new URL("comparison-bindings.json", baseDir)),
+    baseProjectCommit: DIAGNOSTIC.projectCommit,
+    basePlanDigest: DIAGNOSTIC.planDigest,
+  });
+}
+
 if (
   process.argv[1] &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
@@ -525,20 +727,20 @@ if (
       "second-repair-ids": { type: "string" },
       "project-revision-file": { type: "string" },
       "require-complete-pass": { type: "boolean" },
+      "substitute-macos": { type: "boolean" },
     },
   });
-  const baseDir = new URL(
-    "../../../docs/research/cli/verify01-plan-2026-10-13-volcengine/",
-    import.meta.url,
+  const { plan, revisionBinding } = loadAcceptanceProject(
+    values["project-revision-file"] || undefined,
   );
-  const { plan, revisionBinding } = loadNativeProjectRevision({
-    revisionFile: values["project-revision-file"] || undefined,
-    plan: read(new URL("plan.json", baseDir)),
-    catalog: read(new URL("tasks.json", baseDir)),
-    bindings: read(new URL("comparison-bindings.json", baseDir)),
-    baseProjectCommit: DIAGNOSTIC.projectCommit,
-    basePlanDigest: DIAGNOSTIC.planDigest,
-  });
+  if (values["substitute-macos"]) {
+    assert.ok(
+      values["require-complete-pass"] &&
+        !values["sample-ids"] &&
+        !values["delivery-source"],
+      "macOS campaign substitution requires a fresh full candidate check",
+    );
+  }
   const options = {
     inputDir: values["input-dir"],
     source: values.source,
@@ -547,8 +749,15 @@ if (
     plan,
     revisionBinding,
     sampleIds: values["sample-ids"]?.split(","),
+    substituteMacos: values["substitute-macos"],
   };
   const report = collectNativeAcceptance(options);
+  if (values["substitute-macos"] && process.env.GITHUB_RUN_ID) {
+    report.substitutionRun = {
+      id: process.env.GITHUB_RUN_ID,
+      attempt: Number(process.env.GITHUB_RUN_ATTEMPT),
+    };
+  }
   if (values["repair-dir"]) {
     function collectRound(prefix, repairRound) {
       const sampleIds =

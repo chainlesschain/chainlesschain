@@ -31,10 +31,13 @@ class QuestionFormViewTest {
         final List<Map<String, Object>> sent = new CopyOnWriteArrayList<>();
         Harness(ChatDraftStore store, String key, Map<String, Object> request, Supplier<Boolean> url) throws IOException {
             registry = new QuestionDraftRegistry(store, key); registry.bind(new Object(), new Object(), "session");
+            // Match ConversationView: subscribe before open starts loading. The
+            // EDT runs refresh only after this constructor has installed the form.
+            registry.onChange(() -> SwingUtilities.invokeLater(this::refresh));
             entry = registry.open(request);
             form = new QuestionFormView(registry, entry, event -> { if (registry.claim(entry)) sent.add(event); }, url);
-            registry.onChange(() -> SwingUtilities.invokeLater(form::refresh));
         }
+        private void refresh() { form.refresh(); }
         <T extends Component> T find(Class<T> type, String name) {
             return all(form.component()).stream().filter(type::isInstance).map(type::cast)
                     .filter(c -> name.equals(c.getAccessibleContext().getAccessibleName())

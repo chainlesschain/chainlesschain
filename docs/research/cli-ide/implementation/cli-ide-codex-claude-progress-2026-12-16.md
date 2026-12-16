@@ -4,7 +4,7 @@
 
 研究基线为 `8b2a8e8ff1`。实施期间主线合入 `4fc3a3a937` 的大批量读取修复。以下工程回放使用本机 Windows、Node 22.20.0 及工作区源码。原生计分只采用已绑定独立验收回执的结果，和本地回放分开列示。
 
-Web 与会话协议首批修复见 [`d1f6ddd481`](https://github.com/longfa/chainlesschain/commit/d1f6ddd48172eec7b0ef3e777da27aafb23d2fcd)。CLI 和双 IDE 回放、分页、提示词钩子、评测策略见 [`c6ca9f2543`](https://github.com/longfa/chainlesschain/commit/c6ca9f2543626f7abfa337534ec609aade5398dd)。[候选构建](https://github.com/longfa/chainlesschain/actions/runs/49685439368)用于诊断，不发布到 npm 或扩展市场。
+[拒收、恢复和授权范围补测](https://github.com/longfa/chainlesschain/commit/87277ed3176fa538f4fbfbb4007c3def3b1546be)覆盖了重连、错误和授权持久化失败。Web 与会话协议首批修复见 [`d1f6ddd481`](https://github.com/longfa/chainlesschain/commit/d1f6ddd48172eec7b0ef3e777da27aafb23d2fcd)。CLI 和双 IDE 回放、分页、提示词钩子、评测策略见 [`c6ca9f2543`](https://github.com/longfa/chainlesschain/commit/c6ca9f2543626f7abfa337534ec609aade5398dd)。[旧配对的构建](https://github.com/longfa/chainlesschain/actions/runs/49685439368)沿用已上架的 IDE 版号。确认新版配对后已取消该排队构建，未用它计分。
 
 ## 1. 用户可见的变化
 
@@ -49,16 +49,49 @@ Web 草稿仅在当前标签页内存中保留。关闭或刷新标签页无持�
 - [报告](../../../../packages/cli/scripts/verify01-native-acceptance-report.mjs)分开记录首次观察到目标文件摘要变化前已发请求数、无交付、观测未知和独立结论。首次写入仅表示目标文件有实际变化。
 - [回环代理回归](../../../../packages/cli/test-node/verify01-lk-diagnostic-broker.node-test.mjs)收到 72 份物理请求回执和 72 份用量，原占位稿未变时没有第 73 次请求。CLI、VS Code 和 JetBrains 启动器子进程可核验签名。新候选包增加读取、搜索与预算模块源码摘要，历史清单照常校验。
 
-## 5. 原生验收
+## 5. 原生验收与发布条件
+
+**发布条件为同一组候选包的 45 个槽位全部独立通过。** 先核对 6 个定向样本，再对 36 个常规任务和 9 个首次安装任务做完整验收。允许按前一份独立失败回执在相同入口纠正至多两次，通过即停。分轮计分只采用可归因结果。外部中断保留失败阶段、原始回执及补测身份，不消耗纠正次数。即使已计分样本的通过率为 100%，只要仍有未通过的槽位，仍不能发布。
+
+[拟发布提交 `dea0f26ff1`](https://github.com/longfa/chainlesschain/commit/dea0f26ff141d44845dd411d4dc0baeacfe2f7d7)配对 CLI 0.166.189、VS Code 0.37.225、JetBrains 0.4.239。[正式配对的候选构建](https://github.com/longfa/chainlesschain/actions/runs/49687684796)与原包分开计分。上游仓库的 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49688160272) 和 [CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/49688170616)按此提交调度，未申请 macOS 延后。
+
+13 个子包的精确版本均可下载，SHA-512 与 npm 元数据匹配，子包目录与上次正式发布时一致。发布仍须通过 Actions 的源码和制品比对。仅在完整验收与门禁通过后用上游 OIDC 发布 CLI。验证 npm 可下载并确认安装版本后再发布 Open VSX 和 JetBrains，后者需要另外确认公开上架。当前没有为本批创建发布标签。
+
+### 原包对照
 
 [原修复包](../../cli/verify01-package-sets/2026-12-16-lk-candidate189-errata11-product-fixes.json)为 CLI 0.166.189、VS Code 0.37.224、JetBrains 0.4.238，源码 `e434a40b5f`，CLI 摘要前缀 `a308697b`。配对采用 [勘误十一](../../cli/verify01-project-revisions/2026-12-15-lk-task-edition-2-errata-11.json)、项目 `880aa659c9`、LK `gpt-6.2-sol`、提供商上下文、72 次物理请求上限和最多两次独立纠正。
 
-- [Windows JetBrains 首装](https://github.com/longfa/chainlesschain/actions/runs/49678527130)已生成 1,710 字节测试稿，72 次请求用量齐全。首轮[独立验收](https://github.com/longfa/chainlesschain/actions/runs/49678527130/artifacts/16946723182)确认公开测试可运行，但未检出行为变化，计一次可归因失败。草稿 SHA-256 前缀为 `4ce981cd`，检查回执前缀为 `cc673376`。
-- [Windows JetBrains verify-03](https://github.com/longfa/chainlesschain/actions/runs/49683385839)按同一配置独立重放。
+- [Windows JetBrains 首装](https://github.com/longfa/chainlesschain/actions/runs/49678527130)已生成 1,710 字节测试稿，72 次请求用量齐全。首次落盘的工具结果位于事件序号 71，之前有 10 次用量事件。全程无重试或未知用量，这个数由旧版日志重建。首轮[独立验收](https://github.com/longfa/chainlesschain/actions/runs/49678527130/artifacts/16946723182)确认公开测试可运行，但未检出行为变化，计一次可归因失败。草稿 SHA-256 前缀为 `4ce981cd`，检查回执前缀为 `cc673376`。
+- 同一首装样本的[第一次纠正](https://github.com/longfa/chainlesschain/actions/runs/49678527130/artifacts/16948423417)有 13 份用量记录，首次落盘前 11 份，交付 3,529 字节。独立检查有两条断言与公开实现不符，首轮 0/1，一修 0/1，未交付 0。
+- [Windows JetBrains verify-03](https://github.com/longfa/chainlesschain/actions/runs/49683385839)同配置生成 2,604 字节，72 份用量齐全，第 19 份后首次落盘。首轮[独立验收](https://github.com/longfa/chainlesschain/actions/runs/49683385839/artifacts/16949972486)的 9 条测试中有 7 条与公开行为不符，部分断言将返回值 0 错当为 null。检查摘要前缀为 `369f7995`。
+
+**原包配对首轮为 0/2（0%），待计分 0，无交付 0。** 两份草稿均已保存。独立的行为变异检查和原实现断言仍有失败，保存文件不足以证明交付正确。保留两轮纠正各自的结论，不能用纠正后的通过数改写首轮。
 
 ## 6. 本地复查
 
-各行按执行时的套件报告，重复运行不累加。定位命令在仓库根目录的 PowerShell 执行。
+VS Code 单测 367 项通过。JetBrains 首次运行发现表单测试可能在订阅前已经完成异步加载。按生产界面顺序先注册监听再打开表单，保留原断言。JBR 21 离线复跑该类 7 项通过，全量 1,064 项通过，3 个符号链接及 POSIX 权限用例跳过。
+
+对替代宿主的全量汇总另做了工作流回放。以往只要换用已授权的替代平台，汇总仍会要求传子集 ID。新校验从固定计划重建每个槽位的宿主和入口，并要求显式指定全量替代。受限恢复只接受同一来源和任务的独立失败、外部中断与前稿证据。以上使用模拟回执复查汇总器，实际计分只采用原生制品。
+
+各行按执行时的套件报告，重复运行不累加。在 `87277ed317` 上以仓库默认进程池合并复跑，CLI 24 个文件 807 项通过，Windows 跳过一项未打开的 FIFO 测试。另用 Node 运行 23 个文件，383 项全部通过。以下命令在仓库根目录的 PowerShell 中执行。
+
+```powershell
+Push-Location packages/cli
+$cases = @(
+  "headless-runner", "headless-stream", "image-input",
+  "image-file-boundary", "headless-stream-interrupt", "settings-hook-events",
+  "async-hook-supervisor", "ws-pending-approval-state", "ws-session-state",
+  "interaction-adapter", "ws-approval-gate", "ws-session-state-gateway",
+  "ws-runtime-events", "remote-session-client-hosted", "file-page-continuation",
+  "agent-core-edit-encoding", "agent-core-edit-freshness", "agent-core-edit-hashed",
+  "agent-core-edit-idempotent-replay", "agent-core-read-file-range", "read-file-loop-guard",
+  "read-file-page", "text-file-search", "native-delivery-recovery"
+) | ForEach-Object { "__tests__/unit/$_.test.js" }
+node ../../node_modules/vitest/vitest.mjs run $cases
+$suites = Get-ChildItem test-node -Filter '*.node-test.mjs' | Where-Object { $_.Name -match '^(verify01-(native-|lk-|prerelease-|cli-ide-improvements)|context-memory-kernel\.)' } | Select-Object -ExpandProperty FullName
+node --test --test-concurrency=2 $suites
+Pop-Location
+```
 
 | 套件         | 已验证                                                                                                           | 复查入口                                                                                                                                    |
 | ------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |

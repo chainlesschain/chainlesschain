@@ -4,13 +4,20 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import {
+  assertInterruptedSubstituteRepair,
   collectNativeAcceptance,
   hasCompleteNativePass,
+  loadAcceptanceProject,
   verifiedRepairOutcome,
 } from "../scripts/verify01-native-acceptance-report.mjs";
 import { outcomeDigest } from "../src/lib/eval/outcomes.js";
-import { nativeInstallFailure } from "../scripts/verify01-native-task-campaign.mjs";
+import {
+  loadNativePackageSet,
+  nativeInstallFailure,
+} from "../scripts/verify01-native-task-campaign.mjs";
 
 function fixture(t, id = "verify-01") {
   const inputDir = fs.mkdtempSync(
@@ -354,6 +361,275 @@ test("an explicit macOS substitute binds the original task and actual host", (t)
   f.summary.actualGenerationHost.platform = "linux";
   f.save();
   assert.throws(() => collectNativeAcceptance(f.options));
+});
+
+test("full LK workflow requires explicit substitution and binds all 45 slots to their approved hosts", (t) => {
+  const repository = fileURLToPath(new URL("../../../", import.meta.url));
+  const packagesFile =
+    "docs/research/cli/verify01-package-sets/2026-12-16-lk-candidate189-errata11-product-fixes.json";
+  const packages = loadNativePackageSet(path.join(repository, packagesFile));
+  const { bytes, versions, packageSetDigest } = packages;
+  const revisionFile = JSON.parse(bytes).cohort.projectSelection;
+  const project = loadAcceptanceProject(revisionFile);
+  const { plan, revisionBinding, planDigest } = project;
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-lk-full-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const source = "a".repeat(40);
+  const input = path.join(root, "native-acceptance-artifacts");
+  const finishedAt = "2026-12-16T00:00:00Z";
+  const attempts = [
+    input,
+    path.join(root, "native-repair-artifacts"),
+    path.join(root, "native-second-repair-artifacts"),
+  ];
+  function save(
+    sample,
+    outcome = "passed",
+    round = 0,
+    first,
+    previous = first,
+  ) {
+    const [planned, entry] = sample.stratum.split("-");
+    const platform =
+      planned === "darwin"
+        ? entry === "jetbrains"
+          ? "win32"
+          : "linux"
+        : planned;
+    const dir = path.join(attempts[round], sample.id);
+    const passed = outcome === "passed";
+    const external = outcome === "external";
+    fs.mkdirSync(path.join(dir, sample.id), { recursive: true });
+    const receipt = (stage) => {
+      const result =
+        stage === "check" && !passed
+          ? {
+              pass: false,
+              failure: { stage: "candidate", code: "CANDIDATE_REGRESSION" },
+            }
+          : { pass: true };
+      const data = JSON.stringify({
+        taskId: sample.taskId,
+        stage,
+        round,
+        ...result,
+      });
+      const receiptPath = stage + ".json";
+      fs.writeFileSync(path.join(dir, receiptPath), data);
+      return {
+        ...result,
+        receiptPath,
+        receiptDigest:
+          "sha256:" + createHash("sha256").update(data).digest("hex"),
+      };
+    };
+    const row = {
+      sampleId: sample.id,
+      taskId: sample.taskId,
+      packageSetDigest,
+      versions,
+      generationPassed: !external,
+      candidateAcceptancePassed: passed,
+      passed,
+      ...(round
+        ? {
+            verifiedRepair: {
+              sourceSummaryDigest: "sha256:" + "c".repeat(64),
+              checkReceiptDigest: previous,
+              firstPassCheckReceiptDigest: first,
+            },
+          }
+        : {}),
+      ...(external
+        ? {
+            host: {
+              failureStage: "host_preparation",
+              failureCode: "npm-network-read-timeout",
+            },
+          }
+        : {
+            sourceScopePassed: true,
+            setup: receipt("setup"),
+            check: receipt("check"),
+          }),
+      finishedAt,
+    };
+    const summary = {
+      schema: "chainlesschain.verify01-native-task-acceptance/v1",
+      ...(round ? { verifiedRepair: true, repairRound: round } : {}),
+      executionSourceCommit: source,
+      deliverySourceCommit: source,
+      projectCommit: plan.commitSha,
+      projectRevision: revisionBinding,
+      planDigest,
+      taskEdition: revisionBinding.taskEdition,
+      specsDigest: revisionBinding.taskReviewDigest,
+      versions,
+      packageSetDigest,
+      acceptanceHost: "linux-docker",
+      selectionScope: "operator-subset",
+      selectedSampleIds: [sample.id],
+      ...(planned === "darwin" ? { plannedPlatform: planned } : {}),
+      actualGenerationHost: { platform, entry },
+      group: platform + "-" + entry,
+      samples: [row],
+      finishedAt,
+    };
+    fs.writeFileSync(path.join(dir, "summary.json"), JSON.stringify(summary));
+    fs.writeFileSync(
+      path.join(dir, sample.id, "result.json"),
+      JSON.stringify(row),
+    );
+    return row.check?.receiptDigest;
+  }
+  for (const sample of plan.samples) save(sample);
+  const workflow = fs.readFileSync(
+    path.join(
+      repository,
+      ".github/workflows/verify01-native-task-campaign.yml",
+    ),
+    "utf8",
+  );
+  const step = workflow
+    .split("- name: Aggregate all 45 samples")[1]
+    .split("- uses: actions/upload-artifact")[0];
+  const script = step
+    .split("run: |")[1]
+    .replace(/\$\{\{ github\.sha \}\}/gu, source);
+  const run = (substitute, perfect = true, repairs = "", second = "") =>
+    spawnSync("bash", ["-eo", "pipefail", "-c", script], {
+      cwd: repository,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        RUNNER_TEMP: root.replaceAll("\\", "/"),
+        GITHUB_STEP_SUMMARY: "",
+        NATIVE_PACKAGE_SET_FILE: packagesFile,
+        NATIVE_PROJECT_REVISION_FILE: revisionFile,
+        GITHUB_RUN_ID: "777",
+        GITHUB_RUN_ATTEMPT: "1",
+        VERIFIED_REPAIR: "true",
+        REPAIR_PLAN_RESULT: "success",
+        REPAIR_IDS: repairs,
+        SECOND_REPAIR: "true",
+        SECOND_REPAIR_IDS: second,
+        SECOND_PLAN_RESULT: "success",
+        REQUIRE_PERFECT: String(perfect),
+        SUBSTITUTE_MACOS: String(substitute),
+      },
+    });
+  const result = run(true);
+  assert.equal(result.status, 0, result.stderr || result.error?.message);
+  assert.match(
+    step,
+    /SUBSTITUTE_MACOS: \$\{\{ inputs\.substitute_macos && 'true' \|\| 'false' \}\}/u,
+  );
+  const reportFile = path.join(root, "native-acceptance-report/results.json");
+  const report = JSON.parse(fs.readFileSync(reportFile));
+  assert.ok(hasCompleteNativePass(report));
+  assert.equal(
+    report.samples.filter((row) => row.plannedPlatform === "darwin").length,
+    15,
+  );
+  assert.notEqual(run(false).status, 0);
+  assert.notEqual(run(true, false).status, 0);
+  const target = path.join(input, "first-run-darwin-cli", "summary.json");
+  const summary = JSON.parse(fs.readFileSync(target));
+  summary.group = "win32-cli";
+  summary.actualGenerationHost.platform = "win32";
+  fs.writeFileSync(target, JSON.stringify(summary));
+  assert.notEqual(run(true).status, 0);
+
+  const cli = plan.samples.find((s) => s.id === "first-run-darwin-cli");
+  const ide = plan.samples.find((s) => s.id === "first-run-darwin-jetbrains");
+  const initial = save(cli, "failed");
+  const rejected = save(cli, "failed", 1, initial);
+  save(cli, "external", 2, initial, rejected);
+  const pending = save(ide, "failed");
+  const recovery = path.join(root, "tested-draft");
+  fs.mkdirSync(path.join(recovery, "campaign"), { recursive: true });
+  fs.writeFileSync(
+    path.join(recovery, "run.json"),
+    JSON.stringify({
+      id: 777,
+      run_attempt: 1,
+      head_repository: { full_name: "longfa/chainlesschain" },
+      head_sha: source,
+      path: ".github/workflows/verify01-native-task-campaign.yml",
+      event: "workflow_dispatch",
+      status: "completed",
+      conclusion: "failure",
+    }),
+  );
+  const repairs = [cli.id, ide.id].join(",");
+  const aggregate = (expected) => {
+    const result = run(true, true, repairs, cli.id);
+    assert.equal(result.status, expected, result.stderr);
+    fs.copyFileSync(reportFile, path.join(recovery, "campaign/results.json"));
+  };
+  aggregate(2);
+  const restore = (overrides = {}) =>
+    assertInterruptedSubstituteRepair({
+      directory: recovery,
+      source,
+      runId: "777",
+      repository: "longfa/chainlesschain",
+      project,
+      packages,
+      sampleId: cli.id,
+      group: "linux-cli",
+      round: 2,
+      ...overrides,
+    });
+  const prior = path.join(recovery, "acceptance");
+  fs.cpSync(path.join(attempts[1], cli.id), prior, { recursive: true });
+  restore();
+  for (const change of [
+    { source: "b".repeat(40) },
+    { group: "win32-cli" },
+    { runId: "778" },
+    { round: 1 },
+    { round: 3 },
+    { packages: { ...packages, packageSetDigest: "sha256:" + "b".repeat(64) } },
+  ])
+    assert.throws(() => restore(change));
+  fs.appendFileSync(path.join(prior, "check.json"), " ");
+  assert.throws(() => restore(), /receipt digest mismatch/);
+  fs.cpSync(path.join(input, ide.id), prior, { recursive: true });
+  const ideResume = { sampleId: ide.id, group: "win32-jetbrains", round: 1 };
+  assert.throws(() => restore(ideResume));
+  const gradle = path.join(recovery, "gradle");
+  fs.mkdirSync(gradle);
+  const log =
+    "A problem occurred configuring root project\nCould not resolve all artifacts for configuration ':classpath'\n> Could not GET 'https://repo.maven.apache.org/maven2/kotlin.jar'. Received status code 429 from server: Too Many Requests";
+  fs.writeFileSync(path.join(gradle, "last.log"), log);
+  fs.writeFileSync(
+    path.join(gradle, "bootstrap-result.json"),
+    JSON.stringify({
+      passed: false,
+      error: "Gradle exited 1/null",
+      configurationAttempts: [
+        {
+          retryable: true,
+          code: 1,
+          error: "Gradle exited 1/null",
+          logFile: "last.log",
+          logSha256: createHash("sha256").update(log).digest("hex"),
+        },
+      ],
+    }),
+  );
+  restore(ideResume);
+  fs.appendFileSync(path.join(gradle, "last.log"), " ");
+  assert.throws(() => restore(ideResume));
+  save(ide, "passed", 1, pending);
+  save(cli, "passed", 2, initial, rejected);
+  aggregate(0);
+  assert.throws(() => restore(ideResume));
+  const final = JSON.parse(fs.readFileSync(reportFile));
+  assert.equal(final.scoring.passed, 43);
+  assert.equal(final.verifiedRepair.afterFirstCorrectionScoring.passed, 44);
+  assert.ok(hasCompleteNativePass(final));
 });
 
 test("pre-model host failure survives an empty model trace in the report", (t) => {
