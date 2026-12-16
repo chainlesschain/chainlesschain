@@ -71,7 +71,7 @@ public final class SessionsWorkbenchToolWindowFactory implements ToolWindowFacto
         Panel panel = new Panel(project, toolWindow);
         Content content = ContentFactory.getInstance().createContent(panel.root, "", false);
         toolWindow.getContentManager().addContent(content);
-        panel.scheduleTick(0);
+        panel.startPolling();
     }
 
     private static final class GroupChoice {
@@ -93,6 +93,20 @@ public final class SessionsWorkbenchToolWindowFactory implements ToolWindowFacto
     static final class ProjectionRefresh {
         private final AtomicBoolean reading = new AtomicBoolean();
         private boolean refreshAfterAction; // EDT only
+        private Long lastConnectedReadNanos; // EDT only
+
+        void recordReadOnEdt(boolean connected, long startedAtNanos) {
+            lastConnectedReadNanos = connected ? startedAtNanos : null;
+        }
+
+        // Only the periodic poll may wait. Manual refresh, revision checks and
+        // post-action reads always go back to the CLI. Count from read start
+        // so a slow process or a busy EDT cannot extend the freshness window.
+        int pollDelayMs(long nowNanos) {
+            if (lastConnectedReadNanos == null) return 0;
+            long ageMs = TimeUnit.NANOSECONDS.toMillis(nowNanos - lastConnectedReadNanos);
+            return (int) Math.max(0, REFRESH_MS - ageMs);
+        }
 
         boolean beginRead() {
             return reading.compareAndSet(false, true);
@@ -316,19 +330,27 @@ public final class SessionsWorkbenchToolWindowFactory implements ToolWindowFacto
 
         // -------------------------------------------------- refresh loop
 
-        void scheduleTick(int delayMs) {
-            alarm.addRequest(this::tick, delayMs);
+        void startPolling() {
+            alarm.addRequest(this::tick, 0);
+            alarm.addRequest(this::tickDelivery, 0);
         }
 
         private void tick() {
-            // Only poll while the window is showing — a hidden workbench must
-            // not keep spawning cc every 15s. The alarm dies with the window.
+            int delayMs = projectionRefresh.pollDelayMs(System.nanoTime());
+            if (delayMs == 0) {
+                if (toolWindow.isVisible()) load();
+                delayMs = REFRESH_MS;
+            }
+            alarm.addRequest(this::tick, delayMs);
+        }
+
+        // A projection does not refresh the selected delivery's state.
+        private void tickDelivery() {
             if (toolWindow.isVisible()) {
-                load();
                 String deliveryPath = deliveryController.statePath();
                 if (deliveryPath != null) loadDelivery(deliveryPath);
             }
-            scheduleTick(REFRESH_MS);
+            alarm.addRequest(this::tickDelivery, REFRESH_MS);
         }
 
         /** Read the one CLI-owned projection; failures clear all stale actions. */
@@ -343,6 +365,7 @@ public final class SessionsWorkbenchToolWindowFactory implements ToolWindowFacto
         }
 
         private void readProjection(File cwd) {
+            final long startedAtNanos = System.nanoTime();
             SessionProjection.Snapshot next;
             try {
                 String out = AgentChatSession.runCapture(
@@ -361,6 +384,7 @@ public final class SessionsWorkbenchToolWindowFactory implements ToolWindowFacto
                     all = rows;
                     syncGroups(parsed);
                     applyFilter();
+                    projectionRefresh.recordReadOnEdt(parsed.connected, startedAtNanos);
                     if (!parsed.connected) {
                         note.setText("Session projection unavailable: " + parsed.error);
                     }
