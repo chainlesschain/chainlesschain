@@ -21,6 +21,7 @@ const {
   maxMatches,
   contextChars,
   encoding,
+  pageBudget,
 } = workerData;
 const matches = [];
 const PAGE_CHARS = 24000;
@@ -29,6 +30,7 @@ const radius = Math.min(contextChars, PAGE_CHARS);
 const lookahead = Math.max(OVERLAP, radius + 512);
 let previous = "";
 let outputChars = 0;
+let outputBytes = 0;
 let position = 0;
 let line = 1;
 let column = 1;
@@ -61,6 +63,36 @@ function result(hasMore, nextOffset = null) {
           hint: "Regular expressions are evaluated in overlapping text windows; matches spanning more than 4096 characters across a window boundary may be omitted. Use a literal keyword to locate the section, then read its context.",
         }
       : {}),
+  };
+}
+
+function measurePage(hit, cursorReserve = 0) {
+  const json = JSON.stringify(hit);
+  const chars = outputChars + json.length + cursorReserve;
+  if (!pageBudget) return { chars, bytes: 0, fits: chars <= PAGE_CHARS };
+  if (!outputBytes) {
+    // The version and encoding are known only after opening and decoding
+    // the file. Reserve both a successful and a deadline response envelope.
+    const envelope = {
+      ...result(true, Number.MAX_SAFE_INTEGER),
+      count: maxMatches,
+      path: file,
+    };
+    outputBytes = Math.max(
+      Buffer.byteLength(JSON.stringify(envelope)),
+      pageBudget.deadlineBytes,
+    );
+  }
+  const bytes =
+    outputBytes +
+    Buffer.byteLength(json) +
+    pageBudget.readPathBytes +
+    cursorReserve +
+    (matches.length ? 1 : 0);
+  return {
+    chars,
+    bytes,
+    fits: chars <= PAGE_CHARS && bytes <= pageBudget.maxPageBytes,
   };
 }
 
@@ -109,11 +141,9 @@ function scan(text, committed, eof = false) {
         raw: true,
       },
     };
-    let hitChars = JSON.stringify(hit).length;
-    if (matches.length && outputChars + hitChars > PAGE_CHARS)
-      return result(true, absolute);
+    let measured = measurePage(hit);
     if (
-      hitChars > PAGE_CHARS ||
+      !measured.fits ||
       (contextChars > radius &&
         (absolute > radius || !eof || pending.length - rightStart > radius))
     ) {
@@ -121,17 +151,30 @@ function scan(text, committed, eof = false) {
       hit.contextTruncated = true;
       hit.contextStartOffset = Math.max(0, absolute - contextChars);
       hit.nextRead = { ...cursor, offset: 1, column: 1, limit: 80, raw: true };
-      // Escaped control characters can be six times larger in JSON. Account
-      // for the serialized hit, including space for the resolved line cursor.
+      // Shrink only the optional context. Never split a match or lose its
+      // read cursor. An escaped match may not fit twice, even at radius zero.
       let size = radius;
-      while (JSON.stringify(hit).length + 32 > PAGE_CHARS) {
-        size = Math.floor(size / 2);
-        hit.context = excerpt(size);
+      measured = measurePage(hit, 32);
+      while (!measured.fits) {
+        if (size > 0) {
+          size = Math.floor(size / 2);
+          hit.context = excerpt(size);
+        } else if (hit.context) {
+          hit.context = "";
+        } else {
+          return {
+            ...result(true, absolute),
+            error:
+              "One complete search hit exceeds the batch budget. Retry search_files separately from nextOffset.",
+            code: "ERR_TEXT_SEARCH_PAGE_BUDGET",
+          };
+        }
+        measured = measurePage(hit, 32);
       }
-      hitChars = JSON.stringify(hit).length + 32;
     }
     matches.push(hit);
-    outputChars += hitChars;
+    outputChars = measured.chars;
+    outputBytes = measured.bytes;
     // RegExp.lastIndex does not advance after an empty match. Share one
     // Unicode-aware increment between in-window matching and page handoff.
     if (!match[0].length)
@@ -191,6 +234,9 @@ async function sendResult(page, handle) {
       remaining -= part.length;
       if (remaining <= 0) break;
     }
+    // alignTextOffset advances by one unit if the requested boundary
+    // bisects a surrogate pair. Report the same position as nextRead.
+    if (remaining < 0) clipped.contextStartOffset -= remaining;
     clipped.nextRead = {
       ...cursor,
       offset: row,

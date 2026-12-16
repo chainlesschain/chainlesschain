@@ -8,7 +8,10 @@ import { isDeepStrictEqual, stripVTControlCharacters } from "node:util";
 import { HEADLESS_EXIT_CODES } from "../src/lib/exit-codes.cjs";
 import { inspectIdeProtocol } from "../src/lib/eval/verify01-host-evidence.js";
 import { lkDiagnosticStreamUsage } from "./verify01-lk-diagnostic-broker.mjs";
-import { LK_PUBLIC_FAILURE_FEEDBACK_POLICY } from "./verify01-lk-followup.mjs";
+import {
+  LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
+  LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
+} from "./verify01-lk-followup.mjs";
 import {
   parseAgentStream,
   verifyAgentTerminal,
@@ -776,6 +779,35 @@ export function repairableCandidate(row, checkReceipt, report) {
   );
 }
 
+// Vitest may report a file name and a load error without a stack. Use the
+// registered path, never a basename guess or an inferred line number.
+function publicLoadFailure({ name, message }, paths) {
+  const file = paths.find(
+    (entry) =>
+      name === entry ||
+      name === `/workspace/${entry}` ||
+      name === `file:///workspace/${entry}`,
+  );
+  if (!file || typeof message !== "string") return [];
+  const clean = stripVTControlCharacters(message);
+  const sites = new Set();
+  for (const [, source, position] of clean.matchAll(
+    /^[ \t]*(?:at[ \t]+(?:[^()\n]*\()?)?(?:file:\/\/)?\/workspace\/([^\r\n():]+):([1-9]\d*(?::\d+)?)(?=\)?[ \t]*$|:[ \t])/gmu,
+  )) {
+    if (paths.includes(source)) sites.add(`${source}:${position}`);
+  }
+  const locations = [...sites].slice(0, 2);
+  if (!locations.some((site) => site.startsWith(`${file}:`)))
+    locations.unshift(file);
+  // Load errors can include absolute dependency or host paths in the headline.
+  const headline = clean.trim().split(/\r?\n/u, 1)[0];
+  const detail =
+    !headline || /[\\/]/u.test(headline)
+      ? "Candidate test file failed to load."
+      : headline;
+  return [{ message: detail, locations: locations.slice(0, 2) }];
+}
+
 /** Keep public assertion sites visible even below a long Vitest/Chai stack. */
 export function candidateFailureMessages(failure, paths, policy) {
   if (
@@ -787,10 +819,13 @@ export function candidateFailureMessages(failure, paths, policy) {
       .slice(0, 8)
       .map((message) => stripVTControlCharacters(message).slice(0, 480));
   if (failure.stage !== "candidate") return [];
-  const includeCallers = policy === LK_PUBLIC_FAILURE_FEEDBACK_POLICY;
+  const includeLoads = policy === LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY;
+  const includeCallers =
+    includeLoads || policy === LK_PUBLIC_FAILURE_FEEDBACK_POLICY;
+  const fileFailures = failure.fileFailures ?? [];
   const messages = new Set();
   const publicFailures = new Map();
-  for (const { message, difference, testName } of [
+  for (const { message, difference, testName, locations } of [
     ...(failure.failedTests ?? []).flatMap((test) =>
       (test.messages ?? []).map((message) => ({
         message,
@@ -798,7 +833,9 @@ export function candidateFailureMessages(failure, paths, policy) {
         testName: test.name,
       })),
     ),
-    ...(failure.fileFailures ?? []),
+    ...(includeLoads
+      ? fileFailures.flatMap((file) => publicLoadFailure(file, paths))
+      : fileFailures),
   ]) {
     if (typeof message !== "string") continue;
     const clean = stripVTControlCharacters(message);
@@ -815,13 +852,15 @@ export function candidateFailureMessages(failure, paths, policy) {
       .slice(0, 360);
     if (!detail) continue;
     if (includeCallers) {
-      const sites = [
-        ...new Set(
-          matchingLocations.map(
-            ([, file, line, col]) => `${file}:${line}:${col}`,
+      const sites =
+        (includeLoads && locations) ||
+        [
+          ...new Set(
+            matchingLocations.map(
+              ([, file, line, col]) => `${file}:${line}:${col}`,
+            ),
           ),
-        ),
-      ].slice(0, 2);
+        ].slice(0, 2);
       const title =
         typeof testName === "string"
           ? stripVTControlCharacters(testName)

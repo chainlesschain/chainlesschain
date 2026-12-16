@@ -26,6 +26,36 @@ export async function createFileContinuationFixture(workspace) {
     ),
     { flag: "wx" },
   );
+  // The provider must see the five results together, before it decides
+  // what to read next. A saved transcript alone cannot prove that.
+  const batch = Array.from({ length: 5 }, (_, index) => {
+    const path = "batch-" + index + ".txt";
+    writeFileSync(
+      join(workspace, path),
+      ("batch-" + index + " 😀 " + "sample ".repeat(83) + "\n").repeat(120),
+      { flag: "wx" },
+    );
+    const search = index !== 2;
+    return {
+      id: "mixed-" + index,
+      type: "function",
+      function: {
+        name: search ? "search_files" : "read_file",
+        arguments: JSON.stringify(
+          search
+            ? {
+                path,
+                pattern: "batch-" + index,
+                maxMatches: 80,
+                contextChars: 420,
+              }
+            : { path, raw: true },
+        ),
+      },
+    };
+  });
+  let sentBatch = false;
+  let mixedResults = 0;
   let turn = 0;
   const received = [];
   let cursor;
@@ -65,6 +95,46 @@ export async function createFileContinuationFixture(workspace) {
           nextSteps: ["Resume reading"],
         }),
       );
+    }
+    if (!sentBatch) {
+      sentBatch = true;
+      return { ...answer(""), tool_calls: batch };
+    }
+    if (!turn) {
+      const results = messages.filter((m) => m.role === "tool");
+      assert.equal(
+        results.length,
+        batch.length,
+        "provider lost a mixed file batch",
+      );
+      const calls = messages.findLast(
+        (m) => m.role === "assistant",
+      )?.tool_calls;
+      assert.deepEqual(
+        calls?.map((c) => c.function.name),
+        batch.map((c) => c.function.name),
+      );
+      assert.equal(new Set(calls.map((c) => c.id)).size, batch.length);
+      for (const [index, item] of results.entries()) {
+        assert.ok(item.tool_call_id);
+        assert.equal(item.tool_call_id, calls[index].id);
+        const page = JSON.parse(item.content.split("\n\n[Budget ")[0]);
+        assert.equal(
+          page.path.split(/[\\/]/).at(-1),
+          "batch-" + index + ".txt",
+        );
+        if (index === 2) {
+          assert.ok(page.nextRead.offset > 1);
+          assert.match(page.content, /^batch-2 /u);
+        } else {
+          assert.ok(page.hasMore && page.nextOffset > 0);
+          assert.equal(page.matches[0].text, "batch-" + index);
+          assert.ok(
+            page.matches[0].nextRead.path.endsWith("batch-" + index + ".txt"),
+          );
+        }
+        mixedResults++;
+      }
     }
     const last = messages.findLast((m) => m.role === "tool");
     const result = last && JSON.parse(last.content.split("\n\n[Budget ")[0]);
@@ -197,7 +267,8 @@ export async function createFileContinuationFixture(workspace) {
       assert.deepEqual(resumed, cursor, JSON.stringify(lastRequest));
       assert.equal(received.at(-1).content, "THREE😀\r\nFOUR\r");
       return {
-        requests: turn,
+        requests: turn + 1,
+        mixedResults,
         logPages: pages,
         offsets: [0, 2],
         resumedOffset: resumed.offset,

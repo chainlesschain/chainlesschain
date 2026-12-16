@@ -1,7 +1,18 @@
 import { Worker } from "node:worker_threads";
 
+function deadlinePage(progress) {
+  return {
+    ...progress,
+    error: "Text search deadline exceeded; the full file was not searched",
+    code: "ERR_TEXT_SEARCH_TIMEOUT",
+    truncated: true,
+    hasMore: true,
+    hint: "Use a simpler literal query or continue from nextOffset. Do not treat partial results as a complete search.",
+  };
+}
+
 /** Search an already-authorized text file with bounded memory/output/time. */
-export function searchTextFile(file, options = {}) {
+export function searchTextFile(file, options = {}, { maxPageBytes } = {}) {
   const {
     pattern,
     regex = false,
@@ -12,6 +23,27 @@ export function searchTextFile(file, options = {}) {
     timeout = 5000,
     encoding,
   } = options;
+  // Only the host can assign a batch budget. The tool's public arguments
+  // cannot override it. Include the path fields added by executeTool.
+  const pageBudget =
+    maxPageBytes === undefined
+      ? null
+      : {
+          maxPageBytes,
+          readPathBytes:
+            typeof options.path === "string"
+              ? Buffer.byteLength(JSON.stringify({ path: options.path })) - 1
+              : 0,
+          deadlineBytes: Buffer.byteLength(
+            JSON.stringify(
+              deadlinePage({
+                matches: [],
+                nextOffset: Number.MAX_SAFE_INTEGER,
+                path: file,
+              }),
+            ),
+          ),
+        };
   if (typeof pattern !== "string" || !pattern) {
     return Promise.resolve({
       error: "A nonempty pattern is required for text search",
@@ -105,6 +137,7 @@ export function searchTextFile(file, options = {}) {
             maxMatches,
             contextChars,
             encoding,
+            pageBudget,
           },
           execArgv: [],
           resourceLimits: { maxOldGenerationSizeMb: 64 },
@@ -123,19 +156,7 @@ export function searchTextFile(file, options = {}) {
           code: "ERR_TEXT_SEARCH",
         }),
       );
-      timer = setTimeout(
-        () =>
-          finish({
-            ...progress,
-            error:
-              "Text search deadline exceeded; the full file was not searched",
-            code: "ERR_TEXT_SEARCH_TIMEOUT",
-            truncated: true,
-            hasMore: true,
-            hint: "Use a simpler literal query or continue from nextOffset. Do not treat partial results as a complete search.",
-          }),
-        timeout,
-      );
+      timer = setTimeout(() => finish(deadlinePage(progress)), timeout);
     } catch (error) {
       finish({ error: error.message, code: "ERR_TEXT_SEARCH" });
     }

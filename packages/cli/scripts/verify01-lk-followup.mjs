@@ -49,6 +49,8 @@ export const LK_CANDIDATE_CONTRACT_POLICY =
 
 export const LK_VERIFIED_REPAIR_POLICY = "source-verified-candidate-repair-v12";
 export const LK_PUBLIC_FAILURE_FEEDBACK_POLICY = "public-failure-callsites-v2";
+export const LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY =
+  "public-failure-callsites-v3";
 
 export function usesLkBehaviorPreflight(policy) {
   return (
@@ -282,9 +284,12 @@ export function lkFollowupBudgets(manifest, provider) {
   assert.equal(manifest.cohort?.provider, "lk");
   if (profile.failureFeedbackPolicy !== undefined) {
     assert.equal(profile.promptPolicy, LK_VERIFIED_REPAIR_POLICY);
-    assert.equal(
-      profile.failureFeedbackPolicy,
-      LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
+    assert.ok(
+      [
+        LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
+        LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
+      ].includes(profile.failureFeedbackPolicy),
+      "unknown LK failure feedback policy",
     );
   }
   assert.equal(manifest.cohort?.id, profile.id);

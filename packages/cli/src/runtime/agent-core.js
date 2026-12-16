@@ -9027,10 +9027,22 @@ async function executeToolInner(
           });
         }
         const { searchTextFile } = await import("../lib/text-file-search.js");
-        const result = await searchTextFile(file, {
-          ...args,
-          hostResourceBudget,
-        });
+        const result = await searchTextFile(
+          file,
+          { ...args, hostResourceBudget },
+          readFilePageMaxChars < MAX_TOOL_RESULT_CHARS
+            ? {
+                // executeTool adds telemetry and the tool descriptor after
+                // worker paging. Leave room for their copies of the arguments.
+                maxPageBytes: Math.max(
+                  1024,
+                  readFilePageMaxChars -
+                    512 -
+                    2 * Buffer.byteLength(JSON.stringify(args)),
+                ),
+              }
+            : undefined,
+        );
         observeReadEncoding(file, result);
         return attachDescriptor({
           ...result,
@@ -18850,6 +18862,34 @@ export async function* agentLoop(messages, options) {
     appendMessages(msg);
     readFileLoopGuard.startBatch();
 
+    // The next canonical plan can evict a page even when it was present
+    // in the last request. Keep authorized rereads self-contained. The
+    // loop guard still controls when a reread is allowed.
+    const serializeForNextRequest = (name, result) =>
+      toolResultForModel(
+        name,
+        result,
+        name === "read_file" && canonicalProviderContext?.plan
+          ? []
+          : requestMessages,
+      );
+
+    // The context planner retains or drops an assistant call group as a unit.
+    // Budget its file reads and searches together, including sequential calls.
+    // Directory searches reserve a share but keep their existing result shape.
+    const readFilePageMaxChars =
+      canonicalProviderContext?.plan &&
+      toolCalls.length > 1 &&
+      toolCalls.every((call) => {
+        const name = call?.function?.name;
+        return (
+          (name === "read_file" || name === "search_files") &&
+          !effectiveToolOptions.externalToolExecutors?.[name]
+        );
+      })
+        ? readBatchPageMaxChars(canonicalProviderContext.plan, toolCalls)
+        : undefined;
+
     // Concurrent READ-ONLY batch (latency optimization). When every call in the
     // turn is a well-formed read-only built-in (pure fs/DB reads — no mutation,
     // no process spawn, no shared-state writes) and there is no interactive
@@ -18861,13 +18901,6 @@ export async function* agentLoop(messages, options) {
     // Any mutating/unknown/MCP tool in the batch, a single call, an interactive
     // session (concurrent prompts would race), or `parallelReadOnlyTools: false`
     // falls through to the strictly sequential loop below.
-    const readFilePageMaxChars =
-      canonicalProviderContext?.plan &&
-      toolCalls.length > 1 &&
-      !effectiveToolOptions.externalToolExecutors?.read_file &&
-      toolCalls.every((call) => call?.function?.name === "read_file")
-        ? readBatchPageMaxChars(canonicalProviderContext.plan, toolCalls)
-        : undefined;
     const parallelReads =
       !remoteReadLoopGuard.recoveryHint &&
       !readToolRecoveryPaused &&
@@ -19008,10 +19041,9 @@ export async function* agentLoop(messages, options) {
           failed,
         });
         const warningMsg = budget.toWarningMessage();
-        const resultStr = toolResultForModel(
+        const resultStr = serializeForNextRequest(
           call.function.name,
           toolResult,
-          requestMessages,
         );
         const toolContent = warningMsg
           ? `${resultStr}\n\n${warningMsg}`
@@ -19562,11 +19594,7 @@ export async function* agentLoop(messages, options) {
         // Cap an individual tool result so one giant output can't blow the
         // context — but tell the model when we cut it (no more silent
         // mid-content slice). See MAX_TOOL_RESULT_CHARS / capToolResultString.
-        const resultStr = toolResultForModel(
-          toolName,
-          toolResult,
-          requestMessages,
-        );
+        const resultStr = serializeForNextRequest(toolName, toolResult);
         recordSubtreeMutation(toolName, toolArgs, toolResult);
         if (
           usesTaskChecklist &&

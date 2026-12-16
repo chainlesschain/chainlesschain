@@ -20,6 +20,7 @@ import {
 } from "../scripts/verify01-native-acceptance-report.mjs";
 import {
   LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
+  LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
   lkFollowupGuidance,
   lkFollowupBudgets,
 } from "../scripts/verify01-lk-followup.mjs";
@@ -27,6 +28,87 @@ import { parseReviewTests } from "../scripts/verify01-review-runtime.mjs";
 
 const hash = (value) =>
   `sha256:${createHash("sha256").update(value).digest("hex")}`;
+
+test("v3 identifies authorized load failures without inferring a line or changing legacy feedback", () => {
+  const policy = LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY;
+  const paths = ["tests/one.test.js", "tests/two.test.js"];
+  const message = "Cannot read properties of undefined (reading 'value')";
+  const failure = {
+    stage: "candidate",
+    code: "TEST_LOAD_FAILED",
+    fileFailures: paths.map((file) => ({
+      name: `/workspace/${file}`,
+      message,
+    })),
+  };
+  for (const legacy of [undefined, LK_PUBLIC_FAILURE_FEEDBACK_POLICY])
+    assert.deepEqual(candidateFailureMessages(failure, paths, legacy), [
+      message,
+    ]);
+  assert.deepEqual(
+    candidateFailureMessages(failure, paths, policy),
+    paths.map((file) => `${file} — ${message}`),
+  );
+  for (const stage of ["baseline", "mutation"])
+    assert.deepEqual(
+      candidateFailureMessages({ ...failure, stage }, paths, policy),
+      [],
+    );
+});
+
+test("v3 keeps real public load locations and excludes unrelated files and host paths", () => {
+  const file = "tests/case.test.js";
+  const name = `/workspace/${file}`;
+  const failure = {
+    stage: "candidate",
+    code: "TEST_LOAD_FAILED",
+    fileFailures: [
+      {
+        name,
+        message:
+          "TypeError: invalid value\n" +
+          "    at /workspace/node_modules/private.js:9:4\n" +
+          `    at fixture (file://${name}:12:6)\n` +
+          `    at ${name}:20:3`,
+      },
+      { name, message: "Cannot import /private/host/config.js" },
+      { name, message: `Transform failed\n${name}:8:0: ERROR: parse error` },
+      { name, message: `TypeError\n    at ${name}:16` },
+      { name: `/private${name}`, message: "unrelated" },
+      { name: "/workspace/private.test.js", message: "unrelated" },
+      { name: "/workspace/tests/../private.test.js", message: "unrelated" },
+    ],
+  };
+  assert.deepEqual(
+    candidateFailureMessages(
+      failure,
+      [file],
+      LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
+    ),
+    [
+      `${file}:12:6 <- ${file}:20:3 — TypeError: invalid value`,
+      `${file} — Candidate test file failed to load.`,
+      `${file}:8:0 — Transform failed`,
+      `${file}:16 — TypeError`,
+    ],
+  );
+});
+
+test("LK accepts public load locations only through an explicit feedback policy", () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(
+      new URL(
+        "../../../docs/research/cli/verify01-package-sets/2026-12-16-lk-candidate189-errata11-release-v8.json",
+        import.meta.url,
+      ),
+    ),
+  );
+  const previous = lkFollowupBudgets(manifest, "lk");
+  manifest.lkFollowup.failureFeedbackPolicy = "public-failure-callsites-v3";
+  assert.deepEqual(lkFollowupBudgets(manifest, "lk"), previous);
+  manifest.lkFollowup.failureFeedbackPolicy = "unknown";
+  assert.throws(() => lkFollowupBudgets(manifest, "lk"));
+});
 
 test("opt-in feedback preserves distinct public call sites and a fifth failing test", () => {
   const file = "packages/cli/__tests__/verify-followup-03.test.js";
@@ -54,6 +136,14 @@ test("opt-in feedback preserves distinct public call sites and a fifth failing t
     LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
   );
   assert.equal(feedback.length, 5);
+  assert.deepEqual(
+    candidateFailureMessages(
+      failure,
+      [file],
+      LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
+    ),
+    feedback,
+  );
   assert.ok(feedback[0].includes(`${file}:11:19 <- ${file}:42:5`));
   assert.ok(feedback[1].includes(`${file}:11:19 <- ${file}:51:5`));
   assert.match(feedback[2], /^unknown OpenAI/u);

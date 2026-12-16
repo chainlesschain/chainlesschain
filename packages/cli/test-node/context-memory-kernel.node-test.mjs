@@ -1424,12 +1424,77 @@ test("canonical live compaction keeps a recent multi-read round that fits the in
   }
 });
 
+async function captureFileRequests(directory, batches) {
+  const { agentLoop } = await import("../src/runtime/agent-core.js");
+  const requests = [];
+  const compactions = [];
+  const messages = [
+    { role: "system", content: "Use these instructions. ".repeat(625) },
+    {
+      role: "user",
+      content:
+        "Read the five source files. " + "Keep the input task. ".repeat(475),
+    },
+  ];
+  for await (const event of agentLoop(messages, {
+    provider: "custom",
+    model: "test-custom-model",
+    baseUrl: "http://127.0.0.1:1/v1",
+    maxOutputTokens: 10240,
+    maxTurns: Math.max(3, batches.length * 2),
+    cwd: directory,
+    hermeticExecution: true,
+    exactToolNames: true,
+    enabledToolNames: [
+      ...new Set(batches.flat().map((call) => call.function.name)),
+    ],
+    contextMemoryEnv: {
+      CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default",
+    },
+    contextMemoryFilePath: join(directory, "memory.json"),
+    contextMemoryRecall: false,
+    runnableProviderFallback: false,
+    chatFn(input) {
+      const calls = batches[requests.length];
+      requests.push(structuredClone(input));
+      return {
+        message: calls
+          ? { role: "assistant", content: "", tool_calls: calls }
+          : { role: "assistant", content: "Read the first pages." },
+        usage: { input_tokens: 2000, output_tokens: 100 },
+      };
+    },
+  })) {
+    if (event.type === "compaction") compactions.push(event.stats);
+  }
+  assert.equal(requests.length, batches.length + 1);
+  return { requests, compactions };
+}
+
+async function captureNextFileBatch(directory, calls) {
+  const { requests } = await captureFileRequests(directory, [calls]);
+  const secondRequest = requests[1];
+  const group = secondRequest.findIndex(
+    (message) => message.tool_calls?.[0]?.id === calls[0].id,
+  );
+  assert.ok(
+    group >= 0,
+    "the next provider request dropped the whole read batch",
+  );
+  assert.deepEqual(secondRequest[group].tool_calls, calls);
+  return calls.map((call, index) => {
+    const result = secondRequest[group + 1 + index];
+    assert.equal(result.role, "tool");
+    assert.equal(result.tool_call_id, call.id);
+    return JSON.parse(result.content);
+  });
+}
+
 test("the agent delivers a large batch of file reads as resumable pages", async (t) => {
   const directory = realpathSync(
     mkdtempSync(join(TEMPORARY_ROOT, "cc-context-file-read-batch-")),
   );
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const { agentLoop } = await import("../src/runtime/agent-core.js");
   const paths = Array.from({ length: 5 }, (_, index) => `source-${index}.txt`);
   const lines = Array.from(
     { length: 620 },
@@ -1444,58 +1509,9 @@ test("the agent delivers a large batch of file reads as resumable pages", async 
     id: `batch-read-${index}`,
     function: { name: "read_file", arguments: JSON.stringify({ path }) },
   }));
-  const requests = [];
-  const messages = [
-    { role: "system", content: "Use these instructions. ".repeat(625) },
-    {
-      role: "user",
-      content:
-        "Read the five source files. " + "Keep the input task. ".repeat(475),
-    },
-  ];
-  for await (const _event of agentLoop(messages, {
-    provider: "custom",
-    model: "test-custom-model",
-    baseUrl: "http://127.0.0.1:1/v1",
-    maxOutputTokens: 10240,
-    maxTurns: 3,
-    cwd: directory,
-    hermeticExecution: true,
-    exactToolNames: true,
-    enabledToolNames: ["read_file"],
-    contextMemoryEnv: {
-      CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default",
-    },
-    contextMemoryFilePath: join(directory, "memory.json"),
-    contextMemoryRecall: false,
-    runnableProviderFallback: false,
-    chatFn(input) {
-      requests.push(structuredClone(input));
-      return {
-        message:
-          requests.length === 1
-            ? { role: "assistant", content: "", tool_calls: calls }
-            : { role: "assistant", content: "Read the first pages." },
-        usage: { input_tokens: 2000, output_tokens: 100 },
-      };
-    },
-  })) {
-    // Consume the normal settlement and automatic compaction boundaries.
-  }
-  assert.equal(requests.length, 2);
-  const secondRequest = requests[1];
-  const group = secondRequest.findIndex(
-    (message) => message.tool_calls?.[0]?.id === calls[0].id,
-  );
-  assert.ok(
-    group >= 0,
-    "the next provider request dropped the whole read batch",
-  );
-  assert.deepEqual(secondRequest[group].tool_calls, calls);
+  const pages = await captureNextFileBatch(directory, calls);
   for (const [index, path] of paths.entries()) {
-    const result = secondRequest[group + 1 + index];
-    assert.equal(result.tool_call_id, calls[index].id);
-    const page = JSON.parse(result.content);
+    const page = pages[index];
     assert.equal(page.nextRead.path, path);
     assert.ok(page.nextRead.offset > 1 && page.nextRead.offset <= lines.length);
     assert.equal(
@@ -1504,6 +1520,135 @@ test("the agent delivers a large batch of file reads as resumable pages", async 
     );
   }
 });
+
+for (const { readLines, maxMatches } of [
+  { readLines: [40], maxMatches: 16 },
+  { readLines: [210, 145, 90], maxMatches: 7 },
+]) {
+  test(`the next provider request keeps ${5 - readLines.length} search_files and ${readLines.length} read_file calls with working cursors`, async (t) => {
+    const directory = realpathSync(
+      mkdtempSync(join(TEMPORARY_ROOT, "cc-context-mixed-file-batch-")),
+    );
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const { executeTool } = await import("../src/runtime/agent-core.js");
+    // About 60 KiB before paging. One batch is dominated by search
+    // excerpts, the other by source text. Keep both under the same window.
+    const files = Array.from({ length: 5 }, (_, index) => {
+      const path = `records-${index}.txt`;
+      const pattern = `item-${index}`;
+      const lines = Array.from(
+        { length: readLines[index] ?? 100 },
+        (_, line) => `${pattern} ${line} ${"x".repeat(100)}`,
+      );
+      writeFileSync(join(directory, path), lines.join("\n"));
+      return { path, pattern, lines };
+    });
+    const calls = files.map(({ path, pattern }, index) => {
+      const search = index >= readLines.length;
+      const args = search
+        ? { path, pattern, contextChars: 300, maxMatches }
+        : { path };
+      return {
+        id: `mixed-${index}`,
+        type: "function",
+        function: {
+          name: search ? "search_files" : "read_file",
+          arguments: JSON.stringify(args),
+        },
+      };
+    });
+    const pages = await captureNextFileBatch(directory, calls);
+    for (const [index, page] of pages.entries()) {
+      const { path, lines, pattern } = files[index];
+      assert.equal(basename(page.path), path);
+      if (index < readLines.length) {
+        const end = page.nextRead ? page.nextRead.offset - 1 : lines.length;
+        assert.ok(end > 0 && end <= lines.length);
+        assert.equal(
+          page.content,
+          lines.slice(0, end).join("\n") + (end < lines.length ? "\n" : ""),
+        );
+        if (page.nextRead) {
+          const next = await executeTool("read_file", page.nextRead, {
+            cwd: directory,
+          });
+          assert.equal(next.content.split("\n")[0], lines[end]);
+        }
+      } else {
+        assert.ok(page.matches.length > 0);
+        assert.equal(page.matches[0].text, pattern);
+        assert.equal(page.matches[0].offset, 0);
+        assert.equal(page.hasMore, true);
+        assert.ok(page.nextOffset > page.matches.at(-1).offset);
+        const next = await executeTool(
+          "search_files",
+          {
+            ...JSON.parse(calls[index].function.arguments),
+            offset: page.nextOffset,
+          },
+          { cwd: directory },
+        );
+        assert.equal(next.matches[0].line, page.matches.at(-1).line + 1);
+      }
+    }
+  });
+}
+
+for (const pressureLines of [350, 450]) {
+  test(`a reread after context eviction resolves to visible evidence (${pressureLines} lines of pressure)`, async (t) => {
+    const directory = realpathSync(
+      mkdtempSync(join(TEMPORARY_ROOT, "cc-context-reread-")),
+    );
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const source = Array.from(
+      { length: 48 },
+      (_, i) => `entry ${i} ${"A".repeat(184)}`,
+    ).join("\n");
+    writeFileSync(join(directory, "source.txt"), source);
+    writeFileSync(
+      join(directory, "pressure.txt"),
+      Array.from(
+        { length: pressureLines },
+        (_, i) => `log ${i} ${"z".repeat(91)}`,
+      ).join("\n"),
+    );
+    const read = (id, args) => [
+      {
+        id,
+        type: "function",
+        function: { name: "read_file", arguments: JSON.stringify(args) },
+      },
+    ];
+    const page = { path: "source.txt", offset: 1, limit: 48 };
+    const { requests, compactions } = await captureFileRequests(directory, [
+      read("initial", page),
+      read("pressure", { path: "pressure.txt" }),
+      read("reread", page),
+    ]);
+    const result = (request, id) => {
+      const item = request.find((message) => message.tool_call_id === id);
+      return item && JSON.parse(item.content);
+    };
+    const initial = result(requests[1], "initial");
+    assert.equal(initial.content, source);
+    // With the smaller pressure page the planner has already evicted the
+    // original. With the larger page it can disappear *after* the reread.
+    if (pressureLines === 350)
+      assert.equal(result(requests[2], "initial"), undefined);
+    else {
+      assert.equal(result(requests[2], "initial")?.content, source);
+      assert.ok(compactions.length > 0);
+    }
+    const reread = result(requests[3], "reread");
+    assert.ok(reread, "the provider never received the reread");
+    const visible = reread.previousToolCallId
+      ? result(requests[3], reread.previousToolCallId)
+      : reread;
+    assert.ok(visible, "the reread points to an evicted tool result");
+    assert.equal(visible.fileVersion, initial.fileVersion);
+    assert.equal(visible.content, source);
+  });
+}
 
 test("canonical live compaction bounds an oversized local handoff", async () => {
   const directory = mkdtempSync(
