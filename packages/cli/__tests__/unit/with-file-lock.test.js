@@ -595,6 +595,57 @@ describe("withFileLock", () => {
     expect(_fs.dirs.has(lockDir)).toBe(true);
   });
 
+  it.each(["released", "held", "replaced"])(
+    "rechecks exclusive acquisition after a slow identity probe (%s)",
+    (outcome) => {
+      const _fs = fakeLockFs();
+      const dir = "/worker.json.lock";
+      const ownerPath = dir + "/owner.json";
+      let now = 1797405581921;
+      const owner = {
+        pid: 7204,
+        startedAt: now,
+        token: "keeper-identity-probe-001",
+      };
+      const replacement = { ...owner, token: "replacement-owner-probe-002" };
+      _fs.dirs.set(dir, 0);
+      _fs.writeFileSync(ownerPath, JSON.stringify(owner));
+      const probe = vi.fn(() => {
+        if (outcome === "released") _fs.rmSync(dir);
+        if (outcome === "replaced")
+          _fs.writeFileSync(ownerPath, JSON.stringify(replacement));
+        now += 12547;
+        return true;
+      });
+      const write = vi.fn((ctx) => ctx.assertOwnership());
+      const run = () =>
+        withFileLock("/worker.json", write, {
+          _fs,
+          _now: () => now,
+          _sleep: () => {
+            throw Error("no wait remains");
+          },
+          _isOwnerAlive: probe,
+          failIfUnavailable: true,
+          timeoutMs: 10000,
+        });
+      if (outcome === "released") {
+        expect(run()).toBe(true);
+        expect(write).toHaveBeenCalledOnce();
+        expect(_fs.dirs.has(dir)).toBe(false);
+      } else {
+        expect(run).toThrow(
+          expect.objectContaining({ code: "STATE_LOCK_UNAVAILABLE" }),
+        );
+        expect(write).not.toHaveBeenCalled();
+        expect(JSON.parse(_fs.readFileSync(ownerPath))).toEqual(
+          outcome === "held" ? owner : replacement,
+        );
+      }
+      expect(probe).toHaveBeenCalledOnce();
+    },
+  );
+
   it("lets a strict caller reclaim a lock after proving the owner pid was reused", () => {
     const _fs = fakeLockFs();
     const lockDir = "/critical.json.lock";
