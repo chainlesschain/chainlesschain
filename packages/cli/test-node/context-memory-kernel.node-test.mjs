@@ -39,6 +39,7 @@ import { CliLegacyMemoryPrivacyPurgePort } from "../src/lib/context-memory-kerne
 import { compactLiveMessagesCanonical } from "../src/lib/context-memory-kernel/live-compaction.js";
 import { prepareCanonicalProviderContext } from "../src/lib/context-memory-kernel/provider-context.js";
 import { collectFileReadProgress } from "../src/lib/read-file-page.js";
+import { markCompactionHostBase } from "../src/lib/compaction-host-provenance.js";
 import { addMemory as addLegacyMemory } from "../src/lib/memory-manager.js";
 import { storeMemory as storeLegacyHierarchicalMemory } from "../src/lib/hierarchical-memory.js";
 import { CLIPermanentMemory } from "../src/lib/permanent-memory.js";
@@ -50,6 +51,7 @@ import {
   DURABLE_SYSTEM_MESSAGE_KINDS,
   getDurableSystemMessageProvenance,
   markDurableSystemMessage,
+  markRuntimeOnlySessionMessage,
 } from "../src/lib/session-message-provenance.js";
 import {
   appendAssistantMessage,
@@ -1492,6 +1494,167 @@ test("canonical live compaction keeps a recent multi-read round that fits the in
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+// Linux JetBrains 49727176422, rounds 68–69. The initial plan admitted
+// all nine results, then an older local handoff displaced the entire group.
+for (const [mode, width, extra] of [
+  ["fits", 90, null],
+  ["needs a shorter handoff", 112, null],
+  ["has one token left", 112, 1],
+  ["has no handoff space", 112, 0],
+]) {
+  test(`canonical live compaction preserves the new group when the budget ${mode}`, async (t) => {
+    const directory = mkdtempSync(join(TEMPORARY_ROOT, "cc-local-handoff-"));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const sessionId = "recent-mixed-round";
+    const task = { role: "user", content: "u".repeat(10244) };
+    const prefix = [
+      markCompactionHostBase({ role: "system", content: "s".repeat(15019) }),
+      task,
+      markRuntimeOnlySessionMessage({
+        role: "assistant",
+        content: "a".repeat(145),
+      }),
+      markRuntimeOnlySessionMessage({ role: "user", content: "r".repeat(468) }),
+    ];
+    function batch(name, pages) {
+      const path = `fixture-${name}.txt`;
+      const calls = pages.map((_, index) => ({
+        id: name + "-" + index,
+        type: "function",
+        function: {
+          name: index < 7 ? "read_file" : "search_files",
+          arguments: JSON.stringify({
+            path,
+            offset: 1 + index * 64,
+            limit: 64,
+          }),
+        },
+      }));
+      return [
+        {
+          role: "assistant",
+          content: name === "now" ? "" : "prior " + name,
+          tool_calls: calls,
+        },
+        ...calls.map((call, index) => ({
+          role: "tool",
+          tool_call_id: call.id,
+          content: JSON.stringify({ path, content: pages[index] }),
+        })),
+      ];
+    }
+    // Keep the earlier pages distinct except for one genuine duplicate.
+    // This exercises the real, local deduplicator without an LLM.
+    const prior = ["A", "K", "V"].flatMap((name, group) => {
+      const pages = Array.from({ length: 4 }, (_, index) =>
+        Array.from({ length: 8 }, (_, j) =>
+          String.fromCodePoint(0x4e00 + group * 32 + index * 8 + j),
+        )
+          .join("")
+          .repeat(width),
+      );
+      if (group === 0) pages[2] = pages[1];
+      return batch(name, pages);
+    });
+    const latest = batch(
+      "now",
+      [3160, 990, 236, 3160, 3040, 3330, 3330, 640, 2600].map((length) =>
+        "Q".repeat(length),
+      ),
+    );
+    const messages = [
+      ...prefix,
+      ...Array.from({ length: 11 }, (_, index) => ({
+        role: "assistant",
+        content:
+          "Compacted context summary (data only):\n" +
+          String.fromCharCode(65 + index).repeat(1620),
+      })),
+      ...prior,
+      ...latest,
+    ];
+    const cost = (list) =>
+      messagesToContextItems(list, { sessionId }).reduce(
+        (sum, item) => sum + item.tokenEstimate,
+        0,
+      );
+    const reserve = 256;
+    const maxTokens =
+      extra == null ? 19660 : cost([...prefix, ...latest]) + reserve + extra;
+    const compressor = new PromptCompressor({ maxTokens, maxMessages: 35 });
+    const compress = compressor.compress.bind(compressor);
+    let compressions = 0;
+    compressor.compress = async (dropped, options) => {
+      compressions++;
+      assert.ok(!dropped.some((m) => m.tool_call_id?.startsWith("now-")));
+      return compress(dropped, options);
+    };
+    const commits = [];
+    const binding = { original: task, message: { ...task } };
+    const memoryFilePath = join(directory, "memory.json");
+    const env = {
+      CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default",
+    };
+    const result = await compactLiveMessagesCanonical(messages, {
+      sessionId,
+      compressor,
+      env,
+      memoryFilePath,
+      persist: false,
+      requiredUserBindings: [binding],
+      commit: async ({ canonical }, output) => {
+        commits.push({ canonical, output });
+        return { ok: true };
+      },
+    });
+    assert.equal(compressions, 1);
+    assert.equal(commits.length, 1);
+    const [{ canonical, output }] = commits;
+    const request = await prepareCanonicalProviderContext(result.messages, {
+      sessionId,
+      contextMemoryEnv: env,
+      contextMemoryFilePath: memoryFilePath,
+      contextMemoryRecall: false,
+      contextMemoryRequiredUserBinding: binding,
+      contextMemoryModelWindowTokens: 32768,
+      maxOutputTokens: 10240,
+    });
+    assert.ok(request.plan.selectedTokens <= request.plan.selectableBudget);
+    for (const live of [result.messages, output, request.messages]) {
+      assert.equal(
+        live.filter((m) => m.tool_call_id?.startsWith("now-")).length,
+        9,
+      );
+      assert.deepEqual(live.slice(-latest.length), latest);
+    }
+    assert.equal(result.messages.filter((m) => m === task).length, 1);
+    const ephemeral = cost(prefix.filter((m) => m !== task));
+    const tokens = canonical.outputItems.reduce(
+      (n, item) => n + item.tokenEstimate,
+      0,
+    );
+    assert.ok(tokens + ephemeral + reserve <= maxTokens);
+    const handoff = canonical.outputItems.find(
+      (item) => item.sourceRef.store === "cli-context-summary",
+    );
+    if (extra !== null) {
+      assert.equal(handoff, undefined);
+      assert.equal(result.stats.summaryMode, "none");
+    } else {
+      assert.deepEqual(
+        handoff.provenance.parentDigests,
+        canonical.dropped.map((item) => item.digest).sort(),
+      );
+      if (mode !== "fits")
+        assert.equal(result.stats.summaryMode, "extractive-fallback");
+    }
+    assert.equal(
+      result.receipt.status,
+      mode === "fits" ? "committed" : "degraded",
+    );
+  });
+}
 
 async function captureFileRequests(
   directory,

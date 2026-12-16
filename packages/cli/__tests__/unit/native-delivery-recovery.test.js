@@ -170,7 +170,7 @@ async function installMeter(maximum) {
 
 // Stop at the provider boundary under test, before a mock completion can
 // trigger delivery checks on the deliberately unchanged fixture.
-async function captureMeteredRequests(count, overrides = {}) {
+async function captureMeteredRequests(count, overrides = {}, observe) {
   vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
   const task = { role: "user", content: "Read the current task." };
   const messages = [
@@ -202,6 +202,7 @@ async function captureMeteredRequests(count, overrides = {}) {
     autoCompact: false,
     ...overrides,
   })) {
+    observe?.(event);
     if (requests.length === count) break;
     if (event.type === "run-ended") break;
   }
@@ -322,6 +323,123 @@ it.each([7, 6, 3, 2, 1])(
       expectDispatchBudget(await dispatch, maximum - 1);
     }
     expect(compress).toHaveBeenCalledTimes(1);
+  },
+);
+
+it.each(["candidate-failed", "passed", "unchanged", "replaced"])(
+  "binds signed feedback to the saved digest and reports only current failures on the text-only turn (%s)",
+  async (outcome) => {
+    const { publish } = await installMeter(5);
+    vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
+    const box = fs.mkdtempSync(path.join(workspace, "operator-"));
+    vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
+    const correction = path.join(box, "correction");
+    fs.mkdirSync(correction);
+    const observed = [];
+    const timer = setInterval(() => {
+      for (const dir of [box, correction]) {
+        const req = path.join(dir, "request.json");
+        const res = path.join(dir, "response.json");
+        if (!fs.existsSync(req) || fs.existsSync(res)) continue;
+        const { id, files } = JSON.parse(fs.readFileSync(req, "utf8"));
+        observed.push(files[0].digest);
+        fs.writeFileSync(
+          res,
+          JSON.stringify({
+            id,
+            status:
+              dir === correction && outcome === "passed"
+                ? "passed"
+                : "candidate-failed",
+            code: "CANDIDATE_ASSERTION_FAILED",
+            path: "test.js",
+            line: dir === box ? 46 : 35,
+          }),
+        );
+      }
+    }, 10);
+    try {
+      const draft = 'it("checks the total", () => expect(3).toBe(1));\n';
+      replies.push(
+        () => {
+          publish(1);
+          return write("test.js", draft);
+        },
+        () => {
+          publish(3); // A physical retry leaves two requests for edit and report.
+          return {
+            role: "assistant",
+            content: "",
+            tool_calls: [
+              {
+                id: "read-draft",
+                type: "function",
+                function: {
+                  name: "read_file",
+                  arguments: '{"path":"test.js","offset":1,"limit":12}',
+                },
+              },
+            ],
+          };
+        },
+        () => {
+          publish(4);
+          return write(
+            "test.js",
+            outcome === "unchanged"
+              ? draft
+              : draft.replace("toBe(1)", "toBe(2)"),
+          );
+        },
+        () => {
+          publish(5);
+          return { role: "assistant", content: "Unresolved." };
+        },
+      );
+      let replaced = false;
+      const final = await captureMeteredRequests(
+        4,
+        {
+          enabledToolNames: ["read_file", "write_file"],
+          contextMemoryModelWindowTokens: 16384,
+        },
+        (event) => {
+          if (
+            outcome === "replaced" &&
+            event.kind === "candidate-correction-failed"
+          ) {
+            fs.writeFileSync(
+              path.join(workspace, "test.js"),
+              draft.replace("toBe(1)", "toBe(3)"),
+            );
+            replaced = true;
+          }
+        },
+      );
+      expect(replaced).toBe(outcome === "replaced");
+      expect(new Set(observed).size).toBe(outcome === "unchanged" ? 1 : 2);
+      const content = (request) =>
+        request.messages.map((m) => m.content).join("\n");
+      expect(content(requests[1])).toContain('"line":46');
+      expect(content(requests[2]).match(/"line":46/gu)).toHaveLength(1);
+      expect(content(final).includes('"line":35')).toBe(
+        outcome === "candidate-failed",
+      );
+      expect(content(final).includes('"line":46')).toBe(
+        outcome === "unchanged",
+      );
+      expect(content(final)).not.toContain(
+        "Use the updated diagnostic for a confirmed repair",
+      );
+      expect(content(final).includes("Report the unresolved failure")).toBe(
+        ["candidate-failed", "unchanged"].includes(outcome),
+      );
+      expect(content(final).match(/final text-only request/gu)).toHaveLength(1);
+      expect(content(final)).not.toContain("fix confirmed test issues once");
+      expect(final.tools ?? []).toHaveLength(0);
+    } finally {
+      clearInterval(timer);
+    }
   },
 );
 

@@ -436,6 +436,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
       return {
         kind: "candidate-unresolved-at-completion",
         remainingModelTurns: remaining,
+        ...(state && { files: receipt.files }),
         issues: [issue],
         prompt: `The saved candidate still has this preflight failure: ${JSON.stringify(issue)}. Use its public source and fixture to correct the cause if established. If it remains unresolved, explain the failing case in your final response. Independent acceptance is pending.`,
       };
@@ -548,7 +549,14 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   return {
     policy,
     before,
-    ...(physicalBudget ? { observeBudget, physicalState } : {}),
+    ...(physicalBudget && {
+      observeBudget,
+      physicalState,
+      async matchesDraft(files) {
+        const current = await snapshot();
+        return current.status === "verified" && sameDraft(current.files, files);
+      },
+    }),
     get correctionPending() {
       return Boolean(rejectedFiles?.length);
     },

@@ -16469,6 +16469,9 @@ export async function* agentLoop(messages, options) {
 
   let consecutiveDeliveryReadRounds = 0;
   let lastInspectedTestVersions;
+  // Signed runs can replace the draft repeatedly. Keep preflight feedback
+  // outside history and compaction, bound to the exact bytes it described.
+  let draftFeedback;
   while (budget.hasRemaining()) {
     if (nativeDeliveryRecovery?.observeBudget) {
       yield* nativeDeliveryRecovery.observeBudget(budget.remaining(), {
@@ -16726,6 +16729,15 @@ export async function* agentLoop(messages, options) {
           (lastCandidateCorrectionTurn || fileReadsStalled) &&
           correction?.passed === true;
         correctionIssue = correction?.issue;
+        if (deliveryState && correction) {
+          draftFeedback = correctionIssue
+            ? {
+                files: receipt.files,
+                issues: [correctionIssue],
+                prompt: `The revised files still failed preflight: ${JSON.stringify(correctionIssue)}. Check the public evidence before editing. Independent acceptance is pending.`,
+              }
+            : undefined;
+        }
         if (correctionIssue) {
           yield {
             type: "native-delivery-recovery",
@@ -17518,7 +17530,10 @@ export async function* agentLoop(messages, options) {
           checkpoint.kind === "physical-final-status"
         )
           physicalReminder = reminder;
-        else appendMessages(reminder);
+        else if (checkpoint.issues?.length) {
+          draftFeedback = checkpoint;
+          correctionIssue = null;
+        } else appendMessages(reminder);
         yield {
           type: "native-delivery-recovery",
           ...evidence,
@@ -17685,7 +17700,27 @@ export async function* agentLoop(messages, options) {
         ];
       }
     }
-    if (physicalReminder) callMessages = [...callMessages, physicalReminder];
+    let dispatchReminder = physicalReminder;
+    if (deliveryState && draftFeedback) {
+      // The IDE may have saved another revision while the host delivered
+      // the check event. Revalidate even a verdict issued in this turn.
+      if (!(await nativeDeliveryRecovery.matchesDraft(draftFeedback.files))) {
+        draftFeedback = undefined;
+        correctionIssue = null;
+      } else if (!correctionIssue) {
+        const diagnostic =
+          deliveryState.remainingPhysicalRequests === 1
+            ? `Report the unresolved failure accurately: ${JSON.stringify(draftFeedback.issues)}. No edits are available.`
+            : draftFeedback.prompt;
+        dispatchReminder = markRuntimeOnlySessionMessage({
+          role: "user",
+          content: [physicalReminder?.content, diagnostic]
+            .filter(Boolean)
+            .join("\n"),
+        });
+      }
+    }
+    if (dispatchReminder) callMessages = [...callMessages, dispatchReminder];
     // Role normalization is request-only: durable history remains unchanged
     // for tool settlement and canonical compaction authority comparisons.
     let projectedUserTaskBinding = currentUserTaskBinding;
@@ -17722,9 +17757,11 @@ export async function* agentLoop(messages, options) {
           content:
             "The operator checked the revised files and found a remaining failure. " +
             JSON.stringify(correctionIssue) +
-            (lastCandidateCorrectionTurn
-              ? " This is the last model request. Use the updated diagnostic for a confirmed repair or report the unresolved failure."
-              : " Use the updated diagnostic to repair the saved candidate now and reserve a turn for the delivery summary.") +
+            (deliveryState?.remainingPhysicalRequests === 1
+              ? " Report the unresolved failure accurately. No edits are available."
+              : lastCandidateCorrectionTurn
+                ? " This is the last model request. Use the updated diagnostic for a confirmed repair or report the unresolved failure."
+                : " Use the updated diagnostic to repair the saved candidate now and reserve a turn for the delivery summary.") +
             " Independent acceptance has not run.",
         },
       ];
@@ -17939,7 +17976,7 @@ export async function* agentLoop(messages, options) {
             getProviderToolDefinitions(iterationToolOptions),
           contextMemoryTrustedSystemIndexes,
           contextMemoryOptionalReadContextId: optionalReadContextId,
-          contextMemoryDeliveryReminder: physicalReminder,
+          contextMemoryDeliveryReminder: dispatchReminder,
           // Independent review uses its existing merged requirement journal and
           // validates every original requirement after planning below.
           contextMemoryRequiredUserBinding: independentReviewContext?.active
@@ -18698,12 +18735,16 @@ export async function* agentLoop(messages, options) {
             content: msg.content || "",
           }),
         );
-        appendMessages(
-          markRuntimeOnlySessionMessage({
-            role: "user",
-            content: continuation.prompt,
-          }),
-        );
+        if (deliveryState && continuation.issues?.length) {
+          draftFeedback = continuation;
+        } else {
+          appendMessages(
+            markRuntimeOnlySessionMessage({
+              role: "user",
+              content: continuation.prompt,
+            }),
+          );
+        }
         const evidence = {
           ...continuation,
           ...nativeDeliveryRecovery.physicalState?.(budget.remaining()),
