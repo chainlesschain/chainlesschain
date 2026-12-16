@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { expect, it } from "vitest";
 import { CLI_BIN, testHome } from "./_helpers/cli-e2e.js";
 import {
+  createBoundedRereadFixture,
   createDirectorySearchFixture,
   createFileContinuationFixture,
   createOverlapReadFixture,
@@ -24,6 +25,11 @@ it.each([
   ["newest complete search batches", true, createSearchCompactionFixture],
   ["single large read continuations", true, createSingleReadFixture],
   ["overlapping read continuations", true, createOverlapReadFixture],
+  [
+    "bounded rereads in a smaller batch budget",
+    true,
+    createBoundedRereadFixture,
+  ],
   [
     "the narrower search cursor during recovery",
     true,

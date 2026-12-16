@@ -1,6 +1,82 @@
+import { createHash } from "node:crypto";
 import { RETAINED_READ_EXCERPTS_HEADER } from "./retained-context-preview.js";
 
 const READ_TOOLS = new Set(["read_file", "search_files", "list_dir"]);
+const recordedReads = new WeakMap();
+const MAX_TRACKED_CALLS = 256;
+const NULL_TELEMETRY_FIELDS = [
+  "provider",
+  "model",
+  "strategy",
+  "variant",
+  "savedTokens",
+  "originalTokens",
+  "compressedTokens",
+  "ratio",
+  "toolName",
+];
+
+function readDigest(call, content) {
+  const fn = call?.function;
+  if (
+    call?.type !== "function" ||
+    !READ_TOOLS.has(fn?.name) ||
+    typeof fn.arguments !== "string" ||
+    typeof content !== "string"
+  )
+    return null;
+  return createHash("sha256")
+    .update(JSON.stringify([call.id, fn.name, fn.arguments, content]))
+    .digest("hex");
+}
+
+// Only the host that dispatched a built-in read can attest its serialized
+// result. Keep fingerprints per run. Resumed or edited history has no proof.
+export function createReadTelemetryProjection() {
+  const index = new Map();
+  const tracker = Object.freeze({
+    record(call, content) {
+      const id = call?.id;
+      if (typeof id !== "string" || !id || id.length > 256) return;
+      // Clear any older binding at dispatch, including denied and external
+      // calls that never reach the built-in result serializer.
+      if (content === null) {
+        index.delete(id);
+        return;
+      }
+      if (index.has(id)) {
+        index.set(id, null);
+        return;
+      }
+      const digest = readDigest(call, content);
+      if (!digest) return;
+      if (index.size >= MAX_TRACKED_CALLS)
+        index.delete(index.keys().next().value);
+      index.set(id, digest);
+    },
+  });
+  recordedReads.set(tracker, index);
+  return tracker;
+}
+
+function uniqueReadDigests(messages, tracker) {
+  const index = recordedReads.get(tracker);
+  if (!index?.size) return;
+  const eligible = new Map(index);
+  const calls = new Set();
+  const results = new Set();
+  function observe(seen, id) {
+    if (!eligible.get(id)) return;
+    if (seen.has(id)) eligible.delete(id);
+    seen.add(id);
+  }
+  for (const message of messages) {
+    if (message?.role === "assistant" && Array.isArray(message.tool_calls)) {
+      for (const call of message.tool_calls) observe(calls, call?.id);
+    } else if (message?.role === "tool") observe(results, message.tool_call_id);
+  }
+  return eligible;
+}
 
 // Earlier tool messages can disappear during context planning. Elide only an
 // excerpt already present in this same result, with its original provenance.
@@ -56,7 +132,8 @@ function deduplicatePageHint(hint, page) {
     : hint;
 }
 
-export function projectProviderToolResults(messages) {
+export function projectProviderToolResults(messages, tracker) {
+  const digests = uniqueReadDigests(messages, tracker);
   let calls = [];
   let projected = messages;
   for (const [index, message] of messages.entries()) {
@@ -96,12 +173,28 @@ export function projectProviderToolResults(messages) {
       telemetry.status !== "completed"
     )
       continue;
+    const recorded = digests?.get(message.tool_call_id);
+    const expectedArgs = JSON.stringify(args);
+    const repeated = ["meta", "metadata"].filter(
+      (key) => JSON.stringify(telemetry[key]?.args) === expectedArgs,
+    );
     let changed = false;
-    for (const field of ["meta", "metadata"]) {
-      const metadata = telemetry[field];
-      if (!metadata || JSON.stringify(metadata.args) !== JSON.stringify(args))
-        continue;
-      delete metadata.args;
+    if (
+      recorded &&
+      value.success !== false &&
+      (telemetry.toolName === null || telemetry.toolName === fn.name) &&
+      repeated.length === 2 &&
+      recorded === readDigest(matches[0], message.content) &&
+      JSON.stringify(value) === message.content
+    ) {
+      for (const field of NULL_TELEMETRY_FIELDS) {
+        if (telemetry[field] !== null) continue;
+        delete telemetry[field];
+        changed = true;
+      }
+    }
+    for (const field of repeated) {
+      delete telemetry[field].args;
       changed = true;
     }
     if (fn.name === "read_file" && Array.isArray(value.retainedReadContext)) {

@@ -237,6 +237,21 @@ test("behavior preflight returns an actionable verdict without exposing the chan
   );
 });
 
+test("signed draft feedback covers the public task while historical prompts stay unchanged", () => {
+  const missing = {
+    code: "CANDIDATE_BEHAVIOR_NOT_DETECTED",
+    path: "example.test.js",
+  };
+  const historical = candidatePreflightPrompt(missing);
+  assert.match(historical, /fix confirmed test issues once/u);
+  const current = candidatePreflightPrompt(missing, { incremental: true });
+  assert.match(current, /each requirement in the public task/u);
+  assert.match(current, /an actual assertion in the saved draft/u);
+  assert.match(current, /edit the current draft incrementally/u);
+  assert.match(current, /Independent acceptance has not run/u);
+  assert.doesNotMatch(current, /fix confirmed test issues once/u);
+});
+
 test("public candidate fixture errors release only a fixed reason with a matching stack", () => {
   const file = "tests/example.test.js";
   const candidateFrame = `    at myFixture (/workspace/${file}:35:21)`;

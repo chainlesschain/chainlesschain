@@ -17,6 +17,7 @@ export function createHostFixture(workspace, mode) {
     return createSearchCompactionFixture(workspace);
   if (mode === "--single-read") return createSingleReadFixture(workspace);
   if (mode === "--overlap-read") return createOverlapReadFixture(workspace);
+  if (mode === "--bounded-reread") return createBoundedRereadFixture(workspace);
   if (mode === "--search-recovery")
     return createSearchRecoveryFixture(workspace);
   assert.equal(mode, undefined, "unknown file-continuation scenario");
@@ -395,6 +396,106 @@ export async function createOverlapReadFixture(workspace) {
     { offset: 300, limit: 57 },
     { offset: 356, limit: 150 },
   ]);
+}
+
+// A smaller per-call budget in a batch must not move an explicitly requested
+// section to the first unread part of the file (line 1 in this fixture).
+export function createBoundedRereadFixture(workspace) {
+  const path = "catalog.txt";
+  const lines = Array.from(
+    { length: 600 },
+    (_, i) => `row ${i + 1} ${"catalog entry ".repeat(9)}`,
+  );
+  writeFileSync(join(workspace, path), lines.join("\n"), { flag: "wx" });
+  const notes = ["north", "south", "east", "west"];
+  for (const note of notes)
+    writeFileSync(join(workspace, note + ".txt"), note, { flag: "wx" });
+  const read = (id, path, offset, limit) => ({
+    id,
+    type: "function",
+    function: {
+      name: "read_file",
+      arguments: JSON.stringify({ path, offset, limit }),
+    },
+  });
+  const terminal = "Section confirmed.";
+  let turn = 0;
+  let initial;
+  let focused;
+  return serveCustom({
+    prompt:
+      "Read catalog rows 300–379. Recheck rows 310–369 alongside the four notes.",
+    terminal,
+    minCompactions: 0,
+    diagnostics: () => ({
+      turn,
+      initial: initial?.range,
+      focused: focused?.range,
+    }),
+    decide({ messages }) {
+      const result = (id) => {
+        const hits = messages.filter(
+          (m) => m.role === "tool" && m.tool_call_id === id,
+        );
+        assert.equal(hits.length, 1, "Missing or duplicate result for " + id);
+        return JSON.parse(hits[0].content.split("\n\n[Budget ")[0]);
+      };
+      switch (++turn) {
+        case 1:
+          return {
+            ...answer(""),
+            tool_calls: [read("initial", path, 300, 80)],
+          };
+        case 2:
+          initial = result("initial");
+          assert.equal(initial.range.startLine, 300);
+          assert.equal(initial.range.endLine, 379);
+          assert.equal(initial.content, lines.slice(299, 379).join("\n"));
+          assert.ok(initial.fileVersion);
+          return {
+            ...answer(""),
+            tool_calls: [
+              read("focused", path, 310, 60),
+              ...notes.map((note) => read(note, note + ".txt", 1, 1)),
+            ],
+          };
+        case 3: {
+          focused = result("focused");
+          const { startLine, endLine } = focused.range;
+          assert.equal(startLine, 310);
+          assert.equal(focused.truncated, true);
+          assert.ok(endLine >= startLine && endLine < 369);
+          assert.equal(
+            focused.content,
+            lines.slice(309, endLine).join("\n") + "\n",
+          );
+          assert.equal(focused.fileVersion, initial.fileVersion);
+          assert.equal(focused.readProgress.newContent, false);
+          // The built-in result can shed empty host telemetry on the wire.
+          // The original result and its paging contract stay intact.
+          assert.equal(focused.toolTelemetryRecord.status, "completed");
+          assert.equal(
+            Object.hasOwn(focused.toolTelemetryRecord, "savedTokens"),
+            false,
+          );
+          assert.equal(focused.nextRead.offset, endLine + 1);
+          assert.equal(focused.nextRead.fileVersion, initial.fileVersion);
+          for (const note of notes) assert.equal(result(note).content, note);
+          return answer(terminal);
+        }
+        default:
+          throw Error("unexpected extra request");
+      }
+    },
+    verify() {
+      assert.equal(turn, 3);
+      return {
+        initial: initial.range,
+        focused: focused.range,
+        nextOffset: focused.nextRead.offset,
+      };
+    },
+  });
 }
 
 function readPageScenario(workspace, path, lines, initialReads) {

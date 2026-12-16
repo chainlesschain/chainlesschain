@@ -32,19 +32,26 @@ const TOKEN = "bridge-integration-token";
 const digest = (value) =>
   `sha256:${createHash("sha256").update(value).digest("hex")}`;
 
-function waitForEvent(client, predicate, timeoutMs = 5000) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error("timed out waiting for event")),
-      timeoutMs,
-    );
-    const off = client.onEvent((message) => {
-      if (!predicate(message)) return;
-      clearTimeout(timer);
-      off();
-      resolve(message);
-    });
+async function waitForEvent(client, predicate, publish) {
+  const { promise, resolve, reject } = Promise.withResolvers();
+  const off = client.onEvent((message) => {
+    if (predicate(message)) resolve(message);
   });
+  let timer;
+  try {
+    // Subscribe before triggering the operation so even an early frame is
+    // retained. Durable approval and lease ACK precede permission.resolved.
+    // Start the delivery deadline only once the host has published it.
+    if (publish) await publish();
+    timer = setTimeout(
+      () => reject(new Error("timed out waiting for event")),
+      5000,
+    );
+    return await promise;
+  } finally {
+    clearTimeout(timer);
+    off();
+  }
 }
 
 function approvalResolveEvent(request, answer) {
@@ -235,6 +242,8 @@ describe("remote approval bridge (integration)", () => {
     }
   });
 
+  // ACK and consume are separate, serial RPCs, each with a 15 s deadline.
+  // Allow their combined latency without extending the delivery deadline.
   it("approves a gate from the paired device", async () => {
     const confirmer = bridge.makeConfirmer();
 
@@ -264,23 +273,30 @@ describe("remote approval bridge (integration)", () => {
     expect(request.event.binding).toMatch(/^ab_[0-9a-f]{32}$/);
     expect(request.event.revision).toBe(1);
 
-    const resolvedSeen = waitForEvent(
+    let decision;
+    const resolved = await waitForEvent(
       device,
       (m) =>
         m.type === "remote-session-event" &&
-        m.event?.type === "permission.resolved",
+        m.event?.type === "permission.resolved" &&
+        m.event.requestId === request.event.requestId,
+      async () => {
+        await device.request("remote-session-publish", {
+          remoteSessionId: bridge.remoteSessionId,
+          commandId: "dev-cmd-1",
+          event: approvalResolveEvent(request, true),
+        });
+        decision = await decisionPromise;
+        expect(
+          decision,
+          JSON.stringify(bridge.getSecurityErrors()),
+        ).toMatchObject({
+          approved: true,
+          via: "remote",
+        });
+      },
     );
-    await device.request("remote-session-publish", {
-      remoteSessionId: bridge.remoteSessionId,
-      commandId: "dev-cmd-1",
-      event: approvalResolveEvent(request, true),
-    });
-
-    const decision = await decisionPromise;
-    expect(decision, JSON.stringify(bridge.getSecurityErrors())).toMatchObject({
-      approved: true,
-      via: "remote",
-    });
+    expect(resolved.event.approved).toBe(true);
     await expect(
       bridge.consumeAuthorization(decision.authorization, {
         tool: "run_shell",
@@ -318,9 +334,6 @@ describe("remote approval bridge (integration)", () => {
     expect(policyReceipts[0].evidenceRefs).toContain(
       policyReceipts[0].artifactRef,
     );
-    // Devices see the resolution so UIs can clear the pending card.
-    const resolved = await resolvedSeen;
-    expect(resolved.event.approved).toBe(true);
     expect(
       bridge._approvalStore.getRequest(request.event.requestId, {
         bestEffort: false,
@@ -330,7 +343,7 @@ describe("remote approval bridge (integration)", () => {
       decision: true,
       revision: 2,
     });
-  });
+  }, 30_000);
 
   it("denies from the device and replays idempotently on reconnect re-send", async () => {
     const ask = waitForEvent(
@@ -372,16 +385,16 @@ describe("remote approval bridge (integration)", () => {
     const confirmer = bridge.makeConfirmer({
       fallback: async () => true, // terminal user answers immediately
     });
-    const resolvedSeen = waitForEvent(
+    const resolved = await waitForEvent(
       device,
       (m) =>
         m.type === "remote-session-event" &&
         m.event?.type === "permission.resolved",
+      () =>
+        expect(
+          confirmer({ tool: "run_shell", args: { command: "echo local" } }),
+        ).resolves.toBe(true),
     );
-    await expect(
-      confirmer({ tool: "run_shell", args: { command: "echo local" } }),
-    ).resolves.toBe(true);
-    const resolved = await resolvedSeen;
     expect(resolved.event.approved).toBe(true);
     expect(
       bridge._approvalStore.getRequest(resolved.event.requestId, {

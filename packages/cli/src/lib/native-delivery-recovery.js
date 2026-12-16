@@ -146,6 +146,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
     earlyPreflight &&
     executionPreflight &&
     env.CC_VERIFY01_CHECK_SAVED_DRAFT === "1";
+  const feedbackOptions = { incremental: physicalBudget && checkSavedDraft };
   const before = await snapshotDelivery(
     cwd,
     options.fileMutationScope.allowedPaths,
@@ -159,6 +160,13 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   let correctionChecked = false;
   let checkedCorrection = null;
   let finalCheckFiles;
+  // Only a fresh operator reply can schedule a one-turn notification. Reusing
+  // a cached verdict to close a delivery must not announce the pass again.
+  let passedDraft;
+  function recordDraftCheck(files, verdict) {
+    finalCheckFiles = files;
+    if (physicalBudget) passedDraft = verdict?.passed ? files : undefined;
+  }
   let finalCheckNumber = 0;
   let lastFinalCheck;
   let terminalReminderIssued = false;
@@ -316,7 +324,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
     );
     if ((!verdict?.passed && !verdict?.issue) || options.signal?.aborted)
       return null;
-    if (!refresh) finalCheckFiles = receipt.files;
+    if (!refresh) recordDraftCheck(receipt.files, verdict);
     if (refresh || verdict.issue) {
       const current = await verifyDelivery(cwd, before, {
         signal: options.signal,
@@ -329,7 +337,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
     }
     if (refresh) {
       lastFinalCheck.verdict = verdict;
-      finalCheckFiles = receipt.files;
+      recordDraftCheck(receipt.files, verdict);
     }
     return verdict;
   }
@@ -362,7 +370,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
     )
       return null;
     checkedCorrection = { files: receipt.files, verdict };
-    if (checkSavedDraft) finalCheckFiles = receipt.files;
+    if (checkSavedDraft) recordDraftCheck(receipt.files, verdict);
     return verdict;
   }
   async function continuation(remaining, completeOnly = false) {
@@ -405,7 +413,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
           remainingModelTurns: remaining,
           files: receipt.files,
           issues: [issue],
-          prompt: candidatePreflightPrompt(issue),
+          prompt: candidatePreflightPrompt(issue, feedbackOptions),
         };
       }
       const verdict = await checkFinalDraft(receipt, remaining);
@@ -417,7 +425,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
         remainingModelTurns: remaining,
         files: receipt.files,
         issues: [verdict.issue],
-        prompt: candidatePreflightPrompt(verdict.issue),
+        prompt: candidatePreflightPrompt(verdict.issue, feedbackOptions),
       };
     }
     if (continuationKind) {
@@ -493,7 +501,8 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
           receipt.files,
           options.signal,
         );
-        if (checkSavedDraft && verdict?.passed) finalCheckFiles = receipt.files;
+        if (checkSavedDraft && verdict?.passed)
+          recordDraftCheck(receipt.files, verdict);
         const issue = verdict?.issue;
         if (!issue || options.signal?.aborted) return null;
         const current = await verifyDelivery(cwd, before, {
@@ -521,7 +530,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
           files: receipt.files,
           issues: [issue],
           prompt:
-            candidatePreflightPrompt(issue) +
+            candidatePreflightPrompt(issue, feedbackOptions) +
             (earlyPreflight
               ? " Save a confirmed repair before the last model turn so the operator can check the revised files. Reserve the last turn for a truthful summary."
               : ""),
@@ -568,6 +577,11 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
     ...(physicalBudget && {
       observeBudget,
       physicalState,
+      takePassedDraft() {
+        const files = passedDraft;
+        passedDraft = undefined;
+        return files;
+      },
       async matchesDraft(files) {
         const current = await snapshot();
         return current.status === "verified" && sameDraft(current.files, files);

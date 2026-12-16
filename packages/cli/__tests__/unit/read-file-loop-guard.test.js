@@ -10,9 +10,14 @@ const document = Array.from(
   { length: 40 },
   (_, i) => `line ${i + 1}: ${"x".repeat(50)}`,
 ).join("\n");
-function fixture({ maxChars = 2600 } = {}) {
+function fixture({ maxChars: defaultMaxChars = 2600 } = {}) {
   const guard = new ReadFileLoopGuard();
-  const read = (args = {}, content = document, version = "v1") => {
+  const read = (
+    args = {},
+    content = document,
+    version = "v1",
+    maxChars = defaultMaxChars,
+  ) => {
     const request = { path: "/work/report.md", ...args };
     const info = {
       filePath: request.path,
@@ -28,6 +33,7 @@ function fixture({ maxChars = 2600 } = {}) {
       const prefix = content.slice(0, charOffset);
       return page({
         ...request,
+        encoding: "utf8",
         offset: (prefix.match(/\n/g) || []).length + 1,
         column: charOffset - prefix.lastIndexOf("\n"),
         limit: 2000,
@@ -46,6 +52,124 @@ function fixture({ maxChars = 2600 } = {}) {
 }
 
 describe("ReadFileLoopGuard recovery", () => {
+  const sections = Array.from(
+    { length: 600 },
+    (_, i) => `line ${i + 1} ${"x".repeat(90)}`,
+  ).join("\n");
+
+  it.each([true, false])(
+    "keeps a covered explicit section when its batch budget shrinks (evicted: %s)",
+    (evicted) => {
+      const { guard, read } = fixture({ maxChars: 16000 });
+      const show = (page) => {
+        guard.observeVisibleMessages([{ role: "tool", content: page }]);
+        if (evicted) guard.observeVisibleMessages([]);
+      };
+      guard.observeVisibleMessages([]);
+      const history = read({ offset: 300, limit: 80 }, sections);
+      show(history);
+      const args = { offset: 310, limit: 60 };
+      const focused = read(args, sections, "v1", 5200);
+      expect(focused).toMatchObject({
+        range: { startLine: 310, endLine: 340 },
+        truncated: true,
+        nextRead: { offset: 341, limit: 60 },
+        readRecovery: {
+          action: evicted ? "context-restore" : "targeted-review",
+        },
+        readProgress: { newContent: false },
+      });
+      expect(focused.content).toBe(
+        sections.split("\n").slice(309, 340).join("\n") + "\n",
+      );
+      show(focused);
+      const repeated = read(args, sections, "v1", 5200);
+      expect(repeated).toMatchObject({
+        contentOmitted: true,
+        range: focused.range,
+        readRecovery: { action: "use-findings" },
+        readProgress: { newContent: false },
+      });
+      expect(repeated.recoveryRead).toBeUndefined();
+      expect(read(args, sections, "v2", 5200).readProgress.newContent).toBe(
+        true,
+      );
+    },
+  );
+
+  it.each([344, 350])(
+    "ends a resumed section exactly at line %i, even at the page boundary",
+    (endLine) => {
+      const { read } = fixture({ maxChars: 5200 });
+      const previous = read({ offset: 300, limit: 20 }, sections);
+      const next = read({ offset: 310, limit: endLine - 309 }, sections);
+      expect(next).toMatchObject({
+        range: { startLine: 320, endLine },
+        readSpan: { start: previous.readSpan.end },
+        readRecovery: { action: "continued" },
+        readProgress: { newContent: true },
+        nextRead: { offset: endLine + 1 },
+      });
+      expect(next.content).toBe(
+        sections.split("\n").slice(319, endLine).join("\n"),
+      );
+      expect(read(next.nextRead, sections).readSpan.start).toBe(
+        next.readSpan.end,
+      );
+    },
+  );
+
+  it("finds the remaining requested lines beyond a fully covered first page", () => {
+    const { read } = fixture({ maxChars: 5200 });
+    const args = { offset: 310, limit: 72 };
+    const one = read(args, sections);
+    const two = read(args, sections);
+    const three = read(args, sections);
+    expect(two.readSpan.start).toBe(one.readSpan.end);
+    expect(three.readSpan.start).toBe(two.readSpan.end);
+    expect(three.range.endLine).toBe(381);
+    expect(three.nextRead.offset).toBe(382);
+    expect(one.content + two.content + three.content).toBe(
+      sections.split("\n").slice(309, 381).join("\n"),
+    );
+    expect(read(args, sections).readProgress.newContent).toBe(false);
+  });
+
+  it("preserves the column while continuing a truncated overlap on one line", () => {
+    const { read } = fixture();
+    const source = ["prefix", "a".repeat(3400), "next section"].join("\n");
+    const offset = { offset: 2, limit: 1 };
+    const previous = read(offset, source, "v1", 4800);
+    const next = read({ ...offset, column: 2400 }, source, "v1", 2900);
+    expect(next.readSpan.start).toBe(previous.readSpan.end);
+    expect(next.content).toBe(
+      source.slice(previous.readSpan.end).split("\n")[0],
+    );
+    expect(next.range.endLine).toBe(2);
+    expect(next.nextRead.offset).toBe(3);
+  });
+
+  it("never splits a withheld truncated section to skip an earlier visible line", () => {
+    const { guard, read } = fixture();
+    const source = [
+      "const visible = 1;",
+      'const payload = {"key": 1, "key": 2};',
+      "x".repeat(1000),
+    ].join("\n");
+    guard.observeVisibleMessages([]);
+    const first = read({ offset: 1, limit: 1 }, source);
+    guard.observeVisibleMessages([{ role: "tool", content: first }]);
+    const page = read({ offset: 1, limit: 3 }, source);
+    expect(page.range.startLine).toBe(1);
+    expect(page.readProgress.newContent).toBe(false);
+    const withheld = safeHostToolResultForModel("read_file", page);
+    expect(withheld.contentOmitted).toBe(true);
+    guard.observeVisibleMessages([{ role: "tool", content: withheld }]);
+    expect([...guard.progress.values()][0].confirmedSpans).toEqual([
+      [first.readSpan.start, first.readSpan.end],
+    ]);
+  });
+
   it.each([0, 30])(
     "continues a truncated overlap at its own gap with %i earlier lines read",
     (prefix) => {
@@ -591,6 +715,117 @@ describe("ReadFileLoopGuard recovery", () => {
     expect(again.contentOmitted).toBe(true);
     expect(again.recoveryRead).toBeUndefined();
   });
+
+  it("offers a different readable section after a restored file leaves the request", () => {
+    const { guard, read } = fixture({ maxChars: 10000 });
+    const path = "/work/rows.js";
+    const args = { path, offset: 1, limit: 80, encoding: "utf8" };
+    const rows = Array.from(
+      { length: 32 },
+      (_, i) => `const row${i} = { 'kind': true, };`,
+    );
+    const source = rows.join("\n");
+    const showThenEvict = (page) => {
+      const visible = safeHostToolResultForModel("read_file", page);
+      expect(visible.contentOmitted).not.toBe(true);
+      guard.observeVisibleMessages([{ role: "tool", content: visible }]);
+      // The original paired source passed ingress. The retained copy must
+      // also be safe in a prose envelope and is deliberately omitted.
+      expect(guard.findingsHint).toContain("Excerpt omitted");
+      guard.observeVisibleMessages([
+        {
+          role: "tool",
+          content: { retainedReadContext: [guard.findingsHint] },
+        },
+      ]);
+      expect(guard.isPageVisible(page)).toBe(false);
+    };
+    guard.observeVisibleMessages([]);
+    showThenEvict(read({ path }, source));
+    const restored = read(args, source);
+    expect(restored.readRecovery.action).toBe("context-restore");
+    showThenEvict(restored);
+    const entry = [...guard.progress.values()][0];
+    for (const [offset, remaining] of [
+      [1, 2],
+      [17, 1],
+    ]) {
+      const blocked = read({ ...args, limit: 75 }, source);
+      expect(blocked).toMatchObject({
+        alreadyRead: true,
+        contentOmitted: true,
+        readProgress: { newContent: false },
+        readRecovery: { action: "use-findings" },
+        recoveryRead: {
+          path,
+          fileVersion: "v1",
+          encoding: "utf8",
+          offset,
+          limit: 16,
+        },
+      });
+      const hint = blocked.recoveryRead;
+      expect(entry.rereads.size).toBe(3 - remaining);
+      expect(guard.canContinue(path, hint)).toBe(true);
+      expect(guard.canFollowSearch(path, hint)).toBe(false);
+      expect(guard.canFollowVisiblePage(path, hint)).toBe(false);
+      const part = read(hint, source);
+      expect(part.content).toBe(rows.slice(offset - 1, offset + 15).join("\n"));
+      expect(part.readProgress.newContent).toBe(false);
+      showThenEvict(part);
+      expect(read(hint, source).contentOmitted).toBe(true);
+    }
+    expect(entry.rereads.size).toBe(3);
+    expect(read(args, source).recoveryRead).toBeUndefined();
+  });
+
+  it("keeps an evicted section's offset, column and rendering on its recovery hint", () => {
+    const { guard, read } = fixture({ maxChars: 10000 });
+    const args = {
+      path: "/work/lines.txt",
+      offset: 3,
+      column: 6,
+      limit: 8,
+      raw: true,
+      hashed: true,
+      encoding: "utf16le",
+    };
+    guard.observeVisibleMessages([]);
+    for (let i = 0; i < 2; i++) {
+      const page = read(args);
+      guard.observeVisibleMessages([{ role: "tool", content: page }]);
+      guard.observeVisibleMessages([]);
+    }
+    const { recoveryRead } = read(args);
+    expect(recoveryRead).toEqual({ ...args, limit: 4, fileVersion: "v1" });
+    const smaller = read(recoveryRead);
+    expect(smaller.range).toMatchObject({
+      startLine: 3,
+      startColumn: 6,
+      endLine: 6,
+    });
+    expect(smaller.content).toBe(
+      document.split("\n").slice(2, 6).join("\n").slice(5),
+    );
+  });
+
+  it.each(["js", "txt"])(
+    "does not suggest cutting a %s container that would be withheld or expanded",
+    (ext) => {
+      const { guard, read } = fixture({ maxChars: 10000 });
+      const args = { path: "/work/data." + ext, offset: 1, limit: 80 };
+      const text = 'const data = {\n  "id": 1,\n  "ok": true,\n};';
+      guard.observeVisibleMessages([]);
+      for (let i = 0; i < 2; i++) {
+        const page = read(args, text);
+        guard.observeVisibleMessages([{ role: "tool", content: page }]);
+        guard.observeVisibleMessages([]);
+      }
+      const blocked = read(args, text);
+      expect(blocked.contentOmitted).toBe(true);
+      expect(blocked.recoveryRead).toBeUndefined();
+    },
+  );
 
   it("restores the independently located pricing section after earlier focused reads and context loss", () => {
     const { guard, read } = fixture({ maxChars: 100000 });

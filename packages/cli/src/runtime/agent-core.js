@@ -6,7 +6,10 @@ import {
   registerModelInputProtocol,
   MODEL_INPUT_USAGE_CALL,
 } from "../lib/model-input-diagnostics.js";
-import { projectProviderToolResults } from "../lib/provider-tool-result-projection.js";
+import {
+  createReadTelemetryProjection,
+  projectProviderToolResults,
+} from "../lib/provider-tool-result-projection.js";
 import {
   projectMessagesWithTaskBinding,
   getTaskCompactionBindings,
@@ -16399,6 +16402,7 @@ export async function* agentLoop(messages, options) {
   let outputLimitRecoveryUsed = false;
   let outputLimitRecoveryPending = null;
   let readFileLoopGuard = new ReadFileLoopGuard();
+  let readTelemetry = createReadTelemetryProjection();
   let remoteReadLoopGuard = new RemoteReadLoopGuard();
   const prActionTask = isPrActionRequest(messages);
   // Keep an explicit user-requested PR close action alive even if the
@@ -16437,6 +16441,7 @@ export async function* agentLoop(messages, options) {
       independentReviewContext.activate(reviewPrompt);
       changeReviewState.independentReviewPending = true;
       readFileLoopGuard = new ReadFileLoopGuard();
+      readTelemetry = createReadTelemetryProjection();
       remoteReadLoopGuard = new RemoteReadLoopGuard();
       taskProgressTracker = new TaskProgressTracker();
       toolContext.readFileLoopGuard = readFileLoopGuard;
@@ -17685,6 +17690,15 @@ export async function* agentLoop(messages, options) {
       }
     }
     let dispatchReminder = physicalReminder;
+    const passedDraft = nativeDeliveryRecovery?.takePassedDraft?.();
+    if (deliveryState && passedDraft) {
+      draftFeedback = {
+        files: passedDraft,
+        passed: true,
+        prompt:
+          "Saved draft passed preflight. Independent acceptance is pending. This result applies only to the checked files. If the requested behavior and checks are covered, summarize the evidence and any remaining uncertainty.",
+      };
+    }
     if (deliveryState && draftFeedback) {
       // The IDE may have saved another revision while the host delivered
       // the check event. Revalidate even a verdict issued in this turn.
@@ -17693,7 +17707,7 @@ export async function* agentLoop(messages, options) {
         correctionIssue = null;
       } else if (!correctionIssue) {
         const diagnostic =
-          deliveryState.remainingPhysicalRequests === 1
+          !draftFeedback.passed && deliveryState.remainingPhysicalRequests === 1
             ? `Report the unresolved failure accurately: ${JSON.stringify(draftFeedback.issues)}. No edits are available.`
             : draftFeedback.prompt;
         dispatchReminder = markRuntimeOnlySessionMessage({
@@ -17702,6 +17716,7 @@ export async function* agentLoop(messages, options) {
             .filter(Boolean)
             .join("\n"),
         });
+        if (draftFeedback.passed) draftFeedback = undefined;
       }
     }
     if (dispatchReminder) callMessages = [...callMessages, dispatchReminder];
@@ -17836,7 +17851,7 @@ export async function* agentLoop(messages, options) {
           content:
             progressIntervention.guidance +
             (taskRecoveryTurn && !deliveryReadRecovery
-              ? ` Recovery remains active: ${taskRecoveryTools.join(", ")} are omitted until an actionable tool outcome. Unfinished scans and explicit target-section reads of at most 80 lines may continue; new whole-file discovery is paused. Focused search, authorized changes and verification remain available.`
+              ? ` Recovery remains active: ${taskRecoveryTools.join(", ")} are omitted until an actionable tool outcome. Where available, continue an unfinished scan or request a new target section with an explicit offset and limit of at most 80 lines. Already reviewed ranges may be paused. New whole-file discovery is paused.`
               : ""),
         },
       ];
@@ -17944,7 +17959,7 @@ export async function* agentLoop(messages, options) {
       };
     }
 
-    callMessages = projectProviderToolResults(callMessages);
+    callMessages = projectProviderToolResults(callMessages, readTelemetry);
 
     // Per-span unified ids (P2 observability): the run-level default attributes
     // stamp session/agent/workflow ids on every span, but turn/prompt ids are
@@ -18622,14 +18637,14 @@ export async function* agentLoop(messages, options) {
       }
     }
 
+    const readOnlyBatch =
+      toolCalls?.length > 0 &&
+      toolCalls.every(
+        (call) =>
+          _CHECKPOINT_READ_ONLY.has(call?.function?.name) &&
+          !effectiveToolOptions.externalToolExecutors?.[call.function.name],
+      );
     if (deliveryCheckpoint) {
-      const readOnlyBatch =
-        toolCalls?.length > 0 &&
-        toolCalls.every(
-          (call) =>
-            _CHECKPOINT_READ_ONLY.has(call?.function?.name) &&
-            !effectiveToolOptions.externalToolExecutors?.[call.function.name],
-        );
       consecutiveDeliveryReadRounds = readOnlyBatch
         ? consecutiveDeliveryReadRounds + 1
         : 0;
@@ -18957,33 +18972,38 @@ export async function* agentLoop(messages, options) {
     // Add assistant message with tool calls
     appendMessages(msg);
     readFileLoopGuard.startBatch();
+    // A reused ID must not inherit provenance if dispatch is rejected or a
+    // hook settles it without reaching the normal tool-result serializer.
+    for (const call of toolCalls) readTelemetry.record(call, null);
 
     // The next canonical plan can evict a page even when it was present
     // in the last request. Keep authorized rereads self-contained. The
     // loop guard still controls when a reread is allowed.
-    const serializeForNextRequest = (name, result) =>
-      toolResultForModel(
+    const serializeForNextRequest = (call, result, error) => {
+      const name = call.function.name;
+      const serialized = toolResultForModel(
         name,
         result,
         name === "read_file" && canonicalProviderContext?.plan
           ? []
           : requestMessages,
       );
+      if (!error && !effectiveToolOptions.externalToolExecutors?.[name])
+        readTelemetry.record(call, serialized);
+      return serialized;
+    };
 
     // The context planner retains or drops an assistant call group as a unit.
-    // Even a short single read can resume with a full page. Budget it with
-    // the same provider headroom as a group of reads or searches.
-    // Directory content searches use that share for matching paths.
+    // Budget each page against all built-in read-only siblings. An unpaged
+    // list_dir still consumes space alongside a read_file or search_files.
     const readFilePageMaxChars =
       canonicalProviderContext?.plan &&
-      toolCalls.length > 0 &&
-      toolCalls.every((call) => {
-        const name = call?.function?.name;
-        return (
-          (name === "read_file" || name === "search_files") &&
-          !effectiveToolOptions.externalToolExecutors?.[name]
-        );
-      })
+      readOnlyBatch &&
+      toolCalls.some(
+        (call) =>
+          call.function.name === "read_file" ||
+          call.function.name === "search_files",
+      )
         ? readBatchPageMaxChars(canonicalProviderContext.plan, toolCalls)
         : undefined;
 
@@ -19148,10 +19168,7 @@ export async function* agentLoop(messages, options) {
           failed,
         });
         const warningMsg = budget.toWarningMessage();
-        const resultStr = serializeForNextRequest(
-          call.function.name,
-          toolResult,
-        );
+        const resultStr = serializeForNextRequest(call, toolResult, failed);
         const toolContent = warningMsg
           ? `${resultStr}\n\n${warningMsg}`
           : resultStr;
@@ -19708,7 +19725,7 @@ export async function* agentLoop(messages, options) {
         // Cap an individual tool result so one giant output can't blow the
         // context — but tell the model when we cut it (no more silent
         // mid-content slice). See MAX_TOOL_RESULT_CHARS / capToolResultString.
-        const resultStr = serializeForNextRequest(toolName, toolResult);
+        const resultStr = serializeForNextRequest(call, toolResult, toolError);
         recordSubtreeMutation(toolName, toolArgs, toolResult);
         if (
           usesTaskChecklist &&

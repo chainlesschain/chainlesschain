@@ -456,7 +456,76 @@ it.each([7, 6, 3, 2, 1])(
   },
 );
 
-it.each(["candidate-failed", "passed", "unchanged", "replaced"])(
+it.each(["cli", "vscode", "jetbrains"])(
+  "reports the current preflight pass once on %s without forcing completion",
+  async (entry) => {
+    const { publish } = await installMeter(12);
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
+    const box = fs.mkdtempSync(path.join(workspace, "operator-"));
+    vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
+    let observed;
+    const timer = setInterval(() => {
+      const req = path.join(box, "request.json");
+      if (observed || !fs.existsSync(req)) return;
+      observed = JSON.parse(fs.readFileSync(req, "utf8"));
+      fs.writeFileSync(
+        path.join(box, "response.json"),
+        JSON.stringify({ id: observed.id, status: "passed" }),
+      );
+    }, 10);
+    const draft = 'it("checks", () => expect(2).toBe(2));\n';
+    try {
+      replies.push(
+        () => {
+          publish(1);
+          return write("test.js", draft);
+        },
+        () => {
+          publish(2);
+          return {
+            role: "assistant",
+            tool_calls: [
+              {
+                id: "check-saved",
+                type: "function",
+                function: {
+                  name: "read_file",
+                  arguments: '{"path":"test.js"}',
+                },
+              },
+            ],
+          };
+        },
+        () => {
+          publish(3);
+          return { role: "assistant", content: "Reviewed." };
+        },
+      );
+      await captureMeteredRequests(3, {
+        enabledToolNames: ["write_file", "read_file"],
+        contextMemoryModelWindowTokens: 16384,
+      });
+      expect(observed.files[0].digest).toBe(
+        "sha256:" + createHash("sha256").update(draft).digest("hex"),
+      );
+      const pass = "Saved draft passed preflight.";
+      expect(
+        requests.map((r) => r.messages.some((m) => m.content?.includes(pass))),
+      ).toEqual([false, true, false]);
+      expect(
+        requests[1].messages.find((m) => m.content?.includes(pass)).content,
+      ).toContain("Independent acceptance is pending");
+      expect(requests[1].tools.map((t) => t.function.name)).toContain(
+        "write_file",
+      );
+    } finally {
+      clearInterval(timer);
+    }
+  },
+);
+
+it.each(["candidate-failed", "passed", "unchanged", "replaced", "stale-pass"])(
   "binds signed feedback to the saved digest and reports only current failures on the text-only turn (%s)",
   async (outcome) => {
     const { publish } = await installMeter(5);
@@ -478,7 +547,7 @@ it.each(["candidate-failed", "passed", "unchanged", "replaced"])(
           JSON.stringify({
             id,
             status:
-              dir === correction && outcome === "passed"
+              dir === correction && ["passed", "stale-pass"].includes(outcome)
                 ? "passed"
                 : "candidate-failed",
             code: "CANDIDATE_ASSERTION_FAILED",
@@ -535,8 +604,9 @@ it.each(["candidate-failed", "passed", "unchanged", "replaced"])(
         },
         (event) => {
           if (
-            outcome === "replaced" &&
-            event.kind === "candidate-correction-failed"
+            (outcome === "replaced" &&
+              event.kind === "candidate-correction-failed") ||
+            (outcome === "stale-pass" && event.kind === "physical-final-status")
           ) {
             fs.writeFileSync(
               path.join(workspace, "test.js"),
@@ -546,11 +616,17 @@ it.each(["candidate-failed", "passed", "unchanged", "replaced"])(
           }
         },
       );
-      expect(replaced).toBe(outcome === "replaced");
+      expect(replaced).toBe(["replaced", "stale-pass"].includes(outcome));
       expect(new Set(observed).size).toBe(outcome === "unchanged" ? 1 : 2);
       const content = (request) =>
         request.messages.map((m) => m.content).join("\n");
       expect(content(requests[1])).toContain('"line":46');
+      expect(content(requests[1])).toContain(
+        "edit the current draft incrementally",
+      );
+      expect(content(requests[1])).not.toContain(
+        "fix confirmed test issues once",
+      );
       expect(content(requests[2]).match(/"line":46/gu)).toHaveLength(1);
       expect(content(final).includes('"line":35')).toBe(
         outcome === "candidate-failed",
@@ -563,6 +639,9 @@ it.each(["candidate-failed", "passed", "unchanged", "replaced"])(
       );
       expect(content(final).includes("Report the unresolved failure")).toBe(
         ["candidate-failed", "unchanged"].includes(outcome),
+      );
+      expect(content(final).includes("Saved draft passed preflight.")).toBe(
+        outcome === "passed",
       );
       expect(content(final).match(/final text-only request/gu)).toHaveLength(1);
       expect(content(final)).not.toContain("fix confirmed test issues once");

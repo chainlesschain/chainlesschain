@@ -76,6 +76,62 @@ function boundedSection(offset, limit) {
   );
 }
 
+// A short file can make every suggested 80-line read identical to an
+// already restored page. Probe at most two smaller sections, each usable
+// on its own. Only an actual authorized read may spend a review slot.
+function smallerRecoveryRead(page, args, entry, readPage, isVisible) {
+  const { range, readSpan } = page;
+  if (
+    entry.rereads.size >= 3 ||
+    page.truncated ||
+    !range ||
+    range.startLine !== args.offset ||
+    (range.startColumn ?? 1) !== (args.column ?? 1) ||
+    range.endLine - range.startLine >= args.limit ||
+    wouldOmitReadFileContent(page)
+  )
+    return;
+  const lines = range.endLine - range.startLine + 1;
+  if (lines < 2) return;
+  const first = Math.min(80, Math.ceil(lines / 2));
+  for (const skip of [0, first]) {
+    const request = {
+      path: page.path,
+      fileVersion: entry.fileVersion,
+      encoding: page.encoding ?? args.encoding ?? "utf8",
+      offset: range.startLine + skip,
+      limit: Math.min(first, lines - skip),
+      ...(skip === 0 && args.column ? { column: args.column } : {}),
+      ...(args.raw === true ? { raw: true } : {}),
+      ...(args.hashed === true ? { hashed: true } : {}),
+    };
+    const candidate = readPage(request);
+    const span = candidate.readSpan;
+    // Never split a rejected container or let source recovery expand the
+    // proposed section. Both checks run on the original authorized snapshot.
+    if (
+      !span ||
+      candidate.fileVersion !== entry.fileVersion ||
+      candidate.encoding !== request.encoding ||
+      span.start < readSpan.start ||
+      span.end > readSpan.end ||
+      span.end <= span.start ||
+      candidate.truncated ||
+      candidate.range?.startLine !== request.offset ||
+      candidate.range.endLine !== request.offset + request.limit - 1 ||
+      (candidate.range.startColumn ?? 1) !== (request.column ?? 1) ||
+      wouldOmitReadFileContent(candidate)
+    )
+      return;
+    if (
+      !isVisible(candidate) &&
+      !entry.rereads.has(rereadFingerprint(span, true)) &&
+      !entry.rereads.has(rereadFingerprint(span, false))
+    )
+      return { request, candidate };
+  }
+}
+
 function independentSection(entry, offset, limit) {
   if (!boundedSection(offset, limit)) return false;
   const endLine = offset + limit - 1;
@@ -639,11 +695,19 @@ export class ReadFileLoopGuard {
     const covered = entry.spans.some(
       ([start, end]) => start <= span.start && end >= span.end,
     );
-    const explicitRange =
-      Number(args.offset) > 0 && Number(args.limit) > 0 && !page.truncated;
     const coveredPrefix = entry.spans.find(
       ([start, end]) => start <= span.start && end > span.start,
     );
+    // size describes the requested text before paging. A smaller batch can
+    // hide an unread suffix beyond this page, but a fully covered *section*
+    // must use the review allowance instead of advancing an unrelated gap.
+    const explicitRange = Number(args.offset) > 0 && Number(args.limit) > 0;
+    const partialSection =
+      explicitRange &&
+      page.truncated &&
+      coveredPrefix &&
+      coveredPrefix[1] < span.start + page.size &&
+      !wouldOmitReadFileContent(page);
     // A missing suffix can be a cut source container. If the caller actually
     // requested the whole file and it fits, allow the ordinary uncut read once
     // instead of forcing it back to the same missing excerpt. The provider
@@ -663,7 +727,8 @@ export class ReadFileLoopGuard {
       span.end === span.total &&
       canProjectHostToolExcerpt(page.content, "read_file"),
     );
-    let targeted = explicitRange || deliveryRetry || wholeFileRetry;
+    let targeted =
+      (explicitRange && !partialSection) || deliveryRetry || wholeFileRetry;
     let newContent = !covered;
     const hadOutline = !!entry.summary?.outline;
     const canRestoreSection = (candidate, request) => {
@@ -740,15 +805,35 @@ export class ReadFileLoopGuard {
         // A truncated request may straddle the end of a later section. Its
         // unread suffix takes priority over unrelated gaps near the file head.
         const unread =
-          !covered && coveredPrefix
+          (!covered || partialSection) && coveredPrefix
             ? coveredPrefix[1]
             : entry.spans[0]?.[0] === 0
               ? entry.spans[0][1]
               : 0;
-        if (unread < span.total && !explicitRange && !deliveryRetry) {
+        if (
+          unread < span.total &&
+          (!explicitRange || partialSection) &&
+          !deliveryRetry
+        ) {
           const requestedRange = page.range;
           page = continuePage(unread);
           if (page.error || !page.readSpan) return page;
+          // continuePage uses the normal scan limit. Rebuild a shorter
+          // suffix with the authorized reader so the cursor and column
+          // match the section's actual end, including mid-line starts.
+          if (partialSection) {
+            const { startLine, endLine, startColumn = 1 } = page.range;
+            const lastLine = Number(args.offset) + Number(args.limit) - 1;
+            if (endLine >= lastLine) {
+              page = readPage({
+                ...args,
+                offset: startLine,
+                column: startColumn,
+                limit: lastLine - startLine + 1,
+              });
+              if (page.error || !page.readSpan) return page;
+            }
+          }
           page.readRecovery = {
             action: "continued",
             ...(requestedRange !== undefined ? { requestedRange } : {}),
@@ -774,18 +859,30 @@ export class ReadFileLoopGuard {
               hint: "This range has a read pending in the current tool batch. Historical source coverage is recorded only after content reaches the model.",
             };
           }
-          const recoveryRead = {
-            path: filePath,
-            offset: explicitRange ? page.range.startLine : 1,
-            limit: 80,
-            ...(args.hashed === true ? { hashed: true } : {}),
-            ...(args.raw === true ? { raw: true } : {}),
-          };
-          const recoveryPage = readPage(recoveryRead);
+          const scoped = explicitRange && restoring;
+          const section = scoped
+            ? smallerRecoveryRead(page, args, entry, readPage, (candidate) =>
+                this.isPageVisible(candidate),
+              )
+            : null;
+          const recoveryRead = scoped
+            ? section?.request
+            : {
+                path: filePath,
+                offset: explicitRange ? page.range.startLine : 1,
+                limit: 80,
+                ...(args.hashed === true ? { hashed: true } : {}),
+                ...(args.raw === true ? { raw: true } : {}),
+              };
+          const recoveryPage = scoped
+            ? section?.candidate
+            : readPage(recoveryRead);
           const validRecoveryPage =
+            !!recoveryPage &&
             !recoveryPage.error &&
             !!recoveryPage.readSpan &&
-            !recoveryPage.truncated;
+            !recoveryPage.truncated &&
+            !wouldOmitReadFileContent(recoveryPage);
           const recoveryCovered =
             validRecoveryPage &&
             entry.spans.some(

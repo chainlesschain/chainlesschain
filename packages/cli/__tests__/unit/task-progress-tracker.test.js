@@ -555,6 +555,35 @@ describe("long-running task progress", () => {
     expect(tracker.intervention.guidance).toContain("Never claim completion");
   });
 
+  it.each([
+    [12, false],
+    [31, true],
+  ])(
+    "defers tool and cursor availability to the current turn after %i observations",
+    (count, recovery) => {
+      const tracker = new TaskProgressTracker();
+      observe(tracker, count);
+      const intervention = tracker.intervention;
+
+      // The runtime may pause search and allow only an exact nextRead cursor,
+      // even when the tracker is still at the warning stage.
+      expect(intervention.recovery).toBe(recovery);
+      expect(intervention.guidance).not.toMatch(
+        /search_files|read_file|use a focused search|at most 80 lines/i,
+      );
+      expect(intervention.guidance).toContain(
+        "this turn's tool and cursor restrictions",
+      );
+      expect(intervention.guidance).toContain(
+        "report the specific missing evidence",
+      );
+      expect(
+        intervention.guidance.includes("broad discovery stays paused"),
+      ).toBe(recovery);
+      expect(tracker.explorationCalls).toBe(count);
+    },
+  );
+
   it("planning, dispatch and no-op edits do not reset exploration", () => {
     const tracker = new TaskProgressTracker();
     observe(tracker, 10);
