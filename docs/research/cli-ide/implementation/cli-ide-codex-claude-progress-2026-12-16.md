@@ -8,7 +8,7 @@
 
 ## 当前进度
 
-按代码实施、6 项定向验收、45 项完整验收、CLI 发布、双 IDE 发布五个里程碑等权估算，已完成代码实施，目录搜索修复包的定向验收已经 **6/6** 独立通过，首轮 5/6，一修 1/1，无二修。按本轮旧包进度估算 **48.9%**，计价修复包单独验收。后台状态锁修复包最终通过 4/6。续读修复包已通过 **6/6**，但同提交 Windows 预检和严格沙箱均有实际失败，仍然阻断发布。摘要修复包二修后 3 项通过、2 项失败、1 项未交付。这是工作进度估算。发布条件只看同一候选的独立验收和相应发布门禁。[完整 36+9 验收](https://github.com/longfa/chainlesschain/actions/runs/49774479740)已于北京时间 18:24 启动，45 项已收到首次回执，可归因 30 项，20 项通过、10 项失败，15 项外部中断。首轮实际通过率 **66.7%**。定向验收与旧候选的结果均不填入这 45 个槽位。
+按代码实施、6 项定向验收、45 项完整验收、CLI 发布、双 IDE 发布五个里程碑等权估算，已完成代码实施，目录搜索修复包的定向验收已经 **6/6** 独立通过，首轮 5/6，一修 1/1，无二修。按本轮旧包进度估算 **49.3%**，计价修复包单独验收。后台状态锁修复包最终通过 4/6。续读修复包已通过 **6/6**，但同提交 Windows 预检和严格沙箱均有实际失败，仍然阻断发布。摘要修复包二修后 3 项通过、2 项失败、1 项未交付。这是工作进度估算。发布条件只看同一候选的独立验收和相应发布门禁。[完整 36+9 验收](https://github.com/longfa/chainlesschain/actions/runs/49774479740)已于北京时间 18:24 启动，45 项已收到首次回执，可归因 30 项，20 项通过、10 项失败，15 项外部中断。初始可计分通过率 **66.7%**。首批两道外部中断补跑后为 21/32（65.6%），还有 13 项中断待补。定向验收与旧候选的结果均不填入这 45 个槽位。
 
 操作者已允许用 Linux 或 Windows 原生入口替代等待中的 macOS 样本。按现有矩阵，CLI 和 VS Code 由 Linux 承接，JetBrains 由 Windows 承接。每个样本保留原计划 ID，另记实际平台，不宣称已在 macOS 实测。正式 CLI 发布的工作流门禁独立执行，平台替代只适用于 VERIFY01。
 
@@ -478,6 +478,10 @@ CLI、VS Code 扩展宿主与 JetBrains Java 会话桥的同一回环用例，�
 | [`verify-28`](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16995405582)                                                                                                                      | 候选测试在绑定后单独调换字段描述顺序，实际适配器按相同顺序绑定。                         |
 | [`verify-34`](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16995092146)                                                                                                                      | 无观测值时的报告字段与公开脚本不符。                                                     |
 
+同包中断恢复按 6 批调度，分别为[Linux CLI 替代](https://github.com/longfa/chainlesschain/actions/runs/49789290857)、[Windows VS Code](https://github.com/longfa/chainlesschain/actions/runs/49790190485)、[Linux JetBrains](https://github.com/longfa/chainlesschain/actions/runs/49790213406)、[Windows JetBrains](https://github.com/longfa/chainlesschain/actions/runs/49790236863)、[Linux VS Code 替代](https://github.com/longfa/chainlesschain/actions/runs/49790283330)、[Windows JetBrains 替代](https://github.com/longfa/chainlesschain/actions/runs/49790307096)。6 批与原批均在 `eec6fdde0b` 上运行。15 个原样本各对应一个相同 ID、同宿主、同入口的补跑槽位。只允许独立结论为外部中断的尝试被同轮替换。每次替换保留原始回执，逐轮重验同一份原稿和独立反馈的关联。
+
+[Linux CLI 补跑首轮回执](../evidence/codex-claude-20261216/native-45/recovery-49789290857.json)中 `verify-16` 通过，`verify-25` 的交付稿将 `DraftStore` 当作可构造类型导致失败。两项合计 25 次请求均有完整用量。按补入后的 45 个不同 ID 核算，首轮暂计 21/32（65.6%），11 项失败，13 项待补。
+
 ### 定价缺陷修复与勘误十四
 
 Windows JetBrains 首装的合成输入 `claude-99-sonnet` 触发了一个可独立复现的问题。主线与冻结源码均将数字在前的新代际当成旧家族计价，而数字在后的同类新代际返回未定价。[修复提交](https://github.com/longfa/chainlesschain/commit/97a54b3f66a2beb22c9411d63b808b1eb0022203)在定价组件补上数字在前的代际识别，保留旧日期别名、精确价格及操作员覆盖。修前 6 项断言失败，修后定向 16/16、计价相关 6 文件 104/104。原生验证、上下文与预算相关 26 个 Node 文件共 450 项通过。88 个出站源文件检查无漏项。
@@ -485,6 +489,8 @@ Windows JetBrains 首装的合成输入 `claude-99-sonnet` 触发了一个可独
 工程回放写入隔离会话，分别给合成型号和 `claude-sonnet-4-6` 记入 10,000 个输入和 1,000 个输出令牌。`cc cost`、`cc insights`、VS Code 聊天 `/cost` 和 JetBrains `/cost` 通过真实本地 CLI 复现。修前合成项误计 0.045 美元，合计 0.09 美元。修后该项显示未定价，已知项及合计均为 0.045 美元。总用量始终为 22,000 个令牌。两个插件回放使用生产命令适配器，未启动图形应用，未调用模型。
 
 [勘误十四](../../cli/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-14.json)将三项反例的名称顺序明确为 `claude-家族名-数字主版本`。45 个提示中只有 `verify-03` 和 `first-run-win32-jetbrains` 变化。保留原项目、检查器、分配、勘误十三提示和原始判定。计价修复包与本次完整验收的源码不同，须另记成绩。
+
+[新包清单](../../cli/verify01-package-sets/2026-12-16-lk-candidate189-errata14-pricing-v8.json)绑定[源码 `97a54b3f66` 的构建](https://github.com/longfa/chainlesschain/actions/runs/49789655983/artifacts/16996671850)。两次下载校验通过，核对 28 份 CLI 源码。CLI 的 1,919 个文件中，只有定价模块和两个 Linux 子进程管理程序清单变化。VS Code 的 189 个文件和 JetBrains 的 641 个文件内容不变。验证调度仍为 45 个不同样本、15 个平台替代，保留提供商上下文、72 次物理请求与两次候选纠正上限。[严格沙箱](https://github.com/chainlesschain/chainlesschain/actions/runs/49789790501)三平台 6/6、[上下文内核](https://github.com/chainlesschain/chainlesschain/actions/runs/49789755225)三平台 3/3 成功。[CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49789781371)独立执行。
 
 ### 原包对照
 
