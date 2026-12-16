@@ -52,6 +52,11 @@ import { CANDIDATE_PREFLIGHT_CONTINUATION } from "../src/lib/native-candidate-ex
 import { deriveLegacyWindowsTarTree } from "./verify01-legacy-windows-tar.mjs";
 import { attestBudgetRejection } from "./verify01-native-verified-repair.mjs";
 import {
+  GRADLE_MAVEN_DNS,
+  GRADLE_MAVEN_DNS_MESSAGE,
+  isGradlePreparationMavenDnsFailure,
+} from "../../../scripts/lib/verify01-gradle-bootstrap.mjs";
+import {
   artifactFile,
   validateNativeCandidate,
 } from "./verify01-native-candidate-artifact.mjs";
@@ -66,6 +71,87 @@ const planDir = path.join(
 const hash = (bytes) =>
   "sha256:" + createHash("sha256").update(bytes).digest("hex");
 const json = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+
+// Older adapters reported only "native UI preparation exited 1/null".
+// Verify the original evidence before attributing that exit to Maven. Carry
+// just the bounded preparation logs and empty stream into acceptance so the
+// report can replay this check without changing the delivery receipt.
+export function nativeMavenDnsEvidence(root, row, entry, output) {
+  const { host, brokerStatus, model, sampleId } = row;
+  if (
+    entry !== "jetbrains" ||
+    row.generationPassed !== false ||
+    row.originalGenerationPassed ||
+    host?.passed !== false ||
+    host.failureStage !== "host_preparation" ||
+    host.cleanupUnconfirmed ||
+    brokerStatus?.physicalRequestsStarted !== 0 ||
+    brokerStatus.usageCompleteRequests !== 0 ||
+    brokerStatus.passed !== false ||
+    brokerStatus.poisoned ||
+    brokerStatus.errorCode ||
+    model?.failureCategory !== "no-result-event" ||
+    model.terminal?.terminalVerified ||
+    model.final
+  )
+    return;
+  try {
+    const read = (name, limit) => {
+      const file = artifactFile(root, `${sampleId}/${name}`);
+      assert.ok(fs.statSync(file).size <= limit);
+      return fs.readFileSync(file);
+    };
+    const stream = read("model-stream.ndjson", 0);
+    const logFile = [
+      "prepare-retry-2.log",
+      "prepare-retry.log",
+      "prepare.log",
+    ].find((file) => fs.existsSync(path.join(root, sampleId, file)));
+    if (!logFile) return;
+    const log = read(logFile, 512 * 1024);
+    const cleanupBytes = read(logFile + ".cleanup.json", 64 * 1024);
+    const cleanup = JSON.parse(cleanupBytes);
+    const code = cleanup.ownerExit?.code;
+    if (
+      cleanup.confirmed !== true ||
+      !Number.isSafeInteger(code) ||
+      code <= 0 ||
+      cleanup.ownerExit.signal !== null ||
+      !isGradlePreparationMavenDnsFailure(log.toString("utf8"))
+    )
+      return;
+    const retry = logFile === "prepare.log" ? "" : " retry";
+    const exit = `native UI preparation${retry} exited ${code}/null`;
+    if (host.failureCode === GRADLE_MAVEN_DNS) {
+      if (
+        host.failure !== `${exit}: ${GRADLE_MAVEN_DNS_MESSAGE} (see ${logFile})`
+      )
+        return;
+    } else if (host.failureCode || host.failure !== exit) return;
+    if (output) {
+      const dir = path.join(output, sampleId);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, logFile), log, { flag: "wx" });
+      fs.writeFileSync(
+        path.join(dir, logFile + ".cleanup.json"),
+        cleanupBytes,
+        { flag: "wx" },
+      );
+      fs.writeFileSync(path.join(dir, "model-stream.ndjson"), stream, {
+        flag: "wx",
+      });
+    }
+    return {
+      failureCode: GRADLE_MAVEN_DNS,
+      logFile,
+      logDigest: hash(log),
+      cleanupDigest: hash(cleanupBytes),
+    };
+  } catch {
+    // Missing, malformed or untrusted evidence leaves the host exit unresolved.
+    return;
+  }
+}
 
 export function assessNativeGeneration(
   native,
@@ -635,6 +721,15 @@ export async function checkNativeCampaign({
             reason: "complete model stream was not captured",
           };
       row.generationPassed = row.generationAssessment.passed;
+      if (native.actualEntry === source.entry) {
+        const evidence = nativeMavenDnsEvidence(
+          input,
+          native,
+          source.entry,
+          output,
+        );
+        if (evidence) row.gradlePreparation = evidence;
+      }
       const before = json(artifactFile(input, `${sample.id}/tree-before.json`)),
         after = json(artifactFile(input, `${sample.id}/tree-after.json`));
       const candidates = validateNativeCandidate(input, native, task, before, {

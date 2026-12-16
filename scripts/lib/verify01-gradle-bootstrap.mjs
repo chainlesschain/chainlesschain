@@ -101,6 +101,74 @@ export function isGradlePreparationRateLimit(
   );
 }
 
+export const GRADLE_MAVEN_DNS = "gradle-classpath-maven-dns";
+export const GRADLE_MAVEN_DNS_MESSAGE = "Maven Central DNS lookup failed";
+
+// A hostname alone can also occur in non-DNS errors. Gradle sometimes elides
+// the reason for sibling dependencies, so require at least one explicit cause
+// and account for every dependency in this particular failure block.
+export function isGradlePreparationMavenDnsFailure(log) {
+  if (
+    /Could not find |PKIX|certificate|checksum|verification failed|compilation (?:failed|error)|^e: |Received status code|^BUILD SUCCESSFUL/imu.test(
+      log,
+    )
+  )
+    return false;
+  const lines = log
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const failure = "> Task :compileUiTestJava FAILED";
+  let i = lines.indexOf(failure);
+  if (
+    i < 0 ||
+    lines.filter((line) => /^> Task \S+ FAILED$/u.test(line)).length !== 1 ||
+    lines.filter((line) => line.startsWith("FAILURE:")).length !== 1 ||
+    lines[++i] !== "FAILURE: Build failed with an exception." ||
+    lines[++i] !== "* What went wrong:" ||
+    lines[++i] !== "Execution failed for task ':compileUiTestJava'." ||
+    lines[++i] !==
+      "> Could not resolve all files for configuration ':uiTestCompileClasspath'."
+  )
+    return false;
+  let explicit = false;
+  let attempts = 0;
+  while (lines[++i] !== "* Try:") {
+    const dependency = lines[i]?.match(
+      /^> Could not resolve ([\w.-]+):([\w.-]+):([\w.-]+)\.$/u,
+    );
+    if (!dependency) return false;
+    const [message, group, name, version] = dependency;
+    const groupPath = group.replaceAll(".", "/");
+    const url = `https://repo.maven.apache.org/maven2/${groupPath}/${name}/${version}/${name}-${version}.pom`;
+    if (
+      lines[++i] !== "Required by:" ||
+      lines[++i] !== "project :" ||
+      lines[++i] !== message ||
+      lines[++i] !== `> Could not get resource '${url}'.` ||
+      ![`> Could not GET '${url}'.`, `> Could not HEAD '${url}'.`].includes(
+        lines[++i],
+      )
+    )
+      return false;
+    const cause = lines[++i];
+    if (
+      /^> repo\.maven\.apache\.org: (?:nodename nor servname provided, or not known|Name or service not known|Temporary failure in name resolution|No such host is known)$/u.test(
+        cause,
+      )
+    )
+      explicit = true;
+    else if (cause !== "> repo.maven.apache.org") return false;
+    attempts++;
+  }
+  return (
+    explicit &&
+    lines.filter((line) => /Could not (?:GET|HEAD) /u.test(line)).length ===
+      attempts &&
+    lines.slice(i).some((line) => line.startsWith("BUILD FAILED in "))
+  );
+}
+
 /** Bootstrap the pinned wrapper and optionally resolve the Gradle build classpath. */
 export async function prepareGradle({
   projectDir,

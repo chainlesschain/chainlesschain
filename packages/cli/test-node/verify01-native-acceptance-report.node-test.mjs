@@ -14,6 +14,7 @@ import {
   verifiedRepairOutcome,
 } from "../scripts/verify01-native-acceptance-report.mjs";
 import { outcomeDigest } from "../src/lib/eval/outcomes.js";
+import { nativeMavenDnsEvidence } from "../scripts/verify01-native-task-checker.mjs";
 import {
   loadNativePackageSet,
   nativeInstallFailure,
@@ -659,6 +660,166 @@ test("pre-model host failure survives an empty model trace in the report", (t) =
   assert.equal(olderSample.generationFailure, "no-result-event");
   assert.equal(olderSample.outcome, "unresolved");
   assert.equal(olderSample.generationFailureStage, undefined);
+});
+
+test("JetBrains Maven DNS is external only with a replayable pre-model dependency failure", (t) => {
+  const id = "first-run-darwin-jetbrains";
+  const f = fixture(t, id);
+  f.options.plan.samples[0].stratum = "darwin-jetbrains-volcengine";
+  f.summary.group = "darwin-jetbrains";
+  f.summary.actualGenerationHost = { platform: "darwin", entry: "jetbrains" };
+  f.summary.planDigest = outcomeDigest(f.options.plan);
+  delete f.row.setup;
+  delete f.row.check;
+  const exit = "native UI preparation exited 1/null";
+  Object.assign(f.row, {
+    generationPassed: false,
+    candidateAcceptancePassed: false,
+    passed: false,
+    host: { passed: false, failure: exit, failureStage: "host_preparation" },
+    brokerStatus: {
+      passed: false,
+      physicalRequestsStarted: 0,
+      usageCompleteRequests: 0,
+    },
+    model: { failureCategory: "no-result-event", final: null },
+  });
+  // 49705549844 / delivery-16960191066. Gradle only printed the DNS
+  // reason for Gson. The JUnit branch ended in the bare repository name.
+  const dependency = (group, name, version) => {
+    const url = `https://repo.maven.apache.org/maven2/${group.replaceAll(".", "/")}/${name}/${version}/${name}-${version}.pom`;
+    return [
+      `   > Could not resolve ${group}:${name}:${version}.`,
+      "     Required by:",
+      "         project :",
+      `      > Could not resolve ${group}:${name}:${version}.`,
+      `         > Could not get resource '${url}'.`,
+      `            > Could not GET '${url}'.`,
+      "               > repo.maven.apache.org",
+    ].join("\r\n");
+  };
+  const cause = ": nodename nor servname provided, or not known";
+  const log = [
+    "> Task :compileUiTestJava FAILED",
+    "",
+    "FAILURE: Build failed with an exception.",
+    "",
+    "* What went wrong:",
+    "Execution failed for task ':compileUiTestJava'.",
+    "> Could not resolve all files for configuration ':uiTestCompileClasspath'.",
+    dependency("org.junit.jupiter", "junit-jupiter", "5.10.2"),
+    dependency("com.google.code.gson", "gson", "2.10.1") + cause,
+    "",
+    "* Try:",
+    "BUILD FAILED in 5m 29s",
+  ].join("\r\n");
+  const delivery = path.join(f.inputDir, "delivery");
+  fs.mkdirSync(path.join(delivery, id), { recursive: true });
+  const write = (name, bytes) =>
+    fs.writeFileSync(path.join(delivery, id, name), bytes);
+  const cleanup = { confirmed: true, ownerExit: { code: 1, signal: null } };
+  const prove = (row = f.row, entry = "jetbrains") =>
+    nativeMavenDnsEvidence(delivery, row, entry);
+  const code = "gradle-classpath-maven-dns";
+  const typed = {
+    ...f.row,
+    host: {
+      ...f.row.host,
+      failureCode: code,
+      failure: exit + ": Maven Central DNS lookup failed (see prepare.log)",
+    },
+  };
+  write("model-stream.ndjson", "");
+  write("prepare.log", log);
+  assert.equal(prove(), undefined);
+  for (const bad of [
+    { ...cleanup, confirmed: false },
+    { ...cleanup, ownerExit: { code: 1, signal: "SIGKILL" } },
+    { ...cleanup, ownerExit: { code: 0, signal: null } },
+    { ...cleanup, ownerExit: { code: 2, signal: null } },
+  ]) {
+    write("prepare.log.cleanup.json", JSON.stringify(bad));
+    assert.equal(prove(), undefined);
+  }
+  write("prepare.log.cleanup.json", JSON.stringify(cleanup));
+  for (const bad of [
+    cause,
+    log.replace(cause, ""),
+    log.replace("repo.maven.apache.org", "example.org"),
+    log.replace("junit-jupiter-5.10.2.pom", "another.pom"),
+    log.replace("org\r\n", "org: certificate verification failed\r\n"),
+    log + "\n> Could not GET 'https://example.org'. Received status code 404",
+    log.replace("compileUiTestJava", "compileJava"),
+    log + " ".repeat(512 * 1024),
+  ]) {
+    write("prepare.log", bad);
+    assert.equal(prove(), undefined);
+  }
+  write("prepare.log", log);
+  write("model-stream.ndjson", "{}\n");
+  assert.equal(prove(), undefined);
+  write("model-stream.ndjson", "");
+  assert.equal(prove(f.row, "cli"), undefined);
+  for (const bad of [
+    { host: { ...f.row.host, failureStage: "task_execution" } },
+    { host: { ...f.row.host, failure: "host_failed" } },
+    { host: { ...f.row.host, failure: exit + cause } },
+    { host: { ...f.row.host, cleanupUnconfirmed: true } },
+    { brokerStatus: { ...f.row.brokerStatus, physicalRequestsStarted: 1 } },
+    { brokerStatus: { ...f.row.brokerStatus, usageCompleteRequests: 1 } },
+    { brokerStatus: { ...f.row.brokerStatus, errorCode: "host_failed" } },
+    { model: { ...f.row.model, final: { type: "result" } } },
+  ])
+    assert.equal(prove({ ...f.row, ...bad }), undefined);
+  // A typed message alone cannot change the denominator.
+  f.row.host = typed.host;
+  f.save();
+  assert.equal(collectNativeAcceptance(f.options).scoring.pending, 1);
+  assert.equal(prove().failureCode, code);
+  f.row.host = {
+    passed: false,
+    failure: exit,
+    failureStage: "host_preparation",
+  };
+  f.row.gradlePreparation = nativeMavenDnsEvidence(
+    delivery,
+    f.row,
+    "jetbrains",
+    f.root,
+  );
+  f.save();
+  const report = collectNativeAcceptance(f.options);
+  assert.deepEqual(report.scoring, {
+    passed: 0,
+    failed: 0,
+    scored: 0,
+    external: 1,
+    pending: 0,
+    rate: null,
+  });
+  const [sample] = report.samples;
+  assert.equal(sample.generationFailure, code);
+  assert.equal(sample.generationFailureStage, "host_preparation");
+  assert.equal(sample.physicalRequestsStarted, 0);
+  assert.equal(
+    sample.gradlePreparation.logDigest,
+    "sha256:" + createHash("sha256").update(log).digest("hex"),
+  );
+  fs.appendFileSync(path.join(f.root, id, "prepare.log"), "\n");
+  assert.throws(
+    () => collectNativeAcceptance(f.options),
+    /invalid Gradle preparation evidence/,
+  );
+
+  // Only the final attempt can establish the cause of the interruption.
+  write("prepare-retry.log.cleanup.json", JSON.stringify(cleanup));
+  write("prepare-retry.log", "Compilation error");
+  assert.equal(prove(), undefined);
+  write("prepare-retry.log", log);
+  assert.equal(prove(), undefined);
+  typed.host.failure =
+    "native UI preparation retry exited 1/null: Maven Central DNS lookup failed (see prepare-retry.log)";
+  assert.equal(prove(typed).logFile, "prepare-retry.log");
 });
 
 test("provider request timeout keeps the broker error and recorded stage", (t) => {

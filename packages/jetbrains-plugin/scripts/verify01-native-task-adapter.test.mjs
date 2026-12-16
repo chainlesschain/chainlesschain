@@ -10,7 +10,7 @@ import {
   prepareNativeUi,
 } from "./verify01-native-task-adapter.mjs";
 
-test("native preparation backs off only for classpath 429s within the original deadline", async (t) => {
+test("native preparation backs off only for proven classpath interruptions within the original deadline", async (t) => {
   const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-native-gradle-"));
   t.after(() => fs.rmSync(outputDir, { recursive: true, force: true }));
   const rateLimit = [
@@ -36,6 +36,24 @@ test("native preparation backs off only for classpath 429s within the original d
     "> Could not resolve all files for configuration ':uiTestCompileClasspath'.",
     "   > Could not GET 'https://repo.maven.apache.org/maven2/org/junit/jupiter/junit-jupiter/5.10.2/junit-jupiter-5.10.2.pom'. Received status code 429 from server: Too Many Requests",
   ].join("\n");
+  const url =
+    "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom";
+  const mavenDns = [
+    "> Task :compileUiTestJava FAILED",
+    "FAILURE: Build failed with an exception.",
+    "* What went wrong:",
+    "Execution failed for task ':compileUiTestJava'.",
+    "> Could not resolve all files for configuration ':uiTestCompileClasspath'.",
+    "   > Could not resolve com.google.code.gson:gson:2.10.1.",
+    "     Required by:",
+    "         project :",
+    "      > Could not resolve com.google.code.gson:gson:2.10.1.",
+    `         > Could not get resource '${url}'.`,
+    `            > Could not GET '${url}'.`,
+    "               > repo.maven.apache.org: nodename nor servname provided, or not known",
+    "* Try:",
+    "BUILD FAILED in 5m 29s",
+  ].join("\n");
   for (const [logs, budget, expectedDelays, passes] of [
     [[rateLimit, rateLimit, ""], 120000, [30000, 60000], true],
     [[rateLimit, rateLimit, rateLimit], 120000, [30000, 60000], false],
@@ -47,6 +65,9 @@ test("native preparation backs off only for classpath 429s within the original d
     [[pluginRateLimit], 20000, [], false],
     [[uiTestRateLimit, ""], 120000, [30000], true],
     [[uiTestRateLimit], 20000, [], false],
+    [[mavenDns, ""], 120000, [30000], true],
+    [[mavenDns], 20000, [], false],
+    [[rateLimit, mavenDns, mavenDns], 120000, [30000, 60000], false],
     ...[
       pluginRateLimit.replace("repo.maven.apache.org", "untrusted.example"),
       pluginRateLimit.replaceAll(":compileKotlin", ":compileTestKotlin"),
@@ -55,6 +76,12 @@ test("native preparation backs off only for classpath 429s within the original d
       pluginRateLimit + "\n> Task :compileJava FAILED",
       uiTestRateLimit.replaceAll(":compileUiTestJava", ":test"),
       uiTestRateLimit.replace("status code 429", "status code 403"),
+      mavenDns.replaceAll("repo.maven.apache.org", "untrusted.example"),
+      mavenDns.replace("uiTestCompileClasspath", "testCompileClasspath"),
+      mavenDns.replace(": nodename nor servname provided, or not known", ""),
+      mavenDns + "\n> Task :compileJava FAILED",
+      mavenDns + "\nCompilation error. See log for more details",
+      "repo.maven.apache.org: nodename nor servname provided, or not known",
     ].map((log) => [[log], 120000, [], false]),
     [
       [kotlinRateLimit.replace("status code 429", "status code 403")],
@@ -88,7 +115,18 @@ test("native preparation backs off only for classpath 429s within the original d
       },
     });
     if (passes) await runPreparation;
-    else if (
+    else if (logs.at(-1) === mavenDns) {
+      await assert.rejects(runPreparation, (error) => {
+        assert.equal(error.code, "gradle-classpath-maven-dns");
+        assert.match(error.cause.message, /exited 1\/null/);
+        assert.ok(
+          error.message.endsWith(
+            "Maven Central DNS lookup failed (see " + labels.at(-1) + ".log)",
+          ),
+        );
+        return true;
+      });
+    } else if (
       [rateLimit, pluginRateLimit, uiTestRateLimit].includes(logs.at(-1))
     ) {
       await assert.rejects(runPreparation, (error) => {

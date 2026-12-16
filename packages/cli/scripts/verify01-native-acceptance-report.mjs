@@ -5,7 +5,10 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { artifactFile } from "./verify01-native-task-checker.mjs";
+import {
+  artifactFile,
+  nativeMavenDnsEvidence,
+} from "./verify01-native-task-checker.mjs";
 import { loadNativePackageSet } from "./verify01-native-task-campaign.mjs";
 import { DIAGNOSTIC } from "./verify01-volcengine-task-diagnostic.mjs";
 import {
@@ -71,7 +74,8 @@ function roundOutcome(row, stage, providerInterrupted, rejectedDraft) {
     return "external";
   if (
     (stage === "host_preparation" &&
-      (row.host.failureCode === "gradle-classpath-http-429" ||
+      (row.gradlePreparation ||
+        row.host.failureCode === "gradle-classpath-http-429" ||
         INSTALL_INTERRUPTION_CODES.has(row.host.failureCode))) ||
     (stage === "provider_request" && providerInterrupted)
   )
@@ -440,6 +444,18 @@ export function collectNativeAcceptance({
         assert.equal(row.check?.pass, true);
       }
       const hostStage = row.host?.failureStage;
+      if (row.gradlePreparation) {
+        assert.ok(summary.group.endsWith("-jetbrains"));
+        assert.deepEqual(
+          row.gradlePreparation,
+          nativeMavenDnsEvidence(
+            root,
+            row,
+            summary.actualGenerationHost?.entry,
+          ),
+          "invalid Gradle preparation evidence",
+        );
+      }
       const terminal = row.model?.final;
       const providerInterrupted = isExternalProviderFailure(row.brokerStatus);
       const observation = deliveryObservation(row);
@@ -501,6 +517,7 @@ export function collectNativeAcceptance({
           ? { correctionEligible: false }
           : {}),
         generationFailure:
+          row.gradlePreparation?.failureCode ||
           (row.host?.failureStage === "host_preparation" &&
             row.host.failureCode) ||
           brokerFailure ||
@@ -509,7 +526,10 @@ export function collectNativeAcceptance({
           null,
         ...(observation ? { deliveryObservation: observation } : {}),
         ...(failureStage ? { generationFailureStage: failureStage } : {}),
-        ...(allowanceExhausted
+        ...(row.gradlePreparation
+          ? { gradlePreparation: row.gradlePreparation }
+          : {}),
+        ...(allowanceExhausted || row.gradlePreparation
           ? {
               physicalRequestsStarted: row.brokerStatus.physicalRequestsStarted,
               usageCompleteRequests: row.brokerStatus.usageCompleteRequests,

@@ -53,19 +53,72 @@ Web 草稿仅在当前标签页内存中保留。关闭或刷新标签页无持�
 
 **发布条件为同一组候选包的 45 个槽位全部独立通过。** 先核对 6 个定向样本，再对 36 个常规任务和 9 个首次安装任务做完整验收。允许按前一份独立失败回执在相同入口纠正至多两次，通过即停。分轮计分只采用可归因结果。外部中断保留失败阶段、原始回执及补测身份，不消耗纠正次数。即使已计分样本的通过率为 100%，只要仍有未通过的槽位，仍不能发布。
 
-[候选包源码 `dea0f26ff1`](https://github.com/longfa/chainlesschain/commit/dea0f26ff141d44845dd411d4dc0baeacfe2f7d7)配对 CLI 0.166.189、VS Code 0.37.225、JetBrains 0.4.239。[正式配对的候选构建](https://github.com/longfa/chainlesschain/actions/runs/49687684796)与原包分开计分。上游仓库的 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49688160272) 和 [CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/49688170616)按此提交调度，未申请 macOS 延后。首轮严格沙箱通过。CLI CI 在 Ubuntu、Windows、macOS 上均报告压缩重启失败，Ubuntu 另有读取快照和写入竞态夹具失败。
+[候选包源码 `dea0f26ff1`](https://github.com/longfa/chainlesschain/commit/dea0f26ff141d44845dd411d4dc0baeacfe2f7d7)配对 CLI 0.166.189、VS Code 0.37.225、JetBrains 0.4.239。[正式配对的候选构建](https://github.com/longfa/chainlesschain/actions/runs/49687684796)与原包分开计分。上游仓库的 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49688160272) 和 [CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/49688170616)按此提交调度，未申请 macOS 延后。首轮严格沙箱通过。CLI CI 在 Ubuntu、Windows、macOS 上均报告压缩重启失败，Ubuntu 和 Windows 另有读取快照失败，三平台均出现写入竞态夹具失败。
 
-[压缩重启修复](https://github.com/longfa/chainlesschain/commit/49c2971df2)改用确实会触发压缩的输入，保留重启后的记忆断言，本机四项通过。[快照和竞态修复](https://github.com/longfa/chainlesschain/commit/869c029ded4c51dbe152684d0884ba8222e6986d)核对新增编码字段，并在检查替换文件时注入移动事件，避免被早先的编码检查触发。快照回归 2 项通过，路径保护 20 项通过，Windows 跳过 1 项。测试和评测工具变更保留在提交 `869c029ded`，在该提交重跑 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49693936912) 和 [CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/49693944618)，包含三个平台。
+[压缩重启修复](https://github.com/longfa/chainlesschain/commit/49c2971df2)改用确实会触发压缩的输入，保留重启后的记忆断言，本机四项通过。[快照和竞态修复](https://github.com/longfa/chainlesschain/commit/869c029ded4c51dbe152684d0884ba8222e6986d)核对新增编码字段，并在检查替换文件时注入移动事件，避免被早先的编码检查触发。快照回归 2 项通过，路径保护 20 项通过，Windows 跳过 1 项。测试和评测工具变更保留在提交 `869c029ded`，在该提交重跑 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49693936912) 和 [CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/49693944618)，包含三个平台。新提交的严格沙箱第 1 次执行 6/6 通过。
+
+在发布提交的常规 CLI CI 中，[macOS E2E 第 4 片](https://github.com/chainlesschain/chainlesschain/actions/runs/49693936912/job/153082355368)没有获分配执行机。GitHub 注明 ARM64 容量不足并取消排队，runner ID 为 0，没有执行任何步骤。另有 [集成第 6 片](https://github.com/chainlesschain/chainlesschain/actions/runs/49693936912/job/153082356102)和[第 7 片](https://github.com/chainlesschain/chainlesschain/actions/runs/49693936912/job/153082355541)因同一原因未启动，导致该次汇总失败。再次调度缺失任务后这三个分片全部通过。常规 CLI CI 第 2 次运行在原提交上成功，74 项通过，1 项按条件跳过。按仓库 npm 例外规则，对同一提交显式指定 `defer_macos=true` 重跑 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49703423874) 和 [严格沙箱](https://github.com/chainlesschain/chainlesschain/actions/runs/49703430034)。仅限 npm，发布证据须列明延后检查。原生评测和 IDE 发布单独核对。延后矩阵的 CLI CI 首次尝试在 Git 检出时收到 `early EOF`，依赖文档校验结果的两个任务因此被拦截，随后在相同提交重跑整个工作流。延后矩阵的严格沙箱 4 项通过，macOS 1 项按配置跳过。
 
 13 个子包的精确版本均可下载，SHA-512 与 npm 元数据匹配，子包目录与上次正式发布时一致。发布仍须通过 Actions 的源码和制品比对。仅在完整验收与门禁通过后用上游 OIDC 发布 CLI。验证 npm 可下载并确认安装版本后再发布 Open VSX 和 JetBrains，后者需要另外确认公开上架。当前没有为本批创建发布标签。
 
-[首次构建的制品清单](../../cli/verify01-package-sets/2026-12-16-lk-candidate189-errata11-delivery-v8.json)通过两次下载校验，CLI 包摘要前缀 `7cec8cd0`。逐项比对 24 份打包源码与 Git 对象。CLI 包中两个 Linux 子进程管理程序的清单包含构建提交号，即使测试变更不影响产品代码，也会改变包摘要。因此该构建用于工程比对，定向六项与全量 45 项使用[同一发布提交重新构建的制品](https://github.com/longfa/chainlesschain/actions/runs/49694078844)。
+[首次构建的制品清单](../../cli/verify01-package-sets/2026-12-16-lk-candidate189-errata11-delivery-v8.json)通过两次下载校验，CLI 包摘要前缀 `7cec8cd0`。逐项比对 24 份打包源码与 Git 对象。CLI 包中两个 Linux 子进程管理程序的清单包含构建提交号，即使测试变更不影响产品代码，也会改变包摘要。因此该构建用于工程比对，首次 v8 定向验收使用[同一发布提交重新构建的制品](https://github.com/longfa/chainlesschain/actions/runs/49694078844)。
 
-### 定向验收用包
+### 首次 v8 定向验收（`869c029ded`）
 
 [正式验收清单](../../cli/verify01-package-sets/2026-12-16-lk-candidate189-errata11-release-v8.json)指向 [Actions 制品 16952474019](https://github.com/longfa/chainlesschain/actions/runs/49694078844/artifacts/16952474019)，构建提交为 `869c029ded`，CLI 摘要前缀为 `f9f77fce`。核验两个 Linux 清单各自的 commit 字段后，仅在内容比较时剔除这两个字段。按路径和内容摘要比较 CLI 的 1,917 个文件、VS Code 的 189 个文件和 JetBrains 解开内嵌 JAR 后的 641 个文件，与首次构建无其他内容差异。各归档的原始摘要保留在独立清单中。
 
 定向和全量分开记分。定向包括 Windows JetBrains 常规题与首装、Linux JetBrains 首装、macOS CLI `verify-07`、macOS JetBrains `verify-09` 与首装。采用 v8、勘误十一、LK 提供商上下文、72 次物理请求上限和两次独立纠正。
+
+[执行提交 `280fa25444`](https://github.com/longfa/chainlesschain/commit/280fa25444776ec0679c9913a35dcea99ee292c7)上调度了 4 组任务，6 个原生样本各自隔离。4 组配置校验均成功。每项独立验收后再计分。
+
+| 原生入口及运行                                                                         | 样本                                      |
+| -------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Windows JetBrains](https://github.com/longfa/chainlesschain/actions/runs/49695480528) | `first-run-win32-jetbrains`、`verify-03`  |
+| [Linux JetBrains](https://github.com/longfa/chainlesschain/actions/runs/49695493349)   | `first-run-linux-jetbrains`               |
+| [macOS CLI](https://github.com/longfa/chainlesschain/actions/runs/49695503970)         | `verify-07`                               |
+| [macOS JetBrains](https://github.com/longfa/chainlesschain/actions/runs/49695513604)   | `verify-09`、`first-run-darwin-jetbrains` |
+
+macOS 15 ARM64 三个原生任务各排队超过 60 分钟。操作方在启动前取消。三项均为 runner ID 0、零执行步骤、零模型调用。下游验收找不到交付制品。此阶段的外部中断不计分，不占纠正次数。改用同一 `280fa25444`、同一清单、同一 macOS 原生入口的 Intel 宿主，样本 ID 不变。每个槽位只计算一次。
+
+| 原样本和补跑样本 ID          | 原任务与未取得制品的证据                                                                                                                                                                              | 相同入口的 Intel 补跑                                                                     |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `verify-07`                  | [CLI 等待](https://github.com/longfa/chainlesschain/actions/runs/49695503970/job/153083214044) · [缺失交付](https://github.com/longfa/chainlesschain/actions/runs/49695503970/job/153112599553)       | [macOS CLI](https://github.com/longfa/chainlesschain/actions/runs/49705543018)            |
+| `verify-09`                  | [JetBrains 等待](https://github.com/longfa/chainlesschain/actions/runs/49695513604/job/153083826224) · [缺失交付](https://github.com/longfa/chainlesschain/actions/runs/49695513604/job/153112913007) | [macOS JetBrains](https://github.com/longfa/chainlesschain/actions/runs/49705549844)      |
+| `first-run-darwin-jetbrains` | [JetBrains 等待](https://github.com/longfa/chainlesschain/actions/runs/49695513604/job/153083826228) · [缺失交付](https://github.com/longfa/chainlesschain/actions/runs/49695513604/job/153112913085) | [macOS JetBrains 首装](https://github.com/longfa/chainlesschain/actions/runs/49705549844) |
+
+[Linux JetBrains 首装首轮独立通过](https://github.com/longfa/chainlesschain/actions/runs/49695493349/artifacts/16953782767)。代理记录的初始余量为 72，首次落盘前 18 次请求，共发出 32 次，32 份用量齐全，交付 3,252 字节。没有使用纠正。
+
+Windows JetBrains 两项均有首次落盘和完整用量。[`verify-03` 首轮](https://github.com/longfa/chainlesschain/actions/runs/49695480528/artifacts/16955107421)在第 14 次请求后首次落盘，17 次请求，交付 3,597 字节，8 条测试有 2 条断言不成立。[首装首轮](https://github.com/longfa/chainlesschain/actions/runs/49695480528/artifacts/16955535219)在第 13 次请求后首次落盘，42 次请求，交付 3,112 字节，4 条测试有 2 条断言不成立。冻结项目的 38 项原有回归均通过。复查已登记的小版本、带补丁号的别名和路径末段匹配，未发现题面与原公开行为矛盾。两份纠正输入都保留了原稿、失败调用点和可用的差异信息。
+
+[常规题一修](https://github.com/longfa/chainlesschain/actions/runs/49695480528/artifacts/16957280598)和[首装一修](https://github.com/longfa/chainlesschain/actions/runs/49695480528/artifacts/16956184772)均用完 72 次请求且用量完整。常规题在第 10 次后首次写入，4,034 字节，加载阶段因读取未定义对象的 `pricing` 属性失败，未执行测试。首装在第 23 次后首次写入，4,359 字节，仍有两条断言失败。两份文件均已保存，独立验收 0/2。两次首次写入与余量提示均来自 v8 代理。
+
+[常规题二修](https://github.com/longfa/chainlesschain/actions/runs/49695480528/artifacts/16957769941)在 6 次请求后首次落盘，72/72 份用量齐全，交付 3,954 字节，8 条测试中两条断言失败。[首装二修](https://github.com/longfa/chainlesschain/actions/runs/49695480528/artifacts/16958097685)在 9 次请求后首次落盘，26/26 份用量齐全，交付 4,261 字节，4 条测试中仍有一条断言失败。Windows 配对的首轮、一修、二修均为 0/2，待计分 0，无交付 0，已达纠正上限。[六份回执与 301 份用量](../evidence/codex-claude-20261216/windows-jetbrains-v8.json)可核对摘要和前序绑定。本批无法达到六项全通过，未以此包启动全量验收或发布。
+
+[macOS CLI 首轮](https://github.com/longfa/chainlesschain/actions/runs/49705543018/artifacts/16957613229)交付 5,155 字节，首次落盘前 7 次请求，31/31 份用量齐全。候选的向前分页循环报告重复游标，独立验收失败。
+
+[macOS JetBrains 首装](https://github.com/longfa/chainlesschain/actions/runs/49705549844/job/153113569159)在 `host_preparation` 阶段中断。[交付记录](https://github.com/longfa/chainlesschain/actions/runs/49705549844/artifacts/16960191066)的 `prepare.log` 显示 `:compileUiTestJava` 下载 JUnit 5.10.2 与 Gson 2.10.1 时无法解析 `repo.maven.apache.org`，报 `nodename nor servname provided, or not known`。模型请求 0，原始占位文件未变，不计分，不消耗纠正。固定同一执行提交和包清单，[在 Intel Mac 原生 JetBrains 上重新执行相同 ID](https://github.com/longfa/chainlesschain/actions/runs/49712391836)。
+
+工程回放另发现加载错误未附带文件名。用常规题的一修回执重建反馈即可复现。Vitest 仅提供文件名和错误，没有堆栈，旧策略忽略了文件名。新策略 `public-failure-callsites-v3` 只接受已登记候选文件，保留回执原有行列，不猜测位置。3 项新增测试修前失败，修后相关套件 43 项通过。用两份一修回执回放，常规题加载异常恢复了文件名，首装原有位置和断言不变。本轮仍按原清单的 v2 反馈计分，后续批次须另行显式选用 v3。
+
+### 混合查找和重读的工程回放
+
+使用 Windows 二修[首装交付](https://github.com/longfa/chainlesschain/actions/runs/49695480528/artifacts/16957544322)与[常规交付](https://github.com/longfa/chainlesschain/actions/runs/49695480528/artifacts/16958452898)中的 `model-stream.ndjson` 和实际派发的 `broker/request-*.effective.json` 逐项比对。98 次请求全部含有对应的原始纠正提示。按首批五个工具结果的 ID 核对下一请求，首装 4 次查找与 1 次读取仅保留 0/5，常规题 2 次查找与 3 次读取直接保留 3/5。另有 10 次请求引用了已经不可见的文件正文，分别是首装的第 7–11 次和常规题的第 29、30、32–34 次。无法据此断定所有断言错误均由上下文造成。
+
+[修复提交 `41a1013656`](https://github.com/longfa/chainlesschain/commit/41a1013656b19c4fe5a583c29f5f0190a06eece0)让同批内置读取和文件搜索共享已有上下文预算。按包含路径与转义的实际字节分页，超大单条命中保留原偏移并提示单独检索。只有已经获准的重读才携带当前页正文，避免下一次压缩移除原页后留下空引用。未扩大读取权限。目录查找仍使用原有的目录结果规则。
+
+- [真实循环回归](../../../../packages/cli/test-node/context-memory-kernel.node-test.mjs)使用两种五调用组合，以及 350 行和 450 行压力输入，修复前 4 项均失败。修复后四项及纯读取对照 5/5 通过。
+- [共用入口回放](../../../../packages/cli/__tests__/e2e/_helpers/stream-file-continuation.js)修前 CLI 临时和持久会话的第二个请求均为 0/5。修后两种会话、VS Code 1.132.0 和 JetBrains Java 会话桥均完整收到 5 条，逐一核对 ID、顺序、正文和游标。两个 IDE 回放各有 18 次任务请求，9 次压缩，均从第 3 行续读成功并拒绝覆盖 UTF-16LE 文件。工程回放使用本地模型夹具，不抵扣独立失败。
+- 本机 Vitest 28 个文件 1,047 项通过、2 项跳过。Node 23 个文件 393 项通过。源码出站复核 88 项通过。新代码单独[构建候选包](https://github.com/longfa/chainlesschain/actions/runs/49710646383)并重新计分。该提交的 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49710759218) 和 [严格沙箱](https://github.com/chainlesschain/chainlesschain/actions/runs/49710767022)均指定完整平台，旧提交检查不计入此版本。严格沙箱 6/6 通过，[Context Memory Kernel CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49710721360) 三平台通过。
+
+### 分页题勘误十二
+
+[修订登记](../../cli/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-12.json)保留冻结项目 `880aa659c923` 和原独立检查条件。比对 45 项，仅 `verify-07` 和 `first-run-darwin-cli` 的题面发生改变。用内存构造 7 条历史和 5 条增量，页长 3。误把方向名 `before` 用作参数，最新页 4、5、6 重复返回。正确传入 `cursor` 后依次得到 1、2、3 和 0。使用 `after` 查询增量得到 7、8、9 和 10、11。增量末页的 `hasMore` 为 false，同时保留可用于后续同步的游标。勘误明确区分两个参数和停止条件。勘误十一的验收与分数继续按原版本回读。[修订提交](https://github.com/longfa/chainlesschain/commit/d2a8fa61c3)的本地验收工作流 37 个套件 323 项通过。新计划摘要前缀 `549915a0`，独立行为检查摘要前缀仍为 `df2488c9`。
+
+### 混合分页修复后的验收批次
+
+[候选清单](../../cli/verify01-package-sets/2026-12-16-lk-candidate189-errata12-mixed-pages-v8.json)绑定 [Actions 制品 16959219094](https://github.com/longfa/chainlesschain/actions/runs/49710646383/artifacts/16959219094)，源码 `41a1013656`，CLI SHA-256 前缀 `6dfcdb9e`。按文件校验 24 个 CLI 源码摘要。与 `869c029ded` 的产品对比中，JS 变化仅限 CLI 的 `agent-core.js`、`text-file-search.js` 和搜索工作线程。Linux ARM64 辅助进程重建后镜像摘要不同，源摘要前缀同为 `e920e24b`。VS Code 与 JetBrains 解包内容无差异。发布需要另核对正式构建和下载结果。
+
+使用勘误十二、显式 v3 公开失败反馈、同一 LK 模型和请求额度，所有样本重新独立作答。旧批次成绩不带入。新增 Maven DNS 归因要求依赖下载错误、进程退出及清理记录、空模型流与零请求证据齐全，原日志摘要前缀 `6cfb9c2c`。缺少证据时保留未决。模拟和回放 52 项通过。
 
 ### 原包对照
 
