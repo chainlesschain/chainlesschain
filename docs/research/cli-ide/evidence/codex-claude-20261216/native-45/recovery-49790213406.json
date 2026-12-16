@@ -1,0 +1,116 @@
+{
+  "nativeRun": 49790213406,
+  "projectRevision": "docs/research/cli/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-13.json",
+  "firstPass": {
+    "passed": 1,
+    "failed": 0,
+    "scored": 1,
+    "external": 0,
+    "pending": 0,
+    "rate": 1
+  },
+  "firstCorrectionScoring": {
+    "passed": 0,
+    "failed": 0,
+    "scored": 0,
+    "external": 0,
+    "pending": 0,
+    "rate": null
+  },
+  "secondCorrectionScoring": {
+    "passed": 0,
+    "failed": 0,
+    "scored": 0,
+    "external": 0,
+    "pending": 0,
+    "rate": null
+  },
+  "afterSecondCorrectionScoring": {
+    "passed": 1,
+    "failed": 0,
+    "scored": 1,
+    "external": 0,
+    "pending": 0,
+    "rate": 1
+  },
+  "packageSet": "docs/research/cli/verify01-package-sets/2026-12-16-lk-candidate189-errata13-directory-v8.json",
+  "packageSource": "94c0b05e1f6fa0b9273d404f9771619fb832bdb3",
+  "usageColumns": [
+    "eventSequence",
+    "inputTokens",
+    "outputTokens",
+    "cacheReadInputTokens",
+    "cacheCreationInputTokens"
+  ],
+  "samples": [
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "round": 0,
+      "run": 49790213406,
+      "plannedPlatform": "linux",
+      "deliveryArtifact": 16996947129,
+      "deliveryDigest": "sha256:a8018b5fa94eb7c4936907937221c28bb028a51c6bca96cb6536137b195cde69",
+      "acceptanceDigest": "sha256:709df8db29fe3ee74cc59a6b4f3b50c62c83eaef7cda1d555e24ef51787f4770",
+      "setupReceipt": "sha256:65edca983732522a406b4fc442b5b8eebef3ae7e615a4cffd9ee225e17a451b8",
+      "checked": true,
+      "acceptanceArtifact": 16997767445,
+      "acceptanceSummary": "sha256:d0275a9a14e7646c0fc9431488a3ab0c63cae0a9050f1ef6fa3f23d2dcf8599e",
+      "checkerReceipt": "sha256:df0c6ae35e3b7800541c4bd71f940d1777f343e54217e8caecb78064997df9eb",
+      "project": "880aa659c923a313bf682a87a854adaa36b76866",
+      "executionSource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "deliverySource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "sourceSummary": "sha256:e9476d6e76330cf231fb96e2385a3201bed80de10544dd0dc46ddf58121b8b60",
+      "packageSetDigest": "sha256:99add254e62dd417ec269c1e146740a56e9b7e461d8bca51451e3dca2198993e",
+      "host": {
+        "platform": "linux",
+        "entry": "jetbrains",
+        "arch": "x64"
+      },
+      "independentHost": "linux-docker",
+      "finishedAt": "2026-12-16T12:23:44.904Z",
+      "passed": true,
+      "outcome": "passed",
+      "generationFailure": null,
+      "files": [
+        {
+          "file": "packages/cli/__tests__/verify-followup-06.test.js",
+          "initialDigest": "sha256:72fbf404fca2ae7ca520e83e3a00108ef01918c00f238439b0b28e1db37c40fa",
+          "candidateDigest": "sha256:704f7907fb26cce81af94d2abdbeb5ade43f066e14c2f83f208211ace5c4bc91",
+          "bytes": 2925,
+          "changed": true
+        }
+      ],
+      "deliveryObservation": {
+        "initialRemainingPhysicalRequests": 72,
+        "requestsBeforeWrite": 14,
+        "delivered": true,
+        "exhaustionReason": null
+      },
+      "broker": {
+        "physical": 16,
+        "complete": 16,
+        "recovered": 0,
+        "poisoned": null,
+        "error": null
+      },
+      "usage": [
+        [7, 6243, 157, 0, null],
+        [19, 4067, 232, 6144, null],
+        [32, 10490, 23, 6144, null],
+        [37, 11079, 160, 6144, null],
+        [49, 7257, 34, 6912, null],
+        [54, 7728, 38, 7040, null],
+        [59, 10286, 39, 7040, null],
+        [66, 9805, 38, 6912, null],
+        [71, 10463, 34, 7040, null],
+        [76, 9636, 38, 6912, null],
+        [83, 10282, 46, 7040, null],
+        [88, 10688, 38, 6912, null],
+        [95, 10418, 38, 7040, null],
+        [100, 17769, 817, 0, null],
+        [106, 11515, 30, 6144, null],
+        [112, 11610, 238, 6144, null]
+      ]
+    }
+  ]
+}

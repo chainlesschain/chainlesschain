@@ -1,0 +1,128 @@
+{
+  "nativeRun": 49790190485,
+  "projectRevision": "docs/research/cli/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-13.json",
+  "firstPass": {
+    "passed": 0,
+    "failed": 1,
+    "scored": 1,
+    "external": 0,
+    "pending": 0,
+    "rate": 0
+  },
+  "firstCorrectionScoring": {
+    "passed": 0,
+    "failed": 0,
+    "scored": 0,
+    "external": 0,
+    "pending": 0,
+    "rate": null
+  },
+  "secondCorrectionScoring": {
+    "passed": 0,
+    "failed": 0,
+    "scored": 0,
+    "external": 0,
+    "pending": 0,
+    "rate": null
+  },
+  "afterSecondCorrectionScoring": {
+    "passed": 0,
+    "failed": 1,
+    "scored": 1,
+    "external": 0,
+    "pending": 0,
+    "rate": 0
+  },
+  "packageSet": "docs/research/cli/verify01-package-sets/2026-12-16-lk-candidate189-errata13-directory-v8.json",
+  "packageSource": "94c0b05e1f6fa0b9273d404f9771619fb832bdb3",
+  "usageColumns": [
+    "eventSequence",
+    "inputTokens",
+    "outputTokens",
+    "cacheReadInputTokens",
+    "cacheCreationInputTokens"
+  ],
+  "samples": [
+    {
+      "sampleId": "verify-11",
+      "round": 0,
+      "run": 49790190485,
+      "plannedPlatform": "win32",
+      "deliveryArtifact": 16996592612,
+      "deliveryDigest": "sha256:0a4b6cbf355f9c7c896c2021656dd0aabaab4784e4c5b91401167770c47fef6e",
+      "acceptanceDigest": "sha256:9e0648ff5186f556fae3fb57aa7c969c4c8cac273859410a3b6dab265131255a",
+      "setupReceipt": "sha256:7c995956dc5a4e9bf460fddb9e08cd99b65d719467e8282512ef8378139d3b7e",
+      "checked": false,
+      "failureCode": "CANDIDATE_REGRESSION",
+      "errorSummary": [
+        "Error: Interaction request shared-question-id is already settled"
+      ],
+      "acceptanceArtifact": 16996728859,
+      "acceptanceSummary": "sha256:2e30b143b1f43fd70fef4ce37039c5d9d18eea2ee4416c4f3f2c78dfa8109024",
+      "checkerReceipt": "sha256:e8af19d61e1627ad49af5f645a7f609b6a89be2cf3182f1b2a126440ea7a7da4",
+      "project": "880aa659c923a313bf682a87a854adaa36b76866",
+      "executionSource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "deliverySource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "sourceSummary": "sha256:723b8f7e26f56199dbd8ac6a6f29e4f7aec441d8e746556c4d13181738d0d557",
+      "packageSetDigest": "sha256:99add254e62dd417ec269c1e146740a56e9b7e461d8bca51451e3dca2198993e",
+      "host": {
+        "platform": "win32",
+        "entry": "vscode",
+        "arch": "x64"
+      },
+      "independentHost": "linux-docker",
+      "finishedAt": "2026-12-16T12:27:51.304Z",
+      "passed": false,
+      "outcome": "failed",
+      "generationFailure": null,
+      "checkerStage": "candidate",
+      "checkerOutcome": "non_assertion_failure",
+      "assertionFailures": 0,
+      "files": [
+        {
+          "file": "packages/cli/__tests__/verify-followup-11.test.js",
+          "initialDigest": "sha256:72fbf404fca2ae7ca520e83e3a00108ef01918c00f238439b0b28e1db37c40fa",
+          "candidateDigest": "sha256:ee3f0c9484a3fc69d2d89f97b9f2cf21de1445eb9a72653dac328d7002cb6d1f",
+          "bytes": 4221,
+          "changed": true
+        }
+      ],
+      "deliveryObservation": {
+        "initialRemainingPhysicalRequests": 72,
+        "requestsBeforeWrite": 12,
+        "delivered": true,
+        "exhaustionReason": null
+      },
+      "broker": {
+        "physical": 21,
+        "complete": 21,
+        "recovered": 0,
+        "poisoned": null,
+        "error": null
+      },
+      "usage": [
+        [8, 6072, 92, 0, null],
+        [13, 6942, 37, 6016, null],
+        [18, 8113, 73, 6016, null],
+        [25, 5931, 28, 6016, null],
+        [30, 6957, 36, 6069, null],
+        [35, 9658, 36, 6016, null],
+        [43, 9696, 86, 6016, null],
+        [48, 10644, 39, 6016, null],
+        [53, 10659, 36, 6069, null],
+        [60, 10499, 43, 6144, null],
+        [65, 9732, 42, 6176, null],
+        [71, 8980, 1092, 6912, null],
+        [79, 10729, 30, 6016, null],
+        [84, 10587, 56, 6016, null],
+        [89, 10588, 72, 6016, null],
+        [94, 10543, 64, 6069, null],
+        [101, 10843, 42, 6016, null],
+        [106, 9996, 1104, 6016, null],
+        [111, 10796, 30, 6016, null],
+        [118, 10951, 43, 6016, null],
+        [124, 10700, 144, 6016, null]
+      ]
+    }
+  ]
+}

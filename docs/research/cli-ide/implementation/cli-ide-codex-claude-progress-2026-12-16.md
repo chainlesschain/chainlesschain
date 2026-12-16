@@ -8,7 +8,7 @@
 
 ## 当前进度
 
-按代码实施、6 项定向验收、45 项完整验收、CLI 发布、双 IDE 发布五个里程碑等权估算，已完成代码实施，目录搜索修复包的定向验收已经 **6/6** 独立通过，首轮 5/6，一修 1/1，无二修。按本轮旧包进度估算 **49.3%**，计价修复包单独验收。后台状态锁修复包最终通过 4/6。续读修复包已通过 **6/6**，但同提交 Windows 预检和严格沙箱均有实际失败，仍然阻断发布。摘要修复包二修后 3 项通过、2 项失败、1 项未交付。这是工作进度估算。发布条件只看同一候选的独立验收和相应发布门禁。[完整 36+9 验收](https://github.com/longfa/chainlesschain/actions/runs/49774479740)已于北京时间 18:24 启动，45 项已收到首次回执，可归因 30 项，20 项通过、10 项失败，15 项外部中断。初始可计分通过率 **66.7%**。首批两道外部中断补跑后为 21/32（65.6%），还有 13 项中断待补。定向验收与旧候选的结果均不填入这 45 个槽位。
+按代码实施、6 项定向验收、45 项完整验收、CLI 发布、双 IDE 发布五个里程碑等权估算，已完成代码实施，目录搜索修复包的定向验收已经 **6/6** 独立通过，首轮 5/6，一修 1/1，无二修。按本轮旧包进度估算 **53.8%**，计价修复包单独验收。后台状态锁修复包最终通过 4/6。续读修复包已通过 **6/6**，但同提交 Windows 预检和严格沙箱均有实际失败，仍然阻断发布。摘要修复包二修后 3 项通过、2 项失败、1 项未交付。这是工作进度估算。发布条件只看同一候选的独立验收和相应发布门禁。[完整 36+9 验收](https://github.com/longfa/chainlesschain/actions/runs/49774479740)已于北京时间 18:24 启动，45 项已收到首次回执，可归因 30 项，20 项通过、10 项失败，15 项外部中断。初始可计分通过率 **66.7%**。同入口补齐 15 项后，首轮 27/45（60%），一修已增加 4 项，累计 **31/45（68.9%）**，尚差 14 项。定向验收与旧候选的结果均不填入这 45 个槽位。
 
 操作者已允许用 Linux 或 Windows 原生入口替代等待中的 macOS 样本。按现有矩阵，CLI 和 VS Code 由 Linux 承接，JetBrains 由 Windows 承接。每个样本保留原计划 ID，另记实际平台，不宣称已在 macOS 实测。正式 CLI 发布的工作流门禁独立执行，平台替代只适用于 VERIFY01。
 
@@ -481,6 +481,19 @@ CLI、VS Code 扩展宿主与 JetBrains Java 会话桥的同一回环用例，�
 同包中断恢复按 6 批调度，分别为[Linux CLI 替代](https://github.com/longfa/chainlesschain/actions/runs/49789290857)、[Windows VS Code](https://github.com/longfa/chainlesschain/actions/runs/49790190485)、[Linux JetBrains](https://github.com/longfa/chainlesschain/actions/runs/49790213406)、[Windows JetBrains](https://github.com/longfa/chainlesschain/actions/runs/49790236863)、[Linux VS Code 替代](https://github.com/longfa/chainlesschain/actions/runs/49790283330)、[Windows JetBrains 替代](https://github.com/longfa/chainlesschain/actions/runs/49790307096)。6 批与原批均在 `eec6fdde0b` 上运行。15 个原样本各对应一个相同 ID、同宿主、同入口的补跑槽位。只允许独立结论为外部中断的尝试被同轮替换。每次替换保留原始回执，逐轮重验同一份原稿和独立反馈的关联。
 
 [Linux CLI 补跑首轮回执](../evidence/codex-claude-20261216/native-45/recovery-49789290857.json)中 `verify-16` 通过，`verify-25` 的交付稿将 `DraftStore` 当作可构造类型导致失败。两项合计 25 次请求均有完整用量。按补入后的 45 个不同 ID 核算，首轮暂计 21/32（65.6%），11 项失败，13 项待补。
+
+截至 20:44，所有首轮中断均已补齐。原生报告器重新校验每个汇总、交付与检查摘要，按相同原样本 ID、相同实际宿主及入口去重。合并首轮通过 27/45（60%），其中常规 23/36、首装 4/9。10 次可计分的一修新增 4 项，分别为 [`verify-02`](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/17000175090)、[`verify-06`](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16998951735)、[`verify-28`](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/17000475056) 和 [Windows CLI 首装](https://github.com/longfa/chainlesschain/actions/runs/49774479740/artifacts/16999855725)。另有 1 次一修未决，7 项待一修回执，二修单列。前一份已计分结果保留，累计 31/45（68.9%）。
+
+| 补跑的原始首轮槽位与回执                                                                        | 通过                                  | 首轮失败及主要原因                                                                             |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [Linux CLI 替代](../evidence/codex-claude-20261216/native-45/recovery-49789290857.json)         | `verify-16`                           | `verify-25` 未解构导出的类                                                                     |
+| [Windows VS Code](../evidence/codex-claude-20261216/native-45/recovery-49790190485.json)        | 无                                    | `verify-11` 对已结算记录发送不同答案，遗漏抛错行为                                             |
+| [Linux JetBrains](../evidence/codex-claude-20261216/native-45/recovery-49790213406.json)        | Linux JetBrains 首装                  | 无                                                                                             |
+| [Windows JetBrains](../evidence/codex-claude-20261216/native-45/recovery-49790236863.json)      | 无                                    | `verify-30` 将 200,000 写入 16 位宽度字段，夹具构造失败                                        |
+| [Linux VS Code 替代](../evidence/codex-claude-20261216/native-45/recovery-49790283330.json)     | `verify-17`、`verify-26`、`verify-35` | `verify-08` 调用不存在的方法，macOS VS Code 首装误将分页结果当作数组                           |
+| [Windows JetBrains 替代](../evidence/codex-claude-20261216/native-45/recovery-49790307096.json) | `verify-09`、`verify-27`              | `verify-18` 使用无效执行标识，`verify-36` 的负向断言不成立，macOS JetBrains 首装的期望数量错误 |
+
+[`verify-25` 一修原始回执](https://github.com/longfa/chainlesschain/actions/runs/49789290857/artifacts/16999910724)的基线 54/54、原项目交付 4/4 均通过。独立变异控制在写入新稿前删除旧稿。候选测试第 32 和 54 行在执行断言之前调用 `stat`，因 `draft.json` 丢失抛出 `ENOENT`，未满足用断言识别变异的要求。原分类为未决，未获得通过分或自动二修。保留原稿及回执，并单独核查归因。
 
 ### 定价缺陷修复与勘误十四
 

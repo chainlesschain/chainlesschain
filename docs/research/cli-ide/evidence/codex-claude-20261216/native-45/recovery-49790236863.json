@@ -1,0 +1,113 @@
+{
+  "nativeRun": 49790236863,
+  "projectRevision": "docs/research/cli/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-13.json",
+  "firstPass": {
+    "passed": 0,
+    "failed": 1,
+    "scored": 1,
+    "external": 0,
+    "pending": 0,
+    "rate": 0
+  },
+  "firstCorrectionScoring": {
+    "passed": 0,
+    "failed": 0,
+    "scored": 0,
+    "external": 0,
+    "pending": 0,
+    "rate": null
+  },
+  "secondCorrectionScoring": {
+    "passed": 0,
+    "failed": 0,
+    "scored": 0,
+    "external": 0,
+    "pending": 0,
+    "rate": null
+  },
+  "afterSecondCorrectionScoring": {
+    "passed": 0,
+    "failed": 1,
+    "scored": 1,
+    "external": 0,
+    "pending": 0,
+    "rate": 0
+  },
+  "packageSet": "docs/research/cli/verify01-package-sets/2026-12-16-lk-candidate189-errata13-directory-v8.json",
+  "packageSource": "94c0b05e1f6fa0b9273d404f9771619fb832bdb3",
+  "usageColumns": [
+    "eventSequence",
+    "inputTokens",
+    "outputTokens",
+    "cacheReadInputTokens",
+    "cacheCreationInputTokens"
+  ],
+  "samples": [
+    {
+      "sampleId": "verify-30",
+      "round": 0,
+      "run": 49790236863,
+      "plannedPlatform": "win32",
+      "deliveryArtifact": 16996463709,
+      "deliveryDigest": "sha256:935e1d50868f7b5572b6d54b3967a8bacaaadaffde789d4f573c33872352025f",
+      "acceptanceDigest": "sha256:31ec0fa3103fef50d2b82e4ee1e1a0856fa5d593e81d3570f48360cd30abdc8e",
+      "setupReceipt": "sha256:85932076edf665c345d3bb66427ab6f4dee8cde76a28c738ecd6b380353ae290",
+      "checked": false,
+      "failureCode": "CANDIDATE_REGRESSION",
+      "errorSummary": [
+        "RangeError: The value of \"value\" is out of range. It must be >= 0 and <= 65535. Received 200000"
+      ],
+      "acceptanceArtifact": 16996808909,
+      "acceptanceSummary": "sha256:39757547b79356b53fd6642da47dea3cce7c793c2ca7a9f4d8f5b45172e4e7ce",
+      "checkerReceipt": "sha256:7c4dd7027b43c08696cea64af3bc750b800c75a9c13137e3b6b6fb1e08ebaf1a",
+      "project": "880aa659c923a313bf682a87a854adaa36b76866",
+      "executionSource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "deliverySource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "sourceSummary": "sha256:5675e955a6a89c35b87abbf0df5cf8f723c7fb97b1a4bcfba57e97d9e8fd8726",
+      "packageSetDigest": "sha256:99add254e62dd417ec269c1e146740a56e9b7e461d8bca51451e3dca2198993e",
+      "host": {
+        "platform": "win32",
+        "entry": "jetbrains",
+        "arch": "x64"
+      },
+      "independentHost": "linux-docker",
+      "finishedAt": "2026-12-16T12:29:39.414Z",
+      "passed": false,
+      "outcome": "failed",
+      "generationFailure": null,
+      "checkerStage": "candidate",
+      "checkerOutcome": "non_assertion_failure",
+      "assertionFailures": 0,
+      "files": [
+        {
+          "file": "packages/vscode-extension/__tests__/verify-followup-30.test.js",
+          "initialDigest": "sha256:72fbf404fca2ae7ca520e83e3a00108ef01918c00f238439b0b28e1db37c40fa",
+          "candidateDigest": "sha256:eeacca040f9e238445ab2ffc9b0b73e75c7164efcb6370f5028264e56e74b6e8",
+          "bytes": 1800,
+          "changed": true
+        }
+      ],
+      "deliveryObservation": {
+        "initialRemainingPhysicalRequests": 72,
+        "requestsBeforeWrite": 3,
+        "delivered": true,
+        "exhaustionReason": null
+      },
+      "broker": {
+        "physical": 6,
+        "complete": 6,
+        "recovered": 0,
+        "poisoned": null,
+        "error": null
+      },
+      "usage": [
+        [8, 5948, 169, 0, null],
+        [17, 7398, 36, 5888, null],
+        [22, 9732, 574, 5945, null],
+        [28, 12907, 31, 5945, null],
+        [33, 8894, 41, 5888, null],
+        [39, 8257, 185, 5888, null]
+      ]
+    }
+  ]
+}
