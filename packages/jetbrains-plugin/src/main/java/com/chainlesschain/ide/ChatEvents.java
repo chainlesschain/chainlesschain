@@ -33,6 +33,7 @@ public final class ChatEvents {
             "spy-required", "The spy assertion received an ordinary function.",
             "spy-target-missing", "The object has no property matching the spy target.",
             "read-only-property", "The fixture assigned to a getter-only property.",
+            "context-item-digest-mismatch", "The context item's digest does not match its canonical content.",
             "method-not-callable", "Check that the fixture implements the methods called by the source.",
             "authenticated-dispatch-required", "The dispatch requires an authenticated composition.");
     private static final Set<String> PERSISTENCE_CODES = Set.of(

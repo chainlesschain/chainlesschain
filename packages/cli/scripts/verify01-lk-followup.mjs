@@ -23,6 +23,7 @@ import {
   NATIVE_TASK_ERRATA_15,
   NATIVE_TASK_ERRATA_16,
   NATIVE_TASK_ERRATA_17,
+  NATIVE_TASK_ERRATA_18,
   isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
@@ -654,6 +655,20 @@ guidanceByErrata.set(
   guidanceByErrata.get(NATIVE_TASK_ERRATA_16),
 );
 
+const guidanceErrata17 = guidanceByErrata.get(NATIVE_TASK_ERRATA_17);
+guidanceByErrata.set(NATIVE_TASK_ERRATA_18, {
+  ...guidanceErrata17,
+  "verify-09": {
+    behaviorReplay:
+      guidanceErrata17["verify-09"].behaviorReplay +
+      " Remove the original item digest before normalizing the changed fixture. Verify that its visible message is unchanged and that the history check rejects the resulting source mismatch.",
+  },
+  "verify-10": {
+    behaviorReplay:
+      "Check the first index lookup after each change. Compare each page with the ordered public fields in the authoritative snapshot. Use a returned cursor on at least one cache hit to reach a nonempty partial final page. Other results may end on a full page.",
+  },
+});
+
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
   if (!lkFollowupBudgets(manifest, provider)) return "";
   const updated = guidanceByErrata.get(manifest.cohort?.taskErrata)?.[taskId];
@@ -842,6 +857,7 @@ if (
       "edition-two-errata-fifteen": { type: "boolean", default: false },
       "edition-two-errata-sixteen": { type: "boolean", default: false },
       "edition-two-errata-seventeen": { type: "boolean", default: false },
+      "edition-two-errata-eighteen": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -868,6 +884,7 @@ if (
     "edition-two-errata-fifteen": NATIVE_TASK_ERRATA_15,
     "edition-two-errata-sixteen": NATIVE_TASK_ERRATA_16,
     "edition-two-errata-seventeen": NATIVE_TASK_ERRATA_17,
+    "edition-two-errata-eighteen": NATIVE_TASK_ERRATA_18,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");

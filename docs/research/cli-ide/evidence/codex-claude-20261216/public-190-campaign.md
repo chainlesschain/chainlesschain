@@ -79,6 +79,12 @@ Windows 锁冲突复现也用本地安装的候选 CLI 回放成功。候选打�
 
 跨工作流的验收复跑还发现，纠正调度此前假定原生交付与独立验收在同一工作流。调度现在分别绑定原交付与独立验收的运行和提交，复核交付字节摘要后，才把经独立确认的失败反馈交给同一原生入口。发生环境中断时，可重跑原交付的独立验收，无需消耗候选纠正次数。[跨运行纠正回执](https://github.com/longfa/chainlesschain/actions/runs/50052620435)
 
+## 三个未通过槽位的工程复验
+
+用第二轮独立验收的两份原始错误回放 CLI 预检。`verify-09` 的条目摘要失效时，共用预检会指出规范化校验先于待测行为失败，VS Code 与 JetBrains 也会显示该原因。`verify-10` 的 `expected 0 to be greater than 0` 会在纠正反馈中保留两个数值及比较关系。回归覆盖了错误来源、非数值比较和附带任意文本的输入。原始回执的故障在工程回放中均已定位。[JetBrains 原回执](https://github.com/longfa/chainlesschain/actions/runs/50053195383/job/154364486320) · [Windows CLI 原回执](https://github.com/longfa/chainlesschain/actions/runs/50062333997/job/154364656188)
+
+题目修订 18 给 `verify-09` 及对应的 `first-run-darwin-jetbrains` 首装明确了反例的两个摘要层次。修改来源摘要后，先重新生成条目摘要，再验证真实的来源拒绝行为。`verify-10` 明确只需一组缓存命中使用游标读到非空且不足一页的末页。其他阶段允许末页刚好填满，仍须核对全部公开字段、游标和合并结果。验收继续运行同一组基线和行为变异，既有回执绑定原修订。Windows 上相关的 CLI 索引、历史来源和原生交付回归共 149 项通过。[题目修订 18](../../../cli/verify01-project-revisions/2026-12-17-lk-task-edition-2-errata-18.json)
+
 ## 同期 JetBrains 宿主回归
 
 Linux 上的 IntelliJ IDEA 2025.2 宿主测试在两阶段启动之间等待会话 ID 落盘失败。JetBrains 可能合并同一项目的异步 Save All 请求，调用返回时还无法确认会话已落盘。测试改用平台在关闭项目时使用的同步设置保存路径，显式检查保存结果与磁盘上的会话 ID，再运行重启后的会话恢复验证。首次修正还暴露了 Java 泛型推断导致的字符数组转换错误，已改为按对象读取保存状态。提交 `28d02d5734a064f80261217130792a807ada2db4` 的原宿主复测通过。[原失败](https://github.com/chainlesschain/chainlesschain/actions/runs/50033186116/job/154240766407) · [复测](https://github.com/longfa/chainlesschain/actions/runs/50043346693/job/154271359231)

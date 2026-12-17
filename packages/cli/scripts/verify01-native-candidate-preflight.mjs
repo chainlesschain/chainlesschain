@@ -75,6 +75,18 @@ function fixtureDiagnostic(message, files) {
     // Only a direct candidate call into project source. Keep identifiers private.
     reason = "method-not-callable";
     callSites = frames.slice(1, 2);
+  } else if (
+    headline ===
+      "ContextMemoryKernelError: ContextItem digest does not match canonical content" &&
+    /^\s*at kernelError \((?:file:\/\/)?\/workspace\/packages\/context-memory-kernel\/lib\/errors\.js:\d+:\d+\)$/u.test(
+      frames[0],
+    ) &&
+    /^\s*at normalizeContextItem \((?:file:\/\/)?\/workspace\/packages\/context-memory-kernel\/lib\/contracts\.js:\d+:\d+\)$/u.test(
+      frames[1],
+    )
+  ) {
+    reason = "context-item-digest-mismatch";
+    callSites = frames.slice(2, 3);
   } else return null;
   for (const frame of callSites) {
     const site =
@@ -156,18 +168,15 @@ export function candidateExecutionDiagnostic(receipt, files) {
   // Strip only Vitest's equality wrapper. candidatePreflightIssue validates
   // the entire remaining line here and again when reading the mailbox.
   const prefix = "AssertionError: ";
-  let literalDifference =
+  const literalDifference =
     diagnosticCode === "CANDIDATE_ASSERTION_FAILED" &&
     test?.outcome === "assertion_failure" &&
     test.messages?.[0] === message &&
     headline.startsWith(prefix)
-      ? headline.slice(prefix.length)
+      ? headline
+          .slice(prefix.length)
+          .replace(/( to be \S+) \/\/ Object\.is equality$/u, "$1")
       : undefined;
-  if (literalDifference?.includes(" to be "))
-    literalDifference = literalDifference.replace(
-      / \/\/ Object\.is equality$/u,
-      "",
-    );
   const candidate = {
     status: "candidate-failed",
     code: diagnosticCode,

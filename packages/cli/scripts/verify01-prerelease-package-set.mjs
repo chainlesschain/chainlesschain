@@ -358,6 +358,7 @@ export function createPrereleaseBundle(
     "src/lib/context-memory-kernel/task-binding.js",
     "src/lib/context-memory-kernel/jsonl-session-context-port.js",
     "src/runtime/message-roles.js",
+    "src/lib/native-candidate-execution-preflight.js",
     ...(fs.existsSync(
       path.join(root, "packages/cli/src/lib/native-delivery-recovery.js"),
     )

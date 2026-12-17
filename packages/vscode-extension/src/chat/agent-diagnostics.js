@@ -31,6 +31,10 @@ const PREFLIGHT_EXECUTION_REASONS = new Map([
   ["spy-target-missing", "The object has no property matching the spy target."],
   ["read-only-property", "The fixture assigned to a getter-only property."],
   [
+    "context-item-digest-mismatch",
+    "The context item's digest does not match its canonical content.",
+  ],
+  [
     "method-not-callable",
     "Check that the fixture implements the methods called by the source.",
   ],

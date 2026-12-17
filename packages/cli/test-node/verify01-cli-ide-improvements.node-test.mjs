@@ -270,6 +270,12 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     "    at assert (file:///workspace/node_modules/@vitest/spy/dist/index.js:279:9)";
   const spyOnFrame =
     "    at Object.spyOn (file:///workspace/node_modules/@vitest/spy/dist/index.js:194:2)";
+  const contextDigest =
+    "ContextMemoryKernelError: ContextItem digest does not match canonical content";
+  const kernelFrame =
+    "    at kernelError (/workspace/packages/context-memory-kernel/lib/errors.js:15:10)";
+  const normalizeFrame =
+    "    at normalizeContextItem (/workspace/packages/context-memory-kernel/lib/contracts.js:292:11)";
   const original = (messages, outcome = "non_assertion_failure") => ({
     stage: "candidate-preflight",
     failure: {
@@ -292,6 +298,10 @@ test("public candidate fixture errors release only a fixed reason with a matchin
       "spy-required",
     ],
     [[getter, candidateFrame], "read-only-property"],
+    [
+      [contextDigest, kernelFrame, normalizeFrame, candidateFrame],
+      "context-item-digest-mismatch",
+    ],
     [
       [method, sourceFrame, "    at /workspace/tests/example.test.js:35:21"],
       "method-not-callable",
@@ -357,6 +367,19 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     [spy + " suffix", matcherFrame, candidateFrame],
     [spy, matcherFrame, "not a frame: " + candidateFrame],
     [getter, candidateFrame.replace(file, "private.js"), candidateFrame],
+    [contextDigest, normalizeFrame, candidateFrame],
+    [
+      contextDigest,
+      kernelFrame,
+      normalizeFrame.replace("/lib/", "/test/"),
+      candidateFrame,
+    ],
+    [
+      contextDigest,
+      kernelFrame,
+      normalizeFrame,
+      candidateFrame.replace(file, "private.js"),
+    ],
     ["Error: " + getter, candidateFrame],
     [missing, candidateFrame],
     [
@@ -500,7 +523,7 @@ test("preflight names the unresolved relative import in the candidate file", () 
   }
 });
 
-test("Vitest scalar differences preserve non-finite numbers and signed zero at both preflight boundaries", () => {
+test("Vitest scalar differences preserve numeric comparisons at both preflight boundaries", () => {
   const file = "tests/sample.test.js";
   const paths = [{ path: file }];
   const project = (headline, overrides) =>
@@ -533,8 +556,12 @@ test("Vitest scalar differences preserve non-finite numbers and signed zero at b
     "expected 0 to be NaN",
     "expected -0.125 to equal +0",
     "expected undefined to equal true",
+    "expected 0 to be greater than 0",
+    "expected 1 to be greater than or equal to 2",
+    "expected 2 to be less than 1",
+    "expected -2 to be less than or equal to -4",
   ]) {
-    const suffix = difference.includes(" to be ")
+    const suffix = /^expected \S+ to be \S+$/u.test(difference)
       ? " // Object.is equality"
       : "";
     const result = project("AssertionError: " + difference + suffix);
@@ -556,6 +583,9 @@ test("Vitest scalar differences preserve non-finite numbers and signed zero at b
     "expected 'NaN' to be 0",
     "expected NaN to be [private]",
     "expected NaN to be close to 5",
+    "expected undefined to be greater than 0",
+    "expected 2 to be less than 5 private",
+    "expected 0 to be greater than 0 // Object.is equality",
     "expected NaN to be 5 private",
     "expected NaN to be 5 // Object.is equality private",
     "expected NaN to be 5e10",

@@ -31,16 +31,29 @@ const executionHints = Object.freeze({
     "The fixture tried to install a spy on a property that the supplied object or function does not have. Check the public API of the receiver at the indicated call site.",
   "read-only-property":
     "The fixture assigned to a getter-only property. Check the public setup or injection API for the object under test.",
+  "context-item-digest-mismatch":
+    "The context item failed canonical validation before the behavior under test ran. If the changed fixture should be valid, omit its stale item digest and normalize it again with the public API.",
 });
 
 // Plain decimal Number output uses at most 21 integer digits or 25 characters
 // including a sign and leading fractional zeros. Vitest spells positive zero +0.
-const assertionScalar =
-  /^(?:true|false|null|undefined|NaN|-?Infinity|\+0|-?(?:0|[1-9]\d{0,20})(?:\.\d+)?)$/u;
+const assertionNumber =
+  /^(?:NaN|-?Infinity|\+0|-?(?:0|[1-9]\d{0,20})(?:\.\d+)?)$/u;
+const assertionPrimitive = /^(?:true|false|null|undefined)$/u;
 function isScalarDifference(text) {
   if (typeof text !== "string" || text.length > 100) return false;
-  const pair = /^expected (\S{1,25}) to (?:be|equal) (\S{1,25})$/u.exec(text);
-  return pair && assertionScalar.test(pair[1]) && assertionScalar.test(pair[2]);
+  const pair =
+    /^expected (\S{1,25}) to (be|equal|be (?:greater|less) than(?: or equal to)?) (\S{1,25})$/u.exec(
+      text,
+    );
+  if (!pair) return false;
+  const [, actual, comparison, expected] = pair;
+  const ordered = comparison !== "be" && comparison !== "equal";
+  return [actual, expected].every(
+    (value) =>
+      assertionNumber.test(value) ||
+      (!ordered && assertionPrimitive.test(value)),
+  );
 }
 
 function isRelativeImport(specifier) {

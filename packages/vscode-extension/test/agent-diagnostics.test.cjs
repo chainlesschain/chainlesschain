@@ -32,6 +32,11 @@ test("the chat panel shows public preflight reasons for the matching failure typ
     ],
     [
       "CANDIDATE_EXECUTION_FAILED",
+      "context-item-digest-mismatch",
+      "The context item's digest does not match its canonical content.",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
       "method-not-callable",
       "Check that the fixture implements the methods called by the source.",
     ],
@@ -41,6 +46,7 @@ test("the chat panel shows public preflight reasons for the matching failure typ
       "The dispatch requires an authenticated composition.",
     ],
     ["CANDIDATE_ASSERTION_FAILED", "spy-required", ""],
+    ["CANDIDATE_ASSERTION_FAILED", "context-item-digest-mismatch", ""],
     ["TEST_LOAD_FAILED", "unexpected-resolution", ""],
     ["CANDIDATE_EXECUTION_FAILED", "private runner text", ""],
   ];

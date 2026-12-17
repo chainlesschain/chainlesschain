@@ -153,6 +153,11 @@ test("a generated v8 candidate proof round-trips with the current CLI source and
   ])
     fs.writeFileSync(path.join(dir, name), Buffer.alloc(100001, 1));
   const proof = createPrereleaseBundle(dir, binding);
+  assert.ok(
+    proof.cliSourceFiles.some(
+      ({ file }) => file === "src/lib/native-candidate-execution-preflight.js",
+    ),
+  );
   fs.copyFileSync(
     path.join(root, "provenance.json"),
     path.join(dir, "provenance.json"),
