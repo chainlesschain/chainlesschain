@@ -447,6 +447,59 @@ test("Vitest length diagnostics accept signed zero only in the assertion headlin
   }
 });
 
+test("preflight names the unresolved relative import in the candidate file", () => {
+  const file = "packages/cli/__tests__/verify-followup-04.test.js";
+  const other = "packages/cli/__tests__/other.test.js";
+  const paths = [other, file];
+  const diagnostic = (specifier, importer = file) =>
+    candidateExecutionDiagnostic(
+      {
+        stage: "candidate-preflight",
+        failure: {
+          stage: "candidate",
+          code: "TEST_LOAD_FAILED",
+          fileFailures: [
+            {
+              message: `Cannot find module '${specifier}' imported from /workspace/${importer}`,
+            },
+          ],
+        },
+      },
+      paths,
+    );
+  const importSpecifier = "../../src/lib/lk-account-api.cjs";
+  const { status, ...expected } = diagnostic(importSpecifier);
+  assert.equal(status, "candidate-failed");
+  assert.deepEqual(expected, {
+    code: "TEST_LOAD_FAILED",
+    path: file,
+    importSpecifier,
+  });
+  const issue = candidatePreflightIssue({ status, ...expected }, [
+    { path: file },
+  ]);
+  assert.deepEqual(issue, expected);
+  assert.match(candidatePreflightPrompt(issue), /relative import/);
+  assert.equal(
+    diagnostic(importSpecifier, "src/private.js").importSpecifier,
+    undefined,
+  );
+  for (const hidden of [
+    "/tmp/secret.js",
+    "@private/package",
+    "../mod.js?token=example",
+  ]) {
+    assert.equal(diagnostic(hidden).importSpecifier, undefined);
+    assert.equal(
+      candidatePreflightIssue(
+        { status, ...expected, importSpecifier: hidden },
+        [{ path: file }],
+      ).importSpecifier,
+      undefined,
+    );
+  }
+});
+
 test("Vitest scalar differences preserve non-finite numbers and signed zero at both preflight boundaries", () => {
   const file = "tests/sample.test.js";
   const paths = [{ path: file }];

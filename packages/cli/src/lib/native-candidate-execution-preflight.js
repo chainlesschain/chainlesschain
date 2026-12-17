@@ -43,6 +43,16 @@ function isScalarDifference(text) {
   return pair && assertionScalar.test(pair[1]) && assertionScalar.test(pair[2]);
 }
 
+function isRelativeImport(specifier) {
+  return (
+    typeof specifier === "string" &&
+    specifier.length <= 180 &&
+    /^(?:\.{1,2}\/)+(?:[A-Za-z0-9_][\w.-]*\/)*[A-Za-z0-9_][\w.-]*$/u.test(
+      specifier,
+    )
+  );
+}
+
 export function candidatePreflightIssue(response, files) {
   if (
     response?.status !== "candidate-failed" ||
@@ -85,6 +95,10 @@ export function candidatePreflightIssue(response, files) {
     ...(response.code === "CANDIDATE_ASSERTION_FAILED" &&
     isScalarDifference(response.difference)
       ? { difference: response.difference }
+      : {}),
+    ...(response.code === "TEST_LOAD_FAILED" &&
+    isRelativeImport(response.importSpecifier)
+      ? { importSpecifier: response.importSpecifier }
       : {}),
   };
 }
@@ -157,15 +171,17 @@ export async function confirmCandidateCorrection(directory, files, signal) {
 
 export function candidatePreflightPrompt(issue, { incremental = false } = {}) {
   const hint =
-    issue.code === "CANDIDATE_EXECUTION_FAILED" &&
-    Object.hasOwn(executionHints, issue.reason)
-      ? ` ${executionHints[issue.reason]}`
-      : issue.code === "CANDIDATE_BEHAVIOR_NOT_DETECTED"
-        ? (incremental
-            ? " Compare each requirement in the public task with an actual assertion in the saved draft. Add a missing case before refining existing ones. For each independent behavior, contrast a working fixture with a single deliberate change."
-            : " Build a working positive fixture and one distinct negative control from the public task.") +
-          " Compute expected results independently from the implementation under test and verify that the inputs produce observably different outcomes."
-        : "";
+    issue.code === "TEST_LOAD_FAILED" && issue.importSpecifier
+      ? " Resolve the reported relative import from the indicated test file."
+      : issue.code === "CANDIDATE_EXECUTION_FAILED" &&
+          Object.hasOwn(executionHints, issue.reason)
+        ? ` ${executionHints[issue.reason]}`
+        : issue.code === "CANDIDATE_BEHAVIOR_NOT_DETECTED"
+          ? (incremental
+              ? " Compare each requirement in the public task with an actual assertion in the saved draft. Add a missing case before refining existing ones. For each independent behavior, contrast a working fixture with a single deliberate change."
+              : " Build a working positive fixture and one distinct negative control from the public task.") +
+            " Compute expected results independently from the implementation under test and verify that the inputs produce observably different outcomes."
+          : "";
   const action = incremental
     ? "Save each confirmed fix as soon as the evidence supports it. You can edit the current draft incrementally within the same write scope and remaining budget."
     : "Check the indicated file and fix confirmed test issues once within the same write scope and remaining budget.";

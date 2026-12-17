@@ -19,8 +19,14 @@
 ## 已确认的触发样本
 
 - `verify-10` 在 Windows CLI 的首轮交付中把写入初始记录后的首次索引查询当成热缓存。独立验收发现首次查询实际为 `rebuilt`。本地复现首次查询重建、第二次查询命中 `index`，两次返回同一页数据。已用原生 Windows CLI 和原始独立回执发起第一轮纠正。[首轮回执](https://github.com/longfa/chainlesschain/actions/runs/50034930127/artifacts/17109809787) · [纠正运行](https://github.com/longfa/chainlesschain/actions/runs/50047312339)
-- `verify-14` 在 Linux VS Code 生成阶段收到 LK 流内 `upstream_error`，HTTP 状态为 200。Broker 记录 7 次请求、5 次完整用量和 1 次恢复。该中断独立重跑，原样本与重跑仍共用一个槽位。[中断回执](https://github.com/longfa/chainlesschain/actions/runs/50034930127/artifacts/17110455917) · [独立重跑](https://github.com/longfa/chainlesschain/actions/runs/50042905894)
+- `verify-01` 的首轮草稿把 LK 的旧目录估算来源写进了官方 OpenAI 端点的正对照。本地按公开包源码复核，官方端点返回 `official-model-docs`，LK 返回 `legacy-catalog`，两者都标记为未做运行时验证。纠正绑定原 Windows CLI 交付和单独运行的独立验收。[首轮验收](https://github.com/longfa/chainlesschain/actions/runs/50045929077/job/154286039390) · [纠正运行](https://github.com/longfa/chainlesschain/actions/runs/50052620435)
+- `verify-11` 的首轮草稿在行为对照中让已有答复异常直接中止测试，验收未观察到针对所有权的断言失败。纠正沿用 Windows VS Code 和该次独立回执。[首轮验收](https://github.com/longfa/chainlesschain/actions/runs/50045929077/job/154286039422) · [纠正运行](https://github.com/longfa/chainlesschain/actions/runs/50053195504)
+- `verify-14` 在 Linux VS Code 生成阶段收到 LK 流内 `upstream_error`，HTTP 状态为 200。Broker 记录 7 次请求、5 次完整用量和 1 次恢复。独立重跑已通过验收，计入同一槽位的首轮成绩。[中断回执](https://github.com/longfa/chainlesschain/actions/runs/50034930127/artifacts/17110455917) · [重跑验收](https://github.com/longfa/chainlesschain/actions/runs/50042905894)
 - `verify-04` 的 Linux CLI 预检显示 Anthropic 计价样本误用了 OpenAI 的 30 分钟和 12 小时缓存写入字段。在冻结源码上复现，相同用量改用 Anthropic 的 5 分钟和 1 小时字段后成功计价。正式结果取独立验收回执。[首轮交付](https://github.com/longfa/chainlesschain/actions/runs/50034930127/artifacts/17109308949)
+- `first-run-darwin-vscode` 已使用 Linux VS Code 替代。该替代运行在第 21 次请求收到 LK 流内 `upstream_error`，HTTP 状态为 200。重跑保留 Linux VS Code 入口与原首装槽位。[中断回执](https://github.com/longfa/chainlesschain/actions/runs/50045929242/artifacts/17114950327) · [独立重跑](https://github.com/longfa/chainlesschain/actions/runs/50049387716)
+- `verify-09` 和 `verify-36` 的 Windows JetBrains 替代运行在第 11 和第 58 次请求收到 LK 流内 `upstream_error`。独立重跑沿用同一替代宿主和原样本 ID。[09 中断](https://github.com/longfa/chainlesschain/actions/runs/50045929051/artifacts/17114523860) · [36 中断](https://github.com/longfa/chainlesschain/actions/runs/50045929051/artifacts/17115168344) · [独立重跑](https://github.com/longfa/chainlesschain/actions/runs/50053195383)
+
+Linux CLI 首装交付使用了错误的相对导入。Vitest 能指出无法解析的模块与导入方，但原先的候选预检只返回测试文件和加载失败类别。已修正 CLI 预检，只在导入方是获准的候选测试文件时转达相对模块名，并验证绝对路径、包名和带查询参数的内容会被过滤。公开版的原始判定与纠正回执保留。[首轮验收](https://github.com/longfa/chainlesschain/actions/runs/50045928954/job/154286161367) · [同入口纠正](https://github.com/longfa/chainlesschain/actions/runs/50053754557)
 
 ## 同期 JetBrains 宿主回归
 

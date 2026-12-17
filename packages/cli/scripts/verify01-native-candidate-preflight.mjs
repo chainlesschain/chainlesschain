@@ -144,6 +144,15 @@ export function candidateExecutionDiagnostic(receipt, files) {
   const location = [
     ...message.matchAll(/\/workspace\/([^\n():]+):(\d+)(?::\d+)?/gu),
   ].find((match) => files.includes(match[1]));
+  const unresolvedImport =
+    diagnosticCode === "TEST_LOAD_FAILED" &&
+    /^(?:Error: )?Cannot find module ['"]([^'"\r\n]+)['"] imported from (?:file:\/\/)?\/workspace\/([^\r\n]+)$/u.exec(
+      headline,
+    );
+  const importSite =
+    unresolvedImport && files.includes(unresolvedImport[2])
+      ? unresolvedImport[2]
+      : undefined;
   // Strip only Vitest's equality wrapper. candidatePreflightIssue validates
   // the entire remaining line here and again when reading the mailbox.
   const prefix = "AssertionError: ";
@@ -162,8 +171,9 @@ export function candidateExecutionDiagnostic(receipt, files) {
   const candidate = {
     status: "candidate-failed",
     code: diagnosticCode,
-    path: location?.[1] ?? files[0],
-    ...(location ? { line: Number(location[2]) } : {}),
+    path: importSite ?? location?.[1] ?? files[0],
+    ...(!importSite && location ? { line: Number(location[2]) } : {}),
+    ...(importSite ? { importSpecifier: unresolvedImport[1] } : {}),
     ...(code === "CANDIDATE_REGRESSION" &&
     test?.outcome === "non_assertion_failure"
       ? fixtureDiagnostic(test.messages?.[0] || "", files)
