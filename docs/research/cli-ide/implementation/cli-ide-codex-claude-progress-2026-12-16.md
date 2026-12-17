@@ -661,6 +661,8 @@ Windows JetBrains 首装的合成输入 `claude-99-sonnet` 触发了一个可独
 
 [三站内容提交](https://github.com/longfa/chainlesschain/commit/8adb2416666324c797d2ccd8ee43780ad17b4ce3)更新了中英文 README、包说明、离线更新记录、当前版本与安装指南。[上游文档 PR #636](https://github.com/chainlesschain/chainlesschain/pull/636)仅同步这批文档与站点检查。375 份文档结构、22 项更新记录测试、两个插件的元数据和 TypeScript 均通过。独立干净目录构建用户文档 751 页、设计文档 330 页和官网 20 页。北京时间 10:48 [外网核验](../../cli/evidence/release189-public/sites.json)确认三份部署记录对应同一提交，六个页面与本地构建逐字节一致，交流二维码与原图一致。入口为[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html)、[运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-189.html)和[官网](https://www.chainlesschain.com/)。
 
+[文档 PR #636 的 macOS Intel 附加诊断](https://github.com/chainlesschain/chainlesschain/actions/runs/49961869206/job/154008910997)在验证子进程清理时失败。前后两次探测均记录无效进程号，未取得进程状态。[复现记录](../evidence/codex-claude-20261216/pid-readiness-636.json)显示测试等待 PID 文件出现后立即读取，读到空文件时会将空字符串转为 0，查询的对象就变成进程组。原日志未记录文件字节，无法断言当时存在残留进程或唯一诱因。三个轮询夹具现改为同目录写入完成后原子重命名，读端严格核验进程号，清理实现与原 10 秒退出断言不变。[原 Linux 诊断](https://github.com/chainlesschain/chainlesschain/actions/runs/49961869206/job/154008911177)和[原 Windows 诊断](https://github.com/chainlesschain/chainlesschain/actions/runs/49961869206/job/154008911137)均通过。修复后 Windows 37 项通过，3 项 POSIX 专用检查跳过，目标回放另计 3/3 通过。未将原 macOS 作业改判成功。
+
 #### 下一版的五项跟进
 
 [后续源码](https://github.com/longfa/chainlesschain/commit/41314d2d01c2dbc83926ab7cca627f2111990f6d)与本次发布提交分开。[勘误十七](../../cli/verify01-project-revisions/2026-12-17-lk-task-edition-2-errata-17.json)只改变 16 和 34 两道题的题面及行为条件。两题均无对应首装槽位。原包、旧题、检查回执和得分保留。工程回放使用自建控制数据，任何独立通过结论仍以新交付为准。
