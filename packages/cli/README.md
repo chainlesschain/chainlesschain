@@ -1,12 +1,14 @@
 # chainlesschain CLI
 
-## CLI 0.166.190
+## CLI 0.166.190 and IDE pairing
 
-Install with `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`. Restart the host and check `cc --version` and `cc doctor`. VS Code **0.37.226** and JetBrains **0.4.240** recommend this CLI version. Check their marketplaces for availability. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.190)
+CLI **0.166.190** pairs with Open VSX **0.37.226** and JetBrains **0.4.240**. Both extensions are available. Run `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`, restart the host, and check `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.190) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html)
 
-The CLI improves named-import diagnostics, reports denied edits against the corresponding tool calls, and checks the latest saved draft before delivery. Five VERIFY01 follow-ups passed independently across two sets of builds. Diagnostic request limits apply only to opted-in evaluations. Automatic Skill promotion remains on hold.
+The CLI checks the latest saved draft and keeps the diagnostics for signed zero and non-finite values. Complete module reads support named-import diagnostics.
 
-## CLI 0.166.189 and IDE pairing
+The five follow-ups passed independent acceptance across two sets of builds. This release includes their fixes. The preceding VERIFY01 candidate retains its 40/45 score. Diagnostic request limits apply only to opted-in evaluations. Automatic Skill promotion remains on hold. [Acceptance record](https://github.com/longfa/chainlesschain/blob/0817ef3a6de56a5eac102d4efb180570f252b511/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md)
+
+## Previous CLI 0.166.189 and IDE pairing
 
 CLI **0.166.189** pairs with Open VSX **0.37.225** and JetBrains **0.4.239**. Both extensions are available. Run `npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org`, restart the IDE, then run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.189) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html)
 

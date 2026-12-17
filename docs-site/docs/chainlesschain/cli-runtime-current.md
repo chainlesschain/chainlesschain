@@ -2,7 +2,7 @@
 
 ## 当前公开版本与源码核对（2026-12-17）
 
-CLI **0.166.189** 配套 Open VSX **0.37.225** 和 JetBrains **0.4.239**。两个插件均已公开，可直接下载。上下文压缩后，Agent 可以接着读取大文件。Web 聊天和 Cowork 在当前标签页保留发送失败的草稿。 [安装与恢复](./cli-ide-update-2026-12-17-189)
+CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。两个插件均已公开，可直接下载。上下文压缩后，Agent 可以接着读取大文件。Web 聊天和 Cowork 在当前标签页保留发送失败的草稿。 [安装与恢复](./cli-ide-update-2026-12-17-190)
 
 公开 CLI 对应 [`b0216bfcc0ffd8c64280f40137a6dd7a63ba6132`](https://github.com/chainlesschain/chainlesschain/commit/b0216bfcc0ffd8c64280f40137a6dd7a63ba6132)。CLI CI 和 CLI Strict Sandbox 的 Linux 与 Windows 检查全部通过，macOS 检查因托管容量不足延后，延期项已记入 npm 发布凭据。 [任务记录](./ide-task-worklog) · [npm 回读](https://github.com/chainlesschain/chainlesschain/actions/runs/49934269356/artifacts/17062388026)
 

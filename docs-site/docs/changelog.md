@@ -1,5 +1,9 @@
 # 更新日志
 
+## 2026-12-17 CLI 0.166.190 与 IDE 配套更新
+
+CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。两个插件均已公开，可直接下载。文件读取和搜索结果可供后续工具继续使用。CLI 核对最新草稿并保留带符号的零和非有限数等预检诊断。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html)
+
 ## 2026-12-17 CLI 0.166.189 与 IDE 配套更新
 
 CLI **0.166.189** 配套 Open VSX **0.37.225** 和 JetBrains **0.4.239**。两个插件均已公开，可直接下载。上下文压缩后，Agent 可以接着读取大文件。Web 聊天和 Cowork 在当前标签页保留发送失败的草稿。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-189.html)
