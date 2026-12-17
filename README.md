@@ -4,9 +4,9 @@
 
 CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。两个插件均已公开，可直接下载。运行 `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`，重启终端或编辑器，再运行 `cc doctor`。[npm](https://www.npmjs.com/package/chainlesschain/v/0.166.190) · [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-190.html)
 
-文件读取和搜索结果可供后续工具继续使用。CLI 核对最新草稿并保留带符号的零和非有限数等预检诊断。Linux 和 Windows 上的 CLI CI 与 CLI Strict Sandbox 均通过。npm 发布凭据记录了 macOS 宿主延期。 自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。[发布记录](https://github.com/chainlesschain/chainlesschain/actions/runs/49998879009)
+本版完善命名导入诊断和写入拒绝提示。启用签名预检的 VERIFY01 任务会核对变更后的草稿。三个包来自同一发布提交。CLI 的 Linux 与 Windows 检查通过，macOS 延期已留档。两款插件通过完整平台检查。自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。[发布源码 `bdba779cf3`](https://github.com/chainlesschain/chainlesschain/commit/bdba779cf3644753250d4c46a2368df1488cf6f9) · [三渠道下载核验](docs/research/cli/evidence/release190-public/publication.json)
 
-五项后续任务均已通过独立验收。本版包含对应修复。原 VERIFY01 候选包保留 40/45，后续通过回执对应两组构建。 [验收记录](https://github.com/longfa/chainlesschain/blob/0817ef3a6de56a5eac102d4efb180570f252b511/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md)
+五项后续任务分两组构建通过独立验收，修复随本版发布。原 VERIFY01 候选的完整轮次为 40/45，独立首装为 9/9。[验收记录](docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md#五项独立复测和共用运行时修复)
 
 ## CLI 0.166.170 的公开配对
 

@@ -21,18 +21,19 @@ cc doctor
 
 ## 运行时变化
 
-- 文件读取和搜索结果可供后续工具继续使用。CLI 核对最新草稿并保留带符号的零和非有限数等预检诊断。 最新草稿发生变化后，Agent 会重新预检。写入被拒绝时，提示会说明对应的工具调用。
-
-- 大文件搜索和读取可以分页。上下文压缩后，Agent 能从上次的游标继续读取。无 BOM 的 UTF-16LE 文件需要指定 `encoding: "utf16le"`，编辑前请另存为 UTF-8。
+- **导入提示。** 如果编辑后看到某个名称未导出的提示，检查相对路径、目标文件和导出的名称。命名导入诊断依赖目标模块已有的完整授权读取记录。修正后运行项目实际的测试或类型检查。
+- **写入被拒绝。** 查看提示中对应的文件和工具调用，确认请求的操作与工作区授权范围。需要扩大范围时，可在 IDE 中对该次操作明确授权。
+- **草稿预检。** 启用签名预检的 VERIFY01 任务会重新检查修改后的草稿，并为当前文件版本保留检查结果。计价诊断保留带符号的零和非有限数，独立验收时应以最终交付文件为准。
+- **大文件续读。** 可以沿用上一页的游标继续搜索和读取，显式指定的行范围会保留。无 BOM 的 UTF-16LE 文件需要指定 `encoding: "utf16le"`，编辑前请另存为 UTF-8。
 - Web 聊天和 Cowork 会在当前标签页保留发送失败的草稿。连接中断且无法确认是否送达时，请先核对会话记录，再决定是否重发。
 - VS Code 的 LK 账户面板可查看余额、用量和模型价格。JetBrains 将服务商错误与已生成的回答分开显示，方便定位失败原因。
 
 ## 验证范围
 
-[发布凭据](https://github.com/chainlesschain/chainlesschain/actions/runs/49998879009/artifacts/17091112592)
+[三渠道下载核验](https://github.com/longfa/chainlesschain/blob/3f5491ef090b20759470b64c3cb09fbadc5bb453/docs/research/cli/evidence/release190-public/publication.json)
 
-CLI CI 和 CLI Strict Sandbox 的 Linux 与 Windows 检查全部通过，macOS 检查因托管容量不足延后，延期项已记入 npm 发布凭据。 [CLI 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/49998879009) · [npm 回读](https://github.com/chainlesschain/chainlesschain/actions/runs/49998879009/artifacts/17091112592) · [发布门禁](https://github.com/chainlesschain/chainlesschain/actions/runs/49998879009/artifacts/17089884149)
+CLI CI 和 CLI Strict Sandbox 的 Linux 与 Windows 检查全部通过，npm 凭据记录了 macOS 延期。两款 IDE 通过完整平台检查，JetBrains 另外通过六个真实宿主的会话和停止测试。[CLI 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/49998879009) · [发布门禁](https://github.com/chainlesschain/chainlesschain/actions/runs/49998879009/artifacts/17089884149)
 
-五项后续任务均已通过独立验收。本版包含对应修复。原 VERIFY01 候选包保留 40/45，后续通过回执对应两组构建。 [验收记录](https://github.com/longfa/chainlesschain/blob/0817ef3a6de56a5eac102d4efb180570f252b511/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md)
+五项后续任务分两组构建完成独立验收，修复随本版发布。原 VERIFY01 候选的完整轮次为 40/45，其中独立首装 9/9。[验收记录](https://github.com/longfa/chainlesschain/blob/3f5491ef090b20759470b64c3cb09fbadc5bb453/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md#五项独立复测和共用运行时修复)
 
 自动晋升保持 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。 [CLI 配置](./cli-setup) · [IDE 配置](./ide-plugin) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-190.html)
