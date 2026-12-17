@@ -16,9 +16,22 @@
 
 替换保留每个原始样本 ID、题目修订和公开包摘要。每个槽位只计一次。未获 macOS 宿主记录为环境中断，结果表中的替换宿主标识用于区分实际的平台覆盖。
 
+## 首轮验收记录
+
+截至 2026 年 12 月 17 日 20:42（北京时间），原始尝试与获准的替代宿主共留下 45 项回执。首个尝试有 28 项通过、10 项失败、7 项外部中断，按 38 项可计分结果计算为 73.7%。`verify-14` 的外部中断重跑通过，沿用同一槽位的首轮身份。其余外部中断仍待重跑结果。
+
+| 首轮计入 `verify-14` 重跑后的类型 | 通过 | 失败 | 可计分 | 外部中断 |
+| --------------------------------- | ---: | ---: | -----: | -------: |
+| 普通维护                          |   24 |    8 |     32 |        4 |
+| 独立首装                          |    5 |    2 |      7 |        2 |
+| 合计                              |   29 |   10 |     39 |        6 |
+
+截至该时点，首轮通过率为 74.4%。10 项有归因的失败均已进入同一原生入口的下一轮纠正。纠正凭证和分数仍待独立验收。
+
 ## 已确认的触发样本
 
 - `verify-10` 在 Windows CLI 的首轮交付中把写入初始记录后的首次索引查询当成热缓存。独立验收发现首次查询实际为 `rebuilt`。本地复现首次查询重建、第二次查询命中 `index`，两次返回同一页数据。已用原生 Windows CLI 和原始独立回执发起第一轮纠正。[首轮回执](https://github.com/longfa/chainlesschain/actions/runs/50034930127/artifacts/17109809787) · [纠正运行](https://github.com/longfa/chainlesschain/actions/runs/50047312339)
+- `verify-10` 的第一轮纠正又触发 Windows CLI 的受限编辑故障。两次原子重命名返回 `EPERM`，生成目录多出两份同摘要的暂存文件。用本机 Windows 文件共享锁复现后，修复从同一份已验证的暂存文件重试替换，每次重试都核对原文件和暂存文件的身份与内容。实际锁释放后的回放成功且无暂存残留。并发修改原文件时，自动重试保留外部编辑。文件范围守卫回归在 Windows 通过 22 项。[失败工具回执](https://github.com/longfa/chainlesschain/actions/runs/50047312339/artifacts/17117386425) · [修复位置](../../../../../packages/cli/src/runtime/agent-core.js)
 - `verify-01` 的首轮草稿把 LK 的旧目录估算来源写进了官方 OpenAI 端点的正对照。本地按公开包源码复核，官方端点返回 `official-model-docs`，LK 返回 `legacy-catalog`，两者都标记为未做运行时验证。纠正绑定原 Windows CLI 交付和单独运行的独立验收。[首轮验收](https://github.com/longfa/chainlesschain/actions/runs/50045929077/job/154286039390) · [纠正运行](https://github.com/longfa/chainlesschain/actions/runs/50052620435)
 - `verify-11` 的首轮草稿在行为对照中让已有答复异常直接中止测试，验收未观察到针对所有权的断言失败。纠正沿用 Windows VS Code 和该次独立回执。[首轮验收](https://github.com/longfa/chainlesschain/actions/runs/50045929077/job/154286039422) · [纠正运行](https://github.com/longfa/chainlesschain/actions/runs/50053195504)
 - `verify-14` 在 Linux VS Code 生成阶段收到 LK 流内 `upstream_error`，HTTP 状态为 200。Broker 记录 7 次请求、5 次完整用量和 1 次恢复。独立重跑已通过验收，计入同一槽位的首轮成绩。[中断回执](https://github.com/longfa/chainlesschain/actions/runs/50034930127/artifacts/17110455917) · [重跑验收](https://github.com/longfa/chainlesschain/actions/runs/50042905894)
