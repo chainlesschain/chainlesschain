@@ -4,6 +4,10 @@
 
 > [实施与验收记录](../implementation/cli-ide-codex-claude-progress-2026-12-16.md)跟踪代码修复、复测、候选包和每轮独立结论。下文保留调研时的源码现状和原始分数。
 
+**12 月 17 日实施进展。** 第 5 节的五批开发工作已有代码和回归记录。可直接查阅[消息、审批与图片钩子](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#1-用户可见的变化)、[三个入口复测](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#2-三个入口重放同一批文件)、[性能数据](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#3-性能复测)和[原生交付验收](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#12-月-17-日发布分工与五项跟进)。最近的完整 36+9 候选通过 40 项，其中首次安装 9 项全部通过。可计分 43 项，通过率 93.0%，另有 2 项待定。五项跟进单列，不合并不同提交的分数。
+
+### 调研时的优先级
+
 **建议先修复 Web 端的消息投递和审批，再让长任务能从上次读到的位置可靠续做。** 在离线复现中，断线后新增出站消息为 0，界面却进入等待状态。启用可选审批时，用户回答后卡片消失，实际决定仍是拒绝。CLI 已有分页能力，但文件超过 8 MiB 时，压缩历史可能丢掉下一页位置。三处问题都能用小样本复查，无需先购买模型额度。
 
 要提高原生任务的交付率，建议先用修复包重放 Windows JetBrains 首装计价任务。上一次该入口用完 72 次请求，读了 89 次、搜了 86 次，仍未写入交付文件。现有修复已减少请求中的重复内容，**能否让用户拿到可验收的文件仍待同入口验证**。[原始记录与修复证据](../../cli/evidence/verify01-task-edition-2-errata-11-20261215/reconciliation.md)
@@ -165,8 +169,8 @@
 
 [下一版的五项工作](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#下一版的五项跟进)覆盖 04 计价、09 历史来源、16 设置观察、25 写入拒绝和 34 报告说明。原生试题优先使用 LK。新题与验收变更单独登记，旧分数保留。macOS 不可用时，补测可按原生入口改用 Windows 或 Linux，记录替代关系和实际宿主。
 
-### 后续可选项
+### 图片钩子扩展（已实施）
 
-[Claude Code 2.1.348](https://github.com/anthropics/claude-code/releases/tag/v2.1.348)为 `UserPromptSubmit` 增加附件信息。本项目的[钩子参数](../../../../packages/cli/src/lib/settings-hook-events.js#L54)只有文本、工作目录和会话等字段。[单次执行](../../../../packages/cli/src/runtime/headless-runner.js#L2225)和[交互流](../../../../packages/cli/src/runtime/headless-stream.js#L5756)均在装配图片之前触发钩子。若团队要按附件类型提示或检查输入，可先提供经授权的类型、数量和大小，默认不传文件内容、绝对路径或凭据。用纯文本、两张图片、无效图片和用户取消四组输入验证，旧钩子保持兼容。该项为源码确认的功能差距，尚无用户故障样本。
+[Claude Code 2.1.348](https://github.com/anthropics/claude-code/releases/tag/v2.1.348)为 `UserPromptSubmit` 增加附件信息。调研时，本项目的[钩子参数](../../../../packages/cli/src/lib/settings-hook-events.js#L54)只有文本、工作目录和会话等字段。[单次执行](../../../../packages/cli/src/runtime/headless-runner.js#L2225)和[交互流](../../../../packages/cli/src/runtime/headless-stream.js#L5756)均在装配图片之前触发钩子。若团队要按附件类型提示或检查输入，可先提供经授权的类型、数量和大小，默认不传文件内容、绝对路径或凭据。用纯文本、两张图片、无效图片和用户取消四组输入验证，旧钩子保持兼容。该项已在 [c6ca9f2543](https://github.com/longfa/chainlesschain/commit/c6ca9f2543626f7abfa337534ec609aade5398dd) 实施。[回归测试](../../../../packages/cli/__tests__/unit/settings-hook-events.test.js)验证了类型和大小信息的传递范围。
 
 **建议第一批交付以两条用户路径验收。** 用户在 Web 断线后能找回输入并确认审批结果。Agent 读大文件跨越压缩后能接着工作，最终明确告诉用户哪些文件已经保存、哪些验证还没完成。
