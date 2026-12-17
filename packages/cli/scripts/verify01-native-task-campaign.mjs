@@ -901,6 +901,7 @@ export async function runNativeCampaign(options) {
     reviewChanges = false,
     repairInput,
     repairSourceSha,
+    repairCheckerSha,
     repairRound = 1,
     provider = DIAGNOSTIC.provider,
   } = options;
@@ -938,6 +939,13 @@ export async function runNativeCampaign(options) {
   if (repairSourceSha !== undefined) {
     assert.ok(repairInput, "repair source requires a tested draft");
     assert.match(repairSourceSha, /^[a-f0-9]{40}$/u);
+  }
+  if (repairCheckerSha !== undefined) {
+    assert.ok(
+      repairInput && repairSourceSha && repairRound === 1,
+      "separate checker source requires an exact first-pass delivery source",
+    );
+    assert.match(repairCheckerSha, /^[a-f0-9]{40}$/u);
   }
   const recoveryBinding = nativeSampleRecoveryBinding(
     packageManifest,
@@ -1430,6 +1438,7 @@ export async function runNativeCampaign(options) {
           acceptanceDir: path.join(repairInput, "acceptance"),
           repairRound,
           source: repairSourceSha ?? sourceSha,
+          checkerSource: repairCheckerSha,
           projectCommit,
           planDigest,
           packageSetDigest,
@@ -1444,6 +1453,8 @@ export async function runNativeCampaign(options) {
           fs.writeFileSync(path.join(workspace, file), bytes);
         row.verifiedRepair = draft.evidence;
         if (repairSourceSha) row.verifiedRepair.sourceCommit = repairSourceSha;
+        if (repairCheckerSha)
+          row.verifiedRepair.checkerSourceCommit = repairCheckerSha;
       }
       if (!cliPath) {
         const start = stamp();
@@ -2039,6 +2050,7 @@ if (
       "confirm-live": { type: "boolean" },
       "repair-input": { type: "string" },
       "repair-source-sha": { type: "string" },
+      "repair-checker-sha": { type: "string" },
       "repair-round": { type: "string" },
       samples: { type: "string" },
       "substitute-macos": { type: "boolean", default: false },
@@ -2056,6 +2068,7 @@ if (
     confirmLive: values["confirm-live"],
     repairInput: values["repair-input"],
     repairSourceSha: values["repair-source-sha"],
+    repairCheckerSha: values["repair-checker-sha"],
     repairRound: Number(values["repair-round"] ?? 1),
     sampleIds: parseNativeSampleIds(values.samples),
     substituteMacos: values["substitute-macos"],

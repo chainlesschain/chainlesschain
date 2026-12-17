@@ -104,7 +104,15 @@ on:
         options: ["1", "2"]
         default: "1"
       repair_existing_commit:
-        description: "Exact source commit for both the original delivery and its independent checker"
+        description: "Exact source commit of the delivery to correct"
+        type: string
+        default: ""
+      repair_existing_checker_run:
+        description: "Optional acceptance-only run for an original full-campaign delivery"
+        type: string
+        default: ""
+      repair_existing_checker_commit:
+        description: "Exact source commit of the acceptance-only checker"
         type: string
         default: ""
       repair_existing_full_delivery:
@@ -232,6 +240,8 @@ jobs:
           RESUME_ROUND: ${{ inputs.repair_existing_round }}
           REPAIR_RUN: ${{ inputs.repair_existing_run }}
           REPAIR_COMMIT: ${{ inputs.repair_existing_commit }}
+          REPAIR_CHECKER_RUN: ${{ inputs.repair_existing_checker_run }}
+          REPAIR_CHECKER_COMMIT: ${{ inputs.repair_existing_checker_commit }}
           REPAIR_FULL_DELIVERY: ${{ inputs.repair_existing_full_delivery && 'true' || 'false' }}
           SAMPLE_SELECTION: ${{ inputs.sample_ids }}
           PACKAGE_SET_SELECTION: ${{ inputs.package_set || 'latest' }}
@@ -260,6 +270,13 @@ jobs:
             if (!!run !== !!commit || (run && (!/^[1-9][0-9]+$/.test(run) || !/^[a-f0-9]{40}$/.test(commit)))) throw new Error("paired exact delivery run and commit required");
             const repairRun = process.env.REPAIR_RUN, repairCommit = process.env.REPAIR_COMMIT;
             if (!!repairRun !== !!repairCommit || (repairRun && (!/^[1-9][0-9]+$/.test(repairRun) || !/^[a-f0-9]{40}$/.test(repairCommit)))) throw new Error("paired original run and exact repair source commit required");
+            const checkerRun = process.env.REPAIR_CHECKER_RUN, checkerCommit = process.env.REPAIR_CHECKER_COMMIT;
+            if (!!checkerRun !== !!checkerCommit ||
+                (checkerRun && (!/^[1-9][0-9]+$/.test(checkerRun) || !/^[a-f0-9]{40}$/.test(checkerCommit) ||
+                  !repairRun || checkerRun === repairRun || process.env.REPAIR_FULL_DELIVERY !== "true" ||
+                  process.env.RESUME_ROUND !== "1" || process.env.SUBSTITUTE_MACOS === "true"))) {
+              throw new Error("A separate checker requires its run and commit and an original full-campaign first correction");
+            }
             if (process.env.REPAIR_FULL_DELIVERY === "true" && !repairRun) throw new Error("full repair draft selection requires an original run");
             const packageSet = process.env.PACKAGE_SET_SELECTION || "latest";
             if (!["latest", "frozen", "prerelease"].includes(packageSet)) throw new Error("unknown package set");
@@ -631,10 +648,10 @@ jobs:
         if: env.VERIFIED_REPAIR == 'true'
         uses: actions/download-artifact@v7
         with:
-          name: verify01-native-${{ env.REPAIR_ROUND == '2' && 'repair-' || '' }}${{ inputs.sample_ids != '' && !inputs.repair_existing_full_delivery && 'subset-acceptance' || 'acceptance' }}-${{ matrix.cell_id }}-${{ inputs.repair_existing_commit || github.sha }}
+          name: verify01-native-${{ env.REPAIR_ROUND == '2' && 'repair-' || '' }}${{ inputs.sample_ids != '' && !inputs.repair_existing_full_delivery && 'subset-acceptance' || 'acceptance' }}-${{ matrix.cell_id }}-${{ inputs.repair_existing_checker_commit || inputs.repair_existing_commit || github.sha }}
           path: ${{ runner.temp }}/tested-draft/acceptance
           github-token: ${{ github.token }}
-          run-id: ${{ inputs.repair_existing_run || github.run_id }}
+          run-id: ${{ inputs.repair_existing_checker_run || inputs.repair_existing_run || github.run_id }}
       - name: Retrieve original full LK substitution report
         if: inputs.repair_existing_full_delivery && inputs.substitute_macos
         uses: actions/download-artifact@v7
@@ -692,6 +709,7 @@ jobs:
           NATIVE_ENTRY: ${{ matrix.entry }}
           EXECUTION_SOURCE_SHA: ${{ github.sha }}
           REPAIR_SOURCE_SHA: ${{ inputs.repair_existing_commit }}
+          REPAIR_CHECKER_SHA: ${{ inputs.repair_existing_checker_commit }}
           NATIVE_SAMPLES: ${{ matrix.sample_ids || inputs.sample_ids }}
           SUBSTITUTE_MACOS: ${{ matrix.substitute_platform && 'true' || 'false' }}
           FETCH_DIAGNOSTICS: ${{ inputs.fetch_diagnostics && 'true' || 'false' }}
@@ -702,6 +720,9 @@ jobs:
             repair=(--repair-input "$RUNNER_TEMP/tested-draft" --repair-round "${REPAIR_ROUND:-1}")
             if [[ -n "$REPAIR_SOURCE_SHA" ]]; then
               repair+=(--repair-source-sha "$REPAIR_SOURCE_SHA")
+            fi
+            if [[ -n "$REPAIR_CHECKER_SHA" ]]; then
+              repair+=(--repair-checker-sha "$REPAIR_CHECKER_SHA")
             fi
           else
             repair=()
