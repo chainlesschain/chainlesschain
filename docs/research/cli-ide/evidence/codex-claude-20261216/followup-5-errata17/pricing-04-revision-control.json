@@ -1,0 +1,145 @@
+{
+  "engineeringOnly": true,
+  "sampleId": "verify-04",
+  "repairRound": 2,
+  "repository": "longfa/chainlesschain",
+  "runId": 49925839759,
+  "deliveryArtifactId": 17061299975,
+  "executionSourceCommit": "2fe2d5b6ed46de0fbf1343c685eafdf4a672067e",
+  "frozenProject": "880aa659c923a313bf682a87a854adaa36b76866",
+  "taskErrata": "native-maintenance-36plus9/v2-errata-17",
+  "planDigest": "sha256:79002fcae7f35a84a2a96928a3a7598b3000d31799b4ac1b65c380685563f43b",
+  "taskReviewDigest": "sha256:cf3e1eb96bd6f638de8724f98e80f8b8b66633c3cc9fe88d2c280e83c5a1bb5d",
+  "packageSetDigest": "sha256:5513bb0fa08222c39761fb3b31ff50b5409aee0974d04c18fb8c3d95d575ecfb",
+  "generation": {
+    "host": {
+      "platform": "linux",
+      "entry": "cli",
+      "arch": "x64"
+    },
+    "model": "gpt-6.2-sol",
+    "startedAt": "2026-12-16T23:51:15.224Z",
+    "finishedAt": "2026-12-17T00:03:55.149Z",
+    "physicalRequests": 72,
+    "candidateFile": "packages/cli/__tests__/verify-followup-04.test.js",
+    "receiptHashes": {
+      "summary.json": "sha256:8f1ccc1ce30066c5b9595d1653a46320e51e1e1d280676d3fe5c4bd86268e90a",
+      "model-stream.ndjson": "sha256:ce7973bfb93eb4dd909f93599bebeffc9819f18860af6c87a321cce766d42a02",
+      "prompt.txt": "sha256:cb5c417e31dea0eeb7e6868cce5aa92065a4c665c7830b0f46f36422655e48a4"
+    },
+    "provider": "LK"
+  },
+  "history": [
+    {
+      "round": 0,
+      "artifactId": 17061635495,
+      "failureCode": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "receiptDigest": "sha256:f22534e1b77948ac2e228b4128d7afc33ca851d140986e14118722149f96ea55"
+    },
+    {
+      "round": 1,
+      "artifactId": 17062306232,
+      "failureCode": "CANDIDATE_REGRESSION",
+      "receiptDigest": "sha256:45019ce12ab04cc4841ffd6e77352c6bd658e997766ca64a67ec9161f53b6d69"
+    },
+    {
+      "round": 2,
+      "artifactId": 17064590928,
+      "failureCode": "CANDIDATE_REGRESSION",
+      "receiptDigest": "sha256:d85bbdbd921f140b5dcba7799192e15e510cdabac487d6210db845113df1c410"
+    }
+  ],
+  "milestones": [
+    {
+      "request": 11,
+      "providerFinishedAt": "2026-12-16T23:55:04.994Z",
+      "tool": "write_file",
+      "digest": "sha256:4a8f6019956d543c47d0f9ca06906cbda0ad9d1bcda6686a232d7c6119516cd2",
+      "observation": "Saved the public aggregation path with cache rates scaled by the long-input multiplier. Only this digest passed execution preflight."
+    },
+    {
+      "request": 27,
+      "providerFinishedAt": "2026-12-16T23:57:36.892Z",
+      "tool": "write_file",
+      "digest": "sha256:fe3c92d322c698f7003ceef2ed5d640d5d0355d8e1b0ea4a7656385ae015be45",
+      "observation": "Replaced the draft after 15 intervening requests without edits. Kept the public aggregator and cache multipliers."
+    },
+    {
+      "request": 37,
+      "providerFinishedAt": "2026-12-16T23:59:25.110Z",
+      "tool": "write_file",
+      "digest": "sha256:21044bcf48064b62e0dde5fb61f0d0642bd60f38e66419b5c085cea451a3d906",
+      "observation": "Rewrote again, still using aggregateUsage and scaling cache charges."
+    },
+    {
+      "request": 58,
+      "providerFinishedAt": "2026-12-17T00:01:52.940Z",
+      "tool": "write_file",
+      "digest": "sha256:d338d02f1d5dac73e77b776ac72f7be2abd73d7de2fb79c1e817072dec585a2c",
+      "observation": "Switched to manually constructed buckets and prefilled requestInputTokens. Dropped the long-input multiplier on cache charges."
+    },
+    {
+      "request": 71,
+      "providerFinishedAt": "2026-12-17T00:03:20.258Z",
+      "tool": "edit_file",
+      "digest": "sha256:cead5c64d8505155a92711fa4599d4b694ed205169699926af53def56e0dc72c",
+      "observation": "Edited the single-request cases. The final helper still supplied requestInputTokens and omitted the cache multiplier."
+    }
+  ],
+  "passedPreflightShownOnRequests": [12],
+  "precedingFailureStillShownCount": 72,
+  "deliveredPreflightStatus": "unchecked",
+  "independentCheck": {
+    "host": "linux-docker",
+    "startedAt": "2026-12-17T00:06:52.381Z",
+    "finishedAt": "2026-12-17T00:07:51.493Z",
+    "summaryDigest": "sha256:49476c0dc936326c444b460ce0fc51ecae3f24cf9889c10aff0de64ca03b6053",
+    "receipt": "pack/acceptance-evidence/verify-04-check-fbd4a81c-9cc8-4629-9baa-393854231377.json",
+    "baselinePassed": 22,
+    "candidateTests": 3,
+    "assertionFailures": 2,
+    "mutationsRun": 0,
+    "passed": false,
+    "finding": "Lines 13–17 left cache reads and writes at the short rate. The two observed differences equal the missing cache-read uplift. Lines 40–57 also bypassed aggregation and prefilled requestInputTokens for the single-request comparison at line 115, contrary to the explicit prompt."
+  },
+  "trigger": "Request 12 read back the checked file. Requests 13–27 still carried the preceding correction's 'expected undefined to be true' diagnostic but no current pass notice, despite unchanged bytes at dispatch. The pass was consumed after one request in packages/cli/src/runtime/agent-core.js. This does not establish why the model rewrote the draft.",
+  "control": {
+    "source": "Frozen packages/cli/src/lib/model-context-catalog.js:228–245, usage-pricing-context.js:147–230 and llm-pricing.js:495–537,553–626",
+    "method": "Use the public mergeUsagePricingBucket on one fresh model row per group, then priceRollup on that row. Set calls to the request count, use standard service and regionalProcessing false. Supply raw input, cache read, output and zero cache creation including 5m and 1h. Leave requestInputTokens unset. Verify matched and compare row cost within 1e-13 USD.",
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "independentFormula": "For each request with zero cache writes, multiply (0.1 × uncached + 0.01 × cacheRead + 0.5 × output) / 1000000 by 5 when uncached + cacheRead exceeds 100000, otherwise by 1. Sum request costs.",
+    "singleRequests": {
+      "uncached": 99999,
+      "output": 100,
+      "cacheRead": [0, 1, 2],
+      "observedUsd": [0.0100499, 0.01004991, 0.0502496]
+    },
+    "equalTotalsGroups": {
+      "cacheReadPerRequest": 2000,
+      "outputPerRequest": 1000,
+      "uncachedByRequest": [
+        [60000, 60000, 10000],
+        [110000, 10000, 10000]
+      ],
+      "observedUsd": [0.01456, 0.06064]
+    },
+    "discrepancies": [
+      {
+        "line": 101,
+        "actualUsd": 0.06064,
+        "expectedByDraftUsd": 0.06056,
+        "missingUsd": 0.00008
+      },
+      {
+        "line": 117,
+        "actualUsd": 0.0502496,
+        "expectedByDraftUsd": 0.05024952,
+        "missingUsd": 8e-8
+      }
+    ],
+    "result": "All five totals matched the public contract. The independent synthetic control distinguished both pricing regressions. No contradiction with errata 17 was found."
+  },
+  "replay": "Count model_response_summary events in model-stream.ndjson. Hash each successful write_file payload as UTF-8 and apply the one literal edit_file replacement as text. Match request timestamps from broker/request-N.receipt.json, messages from request-N.effective.json, and final digest from the independent receipt. Recompute the control using git show of the three frozen modules.",
+  "limits": "Only public frozen pricing code ran locally. Delivered code was read as text. No native rerun, no independent verdict for intermediate drafts and no change to the historical score."
+}

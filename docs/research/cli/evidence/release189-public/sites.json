@@ -1,0 +1,155 @@
+{
+  "checkedAt": "2026-12-17T02:48:00.852004+00:00",
+  "sourceHeadCommit": "8adb2416666324c797d2ccd8ee43780ad17b4ce3",
+  "results": [
+    {
+      "url": "https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html",
+      "http": 200,
+      "sha256": "f0ba3d7b7d4807fe3439dab60852cd74b64af28326dc562c2ae7fbe231f778ce",
+      "checked": [
+        "0.166.189",
+        "0.37.225",
+        "0.4.239",
+        "VERIFY01",
+        "NOT_PAID_READY",
+        "NOT_ADMITTED",
+        "HOLD",
+        "40/45",
+        "a760aa77d02e5ecb3e62a5a7c2fca36781cdc277",
+        "17060918833",
+        "17062388026",
+        "804701a6074952558872ad420f7e8e1f6d7480c1",
+        "1238066",
+        "0.37.225.vsix"
+      ]
+    },
+    {
+      "url": "https://design.chainlesschain.com/release-runtime-update-2026-12-17-189.html",
+      "http": 200,
+      "sha256": "91f26e851b76a9e880b10b5c76a9390b6a91cd5a75922e14c886eed3c50527fc",
+      "checked": [
+        "0.166.189",
+        "0.37.225",
+        "0.4.239",
+        "VERIFY01",
+        "NOT_PAID_READY",
+        "NOT_ADMITTED",
+        "HOLD",
+        "40/45",
+        "a760aa77d02e5ecb3e62a5a7c2fca36781cdc277",
+        "17060918833",
+        "17062388026"
+      ]
+    },
+    {
+      "url": "https://www.chainlesschain.com/",
+      "http": 200,
+      "sha256": "52f5c599be4a6e6557b49d2e0ff624a96dc91725c4d51968bd67078343b0f3c2",
+      "checked": [
+        "0.166.189",
+        "0.37.225",
+        "0.4.239",
+        "VERIFY01",
+        "NOT_PAID_READY",
+        "NOT_ADMITTED",
+        "HOLD",
+        "1238066",
+        "0.37.225.vsix"
+      ]
+    },
+    {
+      "url": "https://www.chainlesschain.com/en/",
+      "http": 200,
+      "sha256": "f8a11b29f683e3479285b515dce01ec4f0eb06ac6ce9d03f22d0329a3bc5f5dd",
+      "checked": [
+        "0.166.189",
+        "0.37.225",
+        "0.4.239",
+        "VERIFY01",
+        "NOT_PAID_READY",
+        "NOT_ADMITTED",
+        "HOLD",
+        "1238066",
+        "0.37.225.vsix"
+      ]
+    },
+    {
+      "url": "https://www.chainlesschain.com/cli/",
+      "http": 200,
+      "sha256": "0577d9c62a306255971f9fef45eb82f8c1d4e43582a51cf589a90de2416eb478",
+      "checked": [
+        "0.166.189",
+        "0.37.225",
+        "0.4.239",
+        "VERIFY01",
+        "NOT_PAID_READY",
+        "NOT_ADMITTED",
+        "HOLD"
+      ]
+    },
+    {
+      "url": "https://www.chainlesschain.com/en/cli/",
+      "http": 200,
+      "sha256": "3fef1177ddb136bdd6d85b01592456dad010e5489b87e0cd91763f16f320b80b",
+      "checked": [
+        "0.166.189",
+        "0.37.225",
+        "0.4.239",
+        "VERIFY01",
+        "NOT_PAID_READY",
+        "NOT_ADMITTED",
+        "HOLD"
+      ]
+    },
+    {
+      "url": "https://www.chainlesschain.com/wechat-group-qr.png?v=b7af5dd2",
+      "http": 200,
+      "sha256": "b7af5dd28f4664cf62a111821bbf41e3e549c957274c3659e605989e007e0e72"
+    },
+    {
+      "url": "https://docs.chainlesschain.com/deployment-source.json",
+      "http": 200,
+      "sha256": "ee31393895b62d61e4437184851e33a6631ed389b0e0a9bffb772c176d1714cf",
+      "metadata": {
+        "schema": "chainlesschain.site-deployment/v1",
+        "stamp": "20261217-024619-8adb241666-docs",
+        "sourceHeadCommit": "8adb2416666324c797d2ccd8ee43780ad17b4ce3",
+        "sourceStatus": "clean-commit",
+        "site": "docs",
+        "archiveSha256": "21aefd7a1034333597fdb7bc25c2f8a4c91ee1560750fbf316842a0d32b45c71",
+        "newHtmlPages": 751,
+        "newFiles": 2281
+      }
+    },
+    {
+      "url": "https://design.chainlesschain.com/deployment-source.json",
+      "http": 200,
+      "sha256": "7ea379be08b4a665a2949db923ddaad6e326a44e8cb828079430158d768a1c00",
+      "metadata": {
+        "schema": "chainlesschain.site-deployment/v1",
+        "stamp": "20261217-024619-8adb241666-docs",
+        "sourceHeadCommit": "8adb2416666324c797d2ccd8ee43780ad17b4ce3",
+        "sourceStatus": "clean-commit",
+        "site": "design",
+        "archiveSha256": "5ec1419a92904b6125ce28160e0a2f004b1f1e0e2fd74f6ebbbfaa7cf8af4bd4",
+        "newHtmlPages": 330,
+        "newFiles": 1017
+      }
+    },
+    {
+      "url": "https://www.chainlesschain.com/deployment-source.json",
+      "http": 200,
+      "sha256": "a5f0a46ada70c7c4e65516e3c1b358c5b45a68c19615e6f79567e9b7187f7d16",
+      "metadata": {
+        "schema": "chainlesschain.site-deployment/v1",
+        "stamp": "20261217-024619-8adb241666-docs",
+        "sourceHeadCommit": "8adb2416666324c797d2ccd8ee43780ad17b4ce3",
+        "sourceStatus": "clean-commit",
+        "site": "www",
+        "archiveSha256": "c12b473cb5077631760cdb4add2c8c4790b70ec4f56aa54f4b0f53e5dc0b6c80",
+        "newHtmlPages": 20,
+        "newFiles": 46
+      }
+    }
+  ]
+}

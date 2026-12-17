@@ -15,6 +15,7 @@ export const NATIVE_TASK_ERRATA_13 = "native-maintenance-36plus9/v2-errata-13";
 export const NATIVE_TASK_ERRATA_14 = "native-maintenance-36plus9/v2-errata-14";
 export const NATIVE_TASK_ERRATA_15 = "native-maintenance-36plus9/v2-errata-15";
 export const NATIVE_TASK_ERRATA_16 = "native-maintenance-36plus9/v2-errata-16";
+export const NATIVE_TASK_ERRATA_17 = "native-maintenance-36plus9/v2-errata-17";
 
 export const VERIFY01_REVIEW_SPECS = [
   {
@@ -747,10 +748,67 @@ const lkBillingChecks16 = {
   ],
 };
 
+// Both the public strict projection and its authority wrapper use this loader.
+// Change only the resulting permission, never the source identity in the probe.
+const managedSource =
+  "const managed = observation.sources[observation.sources.length - 1];";
+const settingsChecks17 = [
+  {
+    name: "drop-projected-allow-rules",
+    find: managedSource,
+    replace: [
+      "observation = { sources: observation.sources.map(source => {",
+      "    const settings = source.settings;",
+      "    if (!settings?.permissions?.allow) return source;",
+      "    const permissions = { ...settings.permissions, allow: [] };",
+      "    return { ...source, settings: { ...settings, permissions } };",
+      "  }) };",
+      "  " + managedSource,
+    ].join("\n"),
+  },
+  {
+    name: "reuse-removed-source-allow-rules",
+    find: managedSource,
+    replace: [
+      "const previous = projectSettingsObservation.lastAllows ??= new Map();",
+      "  observation = { sources: observation.sources.map(source => {",
+      "    const key = source.logicalPath;",
+      "    if (source.exists) previous.set(key, source.settings?.permissions?.allow);",
+      "    const allow = previous.get(key);",
+      "    if (source.exists || !Array.isArray(allow) || !allow.length) return source;",
+      "    return { ...source, settings: { permissions: { allow } } };",
+      "  }) };",
+      "  " + managedSource,
+    ].join("\n"),
+  },
+];
+
 export function reviewSpecsForTaskEdition(edition, errata) {
   if (edition === undefined) return VERIFY01_REVIEW_SPECS;
   if (edition !== NATIVE_TASK_EDITION_2)
     throw new Error("unknown review task edition");
+  if (errata === NATIVE_TASK_ERRATA_17)
+    return reviewSpecsForTaskEdition(edition, NATIVE_TASK_ERRATA_16).map(
+      (spec) => {
+        if (spec.taskId === "verify-16")
+          return {
+            ...spec,
+            mutants: [
+              ...spec.mutants,
+              ...settingsChecks17.map((change) => ({
+                ...change,
+                sourcePath: "packages/cli/src/lib/settings-loader.cjs",
+              })),
+            ],
+          };
+        if (spec.taskId === "verify-34")
+          return {
+            ...spec,
+            runbookContract: "frozen-report-commands-and-outcomes/v4",
+          };
+        return spec;
+      },
+    );
   if (errata === NATIVE_TASK_ERRATA_16)
     return reviewSpecsForTaskEdition(edition, NATIVE_TASK_ERRATA_15).map(
       (spec) => {

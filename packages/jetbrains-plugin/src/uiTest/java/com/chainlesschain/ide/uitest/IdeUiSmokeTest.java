@@ -371,13 +371,20 @@ final class IdeUiSmokeTest {
     private static ComponentFixture openModelForm(RemoteRobot robot) throws InterruptedException {
         restoreIdeWindow(robot.find(ComponentFixture.class,
                 Locators.byXpath("//div[@class='IdeFrameImpl']"), FIND_BUDGET));
-        clickButton(robot.find(ComponentFixture.class, Locators.byXpath(
-                "//div[@accessiblename='Configure language model' and @visible='true']"), FIND_BUDGET));
-        ComponentFixture menu = robot.find(ComponentFixture.class,
-                Locators.byXpath("//div[@class='JPopupMenu' and @visible='true']"), FIND_BUDGET);
-        menu.runJs(ModelMenuScripts.activateFirst(), true);
+        ComponentFixture button = robot.find(ComponentFixture.class, Locators.byXpath(
+                "//div[@accessiblename='Configure language model' and @visible='true']"), FIND_BUDGET);
+        button.runJs(ModelMenuScripts.activateFirst(), true);
+        // Observe this one click. A dispatch alone is not proof that the native form opened.
+        long deadline = System.nanoTime() + FIND_BUDGET.toNanos();
+        String state = button.callJs(ModelMenuScripts.state(), true);
+        while ("pending".equals(state) && System.nanoTime() < deadline) {
+            Thread.sleep(100);
+            state = button.callJs(ModelMenuScripts.state(), true);
+        }
+        if (!"dispatching".equals(state))
+            throw new AssertionError("Model menu did not open its modal form, state=" + state);
         ComponentFixture form = robot.find(ComponentFixture.class,
-                Locators.byXpath("//div[@class='LlmConnectionPanel']"), FIND_BUDGET);
+                Locators.byXpath("//div[@class='LlmConnectionPanel' and @visible='true']"), FIND_BUDGET);
         waitUntilEnabled(namedModelField(robot, "llm.test"), "saved-model form", FIND_BUDGET);
         return form;
     }

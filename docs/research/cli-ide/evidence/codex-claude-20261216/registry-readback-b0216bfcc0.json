@@ -1,0 +1,510 @@
+{
+  "kind": "public-npm-child-readback",
+  "startedAt": "2026-12-16T22:13:06.298Z",
+  "completedAt": "2026-12-16T22:13:13.780Z",
+  "verifiedAt": "2026-12-16T22:14:38.632Z",
+  "registry": "https://registry.npmjs.org/",
+  "workflow": ".github/workflows/npm-publish.yml",
+  "source": {
+    "candidateCommit": "b0216bfcc0ffd8c64280f40137a6dd7a63ba6132",
+    "ideCommit": "4333b054b84c31123c3d822ab3e522c304bb66d8",
+    "previousCliCommit": "7295c0ee2e06f180a0553d1942dd476cf0a45c59",
+    "previousReleaseRecord": "docs/research/cli/evidence/release188-public/publication.json",
+    "previousCliCommitIsAncestor": true,
+    "cliCommitIsIdeAncestor": true,
+    "cliTree": "7c7410dd479ab733485671a4d09637ff2e2e033a",
+    "identicalCliTreeAtIdeCommit": true
+  },
+  "pairing": {
+    "cli": "0.166.189",
+    "vscode": {
+      "version": "0.37.225",
+      "recommendedCli": "0.166.189"
+    },
+    "jetbrains": {
+      "version": "0.4.239",
+      "recommendedCli": "0.166.189"
+    }
+  },
+  "previousReleasePairing": {
+    "cli": "0.166.188",
+    "vscode": {
+      "version": "0.37.224",
+      "recommendedCli": "0.166.188"
+    },
+    "jetbrains": {
+      "version": "0.4.238",
+      "recommendedCli": "0.166.188"
+    }
+  },
+  "latestVersion": {
+    "url": "https://registry.npmjs.org/chainlesschain/latest",
+    "status": 200,
+    "observedAt": "2026-12-16T22:13:13.780Z",
+    "registryResponseDate": "Wed, 16 Dec 2026 22:13:13 GMT",
+    "version": "0.166.188"
+  },
+  "candidateHttp": {
+    "url": "https://registry.npmjs.org/chainlesschain/0.166.189",
+    "status": 404,
+    "observedAt": "2026-12-16T22:13:13.457Z",
+    "responseDate": "Wed, 16 Dec 2026 22:13:13 GMT"
+  },
+  "summary": {
+    "childrenDownloaded": 13,
+    "verifiedChildSha512": 13,
+    "unchangedChildTrees": 13,
+    "byteIdenticalLocalChildPacks": 13,
+    "verifiedCliExactChildPins": 10,
+    "registryChildRuntimeRangesSatisfied": 5,
+    "registryChildDevRangesSatisfied": 1,
+    "workflowOnlyChildren": [
+      "@chainlesschain/agent-protocol",
+      "@chainlesschain/core-settlement",
+      "@chainlesschain/agent-sdk"
+    ],
+    "childrenNeedingNewVersion": [],
+    "allInternalRangesSatisfied": true,
+    "workflowOrderRespectsInternalEdges": true,
+    "allManifestDependencyRangesHaveSemverSyntax": true,
+    "allCliDependencySectionsIdenticalToBaseline": true,
+    "allArchiveManifestsMatchRegistryAndSource": true,
+    "priorCliMatchesPublishedRecord": true,
+    "unchangedFromPreviousChildReadback": true,
+    "candidateCliRequiresPublication": true
+  },
+  "method": {
+    "readback": "GET fixed-version metadata and canonical tarballs from npm. Verify compressed bytes with SHA-512 against dist.integrity. Inspect the embedded manifest in memory and compare names, versions and all dependency sections with source and registry metadata.",
+    "localRepack": "Use isolated git archive trees from the CLI commit, build the local agent-sdk with lockfile TypeScript, then npm pack --offline --ignore-scripts with empty npm configuration. Compare entire tarballs byte for byte.",
+    "toolchain": {
+      "node": "v22.20.0",
+      "npm": "10.9.3",
+      "typescript": "5.9.3",
+      "semver": "7.8.5"
+    },
+    "limits": "No downloaded code executed. No hosted CI, publication, marketplace or external dependency installation checks."
+  },
+  "cliCandidate": {
+    "name": "chainlesschain",
+    "version": "0.166.189",
+    "internalDependencies": [
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/context-memory-kernel",
+        "range": "0.1.12",
+        "version": "0.1.12"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/core-config",
+        "range": "0.1.2",
+        "version": "0.1.2"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/core-db",
+        "range": "0.1.5",
+        "version": "0.1.5"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/core-env",
+        "range": "0.1.2",
+        "version": "0.1.2"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/core-infra",
+        "range": "0.1.1",
+        "version": "0.1.1"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/core-mtc",
+        "range": "0.2.3",
+        "version": "0.2.3"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/core-multisig",
+        "range": "0.1.4",
+        "version": "0.1.4"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/personal-data-hub",
+        "range": "0.4.66",
+        "version": "0.4.66"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/session-core",
+        "range": "0.3.27",
+        "version": "0.3.27"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/shared-logger",
+        "range": "0.1.1",
+        "version": "0.1.1"
+      }
+    ]
+  },
+  "children": [
+    {
+      "workflowOrder": 1,
+      "name": "@chainlesschain/agent-protocol",
+      "version": "0.1.14",
+      "metadataHttp": 200,
+      "tarball": "https://registry.npmjs.org/@chainlesschain/agent-protocol/-/agent-protocol-0.1.14.tgz",
+      "tarballHttp": 200,
+      "registryResponseDate": "Wed, 16 Dec 2026 22:13:08 GMT",
+      "archiveBytes": 43817,
+      "archiveSha256": "b634ea57c2286f6472c6cb908dfe9de8cc257ee4982e886060fea4395188fb81",
+      "integrity": "sha512-G0iyV65cgMEerWppJDA4j1aMICiHX9mPKb4snH6Bzh3oDMd0tjRoWSIEQ5kQzW8gbHtoBX/xvG6p6of1CwNZRQ==",
+      "sha512Match": true,
+      "packageJsonSha256": "4302ef2e6f04c4b7b52e2cfa5be54fdc14be1d7dbfff67d4acebd35aefe846bf",
+      "directCliPin": null,
+      "sourceTree": "e0786f1ef7136744426dccf3c6fe53ae185112a1",
+      "identicalToPreviousTree": true,
+      "localPackByteIdentical": true
+    },
+    {
+      "workflowOrder": 2,
+      "name": "@chainlesschain/core-env",
+      "version": "0.1.2",
+      "metadataHttp": 200,
+      "tarball": "https://registry.npmjs.org/@chainlesschain/core-env/-/core-env-0.1.2.tgz",
+      "tarballHttp": 200,
+      "registryResponseDate": "Wed, 16 Dec 2026 22:13:08 GMT",
+      "archiveBytes": 2600,
+      "archiveSha256": "5f99ffa9db042d7dc1e6a097215c82c5367dad82741d14e8c9165b785e5e07a3",
+      "integrity": "sha512-H5BwptqoaVqAnlGKubyYMHc5WNlSrctZag/0VU30FwHpkeNqS43CTr9tsOCSO8+KCdWe2eko1Zr8BFeF2svj0Q==",
+      "sha512Match": true,
+      "packageJsonSha256": "99ace873e97cd212894cc0b69f0cdb56013fd2e47420c1499577780dfc2b76c7",
+      "directCliPin": "0.1.2",
+      "sourceTree": "f1152c366d64f72024f082f6db6d2cf587267d30",
+      "identicalToPreviousTree": true,
+      "localPackByteIdentical": true
+    },
+    {
+      "workflowOrder": 3,
+      "name": "@chainlesschain/core-mtc",
+      "version": "0.2.3",
+      "metadataHttp": 200,
+      "tarball": "https://registry.npmjs.org/@chainlesschain/core-mtc/-/core-mtc-0.2.3.tgz",
+      "tarballHttp": 200,
+      "registryResponseDate": "Wed, 16 Dec 2026 22:13:08 GMT",
+      "archiveBytes": 38297,
+      "archiveSha256": "6887d3385a3662ab33478cbe66364a5dec20273047179ef6ba123332b501ea23",
+      "integrity": "sha512-xm6gZoJ8HqOFih1b5RlNPyQWNGRxokWq/hsV1oVTuCnNsxRmihTrxx40h10APiOKtKYPAEFDvMHcBfTEsB5tlA==",
+      "sha512Match": true,
+      "packageJsonSha256": "208979fe62c76da9b9a19f559bcdb7c51f999d099980f47fe2a265b701e8a0c1",
+      "directCliPin": "0.2.3",
+      "sourceTree": "fcd297054d76907a27e011b6971129a63a860191",
+      "identicalToPreviousTree": true,
+      "localPackByteIdentical": true
+    },
+    {
+      "workflowOrder": 4,
+      "name": "@chainlesschain/core-multisig",
+      "version": "0.1.4",
+      "metadataHttp": 200,
+      "tarball": "https://registry.npmjs.org/@chainlesschain/core-multisig/-/core-multisig-0.1.4.tgz",
+      "tarballHttp": 200,
+      "registryResponseDate": "Wed, 16 Dec 2026 22:13:08 GMT",
+      "archiveBytes": 13952,
+      "archiveSha256": "605136fb8b17a2832eb31db09c0668adfeb5a930994bf3e85a94573f266d4be5",
+      "integrity": "sha512-5YSmIQa1DRZYnCOeByb0Z8+vcrL8Qg62AMciK6YJQYwrjEiFwtdjhQ3GbQCcpepW1CvtGDiwrdyG5ufBYDwLxg==",
+      "sha512Match": true,
+      "packageJsonSha256": "f49698d0ba0d26566b65e43abf0e04eac3dc75a45cda4ab89ba9cd7982caf2ac",
+      "internalDependencies": [
+        {
+          "kind": "dependencies",
+          "name": "@chainlesschain/core-mtc",
+          "range": "^0.2.0",
+          "version": "0.2.3"
+        }
+      ],
+      "directCliPin": "0.1.4",
+      "sourceTree": "047ff76d018c5fef300f6ad0b6dd338e5af1a5b1",
+      "identicalToPreviousTree": true,
+      "localPackByteIdentical": true
+    },
+    {
+      "workflowOrder": 5,
+      "name": "@chainlesschain/core-settlement",
+      "version": "0.1.2",
+      "metadataHttp": 200,
+      "tarball": "https://registry.npmjs.org/@chainlesschain/core-settlement/-/core-settlement-0.1.2.tgz",
+      "tarballHttp": 200,
+      "registryResponseDate": "Wed, 16 Dec 2026 22:13:09 GMT",
+      "archiveBytes": 9031,
+      "archiveSha256": "cf3d25fc3807fd789cab95a87bcd52e8013529c24a54724d2c8526fbf085b699",
+      "integrity": "sha512-8TAd6OKka+UgrOHwX6wHSIU6bxcVtGhnj33G5X2nqPLefITff1r4kXeBneoRmmyk5EyYlj+4QwL4jDEhEblJVg==",
+      "sha512Match": true,
+      "packageJsonSha256": "ebd8d85f7c87424a2bb11451275bddf9c1b59704663fc4863d66a590e40142d6",
+      "internalDependencies": [
+        {
+          "kind": "dependencies",
+          "name": "@chainlesschain/core-mtc",
+          "range": "^0.2.0",
+          "version": "0.2.3"
+        },
+        {
+          "kind": "devDependencies",
+          "name": "@chainlesschain/core-multisig",
+          "range": "*",
+          "version": "0.1.4"
+        }
+      ],
+      "directCliPin": null,
+      "sourceTree": "47039e6b6e169ada6fb4d4b8b4f133284059fbba",
+      "identicalToPreviousTree": true,
+      "localPackByteIdentical": true
+    },
+    {
+      "workflowOrder": 6,
+      "name": "@chainlesschain/shared-logger",
+      "version": "0.1.1",
+      "metadataHttp": 200,
+      "tarball": "https://registry.npmjs.org/@chainlesschain/shared-logger/-/shared-logger-0.1.1.tgz",
+      "tarballHttp": 200,
+      "registryResponseDate": "Wed, 16 Dec 2026 22:13:09 GMT",
+      "archiveBytes": 4058,
+      "archiveSha256": "e2380a41c10555101c8443242be7f68dec04decf2454d491d72e094076635bfd",
+      "integrity": "sha512-owHSbZT79tYkkZEgaMoP5iuS6iuNqzmyya/TIp6ChFlQ7Ws87oBN0xlBlV1mo6cxpge/5jDMDLgH1TCzy0ZhHg==",
+      "sha512Match": true,
+      "packageJsonSha256": "ffb63dda4706ec25e9f50e0956a1df735a4e89a8bc4ce795ed29cf4ecb04919e",
+      "internalDependencies": [
+        {
+          "kind": "dependencies",
+          "name": "@chainlesschain/core-env",
+          "range": "0.1.2",
+          "version": "0.1.2"
+        }
+      ],
+      "directCliPin": "0.1.1",
+      "sourceTree": "dcc9e9380c5f54f0546291912550614fed063b5d",
+      "identicalToPreviousTree": true,
+      "localPackByteIdentical": true
+    },
+    {
+      "workflowOrder": 7,
+      "name": "@chainlesschain/core-config",
+      "version": "0.1.2",
+      "metadataHttp": 200,
+      "tarball": "https://registry.npmjs.org/@chainlesschain/core-config/-/core-config-0.1.2.tgz",
+      "tarballHttp": 200,
+      "registryResponseDate": "Wed, 16 Dec 2026 22:13:09 GMT",
+      "archiveBytes": 3991,
+      "archiveSha256": "922f8641b73531e53d0980ffdbe057e999da2d59bca0be987c4e76ca21e44632",
+      "integrity": "sha512-6Qc4oxojh4G5OindihhupQDlEvHij9kOEkxLoqZEt/V4HTCOpaDFJUkIq1zzTrgm/qdEBpgq1L4Jlwm6s74Hpg==",
+      "sha512Match": true,
+      "packageJsonSha256": "c7686f8234c73ebc4411c5ab9aca321dd685660d4e63abbb68001d6c41bbe7f0",
+      "internalDependencies": [
+        {
+          "kind": "dependencies",
+          "name": "@chainlesschain/core-env",
+          "range": "0.1.2",
+          "version": "0.1.2"
+        }
+      ],
+      "directCliPin": "0.1.2",
+      "sourceTree": "1106249ce17c3cdbba569c62944602dc9b446127",
+      "identicalToPreviousTree": true,
+      "localPackByteIdentical": true
+    },
+    {
+      "workflowOrder": 8,
+      "name": "@chainlesschain/core-db",
+      "version": "0.1.5",
+      "metadataHttp": 200,
+      "tarball": "https://registry.npmjs.org/@chainlesschain/core-db/-/core-db-0.1.5.tgz",
+      "tarballHttp": 200,
+      "registryResponseDate": "Wed, 16 Dec 2026 22:13:09 GMT",
+      "archiveBytes": 10302,
+      "archiveSha256": "0e17729db9336476b7523af6819991884f54c4675cf1f2dd42eaae6e46c73752",
+      "integrity": "sha512-3vjD+llIhaNAe4ePYP+fySOPCgHBwJzMIo5tdVkJ7uI2ngTrK2VkODvvPXVskjUN5+2uTQH/RMWGre+OaNquiA==",
+      "sha512Match": true,
+      "packageJsonSha256": "98d422b1035f221e5be0ab5925b701a926d53f84752da407025e7713e387ee88",
+      "directCliPin": "0.1.5",
+      "sourceTree": "e0a16bc028c1990ccd6d056b2161daaf1caf9711",
+      "identicalToPreviousTree": true,
+      "localPackByteIdentical": true
+    },
+    {
+      "workflowOrder": 9,
+      "name": "@chainlesschain/core-infra",
+      "version": "0.1.1",
+      "metadataHttp": 200,
+      "tarball": "https://registry.npmjs.org/@chainlesschain/core-infra/-/core-infra-0.1.1.tgz",
+      "tarballHttp": 200,
+      "registryResponseDate": "Wed, 16 Dec 2026 22:13:10 GMT",
+      "archiveBytes": 3482,
+      "archiveSha256": "09d2f7982172430f401257cd5f5d5fa8006c2e25a59f5741e489333e2061e155",
+      "integrity": "sha512-DwhqG9zLbPPcKVo68QBEVLboRjXUA71u+rX86MHIBMmOr/8NabrisEsnr3AJ61FkFjdVDSVUxEk6XDoAwOMLpA==",
+      "sha512Match": true,
+      "packageJsonSha256": "2e48458c948e0b853b82e00bc4f2bcfd282fcd0ce750055632b624c6b4c22051",
+      "internalDependencies": [
+        {
+          "kind": "dependencies",
+          "name": "@chainlesschain/shared-logger",
+          "range": "0.1.1",
+          "version": "0.1.1"
+        }
+      ],
+      "directCliPin": "0.1.1",
+      "sourceTree": "8590aec02bb9ebdaf3f3065b3931300b954fc7fe",
+      "identicalToPreviousTree": true,
+      "localPackByteIdentical": true
+    },
+    {
+      "workflowOrder": 10,
+      "name": "@chainlesschain/session-core",
+      "version": "0.3.27",
+      "metadataHttp": 200,
+      "tarball": "https://registry.npmjs.org/@chainlesschain/session-core/-/session-core-0.3.27.tgz",
+      "tarballHttp": 200,
+      "registryResponseDate": "Wed, 16 Dec 2026 22:13:10 GMT",
+      "archiveBytes": 332929,
+      "archiveSha256": "cabc0792335ae3c424b5080f5575a8083e063de3ae70921435a5d18099b9f0cb",
+      "integrity": "sha512-FHg7tjqsRtwdUMaZ+Grd5peFzaXmCzbZMioTfn/Xhy3OOfoFEVl2rybTdYXSYH6yUsWPp8acsubeQejcE2pdSg==",
+      "sha512Match": true,
+      "packageJsonSha256": "c291331ab72193c5e13cee8e73027dde3bedecf5d026bba9d4e46fe52cbc94b6",
+      "directCliPin": "0.3.27",
+      "sourceTree": "7f8788c3e6d9b6cc32eafe1c6c1e974293c82b9c",
+      "identicalToPreviousTree": true,
+      "localPackByteIdentical": true
+    },
+    {
+      "workflowOrder": 11,
+      "name": "@chainlesschain/context-memory-kernel",
+      "version": "0.1.12",
+      "metadataHttp": 200,
+      "tarball": "https://registry.npmjs.org/@chainlesschain/context-memory-kernel/-/context-memory-kernel-0.1.12.tgz",
+      "tarballHttp": 200,
+      "registryResponseDate": "Wed, 16 Dec 2026 22:13:10 GMT",
+      "archiveBytes": 52880,
+      "archiveSha256": "94d4bc51838d9d8178c216daaa48394b153d4e0aca3c46c9eafc8343f7df5b4a",
+      "integrity": "sha512-Q0OCkJwJYgPxmUqpBTU3OdVpqlSoXtep8Q9b2dngYXRMSrBbxCqqafCZqi8/9PdEsRWnelwRAJjlF5rhiAHDKg==",
+      "sha512Match": true,
+      "packageJsonSha256": "63b35539999dc7426b2ace92e3e991bb2c2878dd0c4acfadf34f76277651f1ca",
+      "directCliPin": "0.1.12",
+      "sourceTree": "1aa64bbde03deb0c2dd0f2993ad1e353a1bedd5d",
+      "identicalToPreviousTree": true,
+      "localPackByteIdentical": true
+    },
+    {
+      "workflowOrder": 12,
+      "name": "@chainlesschain/agent-sdk",
+      "version": "0.2.19",
+      "metadataHttp": 200,
+      "tarball": "https://registry.npmjs.org/@chainlesschain/agent-sdk/-/agent-sdk-0.2.19.tgz",
+      "tarballHttp": 200,
+      "registryResponseDate": "Wed, 16 Dec 2026 22:13:10 GMT",
+      "archiveBytes": 91310,
+      "archiveSha256": "be8854d681f1cf66878e620350537d4f6334704569dfedd1829ff17929ce0975",
+      "integrity": "sha512-JlfdRWZQacVuSXt8DMkgcVIDLdYYSIZovsE4/Sar4yluTrejmgeqBFsEu8HbwCnQoARnWBivq35pLNNnvXvmXA==",
+      "sha512Match": true,
+      "packageJsonSha256": "e2d37a80f52ae7891fb71629cebcf462aa1995613a3eefdd305733a776c62e27",
+      "directCliPin": null,
+      "sourceTree": "33c958c8773b430caba3b941837491b5e9867b6c",
+      "identicalToPreviousTree": true,
+      "localPackByteIdentical": true
+    },
+    {
+      "workflowOrder": 13,
+      "name": "@chainlesschain/personal-data-hub",
+      "version": "0.4.66",
+      "metadataHttp": 200,
+      "tarball": "https://registry.npmjs.org/@chainlesschain/personal-data-hub/-/personal-data-hub-0.4.66.tgz",
+      "tarballHttp": 200,
+      "registryResponseDate": "Wed, 16 Dec 2026 22:13:11 GMT",
+      "archiveBytes": 891631,
+      "archiveSha256": "df8f29ab65a7a38802b213a759e67538db1c5136e4fddabad8df4bcc157da6fc",
+      "integrity": "sha512-RPcCHVIWcy0ytI+XtbrIxFVCJ8IJCvfKoF0ukI27iTypLv3kcGUX7PuVGH1KAg+F1C9rbRHozzGGPIw+FEt13Q==",
+      "sha512Match": true,
+      "packageJsonSha256": "c05684c591be5a1ece0d1dc096d4b1711b62bbaa65466b071dd945c6d86efddb",
+      "directCliPin": "0.4.66",
+      "sourceTree": "11813273b534978f6eb1ff06b9eadff8ee64e91c",
+      "identicalToPreviousTree": true,
+      "localPackByteIdentical": true
+    }
+  ],
+  "previousCli": {
+    "name": "chainlesschain",
+    "version": "0.166.188",
+    "metadataHttp": 200,
+    "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.188.tgz",
+    "tarballHttp": 200,
+    "registryResponseDate": "Wed, 16 Dec 2026 22:13:11 GMT",
+    "archiveBytes": 9773746,
+    "archiveSha256": "a210975214b884503d707090d95067d62c01fbc2233b17052f5bab41d22a39af",
+    "integrity": "sha512-T2X0eFEMi8CBoz8hM7ogeGgAlbltXYY6xCMbhz9+ouUh8FgJXFFjahqzGqhltiJcZCHGXt/K9RslblEXZIRd8g==",
+    "sha512Match": true,
+    "packageJsonSha256": "4a97b9d38cde5e921e23d3f5fc5f86c1cf3beb81cfcc88f6cbeca4a2bd8c0203",
+    "internalDependencies": [
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/core-db",
+        "range": "0.1.5",
+        "version": "0.1.5"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/core-env",
+        "range": "0.1.2",
+        "version": "0.1.2"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/core-mtc",
+        "range": "0.2.3",
+        "version": "0.2.3"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/core-infra",
+        "range": "0.1.1",
+        "version": "0.1.1"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/core-config",
+        "range": "0.1.2",
+        "version": "0.1.2"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/session-core",
+        "range": "0.3.27",
+        "version": "0.3.27"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/core-multisig",
+        "range": "0.1.4",
+        "version": "0.1.4"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/shared-logger",
+        "range": "0.1.1",
+        "version": "0.1.1"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/personal-data-hub",
+        "range": "0.4.66",
+        "version": "0.4.66"
+      },
+      {
+        "kind": "dependencies",
+        "name": "@chainlesschain/context-memory-kernel",
+        "range": "0.1.12",
+        "version": "0.1.12"
+      }
+    ]
+  }
+}

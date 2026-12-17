@@ -4,6 +4,10 @@
 
 > [实施与验收记录](../implementation/cli-ide-codex-claude-progress-2026-12-16.md)跟踪代码修复、复测、候选包和每轮独立结论。下文保留调研时的源码现状和原始分数。
 
+**12 月 17 日实施进展。** 第 5 节的五批开发工作已有代码和回归记录。可直接查阅[消息、审批与图片钩子](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#1-用户可见的变化)、[三个入口复测](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#2-三个入口重放同一批文件)、[性能数据](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#3-性能复测)和[原生交付验收](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#12-月-17-日发布分工与五项跟进)。最近的完整 36+9 候选通过 40 项，其中首次安装 9 项全部通过。可计分 43 项，通过率 93.0%，另有 2 项待定。五项跟进均有独立通过回执。首个包 4/5，下一包单独复测 04 通过 1/1，按原始 ID 还差 0 项。分开保存每个提交的得分。CLI 0.166.189、Open VSX 0.37.225 和 JetBrains 0.4.239 均已公开并完成下载校验。[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html)列出安装和版本核对方法。五项修复留到下一版发布。
+
+### 调研时的优先级
+
 **建议先修复 Web 端的消息投递和审批，再让长任务能从上次读到的位置可靠续做。** 在离线复现中，断线后新增出站消息为 0，界面却进入等待状态。启用可选审批时，用户回答后卡片消失，实际决定仍是拒绝。CLI 已有分页能力，但文件超过 8 MiB 时，压缩历史可能丢掉下一页位置。三处问题都能用小样本复查，无需先购买模型额度。
 
 要提高原生任务的交付率，建议先用修复包重放 Windows JetBrains 首装计价任务。上一次该入口用完 72 次请求，读了 89 次、搜了 86 次，仍未写入交付文件。现有修复已减少请求中的重复内容，**能否让用户拿到可验收的文件仍待同入口验证**。[原始记录与修复证据](../../cli/evidence/verify01-task-edition-2-errata-11-20261215/reconciliation.md)
@@ -153,14 +157,20 @@
 
 ### 12 月 16 日执行调整
 
-按用户要求缩短等待时间，从勘误十六的发布候选开始，改为在同一次完整 36+9 中观察上述 6 项。每个 ID 只生成和验收一次首次交付，独立失败的样本仍按原规则最多纠正两次。不再先付费跑一轮相同的 6 题。保留过去定向批次的原始成绩。验收时仍以同一候选、同一套检查、完整 45 个槽位逐一通过为准。
+按用户要求缩短等待时间，从勘误十六的发布候选开始，改为在同一次完整 36+9 中观察上述 6 项。每个 ID 只生成和验收一次首次交付，独立失败的样本仍按原规则最多纠正两次。不再先付费跑一轮相同的 6 题。保留过去定向批次的原始成绩。每轮保留同一候选、同一套检查的 45 个槽位结果。
 
 - 生成和两轮纠正保留最多 9 个并发任务。按原计划中的 3 个平台与 3 个入口交错提交作业，避免一类宿主积压到尾部。获准替代的 15 个 macOS 样本保留原 ID，记录实际平台。
 - 对完整 LK 替代平台验收，Linux 上不发起模型请求的 3 个独立检查阶段各最多并行 15 项。每份交付仍要核对源码、安装包、草稿和上一轮回执，上一轮独立失败后才给同一入口纠正机会。
 - 依赖下载、CLI 发布检查和 IDE 版本复核并行准备。必须在 CLI 公开回读通过后才能发布两款 IDE。上架验证另计。
 
-### 后续可选项
+### 12 月 17 日发布调整
 
-[Claude Code 2.1.348](https://github.com/anthropics/claude-code/releases/tag/v2.1.348)为 `UserPromptSubmit` 增加附件信息。本项目的[钩子参数](../../../../packages/cli/src/lib/settings-hook-events.js#L54)只有文本、工作目录和会话等字段。[单次执行](../../../../packages/cli/src/runtime/headless-runner.js#L2225)和[交互流](../../../../packages/cli/src/runtime/headless-stream.js#L5756)均在装配图片之前触发钩子。若团队要按附件类型提示或检查输入，可先提供经授权的类型、数量和大小，默认不传文件内容、绝对路径或凭据。用纯文本、两张图片、无效图片和用户取消四组输入验证，旧钩子保持兼容。该项为源码确认的功能差距，尚无用户故障样本。
+按用户最新安排，先发布已验证的改动。CLI 0.166.189 经 Linux、Windows 两项工作流及子包校验后，通过 GitHub Actions OIDC 发布。两项工作流均记录了 macOS 托管容量不足造成的延后。CLI 公开回读通过后，两款 IDE 在各自完整矩阵通过后发布。Open VSX 0.37.225 和 JetBrains 0.4.239 均已公开，已逐一核对下载内容。详见[发布与验收记录](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#本次发布)。
+
+[下一版的五项工作](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#下一版的五项跟进)覆盖 04 计价、09 历史来源、16 设置观察、25 写入拒绝和 34 报告说明。原生试题优先使用 LK。新题与验收变更单独登记，旧分数保留。五项均已取得独立通过回执，四项在一组构建上通过，04 在后续构建上通过。原候选包成绩仍为 40/45。macOS 不可用时，补测可按原生入口改用 Windows 或 Linux，记录替代关系和实际宿主。
+
+### 图片钩子扩展（已实施）
+
+[Claude Code 2.1.348](https://github.com/anthropics/claude-code/releases/tag/v2.1.348)为 `UserPromptSubmit` 增加附件信息。调研时，本项目的[钩子参数](../../../../packages/cli/src/lib/settings-hook-events.js#L54)只有文本、工作目录和会话等字段。[单次执行](../../../../packages/cli/src/runtime/headless-runner.js#L2225)和[交互流](../../../../packages/cli/src/runtime/headless-stream.js#L5756)均在装配图片之前触发钩子。若团队要按附件类型提示或检查输入，可先提供经授权的类型、数量和大小，默认不传文件内容、绝对路径或凭据。用纯文本、两张图片、无效图片和用户取消四组输入验证，旧钩子保持兼容。该项已在 [c6ca9f2543](https://github.com/longfa/chainlesschain/commit/c6ca9f2543626f7abfa337534ec609aade5398dd) 实施。[回归测试](../../../../packages/cli/__tests__/unit/settings-hook-events.test.js)验证了类型和大小信息的传递范围。
 
 **建议第一批交付以两条用户路径验收。** 用户在 Web 断线后能找回输入并确认审批结果。Agent 读大文件跨越压缩后能接着工作，最终明确告诉用户哪些文件已经保存、哪些验证还没完成。

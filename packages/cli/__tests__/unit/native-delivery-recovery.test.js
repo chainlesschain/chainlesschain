@@ -10,6 +10,7 @@ import {
 } from "../helpers/test-model-egress.js";
 import { runAgentHeadlessStream } from "../../src/runtime/headless-stream.js";
 import { verifyAgentTerminal } from "../../src/lib/eval/stream-terminal.js";
+import { inspectModelTrace } from "../../scripts/verify01-volcengine-task-diagnostic.mjs";
 import { isFormalQualityHermeticRuntime } from "../../src/lib/formal-quality-eval-runtime.js";
 import {
   NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY,
@@ -300,9 +301,14 @@ async function installMeter(maximum) {
 
 // Stop at the provider boundary under test, before a mock completion can
 // trigger delivery checks on the deliberately unchanged fixture.
-async function captureMeteredRequests(count, overrides = {}, observe) {
+async function captureMeteredRequests(
+  count,
+  overrides = {},
+  observe,
+  userTask = "Read the current task.",
+) {
   vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
-  const task = { role: "user", content: "Read the current task." };
+  const task = { role: "user", content: userTask };
   const messages = [
     ...Array.from({ length: 6 }, (_, index) => ({
       role: "assistant",
@@ -339,7 +345,7 @@ async function captureMeteredRequests(count, overrides = {}, observe) {
   expect(requests).toHaveLength(count);
   expect(requests.at(-1).messages).toContainEqual(task);
   expect(JSON.stringify(messages)).not.toMatch(
-    /physical requests remain|final text-only request/u,
+    /physical requests remain|final text-only request|Preflight passed for this revision|Saved draft passed preflight/u,
   );
   return requests.at(-1);
 }
@@ -524,6 +530,357 @@ it.each(["cli", "vscode", "jetbrains"])(
     }
   },
 );
+
+// Exercise the real mailbox and signed physical counter. Skip intervening
+// exploration requests without ever running the synthetic drafts.
+async function replaySavedDrafts(entry, steps, verdicts, observe, userTask) {
+  const { publish } = await installMeter(72);
+  vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+  vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
+  const box = fs.mkdtempSync(path.join(workspace, "operator-"));
+  vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
+  const checks = [];
+  const slots = ["", "correction", "final-1", "final-2"];
+  for (const slot of slots.slice(1)) fs.mkdirSync(path.join(box, slot));
+  const timer = setInterval(() => {
+    for (const slot of slots) {
+      const req = path.join(box, slot, "request.json");
+      const res = path.join(box, slot, "response.json");
+      if (!fs.existsSync(req) || fs.existsSync(res)) continue;
+      const { id, files } = JSON.parse(fs.readFileSync(req, "utf8"));
+      checks.push([slot, steps[requests.length - 1][0], files[0].digest]);
+      fs.writeFileSync(
+        res,
+        JSON.stringify({ id, status: "unavailable", ...verdicts[slot] }),
+      );
+    }
+  }, 10);
+  replies = steps.map(([n, draft]) => () => {
+    publish(n);
+    if (draft) return write("test.js", draft);
+    if (n === 72) return { role: "assistant", content: "Reported." };
+    return {
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id: "read-" + n,
+          type: "function",
+          function: {
+            name: "read_file",
+            arguments: JSON.stringify({ path: "test.js", offset: n, limit: 1 }),
+          },
+        },
+      ],
+    };
+  });
+  try {
+    await captureMeteredRequests(
+      steps.length,
+      {
+        enabledToolNames: ["read_file", "search_files", "write_file"],
+        contextMemoryModelWindowTokens: 32768,
+      },
+      observe,
+      userTask,
+    );
+    expect(requests.at(-1).tools ?? []).toHaveLength(0);
+    return checks;
+  } finally {
+    clearInterval(timer);
+  }
+}
+
+const draftDigest = (text) =>
+  "sha256:" + createHash("sha256").update(text).digest("hex");
+const draftHint = (index) =>
+  requests
+    .at(index)
+    .messages.filter((m) => m.role === "user" || m.role === "system")
+    .map((m) => m.content)
+    .join("\n");
+const failedDraft = {
+  status: "candidate-failed",
+  code: "CANDIDATE_EXECUTION_FAILED",
+  reason: "read-only-property",
+  path: "test.js",
+  line: 7,
+  stdout: "private operator detail",
+};
+
+const currentPass = "Preflight passed for this revision.";
+it.each(["cli", "vscode", "jetbrains"])(
+  "keeps the verified revision distinct from pinned earlier failures on %s",
+  async (entry) => {
+    const first = "// saved revision\n".repeat(80);
+    const next = first + "// later edit\n";
+    const userTask =
+      "Review the old draft. Its check reported an assertion failure.";
+    const checks = await replaySavedDrafts(
+      entry,
+      [
+        [11, first],
+        ...Array.from({ length: 15 }, (_, i) => [12 + i]),
+        [27, next],
+        [28],
+        [70],
+        [71],
+        [72],
+      ],
+      { "": { status: "passed" }, "final-1": failedDraft },
+      undefined,
+      userTask,
+    );
+    expect(checks).toEqual([
+      ["", 11, draftDigest(first)],
+      ["final-1", 70, draftDigest(next)],
+    ]);
+    expect(
+      requests.flatMap((r, i) =>
+        r.messages.some((m) =>
+          m.content?.includes("Saved draft passed preflight."),
+        )
+          ? [i]
+          : [],
+      ),
+    ).toEqual([1]);
+    for (const [i, r] of requests.entries()) {
+      expect(draftHint(i)).toContain(userTask);
+      const current = r.messages.filter((m) =>
+        m.content?.includes(currentPass),
+      );
+      const applicable = i >= 2 && i <= 16;
+      expect(current).toHaveLength(applicable ? 1 : 0);
+      if (!applicable) continue;
+      expect(current[0].role).toBe("system");
+      const requestNumber = 11 + i;
+      expect(current[0].content).toContain(
+        73 - requestNumber + " physical requests remain",
+      );
+      expect(current[0].content).toContain("Earlier draft feedback");
+      expect(current[0].content).toContain("Independent acceptance is pending");
+      expect(r.tools.map((t) => t.function.name)).toContain("write_file");
+    }
+    expect(draftHint(-1)).toContain("Report the unresolved failure");
+  },
+);
+
+it("revokes the checked status when an IDE replaces the draft during a checkpoint", async () => {
+  const saved = "// checked\n".repeat(80);
+  const file = path.join(workspace, "test.js");
+  let changed = false;
+  const checks = await replaySavedDrafts(
+    "jetbrains",
+    [[11, saved], [12], [66], [67], [70], [71], [72]],
+    { "": { status: "passed" } },
+    (e) => {
+      if (
+        e.kind === "physical-delivery-checkpoint" &&
+        e.remainingPhysicalRequests === 6
+      ) {
+        fs.writeFileSync(file, "// external version\n");
+        changed = true;
+      }
+      if (e.type === "tool-result" && e.tool_use_id === "read-67")
+        fs.writeFileSync(file, saved);
+    },
+  );
+  expect(changed).toBe(true);
+  expect(checks).toEqual([["", 11, draftDigest(saved)]]);
+  expect(draftHint(2)).toContain(currentPass);
+  for (let i = 3; i < requests.length; i++)
+    expect(draftHint(i)).not.toContain(currentPass);
+});
+
+it("keeps a checked correction visible when the final request reuses its verdict", async () => {
+  const checks = await replaySavedDrafts(
+    "vscode",
+    [
+      [8, "// first\n"],
+      [20, "// fixed\n".repeat(80)],
+      [21],
+      [22],
+      [66],
+      [70],
+      [71],
+      [72],
+    ],
+    { "": failedDraft, correction: { status: "passed" } },
+  );
+  expect(checks.map(([slot]) => slot)).toEqual(["", "correction"]);
+  expect(draftHint(4)).toContain("Saved draft passed preflight.");
+  for (const i of [5, 6, 7]) {
+    expect(draftHint(i)).toContain(currentPass);
+    expect(draftHint(i)).not.toContain("Saved draft passed preflight.");
+  }
+});
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "checks revisions after a pass before the last edit and report on %s",
+  async (entry) => {
+    const drafts = Array.from({ length: 6 }, (_, n) => "// draft " + n + "\n");
+    const checks = await replaySavedDrafts(
+      entry,
+      [
+        [8, drafts[0]],
+        [20, drafts[1]],
+        [34, drafts[2]],
+        [42, drafts[3]],
+        [64, drafts[4]],
+        [70],
+        [71, drafts[5]],
+        [72],
+      ],
+      {
+        "": { status: "passed" },
+        "final-1": { ...failedDraft, line: 3 },
+        "final-2": failedDraft,
+      },
+    );
+    expect(checks).toEqual([
+      ["", 8, draftDigest(drafts[0])],
+      ["final-1", 70, draftDigest(drafts[4])],
+      ["final-2", 71, draftDigest(drafts[5])],
+    ]);
+    expect(draftHint(1)).toContain("Saved draft passed preflight.");
+    expect(draftHint(1)).toContain(
+      "Check the saved work against each requirement.",
+    );
+    expect(draftHint(1)).toContain("64 physical requests remain");
+    for (const request of requests.slice(1))
+      expect(JSON.stringify(request.messages)).not.toContain(
+        "Save a usable draft early",
+      );
+    expect(draftHint(-2)).toContain("getter-only property");
+    expect(draftHint(-2)).toContain('"line":3');
+    expect(requests.at(-2).tools.map((t) => t.function.name)).toContain(
+      "write_file",
+    );
+    expect(draftHint(-1)).toContain("final text-only request");
+    expect(draftHint(-1)).toContain("Report the unresolved failure");
+    expect(draftHint(-1)).toContain('"line":7');
+    expect(draftHint(-1)).not.toMatch(
+      /"line":3|passed preflight|save a confirmed repair/iu,
+    );
+    expect(JSON.stringify(requests)).not.toContain("private operator detail");
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "focuses unchanged failed drafts after read-only turns without removing tools on %s",
+  async (entry) => {
+    const draft = "// observation\n".repeat(80);
+    const checks = await replaySavedDrafts(
+      entry,
+      [[7, draft], [60], [66], [68], [70], [71], [72]],
+      {
+        "": {
+          status: "candidate-failed",
+          code: "CANDIDATE_BEHAVIOR_NOT_DETECTED",
+          path: "test.js",
+          detail: "private operator detail",
+        },
+      },
+    );
+    expect(checks).toEqual([["", 7, draftDigest(draft)]]);
+    expect(JSON.stringify(requests)).not.toContain("private operator detail");
+    for (const [index, remaining] of [
+      [3, 6],
+      [5, 2],
+    ]) {
+      const hint = draftHint(index);
+      expect(hint).toContain(remaining + " physical requests remain");
+      expect(hint).toContain("Use the retained evidence to repair");
+      expect(hint).not.toContain("Read back the draft");
+      expect(hint.match(/CANDIDATE_BEHAVIOR_NOT_DETECTED/gu)).toHaveLength(1);
+      expect(requests[index].tools.map((t) => t.function.name)).toEqual(
+        expect.arrayContaining(["write_file", "read_file", "search_files"]),
+      );
+    }
+    expect(draftHint(-1)).toContain("Report the unresolved failure");
+    expect(draftHint(-1)).not.toContain("Use the retained evidence to repair");
+  },
+);
+
+it.each(["passed", "candidate-failed", "unavailable", "stale", "replaced"])(
+  "binds post-pass feedback to current bytes and avoids duplicate checks (%s)",
+  async (mode) => {
+    const first = "// original\n";
+    const last = "// revised\n";
+    const checks = await replaySavedDrafts(
+      "cli",
+      [[8, first], [70, last], [71, last], [72]],
+      {
+        "": { status: "passed" },
+        "final-1":
+          mode === "candidate-failed" || mode === "replaced"
+            ? failedDraft
+            : mode === "stale"
+              ? { status: "passed", id: "old" }
+              : { status: mode },
+      },
+      (event) => {
+        if (mode === "replaced" && event.kind === "physical-final-status")
+          fs.writeFileSync(
+            path.join(workspace, "test.js"),
+            "// external save\n",
+          );
+      },
+    );
+    expect(checks).toEqual([
+      ["", 8, draftDigest(first)],
+      ["final-1", 70, draftDigest(last)],
+    ]);
+    expect(draftHint(-2).includes("Saved draft passed preflight.")).toBe(
+      mode === "passed",
+    );
+    expect(draftHint(-1)).not.toContain("Saved draft passed preflight.");
+    expect(draftHint(-1).includes('"line":7')).toBe(
+      mode === "candidate-failed",
+    );
+    if (mode === "unavailable" || mode === "stale")
+      expect(draftHint(-1)).toContain(
+        "Preflight could not verify the current draft",
+      );
+  },
+);
+
+it("checks a late edit to a passed correction even when retries skip the last tool checkpoint", async () => {
+  const first = "// original\n";
+  const correction = "// first repair\n";
+  const last = "// revised again\n";
+  const checks = await replaySavedDrafts(
+    "cli",
+    [[8, first], [20, correction], [21], [22], [71, last], [72]],
+    {
+      "": { ...failedDraft, line: 13 },
+      correction: { status: "passed" },
+      "final-1": failedDraft,
+    },
+  );
+  expect(checks).toEqual([
+    ["", 8, draftDigest(first)],
+    ["correction", 22, draftDigest(correction)],
+    ["final-1", 71, draftDigest(last)],
+  ]);
+  expect(draftHint(-2)).toContain("Saved draft passed preflight.");
+  expect(draftHint(-1)).toContain('"line":7');
+  expect(draftHint(-1)).not.toMatch(/"line":13|passed preflight/u);
+});
+
+it("does not push repairs or request another check for an unchanged pass", async () => {
+  const draft = "// observation\n".repeat(80);
+  const checks = await replaySavedDrafts(
+    "cli",
+    [[8, draft], [60], [66], [68], [70], [71], [72]],
+    { "": { status: "passed" } },
+  );
+  expect(checks).toEqual([["", 8, draftDigest(draft)]]);
+  for (const index of [3, 5, 6])
+    expect(draftHint(index)).not.toMatch(
+      /Use the retained evidence to repair|Read back the draft|passed preflight/u,
+    );
+});
 
 it.each(["candidate-failed", "passed", "unchanged", "replaced", "stale-pass"])(
   "binds signed feedback to the saved digest and reports only current failures on the text-only turn (%s)",
@@ -1496,6 +1853,125 @@ it.each(["cli", "vscode", "jetbrains"])(
       ),
     ).toBe(true);
     expect(fs.readFileSync(path.join(workspace, file), "utf8")).toBe(repaired);
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "correlates a pathless edit refusal before a successful %s delivery",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    const id = "pathless-edit";
+    const tool = "edit_file";
+    const marker = "rejected replacement";
+    replies = [
+      {
+        role: "assistant",
+        content: "",
+        tool_calls: [
+          {
+            id,
+            type: "function",
+            function: {
+              name: tool,
+              arguments: JSON.stringify({
+                old_string: "placeholder",
+                new_string: marker,
+              }),
+            },
+          },
+        ],
+      },
+      (request) => {
+        expect(fs.readFileSync(path.join(workspace, "test.js"), "utf8")).toBe(
+          "// placeholder\n",
+        );
+        const refusal = request.messages.find((m) => m.tool_call_id === id);
+        expect(JSON.parse(refusal.content).policy).toEqual({
+          decision: "deny",
+          via: "exact-file-mutation-scope",
+          reason: "invalid-path",
+        });
+        return write();
+      },
+      { role: "assistant", content: "Written." },
+    ];
+    const output = [];
+    const options = {
+      cwd: workspace,
+      provider: "deepseek",
+      model: "deepseek-chat",
+      apiKey: "fixture",
+      baseUrl: "https://native-recovery.invalid/v1",
+      prompt: "Write independent tests.",
+      permissionMode: "acceptEdits",
+      hermeticExecution: true,
+      exactToolNames: true,
+      allowedTools: ["edit_file", "write_file"],
+      deliveryPaths: ["test.js"],
+      persist: false,
+      ephemeral: true,
+      outputFormat: "stream-json",
+      stream: false,
+      maxTurns: 6,
+      expandFileRefs: false,
+      slashMacros: false,
+      useRegisteredMcp: false,
+      projectMemory: false,
+    };
+    const deps = {
+      bootstrap: async () => ({ db: null }),
+      getApprovalGate: async () => null,
+      writeOut: (value) => output.push(value),
+      writeErr: () => {},
+    };
+    async function* input() {
+      yield JSON.stringify({ text: options.prompt }) + "\n";
+    }
+    const run =
+      entry === "cli"
+        ? await runAgentHeadless(options, deps)
+        : await runAgentHeadlessStream(withTestEvolutionIngress(options), {
+            ...deps,
+            input: input(),
+            agentLoop,
+          });
+    expect(run.exitCode).toBe(0);
+    expect(requests).toHaveLength(3);
+    expect(fs.readFileSync(path.join(workspace, "test.js"), "utf8")).toBe(
+      "// independent candidate\n",
+    );
+    const stream = output.join("");
+    const pair = stream
+      .trim()
+      .split("\n")
+      .map(JSON.parse)
+      .filter((e) => e.id === id);
+    expect(pair.map((e) => e.type)).toEqual(["tool_use", "tool_result"]);
+    expect(JSON.stringify(pair)).not.toContain(marker);
+    for (const row of pair) {
+      expect(row).toMatchObject({
+        tool,
+        preExecutionDenied: true,
+        execution_started: false,
+      });
+      expect(row).not.toHaveProperty("plan_item_id");
+    }
+    expect(pair[0].args).toEqual({});
+    expect(pair[1].is_error).toBe(true);
+    const trace = inspectModelTrace(stream, ["test.js"], workspace, {
+      expectedProvider: options.provider,
+      expectedModel: options.model,
+      allowSessionEnd: entry !== "cli",
+    });
+    expect(trace).toMatchObject({
+      pass: true,
+      settled: true,
+      scoped: true,
+      delivered: true,
+      preExecutionDenials: [
+        { id, tool, reason: "invalid-path", executionStarted: false },
+      ],
+    });
   },
 );
 

@@ -430,11 +430,24 @@ describe("headless pre-execution denial correlation", () => {
       expect(chatFn).toHaveBeenCalledTimes(4);
       expect(readFileSync(target, "utf8")).toBe("after");
       const events = out.join("").trim().split("\n").map(JSON.parse);
+      const uses = events.filter((event) => event.type === "tool_use");
+      expect(uses.map((event) => event.id)).toEqual([
+        "read-ok",
+        "write-denied",
+        "write-ok",
+      ]);
       expect(
-        events
-          .filter((event) => event.type === "tool_use")
+        uses
+          .filter((event) => event.execution_started !== false)
           .map((event) => event.id),
       ).toEqual(["read-ok", "write-ok"]);
+      expect(uses[1]).toMatchObject({
+        tool: "write_file",
+        preExecutionDenied: true,
+        execution_started: false,
+      });
+      expect(uses[1].args).toEqual({});
+      expect(JSON.stringify(uses[1])).not.toContain("must not write");
       const results = events.filter((event) => event.type === "tool_result");
       expect(results.map((event) => event.id)).toEqual([
         "read-ok",
@@ -442,6 +455,7 @@ describe("headless pre-execution denial correlation", () => {
         "write-ok",
       ]);
       expect(results[1]).toMatchObject({
+        preExecutionDenied: true,
         execution_started: false,
         is_error: true,
         permission_decision: {

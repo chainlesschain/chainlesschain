@@ -2,9 +2,9 @@
 
 ## Release compatibility
 
-Plugin **0.4.239** recommends `chainlesschain@0.166.189`. Chat keeps streamed Markdown intact when a provider request fails and shows the diagnostic and retry guidance separately. The paired CLI can resume large file reads after context compaction and preserve UTF-16LE encoding when reading a search result.
+Plugin **0.4.240** recommends `chainlesschain@0.166.190`. This candidate uses the paired CLI's updated edit-denial reporting and saved-draft verification.
 
-The JetBrains release is available. Run `npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org`, restart the IDE, and check `cc --version` and `cc doctor` in the integrated terminal. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge/versions)
+Once this pairing is available, run `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`, restart the IDE, and check `cc --version` and `cc doctor` in the integrated terminal. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge/versions)
 
 ## Verified Marketplace pairing on 2026-12-17
 

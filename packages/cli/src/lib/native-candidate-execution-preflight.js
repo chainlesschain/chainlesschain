@@ -33,6 +33,16 @@ const executionHints = Object.freeze({
     "The fixture assigned to a getter-only property. Check the public setup or injection API for the object under test.",
 });
 
+// Plain decimal Number output uses at most 21 integer digits or 25 characters
+// including a sign and leading fractional zeros. Vitest spells positive zero +0.
+const assertionScalar =
+  /^(?:true|false|null|undefined|NaN|-?Infinity|\+0|-?(?:0|[1-9]\d{0,20})(?:\.\d+)?)$/u;
+function isScalarDifference(text) {
+  if (typeof text !== "string" || text.length > 100) return false;
+  const pair = /^expected (\S{1,25}) to (?:be|equal) (\S{1,25})$/u.exec(text);
+  return pair && assertionScalar.test(pair[1]) && assertionScalar.test(pair[2]);
+}
+
 export function candidatePreflightIssue(response, files) {
   if (
     response?.status !== "candidate-failed" ||
@@ -73,11 +83,7 @@ export function candidatePreflightIssue(response, files) {
         }
       : {}),
     ...(response.code === "CANDIDATE_ASSERTION_FAILED" &&
-    typeof response.difference === "string" &&
-    /^expected (?:true|false|null|undefined|-?\d+(?:\.\d+)?) to (?:be|equal) (?:true|false|null|undefined|-?\d+(?:\.\d+)?)$/u.test(
-      response.difference,
-    ) &&
-    response.difference.length <= 100
+    isScalarDifference(response.difference)
       ? { difference: response.difference }
       : {}),
   };

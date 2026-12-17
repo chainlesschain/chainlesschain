@@ -1,5 +1,9 @@
 # Changelog — ChainlessChain IDE Bridge (JetBrains)
 
+## [0.4.240] - Candidate
+
+- Recommend CLI 0.166.190 for clearer recovery after denied edits and verification of updated drafts.
+
 ## [0.4.239] - 2026-12-17
 
 - Avoid a redundant scheduled refresh after the Sessions Workbench reads fresh state. Manual refresh and action checks still run immediately.

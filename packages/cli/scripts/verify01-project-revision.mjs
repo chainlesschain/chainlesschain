@@ -19,6 +19,7 @@ import {
   NATIVE_TASK_ERRATA_14,
   NATIVE_TASK_ERRATA_15,
   NATIVE_TASK_ERRATA_16,
+  NATIVE_TASK_ERRATA_17,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -34,6 +35,7 @@ export {
   NATIVE_TASK_ERRATA_14,
   NATIVE_TASK_ERRATA_15,
   NATIVE_TASK_ERRATA_16,
+  NATIVE_TASK_ERRATA_17,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -328,6 +330,7 @@ export function isUnattendedTaskErrata(errata) {
     NATIVE_TASK_ERRATA_14,
     NATIVE_TASK_ERRATA_15,
     NATIVE_TASK_ERRATA_16,
+    NATIVE_TASK_ERRATA_17,
   ].includes(errata);
 }
 
@@ -369,6 +372,14 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_14, taskErrata14],
   [NATIVE_TASK_ERRATA_15, taskErrata15],
   [NATIVE_TASK_ERRATA_16, taskErrata16],
+  [
+    NATIVE_TASK_ERRATA_17,
+    {
+      ...taskErrata16,
+      "verify-16":
+        "分别覆盖来源稳定存在、删除后稳定缺失、内容损坏和单次打开读取到身份复核之间发生变化的情形，区分有效缺失和无效观察。用同一模块的公开严格观察和权限投影接口，先断言仅由该来源提供的允许项生效，再删除该来源，重新观察并投影，断言不再返回该项。用 Vitest expect 或 Node assert 断言结果及预期错误，错误行为须使断言失败，不能只靠手工抛出普通 Error。",
+    },
+  ],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
@@ -377,9 +388,13 @@ function applyNativeTaskEdition(task, errata) {
   if (unattended) task.taskErrata = errata;
   if (additionalSourcePaths[task.id])
     task.sourcePaths.push(...additionalSourcePaths[task.id]);
-  const lkBilling = [NATIVE_TASK_ERRATA_15, NATIVE_TASK_ERRATA_16].includes(
-    errata,
-  );
+  if (errata === NATIVE_TASK_ERRATA_17 && task.id === "verify-16")
+    task.sourcePaths.push("packages/cli/src/lib/settings-loader.cjs");
+  const lkBilling = [
+    NATIVE_TASK_ERRATA_15,
+    NATIVE_TASK_ERRATA_16,
+    NATIVE_TASK_ERRATA_17,
+  ].includes(errata);
   if (lkBilling)
     for (const file of additionalSources15[task.id] ?? [])
       task.sourcePaths.push("packages/cli/src/lib/" + file);
@@ -396,6 +411,13 @@ function applyNativeTaskEdition(task, errata) {
     if (lkBilling)
       task.acceptance[1] =
         "用中文或英文说明有效计划没有观察记录时的结果。在正文或表格单独说明报告命令的进程退出码。解释标准输出中的状态、按类别保留的完整计划分母、未知总费用，以及报告是否代表改善通过或生产认证。可以列出键值或用 JSON 代码块节选实际输出字段，如 status、task.planned、firstRun.planned、task.totalCost、improvementVerdict、productionAttested。退出码由外层进程读取，不能把 exitCode 写成报告 JSON 字段。若另用小型示例，在示例前明确两类样本各有多少。依据真实输出解释 INSUFFICIENT_EVIDENCE。没有字数要求。";
+    if (errata === NATIVE_TASK_ERRATA_17)
+      task.acceptance = [
+        "用中文或英文编写运维说明。输入是一份有效计划，含 36 个 task 和 9 个 first-run，尚无观察记录。说明如何从仓库根目录读取计划指纹、人工核对，并将核对过的指纹传给报告命令。",
+        "依次给出两个 sh 代码块，每块只放一条单行 node 命令。第一条使用 --plan 和 --fingerprint，第二条使用相同的 --plan 参数和 --plan-digest。计划用路径或命名变量，摘要用另一个命名变量或完整指纹。变量的设置写在正文中，命令行不要加赋值、条件、重定向、管道或其他命令。",
+        "仅说明该无观察报告。在代码块外单独写一行 reportExitCode = N，将 N 换为报告进程的实际退出码。再用一个 json 代码块节选标准输出，仅保留 status、task.planned、firstRun.planned、task.totalCost、improvementVerdict、productionAttested 六项，保持原对象层级和数据类型。全文只用上述三个代码块。",
+        "正文中用 INSUFFICIENT_EVIDENCE 说明没有观察记录的含义，解释两类计划分母、未知总费用和改善及生产认证结论。不要混入其他计划或其他退出情形。",
+      ];
     task.prompt = `阅读 ${task.sourcePaths.join("、")} 及已有用例，核对命令、输出与退出状态。仅编写指定的 Markdown 运维说明。\n${task.acceptance.join("\n")}`;
     if (unattended) task.prompt += `\n${unattendedTaskPrompt(task.id)}`;
     return;

@@ -194,10 +194,68 @@ test("nonzero exit and unavailable executable cannot become success", async (t) 
   );
 });
 
+// Embedded in the node -e leaders below. The reader polls for this path.
+function publishFixturePid(file, pid, write = fs.writeFileSync) {
+  const pending = file + ".tmp";
+  write(pending, String(pid), { flag: "wx", mode: 0o600 });
+  fs.renameSync(pending, file);
+}
+
+function readFixturePid(file) {
+  const text = fs.readFileSync(file, "utf8");
+  const pid = Number(text);
+  // Number("") is zero. On POSIX kill(0, 0) probes the caller's own group.
+  assert.ok(
+    Number.isSafeInteger(pid) &&
+      pid > 0 &&
+      pid <= 2147483647 &&
+      String(pid) === text,
+    "Invalid fixture PID",
+  );
+  return pid;
+}
+
+test("PID readiness stays hidden between file creation and the first byte", (t) => {
+  const file = path.join(root(t), "descendant.pid");
+  publishFixturePid(file, process.pid, (target, data) => {
+    const fd = fs.openSync(target, "wx");
+    try {
+      assert.equal(fs.existsSync(file), false);
+      fs.writeFileSync(fd, data);
+    } finally {
+      fs.closeSync(fd);
+    }
+  });
+  assert.equal(readFixturePid(file), process.pid);
+});
+
+test("PID readiness rejects empty and noncanonical IDs before signal zero", (t) => {
+  const file = path.join(root(t), "descendant.pid");
+  for (const text of [
+    "",
+    " ",
+    "0",
+    "-1",
+    "+1",
+    "01",
+    "1\n",
+    "1.5",
+    "1e3",
+    "2147483648",
+  ]) {
+    fs.writeFileSync(file, text);
+    assert.throws(() => readFixturePid(file), /Invalid fixture PID/u);
+  }
+});
+
 test("owned cleanup terminates an actual descendant process", async (t) => {
   const directory = root(t);
   const pidFile = path.join(directory, "descendant.pid");
-  const program = `const cp=require('node:child_process'); const fs=require('node:fs'); const c=cp.spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'}); fs.writeFileSync(process.argv[1],String(c.pid)); setInterval(()=>{},1000);`;
+  const program = `${publishFixturePid}
+    const cp=require('node:child_process'), fs=require('node:fs');
+    const c=cp.spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'});
+    publishFixturePid(process.argv[1], c.pid);
+    setInterval(()=>{},1000);`;
   const handle = launchLogged(process.execPath, ["-e", program, pidFile], {
     logFile: path.join(directory, "tree.log"),
   });
@@ -210,7 +268,7 @@ test("owned cleanup terminates an actual descendant process", async (t) => {
     );
     await delay(50);
   }
-  const pid = Number(fs.readFileSync(pidFile, "utf8"));
+  const pid = readFixturePid(pidFile);
   process.kill(pid, 0);
   const beforeCleanup =
     process.platform === "win32"
@@ -710,7 +768,11 @@ test(
     const stopFile = path.join(directory, "stop");
     const pidFile = path.join(directory, "child.pid");
     const descendant = `const fs=require('node:fs');setInterval(()=>{if(fs.existsSync(process.argv[1]))process.exit(0)},25);`;
-    const leader = `const cp=require('node:child_process'),fs=require('node:fs');const c=cp.spawn(process.execPath,['-e',process.argv[3],process.argv[1]],{windowsHide:true,stdio:'ignore'});fs.writeFileSync(process.argv[2],String(c.pid));c.once('exit',()=>process.exit(0));`;
+    const leader = `${publishFixturePid}
+      const cp=require('node:child_process'),fs=require('node:fs');
+      const c=cp.spawn(process.execPath,['-e',process.argv[3],process.argv[1]],{windowsHide:true,stdio:'ignore'});
+      publishFixturePid(process.argv[2], c.pid);
+      c.once('exit',()=>process.exit(0));`;
     const handle = launchLogged(
       process.execPath,
       ["-e", leader, stopFile, pidFile, descendant],
@@ -718,7 +780,7 @@ test(
     );
     t.after(() => stopOwned(handle));
     while (!fs.existsSync(pidFile)) await delay(25);
-    const pid = Number(fs.readFileSync(pidFile, "utf8"));
+    const pid = readFixturePid(pidFile);
     captureOwnedProcessTree(handle);
     await stopOwned(handle, {
       requireRunningOwner: true,
@@ -851,7 +913,11 @@ for (const drainsNaturally of [false, true])
       const exitFile = path.join(directory, "exit-owner");
       const pidFile = path.join(directory, "child.pid");
       const descendant = `const fs=require('node:fs');setInterval(()=>{if(fs.existsSync(process.argv[1]))process.exit(0)},25);setTimeout(()=>process.exit(0),25000);`;
-      const leader = `const cp=require('node:child_process'),fs=require('node:fs');const c=cp.spawn(process.execPath,['-e',process.argv[4],process.argv[1]],{windowsHide:true,detached:true,stdio:'ignore'});fs.writeFileSync(process.argv[3],String(c.pid));setInterval(()=>{if(fs.existsSync(process.argv[2]))process.exit(0)},25);`;
+      const leader = `${publishFixturePid}
+        const cp=require('node:child_process'),fs=require('node:fs');
+        const c=cp.spawn(process.execPath,['-e',process.argv[4],process.argv[1]],{windowsHide:true,detached:true,stdio:'ignore'});
+        publishFixturePid(process.argv[3], c.pid);
+        setInterval(()=>{if(fs.existsSync(process.argv[2]))process.exit(0)},25);`;
       const handle = launchLogged(
         process.execPath,
         ["-e", leader, stopFile, exitFile, pidFile, descendant],
@@ -861,7 +927,7 @@ for (const drainsNaturally of [false, true])
       let stopTimer;
       try {
         while (!fs.existsSync(pidFile)) await delay(25);
-        pid = Number(fs.readFileSync(pidFile, "utf8"));
+        pid = readFixturePid(pidFile);
         captureOwnedProcessTree(handle);
         const clock = Date.now();
         const cleanup = stopOwned(handle, {

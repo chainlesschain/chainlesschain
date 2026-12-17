@@ -1,0 +1,48 @@
+{
+  "attempts": [
+    {
+      "originalSampleId": "verify-15",
+      "run": 49836609043,
+      "round": 0,
+      "platform": "linux",
+      "plannedPlatform": "linux",
+      "entry": "jetbrains",
+      "deliveryArtifact": 17023259025,
+      "deliveryDigest": "sha256:9e22b5b52730b94219a5c5632f35c10a1e3156b6dfce0472cdb04483158988f3",
+      "acceptanceArtifact": 17030031304,
+      "acceptanceDigest": "sha256:f8ae51ca6c51717873514a51ad26df8e2a81bb746ee8e0e324b131b383975879",
+      "stage": "native-generation",
+      "reason": "DIAGNOSTIC_LK_PROVIDER_ERROR",
+      "detail": "LK returned a provider error in the HTTP 200 stream. The final request has no complete usage.",
+      "requests": 13,
+      "complete": 12,
+      "correctionsConsumed": 0,
+      "replacementSampleId": "verify-15",
+      "replacementRun": 49848468005,
+      "replacementDeliveryArtifact": 17026912673,
+      "replacementAcceptanceArtifact": 17025863147
+    },
+    {
+      "originalSampleId": "verify-04",
+      "run": 49836609043,
+      "round": 1,
+      "platform": "linux",
+      "plannedPlatform": "linux",
+      "entry": "cli",
+      "deliveryArtifact": 17032475004,
+      "deliveryDigest": "sha256:00cb792f8bb53974d4f48ec9be2437fa31d0ba99617dc9765e4ed5bb02d30f02",
+      "acceptanceArtifact": 17033096320,
+      "acceptanceDigest": "sha256:018d76ac436f2f8585b668581ee47751cdb72b0820c65953208bd28a2b935462",
+      "stage": "native-generation",
+      "reason": "DIAGNOSTIC_TIMEOUT_USAGE_UNKNOWN",
+      "detail": "The native delivery deadline expired with an outstanding request and incomplete usage. Retain the last independently verified result.",
+      "requests": 71,
+      "complete": 70,
+      "correctionsConsumed": 0,
+      "replacementSampleId": "verify-04",
+      "replacementRun": 49915474676,
+      "replacementDeliveryArtifact": 17055016998,
+      "replacementAcceptanceArtifact": 17056160008
+    }
+  ]
+}

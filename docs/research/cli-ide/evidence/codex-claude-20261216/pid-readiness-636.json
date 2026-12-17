@@ -1,0 +1,172 @@
+{
+  "scope": "PID readiness race in the diagnostic test fixture only",
+  "source": {
+    "pr": 636,
+    "repository": "chainlesschain/chainlesschain",
+    "runId": "49961869206",
+    "jobId": "154008910997",
+    "url": "https://github.com/chainlesschain/chainlesschain/actions/runs/49961869206/job/154008910997",
+    "commit": "56d8183493e8a660f7c934a7f50fa6feb6f04a91",
+    "host": "macos-15-intel",
+    "node": "22.12.0",
+    "result": "failure",
+    "location": "scripts/__tests__/verify01-diagnostic-process.test.mjs:267:10",
+    "testBegin": 197,
+    "logExcerpt": [
+      "2026-12-17T03:55:35.2979120Z # {\"kind\":\"verify01-owned-descendant-survivor/v1\",\"beforeCleanup\":{\"available\":false,\"reason\":\"invalid-process-id\"},\"afterCleanup\":{\"available\":false,\"reason\":\"invalid-process-id\"}}",
+      "2026-12-17T03:55:35.3955170Z not ok 57 - owned cleanup terminates an actual descendant process",
+      "2026-12-17T03:55:35.4227370Z   duration_ms: 10564.259833",
+      "2026-12-17T03:55:35.4532260Z     owned descendant survived cleanup",
+      "2026-12-17T03:55:35.5340370Z     true !== false"
+    ],
+    "evidence": "The job failed in node --test before UI host evidence was produced. The upload step reported no files at 03:55:55Z.",
+    "comparison": [
+      {
+        "jobId": "154008911137",
+        "name": "jetbrains (windows-latest)",
+        "passLine": "2026-12-17T03:23:45.2020812Z ok 57 - owned cleanup terminates an actual descendant process"
+      },
+      {
+        "jobId": "154008911177",
+        "name": "jetbrains (ubuntu-latest)",
+        "passLine": "2026-12-17T03:29:42.8440227Z ok 57 - owned cleanup terminates an actual descendant process"
+      }
+    ]
+  },
+  "finding": {
+    "observed": "The failure followed stopOwned returning. Both diagnostic snapshots rejected an invalid process identifier before collecting any process state.",
+    "mechanism": "The writer created the final path before writing the PID. The reader accepted path existence, then Number of the empty string yielded 0. On POSIX, signal zero to PID 0 checks the caller's process group and may succeed for the full 10-second window.",
+    "limitation": "The macOS log does not contain the raw PID or its file bytes. Neither a live descendant nor a zombie was observed. The deterministic replay reproduces the erroneous readiness condition and both diagnostics, without claiming the actual macOS PID.",
+    "scope": "Only the polling fixture writers and readers changed. The POSIX and Windows cleanup implementation and the original signal checks and 10-second reaping assertion are unchanged."
+  },
+  "replay": {
+    "host": "Windows x64",
+    "node": "v22.20.0",
+    "base": "411e89cfaa1c3efe1d4f5947ccca2875b69e204a",
+    "sourcesLfSha256": {
+      "scripts/__tests__/verify01-diagnostic-process.test.mjs": {
+        "original": "ef3674fecf21a84dc16004276a4bd137ea6ed1ca163052f4321d9ed94833105c",
+        "local": "8e2849cd00c60e74495bbcacd535821c735f55345c58a7a99b69a3484f2d8d30"
+      },
+      "scripts/lib/verify01-diagnostic-process.mjs": {
+        "original": "15a81bd86ad7ca24f5566014c0c709e5432877b89aa79fb4f5aba6826a05eba0",
+        "local": "15a81bd86ad7ca24f5566014c0c709e5432877b89aa79fb4f5aba6826a05eba0"
+      },
+      "scripts/diagnostics/owned-descendant-campaign.mjs": {
+        "original": "e70be812396242b2153f03059e29e2b496355102489309138159b0fa6ab02a11",
+        "local": "e70be812396242b2153f03059e29e2b496355102489309138159b0fa6ab02a11"
+      }
+    },
+    "unchangedCheckBlockLfSha256": "298cb3c475d932cc27047865c27c3fb5680a445f6baa31cbd10207f7900d2cc8",
+    "oldReaderProbe": {
+      "input": "",
+      "coercedPid": 0,
+      "diagnostic": {
+        "available": false,
+        "reason": "invalid-process-id"
+      },
+      "probes": 0,
+      "matchedBothOriginalDiagnostics": true
+    },
+    "before": {
+      "method": "Extract direct write and Number(readFileSync(...)) into the test helpers, pause after exclusive create and before writing the first byte. Test invalid numeric representations independently.",
+      "tap": [
+        "not ok 1 - PID readiness stays hidden between file creation and the first byte",
+        "not ok 2 - PID readiness rejects empty and noncanonical IDs before signal zero",
+        "# pass 0",
+        "# fail 2"
+      ]
+    },
+    "after": {
+      "command": "node --test --test-reporter=tap scripts/__tests__/verify01-diagnostic-process.test.mjs scripts/__tests__/owned-descendant-campaign.test.mjs",
+      "tap": [
+        "ok 20 - PID readiness stays hidden between file creation and the first byte",
+        "ok 21 - PID readiness rejects empty and noncanonical IDs before signal zero",
+        "ok 22 - owned cleanup terminates an actual descendant process",
+        "ok 29 - POSIX confirms group disappearance after leader exits and descendant ignores TERM # SKIP",
+        "ok 30 - POSIX transient EPERM probe retains ownership until actual disappearance # SKIP",
+        "ok 31 - POSIX persistent EPERM probes cannot fabricate cleanup confirmation # SKIP",
+        "# tests 40",
+        "# pass 37",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 3"
+      ]
+    },
+    "isolatedTarget": {
+      "command": "node scripts/diagnostics/owned-descendant-campaign.mjs --rounds 3 --output <new-directory>",
+      "rounds": [
+        {
+          "round": 1,
+          "exitCode": 0,
+          "tapSha256": "05f2fd638c46ef92a23bf0c27057307ecc5a93678221edf34a35a5aa32765a9e",
+          "tap": [
+            "TAP version 13",
+            "# Subtest: owned cleanup terminates an actual descendant process",
+            "ok 1 - owned cleanup terminates an actual descendant process",
+            "  ---",
+            "  duration_ms: 1841.7263",
+            "  type: 'test'",
+            "  ...",
+            "1..1",
+            "# tests 1",
+            "# suites 0",
+            "# pass 1",
+            "# fail 0",
+            "# cancelled 0",
+            "# skipped 0",
+            "# todo 0",
+            "# duration_ms 1914.1045"
+          ]
+        },
+        {
+          "round": 2,
+          "exitCode": 0,
+          "tapSha256": "f980ee6554a17a55ce4a210262aeeec5fd8101cf53f1030c09a3cdeba7c96dfc",
+          "tap": [
+            "TAP version 13",
+            "# Subtest: owned cleanup terminates an actual descendant process",
+            "ok 1 - owned cleanup terminates an actual descendant process",
+            "  ---",
+            "  duration_ms: 4512.539",
+            "  type: 'test'",
+            "  ...",
+            "1..1",
+            "# tests 1",
+            "# suites 0",
+            "# pass 1",
+            "# fail 0",
+            "# cancelled 0",
+            "# skipped 0",
+            "# todo 0",
+            "# duration_ms 4590.09"
+          ]
+        },
+        {
+          "round": 3,
+          "exitCode": 0,
+          "tapSha256": "b21720758955069e41e912f9407e02fd8cc41b8e5e243c16e4b818634a193f50",
+          "tap": [
+            "TAP version 13",
+            "# Subtest: owned cleanup terminates an actual descendant process",
+            "ok 1 - owned cleanup terminates an actual descendant process",
+            "  ---",
+            "  duration_ms: 5253.4265",
+            "  type: 'test'",
+            "  ...",
+            "1..1",
+            "# tests 1",
+            "# suites 0",
+            "# pass 1",
+            "# fail 0",
+            "# cancelled 0",
+            "# skipped 0",
+            "# todo 0",
+            "# duration_ms 5311.5982"
+          ]
+        }
+      ]
+    },
+    "limits": "Windows x64 engineering replay. No hosted rerun, macOS replacement verdict, or release acceptance."
+  }
+}

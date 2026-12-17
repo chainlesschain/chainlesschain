@@ -1,0 +1,266 @@
+{
+  "date": "2026-12-16T22:34:42.260Z",
+  "source": "41314d2d01c2dbc83926ab7cca627f2111990f6d",
+  "workingTree": true,
+  "sourceDigests": {
+    "packages/cli/src/runtime/agent-core.js": "c1967b563808fcf138c1028e3142d25651d3d74b5d0f62386ed455c30390cc47",
+    "packages/cli/src/lib/read-file-loop-guard.js": "77e149e26afffdaa82b46ff472964dfe84ad58baf535372450d74c3df98f3503",
+    "packages/cli/src/lib/file-import-diagnostics.js": "bf8d7be48b8d3a769da5b9a8a6d47d5e4d7082fbf73e19e6ed4d56b075bcd026",
+    "packages/cli/__tests__/unit/agent-core-import-feedback.test.js": "d3d40613eefae2e716d7f22524e110cc5e97d1b80d3a5a8ef26302e5fcab411e"
+  },
+  "engineeringOnly": true,
+  "scope": "Static replay of archived target-module page evidence and importer statements in memory only. Windows CLI process smoke with local custom provider, one-shot and persistent IDE stream contracts. No IDE UI, external model or execution of candidate code. No reassessment of prior independent acceptance.",
+  "evidence": {
+    "replay-named-exports-receipts.mjs": {
+      "sha256": "eb783e1984042dd121411a980ab47cd681af0e857270ad4c5cafb09b480fcc2f",
+      "results": [
+        {
+          "kind": "engineering-only",
+          "sample": "04",
+          "run": "49915474676",
+          "aid": "17055016998",
+          "frozen": "880aa659c923a313bf682a87a854adaa36b76866",
+          "total": 23528,
+          "pageCount": 8,
+          "projected": 7,
+          "covered": 12403,
+          "simultaneous": [],
+          "summary": [
+            {
+              "request": 22,
+              "visible": 0,
+              "paths": "checked",
+              "names": "unverified",
+              "verified": 0,
+              "unverified": 2,
+              "warnings": []
+            },
+            {
+              "request": 32,
+              "visible": 5365,
+              "paths": "checked",
+              "names": "unverified",
+              "verified": 0,
+              "unverified": 2,
+              "warnings": []
+            },
+            {
+              "request": 35,
+              "visible": 0,
+              "paths": "checked",
+              "names": "unverified",
+              "verified": 0,
+              "unverified": 2,
+              "warnings": []
+            },
+            {
+              "request": 39,
+              "visible": 0,
+              "paths": "checked",
+              "names": "unverified",
+              "verified": 0,
+              "unverified": 2,
+              "warnings": []
+            },
+            {
+              "request": 45,
+              "visible": 0,
+              "paths": "checked",
+              "names": "unverified",
+              "verified": 0,
+              "unverified": 2,
+              "warnings": []
+            },
+            {
+              "request": 57,
+              "visible": 0,
+              "paths": "checked",
+              "names": "unverified",
+              "verified": 0,
+              "unverified": 2,
+              "warnings": []
+            }
+          ]
+        },
+        {
+          "kind": "engineering-only",
+          "sample": "09",
+          "run": "49836609043",
+          "aid": "17035051394",
+          "frozen": "880aa659c923a313bf682a87a854adaa36b76866",
+          "total": 13072,
+          "pageCount": 17,
+          "projected": 17,
+          "covered": 13072,
+          "simultaneous": [4, 5, 49, 50],
+          "summary": [
+            {
+              "request": 16,
+              "visible": 5895,
+              "paths": "checked",
+              "names": "checked",
+              "verified": 2,
+              "unverified": 0,
+              "warnings": [
+                {
+                  "line": 5,
+                  "column": 3,
+                  "code": "MISSING_NAMED_EXPORT"
+                }
+              ]
+            },
+            {
+              "request": 36,
+              "visible": 1078,
+              "paths": "checked",
+              "names": "checked",
+              "verified": 2,
+              "unverified": 0,
+              "warnings": [
+                {
+                  "line": 5,
+                  "column": 3,
+                  "code": "MISSING_NAMED_EXPORT"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "replay-named-exports-entries.mjs": {
+      "sha256": "ad7b4b79cb81bc53652c9e1770b09869e6a7345271975886e89695043d2556db",
+      "results": [
+        {
+          "entry": "cli",
+          "requests": 7,
+          "uses": 6,
+          "results": 6,
+          "pass": true,
+          "scoped": true,
+          "settled": true,
+          "delivered": true,
+          "stage": [
+            {
+              "paths": "checked",
+              "names": "unverified",
+              "checked": 0,
+              "unchecked": 2,
+              "testsExecuted": false,
+              "warnings": []
+            },
+            {
+              "paths": "checked",
+              "names": "checked",
+              "checked": 2,
+              "unchecked": 0,
+              "testsExecuted": false,
+              "warnings": [
+                {
+                  "line": 1,
+                  "column": 23,
+                  "code": "MISSING_NAMED_EXPORT"
+                }
+              ]
+            },
+            {
+              "paths": "checked",
+              "names": "checked",
+              "checked": 2,
+              "unchecked": 0,
+              "testsExecuted": false,
+              "warnings": []
+            }
+          ],
+          "readback": true
+        },
+        {
+          "entry": "vscode",
+          "requests": 7,
+          "uses": 6,
+          "results": 6,
+          "pass": true,
+          "scoped": true,
+          "settled": true,
+          "delivered": true,
+          "stage": [
+            {
+              "paths": "checked",
+              "names": "unverified",
+              "checked": 0,
+              "unchecked": 2,
+              "testsExecuted": false,
+              "warnings": []
+            },
+            {
+              "paths": "checked",
+              "names": "checked",
+              "checked": 2,
+              "unchecked": 0,
+              "testsExecuted": false,
+              "warnings": [
+                {
+                  "line": 1,
+                  "column": 23,
+                  "code": "MISSING_NAMED_EXPORT"
+                }
+              ]
+            },
+            {
+              "paths": "checked",
+              "names": "checked",
+              "checked": 2,
+              "unchecked": 0,
+              "testsExecuted": false,
+              "warnings": []
+            }
+          ],
+          "readback": true
+        },
+        {
+          "entry": "jetbrains",
+          "requests": 7,
+          "uses": 6,
+          "results": 6,
+          "pass": true,
+          "scoped": true,
+          "settled": true,
+          "delivered": true,
+          "stage": [
+            {
+              "paths": "checked",
+              "names": "unverified",
+              "checked": 0,
+              "unchecked": 2,
+              "testsExecuted": false,
+              "warnings": []
+            },
+            {
+              "paths": "checked",
+              "names": "checked",
+              "checked": 2,
+              "unchecked": 0,
+              "testsExecuted": false,
+              "warnings": [
+                {
+                  "line": 1,
+                  "column": 23,
+                  "code": "MISSING_NAMED_EXPORT"
+                }
+              ]
+            },
+            {
+              "paths": "checked",
+              "names": "checked",
+              "checked": 2,
+              "unchecked": 0,
+              "testsExecuted": false,
+              "warnings": []
+            }
+          ],
+          "readback": true
+        }
+      ]
+    }
+  }
+}
