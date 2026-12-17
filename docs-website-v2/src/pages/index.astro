@@ -147,14 +147,14 @@ const badges = [
         </div>
 
         <p class="animate-fade-in-delay-3 mt-5 text-sm text-muted max-w-3xl">
-          <a class="font-semibold text-ember hover:underline" href="#sol-verification">OpenAI / Sol：36 项维护任务 + 9 次独立首次安装累计全部通过，45/45 →</a>
-          <span class="block mt-1">跨版本累计，包含修复源码后的补测；原冻结项目 41/45 单独保留。</span>
+          <a class="font-semibold text-ember hover:underline" href={releaseStatus.followUpEvidence}>VERIFY01 五项跟进均已通过，修复随本版发布 →</a>
+          <span class="block mt-1">五项通过回执来自两组构建。上一轮完整候选为 40/45，独立首装 9/9。</span>
         </p>
         <p class="animate-fade-in-delay-3 mt-5 text-sm text-muted max-w-3xl">
-          CLI {CLI_VERSION} 上下文压缩后，Agent 可以接着读取大文件。Web 聊天和 Cowork 在当前标签页保留发送失败的草稿。 <a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>查看升级指南 →</a>
+          {releaseStatus.sourceMainStatusZh} <a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>查看升级指南 →</a>
         </p>
         <p class="mt-3 text-xs text-muted leading-relaxed max-w-3xl">
-          Open VSX {VSCODE_VERSION} 推荐 CLI {releaseStatus.openVsxRecommendedCliVersion}。JetBrains 商店公开版 {JETBRAINS_VERSION} 推荐 CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}。CLI CI 和 CLI Strict Sandbox 的 Linux 与 Windows 检查全部通过，macOS 检查因托管容量不足延后，延期项已记入 npm 发布凭据。<a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>查看发布验证范围</a>。<a class="text-ember hover:underline" href={ANDROID_RELEASE_URL}>{releaseStatus.productVersion} 客户端</a>的安装包由上游 GitHub 仓库独立提供。主线核对至 {SOURCE_HEAD_COMMIT}。
+          Open VSX {VSCODE_VERSION} 推荐 CLI {releaseStatus.openVsxRecommendedCliVersion}。JetBrains {JETBRAINS_VERSION} 推荐 CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}。<a class="text-ember hover:underline" href={releaseStatus.releaseEvidence}>查看三渠道下载核验</a>。<a class="text-ember hover:underline" href={ANDROID_RELEASE_URL}>{releaseStatus.productVersion} 客户端</a>由上游 GitHub 仓库独立发行。发布源码为 {SOURCE_HEAD_COMMIT}。
         </p>
 
         <!-- Trust badges -->

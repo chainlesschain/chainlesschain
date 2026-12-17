@@ -2,9 +2,9 @@
 
 ## 当前公开版本与源码核对（2026-12-17）
 
-CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。两个插件均已公开，可直接下载。上下文压缩后，Agent 可以接着读取大文件。Web 聊天和 Cowork 在当前标签页保留发送失败的草稿。 [安装与恢复](./cli-ide-update-2026-12-17-190)
+CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。本版完善相对导入诊断、写入拒绝提示和 VERIFY01 草稿预检。升级指南也介绍如何继续读取大文件，以及在 Web 聊天和 Cowork 中找回未发出的草稿。[安装与恢复](./cli-ide-update-2026-12-17-190)
 
-公开 CLI 对应 [`b0216bfcc0ffd8c64280f40137a6dd7a63ba6132`](https://github.com/chainlesschain/chainlesschain/commit/b0216bfcc0ffd8c64280f40137a6dd7a63ba6132)。CLI CI 和 CLI Strict Sandbox 的 Linux 与 Windows 检查全部通过，macOS 检查因托管容量不足延后，延期项已记入 npm 发布凭据。 [任务记录](./ide-task-worklog) · [npm 回读](https://github.com/chainlesschain/chainlesschain/actions/runs/49934269356/artifacts/17062388026)
+三个公开包来自同一发布提交。CLI CI 和 CLI Strict Sandbox 的 Linux 与 Windows 检查全部通过，npm 凭据记录了 macOS 延期。两款 IDE 通过了完整平台检查。[发布源码 `bdba779cf3`](https://github.com/chainlesschain/chainlesschain/commit/bdba779cf3644753250d4c46a2368df1488cf6f9) · [三渠道下载核验](https://github.com/longfa/chainlesschain/blob/3f5491ef090b20759470b64c3cb09fbadc5bb453/docs/research/cli/evidence/release190-public/publication.json) · [任务记录](./ide-task-worklog)
 
 ## 历史版本与源码核对（2026-11-19）
 

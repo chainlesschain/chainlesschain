@@ -4,9 +4,9 @@
 
 CLI **0.166.190** pairs with Open VSX **0.37.226** and JetBrains **0.4.240**. Both extensions are available. Run `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`, restart the terminal or editor, and run `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.190) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html) · [Runtime design](https://design.chainlesschain.com/release-runtime-update-2026-12-17-190.html)
 
-The CLI checks the latest saved draft and keeps the diagnostics for signed zero and non-finite values. Complete module reads support named-import diagnostics. CLI CI and CLI Strict Sandbox passed on Linux and Windows. The npm gate records the macOS deferral. Automatic promotion remains on hold (**NOT_PAID_READY / NOT_ADMITTED / HOLD**). [Release record](https://github.com/chainlesschain/chainlesschain/actions/runs/49998879009)
+The CLI improves named-import diagnostics and reports which tool call was denied a write. VERIFY01 tasks with signed preflight enabled recheck changed drafts. All three packages come from the same release commit. The CLI gates passed on Linux and Windows with a documented macOS deferral. Both IDE extensions passed their full platform checks. Automatic promotion remains on hold (**NOT_PAID_READY / NOT_ADMITTED / HOLD**). [Release source `bdba779cf3`](https://github.com/chainlesschain/chainlesschain/commit/bdba779cf3644753250d4c46a2368df1488cf6f9) · [Download verification](docs/research/cli/evidence/release190-public/publication.json)
 
-The five follow-ups passed independent acceptance across two sets of builds. This release includes their fixes. The preceding VERIFY01 candidate retains its 40/45 score. [Acceptance record](https://github.com/longfa/chainlesschain/blob/0817ef3a6de56a5eac102d4efb180570f252b511/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md)
+The five follow-ups passed independent acceptance across two sets of builds. This release includes their fixes. The preceding VERIFY01 candidate scored 40/45 overall and 9/9 on independent first installations. [Acceptance record](docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md#五项独立复测和共用运行时修复)
 
 ## CLI 0.166.170 public pairing
 
