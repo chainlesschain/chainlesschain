@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+import { PassThrough } from "node:stream";
 import {
   mkdtempSync,
   mkdirSync,
@@ -13,6 +15,7 @@ import test from "node:test";
 
 import {
   isRobotStartupFailure,
+  runGradle,
   captureHostDiagnostics,
   createFakeCliEnvironment,
   findPluginArchive,
@@ -432,6 +435,162 @@ function writeMetrics(testContext, records) {
   );
   return metricsPath;
 }
+
+function gradleFixture(t, task = "uiSmokeTest", failStop = false) {
+  const { capture } = diagnosticFixture(t);
+  const child = Object.assign(new EventEmitter(), {
+    stdout: new PassThrough(),
+    stderr: new PassThrough(),
+  });
+  const captured = { stdout: "", stderr: "" };
+  for (const stream of ["stdout", "stderr"])
+    child[stream].on("data", (data) => {
+      captured[stream] = (captured[stream] + data).slice(-250_000);
+    });
+  const exit = (code) => {
+    child.stdout.end();
+    child.stderr.end();
+    child.emit("close", code, code === null ? "SIGTERM" : null);
+  };
+  const fallback = setTimeout(() => exit(1), 500);
+  t.after(() => clearTimeout(fallback));
+  const launches = [],
+    stops = [];
+  const result = runGradle([task, "--rerun-tasks"], capture, "fixture", {
+    launch(args, root, label, options) {
+      launches.push({ args, options });
+      return { child, captured };
+    },
+    failureGraceMs: 20,
+    closeGraceMs: 20,
+    async stop(target) {
+      stops.push(target);
+      if (failStop) throw new Error("simulated cleanup failure");
+      exit(null);
+    },
+  });
+  return { child, exit, result, launches, stops, capture };
+}
+
+test("a confirmed UI failure bounds Gradle shutdown and preserves the first failure", async (t) => {
+  const { child, result, launches, stops, capture } = gradleFixture(t);
+  child.stdout.write(
+    "IdeUiSmokeTest > chainlessChainChatAndControlJourney() FAI",
+  );
+  child.stdout.write(
+    "LED\r\n    java.net.SocketTimeoutException: Read timed out\r\n",
+  );
+  child.stdout.write(
+    "        at example.RemoteRobot.runJs(RemoteRobot.kt:5)\n",
+  );
+  child.stdout.write(
+    "IdeUiSmokeTest > installedChatSendsQueueSteerAndStop() SKIPPED\n",
+  );
+  child.stdout.write(
+    "NativeTranscriptProbeTest > acceptsOnlyTheCurrentValidatedFixtureIdentity() PASSED\n",
+  );
+  child.stdout.write("unrelated output\n".repeat(16000));
+  child.stderr.write(
+    "robot server at http://127.0.0.1:8082 did not come up within 180s",
+  );
+  await assert.rejects(result, (error) => {
+    assert.match(error.message, /chainlessChainChatAndControlJourney/);
+    assert.match(error.message, /java.net.SocketTimeoutException/);
+    assert.match(error.processOutput, /Read timed out/);
+    assert.match(error.processOutput, /RemoteRobot.runJs/);
+    assert.equal(isRobotStartupFailure(error), false);
+    return true;
+  });
+  assert.deepEqual(stops, [child]);
+  assert.equal(launches.length, 1);
+  assert.deepEqual(launches[0].args, [
+    "uiSmokeTest",
+    "--fail-fast",
+    "--console=plain",
+    "--rerun-tasks",
+  ]);
+  assert.equal(launches[0].options.detached, true);
+  const diagnostic = JSON.parse(
+    readFileSync(path.join(capture, "fixture.failure.json"), "utf8"),
+  );
+  assert.equal(diagnostic.shutdownTimedOut, true);
+  assert.equal(diagnostic.closed, true);
+  assert.equal(diagnostic.exception, "java.net.SocketTimeoutException");
+  assert.equal(diagnostic.signal, "SIGTERM");
+});
+
+test("UI failure remains authoritative on normal close, including an incorrect zero exit", async (t) => {
+  const { child, result, stops, exit } = gradleFixture(t);
+  child.stdout.write(
+    "AnotherProbeTest > checksVisibility() FAILED\n    java.lang.AssertionError: missing panel\n",
+  );
+  child.stdout.write(
+    "robot server at http://localhost:8082 did not come up within 180s\n",
+  );
+  child.stdout.write("LaterTest > another() FAILED\n");
+  exit(0);
+  await assert.rejects(result, (error) => {
+    assert.match(error.message, /checksVisibility/);
+    assert.equal(isRobotStartupFailure(error), false);
+    return true;
+  });
+  assert.equal(stops.length, 0);
+});
+
+test("an unclosed process cannot hide the UI failure or trigger another startup", async (t) => {
+  const { child, result, stops, capture } = gradleFixture(
+    t,
+    "uiSmokeTest",
+    true,
+  );
+  child.stdout.write(
+    "StartupTest > connect() FAILED\n    java.lang.IllegalStateException: robot server at http://localhost:8082 did not come up within 180s\n",
+  );
+  await assert.rejects(result, (error) => {
+    assert.match(error.message, /StartupTest > connect\(\) FAILED/);
+    assert.match(error.message, /did not close within/);
+    assert.equal(isRobotStartupFailure(error), false);
+    return true;
+  });
+  assert.deepEqual(stops, [child]);
+  assert.equal(child.stdout.destroyed, true);
+  assert.equal(child.stderr.destroyed, true);
+  const diagnostic = JSON.parse(
+    readFileSync(path.join(capture, "fixture.failure.json"), "utf8"),
+  );
+  assert.equal(diagnostic.shutdownTimedOut, true);
+  assert.equal(diagnostic.stopFailed, true);
+  assert.equal(diagnostic.closed, false);
+});
+
+test("a failed Robot connection before IDE interaction retains the one startup retry", async (t) => {
+  const { child, result, exit, stops } = gradleFixture(t);
+  child.stdout.write(
+    "AnotherProbeTest > checksVisibility() FAILED\n    java.lang.IllegalStateException: robot server at http://localhost:8082 did not come up within 180s - is runIdeForUiTests running?\n",
+  );
+  exit(1);
+  await assert.rejects(result, isRobotStartupFailure);
+  assert.equal(stops.length, 0);
+});
+
+for (const task of ["uiSmokeTest", "compileUiTestJava"])
+  test(`no failure deadline starts for ordinary ${task} output`, async (t) => {
+    const { child, result, launches, exit, stops } = gradleFixture(t, task);
+    child.stdout.write(
+      "JustATest > method() PASSED\n> Task :uiSmokeTest FAILED\n",
+    );
+    child.stdout.write(
+      "an unrelated log containing ProbeTest > method() FAILED\n",
+    );
+    if (task !== "uiSmokeTest")
+      child.stdout.write("ProbeTest > method() FAILED\n");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    exit(0);
+    assert.equal(await result, 0);
+    assert.equal(stops.length, 0);
+    if (task !== "uiSmokeTest")
+      assert.deepEqual(launches[0].args, [task, "--rerun-tasks"]);
+  });
 
 test("recognizes the UI test's Remote Robot startup timeout", () => {
   const error = new Error("Gradle UI smoke test failed");

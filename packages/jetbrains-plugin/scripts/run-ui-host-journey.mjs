@@ -2,6 +2,7 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { once } from "node:events";
 import {
   chmodSync,
   createWriteStream,
@@ -16,6 +17,8 @@ import {
 } from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import { createInterface } from "node:readline";
+import { finished } from "node:stream/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { verifyConversationRecovery } from "./conversation-recovery-evidence.mjs";
 import { verifyNativeTranscriptEvidence } from "./native-transcript-evidence.mjs";
@@ -263,25 +266,141 @@ export function createFakeCliEnvironment(
   );
 }
 
-async function runGradle(args, logRoot, label) {
-  const { child, captured } = launchGradle(args, logRoot, label);
-  const exitCode = await new Promise((resolve, reject) => {
-    child.once("error", reject);
-    child.once("close", (code, signal) => {
-      if (code === 0) resolve(0);
-      else {
-        const error = new Error(
-          `${label} failed with ${signal ? `signal ${signal}` : `exit ${code}`}`,
+export async function runGradle(
+  args,
+  logRoot,
+  label,
+  {
+    launch = launchGradle,
+    stop = stopProcessTree,
+    failureGraceMs = 60_000,
+    closeGraceMs = 5_000,
+  } = {},
+) {
+  const smoke = args[0] === "uiSmokeTest";
+  const { child, captured, logs } = launch(
+    smoke
+      ? [args[0], "--fail-fast", "--console=plain", ...args.slice(1)]
+      : args,
+    logRoot,
+    label,
+    { detached: smoke },
+  );
+  const closed = once(child, "close").then(
+    ([code, signal]) => ({ code, signal }),
+    (error) => ({ error }),
+  );
+  let firstFailure;
+  let timer;
+  let lines;
+  // Gradle's single test worker can hang after reporting a failed test.
+  // Give it time to flush XML and screenshots. No deadline runs before a
+  // complete test failure line, regardless of how long a healthy test takes.
+  const deadline = new Promise((resolve) => {
+    if (!smoke) return;
+    lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
+    lines.on("line", (line) => {
+      if (!firstFailure) {
+        if (!/^[\w.$]+Test > [\w$]+\(\) FAILED$/u.test(line)) return;
+        firstFailure = { test: line, detail: "", cause: "" };
+        timer = setTimeout(() => resolve(null), failureGraceMs);
+      } else if (firstFailure.detail.length < 8192) {
+        if (!firstFailure.cause && line.trim())
+          firstFailure.cause = line.trim().slice(0, 512);
+        firstFailure.detail = (firstFailure.detail + line + "\n").slice(
+          0,
+          8192,
         );
-        error.processOutput = `${captured.stdout}\n${captured.stderr}`;
-        reject(error);
       }
     });
   });
-  return exitCode;
+  let exit = await Promise.race([closed, deadline]);
+  clearTimeout(timer);
+  const shutdownTimedOut = !exit;
+  let stopFailed = false;
+  if (shutdownTimedOut) {
+    try {
+      await stop(child);
+    } catch {
+      stopFailed = true;
+    }
+    exit = await Promise.race([
+      closed,
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(null), closeGraceMs);
+      }),
+    ]);
+    clearTimeout(timer);
+    if (!exit) {
+      // A descendant may still hold a pipe. Preserve what we have and let
+      // the driver stop the IDE and collect evidence even without close.
+      if (processAlive(child)) {
+        try {
+          child.kill("SIGKILL");
+        } catch {
+          stopFailed = true;
+        }
+      }
+      child.stdout.destroy();
+      child.stderr.destroy();
+      child.unref?.();
+      logs?.stdout.end();
+      logs?.stderr.end();
+    }
+  }
+  lines?.close();
+  const { code, signal } = exit || {};
+  if (!firstFailure && exit?.error) throw exit.error;
+  if (!firstFailure && code === 0) return 0;
+  const status = signal ? `signal ${signal}` : `exit ${code}`;
+  const error = new Error(`${label} failed with ${status}`);
+  error.processOutput = `${captured.stdout}\n${captured.stderr}`;
+  if (firstFailure) {
+    const { test, cause, detail } = firstFailure;
+    const exception = /^[\w.$]+(?=:|$)/u.exec(cause)?.[0] || null;
+    error.message =
+      `${label}: ${test} (${exception || "unknown exception"})` +
+      (shutdownTimedOut
+        ? `. Gradle did not close within ${failureGraceMs}ms after failure`
+        : "");
+    error.processOutput = `${test}\n${detail}\n${error.processOutput}`;
+    error.uiTestFailure = { cause, shutdownTimedOut };
+    if (logs)
+      await Promise.allSettled([finished(logs.stdout), finished(logs.stderr)]);
+    try {
+      writeFileSync(
+        path.join(logRoot, `${label}.failure.json`),
+        JSON.stringify({
+          test,
+          exception,
+          failureGraceMs,
+          shutdownTimedOut,
+          stopFailed,
+          closed: Boolean(exit && !exit.error),
+          code: code ?? null,
+          signal: signal ?? null,
+        }) + "\n",
+        { encoding: "utf8", mode: 0o600, flag: "wx" },
+      );
+    } catch (writeError) {
+      process.stderr.write(
+        `[jetbrains-ui-host] failure metadata unavailable: ${writeError.code}\n`,
+      );
+    }
+  }
+  throw error;
 }
 
 export function isRobotStartupFailure(error) {
+  if (error?.uiTestFailure) {
+    // Ignore unrelated startup messages printed after an executed failure.
+    return (
+      !error.uiTestFailure.shutdownTimedOut &&
+      /^java\.lang\.IllegalStateException: robot server at http:\/\/(?:127\.0\.0\.1|localhost):\d+ did not come up within \d+s(?: - is runIdeForUiTests running\?)?$/u.test(
+        error.uiTestFailure.cause,
+      )
+    );
+  }
   const details = [error?.message, error?.processOutput]
     .filter(Boolean)
     .join("\n");
@@ -333,11 +452,13 @@ function processAlive(child) {
 }
 
 async function stopProcessTree(child) {
-  if (!processAlive(child)) return;
+  if (!processAlive(child) || !Number.isSafeInteger(child.pid) || child.pid < 1)
+    return;
   if (process.platform === "win32") {
     spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
       windowsHide: true,
       stdio: "ignore",
+      timeout: 5_000,
     });
     for (let attempt = 0; attempt < 10 && processAlive(child); attempt += 1) {
       await delay(500);
@@ -1216,7 +1337,15 @@ export async function runJourney(options) {
             );
           }
         }
-        await waitForRobotStopped(options.robotUrl);
+        try {
+          await waitForRobotStopped(options.robotUrl);
+        } catch (error) {
+          if (!phaseError) throw error;
+          process.stderr.write(
+            `[jetbrains-ui-host] Robot cleanup failed: ${error.message}\n`,
+          );
+          throw phaseError;
+        }
         if (!phaseError) break;
         if (attempt === 1 && isRobotStartupFailure(phaseError)) {
           process.stderr.write(
