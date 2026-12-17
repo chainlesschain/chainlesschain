@@ -4,7 +4,7 @@ layout: home
 hero:
   name: ChainlessChain
   text: 去中心化个人 AI 管理平台
-  tagline: "CLI 0.166.188 与配套 IDE 插件已公开"
+  tagline: "CLI 0.166.189 大文件续读与会话恢复"
   image:
     src: /logo.png
     alt: ChainlessChain Logo
@@ -21,9 +21,9 @@ hero:
 
 features:
   - icon: ⚠️
-    title: CLI 长任务自动推进
-    details: "普通任务默认不限模型轮次，Agent 自动执行已授权的下一步并核验交付。"
-    link: /chainlesschain/cli-ide-update-2026-12-15-188
+    title: 大文件续读与会话恢复
+    details: "上下文压缩后继续读取大文件，断线后核对消息是否送达。"
+    link: /chainlesschain/cli-ide-update-2026-12-17-189
   - icon: 🔗
     title: CLI / IDE 与桌面目标草稿
     details: "CLI .140 修复损坏工具参数恢复与可信摘要；桌面目标草稿互通仍需匹配客户端构建、显式授权及原生确认，CLI 或插件发布不能替代产品验收。"
@@ -74,8 +74,8 @@ features:
     link: /chainlesschain/desktop-model-governance
   - icon: 🧑‍💻
     title: CLI 和 IDE 配套版本
-    details: "Open VSX 0.37.224 和 JetBrains 0.4.238 已公开，两款扩展均推荐 CLI 0.166.188。"
-    link: /chainlesschain/cli-ide-update-2026-12-15-188
+    details: "配套插件为 Open VSX 0.37.225 和 JetBrains 0.4.239。两个插件均已公开，可直接下载。"
+    link: /chainlesschain/cli-ide-update-2026-12-17-189
   - icon: 🔐
     title: 安全优先
     details: 本地优先、权限控制、会话恢复、Process Broker、跨平台沙箱与加密配置清单共同保护 Agent 执行边界。
@@ -100,11 +100,11 @@ features:
   </div>
 </div>
 
-## 当前公开版本（2026-12-15）
+## 当前公开版本（2026-12-17）
 
-CLI **0.166.188**、Open VSX **0.37.224** 和 JetBrains **0.4.238** 已公开并可下载。给 CLI 输入任务后，Agent 会自动执行下一项已授权操作，并按检查清单核验交付。 [升级指南与商店状态](/chainlesschain/cli-ide-update-2026-12-15-188)
+CLI **0.166.189** 配套 Open VSX **0.37.225** 和 JetBrains **0.4.239**。两个插件均已公开，可直接下载。上下文压缩后，Agent 可以接着读取大文件。Web 聊天和 Cowork 在当前标签页保留发送失败的草稿。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-189.html)
 
-VERIFY01 的历史全量实测使用 CLI **0.166.184**，严格通过 **28/45**，其中普通任务 **25/36**、首次安装 **3/9**。 [逐项结果](https://github.com/longfa/chainlesschain/blob/39a4dacc43ca9bd9886961b4678e199f3760df58/docs/research/cli/verify01-lk-public184-20261211/README.md)
+此前的 VERIFY01 候选包经修正和补测后累计通过 40/45 项，包括 31 项维护任务和全部 9 项首次安装任务。该成绩保留在原候选包上。后续测试中，4 项在同一组新包上通过，第 5 项在另一组新包上通过。相关修复留到下一版，不能合并为同一版本的 45/45。 [此前候选包的验收记录](https://github.com/longfa/chainlesschain/blob/a760aa77d02e5ecb3e62a5a7c2fca36781cdc277/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md)
 
 ## 历史发行与源码核对（2026-11-21）
 

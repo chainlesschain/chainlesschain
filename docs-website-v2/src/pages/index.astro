@@ -151,10 +151,10 @@ const badges = [
           <span class="block mt-1">跨版本累计，包含修复源码后的补测；原冻结项目 41/45 单独保留。</span>
         </p>
         <p class="animate-fade-in-delay-3 mt-5 text-sm text-muted max-w-3xl">
-          CLI {CLI_VERSION} 的普通任务默认不限模型轮次。Agent 自动执行下一项已授权操作，按检查清单推进并核验交付。显式轮次、预算和权限设置继续生效。 <a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>查看升级指南 →</a>
+          CLI {CLI_VERSION} 上下文压缩后，Agent 可以接着读取大文件。Web 聊天和 Cowork 在当前标签页保留发送失败的草稿。 <a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>查看升级指南 →</a>
         </p>
         <p class="mt-3 text-xs text-muted leading-relaxed max-w-3xl">
-          Open VSX {VSCODE_VERSION} 推荐 CLI {releaseStatus.openVsxRecommendedCliVersion}。JetBrains 商店公开版 {JETBRAINS_VERSION} 推荐 CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}。两套 npm 门禁的 Linux 和 Windows 作业均通过，macOS 因 Runner 容量延后。<a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>查看发布验证范围</a>。<a class="text-ember hover:underline" href={ANDROID_RELEASE_URL}>{releaseStatus.productVersion} 客户端</a>的安装包由上游 GitHub 仓库独立提供。主线核对至 {SOURCE_HEAD_COMMIT}。
+          Open VSX {VSCODE_VERSION} 推荐 CLI {releaseStatus.openVsxRecommendedCliVersion}。JetBrains 商店公开版 {JETBRAINS_VERSION} 推荐 CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}。CLI CI 和 CLI Strict Sandbox 的 Linux 与 Windows 检查全部通过，macOS 检查因托管容量不足延后，延期项已记入 npm 发布凭据。<a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>查看发布验证范围</a>。<a class="text-ember hover:underline" href={ANDROID_RELEASE_URL}>{releaseStatus.productVersion} 客户端</a>的安装包由上游 GitHub 仓库独立提供。主线核对至 {SOURCE_HEAD_COMMIT}。
         </p>
 
         <!-- Trust badges -->

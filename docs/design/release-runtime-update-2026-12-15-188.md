@@ -1,5 +1,7 @@
 # CLI 0.166.188 长任务运行时与 IDE 发布
 
+> 这是 0.166.188 的历史记录。[查看 0.166.189 的更新与验证范围](./release-runtime-update-2026-12-17-189)
+
 CLI **0.166.188**、Open VSX **0.37.224** 和 JetBrains **0.4.238** 已公开。三项发行均绑定源码 `7295c0ee2e06f180a0553d1942dd476cf0a45c59`，两个 IDE 扩展均推荐 CLI `0.166.188`。本页核对的官方主线为 `333cfbd1d3799cbbdc14c8e2b7bebf59a78bb17e`。 [源码](https://github.com/chainlesschain/chainlesschain/commit/7295c0ee2e06f180a0553d1942dd476cf0a45c59) · [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-15-188.html)
 
 ## 普通任务的推进与终止

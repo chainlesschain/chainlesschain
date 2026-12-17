@@ -1,6 +1,8 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
-## [0.37.225] - Candidate
+## [0.37.225] - 2026-12-17
+
+- Show LK balance, usage and model rates in the account panel. Ignore responses from a previous connection or model.
 
 - Recommend CLI 0.166.189 for resuming large file reads after context compaction. The CLI preserves the next page, file version and encoding.
 - Verify Unicode search offsets, UTF-16LE readback and overwrite protection through the VS Code chat panel and a local CLI process.

@@ -1,6 +1,8 @@
 # Changelog — ChainlessChain IDE Bridge (JetBrains)
 
-## [0.4.239] - Candidate
+## [0.4.239] - 2026-12-17
+
+- Avoid a redundant scheduled refresh after the Sessions Workbench reads fresh state. Manual refresh and action checks still run immediately.
 
 - Keep streamed Markdown intact when a provider request fails. Chat shows the diagnostic and retry guidance separately.
 - Recommend CLI 0.166.189 for resuming large file reads after context compaction and following UTF-16LE search results with the original encoding.
