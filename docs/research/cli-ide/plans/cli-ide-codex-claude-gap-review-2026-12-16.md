@@ -165,9 +165,9 @@
 
 ### 12 月 17 日发布调整
 
-按用户最新安排，先发布已验证的改动。CLI 0.166.189 经 Linux、Windows 两项工作流及子包校验后，通过 GitHub Actions OIDC 发布。macOS 托管容量不足时在两项工作流中显式记录延后。CLI 公开回读通过后再发布 VS Code 0.37.225 和 JetBrains 0.4.239，两款 IDE 仍须完成各自完整矩阵。
+按用户最新安排，先发布已验证的改动。CLI 0.166.189 经 Linux、Windows 两项工作流及子包校验后，通过 GitHub Actions OIDC 发布。两项工作流均记录了 macOS 托管容量不足造成的延后。CLI 公开回读通过后，两款 IDE 在各自完整矩阵通过后发布。Open VSX 0.37.225 和 JetBrains 0.4.239 均已公开，已逐一核对下载内容。详见[发布与验收记录](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#本次发布)。
 
-[下一版的五项工作](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#下一版的五项跟进)覆盖 04 计价、09 历史来源、16 设置观察、25 写入拒绝和 34 报告说明。原生试题优先使用 LK。新题与验收变更单独登记，旧分数保留。macOS 不可用时，补测可按原生入口改用 Windows 或 Linux，记录替代关系和实际宿主。
+[下一版的五项工作](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#下一版的五项跟进)覆盖 04 计价、09 历史来源、16 设置观察、25 写入拒绝和 34 报告说明。原生试题优先使用 LK。新题与验收变更单独登记，旧分数保留。五项均已取得独立通过回执，四项在一组构建上通过，04 在后续构建上通过。原候选包成绩仍为 40/45。macOS 不可用时，补测可按原生入口改用 Windows 或 Linux，记录替代关系和实际宿主。
 
 ### 图片钩子扩展（已实施）
 

@@ -8,7 +8,7 @@
 
 ## 当前进度
 
-**本轮已确认通过 40/45（88.9%）。** 常规 31/36，首次安装 9/9。可归因 43 项中 40 项通过、3 项失败，通过率 93.0%，另有 2 项待定。[逐轮结果和触发证据](#12-月-17-日发布分工与五项跟进)单列外部中断和同配置补测。按 12 月 17 日用户调整，先发布已验证的改动，余下五项进入后续版本。CLI 0.166.189 已公开。配套版本是 VS Code 0.37.225 和 JetBrains 0.4.239。下一版的[五项独立复测](#五项独立复测和共用运行时修复)在同一组包上通过 4/5，04 在后续包单独复测通过。按问题 ID 追踪已结案 5 项，剩余 0 项。
+**本轮已确认通过 40/45（88.9%）。** 常规 31/36，首次安装 9/9。可归因 43 项中 40 项通过、3 项失败，通过率 93.0%，另有 2 项待定。[逐轮结果和触发证据](#12-月-17-日发布分工与五项跟进)单列外部中断和同配置补测。按 12 月 17 日用户调整，先发布已验证的改动，余下五项进入后续版本。CLI 0.166.189、Open VSX 0.37.225 和 JetBrains 0.4.239 均已公开，已下载并核对[发布凭据](../../cli/evidence/release189-public/publication.json)。下一版的[五项独立复测](#五项独立复测和共用运行时修复)在同一组包上通过 4/5，04 在后续包单独复测通过。按问题 ID 追踪已结案 5 项，剩余 0 项。
 
 **旧包记录。** [完整 36+9 验收](https://github.com/longfa/chainlesschain/actions/runs/49774479740)已于北京时间 18:24 启动，45 项已收到首次回执，可归因 30 项，20 项通过、10 项失败，15 项外部中断。初始可计分通过率 **66.7%**。同入口补齐 15 项后，首轮 27/45（60%），一修新增 5 项，二修新增 3 项，原轮最终 **35/45（77.8%）**，尚差 10 项，待计分 0 项。常规任务通过 29/36，首装通过 6/9。另有 1 份原稿用新检查器独立重验通过。定向验收与旧候选的结果均不填入这 45 个槽位。
 
@@ -629,7 +629,19 @@ Windows JetBrains 首装的合成输入 `claude-99-sonnet` 触发了一个可独
 
 [CLI 0.166.189](https://www.npmjs.com/package/chainlesschain/v/0.166.189) 已由 [GitHub Actions OIDC](https://github.com/chainlesschain/chainlesschain/actions/runs/49934269356) 发布。首个发布尝试成功。[发布检查](../../cli/evidence/release189-public/cli-release-gate.json)与发布前查询完全一致，记录了两项工作流的 macOS 延期。CLI CI 55 项通过、3 项按配置跳过。[来源证明](../../cli/evidence/release189-public/chainlesschain-npm-provenance.json)的提交和签名通过。[Windows 隔离安装](../../cli/evidence/release189-public/npm-install.json)从官方 npm 获取并核对 446 项依赖，禁用安装脚本，10 个内部固定版本均匹配。标准下载地址短暂返回 404，恢复后获取的 9,806,812 字节与托管制品一致。版本命令、代理能力、会话模块和 Core DB 基本操作通过。
 
-[VS Code 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/49938210347)和 [JetBrains 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/49938486375)均在 npm 公开回读后从同一 IDE 提交启动。三平台检查随标签执行。
+[VS Code 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/49938210347)和 [JetBrains 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/49938486375)均在 npm 公开回读后从同一 IDE 提交启动。[发布源码 PR #634](https://github.com/chainlesschain/chainlesschain/pull/634)在 6 项必需检查通过后合并，合并树与插件标签源码相同。另有附加检查发现开发依赖与 Windows 验收器问题，见[独立跟进 PR #635](https://github.com/chainlesschain/chainlesschain/pull/635)。该 PR 的安全审计、Windows 2025.2 宿主和六项必需检查均通过，已合并。附加 [Windows 单元测试分片](https://github.com/chainlesschain/chainlesschain/actions/runs/49938859755/job/153947360744)首次安装 `node-datachannel` 预编译包超时，随后两次安装遇到 `better-sqlite3` 目录占用，未执行该分片的测试。
+
+[Open VSX 0.37.225](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.225) 已公开。下载的 VSIX 和标签构建的 SHA-256 均为 `1239ea1e7958e064f3888c04e501703ef4f095360ba728bc9c568ca06ca2ea93`。本次标签工作流未发布到 Microsoft Marketplace。
+
+[JetBrains 0.4.239 正式标签的宿主回读](../../cli/evidence/release189-public/jetbrains-hosts.json)核对了 6 个原始归档的 SHA-256。每个宿主先预热 40 次，再采样 100 次，均只有 398 次必要的会话状态读取。用本地固定输入测量从点击恢复到工作台显示等待输入的耗时，未包含模型推理。全部 600 次均低于 2 秒。
+
+| 宿主        | 2024.2 P95 | 2025.2 P95 | 两个版本的最大值 |
+| ----------- | ---------: | ---------: | ---------------: |
+| Linux       |     357 ms |     363 ms |           410 ms |
+| Windows     |     696 ms |     676 ms |         1,050 ms |
+| macOS Intel |   1,597 ms |   1,318 ms |         1,895 ms |
+
+[JetBrains 标签首次构建](https://github.com/chainlesschain/chainlesschain/actions/runs/49938486375/job/153964119376)在 Gradle 配置阶段被 Maven Central 限流。[三次下载日志](https://github.com/chainlesschain/chainlesschain/actions/runs/49938486375/artifacts/17070078506)均记录 Kotlin Gradle 插件 BOM 1.9.24 返回 HTTP 429。此时没有执行上传。只重试[同一标签的失败作业](https://github.com/chainlesschain/chainlesschain/actions/runs/49938486375/job/153975047131)，保留六个真实宿主的结果。
 
 [旧预检的 macOS 2024.2 记录](https://github.com/chainlesschain/chainlesschain/actions/runs/49917451507/artifacts/17064853228)完成 40 次预热和 75/100 次正式采样。第 75 次已显示 `needs_input`。在 `openInputDialog` 调度回复点击时 Remote Robot 读取超时。最后一条会话仍待回复，不足以证明 CLI 回复超时。预检失败后作业又等待约 96 分钟才取消。该次结果未用于证明达标。正式标签在相同提交重新执行全套宿主检查。
 
@@ -642,6 +654,10 @@ Windows JetBrains 首装的合成输入 `claude-99-sonnet` 触发了一个可独
 [PR #634 的 Windows 2025.2 宿主](https://github.com/chainlesschain/chainlesschain/actions/runs/49938859674/job/153922068647)在停止后恢复的检查中出现 `2 !== 1`。[原始事件](https://github.com/chainlesschain/chainlesschain/actions/runs/49938859674/artifacts/17066783998)显示 Windows 重用了进程号 6304。两个进程实例的 UUID 和会话不同，只有后一次初始化属于本次停止操作。[检查器修复](https://github.com/longfa/chainlesschain/commit/150c2fc9886a277a7760f33ebe0e2dc946b5eb83)使用启动时记录的实例 ID、进程号、会话与时间范围，旧回执没有实例 ID 时仍要求进程号唯一。[原件离线回放](../evidence/codex-claude-20261216/jetbrains-stop-windows-20261217.json)在修复前重现，修复后通过。重复初始化、重复结果、错误进程、时间重叠、实例缺失和复用目标会话这六个反例均被拒绝，相关测试 96 项通过。保留原作业的失败结论。
 
 [同一 PR 的附加审计](https://github.com/chainlesschain/chainlesschain/actions/runs/49938859770/job/153944241071)报告了 [Vite 开发依赖公告](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7)。[后续锁文件修复](https://github.com/longfa/chainlesschain/commit/4648fb1e31df389ba9557e37651f2404a7b3762c)将根目录和独立桌面项目的 Vite 更新到 7.3.8，[其余锁项保持不变](../evidence/codex-claude-20261216/vite-locks-20261217.json)。根项目首次安装因网络重置中断，在另一干净目录完整安装后通过项目审计。原始审计仍报告已有豁免的 `decompress` 严重项。独立桌面项目和 CLI 生产安装验证禁用了安装脚本，后者未安装 Vite。此次改动没有重新发布 CLI 或桌面端。
+
+[JetBrains 0.4.239 上传作业](https://github.com/chainlesschain/chainlesschain/actions/runs/49938486375/job/153975047131)已完成冒烟测试、单元测试、兼容性验证和 npm 前置核验，Marketplace 接收上传。[构建归档](https://github.com/chainlesschain/chainlesschain/actions/runs/49938486375/artifacts/17073710801)的 SHA-256 与 GitHub 记录一致。内层可安装 ZIP 的 SHA-256 是 `2e79fce54d35c3b891d6ccdbe05b4a0670e52e22599f800c62247b91e49452f8`。[商店公开列表](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge/versions)最初仅显示 0.4.238。北京时间 10:40 已确认 [0.4.239 公开下载](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1238066)获批且可见。商店 ZIP 的 SHA-256 为 `bf0fd6f169c7c32f62cdebdc65a8747c25fa919b8d81dad236f2f9a222c24748`。与构建归档相比，ZIP 字节不同，两个文件的内容逐一匹配。[三渠道回读](../../cli/evidence/release189-public/publication.json)区分成功上传和公开可下载。
+
+[PR #635 的 Windows ARM64 附加检查](https://github.com/chainlesschain/chainlesschain/actions/runs/49949750229/job/153968561789)使用 2026.2.0.1 宿主。重启后，测试驱动发现菜单和触发动作分别使用两次调用。两次调用之间弹窗已消失。同期截图出现 WSL 终端，尚不能确认唯一诱因。[原始记录及离线复现](../evidence/codex-claude-20261216/model-menu-replay-635.json)保留原失败。[测试驱动修复](https://github.com/longfa/chainlesschain/commit/b105e9b176817165e6487bc7f812f05478f3128e)在同一界面线程任务中打开菜单，核对所属按钮，调用原生动作。仍要求表单可见并完成读回。Zulu 17 和 JBR 21 各通过 23 项，驱动通过 33 项，16 份 UI 测试源码编译通过。未在更新后的驱动上重测该 ARM64 宿主。
 
 #### 下一版的五项跟进
 
