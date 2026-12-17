@@ -351,8 +351,9 @@ final class IdeUiSmokeTest {
         long deadline = System.nanoTime() + FIND_BUDGET.toNanos();
         String state = "pending";
         while (System.nanoTime() < deadline) {
-            state = String.valueOf(frame.callJs(
-                    "component.getRootPane().getClientProperty('chainlesschain.uiSmoke.projectSave');", true));
+            Object saveState = frame.callJs(
+                    "component.getRootPane().getClientProperty('chainlesschain.uiSmoke.projectSave');", true);
+            state = String.valueOf(saveState);
             if (!"pending".equals(state) && !"saved".equals(state)) {
                 throw new AssertionError("Project settings save did not complete: " + state);
             }
