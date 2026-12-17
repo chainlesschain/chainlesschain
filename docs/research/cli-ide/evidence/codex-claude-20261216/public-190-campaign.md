@@ -25,6 +25,8 @@
 - `verify-04` 的 Linux CLI 预检显示 Anthropic 计价样本误用了 OpenAI 的 30 分钟和 12 小时缓存写入字段。在冻结源码上复现，相同用量改用 Anthropic 的 5 分钟和 1 小时字段后成功计价。正式结果取独立验收回执。[首轮交付](https://github.com/longfa/chainlesschain/actions/runs/50034930127/artifacts/17109308949)
 - `first-run-darwin-vscode` 已使用 Linux VS Code 替代。该替代运行在第 21 次请求收到 LK 流内 `upstream_error`，HTTP 状态为 200。重跑保留 Linux VS Code 入口与原首装槽位。[中断回执](https://github.com/longfa/chainlesschain/actions/runs/50045929242/artifacts/17114950327) · [独立重跑](https://github.com/longfa/chainlesschain/actions/runs/50049387716)
 - `verify-09` 和 `verify-36` 的 Windows JetBrains 替代运行在第 11 和第 58 次请求收到 LK 流内 `upstream_error`。独立重跑沿用同一替代宿主和原样本 ID。[09 中断](https://github.com/longfa/chainlesschain/actions/runs/50045929051/artifacts/17114523860) · [36 中断](https://github.com/longfa/chainlesschain/actions/runs/50045929051/artifacts/17115168344) · [独立重跑](https://github.com/longfa/chainlesschain/actions/runs/50053195383)
+- `first-run-darwin-jetbrains` 和 `verify-27` 的 Windows JetBrains 替代运行也在供应商请求阶段中断，分别沿用同宿主、同入口重跑。[首装重跑](https://github.com/longfa/chainlesschain/actions/runs/50053673971) · [27 重跑](https://github.com/longfa/chainlesschain/actions/runs/50054645932)
+- `verify-12` 的候选已交付，独立验收在安装锁定依赖时因 npm 临时缓存文件冲突退出。保留候选并重做验收，无需再次调用模型。验收器已经增加针对临时缓存 `EEXIST` 的一次空缓存重试，持续出现同一错误时记录为基础设施中断。[设置回执](https://github.com/longfa/chainlesschain/actions/runs/50045929077/job/154286039454) · [仅重跑验收](https://github.com/longfa/chainlesschain/actions/runs/50054929358)
 
 Linux CLI 首装交付使用了错误的相对导入。Vitest 能指出无法解析的模块与导入方，但原先的候选预检只返回测试文件和加载失败类别。已修正 CLI 预检，只在导入方是获准的候选测试文件时转达相对模块名，并验证绝对路径、包名和带查询参数的内容会被过滤。公开版的原始判定与纠正回执保留。[首轮验收](https://github.com/longfa/chainlesschain/actions/runs/50045928954/job/154286161367) · [同入口纠正](https://github.com/longfa/chainlesschain/actions/runs/50053754557)
 

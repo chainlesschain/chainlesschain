@@ -68,8 +68,11 @@ function isExternalProviderFailure(broker) {
 function roundOutcome(row, stage, providerInterrupted, rejectedDraft) {
   if (row.passed) return "passed";
   if (
-    row.check?.failure?.code === "RUNBOOK_CHECKER_INTERRUPTED" &&
-    row.check.failure.stage === "infrastructure"
+    [row.setup, row.check].some(
+      (phase) =>
+        phase?.failure?.code === "RUNBOOK_CHECKER_INTERRUPTED" &&
+        phase.failure.stage === "infrastructure",
+    )
   )
     return "external";
   if (

@@ -1610,6 +1610,59 @@ function transientPrebuildDownload(result) {
   );
 }
 
+function npmCacheCollision(result) {
+  const stderr = result.stderr ?? "";
+  return (
+    result.status === 239 &&
+    !result.error &&
+    !result.signal &&
+    /^npm error code EEXIST$/mu.test(stderr) &&
+    /^npm error syscall open$/mu.test(stderr) &&
+    /^npm error path \/tmp\/npm-cache\/_cacache\/tmp\/[a-f0-9]{8,64}$/mu.test(
+      stderr,
+    ) &&
+    /^npm error errno -17$/mu.test(stderr)
+  );
+}
+
+export function installLockedReviewDependencies(runner, npmCacheDir) {
+  const command = (cacheDir) => [
+    "npm",
+    "ci",
+    "--workspace",
+    "packages/cli",
+    // The frozen project supplies happy-dom through the desktop workspace.
+    "--workspace",
+    "desktop-app-vue",
+    "--include-workspace-root=false",
+    "--legacy-peer-deps",
+    "--ignore-scripts",
+    "--no-audit",
+    "--no-fund",
+    "--cache",
+    "/tmp/npm-cache",
+    ...(cacheDir ? ["--prefer-offline"] : []),
+    "--userconfig",
+    "/dev/null",
+  ];
+  const first = runner.run(command(npmCacheDir), { setup: true, npmCacheDir });
+  // A fresh setup container gives npm a new temporary cache for its retry.
+  const result = npmCacheCollision(first)
+    ? runner.run(command(), { setup: true })
+    : first;
+  if (npmCacheCollision(result)) {
+    runbookFailure(
+      "infrastructure",
+      "RUNBOOK_CHECKER_INTERRUPTED",
+      "unresolved",
+      [
+        "Locked dependency installation hit an npm temporary cache collision again.",
+      ],
+    );
+  }
+  return result;
+}
+
 export function runReviewStage(
   workspaceInput,
   spec,
@@ -1654,29 +1707,9 @@ export function runReviewStage(
         ),
         "setup must not preinstall answer deliverables",
       );
-      const npmCacheDir = process.env.CC_VERIFY01_NPM_CACHE_DIR;
-      const installation = runner.run(
-        [
-          "npm",
-          "ci",
-          "--workspace",
-          "packages/cli",
-          // In the frozen project happy-dom belongs to the desktop workspace,
-          // although its tests are imported by CLI/IDE acceptance modules.
-          "--workspace",
-          "desktop-app-vue",
-          "--include-workspace-root=false",
-          "--legacy-peer-deps",
-          "--ignore-scripts",
-          "--no-audit",
-          "--no-fund",
-          "--cache",
-          "/tmp/npm-cache",
-          ...(npmCacheDir ? ["--prefer-offline"] : []),
-          "--userconfig",
-          "/dev/null",
-        ],
-        { setup: true, npmCacheDir },
+      const installation = installLockedReviewDependencies(
+        runner,
+        process.env.CC_VERIFY01_NPM_CACHE_DIR,
       );
       requireCondition(
         installation.status === 0 &&
