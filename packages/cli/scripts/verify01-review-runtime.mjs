@@ -1596,6 +1596,20 @@ export function runReviewMutation(workspace, spec, mutant, runner, mutation) {
   }
 }
 
+// Match only the locked installer's own transient download errors. A Docker
+// timeout, a missing build or a mixed diagnostic must still fail setup.
+function transientPrebuildDownload(result) {
+  return (
+    result.status === 1 &&
+    !result.signal &&
+    !result.error &&
+    !result.stdout?.trim() &&
+    /^prebuild-install warn install (?:Request timed out|socket hang up|read ECONNRESET|connect ETIMEDOUT [0-9a-f:.]+:443|getaddrinfo EAI_AGAIN [a-z0-9.-]+)$/u.test(
+      result.stderr?.trim(),
+    )
+  );
+}
+
 export function runReviewStage(
   workspaceInput,
   spec,
@@ -1676,15 +1690,20 @@ export function runReviewStage(
       // place it below the CLI workspace. Resolve the package and its installer
       // from the same CLI authority used by the evaluator; never mutate npm's
       // locked dependency tree to manufacture a second copy.
-      const native = runner.run(
-        [
-          "node",
-          "--input-type=commonjs",
-          "--eval",
-          'const path=require("node:path"),{createRequire}=require("node:module"),cliRequire=createRequire("/workspace/packages/cli/package.json"),packageFile=cliRequire.resolve("better-sqlite3/package.json"),packageRequire=createRequire(packageFile); process.chdir(path.dirname(packageFile)); packageRequire(packageRequire.resolve("prebuild-install/bin.js"));',
-        ],
-        { setup: true },
-      );
+      const nativeCommand = [
+        "node",
+        "--input-type=commonjs",
+        "--eval",
+        'const path=require("node:path"),{createRequire}=require("node:module"),cliRequire=createRequire("/workspace/packages/cli/package.json"),packageFile=cliRequire.resolve("better-sqlite3/package.json"),packageRequire=createRequire(packageFile); process.chdir(path.dirname(packageFile)); packageRequire(packageRequire.resolve("prebuild-install/bin.js"));',
+      ];
+      // Reuse the stage deadline and record each attempt in executions.
+      let native = runner.run(nativeCommand, { setup: true });
+      for (
+        let retry = 0;
+        retry < 2 && transientPrebuildDownload(native);
+        retry++
+      )
+        native = runner.run(nativeCommand, { setup: true });
       requireCondition(
         native.status === 0 && !native.error && !native.signal,
         "locked SQLite native prebuild installation failed",
