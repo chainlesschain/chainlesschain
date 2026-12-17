@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openEvolutionDurableStore } from "../fixtures/evolution-durable-store.js";
 import { openRevocationReleaseRegistry } from "../fixtures/skill-revocation-release-registry.js";
 import {
@@ -181,19 +181,22 @@ describe("actual participating Registry writer exclusion", () => {
     expect(other.orderKey).toBe(releaseControl.orderKey);
     expect(reopened.readActive("safe-refactor")).toEqual(value.readActive());
   });
-  it.each([
+  describe.each([
     "after-journal",
     "after-prepare",
     "after-pointer",
     "after-finalize",
-  ])(
-    "keeps exclusion during a real transition awaiting %s and releases only after cleanup",
-    async (phase) => {
-      const ready = deferred(),
-        finish = deferred();
+  ])("real release transition at %s", (phase) => {
+    let registry, ready, finish;
+
+    beforeEach(async () => {
+      // Seed the durable stores under the hook budget. The test budget covers
+      // the rollback, lock contention and cleanup it is meant to verify.
+      ready = deferred();
+      finish = deferred();
       let armed = false;
-      const { input, value } = await fixture({
-        onTransition: async (current) => {
+      registry = await fixture({
+        async onTransition(current) {
           if (armed && current === phase) {
             ready.resolve();
             await finish.promise;
@@ -201,12 +204,21 @@ describe("actual participating Registry writer exclusion", () => {
         },
       });
       armed = true;
+    });
+
+    it("holds writer exclusion until cleanup", async () => {
+      const { input, value } = registry;
       const pending = value.rollbackTo(
         value.baseline.releaseDigest,
         `maintenance:await-${phase}`,
       );
       try {
-        await ready.promise;
+        await Promise.race([
+          ready.promise,
+          pending.then(() => {
+            throw new Error(`Rollback completed before reaching ${phase}`);
+          }),
+        ]);
         let calls = 0;
         await expect(
           withSkillRegistryMaintenance(input, () => {
@@ -220,8 +232,8 @@ describe("actual participating Registry writer exclusion", () => {
         ).toBe(true);
       } finally {
         finish.resolve();
+        await pending;
       }
-      await pending;
       expect(value.readActive().release.releaseDigest).toBe(
         value.baseline.releaseDigest,
       );
@@ -234,8 +246,8 @@ describe("actual participating Registry writer exclusion", () => {
       await withSkillRegistryMaintenance(input, (context) =>
         expect(context.assertCurrent()).toBe(true),
       );
-    },
-  );
+    });
+  });
   it("releases both locks after rejection and rejects reentry instead of blocking the owner event loop", async () => {
     const { input, value } = await fixture();
     const sentinel = new Error("TEST maintenance rejected");
