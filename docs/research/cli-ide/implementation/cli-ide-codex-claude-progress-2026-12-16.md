@@ -635,6 +635,14 @@ Windows JetBrains 首装的合成输入 `claude-99-sonnet` 触发了一个可独
 
 [后续驱动修复](https://github.com/longfa/chainlesschain/commit/89d92f7d54d5c45c3782e08a273d516aea5c6895)仅在明确收到 UI 测试失败行之后启动 60 秒的收尾期限，保留异常和失败报告，超期仅终止本次测试所属进程。原样本数、响应门槛和独立检查均未改动。驱动契约 82 项通过，另用真实 Windows 子进程重放失败行和延迟退出。此修复缩短收尾等待，不推断或掩盖原始读超时原因。
 
+[PR #634 的 Docker 检查](https://github.com/chainlesschain/chainlesschain/actions/runs/49938859189)共 6 个分片。第 4 个分片的 [10 题准备回执](https://github.com/chainlesschain/chainlesschain/actions/runs/49938859189/artifacts/17063504326)显示，锁定版本的 SQLite 预编译文件下载 30,261 毫秒后超时，当时尚未执行任何候选或变异。按同一提交[只重试失败分片](https://github.com/chainlesschain/chainlesschain/actions/runs/49938859189/job/153935867564)，准备及验收通过，6/6 成功。此项属于 PR 工程检查，不参与 36+9 计分。
+
+[后续准备流程修复](https://github.com/longfa/chainlesschain/commit/b4c2eace69a7210bc385aba6d06f40d2ed544be0)仅识别锁定安装器的明确短暂网络故障，原阶段截止时间内至多额外下载两次，每次记录命令与结果，探针和哈希校验不变。离线回放采用上述超时及同分片成功下载的回执，保留首次超时后仍能完成探针。Windows 上 43 个 Vitest 用例和 60 个 Node 用例通过。原提交的重试与新代码测试分开记录。
+
+[PR #634 的 Windows 2025.2 宿主](https://github.com/chainlesschain/chainlesschain/actions/runs/49938859674/job/153922068647)在停止后恢复的检查中出现 `2 !== 1`。[原始事件](https://github.com/chainlesschain/chainlesschain/actions/runs/49938859674/artifacts/17066783998)显示 Windows 重用了进程号 6304。两个进程实例的 UUID 和会话不同，只有后一次初始化属于本次停止操作。[检查器修复](https://github.com/longfa/chainlesschain/commit/150c2fc9886a277a7760f33ebe0e2dc946b5eb83)使用启动时记录的实例 ID、进程号、会话与时间范围，旧回执没有实例 ID 时仍要求进程号唯一。[原件离线回放](../evidence/codex-claude-20261216/jetbrains-stop-windows-20261217.json)在修复前重现，修复后通过。重复初始化、重复结果、错误进程、时间重叠、实例缺失和复用目标会话这六个反例均被拒绝，相关测试 96 项通过。保留原作业的失败结论。
+
+[同一 PR 的附加审计](https://github.com/chainlesschain/chainlesschain/actions/runs/49938859770/job/153944241071)报告了 [Vite 开发依赖公告](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7)。[后续锁文件修复](https://github.com/longfa/chainlesschain/commit/4648fb1e31df389ba9557e37651f2404a7b3762c)将根目录和独立桌面项目的 Vite 更新到 7.3.8，[其余锁项保持不变](../evidence/codex-claude-20261216/vite-locks-20261217.json)。根项目首次安装因网络重置中断，在另一干净目录完整安装后通过项目审计。原始审计仍报告已有豁免的 `decompress` 严重项。独立桌面项目和 CLI 生产安装验证禁用了安装脚本，后者未安装 Vite。此次改动没有重新发布 CLI 或桌面端。
+
 #### 下一版的五项跟进
 
 [后续源码](https://github.com/longfa/chainlesschain/commit/41314d2d01c2dbc83926ab7cca627f2111990f6d)与本次发布提交分开。[勘误十七](../../cli/verify01-project-revisions/2026-12-17-lk-task-edition-2-errata-17.json)只改变 16 和 34 两道题的题面及行为条件。两题均无对应首装槽位。原包、旧题、检查回执和得分保留。工程回放使用自建控制数据，任何独立通过结论仍以新交付为准。
