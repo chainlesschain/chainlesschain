@@ -1,5 +1,9 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
+## [0.37.226] - Candidate
+
+- Recommend CLI 0.166.190 for named-import diagnostics and verification of updated drafts.
+
 ## [0.37.225] - 2026-12-17
 
 - Show LK balance, usage and model rates in the account panel. Ignore responses from a previous connection or model.

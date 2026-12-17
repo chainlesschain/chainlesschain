@@ -3,6 +3,19 @@
   "releases": [
     {
       "productVersion": null,
+      "cliVersion": "0.166.190",
+      "cliVersions": ["0.166.190"],
+      "date": "2026-12-17",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.190 (candidate, 2026-12-17)",
+          "body": "- Explain missing named exports using complete reads of the authorized module. Preserve partial reads and search evidence during delivery.\n- Keep edit denials attached to the corresponding tool calls and preserve explicit file ranges after a read interruption.\n- Recheck a saved draft after it changes. Keep the newest verdict attached to that draft, and preserve non-finite numbers and signed zero in preflight diagnostics.\n- Pair CLI 0.166.190 with VS Code 0.37.226 and JetBrains 0.4.240 after publication checks."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
       "cliVersion": "0.166.189",
       "cliVersions": ["0.166.189"],
       "date": "2026-12-17",
