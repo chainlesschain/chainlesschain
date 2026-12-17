@@ -8,7 +8,7 @@
 
 ## 当前进度
 
-**本轮已确认通过 40/45（88.9%）。** 常规 31/36，首次安装 9/9。可归因 43 项中 40 项通过、3 项失败，通过率 93.0%，另有 2 项待定。[逐轮结果和触发证据](#12-月-17-日发布分工与五项跟进)单列外部中断和同配置补测。按 12 月 17 日用户调整，先发布已验证的改动，余下五项进入后续版本。CLI 0.166.189 已公开。配套版本是 VS Code 0.37.225 和 JetBrains 0.4.239。下一版的[五项独立复测](#五项独立复测和共用运行时修复)在同一组包上通过 4/5，余下 04 单独复测。
+**本轮已确认通过 40/45（88.9%）。** 常规 31/36，首次安装 9/9。可归因 43 项中 40 项通过、3 项失败，通过率 93.0%，另有 2 项待定。[逐轮结果和触发证据](#12-月-17-日发布分工与五项跟进)单列外部中断和同配置补测。按 12 月 17 日用户调整，先发布已验证的改动，余下五项进入后续版本。CLI 0.166.189 已公开。配套版本是 VS Code 0.37.225 和 JetBrains 0.4.239。下一版的[五项独立复测](#五项独立复测和共用运行时修复)在同一组包上通过 4/5，04 在后续包单独复测通过。按问题 ID 追踪已结案 5 项，剩余 0 项。
 
 **旧包记录。** [完整 36+9 验收](https://github.com/longfa/chainlesschain/actions/runs/49774479740)已于北京时间 18:24 启动，45 项已收到首次回执，可归因 30 项，20 项通过、10 项失败，15 项外部中断。初始可计分通过率 **66.7%**。同入口补齐 15 项后，首轮 27/45（60%），一修新增 5 项，二修新增 3 项，原轮最终 **35/45（77.8%）**，尚差 10 项，待计分 0 项。常规任务通过 29/36，首装通过 6/9。另有 1 份原稿用新检查器独立重验通过。定向验收与旧候选的结果均不填入这 45 个槽位。
 
@@ -631,6 +631,10 @@ Windows JetBrains 首装的合成输入 `claude-99-sonnet` 触发了一个可独
 
 [VS Code 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/49938210347)和 [JetBrains 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/49938486375)均在 npm 公开回读后从同一 IDE 提交启动。三平台检查随标签执行。
 
+[旧预检的 macOS 2024.2 记录](https://github.com/chainlesschain/chainlesschain/actions/runs/49917451507/artifacts/17064853228)完成 40 次预热和 75/100 次正式采样。第 75 次已显示 `needs_input`。在 `openInputDialog` 调度回复点击时 Remote Robot 读取超时。最后一条会话仍待回复，不足以证明 CLI 回复超时。预检失败后作业又等待约 96 分钟才取消。该次结果未用于证明达标。正式标签在相同提交重新执行全套宿主检查。
+
+[后续驱动修复](https://github.com/longfa/chainlesschain/commit/89d92f7d54d5c45c3782e08a273d516aea5c6895)仅在明确收到 UI 测试失败行之后启动 60 秒的收尾期限，保留异常和失败报告，超期仅终止本次测试所属进程。原样本数、响应门槛和独立检查均未改动。驱动契约 82 项通过，另用真实 Windows 子进程重放失败行和延迟退出。此修复缩短收尾等待，不推断或掩盖原始读超时原因。
+
 #### 下一版的五项跟进
 
 [后续源码](https://github.com/longfa/chainlesschain/commit/41314d2d01c2dbc83926ab7cca627f2111990f6d)与本次发布提交分开。[勘误十七](../../cli/verify01-project-revisions/2026-12-17-lk-task-edition-2-errata-17.json)只改变 16 和 34 两道题的题面及行为条件。两题均无对应首装槽位。原包、旧题、检查回执和得分保留。工程回放使用自建控制数据，任何独立通过结论仍以新交付为准。
@@ -682,6 +686,10 @@ Windows 上 9 个 Vitest 文件 515 项通过、1 项跳过。另有 24 个 Node
 [04 各次保存与自建计价对照](../evidence/codex-claude-20261216/followup-5-errata17/pricing-04-revision-control.json)进一步定位到上下文中的旧反馈。第 12 次请求收到一次新稿预检通过通知。第 13–27 次请求仍然带有上一轮的错误信息，当前版本的通过状态已经消失。[状态提示修复](https://github.com/longfa/chainlesschain/commit/082d584a30b9074ba8799f7884a0c7ef1f162c58)复用当前稿的摘要检查，在预算提示中区分当前稿与早期失败。换稿、摘要不符或状态失效时撤销，成功事件仍只发一次。CLI、VS Code 和 JetBrains 共用循环的回放保留第 13–27 次的有效状态，在第 27 次改稿后撤销。回放使用签名计数和模拟预检。专项 134 项通过，扩大到 9 个文件后 520 项通过、1 项跳过。未增加送检或模型调用。
 
 在[新包清单](../../cli/verify01-package-sets/2026-12-17-lk-followup-errata17-assertion-scalar-v8.json)登记[独立未发布构建](https://github.com/longfa/chainlesschain/actions/runs/49935700808/artifacts/17064095786)。核对 28 份源码摘要与两次下载的归档后，[仅复测 04](https://github.com/longfa/chainlesschain/actions/runs/49938564236)，使用同一题、模型、Linux CLI 和空白起稿。该包来源为 `0a5dbdb365`，包含定稿重查和数值差异修复，不含随后完成的 `082d584a30` 状态提示。新包与上表单独计分。
+
+[04 新包首次交付](https://github.com/longfa/chainlesschain/actions/runs/49938564236/artifacts/17063638896)经[独立验收](https://github.com/longfa/chainlesschain/actions/runs/49938564236/artifacts/17064653270)通过，1/1，外部中断 0，待定 0。第 12 次请求首次保存，之后在第 26、58、71 次请求继续改稿。第 71 次请求收到第 19 行执行错误并完成修改，第 72 次请求看到新版本预检通过。最终稿使用 `claude-haiku-5-5`，通过 `aggregateUsage` 和 `priceRollup` 检查不同分布与缓存边界，另核对离线 LK 实扣和退款。[逐次用量](../evidence/codex-claude-20261216/followup-5-errata17/final-draft-04.json)完整 72/72。复查命令为 `node docs/research/cli-ide/evidence/codex-claude-20261216/followup-5-errata17/tally.mjs final-draft-04.json`。无需一修或二修。
+
+**五项跟进按原始 ID 计，已全部获得独立通过回执，剩余 0 项。** 同一版五项的得分为 4/5，后续包单题 1/1。未在后续包对五题或 45 题重跑整轮。两组源码都在 CLI 与 IDE 本次发布提交之后，待下一版发布。
 
 ### 12 月 17 日并行核查记录
 

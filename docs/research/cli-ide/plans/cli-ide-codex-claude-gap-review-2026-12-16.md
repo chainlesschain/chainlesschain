@@ -4,7 +4,7 @@
 
 > [实施与验收记录](../implementation/cli-ide-codex-claude-progress-2026-12-16.md)跟踪代码修复、复测、候选包和每轮独立结论。下文保留调研时的源码现状和原始分数。
 
-**12 月 17 日实施进展。** 第 5 节的五批开发工作已有代码和回归记录。可直接查阅[消息、审批与图片钩子](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#1-用户可见的变化)、[三个入口复测](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#2-三个入口重放同一批文件)、[性能数据](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#3-性能复测)和[原生交付验收](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#12-月-17-日发布分工与五项跟进)。最近的完整 36+9 候选通过 40 项，其中首次安装 9 项全部通过。可计分 43 项，通过率 93.0%，另有 2 项待定。五项跟进单列，不合并不同提交的分数。
+**12 月 17 日实施进展。** 第 5 节的五批开发工作已有代码和回归记录。可直接查阅[消息、审批与图片钩子](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#1-用户可见的变化)、[三个入口复测](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#2-三个入口重放同一批文件)、[性能数据](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#3-性能复测)和[原生交付验收](../implementation/cli-ide-codex-claude-progress-2026-12-16.md#12-月-17-日发布分工与五项跟进)。最近的完整 36+9 候选通过 40 项，其中首次安装 9 项全部通过。可计分 43 项，通过率 93.0%，另有 2 项待定。五项跟进均有独立通过回执。首个包 4/5，下一包单独复测 04 通过 1/1，按原始 ID 还差 0 项。分开保存每个提交的得分。
 
 ### 调研时的优先级
 
