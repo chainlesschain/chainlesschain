@@ -32,6 +32,24 @@
 
 到 21:15，外部中断均已补齐可计分回执。首轮最终为 32 项通过、13 项失败。已完成的第一轮纠正中有 6 项通过，其中包括 Windows JetBrains 首装。公开版累计通过 38 项。其余回执继续按原生入口和纠正轮次保留。
 
+第二轮纠正中，`verify-04` 已通过，Linux CLI 首装仍因草稿对公开计价结果对象的断言失败。该首装已用完公开版允许的两次纠正。保留原场次分数，并在带有修正预检反馈的候选包上启动新的 Linux CLI 首装验收。[公开版第二轮回执](https://github.com/longfa/chainlesschain/actions/runs/50060476711) · [候选首装回放](https://github.com/longfa/chainlesschain/actions/runs/50065481799)
+
+## 公开版结算
+
+45 个槽位均已独立计分，累计 **42/45（93.3%）**。维护题通过 34/36，独立首装通过 8/9。首轮的 7 次外部中断按原槽位补齐回执，历史中断记录从通过率的分子和分母剔除。
+
+| 阶段                 | 该轮可计分 | 该轮通过 | 累计通过 |
+| -------------------- | ---------: | -------: | -------: |
+| 首轮（含同槽位重跑） |         45 |       32 |    32/45 |
+| 第一轮纠正           |         13 |        8 |    40/45 |
+| 第二轮纠正           |          4 |        2 |    42/45 |
+
+| 未通过的公开版槽位                        | 独立验收与工程结论                                                                                                                                                                                                                                                                                                        |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify-10`，Windows CLI                  | 第一次纠正触发原子写入 `EPERM`，暂存文件残留使交付越界。公开包该轮无法继续纠正。真实文件锁已在修复包上验证。 [公开版失败回执](https://github.com/longfa/chainlesschain/actions/runs/50047312339)                                                                                                                          |
+| `verify-09`，Windows JetBrains 替代 macOS | 两次纠正均失败。最后一份草稿改了来源摘要却保留旧的条目规范摘要，输入先被规范化校验拒绝，未执行待测的来源匹配断言。现有 CLI 测试验证了有效条目与不匹配来源的两种路径。在主线运行历史、索引与分页相关回归，14 项通过。 [第二轮独立验收](https://github.com/longfa/chainlesschain/actions/runs/50053195383/job/154364486320) |
+| `first-run-linux-cli`                     | 错误相对导入触发预检反馈缺失，修复已入主线。第二轮草稿仍因计价结果断言失败，两次纠正均已计分。 [第二轮独立验收](https://github.com/longfa/chainlesschain/actions/runs/50060476711)                                                                                                                                        |
+
 ## 已确认的触发样本
 
 - `verify-10` 在 Windows CLI 的首轮交付中把写入初始记录后的首次索引查询当成热缓存。独立验收发现首次查询实际为 `rebuilt`。本地复现首次查询重建、第二次查询命中 `index`，两次返回同一页数据。已用原生 Windows CLI 和原始独立回执发起第一轮纠正。[首轮回执](https://github.com/longfa/chainlesschain/actions/runs/50034930127/artifacts/17109809787) · [纠正运行](https://github.com/longfa/chainlesschain/actions/runs/50047312339)
@@ -47,9 +65,17 @@
 
 Linux CLI 首装交付使用了错误的相对导入。Vitest 能指出无法解析的模块与导入方，但原先的候选预检只返回测试文件和加载失败类别。已修正 CLI 预检，只在导入方是获准的候选测试文件时转达相对模块名，并验证绝对路径、包名和带查询参数的内容会被过滤。公开版的原始判定与纠正回执保留。[首轮验收](https://github.com/longfa/chainlesschain/actions/runs/50045928954/job/154286161367) · [同入口纠正](https://github.com/longfa/chainlesschain/actions/runs/50053754557)
 
+带预检修复的候选包上，Linux CLI 首装顺利加载了测试。首轮草稿随后在模型能力目录中查找内嵌的 `pricingTerms.longContext`。目录确实包含 `gpt-6.1-terra`，该档位由共享 GPT-6 条件绑定到计价 API。直接调用 `lookupRate("openai", "gpt-6.1-terra")` 返回了 272,000 输入 token 的档位阈值。该首轮的另一项 LK 账单归一化断言通过。[候选首装回放](https://github.com/longfa/chainlesschain/actions/runs/50065481799)
+
+第一轮纠正将 Anthropic 型号传给 OpenAI 的计价表，同时从聚合金额摘要读取仅在模型行提供的 `matched`。使用 LK 与 OpenAI 价表共有的 `gpt-6.1-terra` 单独核查，LK 离线账单保留净额 100 算力与退款 15 算力。两组各两次请求，各类 token 总数相同，重新分配用量后只有第二组跨阶梯。按内置费率独立计算，与聚合接口金额一致。固定未缓存输入并增加 1 个缓存 token 时，单次用量由 272,000 跨到 272,001。计价及模型定向回归共 38 项通过。[候选首轮纠正](https://github.com/longfa/chainlesschain/actions/runs/50065481799/job/154370368794)
+
 对照公开接口也复现了几处草稿假设差异。分段记忆提交的记录版本和存储版本独立递增，本地复现分别为 2 和 3。VS Code 的草稿图片视图返回数据和大小，磁盘文件名由存储层保管。分支历史投影已通过回调提供会话限定的能力，草稿再次包装该能力后触发了应有的校验。
 
-Windows 锁冲突复现也用本地安装的候选 CLI 回放成功。候选打包源为 `3b4a79bacf64566756d58f11f7edea47002fbee4`，本地压缩包 SHA-256 为 `7403a83beea7a6444915072caf0b0e591d465b952cd4144a4e8aef16016d5c44`。安装后核对了执行模块的摘要。随后从同一提交完成 GitHub Actions 的三包构建，验证了归档和包内容摘要，托管 CLI 的执行模块与本地回放用的模块一致。候选回放与已发布包的 36+9 分数分别记录。[托管候选工件](https://github.com/longfa/chainlesschain/actions/runs/50057125579/artifacts/17121181594) · [候选场次清单](../../../cli/verify01-package-sets/2026-12-17-lk-candidate190-native-root-fixes-v8.json)
+Windows 锁冲突复现也用本地安装的候选 CLI 回放成功。候选打包源为 `3b4a79bacf64566756d58f11f7edea47002fbee4`，本地压缩包 SHA-256 为 `7403a83beea7a6444915072caf0b0e591d465b952cd4144a4e8aef16016d5c44`。安装后核对了执行模块的摘要。随后从同一提交完成 GitHub Actions 的三包构建，验证了归档和包内容摘要，托管 CLI 的执行模块与本地回放用的模块一致。候选回放与已发布包的 36+9 分数分别记录。[托管候选工件](https://github.com/longfa/chainlesschain/actions/runs/50057125579/artifacts/17121181594) · [候选场次清单](../../../cli/verify01-package-sets/2026-12-17-lk-candidate190-native-root-fixes-v8.json) · [Windows CLI 回放](https://github.com/longfa/chainlesschain/actions/runs/50062333997)
+
+候选包 `verify-10` 的三份交付均通过文件范围检查。首轮和第一轮纠正交付摘要不同，两份草稿都在样本构造时把 104 字节的文件改成了 216 字节。第二轮草稿在分页对照中用每页 2 条读取 4 条记录，统一的辅助断言随后要求非整页末页。原题只要求至少一组缓存命中后的非整页末页。第二轮独立判定为草稿失败。用冻结项目、发布提交和主线字节一致的索引模块作工程对照，两次写入均为 65 字节并持有同一文件标识。冷查询重建，暖查询命中。覆盖写入后索引重建并返回新状态，删除后列表为空。[候选回放](https://github.com/longfa/chainlesschain/actions/runs/50062333997) · [候选第二轮独立验收](https://github.com/longfa/chainlesschain/actions/runs/50062333997/job/154364656188)
+
+跨工作流的验收复跑还发现，纠正调度此前假定原生交付与独立验收在同一工作流。调度现在分别绑定原交付与独立验收的运行和提交，复核交付字节摘要后，才把经独立确认的失败反馈交给同一原生入口。发生环境中断时，可重跑原交付的独立验收，无需消耗候选纠正次数。[跨运行纠正回执](https://github.com/longfa/chainlesschain/actions/runs/50052620435)
 
 ## 同期 JetBrains 宿主回归
 
