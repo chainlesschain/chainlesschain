@@ -659,6 +659,8 @@ Windows JetBrains 首装的合成输入 `claude-99-sonnet` 触发了一个可独
 
 [PR #635 的 Windows ARM64 附加检查](https://github.com/chainlesschain/chainlesschain/actions/runs/49949750229/job/153968561789)使用 2026.2.0.1 宿主。重启后，测试驱动发现菜单和触发动作分别使用两次调用。两次调用之间弹窗已消失。同期截图出现 WSL 终端，尚不能确认唯一诱因。[原始记录及离线复现](../evidence/codex-claude-20261216/model-menu-replay-635.json)保留原失败。[测试驱动修复](https://github.com/longfa/chainlesschain/commit/b105e9b176817165e6487bc7f812f05478f3128e)在同一界面线程任务中打开菜单，核对所属按钮，调用原生动作。仍要求表单可见并完成读回。Zulu 17 和 JBR 21 各通过 23 项，驱动通过 33 项，16 份 UI 测试源码编译通过。未在更新后的驱动上重测该 ARM64 宿主。
 
+[三站内容提交](https://github.com/longfa/chainlesschain/commit/8adb2416666324c797d2ccd8ee43780ad17b4ce3)更新了中英文 README、包说明、离线更新记录、当前版本与安装指南。[上游文档 PR #636](https://github.com/chainlesschain/chainlesschain/pull/636)仅同步这批文档与站点检查。375 份文档结构、22 项更新记录测试、两个插件的元数据和 TypeScript 均通过。独立干净目录构建用户文档 751 页、设计文档 330 页和官网 20 页。北京时间 10:48 [外网核验](../../cli/evidence/release189-public/sites.json)确认三份部署记录对应同一提交，六个页面与本地构建逐字节一致，交流二维码与原图一致。入口为[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html)、[运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-189.html)和[官网](https://www.chainlesschain.com/)。
+
 #### 下一版的五项跟进
 
 [后续源码](https://github.com/longfa/chainlesschain/commit/41314d2d01c2dbc83926ab7cca627f2111990f6d)与本次发布提交分开。[勘误十七](../../cli/verify01-project-revisions/2026-12-17-lk-task-edition-2-errata-17.json)只改变 16 和 34 两道题的题面及行为条件。两题均无对应首装槽位。原包、旧题、检查回执和得分保留。工程回放使用自建控制数据，任何独立通过结论仍以新交付为准。
