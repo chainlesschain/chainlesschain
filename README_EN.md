@@ -2,6 +2,8 @@
 
 ## Current CLI / IDE release
 
+CLI **0.166.190** is available. Run `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`, restart the terminal, and run `cc doctor`. VS Code **0.37.226** and JetBrains **0.4.240** are in release validation. The previous verified IDE pairing is listed below. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.190)
+
 CLI **0.166.189** pairs with Open VSX **0.37.225** and JetBrains **0.4.239**. Both extensions are available. Run `npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org`, restart the terminal or editor, then run `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.189) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html) · [Runtime design](https://design.chainlesschain.com/release-runtime-update-2026-12-17-189.html)
 
 The agent can resume large file reads after context compaction. Web Chat and Cowork keep unsent drafts in the current tab. CLI CI and CLI Strict Sandbox passed on Linux and Windows. The npm gate records the macOS checks deferred due to hosted runner availability. Automatic promotion remains on hold (**NOT_PAID_READY / NOT_ADMITTED / HOLD**). [Release record](https://github.com/chainlesschain/chainlesschain/actions/runs/49934269356)

@@ -2,6 +2,8 @@
 
 ## 当前 CLI / IDE 公开版本
 
+CLI **0.166.190** 已公开。运行 `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`，然后重启终端并运行 `cc doctor`。新版插件 VS Code **0.37.226** 和 JetBrains **0.4.240** 正在发布检查中。下文列出上一组完整配套版本。[npm](https://www.npmjs.com/package/chainlesschain/v/0.166.190)
+
 CLI **0.166.189** 配套 Open VSX **0.37.225** 和 JetBrains **0.4.239**。两个插件均已公开，可直接下载。运行 `npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org`，重启终端或编辑器，再运行 `cc doctor`。 [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.189) · [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-189.html)
 
 上下文压缩后，Agent 可以接着读取大文件。Web 聊天和 Cowork 在当前标签页保留发送失败的草稿。CLI CI 和 CLI Strict Sandbox 的 Linux 与 Windows 检查全部通过，macOS 检查因托管容量不足延后，延期项已记入 npm 发布凭据。自动晋升保持 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。 [发布记录](https://github.com/chainlesschain/chainlesschain/actions/runs/49934269356)

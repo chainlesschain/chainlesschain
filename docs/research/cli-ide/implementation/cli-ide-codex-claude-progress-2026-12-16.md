@@ -12,6 +12,10 @@
 
 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49977840402)和[严格沙箱](https://github.com/chainlesschain/chainlesschain/actions/runs/49977841046)检查同一发布提交。按允许的容量例外，这两个 npm 发布检查使用 Linux 和 Windows，并记录 macOS 延期。两款 IDE 的正式发布检查覆盖完整宿主矩阵。
 
+CLI 0.166.190 已通过 [GitHub OIDC 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/49998879009)。[npm 门禁凭据](../../cli/evidence/release190-public/cli-release-gate.json)记录 CLI CI 55 项通过、3 项跳过，严格沙箱 4 项通过、1 项跳过。[公开安装](../../cli/evidence/release190-public/npm-install.json)首次下载遇到网络重置。干净目录重试后核对 446 项锁定依赖，10 个直接子包锁定版本及 13 个[公开依赖归档](../../cli/evidence/release190-public/child-packages.json)。CLI 版本、会话模块和 Core DB 冒烟通过。[已发布包的来源](../../cli/evidence/release190-public/chainlesschain-npm-provenance.json)与发布提交一致。
+
+CLI 归档及安装回读通过后，启动 [VS Code 0.37.226](https://github.com/chainlesschain/chainlesschain/actions/runs/50002468878) 和 [JetBrains 0.4.240](https://github.com/chainlesschain/chainlesschain/actions/runs/50002617892) 的正式标签作业。[上游源码 PR #637](https://github.com/chainlesschain/chainlesschain/pull/637)使用同一发布提交。
+
 ## 当前进度
 
 **本轮已确认通过 40/45（88.9%）。** 常规 31/36，首次安装 9/9。可归因 43 项中 40 项通过、3 项失败，通过率 93.0%，另有 2 项待定。[逐轮结果和触发证据](#12-月-17-日发布分工与五项跟进)单列外部中断和同配置补测。按 12 月 17 日用户调整，先发布已验证的改动，余下五项进入后续版本。CLI 0.166.189、Open VSX 0.37.225 和 JetBrains 0.4.239 均已公开，已下载并核对[发布凭据](../../cli/evidence/release189-public/publication.json)。下一版的[五项独立复测](#五项独立复测和共用运行时修复)在同一组包上通过 4/5，04 在后续包单独复测通过。按问题 ID 追踪已结案 5 项，剩余 0 项。
