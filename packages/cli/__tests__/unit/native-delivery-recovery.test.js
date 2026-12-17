@@ -301,9 +301,14 @@ async function installMeter(maximum) {
 
 // Stop at the provider boundary under test, before a mock completion can
 // trigger delivery checks on the deliberately unchanged fixture.
-async function captureMeteredRequests(count, overrides = {}, observe) {
+async function captureMeteredRequests(
+  count,
+  overrides = {},
+  observe,
+  userTask = "Read the current task.",
+) {
   vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
-  const task = { role: "user", content: "Read the current task." };
+  const task = { role: "user", content: userTask };
   const messages = [
     ...Array.from({ length: 6 }, (_, index) => ({
       role: "assistant",
@@ -340,7 +345,7 @@ async function captureMeteredRequests(count, overrides = {}, observe) {
   expect(requests).toHaveLength(count);
   expect(requests.at(-1).messages).toContainEqual(task);
   expect(JSON.stringify(messages)).not.toMatch(
-    /physical requests remain|final text-only request/u,
+    /physical requests remain|final text-only request|Preflight passed for this revision|Saved draft passed preflight/u,
   );
   return requests.at(-1);
 }
@@ -528,7 +533,7 @@ it.each(["cli", "vscode", "jetbrains"])(
 
 // Exercise the real mailbox and signed physical counter. Skip intervening
 // exploration requests without ever running the synthetic drafts.
-async function replaySavedDrafts(entry, steps, verdicts, observe) {
+async function replaySavedDrafts(entry, steps, verdicts, observe, userTask) {
   const { publish } = await installMeter(72);
   vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
   vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
@@ -577,6 +582,7 @@ async function replaySavedDrafts(entry, steps, verdicts, observe) {
         contextMemoryModelWindowTokens: 32768,
       },
       observe,
+      userTask,
     );
     expect(requests.at(-1).tools ?? []).toHaveLength(0);
     return checks;
@@ -601,6 +607,113 @@ const failedDraft = {
   line: 7,
   stdout: "private operator detail",
 };
+
+const currentPass = "Preflight passed for this revision.";
+it.each(["cli", "vscode", "jetbrains"])(
+  "keeps the verified revision distinct from pinned earlier failures on %s",
+  async (entry) => {
+    const first = "// saved revision\n".repeat(80);
+    const next = first + "// later edit\n";
+    const userTask =
+      "Review the old draft. Its check reported an assertion failure.";
+    const checks = await replaySavedDrafts(
+      entry,
+      [
+        [11, first],
+        ...Array.from({ length: 15 }, (_, i) => [12 + i]),
+        [27, next],
+        [28],
+        [70],
+        [71],
+        [72],
+      ],
+      { "": { status: "passed" }, "final-1": failedDraft },
+      undefined,
+      userTask,
+    );
+    expect(checks).toEqual([
+      ["", 11, draftDigest(first)],
+      ["final-1", 70, draftDigest(next)],
+    ]);
+    expect(
+      requests.flatMap((r, i) =>
+        r.messages.some((m) =>
+          m.content?.includes("Saved draft passed preflight."),
+        )
+          ? [i]
+          : [],
+      ),
+    ).toEqual([1]);
+    for (const [i, r] of requests.entries()) {
+      expect(draftHint(i)).toContain(userTask);
+      const current = r.messages.filter((m) =>
+        m.content?.includes(currentPass),
+      );
+      const applicable = i >= 2 && i <= 16;
+      expect(current).toHaveLength(applicable ? 1 : 0);
+      if (!applicable) continue;
+      expect(current[0].role).toBe("system");
+      const requestNumber = 11 + i;
+      expect(current[0].content).toContain(
+        73 - requestNumber + " physical requests remain",
+      );
+      expect(current[0].content).toContain("Earlier draft feedback");
+      expect(current[0].content).toContain("Independent acceptance is pending");
+      expect(r.tools.map((t) => t.function.name)).toContain("write_file");
+    }
+    expect(draftHint(-1)).toContain("Report the unresolved failure");
+  },
+);
+
+it("revokes the checked status when an IDE replaces the draft during a checkpoint", async () => {
+  const saved = "// checked\n".repeat(80);
+  const file = path.join(workspace, "test.js");
+  let changed = false;
+  const checks = await replaySavedDrafts(
+    "jetbrains",
+    [[11, saved], [12], [66], [67], [70], [71], [72]],
+    { "": { status: "passed" } },
+    (e) => {
+      if (
+        e.kind === "physical-delivery-checkpoint" &&
+        e.remainingPhysicalRequests === 6
+      ) {
+        fs.writeFileSync(file, "// external version\n");
+        changed = true;
+      }
+      if (e.type === "tool-result" && e.tool_use_id === "read-67")
+        fs.writeFileSync(file, saved);
+    },
+  );
+  expect(changed).toBe(true);
+  expect(checks).toEqual([["", 11, draftDigest(saved)]]);
+  expect(draftHint(2)).toContain(currentPass);
+  for (let i = 3; i < requests.length; i++)
+    expect(draftHint(i)).not.toContain(currentPass);
+});
+
+it("keeps a checked correction visible when the final request reuses its verdict", async () => {
+  const checks = await replaySavedDrafts(
+    "vscode",
+    [
+      [8, "// first\n"],
+      [20, "// fixed\n".repeat(80)],
+      [21],
+      [22],
+      [66],
+      [70],
+      [71],
+      [72],
+    ],
+    { "": failedDraft, correction: { status: "passed" } },
+  );
+  expect(checks.map(([slot]) => slot)).toEqual(["", "correction"]);
+  expect(draftHint(4)).toContain("Saved draft passed preflight.");
+  for (const i of [5, 6, 7]) {
+    expect(draftHint(i)).toContain(currentPass);
+    expect(draftHint(i)).not.toContain("Saved draft passed preflight.");
+  }
+});
 
 it.each(["cli", "vscode", "jetbrains"])(
   "checks revisions after a pass before the last edit and report on %s",

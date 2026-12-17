@@ -16731,7 +16731,9 @@ export async function* agentLoop(messages, options) {
                 issues: [correctionIssue],
                 prompt: `The revised files still failed preflight: ${JSON.stringify(correctionIssue)}. Check the public evidence before editing. Independent acceptance is pending.`,
               }
-            : undefined;
+            : draftFeedback?.passed
+              ? draftFeedback
+              : undefined;
         }
         if (correctionIssue) {
           yield {
@@ -17717,7 +17719,9 @@ export async function* agentLoop(messages, options) {
       }
     }
     let dispatchReminder = physicalReminder;
+    let revisionStatus;
     const passedDraft = nativeDeliveryRecovery?.takePassedDraft?.();
+    if (!deliveryState && draftFeedback?.passed) draftFeedback = undefined;
     if (deliveryState && passedDraft) {
       draftFeedback = {
         files: passedDraft,
@@ -17732,6 +17736,17 @@ export async function* agentLoop(messages, options) {
       if (!(await nativeDeliveryRecovery.matchesDraft(draftFeedback.files))) {
         draftFeedback = undefined;
         correctionIssue = null;
+      } else if (draftFeedback.passed && !passedDraft) {
+        // A pinned repair request can still describe an older failure. Keep
+        // the checked status in this turn's budget hint, without repeating
+        // the original notification or persisting it in the transcript.
+        revisionStatus =
+          "Preflight passed for this revision. Earlier draft feedback applies only to those drafts.";
+        if (physicalReminder)
+          dispatchReminder = markRuntimeOnlySessionMessage({
+            role: "user",
+            content: physicalReminder.content + "\n" + revisionStatus,
+          });
       } else if (!correctionIssue) {
         const diagnostic =
           !draftFeedback.passed && deliveryState.remainingPhysicalRequests === 1
@@ -17743,7 +17758,6 @@ export async function* agentLoop(messages, options) {
             .filter(Boolean)
             .join("\n"),
         });
-        if (draftFeedback.passed) draftFeedback = undefined;
       }
     }
     if (dispatchReminder) callMessages = [...callMessages, dispatchReminder];
@@ -17773,9 +17787,12 @@ export async function* agentLoop(messages, options) {
               `At the start of this turn, ${remaining} physical requests remain including this one. Retries count. ` +
               (remaining === 2
                 ? "This is the last opportunity to use tools. Make any supported edits now. The next request is for reporting only."
-                : hasFileContentChanges
-                  ? "Check the saved work against each requirement. A check applies only to the revision it examined. Finish when the work is complete."
-                  : "Save a usable draft early and reserve time to verify it."),
+                : revisionStatus
+                  ? revisionStatus +
+                    " Independent acceptance is pending. Finish if all requirements are covered."
+                  : hasFileContentChanges
+                    ? "Check the saved work against each requirement. A check applies only to the revision it examined. Finish when the work is complete."
+                    : "Save a usable draft early and reserve time to verify it."),
           },
         ];
         contextMemoryTrustedSystemIndexes.push(callMessages.length - 1);
