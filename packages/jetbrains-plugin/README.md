@@ -4,9 +4,13 @@
 
 Plugin **0.4.239** recommends `chainlesschain@0.166.189`. Chat keeps streamed Markdown intact when a provider request fails and shows the diagnostic and retry guidance separately. The paired CLI can resume large file reads after context compaction and preserve UTF-16LE encoding when reading a search result.
 
-Once CLI 0.166.189 is available on npm, run `npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org`. After the matching plugin appears in [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide/versions), update the plugin, restart the IDE, then check `cc --version` and `cc doctor` in the IDE terminal.
+The JetBrains release is available. Run `npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org`, restart the IDE, and check `cc --version` and `cc doctor` in the integrated terminal. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge/versions)
 
-## Verified Marketplace pairing on 2026-12-16
+## Verified Marketplace pairing on 2026-12-17
+
+JetBrains **0.4.239** pairs with public CLI **0.166.189**. [Download plugin](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1238066) · [Publication evidence](https://github.com/longfa/chainlesschain/blob/804701a6074952558872ad420f7e8e1f6d7480c1/docs/research/cli/evidence/release189-public/publication.json)
+
+## Previous public release 0.4.238
 
 JetBrains **0.4.238** pairs with public CLI **0.166.188**. [Verified download](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1236821) · [Publication evidence](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release188-public/publication.json)
 
