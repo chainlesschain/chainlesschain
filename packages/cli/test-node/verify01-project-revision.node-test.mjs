@@ -29,6 +29,7 @@ import {
   NATIVE_TASK_ERRATA_16,
   NATIVE_TASK_ERRATA_17,
   NATIVE_TASK_ERRATA_18,
+  NATIVE_TASK_ERRATA_19,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -1379,6 +1380,39 @@ test("each errata changes only its selected assignments and first runs and keeps
     "verify-10",
     "first-run-darwin-jetbrains",
   ]);
+  const revisionNineteen =
+    root +
+    "/verify01-project-revisions/2026-12-18-lk-task-edition-2-errata-19.json";
+  const errataNineteen = loadNativeProjectRevision({
+    ...options,
+    revisionFile: revisionNineteen,
+  });
+  const specsNineteen = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_19,
+  );
+  assert.deepEqual(specsNineteen, specsEighteen);
+  assert.deepEqual(allocation(errataNineteen), allocation(errataEighteen));
+  const changedNineteen = errataNineteen.plan.samples.filter(({ taskId }) => {
+    const before = errataEighteen.catalog.tasks.find(
+      (task) => task.id === taskId,
+    );
+    const after = errataNineteen.catalog.tasks.find(
+      (task) => task.id === taskId,
+    );
+    if (before.prompt === after.prompt) return false;
+    assert.match(
+      after.prompt,
+      taskId === "verify-04"
+        ? /lookupRate.*terms\.longContext.*aggregateUsage.*priceRollup/u
+        : /心跳重新判定运行状态.*保留原文件身份.*原子替换文件/u,
+    );
+    return true;
+  });
+  assert.deepEqual(
+    changedNineteen.map(({ id }) => id),
+    ["verify-04", "verify-10", "first-run-linux-cli"],
+  );
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
@@ -1395,6 +1429,7 @@ test("each errata changes only its selected assignments and first runs and keeps
     [errataSixteen, ["--edition-two-errata-sixteen"]],
     [errataSeventeen, ["--edition-two-errata-seventeen"]],
     [errataEighteen, ["--edition-two-errata-eighteen"]],
+    [errataNineteen, ["--edition-two-errata-nineteen"]],
   ]) {
     const output = fixture(t).file;
     const generated = spawnSync(

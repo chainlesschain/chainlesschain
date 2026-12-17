@@ -21,6 +21,7 @@ import {
   NATIVE_TASK_ERRATA_16,
   NATIVE_TASK_ERRATA_17,
   NATIVE_TASK_ERRATA_18,
+  NATIVE_TASK_ERRATA_19,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -38,6 +39,7 @@ export {
   NATIVE_TASK_ERRATA_16,
   NATIVE_TASK_ERRATA_17,
   NATIVE_TASK_ERRATA_18,
+  NATIVE_TASK_ERRATA_19,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -322,6 +324,16 @@ const taskErrata18 = {
     "以后台状态文件为权威来源，从非空且已命中的索引开始，分别覆盖新增、原地修改和删除。原地修改保持同一路径、同一文件、同一字节长度和相同记录数，同时让索引用来识别文件版本的元数据发生可观察的变化，例如修改时间。每次变化后的第一次查询都要验证索引失效，可以直接检查索引投影，或检查首次分页的 indexObserver 及条目数。\n各阶段均用独立排序的权威快照核对 listBackgroundAgentsPage 的每页、游标及合并后的完整结果，比较两种视图共有的公开字段。选择至少一个命中缓存的场景，使用返回的游标读到一个非空且不足一页的末页。其余场景可以恰好填满末页。首次分页就应返回新状态。",
 };
 
+const taskErrata19 = {
+  ...taskErrata18,
+  "verify-04":
+    taskErrata18["verify-04"] +
+    "先用冻结价表的 lookupRate 确认所选模型有 terms.longContext，按返回的阈值和倍率计算对照。将逐请求事件交给 aggregateUsage，再用 priceRollup 计算费用，由公开流程生成分桶。",
+  "verify-10":
+    taskErrata18["verify-10"] +
+    "分页会根据进程和心跳重新判定运行状态。可使用已结束的状态记录，使持久状态和分页状态一致；若使用运行中记录，按公开行为计算预期显示状态。模拟原地修改时直接更新临时状态文件内容，保留原文件身份。生产状态写入接口会原子替换文件。",
+};
+
 const additionalSources15 = {
   "verify-01": ["llm-channel-presets.js", "lk-model-catalog.json"],
   "verify-02": ["lk-model-catalog.json"],
@@ -349,6 +361,7 @@ export function isUnattendedTaskErrata(errata) {
     NATIVE_TASK_ERRATA_16,
     NATIVE_TASK_ERRATA_17,
     NATIVE_TASK_ERRATA_18,
+    NATIVE_TASK_ERRATA_19,
   ].includes(errata);
 }
 
@@ -392,6 +405,7 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_16, taskErrata16],
   [NATIVE_TASK_ERRATA_17, taskErrata17],
   [NATIVE_TASK_ERRATA_18, taskErrata18],
+  [NATIVE_TASK_ERRATA_19, taskErrata19],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
@@ -401,7 +415,9 @@ function applyNativeTaskEdition(task, errata) {
   if (additionalSourcePaths[task.id])
     task.sourcePaths.push(...additionalSourcePaths[task.id]);
   const settingsAndRunbookErrata =
-    errata === NATIVE_TASK_ERRATA_17 || errata === NATIVE_TASK_ERRATA_18;
+    errata === NATIVE_TASK_ERRATA_17 ||
+    errata === NATIVE_TASK_ERRATA_18 ||
+    errata === NATIVE_TASK_ERRATA_19;
   if (settingsAndRunbookErrata && task.id === "verify-16")
     task.sourcePaths.push("packages/cli/src/lib/settings-loader.cjs");
   const lkBilling = [
@@ -409,6 +425,7 @@ function applyNativeTaskEdition(task, errata) {
     NATIVE_TASK_ERRATA_16,
     NATIVE_TASK_ERRATA_17,
     NATIVE_TASK_ERRATA_18,
+    NATIVE_TASK_ERRATA_19,
   ].includes(errata);
   if (lkBilling)
     for (const file of additionalSources15[task.id] ?? [])

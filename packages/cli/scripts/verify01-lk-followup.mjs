@@ -24,6 +24,7 @@ import {
   NATIVE_TASK_ERRATA_16,
   NATIVE_TASK_ERRATA_17,
   NATIVE_TASK_ERRATA_18,
+  NATIVE_TASK_ERRATA_19,
   isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
@@ -669,6 +670,21 @@ guidanceByErrata.set(NATIVE_TASK_ERRATA_18, {
   },
 });
 
+const guidanceErrata18 = guidanceByErrata.get(NATIVE_TASK_ERRATA_18);
+guidanceByErrata.set(NATIVE_TASK_ERRATA_19, {
+  ...guidanceErrata18,
+  "verify-04": {
+    behaviorReplay:
+      guidanceErrata18["verify-04"].behaviorReplay +
+      " Confirm the selected model has a long-context tier in lookupRate. Read its actual terms and price aggregateUsage's output without supplying precomputed pricing buckets.",
+  },
+  "verify-10": {
+    behaviorReplay:
+      guidanceErrata18["verify-10"].behaviorReplay +
+      " Use terminal fixtures or account for the list's process and heartbeat reconciliation. Change the existing file's bytes to exercise same-file invalidation.",
+  },
+});
+
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
   if (!lkFollowupBudgets(manifest, provider)) return "";
   const updated = guidanceByErrata.get(manifest.cohort?.taskErrata)?.[taskId];
@@ -858,6 +874,7 @@ if (
       "edition-two-errata-sixteen": { type: "boolean", default: false },
       "edition-two-errata-seventeen": { type: "boolean", default: false },
       "edition-two-errata-eighteen": { type: "boolean", default: false },
+      "edition-two-errata-nineteen": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -885,6 +902,7 @@ if (
     "edition-two-errata-sixteen": NATIVE_TASK_ERRATA_16,
     "edition-two-errata-seventeen": NATIVE_TASK_ERRATA_17,
     "edition-two-errata-eighteen": NATIVE_TASK_ERRATA_18,
+    "edition-two-errata-nineteen": NATIVE_TASK_ERRATA_19,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");

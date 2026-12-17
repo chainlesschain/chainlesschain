@@ -85,6 +85,10 @@ Windows 锁冲突复现也用本地安装的候选 CLI 回放成功。候选打�
 
 题目修订 18 给 `verify-09` 及对应的 `first-run-darwin-jetbrains` 首装明确了反例的两个摘要层次。修改来源摘要后，先重新生成条目摘要，再验证真实的来源拒绝行为。`verify-10` 明确只需一组缓存命中使用游标读到非空且不足一页的末页。其他阶段允许末页刚好填满，仍须核对全部公开字段、游标和合并结果。验收继续运行同一组基线和行为变异，既有回执绑定原修订。Windows 上相关的 CLI 索引、历史来源和原生交付回归共 149 项通过。[题目修订 18](../../../cli/verify01-project-revisions/2026-12-17-lk-task-edition-2-errata-18.json)
 
+修订 18 的 Windows CLI 首轮草稿将无存活进程的 `running` 记录直接与分页输出比较。独立验收返回了 `lost`。工程复现确认，分页会按进程和心跳判定有效状态，`persist: false` 时也会在输出中显示 `lost`。工程回放另用终态夹具验证了实际新增、同文件等长修改、删除后的索引重建，以及缓存命中下的不足一页末页。修订 19 明确了分页的状态投影和原地写入条件。[独立验收](https://github.com/longfa/chainlesschain/actions/runs/50091611873/artifacts/17135513834) · [题目修订 19](../../../cli/verify01-project-revisions/2026-12-18-lk-task-edition-2-errata-19.json)
+
+Linux CLI 首装首轮草稿给 `claude-sonnet-4-5` 手工设置了 200,000 token 阈值，并绕过 `aggregateUsage` 自行建立分桶。冻结费率中的该型号没有长上下文阶梯。工程回放通过 `lookupRate` 核对费率，并验证 `aggregateUsage` 与 `priceRollup` 对两组相同总输入、不同请求级阶梯的结果。修订 19 把公开调用链同时写入 `verify-04` 和对应的 Linux CLI 首装，保留原有独立计价控制。[独立验收](https://github.com/longfa/chainlesschain/actions/runs/50091651826/artifacts/17134368523)
+
 ## 同期 JetBrains 宿主回归
 
 Linux 上的 IntelliJ IDEA 2025.2 宿主测试在两阶段启动之间等待会话 ID 落盘失败。JetBrains 可能合并同一项目的异步 Save All 请求，调用返回时还无法确认会话已落盘。测试改用平台在关闭项目时使用的同步设置保存路径，显式检查保存结果与磁盘上的会话 ID，再运行重启后的会话恢复验证。首次修正还暴露了 Java 泛型推断导致的字符数组转换错误，已改为按对象读取保存状态。提交 `28d02d5734a064f80261217130792a807ada2db4` 的原宿主复测通过。[原失败](https://github.com/chainlesschain/chainlesschain/actions/runs/50033186116/job/154240766407) · [复测](https://github.com/longfa/chainlesschain/actions/runs/50043346693/job/154271359231)

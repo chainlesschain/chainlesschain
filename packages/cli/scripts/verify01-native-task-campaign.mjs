@@ -67,6 +67,7 @@ import {
   NATIVE_TASK_ERRATA_16,
   NATIVE_TASK_ERRATA_17,
   NATIVE_TASK_ERRATA_18,
+  NATIVE_TASK_ERRATA_19,
   isUnattendedTaskErrata,
   isEditionTwoRunbook,
   assertNativeTaskEditionPair,
@@ -1710,6 +1711,7 @@ export async function runNativeCampaign(options) {
               NATIVE_TASK_ERRATA_16,
               NATIVE_TASK_ERRATA_17,
               NATIVE_TASK_ERRATA_18,
+              NATIVE_TASK_ERRATA_19,
             ].includes(revisionBinding?.taskErrata)),
       });
       if (broker.requestBudgetBinding) {
