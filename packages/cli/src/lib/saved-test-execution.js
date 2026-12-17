@@ -98,3 +98,25 @@ function executionStatus(result, exitCode, counts) {
   if (exitCode !== 0 || counts?.failed || counts?.loadFailures) return "failed";
   return counts?.executed ? "passed" : "unverified";
 }
+
+/** Project only the bounded diagnostic from the saved command's receipt. */
+export function savedTestExecutionFeedback({ status, executed, firstError }) {
+  switch (status) {
+    case "passed":
+      return `Saved test validation passed. The command reported ${executed} passing test${executed === 1 ? "" : "s"}.`;
+    case "failed":
+      return `Saved test validation failed. Diagnostic from the test process: ${JSON.stringify(firstError)}`;
+    case "denied":
+      return "Saved test validation was denied by the execution policy.";
+    case "unavailable":
+      return "Saved test validation was unavailable. No process exit was confirmed.";
+    case "workspace-changed":
+      return "Saved test files changed during validation. Re-read the current files before relying on the earlier checks.";
+    case "outcome-unknown":
+      return "Saved test validation has an unknown outcome because process cleanup was not confirmed.";
+    default:
+      return executed === 0
+        ? "Saved test validation is unverified. The command reported zero tests executed."
+        : "Saved test validation is unverified. The test count could not be confirmed.";
+  }
+}

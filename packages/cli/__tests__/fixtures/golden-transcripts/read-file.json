@@ -11,6 +11,7 @@
     "permission_decision": null,
     "result": {
       "content": "golden transcript content",
+      "encoding": "utf8",
       "hashed": false,
       "path": "<WORKSPACE>/note.txt",
       "readProgress": {

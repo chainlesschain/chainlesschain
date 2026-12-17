@@ -1336,6 +1336,58 @@ describe("headless-runner — output formats", () => {
     );
   });
 
+  it("offers image metadata only to UserPromptSubmit and respects its denial before dispatch", async () => {
+    const { PNG_BYTES, imageHeader } =
+      await import("../helpers/image-file-fixtures.js");
+    const hooks = (await import("../../src/lib/hooks-v2-runtime.js")).default;
+    const seen = [];
+    const actual = hooks.executeHooks.bind(hooks);
+    const spy = vi
+      .spyOn(hooks, "executeHooks")
+      .mockImplementation(async (event, context, ...rest) => {
+        if (event !== "UserPromptSubmit")
+          return actual(event, context, ...rest);
+        seen.push(context);
+        return { blocked: true, decision: "block", results: [] };
+      });
+    const chatFn = replyText("should not run");
+    const { deps } = makeDeps(chatFn);
+    const gif = imageHeader("gif");
+    try {
+      const result = await runAgentHeadless(
+        {
+          prompt: "describe",
+          settingsHooks: {},
+          images: [
+            {
+              mediaType: "image/png",
+              data: PNG_BYTES.toString("base64"),
+              path: "private-image-path",
+            },
+            {
+              mediaType: "image/gif",
+              data: gif.toString("base64"),
+              token: "private-token",
+            },
+          ],
+        },
+        deps,
+      );
+      expect(result.exitCode).toBe(2);
+      expect(chatFn).not.toHaveBeenCalled();
+      expect(seen).toHaveLength(1);
+      expect(seen[0].attachments).toEqual([
+        { mediaType: "image/png", sizeBytes: PNG_BYTES.length },
+        { mediaType: "image/gif", sizeBytes: gif.length },
+      ]);
+      expect(JSON.stringify(seen)).not.toContain(PNG_BYTES.toString("base64"));
+      expect(JSON.stringify(seen)).not.toContain("private-image-path");
+      expect(JSON.stringify(seen)).not.toContain("private-token");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("a UserPromptSubmit hook block aborts before the loop (exitCode 2)", async () => {
     const chatFn = replyText("should not run");
     const { deps } = makeDeps(chatFn);

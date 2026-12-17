@@ -652,11 +652,29 @@ export const EVOLUTION_AGENT_MODEL_PROJECTION_RULESET_V9_DIGEST = `sha256:${crea
     "utf8",
   )
   .digest("hex")}`;
-const AGENT_MODEL_RULESET = Object.freeze({
+const AGENT_MODEL_RULESET_V10 = Object.freeze({
   ...AGENT_MODEL_RULESET_V9,
   schema: "chainlesschain.evolution-agent-model-projection-rules/v10",
   version: 10,
   opaqueDigestScanPolicy: "authenticated-protocol-block-digest-scan-view-v1",
+});
+export const EVOLUTION_AGENT_MODEL_PROJECTION_RULESET_V10_DIGEST = `sha256:${createHash(
+  "sha256",
+)
+  .update(
+    `${AGENT_MODEL_RULESET_V10.schema}\0${JSON.stringify(AGENT_MODEL_RULESET_V10)}`,
+    "utf8",
+  )
+  .digest("hex")}`;
+const AGENT_MODEL_RULESET = Object.freeze({
+  ...AGENT_MODEL_RULESET_V10,
+  schema: "chainlesschain.evolution-agent-model-projection-rules/v11",
+  version: 11,
+  jsonTextPolicy: Object.freeze({
+    ...AGENT_MODEL_RULESET_V10.jsonTextPolicy,
+    version: 7,
+    sourceSyntaxPolicy: "static-keys-and-conditional-tests-v1",
+  }),
 });
 export const EVOLUTION_AGENT_MODEL_PROJECTION_RULESET_DIGEST = `sha256:${createHash(
   "sha256",
@@ -683,6 +701,10 @@ export const EVOLUTION_SKILL_DECISION_PROJECTION_RULESET_DIGEST = `sha256:${crea
   .digest("hex")}`;
 
 const SUPPORTED_RULESETS = new Map([
+  [
+    EVOLUTION_AGENT_MODEL_PROJECTION_RULESET_V10_DIGEST,
+    AGENT_MODEL_RULESET_V10,
+  ],
   [EVOLUTION_AGENT_MODEL_PROJECTION_RULESET_V9_DIGEST, AGENT_MODEL_RULESET_V9],
   [EVOLUTION_SKILL_DECISION_PROJECTION_RULESET_DIGEST, SKILL_DECISION_RULESET],
   [RULESET_DIGEST, RULESET],
@@ -770,6 +792,7 @@ const AGENT_VALUE_PATTERNS = Object.freeze([
 function valuePatterns(ruleset) {
   return ruleset === SKILL_DECISION_RULESET ||
     ruleset === AGENT_MODEL_RULESET ||
+    ruleset === AGENT_MODEL_RULESET_V10 ||
     ruleset === AGENT_MODEL_RULESET_V9 ||
     ruleset === AGENT_MODEL_RULESET_V8 ||
     ruleset === AGENT_MODEL_RULESET_V7 ||
@@ -1566,11 +1589,11 @@ function sanitizePayload(
   patterns = valuePatterns(ruleset),
   projectedOpaqueBlocks = null,
 ) {
-  // Raw Agent inputs cannot contain opaque markers. Only the v10 bundle
+  // Raw Agent inputs cannot contain opaque markers. Only a v10+ bundle
   // verifier supplies a set for already-projected, protocol-validated blocks;
   // its result is never published without successful attestation verification.
   const opaqueBlocks =
-    ruleset === AGENT_MODEL_RULESET
+    ruleset === AGENT_MODEL_RULESET || ruleset === AGENT_MODEL_RULESET_V10
       ? (projectedOpaqueBlocks ?? new WeakSet())
       : null;
   const findings = [];
@@ -1606,6 +1629,7 @@ function sanitizePayload(
     }
     const opaqueTransportBlock =
       ruleset === AGENT_MODEL_RULESET ||
+      ruleset === AGENT_MODEL_RULESET_V10 ||
       ruleset === AGENT_MODEL_RULESET_V9 ||
       ruleset === AGENT_MODEL_RULESET_V8 ||
       ruleset === AGENT_MODEL_RULESET_V7 ||
@@ -3499,7 +3523,9 @@ function validateBundleIntegrity(bundle) {
   }
   if (model.content !== null) {
     const projectedOpaqueBlocks =
-      ruleset === AGENT_MODEL_RULESET ? new WeakSet() : null;
+      ruleset === AGENT_MODEL_RULESET || ruleset === AGENT_MODEL_RULESET_V10
+        ? new WeakSet()
+        : null;
     if (ruleset === SKILL_DECISION_RULESET) {
       snapshotSkillDecisionPayload(model.content);
       if (
@@ -3514,6 +3540,7 @@ function validateBundleIntegrity(bundle) {
     }
     if (
       ruleset === AGENT_MODEL_RULESET ||
+      ruleset === AGENT_MODEL_RULESET_V10 ||
       ruleset === AGENT_MODEL_RULESET_V9 ||
       ruleset === AGENT_MODEL_RULESET_V8 ||
       ruleset === AGENT_MODEL_RULESET_V7 ||
@@ -3528,6 +3555,7 @@ function validateBundleIntegrity(bundle) {
         allowStructuredArgumentText: ruleset !== AGENT_MODEL_RULESET_V1,
         allowOpaqueTransportBlocks:
           ruleset === AGENT_MODEL_RULESET ||
+          ruleset === AGENT_MODEL_RULESET_V10 ||
           ruleset === AGENT_MODEL_RULESET_V9 ||
           ruleset === AGENT_MODEL_RULESET_V8 ||
           ruleset === AGENT_MODEL_RULESET_V7 ||

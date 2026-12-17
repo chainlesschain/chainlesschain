@@ -22,7 +22,12 @@ import {
   waitForPortFree,
 } from "../../../scripts/lib/verify01-diagnostic-port.mjs";
 import { verifyDiagnosticCapture } from "../../../scripts/lib/verify01-diagnostic-evidence.mjs";
-import { isGradlePreparationRateLimit } from "../../../scripts/lib/verify01-gradle-bootstrap.mjs";
+import {
+  GRADLE_MAVEN_DNS,
+  GRADLE_MAVEN_DNS_MESSAGE,
+  isGradlePreparationMavenDnsFailure,
+  isGradlePreparationRateLimit,
+} from "../../../scripts/lib/verify01-gradle-bootstrap.mjs";
 import {
   parseAgentStream,
   verifyAgentTerminal,
@@ -40,16 +45,29 @@ const digest = (bytes) =>
 
 export async function prepareNativeUi({
   launchPreparation,
-  deadline,
-  outputDir,
-  wait = delay,
+  launchDriverContracts,
+  ...options
 }) {
-  const labels = ["prepare", "prepare-retry", "prepare-retry-2"];
+  await prepareUiStep(launchPreparation, "prepare", options);
+  // Only the offline contracts can retry here. The initial and restart
+  // journeys run separately and must never replay a live model task.
+  if (launchDriverContracts)
+    await prepareUiStep(launchDriverContracts, "driver-contracts", options);
+}
+
+async function prepareUiStep(
+  launchPreparation,
+  step,
+  { deadline, outputDir, wait = delay },
+) {
+  const offlineDriver = step === "driver-contracts";
+  const name = offlineDriver
+    ? "offline native driver contracts"
+    : "native UI preparation";
+  const labels = [step, step + "-retry", step + "-retry-2"];
   for (const [index, label] of labels.entries()) {
     const preparation = launchPreparation(label);
-    const stage = index
-      ? "native UI preparation retry"
-      : "native UI preparation";
+    const stage = index ? name + " retry" : name;
     try {
       await requireSuccess(preparation, deadline, stage);
       return;
@@ -65,23 +83,33 @@ export async function prepareNativeUi({
         preparation.child.signalCode !== null ||
         error.message !== `${stage} exited ${code}/null` ||
         (fs.statSync(log, { throwIfNoEntry: false })?.size ?? Infinity) >
-          512 * 1024 ||
-        !isGradlePreparationRateLimit(fs.readFileSync(log, "utf8"), {
-          includeKotlinCompiler: true,
-          includeUiTestClasspath: true,
-        })
+          512 * 1024
+      )
+        throw error;
+      const contents = fs.readFileSync(log, "utf8");
+      const rateLimited = isGradlePreparationRateLimit(
+        contents,
+        offlineDriver
+          ? { includeUiRuntimeClasspath: true }
+          : { includeKotlinCompiler: true, includeUiTestClasspath: true },
+      );
+      if (
+        !rateLimited &&
+        (offlineDriver || !isGradlePreparationMavenDnsFailure(contents))
       )
         throw error;
       if (index < labels.length - 1 && Date.now() + delayMs < deadline) {
         await wait(delayMs);
         if (Date.now() < deadline) continue;
       }
+      const cause = rateLimited
+        ? "Gradle classpath dependency download returned HTTP 429"
+        : GRADLE_MAVEN_DNS_MESSAGE;
       throw Object.assign(
-        new Error(
-          `${error.message}: Gradle classpath dependency download returned HTTP 429 (see ${label}.log)`,
-          { cause: error },
-        ),
-        { code: GRADLE_RATE_LIMIT },
+        new Error(`${error.message}: ${cause} (see ${label}.log)`, {
+          cause: error,
+        }),
+        { code: rateLimited ? GRADLE_RATE_LIMIT : GRADLE_MAVEN_DNS },
       );
     }
   }
@@ -577,23 +605,22 @@ export async function runJetBrainsNativeTask({
         if (label !== "prepare") result.preparationRetry = true;
         return launch(prepareArgs, label, buildEnv);
       },
+      launchDriverContracts: (label) => {
+        if (label !== "driver-contracts") result.preparationRetry = true;
+        return launch(
+          [
+            "uiSmokeTest",
+            "--tests",
+            "com.chainlesschain.ide.uitest.Verify01HostJourneyTest",
+            ...base,
+          ],
+          label,
+          buildEnv,
+        );
+      },
       deadline,
       outputDir,
     });
-    await requireSuccess(
-      launch(
-        [
-          "uiSmokeTest",
-          "--tests",
-          "com.chainlesschain.ide.uitest.Verify01HostJourneyTest",
-          ...base,
-        ],
-        "driver-contracts",
-        buildEnv,
-      ),
-      deadline,
-      "offline native driver contracts",
-    );
     stage = "task_execution";
     for (const phase of ["initial", "restart"]) {
       active = launch(["runIdeForUiTests", ...params], `ide-${phase}`);
@@ -652,7 +679,8 @@ export async function runJetBrainsNativeTask({
   } catch (error) {
     result.failure = error.message;
     result.failureStage = stage;
-    if (error.code === GRADLE_RATE_LIMIT) result.failureCode = error.code;
+    if (error.code === GRADLE_RATE_LIMIT || error.code === GRADLE_MAVEN_DNS)
+      result.failureCode = error.code;
     if (error.cleanupUnconfirmed) {
       result.cleanupUnconfirmed = true;
       result.cleanupFailure = error.cleanupFailure || error.message;

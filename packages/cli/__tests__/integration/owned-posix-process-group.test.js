@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import { executing } from "../helpers/linux-process-state.js";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -78,12 +79,7 @@ async function withTree(rootMode, action) {
     });
     for (const pid of Object.values(pids)) {
       if (process.platform === "linux") {
-        try {
-          const raw = fs.readFileSync(`/proc/${pid}/stat`, "utf8");
-          expect(["Z", "X"]).toContain(raw.slice(raw.lastIndexOf(")") + 2)[0]);
-        } catch (error) {
-          if (error.code !== "ENOENT") throw error;
-        }
+        expect(executing(pid)).toBe(false);
       } else {
         const probe = spawnSync("/bin/ps", ["-p", String(pid), "-o", "stat="], {
           encoding: "utf8",

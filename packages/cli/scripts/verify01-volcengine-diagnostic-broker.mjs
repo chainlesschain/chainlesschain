@@ -7,6 +7,7 @@ import https from "node:https";
 import { createHash, randomBytes } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { requireUnscopedModelTransport } from "../src/lib/formal-budget-provider-scope.js";
+import { createNativeRequestPublisher } from "../src/lib/native-request-budget.js";
 
 export const BROKER = Object.freeze({
   endpoint: "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
@@ -701,7 +702,12 @@ export async function createBoundedDiagnosticBroker(options, profile) {
       maximumRequestsPerTask > 0 &&
       (maximumRequestsPerTask <= 32 ||
         ([48, 72].includes(profile.maximumRequestAllowance) &&
-          maximumRequestsPerTask <= profile.maximumRequestAllowance)),
+          maximumRequestsPerTask <= profile.maximumRequestAllowance) ||
+        (policy.provider === "lk" &&
+          profile.maximumRequestAllowance === 96 &&
+          maximumRequestsPerTask <= profile.maximumRequestAllowance &&
+          allowedTaskIds.length === 1 &&
+          allowedTaskIds[0] === "first-run-linux-jetbrains")),
     "DIAGNOSTIC_TASK_POLICY_INVALID",
   );
   check(
@@ -711,6 +717,21 @@ export async function createBoundedDiagnosticBroker(options, profile) {
     "DIAGNOSTIC_TIMEOUT_POLICY_INVALID",
   );
   check(typeof key === "string" && key.length > 0, "DIAGNOSTIC_KEY_REQUIRED");
+  const publisher = options.requestBudgetDirectory
+    ? createNativeRequestPublisher(
+        options.requestBudgetDirectory,
+        allowedTaskIds[0],
+        maximumRequestsPerTask,
+      )
+    : null;
+  if (publisher)
+    check(
+      allowedTaskIds.length === 1 &&
+        policy.provider === "lk" &&
+        options.budgetCheckpoint === true &&
+        options.stagedBudgetCheckpoint === true,
+      "DIAGNOSTIC_REQUEST_BUDGET_POLICY_INVALID",
+    );
   // A restarted broker cannot reuse this request allowance.
   fs.mkdirSync(outputDir, { mode: 0o700 });
   const token = randomBytes(32).toString("hex");
@@ -834,17 +855,34 @@ export async function createBoundedDiagnosticBroker(options, profile) {
             Buffer.concat(chunks),
           ),
         );
+        const remainingRequests = maximumRequestsPerTask - active.requests;
+        const stagedCheckpoint = options.stagedBudgetCheckpoint === true;
         const checkpointRequested =
           options.budgetCheckpoint === true &&
           !active.checkpointRequested &&
-          maximumRequestsPerTask - active.requests <= 2;
+          remainingRequests <= (stagedCheckpoint ? 6 : 2) &&
+          (!stagedCheckpoint || remainingRequests > 1);
+        const finalCheckpoint =
+          options.budgetCheckpoint === true &&
+          stagedCheckpoint &&
+          remainingRequests === 1;
         const effective = profile.body(original, {
           allowTextOnlyRequests,
           budgetCheckpoint: checkpointRequested,
+          checkpointRequestsLeft:
+            stagedCheckpoint && (checkpointRequested || finalCheckpoint)
+              ? remainingRequests
+              : undefined,
         });
-        Object.assign(request, { original, effective, checkpointRequested });
+        Object.assign(request, {
+          original,
+          effective,
+          checkpointRequested,
+          finalCheckpoint,
+        });
       }
-      const { original, effective, checkpointRequested } = request;
+      const { original, effective, checkpointRequested, finalCheckpoint } =
+        request;
       const tokenReservation = tokenBudgetEnabled
         ? reserveTaskTokens(effective)
         : null;
@@ -863,12 +901,13 @@ export async function createBoundedDiagnosticBroker(options, profile) {
         errorCode: null,
         responseMode: effective.stream ? "sse" : "json",
         ...(retryOf ? { retryOf } : {}),
-        ...(checkpointRequested
+        ...(checkpointRequested || finalCheckpoint
           ? {
               budgetCheckpoint: {
                 requested: true,
                 remainingRequestsIncludingCurrent:
                   maximumRequestsPerTask - active.requests + 1,
+                ...(finalCheckpoint ? { finalResponseOnly: true } : {}),
               },
             }
           : {}),
@@ -877,6 +916,8 @@ export async function createBoundedDiagnosticBroker(options, profile) {
       // Persist the physical dispatch slot before network egress.
       save(`request-${id}.dispatch.json`, row);
       receipts.push(row);
+      // A replay has its own immutable receipt and consumes its own slot.
+      publisher?.publish(active.requests);
       captured = await requestImpl(effective, key, {
         // Fit the initial attempt, outage wait, and replay inside the
         // installed client's loopback HTTP headers deadline (300 seconds).
@@ -979,6 +1020,9 @@ export async function createBoundedDiagnosticBroker(options, profile) {
           !tokenBudgetEnabled &&
           !active.retryUsed &&
           active.requests < maximumRequestsPerTask &&
+          // Replays must retain the exact original body. Never spend the
+          // reserved text-only slot replaying a tool-enabled request.
+          (!publisher || active.requests + 1 < maximumRequestsPerTask) &&
           !res.destroyed &&
           profile.retryableResponse?.(error, captured),
         );
@@ -1045,18 +1089,20 @@ export async function createBoundedDiagnosticBroker(options, profile) {
       rejectLocal("DIAGNOSTIC_BROKER_ACCESS_DENIED");
       return;
     }
-    if (
-      pending ||
-      poisoned ||
-      active?.errorCode ||
-      !active ||
-      active.requests >= maximumRequestsPerTask
-    ) {
+    if (pending || poisoned || active?.errorCode || !active) {
       rejectLocal(
         poisoned ||
           active?.errorCode ||
-          "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED",
+          (pending
+            ? "DIAGNOSTIC_REQUEST_PENDING"
+            : "DIAGNOSTIC_NO_ACTIVE_TASK"),
       );
+      return;
+    }
+    if (active.requests >= maximumRequestsPerTask) {
+      // A refused request has no upstream receipt. Preserve it on the task.
+      active.errorCode = "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED";
+      rejectLocal(active.errorCode);
       return;
     }
     pending = true;
@@ -1117,6 +1163,7 @@ export async function createBoundedDiagnosticBroker(options, profile) {
   return {
     baseUrl: `http://127.0.0.1:${server.address().port}${profile.basePath}`,
     childKey: token,
+    ...(publisher && { requestBudgetBinding: publisher.binding }),
     beginTask(taskId) {
       requireUnscopedModelTransport();
       check(
@@ -1127,6 +1174,7 @@ export async function createBoundedDiagnosticBroker(options, profile) {
         "DIAGNOSTIC_TASK_ALLOWANCE_INVALID",
       );
       active = { taskId, requests: 0, errorCode: null };
+      publisher?.publish(0);
       tasks.push(active);
     },
     taskStatus(taskId) {

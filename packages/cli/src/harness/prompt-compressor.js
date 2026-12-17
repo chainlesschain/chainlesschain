@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { imageTransportEstimate } from "../lib/image-token-estimate.js";
 import {
   collectFileReadProgress,
-  FILE_READ_PROGRESS_PREFIX,
+  formatFileReadProgress,
   fileReadProgressBody,
 } from "../lib/read-file-page.js";
 import { feature, featureVariant } from "../lib/feature-flags.js";
@@ -537,10 +537,7 @@ export class PromptCompressor {
         markDurableSystemMessage(
           {
             role: "system",
-            content:
-              FILE_READ_PROGRESS_PREFIX +
-              JSON.stringify(readProgress) +
-              "\nHistorical read positions, not retained file contents. Continue with nextRead when relevant; if the file changed or an earlier section is needed, read that specific section.",
+            content: formatFileReadProgress(readProgress),
           },
           DURABLE_SYSTEM_MESSAGE_KINDS.COMPACT_SUMMARY,
         ),

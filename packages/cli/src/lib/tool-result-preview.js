@@ -38,6 +38,7 @@ export function canProjectHostToolExcerpt(text, tool) {
     ...EVIDENCE_JSON_POLICY,
     sourceExpressionPolicy: "bounded-source-tokens-v1",
     sourceLiteralPolicy: "explicit-source-containers-v1",
+    sourceSyntaxPolicy: "static-keys-and-conditional-tests-v1",
     maxSourceTokens: 32768,
   });
   const visit = (value, layer) => {
@@ -135,7 +136,7 @@ export function boundedToolResultText(text, max) {
   } catch {
     // Plain output can retain a prefix only when it cannot contain a sliced
     // structured span. In particular, do not hide broken JSON in a preview.
-    if (!/[{}\[\]"']/u.test(text)) {
+    if (!/[{}[\]"']/u.test(text)) {
       const marker = `\nTool output truncated (${text.length} chars). Narrow the request.`;
       if (marker.length < max) {
         let end = max - marker.length;
@@ -220,16 +221,28 @@ export function boundedToolResultText(text, max) {
   return max >= 4 ? "null" : max >= 2 ? "{}" : "0";
 }
 
+function isReadExcerpt(result) {
+  return result?.truncated || result?.range || result?.nextRead;
+}
+
+/** The read guard sees raw results before the provider copy is constructed. */
+export function wouldOmitReadFileContent(result) {
+  return (
+    result?.contentOmitted === true ||
+    Boolean(
+      isReadExcerpt(result) &&
+      typeof result.content === "string" &&
+      !canProjectHostToolExcerpt(result.content, "read_file"),
+    )
+  );
+}
+
 /** Keep cursors/status, but remove JSON fragments created by host paging. */
 export function safeHostToolResultForModel(tool, result) {
   if (!result || typeof result !== "object" || Array.isArray(result))
     return result;
   const fields = [];
-  if (
-    tool === "read_file" &&
-    (result.truncated || result.range || result.nextRead)
-  )
-    fields.push("content");
+  if (tool === "read_file" && isReadExcerpt(result)) fields.push("content");
   if (tool === "run_code" && result.truncated) fields.push("output");
   if (tool === "check_shell") fields.push("stdout", "stderr");
   if (tool === "run_shell" || tool === "git") {
@@ -249,6 +262,29 @@ export function safeHostToolResultForModel(tool, result) {
         : omitted(text.length);
     safe[`${field}Omitted`] = true;
     safe[`${field}OmittedChars`] = text.length;
+    if (tool === "read_file") {
+      safe.readProgress = { ...result.readProgress, newContent: false };
+      safe.reachedEnd = false;
+      const { startLine, startColumn = 1 } = result.range ?? {};
+      const hasStart =
+        Number.isSafeInteger(startLine) &&
+        startLine > 0 &&
+        Number.isSafeInteger(startColumn) &&
+        startColumn > 0;
+      if (result.nextRead && hasStart) {
+        safe.nextRead = {
+          ...result.nextRead,
+          offset: startLine,
+          column: startColumn,
+        };
+      } else {
+        delete safe.nextRead;
+      }
+      const position = hasStart
+        ? ` (line ${startLine}, column ${startColumn})`
+        : "";
+      safe.hint = `No content delivered. Retry from the same start${position} with a complete surrounding range. If this was a batch, call read_file alone to give the page more room. Otherwise use a focused search or a whole-file read if it fits. Do not skip this section or repeat an identical batch.`;
+    }
   }
   return safe;
 }
@@ -275,7 +311,7 @@ export function boundedCommandOutput(output, max, tool = "run_code") {
       canProjectHostToolExcerpt(preview, tool)
     )
       return preview;
-  } else if (!/[{}\[\]"']/u.test(output)) {
+  } else if (!/[{}[\]"']/u.test(output)) {
     let low = 0;
     let high = Math.min(output.length, max);
     while (low < high) {

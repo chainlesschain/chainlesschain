@@ -11,6 +11,8 @@ import {
   LK_LONG_RUN_BUDGETS,
   LK_RECOVERABLE_RUN_BUDGETS,
   LK_UNATTENDED_RUN_BUDGETS,
+  LK_LINUX_JETBRAINS_RETRY_BUDGETS,
+  LK_LINUX_JETBRAINS_RETRY_SAMPLE,
   LK_SOL61_RUN_BUDGETS,
 } from "./verify01-lk-followup.mjs";
 import {
@@ -58,7 +60,11 @@ const count = (value) => Number.isSafeInteger(value) && value >= 0;
 
 export function lkDiagnosticBody(
   input,
-  { allowTextOnlyRequests = false, budgetCheckpoint = false } = {},
+  {
+    allowTextOnlyRequests = false,
+    budgetCheckpoint = false,
+    checkpointRequestsLeft,
+  } = {},
   maximumAnswerTokens = LK_BROKER.maximumAnswerTokens,
   model = LK_BROKER.model,
 ) {
@@ -110,19 +116,25 @@ export function lkDiagnosticBody(
     "OUTPUT_LIMIT_INVALID",
   );
   const stream = input.stream === true;
+  const finalCheckpoint = checkpointRequestsLeft === 1;
+  const checkpointPrompt = finalCheckpoint
+    ? "This is the final provider request. Respond using the files and observations already available. State what was verified and report any unfinished work."
+    : checkpointRequestsLeft !== undefined
+      ? `The diagnostic has ${checkpointRequestsLeft} physical provider requests left, including this one. Save the strongest complete candidate now. Use any remaining tool requests for focused readback and required verification. Reserve the last request for a final response.`
+      : "Only two physical provider requests remain at most. Stop exploration now. Write completed candidate files using the allowed file tools, then finish with a concise final response in the remaining request. Report incomplete work; do not claim unrun tests passed.";
   return {
     model: input.model,
-    messages: budgetCheckpoint
-      ? [
-          ...input.messages,
-          {
-            role: "user",
-            content:
-              "Only two physical provider requests remain at most. Stop exploration now. Write completed candidate files using the allowed file tools, then finish with a concise final response in the remaining request. Report incomplete work; do not claim unrun tests passed.",
-          },
-        ]
-      : input.messages,
-    ...(input.tools?.length ? { tools: input.tools } : {}),
+    messages:
+      budgetCheckpoint || finalCheckpoint
+        ? [
+            ...input.messages,
+            {
+              role: "user",
+              content: checkpointPrompt,
+            },
+          ]
+        : input.messages,
+    ...(input.tools?.length && !finalCheckpoint ? { tools: input.tools } : {}),
     stream,
     ...(stream ? { stream_options: { include_usage: true } } : {}),
     max_tokens: Math.min(
@@ -381,8 +393,13 @@ export function lkDiagnosticPolicy(budgets) {
     const recoverable = budgets.providerRetries === 1;
     const incompleteStreamReplay =
       recoverable && budgets.incompleteStreamReplay === true;
+    const unattendedBudgets =
+      budgets.physicalRequests ===
+      LK_LINUX_JETBRAINS_RETRY_BUDGETS.physicalRequests
+        ? LK_LINUX_JETBRAINS_RETRY_BUDGETS
+        : LK_UNATTENDED_RUN_BUDGETS;
     const expected = unattended
-      ? LK_UNATTENDED_RUN_BUDGETS
+      ? unattendedBudgets
       : recoverable
         ? budgets.model === undefined
           ? LK_RECOVERABLE_RUN_BUDGETS
@@ -434,6 +451,11 @@ export function lkDiagnosticPolicy(budgets) {
 
 export async function createLkDiagnosticBroker(options) {
   const policy = lkDiagnosticPolicy(options.executionBudgets);
+  if (
+    policy.maximumRequestsPerTask ===
+    LK_LINUX_JETBRAINS_RETRY_BUDGETS.physicalRequests
+  )
+    assert.deepEqual(options.allowedTaskIds, [LK_LINUX_JETBRAINS_RETRY_SAMPLE]);
   return createBoundedDiagnosticBroker(options, {
     policy,
     maximumRequestAllowance: policy.maximumRequestsPerTask,

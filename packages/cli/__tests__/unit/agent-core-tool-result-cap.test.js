@@ -352,7 +352,7 @@ describe("complete structured output previews", () => {
     expect(() => projectText(text)).not.toThrow();
   });
 
-  it("omits host-cut JSON file pages while preserving the cursor and raw result", () => {
+  it("omits host-cut JSON without skipping content or changing the raw cursor", () => {
     const raw = buildReadFilePage(
       JSON.stringify({ payload: "x".repeat(100000) }),
       { path: "big.json" },
@@ -365,9 +365,11 @@ describe("complete structured output previews", () => {
     expect(() => projectText(JSON.stringify(raw))).toThrow(/malformed/);
     const before = JSON.stringify(raw);
     const text = toolResultForModel("read_file", raw, []);
+    expect(raw.nextRead.column).toBeGreaterThan(1);
     expect(JSON.parse(text)).toMatchObject({
       contentOmitted: true,
-      nextRead: raw.nextRead,
+      readProgress: { newContent: false },
+      nextRead: { ...raw.nextRead, column: 1 },
       range: raw.range,
       readSpan: raw.readSpan,
       fileVersion: raw.fileVersion,

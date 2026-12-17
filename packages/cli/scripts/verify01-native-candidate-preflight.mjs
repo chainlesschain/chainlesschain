@@ -136,8 +136,9 @@ export function candidateExecutionDiagnostic(receipt, files) {
     return unreadable;
   const message = test?.messages?.[0] || fileFailures?.[0]?.message || "";
   const headline = message.split("\n", 1)[0].trimEnd();
+  // Vitest can render either zero as "+0". Keep all other lengths unsigned.
   const length =
-    /^AssertionError: expected .* to have a length of (\d+) but got (\d+)$/u.exec(
+    /^AssertionError: expected .* to have a length of (\d{1,16}|\+0) but got (\d{1,16}|\+0)$/u.exec(
       headline,
     );
   const location = [

@@ -6,7 +6,9 @@
 
 根目录保留分类索引；跨 CLI / IDE 的计划、实施、验收和发布记录统一收录于 [CLI / IDE 联合实施与验证](./cli-ide/README.md)。
 
-最新对照见 [2026-12-13 Codex 与 Claude Code 差距及优化建议](./cli-ide/plans/cli-ide-codex-claude-gap-review-2026-12-13.md)。报告复算了 45 个原生验收样本，并附[模型配置、追加输入、错误追踪和 Web 任务列表的离线复核](./cli-ide/evidence/codex-claude-20261213/README.md)。
+最新对照见 [2026-12-16 Claude Code 与 Codex 差距及实施计划](./cli-ide/plans/cli-ide-codex-claude-gap-review-2026-12-16.md)。报告覆盖 Web 消息与审批、大文件续读和原生交付，并附[复现代码与测试结果](./cli-ide/evidence/codex-claude-20261216/README.md)和[实施与原生验收记录](./cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md)。
+
+[2026-12-13 对照报告](./cli-ide/plans/cli-ide-codex-claude-gap-review-2026-12-13.md)复算了 45 个原生验收样本，并附[模型配置、追加输入、错误追踪和 Web 任务列表的离线复核](./cli-ide/evidence/codex-claude-20261213/README.md)。
 
 历史分项分析见 [2026-09-27 CLI 分析](./cli/cli-claude-code-codex-gap-analysis-2026-09-27.md) 和 [2026-09-27 IDE 分析](./ide/ide-claude-code-codex-gap-analysis-2026-09-27.md)。
 

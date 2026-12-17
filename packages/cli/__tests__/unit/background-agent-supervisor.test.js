@@ -480,6 +480,38 @@ describe("background agent supervisor", () => {
     });
   });
 
+  it.runIf(process.platform === "win32")(
+    "retains a fresh live keeper lock without launching a creation-time probe",
+    () => {
+      const id = "bg-keeper-fresh-lock";
+      writeBackgroundAgentState({
+        id,
+        title: "unchanged",
+        status: "running",
+        pid: process.pid,
+      });
+      const dir = statePath(id) + ".lock";
+      mkdirSync(dir);
+      const acquiredAt = Date.now();
+      writeFileSync(
+        join(dir, "owner.json"),
+        JSON.stringify({
+          pid: process.pid,
+          startedAt: acquiredAt,
+          token: "fresh-keeper-state-lock-0001",
+        }),
+      );
+      _deps.readProcessStartTimeMs = vi.fn(() => acquiredAt);
+      const update = vi.fn();
+      expect(() =>
+        mutateBackgroundAgentState(id, update, { timeoutMs: 0 }),
+      ).toThrow(expect.objectContaining({ code: "STATE_LOCK_UNAVAILABLE" }));
+      expect(_deps.readProcessStartTimeMs).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+      expect(readBackgroundAgentState(id)?.title).toBe("unchanged");
+    },
+  );
+
   it("does not reclaim a live state lock for a sub-second creation-time skew", () => {
     const id = "bg-live-lock-owner-clock-skew";
     writeBackgroundAgentState({

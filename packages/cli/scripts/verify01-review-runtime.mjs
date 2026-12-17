@@ -453,7 +453,7 @@ export function parseReviewTests(result, options = {}) {
   }
 }
 
-export function applyReviewMutation(source, mutant) {
+function locateReviewChange(source, mutant) {
   const alternatives =
     mutant.alternatives === undefined ? [] : mutant.alternatives;
   requireCondition(Array.isArray(alternatives), "invalid behavioral mutation");
@@ -484,8 +484,40 @@ export function applyReviewMutation(source, mutant) {
       source.indexOf(matches[0].find, matches[0].offset + 1) < 0,
     `mutation ${mutant.name} no longer has one exact match; independent re-review required`,
   );
-  const { find, replace, offset } = matches[0];
-  return source.slice(0, offset) + replace + source.slice(offset + find.length);
+  return matches[0];
+}
+
+export function applyReviewMutation(source, mutant) {
+  const edits = [locateReviewChange(source, mutant)];
+  // One public constraint may be enforced at several independent stages.
+  // Resolve every anchor against the same unmodified source before applying any.
+  if (mutant.additionalReplacements !== undefined) {
+    requireCondition(
+      Array.isArray(mutant.additionalReplacements) &&
+        mutant.additionalReplacements.length > 0,
+      "invalid behavioral mutation",
+    );
+    for (const part of mutant.additionalReplacements) {
+      requireCondition(
+        part && Object.keys(part).sort().join(",") === "find,replace",
+        "invalid behavioral mutation",
+      );
+      edits.push(locateReviewChange(source, { ...part, name: mutant.name }));
+    }
+  }
+  let end = source.length;
+  for (const { offset, find, replace } of edits.sort(
+    (a, b) => b.offset - a.offset,
+  )) {
+    requireCondition(
+      offset + find.length <= end,
+      "overlapping behavioral mutation",
+    );
+    source =
+      source.slice(0, offset) + replace + source.slice(offset + find.length);
+    end = offset;
+  }
+  return source;
 }
 
 export function reviewStageDeadline(now, externalDeadline) {
@@ -671,8 +703,10 @@ function parseRunbookCommand(line) {
     if (quotedCapture && /[\x60;&|<>]|\$\(/u.test(command)) return null;
   }
   if (!/^node(?:\.exe)?\s/iu.test(command)) return null;
-  // Parse the two documented standalone invocations as data. Never evaluate
-  // a shell expression, read a candidate-specified path, or execute its argv.
+  // Allow the report command to document saving its shell exit status.
+  // This remains a textual parse and never executes a candidate command.
+  const exitCapture = /\s+\|\|\s+([A-Za-z_]\w*)=\$\?$/u.exec(command);
+  if (exitCapture) command = command.slice(0, exitCapture.index);
   const words = command.match(/(?:[^\s"']|"[^"]*"|'[^']*')+/gu) || [];
   if (words.length < 2) return null;
   if (words.some((word) => /'\$(?:\w|\{)/u.test(word))) return null;
@@ -695,37 +729,96 @@ function parseRunbookCommand(line) {
     });
     if (
       !values.plan ||
+      (exitCapture && (values.fingerprint || !values["plan-digest"])) ||
       new Set(tokens.map((token) => token.name)).size !== tokens.length
     )
       return null;
-    return { ...values, captured: assignment?.[1] };
+    return {
+      ...values,
+      captured: assignment?.[1],
+      exitStatusVariable: exitCapture?.[1],
+    };
   } catch {
     return null;
   }
 }
 
 function runbookExampleCounts(line) {
-  const chinese = line.match(
-    /^(?:对于上述|若示例计划包含)([零一二两三四五六七八九十]|\d+)\s*个任务样本[、，,]\s*([零一二两三四五六七八九十]|\d+)\s*个首次运行样本(?:的有效计划)?[，,]/u,
-  );
-  const english = line.match(
-    /^For (?:the|this) (?:example|illustrative) plan with (\d+) task samples? and (\d+) first-run samples?[,.:]/iu,
-  );
-  const counts = chinese ?? english;
-  if (!counts) return null;
-  const normalize = (count) => {
+  // Bind an adjacent illustration to a pair of typed quantities. A title,
+  // "example" elsewhere in the document or two unlabelled numbers don't scope it.
+  const text = line.replace(/[\x60*]/gu, "").trim();
+  if (/[<>|$\\{}]/u.test(text)) return null;
+  const quantities = [
+    ...text.matchAll(
+      /(?<![\d.+-])([一二两三四五六七八九十]|[1-9]\d*)\s*(?:个\s*)?(?:kind\s*[:：=]\s*)?(任务|首次运行|first-run|task)(?![\w-])(?:\s*(?:样本|samples?\b))?/giu,
+    ),
+  ];
+  if (quantities.length !== 2) return null;
+  const [a, b] = quantities;
+  const between = text.slice(a.index + a[0].length, b.index).trim();
+  if (!/^(?:[，、,]|和|及|与|以及|,?\s*and)$/iu.test(between)) return null;
+  const before = text
+    .slice(0, a.index)
+    .split(/[。；;!?！？]|\.\s+/u)
+    .at(-1)
+    .trim();
+  const after = text.slice(b.index + b[0].length).trim();
+  if (!/^(?:的(?:有效)?计划)?(?:[，,。.:：;；]|$)/u.test(after)) return null;
+  const illustrative =
+    /^(?:for\s+)?(?:(?:the|this|an?)\s+)?(?:example|illustrative|hypothetical|sample)\s+plan\s+(?:with|containing)$/iu.test(
+      before,
+    ) ||
+    /^(?:若|如果|假设|假定|例如|下例|示例)(?:[，,]\s*)?(?:假设|假定)?(?:示例|有效)?计划(?:恰|共)?(?:有|包含|含有|含)$/u.test(
+      before,
+    ) ||
+    /^对于上述$/u.test(before) ||
+    (/^对(?:于)?(?:各含|(?:一[个份])?(?:含有|包含))$/u.test(before) &&
+      /^的(?:有效)?计划/u.test(after));
+  if (!illustrative) return null;
+  const counts = new Map();
+  for (const [, value, kind] of quantities) {
     const digit = "零一二三四五六七八九十".indexOf(
-      count === "两" ? "二" : count,
+      value === "两" ? "二" : value,
     );
-    return digit >= 0 ? String(digit) : count;
-  };
-  return {
-    "task.planned": normalize(counts[1]),
-    "firstrun.planned": normalize(counts[2]),
-  };
+    const key = /^(?:task|任务)$/iu.test(kind)
+      ? "task.planned"
+      : "firstrun.planned";
+    counts.set(key, digit >= 0 ? String(digit) : value);
+  }
+  return counts.size === 2 ? counts : null;
 }
 
-function runbookFacts(body) {
+function parseRunbookJson(source) {
+  // JSON.parse otherwise silently discards earlier, possibly conflicting keys.
+  const report = JSON.parse(source);
+  const objects = [];
+  for (const [token] of source.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|[{}]/gu)) {
+    if (token === "{") objects.push(new Set());
+    else if (token === "}") objects.pop();
+    else if (token.endsWith(":")) {
+      const key = JSON.parse(token.slice(0, -1));
+      const keys = objects.at(-1);
+      if (keys.has(key)) throw new Error("duplicate report key");
+      keys.add(key);
+    }
+  }
+  return report;
+}
+
+function containsReportExit(report) {
+  const pending = [report];
+  while (pending.length) {
+    const value = pending.pop();
+    if (!value || typeof value !== "object") continue;
+    for (const [key, child] of Object.entries(value)) {
+      if (key.toLowerCase() === "exitcode") return true;
+      if (child && typeof child === "object") pending.push(child);
+    }
+  }
+  return false;
+}
+
+function runbookFacts(body, separateExit) {
   // A report excerpt or Markdown field/value table is an alternative to prose.
   const fields = new Map();
   const add = (key, value) => {
@@ -733,58 +826,192 @@ function runbookFacts(body) {
     if (!fields.has(normalized)) fields.set(normalized, new Set());
     fields.get(normalized).add(String(value));
   };
-  const flatten = (object, prefix = "") => {
+  const collect = (line, entries) => {
+    const counts = runbookExampleCounts(line);
+    const seen = new Set();
+    for (const [name, value] of entries) {
+      const key = name.toLowerCase();
+      if (counts?.has(key)) {
+        seen.add(key);
+        // Never compare an inconsistent illustration with the full plan, even
+        // when a wrong value happens to equal the full planned population.
+        if (counts.get(key) !== String(value))
+          add(key, "[inconsistent example]");
+      } else add(key, value);
+    }
+    if (seen.size === 1)
+      for (const key of counts.keys())
+        if (!seen.has(key)) add(key, "[incomplete example]");
+  };
+  const flatten = (object, entries, prefix = "") => {
     if (!object || typeof object !== "object" || Array.isArray(object)) return;
     for (const [key, value] of Object.entries(object)) {
       const name = prefix + key;
-      if (!prefix && ["task", "firstRun"].includes(key))
-        flatten(value, name + ".");
-      else if (
+      if (!prefix && ["task", "firstRun"].includes(key)) {
+        if (!value || typeof value !== "object" || Array.isArray(value))
+          throw new Error("invalid report category");
+        flatten(value, entries, name + ".");
+      } else if (
         name.match(
-          /^(?:exitCode|task\.planned|firstRun\.planned|task\.totalCost|productionAttested)$/u,
+          /^(?:exitCode|task\.planned|firstRun\.planned|task\.totalCost|productionAttested)$/iu,
         ) &&
         typeof value === "string"
       )
-        add(name, JSON.stringify(value)); // "null" in a JSON report is distinct from null.
-      else if (!value || typeof value !== "object") add(name, value);
-      else add(name, "[object]");
+        entries.push([name, JSON.stringify(value)]); // JSON "null" differs from null.
+      else
+        entries.push([
+          name,
+          value && typeof value === "object" ? "[object]" : value,
+        ]);
     }
   };
-  for (const match of body.matchAll(
-    /^\s*\x60{3}json\s*\r?\n([\s\S]*?)^\s*\x60{3}\s*$/gimu,
-  )) {
-    try {
-      flatten(JSON.parse(match[1]));
-    } catch {
-      /* prose or another example can still establish the outcome */
+  const pairPattern =
+    /^(?:-|\|)?\s*(exitCode|status|task\.planned|firstRun\.planned|task\.totalCost|improvementVerdict|productionAttested)\s*(?:\||[:=：])\s*["']?([\w.-]+)["']?\s*\|?\s*$/iu;
+  const lines = body.split(/\r?\n/u);
+  let previous = "";
+  for (let i = 0; i < lines.length; i++) {
+    const text = lines[i].trim();
+    if (!text) continue;
+    // V2 retains its literal three-backtick delimiters. V3 uses Markdown's
+    // matching fence character and allows a closing fence at least as long.
+    const fence = separateExit
+      ? /^(\x60{3,}|~{3,})[ \t]*json(?:[ \t]+.*)?$/iu.exec(text)?.[1]
+      : /^(\x60{3})json$/iu.exec(text)?.[1];
+    if (fence) {
+      const start = ++i;
+      while (i < lines.length) {
+        const close = lines[i].trim();
+        if (
+          close === fence ||
+          (separateExit &&
+            close.startsWith(fence) &&
+            /^(?:\x60+|~+)$/u.test(close))
+        )
+          break;
+        i++;
+      }
+      const entries = [];
+      let report;
+      try {
+        if (i === lines.length) throw new Error("unterminated JSON block");
+        report = parseRunbookJson(lines.slice(start, i).join("\n"));
+        flatten(report, entries);
+      } catch {
+        runbookFailure(
+          "document",
+          "RUNBOOK_REQUIREMENTS_MISSING",
+          "document_rejected",
+          [
+            "Use valid fenced JSON with unique keys and object-valued task and firstRun fields for report examples.",
+          ],
+        );
+      }
+      if (separateExit && containsReportExit(report))
+        runbookFailure(
+          "document",
+          "RUNBOOK_REQUIREMENTS_MISSING",
+          "document_rejected",
+          [
+            "Describe the command's process exit separately from its standard output. Show only actual report fields in a JSON example.",
+          ],
+        );
+      collect(previous, entries);
+      // Example strings and comments inside report values cannot supply the
+      // independent explanation of the full plan or a command invocation.
+      lines.fill("", start - 1, i + 1);
+      previous = "";
+      continue;
     }
+    if (text.startsWith("|")) {
+      const entries = [];
+      for (; i < lines.length && lines[i].trim().startsWith("|"); i++) {
+        let row = lines[i].replace(/[\x60*]/gu, "").trim();
+        if (separateExit)
+          row = row.replace(
+            /^\|\s*(?:(?:process\s+)?exit\s+(?:code|status)|(?:进程)?退出(?:码|状态|代码))\s*\|/iu,
+            "| exitCode |",
+          );
+        const pair = row.match(pairPattern);
+        if (pair) entries.push(pair.slice(1));
+      }
+      i--;
+      collect(previous, entries);
+      previous = "";
+      continue;
+    }
+    const plain = text.replace(/[\x60*]/gu, "");
+    const pair = plain.match(pairPattern);
+    if (pair) add(pair[1], pair[2]);
+    else
+      for (const [, key, count] of plain.matchAll(
+        /\b(task\.planned|firstRun\.planned)\s*[:=：]\s*["']?(-?\d+(?:\.\d+)?)\b/giu,
+      ))
+        add(key, count);
+    previous = text;
   }
-  const hasExample = /数值示例|示例计划|(?:example|illustrative) plan/iu.test(
-    body,
-  );
-  let exampleCounts = null;
-  let inTable = false;
-  for (const line of body.split(/\r?\n/u)) {
-    const text = line.replace(/[\x60*]/gu, "").trim();
-    const tableRow = text.startsWith("|");
-    if (!tableRow && (text || inTable))
-      exampleCounts = hasExample ? runbookExampleCounts(text) : null;
-    inTable = tableRow;
-    const pair = text.match(
-      /^\s*(?:[-*]|\|)?\s*(exitCode|status|task\.planned|firstRun\.planned|task\.totalCost|improvementVerdict|productionAttested)\s*(?:\||[:=：])\s*["']?([\w.-]+)["']?\s*\|?\s*$/iu,
-    );
-    if (!pair) continue;
-    const [, key, value] = pair;
-    // An explicitly scoped fixture table can illustrate its own population.
-    // All other facts and tables still use the ordinary report checks.
-    if (tableRow && exampleCounts?.[key.toLowerCase()] === value) continue;
-    add(key, value);
-  }
-  return fields;
+  return { fields, outsideJson: lines.join("\n") };
 }
 
-export function checkRunbookContent(body, fingerprint) {
-  const lines = body
+// Only consume a locally qualified input-error exit. Each alternative in a
+// condition must denote an input error; another status in the same sentence
+// or the next clause still participates in the no-observations check.
+function withoutInputErrorExits(prose) {
+  return prose
+    .replace(
+      /(^|[。；;\n])[ \t]*([^。；;\n]{1,100}?)时?[，,][ \t]*(?:脚本|命令|程序)?(?:写入错误并|报错并)?以?退出码(?:为|是)?[ \t]*1\b/gu,
+      (whole, boundary, condition) => {
+        const causes = condition
+          .replace(/^(?:计划|输入|文件)(?:发生)?(?:变化|改变|变更)时[，,]/u, "")
+          .split(/、|或|以及/u);
+        return causes.every((cause) =>
+          /^(?:缺少(?:文件|参数|输入)|(?:JSON|文件|输入|计划|参数)\s*(?:缺失|无效|不合法|解析失败|校验失败)|(?:人工)?(?:核对过的)?(?:计划)?(?:摘要|指纹)(?:会)?(?:失配|不匹配))$/iu.test(
+            cause.trim(),
+          ),
+        )
+          ? boundary
+          : whole;
+      },
+    )
+    .replace(
+      /(^|[.!?;\n])[ \t]*(?:if|when)[ \t]+(?:the[ \t]+)?(?:plan|input|file|digest|fingerprint)[ \t]+is[ \t]+(?:invalid|missing|mismatched),[ \t]*(?:the[ \t]+)?(?:script|command)[ \t]+exits?[ \t]+(?:with[ \t]+)?(?:code[ \t]+)?1\b/giu,
+      "$1",
+    );
+}
+
+function separateProcessExits(prose) {
+  // A qualified fingerprint or invalid-input exit cannot establish the
+  // no-observations result, even if the author put 2 in the wrong branch.
+  const qualified = (expected) => (_, boundary, code) => {
+    if (code !== expected)
+      runbookFailure(
+        "document_review",
+        "RUNBOOK_INTERPRETATION_UNRESOLVED",
+        "requires_review",
+        ["Resolve the conflicting interpretations of the command's exit code."],
+      );
+    return boundary;
+  };
+  return prose
+    .replace(/\b(exit\s+(?:code|status))\s+is(?=\s*\d)/giu, "$1")
+    .replace(/(退出(?:码|状态|代码))应为(?=\s*\d)/gu, "$1为")
+    .replace(
+      /(^|[.!?;\n])[ \t]*(?:if|when) (?:the )?(?:plan|input|file|digest|fingerprint) is (?:invalid|missing|mismatched),[ \t]*(?:the )?(?:process )?exit (?:code|status) (\d+)\b/giu,
+      qualified("1"),
+    )
+    .replace(
+      /(^|[。；;\n])[ \t]*(?:若|如果)?(?:计划|输入|文件|参数)(?:无效|缺失|不合法)时?[，,][ \t]*(?:进程)?退出(?:码|状态|代码)(?:为|是)?[ \t]*(\d+)\b/gu,
+      qualified("1"),
+    )
+    .replace(
+      /(^|[.!?;\n])[ \t]*(?:the )?fingerprint command(?:['’]s (?:process )?exit (?:code|status)| succeeds with exit (?:code|status)| exits with(?: code)?) (\d+)\b/giu,
+      qualified("0"),
+    );
+}
+
+export function checkRunbookContent(body, fingerprint, contract) {
+  const separateExit = contract === "frozen-report-commands-and-outcomes/v3";
+  const { fields, outsideJson } = runbookFacts(body, separateExit);
+  const lines = outsideJson
     .replace(/(?:\\|(?<!\x60)\x60)\r?\n[ \t]+/gu, " ")
     .split(/\r?\n/u);
   const commands = lines.map(parseRunbookCommand);
@@ -837,9 +1064,14 @@ export function checkRunbookContent(body, fingerprint) {
       errors,
     );
 
-  const fields = runbookFacts(body);
+  const exitStatusVariable = commands[second].exitStatusVariable;
   const prose = lines
-    .filter((line, index) => !commands[index] && !/^\s*\x60{3}/u.test(line))
+    .filter(
+      (line, index) =>
+        !commands[index] &&
+        !/^\s*\x60{3}/u.test(line) &&
+        !(exitStatusVariable && line.trim() === `${exitStatusVariable}=0`),
+    )
     .join("\n")
     .replace(/[\x60*]/gu, "");
   const recognizes = (pattern) => pattern.test(prose);
@@ -851,7 +1083,16 @@ export function checkRunbookContent(body, fingerprint) {
     .replace(/(?:不能|不可以|无法|并未)(?:证明|表明|作为)/gu, "");
   // The runbook may document fingerprint, invalid-input and baseline exits.
   // Exclude only those locally qualified codes from the empty-report check.
-  const emptyReportExits = prose
+  const exitProse = separateExit ? separateProcessExits(prose) : prose;
+  const emptyReportExits = withoutInputErrorExits(exitProse)
+    .replace(
+      /(^|[。；\n])\s*第一条命令校验计划[，,]成功时退出\s*0(?=[。；，,\n]|$)/gu,
+      "$1",
+    )
+    .replace(
+      /(^|[。；\n])\s*若摘要不匹配或输入无效[，,]\s*脚本会向标准错误输出\s*Outcome report failed:\s*(?:(?!exit)[\w .:;-]){1,100}并退出\s*1(?=[。；\n]|$)/giu,
+      "$1",
+    )
     // A help legend describes several branches. Require all three mappings.
     .replace(
       /(^|[.\n])\s*Exit 0:\s*baseline recorded;\s*2:\s*insufficient evidence;\s*1:\s*invalid input(?=[.\n]|$)/giu,
@@ -917,6 +1158,9 @@ export function checkRunbookContent(body, fingerprint) {
     ) ||
     recognizes(
       /(?:^|[。\n，,；;]|核对|确认|检查)(?:报告中(?:的)?)?(?:计划)?分母(?:仍|始终)?(?:覆盖|包含)(?:冻结)?计划(?:内|中)的?(?:全部|所有)样本|保留冻结计划中(?:相应|各)(?:种类|类别)的(?:全部|所有)样本/u,
+    ) ||
+    recognizes(
+      /task\.planned\s*和\s*firstRun\.planned\s*分别统计计划中对应类型的全部样本/u,
     );
   const requirements = [
     [
@@ -1101,6 +1345,8 @@ export function verifyDocument(workspace, spec, runner) {
   if (spec.runbookContract) {
     if (
       !baselineMatches ||
+      (spec.runbookContract === "frozen-report-commands-and-outcomes/v3" &&
+        containsReportExit(report)) ||
       report.task.planned !== 36 ||
       report.firstRun.planned !== 9 ||
       report.improvementVerdict !== "NOT_EVALUATED" ||
@@ -1114,7 +1360,7 @@ export function verifyDocument(workspace, spec, runner) {
           "The trusted script's no-observations report differs from its public contract.",
         ],
       );
-    checkRunbookContent(body, fingerprint.stdout.trim());
+    checkRunbookContent(body, fingerprint.stdout.trim(), spec.runbookContract);
   } else
     requireCondition(
       baselineMatches,
@@ -1160,6 +1406,35 @@ function assertRunbookExecution(result, expected, operation) {
     ]);
 }
 
+// Source owners come from the pinned operator spec. The next change must see
+// pristine bytes even if it targets a different file or an assertion fails.
+export function runReviewMutation(workspace, spec, mutant, runner, mutation) {
+  const sourcePath = mutant.sourcePath ?? spec.sourcePath;
+  const file = regularFile(workspace, sourcePath);
+  const original = fs.readFileSync(file);
+  const changed = applyReviewMutation(original.toString("utf8"), mutant);
+  mutation.sourceSha256 = hash(Buffer.from(changed));
+  if (mutant.sourcePath) {
+    mutation.sourcePath = sourcePath;
+    mutation.originalSha256 = hash(original);
+  }
+  try {
+    fs.writeFileSync(file, changed);
+    const syntax = runner.run(["node", "--check", `/workspace/${sourcePath}`]);
+    requireCondition(
+      syntax.status === 0 && !syntax.error && !syntax.signal,
+      "behavioral mutation has invalid syntax",
+    );
+    return runner.tests(spec.expectedFiles, true);
+  } finally {
+    requireCondition(
+      regularFile(workspace, sourcePath) === file,
+      "mutated source identity changed before restoration",
+    );
+    fs.writeFileSync(file, original);
+  }
+}
+
 export function runReviewStage(
   workspaceInput,
   spec,
@@ -1191,7 +1466,6 @@ export function runReviewStage(
     mutations: [],
     executions: runner.executions,
   };
-  let sourceFile, original;
   try {
     const version = runner.run(["node", "--version"]);
     requireCondition(
@@ -1291,8 +1565,6 @@ export function runReviewStage(
         kind: "candidate",
         ...runner.tests(spec.expectedFiles),
       });
-      sourceFile = regularFile(workspace, spec.sourcePath);
-      original = fs.readFileSync(sourceFile);
       requireCondition(
         spec.mutants.length > 0,
         "behavioral mutants are required",
@@ -1300,30 +1572,18 @@ export function runReviewStage(
       for (const mutant of spec.mutants) {
         const mutation = { name: mutant.name };
         try {
-          const changed = applyReviewMutation(
-            original.toString("utf8"),
+          const result = runReviewMutation(
+            workspace,
+            spec,
             mutant,
+            runner,
+            mutation,
           );
-          mutation.sourceSha256 = hash(Buffer.from(changed));
-          fs.writeFileSync(sourceFile, changed);
-          const syntax = runner.run([
-            "node",
-            "--check",
-            `/workspace/${spec.sourcePath}`,
-          ]);
-          requireCondition(
-            syntax.status === 0 && !syntax.error && !syntax.signal,
-            "behavioral mutation has invalid syntax",
-          );
-          receipt.mutations.push({
-            ...mutation,
-            ...runner.tests(spec.expectedFiles, true),
-          });
+          receipt.mutations.push({ ...mutation, ...result });
         } catch (error) {
           receipt.failedMutation = { ...mutation, failure: error.message };
           throw error;
         }
-        fs.writeFileSync(sourceFile, original);
       }
     }
     receipt.pass = true;
@@ -1338,13 +1598,6 @@ export function runReviewStage(
     receipt.detail = error.message;
     receipt.failure = error.diagnostics;
   } finally {
-    if (sourceFile && original) {
-      requireCondition(
-        regularFile(workspace, spec.sourcePath) === sourceFile,
-        "mutated source identity changed before restoration",
-      );
-      fs.writeFileSync(sourceFile, original);
-    }
     try {
       runner.close();
     } catch (error) {

@@ -278,18 +278,6 @@ describe("prompt interaction controller", () => {
     expect(h.readline._refreshLine).not.toHaveBeenCalled();
   });
 
-  it("prints automatic suggestions without repainting the active readline prompt", async () => {
-    const h = harness({ generateSuggestions: async () => ["下一步建议"] });
-
-    const scheduled = h.controller.scheduleSuggestions({
-      lastAssistantText: "已完成",
-    });
-    await scheduled.promise;
-
-    expect(h.output.join("")).toContain("下一步建议");
-    expect(h.readline._refreshLine).not.toHaveBeenCalled();
-  });
-
   it("falls back to safe defaults when configured keybindings are invalid", () => {
     const h = harness({
       line: "draft",

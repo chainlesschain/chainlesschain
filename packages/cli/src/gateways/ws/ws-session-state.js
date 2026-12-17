@@ -195,6 +195,11 @@ function normalizeSnapshot(value = {}, options = {}) {
           .slice(-MAX_DEFERRED_QUESTIONS)
       : [],
     run: normalizeRun(source.run),
+    ...(typeof source.lastAcceptedRequestId === "string" &&
+    source.lastAcceptedRequestId.length > 0 &&
+    source.lastAcceptedRequestId.length <= 256
+      ? { lastAcceptedRequestId: source.lastAcceptedRequestId }
+      : {}),
   };
 
   if (own(source, "planSnapshot")) {
@@ -317,6 +322,13 @@ function applyEvent(snapshot, event) {
         requestId: payload.requestId || null,
         startedAt: payload.startedAt || event.at,
       });
+      // An idle run drops its requestId. Keep one receipt for reconnecting
+      // clients without attaching transport identifiers to model messages.
+      if (next.run.requestId && next.run.requestId.length <= 256) {
+        next.lastAcceptedRequestId = next.run.requestId;
+      } else {
+        delete next.lastAcceptedRequestId;
+      }
       break;
 
     case "run.settled":

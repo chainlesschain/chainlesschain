@@ -287,6 +287,23 @@ test("workflow validates a single matching host and entry before subset dispatch
   const repairedSubstitute = run(resume);
   assert.equal(repairedSubstitute.status, 0, repairedSubstitute.stderr);
   assert.notEqual(run({ ...resume, REPAIR_FULL_DELIVERY: "true" }).status, 0);
+  const sameCampaign = {
+    ...resume,
+    REPAIR_FULL_DELIVERY: "true",
+    GITHUB_SHA: resume.REPAIR_COMMIT,
+    NATIVE_PACKAGE_SET_FILE:
+      "docs/research/cli/verify01-package-sets/2026-12-16-lk-candidate189-errata11-product-fixes.json",
+    NATIVE_PROJECT_REVISION_FILE:
+      "docs/research/cli/verify01-project-revisions/2026-12-15-lk-task-edition-2-errata-11.json",
+  };
+  const authorized = run(sameCampaign);
+  assert.equal(authorized.status, 0, authorized.stderr);
+  for (const change of [
+    { HOST_SELECTION: "windows" },
+    { GITHUB_SHA: "c".repeat(40) },
+    { SAMPLE_SELECTION: "first-run-darwin-vscode,verify-08" },
+  ])
+    assert.notEqual(run({ ...sameCampaign, ...change }).status, 0);
   assert.notEqual(
     run({
       PACKAGE_SET_SELECTION: "frozen",

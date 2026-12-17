@@ -1,6 +1,12 @@
 import fs from "node:fs";
+import { isProtected } from "@chainlesschain/context-memory-kernel";
 import { raceWithAbort, throwIfAborted } from "./abort-utils.js";
 import { recoverCompleteSourceRead } from "./source-read-recovery.js";
+import {
+  alignTextOffset,
+  textFileDecoder,
+  textFileVersion,
+} from "./text-file-encoding.js";
 
 export const MAX_READ_FILE_BYTES = 8 * 1024 * 1024;
 export const READ_FILE_TIMEOUT_MS = 10_000;
@@ -8,6 +14,29 @@ const READ_FILE_CHUNK_BYTES = 64 * 1024;
 const MAX_PENDING_FILE_READS = 2;
 let pendingFileReads = 0;
 const fileReadWaiters = new Set();
+
+export function readBatchPageMaxChars(plan, calls) {
+  const requiredTokens = plan.selected.reduce(
+    (tokens, item) =>
+      tokens +
+      (item.kind === "tool-schema" || isProtected(item)
+        ? item.tokenEstimate
+        : 0),
+    0,
+  );
+  const callTokens = Math.ceil(
+    Buffer.byteLength(JSON.stringify(calls), "utf8") / 4,
+  );
+  // Leave room for the entire response group. Each result is itself embedded
+  // as a JSON string in the context planner, which can double its escaping.
+  return Math.max(
+    4096,
+    Math.floor(
+      (2 * (plan.selectableBudget - requiredTokens - callTokens)) /
+        calls.length,
+    ),
+  );
+}
 
 async function withFileReadSlot(operation, signal) {
   while (pendingFileReads >= MAX_PENDING_FILE_READS) {
@@ -98,7 +127,7 @@ async function withStableReadFile(path, before, signal, read) {
   }
 }
 
-export function readRegularFileForPages(path, before, signal) {
+export function readRegularFileForPages(path, before, signal, encoding) {
   return withStableReadFile(path, before, signal, async (descriptor) => {
     const bytes = Buffer.allocUnsafe(before.size);
     let offset = 0;
@@ -118,81 +147,161 @@ export function readRegularFileForPages(path, before, signal) {
     throwIfAborted(signal);
     if ((await descriptor.read(Buffer.alloc(1), 0, 1, offset)).bytesRead !== 0)
       throw new Error("file grew during bounded read");
-    return bytes.toString("utf8");
+    const decoder = textFileDecoder(bytes, encoding);
+    return { content: decoder.decode(bytes), encoding: decoder.encoding };
   });
 }
 
+// No text or open handles. Only exact page starts computed on a verified
+// descriptor are reusable. A fresh session, version or encoding scans normally.
+const pagePositions = new WeakMap();
+const MAX_PAGE_POSITIONS = 128;
+
+function bindReadCursor(page, fileVersion, encoding, column) {
+  if (page.error) return page;
+  page.fileVersion = fileVersion;
+  page.encoding = encoding;
+  if (page.range && column > 1) page.range.startColumn = column;
+  if (page.nextRead) Object.assign(page.nextRead, { fileVersion, encoding });
+  return page;
+}
+
+export function changedReadVersion() {
+  return {
+    code: "CC_READ_FILE_VERSION_CHANGED",
+    error:
+      "File changed since this cursor was issued. Search again or read the current file without the stale cursor.",
+  };
+}
+
 /** Stream to a raw line/column cursor. Keep at most a chunk and one response page. */
-export function readLargeTextPage(path, before, signal, args, maxChars) {
-  return withStableReadFile(path, before, signal, async (descriptor) => {
-    const buffer = Buffer.allocUnsafe(READ_FILE_CHUNK_BYTES);
-    const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
-    let position = 0,
-      line = 1,
-      skip = (args.column ?? 1) - 1,
-      skipped = 0,
-      text = "";
-    while (position < before.size && text.length <= maxChars) {
-      throwIfAborted(signal);
-      const { bytesRead } = await descriptor.read(
-        buffer,
-        0,
-        Math.min(buffer.length, before.size - position),
-        position,
-      );
-      if (!bytesRead)
-        throw new Error("file changed or ended during bounded read");
-      position += bytesRead;
-      const chunk = decoder.decode(buffer.subarray(0, bytesRead), {
-        stream: position < before.size,
-      });
-      let start = 0;
-      while (line < args.offset) {
-        const newline = chunk.indexOf("\n", start);
-        if (newline < 0) break;
-        line++;
-        start = newline + 1;
-      }
-      if (line < args.offset) continue;
-      if (skip) {
-        const newline = chunk.indexOf("\n", start);
-        const count = Math.min(
-          skip,
-          (newline < 0 ? chunk.length : newline) - start,
+export async function readLargeTextPage(
+  path,
+  before,
+  signal,
+  args,
+  maxChars,
+  measureBytes = false,
+  session = before,
+) {
+  const fileVersion = textFileVersion(before);
+  if (args.fileVersion !== undefined && args.fileVersion !== fileVersion)
+    return changedReadVersion();
+  const key = (cursor) =>
+    JSON.stringify([
+      path,
+      before.dev,
+      before.ino,
+      fileVersion,
+      cursor.encoding,
+      cursor.offset,
+      cursor.column ?? 1,
+    ]);
+  const index = pagePositions.get(session);
+  const checkpoint = index?.get(key(args));
+  let nextByte;
+  const result = await withStableReadFile(
+    path,
+    before,
+    signal,
+    async (descriptor) => {
+      const buffer = Buffer.allocUnsafe(READ_FILE_CHUNK_BYTES);
+      let decoder;
+      let position = checkpoint ?? 0,
+        line = checkpoint ? args.offset : 1,
+        skip = checkpoint ? 0 : (args.column ?? 1) - 1,
+        skipped = checkpoint ? (args.column ?? 1) - 1 : 0,
+        pageStart = position,
+        text = "";
+      while (position < before.size && text.length <= maxChars) {
+        throwIfAborted(signal);
+        const { bytesRead } = await descriptor.read(
+          buffer,
+          0,
+          Math.min(buffer.length, before.size - position),
+          position,
         );
-        start += count;
-        skipped += count;
-        skip = start === newline ? 0 : skip - count;
+        if (!bytesRead)
+          throw new Error("file changed or ended during bounded read");
+        const bytes = buffer.subarray(0, bytesRead);
+        if (!decoder) {
+          decoder = textFileDecoder(bytes, args.encoding, position === 0);
+          pageStart += decoder.bomBytes;
+        }
+        position += bytesRead;
+        const chunk = decoder.decode(bytes, position < before.size);
+        let start = 0;
+        while (line < args.offset) {
+          const newline = chunk.indexOf("\n", start);
+          if (newline < 0) break;
+          line++;
+          start = newline + 1;
+        }
+        if (line < args.offset) {
+          pageStart += Buffer.byteLength(chunk, decoder.encoding);
+          continue;
+        }
+        if (skip) {
+          const newline = chunk.indexOf("\n", start);
+          const count = Math.min(
+            skip,
+            (newline < 0 ? chunk.length : newline) - start,
+          );
+          const aligned = alignTextOffset(chunk, start + count);
+          skipped += aligned - start;
+          start = aligned;
+          skip = start === newline ? 0 : skip - count;
+        }
+        if (start)
+          pageStart += Buffer.byteLength(
+            chunk.slice(0, start),
+            decoder.encoding,
+          );
+        text += chunk.slice(start);
       }
-      text += chunk.slice(start);
-    }
-    const page = buildReadFilePage(
-      text,
-      { ...args, offset: 1, column: 1 },
-      { filePath: path, maxChars },
-    );
-    if (page.error) return page;
-    // Totals in a bounded slice are local. Only report global lines we saw.
-    page.fileVersion = `${before.size}:${before.mtimeMs}:${before.ctimeMs}`;
-    delete page.readSpan;
-    page.range.startLine += line - 1;
-    page.range.endLine += line - 1;
-    if (position === before.size) page.range.totalLines += line - 1;
-    else delete page.range.totalLines;
-    if (page.nextRead) {
-      if (page.nextRead.offset === 1 && skipped)
-        page.nextRead.column = (page.nextRead.column ?? 1) + skipped;
-      page.nextRead.offset += line - 1;
-    }
-    return page;
-  });
+      const page = buildReadFilePage(
+        text,
+        { ...args, offset: 1, column: 1 },
+        { filePath: path, maxChars, measureBytes },
+      );
+      if (page.error) return page;
+      // Totals in a bounded slice are local. Only report global lines we saw.
+      delete page.readSpan;
+      page.range.startLine += line - 1;
+      page.range.endLine += line - 1;
+      if (position === before.size) page.range.totalLines += line - 1;
+      else delete page.range.totalLines;
+      if (page.nextRead) {
+        if (page.nextRead.offset === 1 && skipped)
+          page.nextRead.column = (page.nextRead.column ?? 1) + skipped;
+        page.nextRead.offset += line - 1;
+        // A line-limited page excludes its final separator. A character-limited
+        // page already includes every consumed code unit (also for CRLF).
+        const consumed = page.content.length + (page.truncated ? 0 : 1);
+        nextByte =
+          pageStart +
+          Buffer.byteLength(text.slice(0, consumed), decoder.encoding);
+      }
+      return bindReadCursor(page, fileVersion, decoder.encoding, skipped + 1);
+    },
+  );
+  if (result.nextRead && nextByte > 0 && nextByte < before.size) {
+    let positions = pagePositions.get(session);
+    if (!positions) pagePositions.set(session, (positions = new Map()));
+    const nextKey = key(result.nextRead);
+    positions.delete(nextKey);
+    positions.set(nextKey, nextByte);
+    if (positions.size > MAX_PAGE_POSITIONS)
+      positions.delete(positions.keys().next().value);
+  }
+  return result;
 }
 
 /** Build a bounded read result with a cursor describing what was actually read. */
 export function buildReadFilePage(
   rendered,
   args,
-  { filePath, fileVersion, maxChars, outline = null },
+  { filePath, fileVersion, maxChars, outline = null, measureBytes = false },
 ) {
   const positive = (value) => {
     const n = typeof value === "number" ? value : parseInt(value, 10);
@@ -205,24 +314,30 @@ export function buildReadFilePage(
   const start = offset ? offset - 1 : 0;
   const end = Math.min(limit ? start + limit : lines.length, lines.length);
   const selected = lines.slice(start, end);
-  const skipped = Math.min(column - 1, selected[0]?.length || 0);
+  const skipped = alignTextOffset(
+    selected[0] || "",
+    Math.min(column - 1, selected[0]?.length || 0),
+  );
   if (selected.length) selected[0] = selected[0].slice(skipped);
   const requested = selected.join("\n");
 
   // Budget the JSON-escaped content, not raw characters: newlines, quotes and
   // backslashes otherwise cause a SECOND truncation that loses the cursor.
+  const serializedLength = (value) => {
+    const json = JSON.stringify(value);
+    return measureBytes ? Buffer.byteLength(json, "utf8") : json.length;
+  };
   const contentBudget = Math.max(
     0,
-    maxChars - 2048 - (outline ? JSON.stringify(outline).length : 0),
+    maxChars - 2048 - (outline ? serializedLength(outline) : 0),
   );
   let count = requested.length;
-  if (JSON.stringify(requested).length > contentBudget) {
+  if (serializedLength(requested) > contentBudget) {
     let lo = 0;
     let hi = count;
     while (lo < hi) {
       const mid = Math.ceil((lo + hi) / 2);
-      if (JSON.stringify(requested.slice(0, mid)).length <= contentBudget)
-        lo = mid;
+      if (serializedLength(requested.slice(0, mid)) <= contentBudget) lo = mid;
       else hi = mid - 1;
     }
     count = lo;
@@ -286,7 +401,21 @@ export function buildReadFilePage(
     hashed: args.hashed === true,
     content,
   };
-  return recoverCompleteSourceRead(page, rendered, args, maxChars);
+  const chosen = recoverCompleteSourceRead(
+    page,
+    rendered,
+    args,
+    maxChars,
+    serializedLength,
+  );
+  return fileVersion && args.encoding
+    ? bindReadCursor(
+        chosen,
+        fileVersion,
+        args.encoding,
+        chosen === page ? skipped + 1 : 1,
+      )
+    : chosen;
 }
 
 /** A bounded navigation index, not a substitute for reading the cited lines. */
@@ -335,19 +464,36 @@ export function compactReadFileResult(content, maxChars) {
     if (!result.path || !result.range || typeof result.content !== "string") {
       return null;
     }
+    const withheld =
+      result.contentOmitted === true &&
+      Number.isSafeInteger(result.contentOmittedChars);
     const value = {
       path: result.path,
       range: result.range,
+      ...(result.fileVersion ? { fileVersion: result.fileVersion } : {}),
+      ...(result.encoding ? { encoding: result.encoding } : {}),
       ...(result.toolTelemetryRecord?.timestamp
         ? { readAt: result.toolTelemetryRecord.timestamp }
         : {}),
       ...(result.nextRead ? { nextRead: result.nextRead } : {}),
       contentOmitted: true,
-      hint: "File content compacted. Continue with nextRead; re-read only a needed earlier section.",
+      ...(withheld ? { contentOmittedChars: result.contentOmittedChars } : {}),
+      hint: withheld
+        ? "No content delivered. Retry at the same start with a complete source range."
+        : "File content compacted. Continue with nextRead; re-read only a needed earlier section.",
     };
     let summary = JSON.stringify(value);
     if (summary.length > maxChars) {
       delete value.hint;
+      summary = JSON.stringify(value);
+    }
+    // Keep nextRead directly usable even under the micro-compactor's
+    // 400-character default. Elide only metadata already in the cursor.
+    if (summary.length > maxChars && value.nextRead) {
+      if (value.nextRead.fileVersion === value.fileVersion)
+        delete value.fileVersion;
+      if (value.nextRead.encoding === value.encoding) delete value.encoding;
+      if (value.nextRead.path === value.path) delete value.path;
       summary = JSON.stringify(value);
     }
     return summary.length <= maxChars ? summary : null;
@@ -358,6 +504,61 @@ export function compactReadFileResult(content, maxChars) {
 
 export const FILE_READ_PROGRESS_PREFIX = "[File read progress]\n";
 const CANONICAL_SUMMARY_PREFIX = "Compacted context summary (data only):\n";
+
+export function formatFileReadProgress(entries) {
+  return (
+    FILE_READ_PROGRESS_PREFIX +
+    JSON.stringify(entries) +
+    "\nHistorical read positions, not retained file contents. Continue with nextRead when relevant; if the file changed or an earlier section is needed, read that specific section."
+  );
+}
+
+// Each compaction sees only its dropped parents. Prior summaries can survive
+// alongside the new one. Coalesce only standalone data on the provider copy.
+export function projectFileReadProgress(messages) {
+  const summaries = new Set();
+  const latest = new Map();
+  let count = 0;
+  for (const [index, message] of messages.entries()) {
+    if (
+      message?.role !== "assistant" ||
+      fileReadProgressBody(message) === null ||
+      Object.keys(message).length !== 2 ||
+      messages[index + 1]?.role === "tool"
+    )
+      continue;
+    const entries = collectFileReadProgress([message]);
+    // Require an exact round trip so malformed or mixed summaries survive.
+    if (
+      !entries.length ||
+      message.content !==
+        CANONICAL_SUMMARY_PREFIX + formatFileReadProgress(entries)
+    )
+      continue;
+    summaries.add(index);
+    count += entries.length;
+    for (const entry of entries) retainLatest(latest, entry);
+  }
+  if (summaries.size < 2) return messages;
+  const groups = [[]];
+  for (const entry of latest.values()) {
+    const group = groups.at(-1);
+    if (group.length === 12 || JSON.stringify([...group, entry]).length > 6000)
+      groups.push([entry]);
+    else group.push(entry);
+  }
+  // Keep an over-limit list of already unique cursors as originally placed.
+  if (groups.length > 1 && count === latest.size) return messages;
+  const last = [...summaries].at(-1);
+  return messages.flatMap((message, index) => {
+    if (!summaries.has(index)) return [message];
+    if (index !== last) return [];
+    return groups.map((entries) => ({
+      role: "assistant",
+      content: CANONICAL_SUMMARY_PREFIX + formatFileReadProgress(entries),
+    }));
+  });
+}
 
 export function fileReadProgressBody(message) {
   if (typeof message?.content !== "string") return null;
@@ -373,6 +574,84 @@ export function fileReadProgressBody(message) {
     : null;
 }
 
+function retainLatest(byPath, entry) {
+  // A retained tool message can follow a newer summary of dropped parents.
+  if ((byPath.get(entry.path)?.readAt || 0) > entry.readAt) return;
+  byPath.delete(entry.path);
+  byPath.set(entry.path, entry);
+}
+
+const positiveInteger = (n) => Number.isSafeInteger(n) && n > 0;
+
+function validReadPosition(value) {
+  // A withheld host excerpt was never delivered, including at EOF. Ordinary
+  // micro-compaction omits previously visible content without this marker.
+  if (value.contentOmitted && Number.isSafeInteger(value.contentOmittedChars))
+    return false;
+  const { startLine, endLine, totalLines, startColumn = 1 } = value.range ?? {};
+  if (
+    !positiveInteger(startLine) ||
+    !positiveInteger(endLine) ||
+    endLine < startLine ||
+    !positiveInteger(startColumn)
+  )
+    return false;
+  const next = value.nextRead;
+  if (totalLines === undefined) {
+    // A partial streaming page does not know the total. Require its versioned
+    // continuation instead of inventing a count or rescanning to EOF.
+    if (
+      next?.raw !== true ||
+      next.hashed === true ||
+      !value.fileVersion ||
+      next.fileVersion !== value.fileVersion ||
+      !positiveInteger(next.limit)
+    )
+      return false;
+  } else if (!positiveInteger(totalLines) || totalLines < endLine) return false;
+  if (
+    value.fileVersion !== undefined &&
+    (typeof value.fileVersion !== "string" ||
+      !value.fileVersion ||
+      value.fileVersion.length > 128)
+  )
+    return false;
+  if (
+    value.encoding !== undefined &&
+    !["utf8", "utf16le"].includes(value.encoding)
+  )
+    return false;
+  if (next === undefined) return true;
+  // Historical context summaries used a single startLine instead of the
+  // read_file arguments. Preserve their shape when the next line is valid.
+  if (
+    totalLines !== undefined &&
+    value.fileVersion === undefined &&
+    positiveInteger(next?.startLine) &&
+    Object.keys(next).length === 1
+  )
+    return next.startLine === endLine + 1 && next.startLine <= totalLines;
+  if (
+    !next ||
+    typeof next.path !== "string" ||
+    !next.path ||
+    !positiveInteger(next.offset) ||
+    (next.column !== undefined && !positiveInteger(next.column)) ||
+    (next.limit !== undefined && !positiveInteger(next.limit)) ||
+    (next.fileVersion !== undefined &&
+      next.fileVersion !== value.fileVersion) ||
+    next.encoding !== value.encoding ||
+    (totalLines !== undefined && next.offset > totalLines)
+  )
+    return false;
+  return (
+    (next.offset === endLine + 1 && (next.column ?? 1) === 1) ||
+    (startLine === endLine &&
+      next.offset === endLine &&
+      next.column > startColumn)
+  );
+}
+
 /** Bounded historical cursors that survive full summarization and truncation. */
 export function collectFileReadProgress(messages) {
   const byPath = new Map();
@@ -380,9 +659,7 @@ export function collectFileReadProgress(messages) {
     if (
       typeof value?.path !== "string" ||
       value.path.length > 1024 ||
-      !Number.isSafeInteger(value.range?.startLine) ||
-      !Number.isSafeInteger(value.range?.endLine) ||
-      !Number.isSafeInteger(value.range?.totalLines)
+      !validReadPosition(value)
     )
       return;
     const entry = {
@@ -390,8 +667,15 @@ export function collectFileReadProgress(messages) {
       range: {
         startLine: value.range.startLine,
         endLine: value.range.endLine,
-        totalLines: value.range.totalLines,
+        ...(value.range.totalLines !== undefined
+          ? { totalLines: value.range.totalLines }
+          : {}),
+        ...(value.range.startColumn !== undefined
+          ? { startColumn: value.range.startColumn }
+          : {}),
       },
+      ...(value.fileVersion ? { fileVersion: value.fileVersion } : {}),
+      ...(value.encoding ? { encoding: value.encoding } : {}),
       ...(value.nextRead ? { nextRead: value.nextRead } : {}),
       readAt: Number.isFinite(
         value.readAt ?? value.toolTelemetryRecord?.timestamp,
@@ -400,11 +684,7 @@ export function collectFileReadProgress(messages) {
         : 0,
     };
     if (JSON.stringify(entry).length > 1400) return;
-    // Kernel summaries are placed at the first dropped parent's position.
-    // Older retained tool messages can therefore appear AFTER a newer cursor.
-    if ((byPath.get(value.path)?.readAt || 0) > entry.readAt) return;
-    byPath.delete(value.path);
-    byPath.set(value.path, entry);
+    retainLatest(byPath, entry);
     if (byPath.size > 12) byPath.delete(byPath.keys().next().value);
   };
   for (const message of messages) {
@@ -412,6 +692,11 @@ export function collectFileReadProgress(messages) {
     try {
       if (message.role === "tool") {
         const value = JSON.parse(message.content.split("\n\n[Budget ")[0]);
+        if (value.contentOmitted && value.nextRead) {
+          value.path ??= value.nextRead.path;
+          value.encoding ??= value.nextRead.encoding;
+          value.fileVersion ??= value.nextRead.fileVersion;
+        }
         if (
           typeof value.content === "string" ||
           value.contentOmitted ||

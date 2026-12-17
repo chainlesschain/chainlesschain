@@ -39,6 +39,7 @@ import { CliLegacyMemoryPrivacyPurgePort } from "../src/lib/context-memory-kerne
 import { compactLiveMessagesCanonical } from "../src/lib/context-memory-kernel/live-compaction.js";
 import { prepareCanonicalProviderContext } from "../src/lib/context-memory-kernel/provider-context.js";
 import { collectFileReadProgress } from "../src/lib/read-file-page.js";
+import { markCompactionHostBase } from "../src/lib/compaction-host-provenance.js";
 import { addMemory as addLegacyMemory } from "../src/lib/memory-manager.js";
 import { storeMemory as storeLegacyHierarchicalMemory } from "../src/lib/hierarchical-memory.js";
 import { CLIPermanentMemory } from "../src/lib/permanent-memory.js";
@@ -50,6 +51,7 @@ import {
   DURABLE_SYSTEM_MESSAGE_KINDS,
   getDurableSystemMessageProvenance,
   markDurableSystemMessage,
+  markRuntimeOnlySessionMessage,
 } from "../src/lib/session-message-provenance.js";
 import {
   appendAssistantMessage,
@@ -904,6 +906,75 @@ test("review excludes memory recall without skipping canonical context budgets",
   }
 });
 
+test("optional read hints yield to the complete new group without changing the source or task binding", async (t) => {
+  const directory = mkdtempSync(join(TEMPORARY_ROOT, "cc-provider-hints-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const task = { role: "user", content: "Find the next record." };
+  const call = {
+    id: "latest",
+    type: "function",
+    function: { name: "search_files", arguments: "{}" },
+  };
+  const result = { matches: [{ line: 42, text: "new record" }] };
+  const payload = { ...result, retainedReadContext: ["old read".repeat(1300)] };
+  const request = [
+    task,
+    { role: "assistant", content: "", tool_calls: [call] },
+    { role: "tool", tool_call_id: call.id, content: JSON.stringify(payload) },
+    { role: "system", content: "Keep the current task." },
+  ];
+  const common = {
+    contextMemoryEnv: {
+      CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default",
+    },
+    contextMemoryFilePath: join(directory, "memory.json"),
+    sessionId: "provider-read-hints",
+    provider: "local",
+    model: "test-model",
+    contextMemoryModelWindowTokens: 2048,
+    maxOutputTokens: 256,
+    contextMemoryRecall: false,
+    contextMemoryTrustedSystemIndexes: [3],
+    contextMemoryRequiredUserBinding: {
+      original: task,
+      message: structuredClone(task),
+    },
+    contextMemoryToolDefinitions: [
+      {
+        type: call.type,
+        function: { name: call.function.name, parameters: { type: "object" } },
+      },
+    ],
+  };
+  const original = structuredClone(request);
+  for (const id of [undefined, "different"]) {
+    const unmarked = await prepareCanonicalProviderContext(request, {
+      ...common,
+      contextMemoryOptionalReadContextId: id,
+    });
+    assert.equal(
+      unmarked.messages.some((m) => m.role === "tool"),
+      false,
+    );
+  }
+  const marked = { ...common, contextMemoryOptionalReadContextId: call.id };
+  const small = await prepareCanonicalProviderContext(request, marked);
+  assert.deepEqual(
+    small.messages,
+    request.map((m) =>
+      m.role === "tool" ? { ...m, content: JSON.stringify(result) } : m,
+    ),
+  );
+  assert.deepEqual(small.selectedToolNames, ["search_files"]);
+  assert.ok(small.plan.selectedTokens <= small.plan.selectableBudget);
+  const ample = await prepareCanonicalProviderContext(request, {
+    ...marked,
+    contextMemoryModelWindowTokens: 8192,
+  });
+  assert.deepEqual(ample.messages, original);
+  assert.deepEqual(request, original);
+});
+
 test("canonical provider planning lets protected current-turn state consume recovery reserve", async () => {
   const directory = mkdtempSync(
     join(TEMPORARY_ROOT, "cc-provider-protected-budget-"),
@@ -1422,6 +1493,512 @@ test("canonical live compaction keeps a recent multi-read round that fits the in
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+// Linux JetBrains 49727176422, rounds 68–69. The initial plan admitted
+// all nine results, then an older local handoff displaced the entire group.
+for (const [mode, width, extra] of [
+  ["fits", 90, null],
+  ["needs a shorter handoff", 112, null],
+  ["has one token left", 112, 1],
+  ["has no handoff space", 112, 0],
+]) {
+  test(`canonical live compaction preserves the new group when the budget ${mode}`, async (t) => {
+    const directory = mkdtempSync(join(TEMPORARY_ROOT, "cc-local-handoff-"));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const sessionId = "recent-mixed-round";
+    const task = { role: "user", content: "u".repeat(10244) };
+    const prefix = [
+      markCompactionHostBase({ role: "system", content: "s".repeat(15019) }),
+      task,
+      markRuntimeOnlySessionMessage({
+        role: "assistant",
+        content: "a".repeat(145),
+      }),
+      markRuntimeOnlySessionMessage({ role: "user", content: "r".repeat(468) }),
+    ];
+    function batch(name, pages) {
+      const path = `fixture-${name}.txt`;
+      const calls = pages.map((_, index) => ({
+        id: name + "-" + index,
+        type: "function",
+        function: {
+          name: index < 7 ? "read_file" : "search_files",
+          arguments: JSON.stringify({
+            path,
+            offset: 1 + index * 64,
+            limit: 64,
+          }),
+        },
+      }));
+      return [
+        {
+          role: "assistant",
+          content: name === "now" ? "" : "prior " + name,
+          tool_calls: calls,
+        },
+        ...calls.map((call, index) => ({
+          role: "tool",
+          tool_call_id: call.id,
+          content: JSON.stringify({ path, content: pages[index] }),
+        })),
+      ];
+    }
+    // Keep the earlier pages distinct except for one genuine duplicate.
+    // This exercises the real, local deduplicator without an LLM.
+    const prior = ["A", "K", "V"].flatMap((name, group) => {
+      const pages = Array.from({ length: 4 }, (_, index) =>
+        Array.from({ length: 8 }, (_, j) =>
+          String.fromCodePoint(0x4e00 + group * 32 + index * 8 + j),
+        )
+          .join("")
+          .repeat(width),
+      );
+      if (group === 0) pages[2] = pages[1];
+      return batch(name, pages);
+    });
+    const latest = batch(
+      "now",
+      [3160, 990, 236, 3160, 3040, 3330, 3330, 640, 2600].map((length) =>
+        "Q".repeat(length),
+      ),
+    );
+    const messages = [
+      ...prefix,
+      ...Array.from({ length: 11 }, (_, index) => ({
+        role: "assistant",
+        content:
+          "Compacted context summary (data only):\n" +
+          String.fromCharCode(65 + index).repeat(1620),
+      })),
+      ...prior,
+      ...latest,
+    ];
+    const cost = (list) =>
+      messagesToContextItems(list, { sessionId }).reduce(
+        (sum, item) => sum + item.tokenEstimate,
+        0,
+      );
+    const reserve = 256;
+    const maxTokens =
+      extra == null ? 19660 : cost([...prefix, ...latest]) + reserve + extra;
+    const compressor = new PromptCompressor({ maxTokens, maxMessages: 35 });
+    const compress = compressor.compress.bind(compressor);
+    let compressions = 0;
+    compressor.compress = async (dropped, options) => {
+      compressions++;
+      assert.ok(!dropped.some((m) => m.tool_call_id?.startsWith("now-")));
+      return compress(dropped, options);
+    };
+    const commits = [];
+    const binding = { original: task, message: { ...task } };
+    const memoryFilePath = join(directory, "memory.json");
+    const env = {
+      CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default",
+    };
+    const result = await compactLiveMessagesCanonical(messages, {
+      sessionId,
+      compressor,
+      env,
+      memoryFilePath,
+      persist: false,
+      requiredUserBindings: [binding],
+      commit: async ({ canonical }, output) => {
+        commits.push({ canonical, output });
+        return { ok: true };
+      },
+    });
+    assert.equal(compressions, 1);
+    assert.equal(commits.length, 1);
+    const [{ canonical, output }] = commits;
+    const request = await prepareCanonicalProviderContext(result.messages, {
+      sessionId,
+      contextMemoryEnv: env,
+      contextMemoryFilePath: memoryFilePath,
+      contextMemoryRecall: false,
+      contextMemoryRequiredUserBinding: binding,
+      contextMemoryModelWindowTokens: 32768,
+      maxOutputTokens: 10240,
+    });
+    assert.ok(request.plan.selectedTokens <= request.plan.selectableBudget);
+    for (const live of [result.messages, output, request.messages]) {
+      assert.equal(
+        live.filter((m) => m.tool_call_id?.startsWith("now-")).length,
+        9,
+      );
+      assert.deepEqual(live.slice(-latest.length), latest);
+    }
+    assert.equal(result.messages.filter((m) => m === task).length, 1);
+    const ephemeral = cost(prefix.filter((m) => m !== task));
+    const tokens = canonical.outputItems.reduce(
+      (n, item) => n + item.tokenEstimate,
+      0,
+    );
+    assert.ok(tokens + ephemeral + reserve <= maxTokens);
+    const handoff = canonical.outputItems.find(
+      (item) => item.sourceRef.store === "cli-context-summary",
+    );
+    if (extra !== null) {
+      assert.equal(handoff, undefined);
+      assert.equal(result.stats.summaryMode, "none");
+    } else {
+      assert.deepEqual(
+        handoff.provenance.parentDigests,
+        canonical.dropped.map((item) => item.digest).sort(),
+      );
+      if (mode !== "fits")
+        assert.equal(result.stats.summaryMode, "extractive-fallback");
+    }
+    assert.equal(
+      result.receipt.status,
+      mode === "fits" ? "committed" : "degraded",
+    );
+  });
+}
+
+async function captureFileRequests(
+  directory,
+  batches,
+  { history = [], enabledToolNames } = {},
+) {
+  const { agentLoop } = await import("../src/runtime/agent-core.js");
+  const requests = [];
+  const compactions = [];
+  const messages = [
+    { role: "system", content: "Use these instructions. ".repeat(625) },
+    ...history,
+    {
+      role: "user",
+      content:
+        "Read the five source files. " + "Keep the input task. ".repeat(475),
+    },
+  ];
+  for await (const event of agentLoop(messages, {
+    provider: "custom",
+    model: "test-custom-model",
+    baseUrl: "http://127.0.0.1:1/v1",
+    maxOutputTokens: 10240,
+    maxTurns: Math.max(3, batches.length * 2),
+    cwd: directory,
+    hermeticExecution: true,
+    exactToolNames: true,
+    enabledToolNames: enabledToolNames ?? [
+      ...new Set(batches.flat().map((call) => call.function.name)),
+    ],
+    contextMemoryEnv: {
+      CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default",
+    },
+    contextMemoryFilePath: join(directory, "memory.json"),
+    contextMemoryRecall: false,
+    runnableProviderFallback: false,
+    chatFn(input) {
+      const calls = batches[requests.length];
+      requests.push(structuredClone(input));
+      return {
+        message: calls
+          ? { role: "assistant", content: "", tool_calls: calls }
+          : { role: "assistant", content: "Read the first pages." },
+        usage: { input_tokens: 2000, output_tokens: 100 },
+      };
+    },
+  })) {
+    if (event.type === "compaction") compactions.push(event.stats);
+  }
+  assert.equal(requests.length, batches.length + 1);
+  return { requests, compactions };
+}
+
+async function captureNextFileBatch(directory, calls) {
+  const { requests } = await captureFileRequests(directory, [calls]);
+  const secondRequest = requests[1];
+  const group = secondRequest.findIndex(
+    (message) => message.tool_calls?.[0]?.id === calls[0].id,
+  );
+  assert.ok(
+    group >= 0,
+    "the next provider request dropped the whole read batch",
+  );
+  assert.deepEqual(secondRequest[group].tool_calls, calls);
+  return calls.map((call, index) => {
+    const result = secondRequest[group + 1 + index];
+    assert.equal(result.role, "tool");
+    assert.equal(result.tool_call_id, call.id);
+    return JSON.parse(result.content);
+  });
+}
+
+test("the agent delivers a large batch of file reads as resumable pages", async (t) => {
+  const directory = realpathSync(
+    mkdtempSync(join(TEMPORARY_ROOT, "cc-context-file-read-batch-")),
+  );
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const paths = Array.from({ length: 5 }, (_, index) => `source-${index}.txt`);
+  const lines = Array.from(
+    { length: 620 },
+    (_, index) =>
+      `const entry${index} = { name: "demo", value: 12 }; // ${"来源与条目".repeat(5)}`,
+  );
+  for (const path of paths)
+    writeFileSync(join(directory, path), lines.join("\n"));
+
+  const calls = paths.map((path, index) => ({
+    type: "function",
+    id: `batch-read-${index}`,
+    function: { name: "read_file", arguments: JSON.stringify({ path }) },
+  }));
+  const pages = await captureNextFileBatch(directory, calls);
+  for (const [index, path] of paths.entries()) {
+    const page = pages[index];
+    assert.equal(page.nextRead.path, path);
+    assert.ok(page.nextRead.offset > 1 && page.nextRead.offset <= lines.length);
+    assert.equal(
+      page.content,
+      lines.slice(0, page.nextRead.offset - 1).join("\n") + "\n",
+    );
+  }
+});
+
+for (const { readLines, maxMatches } of [
+  { readLines: [], maxMatches: 16 },
+  { readLines: [40], maxMatches: 16 },
+  { readLines: [210, 145, 90], maxMatches: 7 },
+]) {
+  test(`the next provider request keeps ${5 - readLines.length} search_files and ${readLines.length} read_file calls with working cursors`, async (t) => {
+    const directory = realpathSync(
+      mkdtempSync(join(TEMPORARY_ROOT, "cc-context-mixed-file-batch-")),
+    );
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const { executeTool } = await import("../src/runtime/agent-core.js");
+    // About 60 KiB before paging. One batch is dominated by search
+    // excerpts, the other by source text. Keep both under the same window.
+    const files = Array.from({ length: 5 }, (_, index) => {
+      const path = `records-${index}.txt`;
+      const pattern = `item-${index}`;
+      const lines = Array.from(
+        { length: readLines[index] ?? 100 },
+        (_, line) => `${pattern} ${line} ${"x".repeat(100)}`,
+      );
+      writeFileSync(join(directory, path), lines.join("\n"));
+      return { path, pattern, lines };
+    });
+    const calls = files.map(({ path, pattern }, index) => {
+      const search = index >= readLines.length;
+      const args = search
+        ? { path, pattern, contextChars: 300, maxMatches }
+        : { path };
+      return {
+        id: `mixed-${index}`,
+        type: "function",
+        function: {
+          name: search ? "search_files" : "read_file",
+          arguments: JSON.stringify(args),
+        },
+      };
+    });
+    const pages = await captureNextFileBatch(directory, calls);
+    for (const [index, page] of pages.entries()) {
+      const { path, lines, pattern } = files[index];
+      assert.equal(basename(page.path), path);
+      if (index < readLines.length) {
+        const end = page.nextRead ? page.nextRead.offset - 1 : lines.length;
+        assert.ok(end > 0 && end <= lines.length);
+        assert.equal(
+          page.content,
+          lines.slice(0, end).join("\n") + (end < lines.length ? "\n" : ""),
+        );
+        if (page.nextRead) {
+          const next = await executeTool("read_file", page.nextRead, {
+            cwd: directory,
+          });
+          assert.equal(next.content.split("\n")[0], lines[end]);
+        }
+      } else {
+        assert.ok(page.matches.length > 0);
+        assert.equal(page.matches[0].text, pattern);
+        assert.equal(page.matches[0].offset, 0);
+        assert.equal(page.hasMore, true);
+        assert.ok(page.nextOffset > page.matches.at(-1).offset);
+        const next = await executeTool(
+          "search_files",
+          {
+            ...JSON.parse(calls[index].function.arguments),
+            offset: page.nextOffset,
+          },
+          { cwd: directory },
+        );
+        assert.equal(next.matches[0].line, page.matches.at(-1).line + 1);
+      }
+    }
+  });
+}
+
+test("later compactions keep the most recent search group ahead of old handoffs", async (t) => {
+  const directory = realpathSync(
+    mkdtempSync(join(TEMPORARY_ROOT, "cc-context-search-handoffs-")),
+  );
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const path = "lookup.txt";
+  const batches = Array.from({ length: 6 }, (_, round) =>
+    Array.from({ length: round % 2 ? 6 : 3 }, (_, index) => {
+      const pattern = `entry-${round}-${index}!`;
+      return {
+        id: `search-${round}-${index}`,
+        type: "function",
+        function: {
+          name: "search_files",
+          arguments: JSON.stringify({
+            path,
+            pattern,
+            contextChars: 700,
+            maxMatches: 3,
+          }),
+        },
+      };
+    }),
+  );
+  writeFileSync(
+    join(directory, path),
+    batches
+      .flat()
+      .map(({ function: call }) =>
+        `${JSON.parse(call.arguments).pattern} ${"x".repeat(610)}\n`.repeat(4),
+      )
+      .join(""),
+  );
+  for (const [round, calls] of batches.entries()) {
+    if (round % 2 === 0) {
+      calls[0].function = {
+        name: "read_file",
+        arguments: JSON.stringify({ path, offset: 1 + round * 3, limit: 24 }),
+      };
+    }
+  }
+  const { requests, compactions } = await captureFileRequests(
+    directory,
+    batches,
+    {
+      history: Array.from({ length: 19 }, (_, index) => ({
+        role: "assistant",
+        content:
+          "Compacted context summary (data only):\n" +
+          ("previous page " + index + ". ").repeat(92),
+      })),
+      enabledToolNames: [
+        "read_file",
+        "search_files",
+        "write_file",
+        "edit_file",
+        "list_dir",
+      ],
+    },
+  );
+  assert.ok(compactions.length >= 2);
+  for (const [round, calls] of batches.entries()) {
+    const request = requests[round + 1];
+    const group = request.findIndex(
+      (message) => message.tool_calls?.[0]?.id === calls[0].id,
+    );
+    assert.ok(group >= 0, `search group ${round} was evicted`);
+    for (const [index, call] of calls.entries()) {
+      const result = request[group + index + 1];
+      assert.equal(result.tool_call_id, call.id);
+      if (call.function.name === "search_files")
+        assert.equal(
+          JSON.parse(result.content).matches[0].text,
+          JSON.parse(call.function.arguments).pattern,
+        );
+      else assert.match(JSON.parse(result.content).content, /entry-/u);
+    }
+  }
+});
+
+test("a reread after context eviction resolves to visible evidence", async (t) => {
+  // The planner budgets serialized bytes, including absolute paths and
+  // telemetry. Exercise both eviction timings without treating one file
+  // length as a portable token boundary.
+  const timings = new Set();
+  for (const pressureLines of [350, 375, 450, 600]) {
+    const directory = realpathSync(
+      mkdtempSync(join(TEMPORARY_ROOT, "cc-context-reread-")),
+    );
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const source = Array.from(
+      { length: 48 },
+      (_, i) => `entry ${i} ${"A".repeat(184)}`,
+    ).join("\n");
+    writeFileSync(join(directory, "source.txt"), source);
+    const pressure = Array.from(
+      { length: pressureLines },
+      (_, i) => `log ${i} ${"z".repeat(91)}`,
+    );
+    writeFileSync(join(directory, "pressure.txt"), pressure.join("\n"));
+    const read = (id, args) => [
+      {
+        id,
+        type: "function",
+        function: { name: "read_file", arguments: JSON.stringify(args) },
+      },
+    ];
+    const page = { path: "source.txt", offset: 1, limit: 48 };
+    // Individual reads are now paged to fit the provider. Deliver all of the
+    // pressure over multiple turns to exercise eviction, including compaction.
+    const pageSize = 150;
+    const pressureReads = Array.from(
+      { length: Math.ceil(pressureLines / pageSize) },
+      (_, i) =>
+        read("pressure-" + i, {
+          path: "pressure.txt",
+          offset: 1 + i * pageSize,
+          limit: pageSize,
+        }),
+    );
+    const { requests, compactions } = await captureFileRequests(directory, [
+      read("initial", page),
+      ...pressureReads,
+      read("reread", page),
+    ]);
+    const result = (request, id) => {
+      const item = request.find((message) => message.tool_call_id === id);
+      return item && JSON.parse(item.content);
+    };
+    const initial = result(requests[1], "initial");
+    assert.equal(initial.content, source);
+    for (const [i, [call]] of pressureReads.entries()) {
+      const output = result(requests[i + 2], call.id);
+      assert.equal(
+        output?.content,
+        pressure.slice(i * pageSize, (i + 1) * pageSize).join("\n"),
+      );
+    }
+    assert.ok(compactions.length > 0);
+    const before = result(requests.at(-2), "initial");
+    if (before) assert.equal(before.content, source);
+    const last = requests.at(-1);
+    const reselected = result(last, "initial");
+    if (reselected) {
+      assert.equal(reselected.fileVersion, initial.fileVersion);
+      assert.equal(reselected.content, source);
+    } else {
+      timings.add(before ? "evicted-on-reread" : "evicted-before-reread");
+    }
+    if (pressureLines === 600) {
+      assert.ok(compactions.length >= 2);
+      assert.equal(before, undefined);
+      assert.equal(reselected, undefined);
+    }
+    const reread = result(last, "reread");
+    assert.ok(reread, "the provider never received the reread");
+    const visible = reread.previousToolCallId
+      ? result(last, reread.previousToolCallId)
+      : reread;
+    assert.ok(visible, "the reread points to an evicted tool result");
+    assert.equal(visible.fileVersion, initial.fileVersion);
+    assert.equal(visible.content, source);
+  }
+  assert.deepEqual(
+    timings,
+    new Set(["evicted-on-reread", "evicted-before-reread"]),
+  );
 });
 
 test("canonical live compaction bounds an oversized local handoff", async () => {

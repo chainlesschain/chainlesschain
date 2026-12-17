@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -22,11 +22,14 @@ import {
   createNativeDeliveryRecovery,
 } from "../../src/lib/native-delivery-recovery.js";
 import { IterationBudget } from "../../src/lib/iteration-budget.js";
+import { TaskProgressTracker } from "../../src/lib/task-progress-tracker.js";
+import { messagesToContextItems } from "../../src/lib/context-memory-kernel/message-adapter.js";
 import exitCodes from "../../src/lib/exit-codes.cjs";
 
 let workspace;
 let requests;
 let replies;
+const loopbackFetch = globalThis.fetch;
 beforeEach(() => {
   const temporaryWorkspace = fs.mkdtempSync(
     path.join(os.tmpdir(), "cc-native-recovery-"),
@@ -120,6 +123,809 @@ async function drive(maxIterations = 4, priorTurns = 0) {
   return { events, messages };
 }
 
+it.each(["cli", "vscode", "jetbrains"])(
+  "stops %s before a physical overrun even with unbounded model turns",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    const { publish } = await installMeter(2);
+    replies.push(
+      () => {
+        publish(1);
+        return { role: "assistant", content: "I will finish shortly." };
+      },
+      () => {
+        publish(2);
+        return { role: "assistant", content: "Done." };
+      },
+    );
+    await expect(drive(Infinity)).rejects.toMatchObject({
+      code: "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED",
+    });
+    expect(requests).toHaveLength(2);
+    expect(requests[0].messages.at(-1).content).toContain("test.js");
+    expect(requests[1].messages.at(-1).content).toContain("final");
+    expect(requests[0].tools.map((t) => t.function.name)).toContain(
+      "search_files",
+    );
+    expect(requests[1].tools ?? []).toHaveLength(0);
+    await expect(drive(Infinity)).rejects.toMatchObject({
+      code: "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED",
+    });
+    expect(requests).toHaveLength(2);
+  },
+);
+
+it.each([
+  ["cli", "const { test } = require('vitest');\n", "vitest-commonjs-require"],
+  ["vscode", "it('works', () => missingHelper());\n", "unbound-identifier"],
+  ["jetbrains", "it('works', () => { await run(); });\n", "javascript-syntax"],
+])(
+  "rechecks the edited test after a static warning and a read on %s",
+  async (entry, invalid, code) => {
+    const file = "sample.test.js";
+    fs.writeFileSync(path.join(workspace, file), "// placeholder\n");
+    vi.stubEnv("CC_FORMAL_QUALITY_EVAL_ALLOWED_FILES", JSON.stringify([file]));
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+    vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
+    const { publish } = await installMeter(12);
+    const box = fs.mkdtempSync(path.join(workspace, "operator-"));
+    vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
+    const updated = 'it("works", () => expect(1).toBe(2));\n';
+    const digest =
+      "sha256:" + createHash("sha256").update(updated).digest("hex");
+    const checks = [];
+    const timer = setInterval(() => {
+      const pending = path.join(box, "request.json");
+      const response = path.join(box, "response.json");
+      if (!fs.existsSync(pending) || fs.existsSync(response)) return;
+      const request = JSON.parse(fs.readFileSync(pending, "utf8"));
+      checks.push([requests.length, request.files]);
+      fs.writeFileSync(
+        response,
+        JSON.stringify({
+          id: request.id,
+          status: "candidate-failed",
+          code: "CANDIDATE_ASSERTION_FAILED",
+          path: file,
+          line: 1,
+        }),
+      );
+    }, 10);
+    const read = {
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id: "read-after-save",
+          type: "function",
+          function: {
+            name: "read_file",
+            arguments: JSON.stringify({ path: file }),
+          },
+        },
+      ],
+    };
+    const done = {
+      role: "assistant",
+      content: "Reported the unresolved check.",
+    };
+    replies = [
+      write(file, invalid),
+      read,
+      write(file, updated),
+      done,
+      done,
+    ].map((reply, i) => () => {
+      publish(i + 1);
+      return reply;
+    });
+    try {
+      const { events } = await drive(Infinity);
+      const warnings = events.filter(
+        (e) => e.kind === "candidate-static-preflight-checkpoint",
+      );
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0].issues[0].code).toBe(code);
+      expect(checks).toEqual([[3, [{ path: file, digest }]]]);
+      expect(
+        events
+          .filter((e) => e.kind?.endsWith("-continuation"))
+          .map((e) => e.kind),
+      ).toEqual(["candidate-execution-preflight-continuation"]);
+      expect(JSON.stringify(requests[3])).toContain(
+        "CANDIDATE_ASSERTION_FAILED",
+      );
+      expect(requests.length).toBeLessThanOrEqual(5);
+    } finally {
+      clearInterval(timer);
+    }
+  },
+);
+
+it("retains a terminal static warning after interim reads of an invalid draft", async () => {
+  const file = "example.spec.js";
+  const absolute = path.join(workspace, file);
+  fs.writeFileSync(absolute, "// placeholder\n");
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+  const box = fs.mkdtempSync(path.join(workspace, "operator-"));
+  vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
+  vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
+  const meter = await installMeter(12);
+  const recovery = await createNativeDeliveryRecovery({
+    cwd: workspace,
+    hermeticExecution: true,
+    exactToolNames: true,
+    fileMutationScope: { allowedPaths: [file] },
+  });
+  fs.writeFileSync(absolute, "it('example', () => absent());\n");
+  meter.publish(1);
+  expect(await recovery.checkpoint(Infinity, 0, true)).toMatchObject({
+    kind: "candidate-static-preflight-checkpoint",
+    issues: [{ name: "absent" }],
+  });
+  for (const n of [2, 3, 4]) {
+    meter.publish(n);
+    expect(await recovery.checkpoint(Infinity, n - 1, true)).toBeNull();
+  }
+  fs.writeFileSync(absolute, "it('example', () => anotherMissing());\n");
+  meter.publish(5);
+  expect(await recovery.checkpoint(Infinity, 0, true)).toMatchObject({
+    kind: "candidate-static-preflight-checkpoint",
+    issues: [{ name: "anotherMissing" }],
+  });
+  meter.publish(6);
+  expect(await recovery.continuation(Infinity)).toMatchObject({
+    kind: "candidate-static-preflight-continuation",
+    issues: [{ name: "anotherMissing" }],
+    attempt: 1,
+  });
+  expect(await recovery.continuation(Infinity)).toBeNull();
+  expect(fs.existsSync(path.join(box, "request.json"))).toBe(false);
+});
+
+async function installMeter(maximum) {
+  const { createNativeRequestPublisher } =
+    await import("../../src/lib/native-request-budget.js");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-physical-"));
+  const meter = createNativeRequestPublisher(root, "verify-03", maximum);
+  vi.stubEnv("CC_VERIFY01_REQUEST_BUDGET", JSON.stringify(meter.binding));
+  meter.publish(0);
+  onTestFinished(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  return meter;
+}
+
+// Stop at the provider boundary under test, before a mock completion can
+// trigger delivery checks on the deliberately unchanged fixture.
+async function captureMeteredRequests(count, overrides = {}, observe) {
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+  const task = { role: "user", content: "Read the current task." };
+  const messages = [
+    ...Array.from({ length: 6 }, (_, index) => ({
+      role: "assistant",
+      content:
+        "Compacted context summary (data only):\n" +
+        ("word" + index + " ").repeat(200),
+    })),
+    task,
+  ];
+  for await (const event of agentLoop(messages, {
+    provider: "custom",
+    model: "test-model",
+    apiKey: "fixture",
+    baseUrl: "https://native-recovery.invalid/v1",
+    cwd: workspace,
+    enabledToolNames: ["read_file"],
+    contextMemoryEnv: {
+      CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default",
+    },
+    contextMemoryFilePath: path.join(workspace, "isolated-home", "memory.json"),
+    contextMemoryRecall: false,
+    contextMemoryModelWindowTokens: 2048,
+    maxOutputTokens: 256,
+    promptCaching: false,
+    runnableProviderFallback: false,
+    iterationBudget: new IterationBudget({ limit: Infinity }),
+    autoCompact: false,
+    ...overrides,
+  })) {
+    observe?.(event);
+    if (requests.length === count) break;
+    if (event.type === "run-ended") break;
+  }
+  expect(requests).toHaveLength(count);
+  expect(requests.at(-1).messages).toContainEqual(task);
+  expect(JSON.stringify(messages)).not.toMatch(
+    /physical requests remain|final text-only request/u,
+  );
+  return requests.at(-1);
+}
+
+function expectDispatchBudget(request, remaining) {
+  const reminders = request.messages.flatMap(
+    (m) =>
+      String(m.content).match(
+        /\d+ physical requests remain including this one|final text-only request/gu,
+      ) ?? [],
+  );
+  expect(reminders).toEqual([
+    remaining === 1
+      ? "final text-only request"
+      : remaining + " physical requests remain including this one",
+  ]);
+  expect((request.tools ?? []).map((t) => t.function.name)).toEqual(
+    remaining === 1 ? [] : ["read_file"],
+  );
+}
+
+it("distinguishes the host reminder from an identical user turn when ordering evidence", () => {
+  const reminder = {
+    role: "user",
+    content: "2 physical requests remain including this one.",
+  };
+  const project = (tail) =>
+    messagesToContextItems(
+      [
+        { role: "assistant", content: "An earlier summary." },
+        { role: "assistant", content: "", tool_calls: [{ id: "read" }] },
+        { role: "tool", tool_call_id: "read", content: "Evidence" },
+        tail,
+      ],
+      { sessionId: "delivery-reminder", deliveryReminder: reminder },
+    );
+  const [summary, oldEvidence, user] = project({ ...reminder });
+  const [, freshEvidence, host] = project(reminder);
+  expect(oldEvidence.priority).toBeLessThan(summary.priority);
+  expect(freshEvidence.priority).toBeGreaterThan(summary.priority);
+  for (const item of [user, host])
+    expect(item).toMatchObject({
+      kind: "task-state",
+      trust: "user",
+      binding: { requiredForRecovery: true },
+    });
+  for (const item of [oldEvidence, freshEvidence])
+    expect(item).toMatchObject({ kind: "tool-evidence", trust: "external" });
+});
+
+it.each([7, 6, 2, 1])(
+  "keeps the just-completed read ahead of old summaries with %i physical requests remaining",
+  async (remaining) => {
+    const { publish } = await installMeter(remaining + 1);
+    const call = {
+      id: "latest",
+      type: "function",
+      function: {
+        name: "read_file",
+        arguments: '{"path":"test.js","offset":1,"limit":12}',
+      },
+    };
+    replies.push(
+      () => {
+        publish(1);
+        return { role: "assistant", content: "", tool_calls: [call] };
+      },
+      () => {
+        publish(2);
+        return { role: "assistant", content: "Stop." };
+      },
+    );
+    const request = await captureMeteredRequests(2, {
+      getTaskWorklogContext: () => "old read ".repeat(1350),
+    });
+    const group = request.messages.findIndex(
+      (m) => m.tool_calls?.[0]?.id === call.id,
+    );
+    expect(group).toBeGreaterThanOrEqual(0);
+    const result = request.messages[group + 1];
+    expect(result).toMatchObject({ role: "tool", tool_call_id: call.id });
+    expect(JSON.parse(result.content).content).toContain("// placeholder");
+    expect(result.content).not.toContain("old read ");
+    expectDispatchBudget(request, remaining);
+  },
+);
+
+it.each([7, 6, 3, 2, 1])(
+  "refreshes the physical request count and tool availability after compaction starts one of %i requests",
+  async (maximum) => {
+    const { publish } = await installMeter(maximum);
+    const compress = vi.fn(async (messages) => {
+      publish(1);
+      return { messages, stats: {} };
+    });
+    replies.push(() => {
+      publish(2);
+      return { role: "assistant", content: "Stop." };
+    });
+    const dispatch = captureMeteredRequests(1, {
+      autoCompact: true,
+      autoMicroCompact: false,
+      _autoCompactor: { shouldAutoCompact: () => true, compress },
+    });
+    if (maximum === 1) {
+      await expect(dispatch).rejects.toMatchObject({
+        code: "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED",
+      });
+      expect(requests).toHaveLength(0);
+    } else {
+      expectDispatchBudget(await dispatch, maximum - 1);
+    }
+    expect(compress).toHaveBeenCalledTimes(1);
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "reports the current preflight pass once on %s without forcing completion",
+  async (entry) => {
+    const { publish } = await installMeter(12);
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
+    const box = fs.mkdtempSync(path.join(workspace, "operator-"));
+    vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
+    let observed;
+    const timer = setInterval(() => {
+      const req = path.join(box, "request.json");
+      if (observed || !fs.existsSync(req)) return;
+      observed = JSON.parse(fs.readFileSync(req, "utf8"));
+      fs.writeFileSync(
+        path.join(box, "response.json"),
+        JSON.stringify({ id: observed.id, status: "passed" }),
+      );
+    }, 10);
+    const draft = 'it("checks", () => expect(2).toBe(2));\n';
+    try {
+      replies.push(
+        () => {
+          publish(1);
+          return write("test.js", draft);
+        },
+        () => {
+          publish(2);
+          return {
+            role: "assistant",
+            tool_calls: [
+              {
+                id: "check-saved",
+                type: "function",
+                function: {
+                  name: "read_file",
+                  arguments: '{"path":"test.js"}',
+                },
+              },
+            ],
+          };
+        },
+        () => {
+          publish(3);
+          return { role: "assistant", content: "Reviewed." };
+        },
+      );
+      await captureMeteredRequests(3, {
+        enabledToolNames: ["write_file", "read_file"],
+        contextMemoryModelWindowTokens: 16384,
+      });
+      expect(observed.files[0].digest).toBe(
+        "sha256:" + createHash("sha256").update(draft).digest("hex"),
+      );
+      const pass = "Saved draft passed preflight.";
+      expect(
+        requests.map((r) => r.messages.some((m) => m.content?.includes(pass))),
+      ).toEqual([false, true, false]);
+      expect(
+        requests[1].messages.find((m) => m.content?.includes(pass)).content,
+      ).toContain("Independent acceptance is pending");
+      expect(requests[1].tools.map((t) => t.function.name)).toContain(
+        "write_file",
+      );
+    } finally {
+      clearInterval(timer);
+    }
+  },
+);
+
+it.each(["candidate-failed", "passed", "unchanged", "replaced", "stale-pass"])(
+  "binds signed feedback to the saved digest and reports only current failures on the text-only turn (%s)",
+  async (outcome) => {
+    const { publish } = await installMeter(5);
+    vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
+    const box = fs.mkdtempSync(path.join(workspace, "operator-"));
+    vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
+    const correction = path.join(box, "correction");
+    fs.mkdirSync(correction);
+    const observed = [];
+    const timer = setInterval(() => {
+      for (const dir of [box, correction]) {
+        const req = path.join(dir, "request.json");
+        const res = path.join(dir, "response.json");
+        if (!fs.existsSync(req) || fs.existsSync(res)) continue;
+        const { id, files } = JSON.parse(fs.readFileSync(req, "utf8"));
+        observed.push(files[0].digest);
+        fs.writeFileSync(
+          res,
+          JSON.stringify({
+            id,
+            status:
+              dir === correction && ["passed", "stale-pass"].includes(outcome)
+                ? "passed"
+                : "candidate-failed",
+            code: "CANDIDATE_ASSERTION_FAILED",
+            path: "test.js",
+            line: dir === box ? 46 : 35,
+          }),
+        );
+      }
+    }, 10);
+    try {
+      const draft = 'it("checks the total", () => expect(3).toBe(1));\n';
+      replies.push(
+        () => {
+          publish(1);
+          return write("test.js", draft);
+        },
+        () => {
+          publish(3); // A physical retry leaves two requests for edit and report.
+          return {
+            role: "assistant",
+            content: "",
+            tool_calls: [
+              {
+                id: "read-draft",
+                type: "function",
+                function: {
+                  name: "read_file",
+                  arguments: '{"path":"test.js","offset":1,"limit":12}',
+                },
+              },
+            ],
+          };
+        },
+        () => {
+          publish(4);
+          return write(
+            "test.js",
+            outcome === "unchanged"
+              ? draft
+              : draft.replace("toBe(1)", "toBe(2)"),
+          );
+        },
+        () => {
+          publish(5);
+          return { role: "assistant", content: "Unresolved." };
+        },
+      );
+      let replaced = false;
+      const final = await captureMeteredRequests(
+        4,
+        {
+          enabledToolNames: ["read_file", "write_file"],
+          contextMemoryModelWindowTokens: 16384,
+        },
+        (event) => {
+          if (
+            (outcome === "replaced" &&
+              event.kind === "candidate-correction-failed") ||
+            (outcome === "stale-pass" && event.kind === "physical-final-status")
+          ) {
+            fs.writeFileSync(
+              path.join(workspace, "test.js"),
+              draft.replace("toBe(1)", "toBe(3)"),
+            );
+            replaced = true;
+          }
+        },
+      );
+      expect(replaced).toBe(["replaced", "stale-pass"].includes(outcome));
+      expect(new Set(observed).size).toBe(outcome === "unchanged" ? 1 : 2);
+      const content = (request) =>
+        request.messages.map((m) => m.content).join("\n");
+      expect(content(requests[1])).toContain('"line":46');
+      expect(content(requests[1])).toContain(
+        "edit the current draft incrementally",
+      );
+      expect(content(requests[1])).not.toContain(
+        "fix confirmed test issues once",
+      );
+      expect(content(requests[2]).match(/"line":46/gu)).toHaveLength(1);
+      expect(content(final).includes('"line":35')).toBe(
+        outcome === "candidate-failed",
+      );
+      expect(content(final).includes('"line":46')).toBe(
+        outcome === "unchanged",
+      );
+      expect(content(final)).not.toContain(
+        "Use the updated diagnostic for a confirmed repair",
+      );
+      expect(content(final).includes("Report the unresolved failure")).toBe(
+        ["candidate-failed", "unchanged"].includes(outcome),
+      );
+      expect(content(final).includes("Saved draft passed preflight.")).toBe(
+        outcome === "passed",
+      );
+      expect(content(final).match(/final text-only request/gu)).toHaveLength(1);
+      expect(content(final)).not.toContain("fix confirmed test issues once");
+      expect(final.tools ?? []).toHaveLength(0);
+    } finally {
+      clearInterval(timer);
+    }
+  },
+);
+
+it("distinguishes the last tool opportunity from the final report after prolonged exploration", async () => {
+  const { publish } = await installMeter(3);
+  const taskProgressTracker = new TaskProgressTracker();
+  for (let i = 0; i < 300; i++)
+    taskProgressTracker.record(
+      "search_files",
+      { matches: [], count: 0 },
+      { pattern: String(i) },
+    );
+  expect(taskProgressTracker.intervention.recovery).toBe(true);
+  for (const i of [1, 2])
+    replies.push(() => {
+      publish(i);
+      return {
+        role: "assistant",
+        content: "",
+        tool_calls: [
+          {
+            id: "search-" + i,
+            type: "function",
+            function: {
+              name: "search_files",
+              arguments: JSON.stringify({
+                path: "test.js",
+                pattern: "fact" + i,
+              }),
+            },
+          },
+        ],
+      };
+    });
+  replies.push(() => {
+    publish(3);
+    return { role: "assistant", content: "Incomplete." };
+  });
+  await captureMeteredRequests(3, {
+    enabledToolNames: ["search_files", "read_file", "write_file"],
+    taskProgressTracker,
+    contextMemoryModelWindowTokens: 16384,
+  });
+  const hints = (request) =>
+    request.messages
+      .filter((m) => m.role === "system" || m.role === "user")
+      .map((m) => m.content)
+      .join("\n");
+  expect(hints(requests[0])).toContain("Task progress:");
+  expect(hints(requests[1])).toContain("last opportunity to use tools");
+  expect(hints(requests[1])).not.toContain(
+    "use a focused search or the next authorized page",
+  );
+  expect(requests[1].tools.map((t) => t.function.name)).toEqual(
+    expect.arrayContaining(["search_files", "write_file"]),
+  );
+  expect(hints(requests[2])).toContain("final text-only request");
+  expect(hints(requests[2])).not.toContain("Task progress:");
+  expect(requests[2].tools ?? []).toHaveLength(0);
+});
+
+it("checks the six and two request boundaries, observes the saved digest once and accepts a final summary", async () => {
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+  const { publish } = await installMeter(6);
+  replies.push(
+    () => {
+      publish(2); // A transport replay was also billed against the allowance.
+      return write();
+    },
+    () => {
+      publish(4);
+      return {
+        role: "assistant",
+        content: "",
+        tool_calls: [
+          {
+            id: "read-draft",
+            type: "function",
+            function: { name: "read_file", arguments: '{"path":"test.js"}' },
+          },
+        ],
+      };
+    },
+    () => {
+      publish(5);
+      return {
+        role: "assistant",
+        content: "",
+        tool_calls: [
+          {
+            id: "read-final",
+            type: "function",
+            function: { name: "read_file", arguments: '{"path":"test.js"}' },
+          },
+        ],
+      };
+    },
+    () => {
+      publish(6);
+      return {
+        role: "assistant",
+        content: "Saved. Independent verification still pending.",
+      };
+    },
+  );
+  const { events, messages } = await drive(Infinity);
+  expect(
+    events.find((e) => e.kind === "policy-configured")?.requestBudget,
+  ).toEqual({
+    taskId: "verify-03",
+    physicalRequestsStarted: 0,
+    remainingPhysicalRequests: 6,
+    remainingModelTurns: null,
+  });
+  const checkpoints = events.filter(
+    (e) => e.kind === "physical-delivery-checkpoint",
+  );
+  expect(checkpoints.map((e) => e.remainingPhysicalRequests)).toEqual([6, 2]);
+  expect(checkpoints[0].files[0].status).toBe("unchanged");
+  expect(checkpoints[1].files[0].status).toBe("changed");
+  expect(events.filter((e) => e.kind === "first-verified-write")).toEqual([
+    expect.objectContaining({
+      requestsBeforeWrite: 2,
+      remainingModelTurns: null,
+      files: [
+        expect.objectContaining({
+          path: "test.js",
+          digest: expect.stringMatching(/^sha256:/u),
+        }),
+      ],
+    }),
+  ]);
+  expect(
+    events.find((e) => e.kind === "physical-budget-exhausted")?.reason,
+  ).toBe("saved-pending-acceptance");
+  expect(events.at(-1).reason).toBe("complete");
+  expect(requests).toHaveLength(4);
+  const reminders = requests.map(({ messages }) =>
+    messages.flatMap(
+      ({ content }) =>
+        String(content).match(
+          /\d+ physical requests remain including this one/gu,
+        ) ?? [],
+    ),
+  );
+  expect(reminders).toEqual([
+    ["6 physical requests remain including this one"],
+    ["4 physical requests remain including this one"],
+    ["2 physical requests remain including this one"],
+    [],
+  ]);
+  expect(JSON.stringify(requests[1].messages)).not.toContain(
+    "Files without verified changes",
+  );
+  expect(JSON.stringify(messages)).not.toMatch(
+    /physical requests remain|final text-only request/u,
+  );
+});
+
+it("does not invent a zero balance when request metering is unavailable", async () => {
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+  vi.stubEnv("CC_VERIFY01_REQUEST_BUDGET", "unavailable");
+  replies.push(write());
+  const { events } = await drive(Infinity);
+  expect(
+    events.find((e) => e.kind === "first-verified-write")?.requestsBeforeWrite,
+  ).toBeNull();
+  expect(events.at(-1).reason).toBe("complete");
+  expect(requests).toHaveLength(2);
+});
+
+it("does not report a repeated early text-only answer as successful delivery", async () => {
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+  const { publish } = await installMeter(72);
+  replies.push(
+    () => publish(1),
+    () => publish(2),
+  );
+  await expect(drive(Infinity)).rejects.toMatchObject({
+    code: "CC_DELIVERABLE_UNVERIFIED",
+    files: [expect.objectContaining({ status: "unchanged" })],
+  });
+  expect(requests).toHaveLength(2);
+});
+
+it("keeps v7 unaware of an exhausted v8 meter", async () => {
+  vi.stubEnv(
+    "CC_VERIFY01_RECOVERY_POLICY",
+    NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY,
+  );
+  const { publish } = await installMeter(1);
+  publish(1);
+  replies.push(write());
+  const { events } = await drive(Infinity);
+  expect(events.some((e) => e.kind === "first-verified-write")).toBe(false);
+  expect(events.at(-1).reason).toBe("complete");
+  expect(requests).toHaveLength(2);
+});
+
+it("does not send a 73rd request after an unchanged delivery on the real loopback broker", async () => {
+  const { createLkDiagnosticBroker, LK_BROKER } =
+    await import("../../scripts/verify01-lk-diagnostic-broker.mjs");
+  const { LK_UNATTENDED_RUN_BUDGETS } =
+    await import("../../scripts/verify01-lk-followup.mjs");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-physical-end-"));
+  const sample = "first-run-win32-jetbrains";
+  const broker = await createLkDiagnosticBroker({
+    outputDir: path.join(root, "broker"),
+    requestBudgetDirectory: root,
+    maximumRequestsPerTask: 72,
+    executionBudgets: LK_UNATTENDED_RUN_BUDGETS,
+    key: "fixture-upstream",
+    allowedTaskIds: [sample],
+    budgetCheckpoint: true,
+    stagedBudgetCheckpoint: true,
+    allowTextOnlyRequests: true,
+    async requestImpl(body) {
+      requests.push(body);
+      return {
+        status: 200,
+        raw: Buffer.from(
+          JSON.stringify({
+            model: LK_BROKER.model,
+            choices: [
+              {
+                index: 0,
+                finish_reason: "stop",
+                message: { role: "assistant", content: "Done." },
+              },
+            ],
+            usage: { prompt_tokens: 5, completion_tokens: 2, total_tokens: 7 },
+          }),
+        ),
+      };
+    },
+  });
+  onTestFinished(async () => {
+    await broker.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  broker.beginTask(sample);
+  vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+  vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", "jetbrains");
+  vi.stubEnv(
+    "CC_VERIFY01_REQUEST_BUDGET",
+    JSON.stringify(broker.requestBudgetBinding),
+  );
+  const post = (messages, tools) =>
+    loopbackFetch(broker.baseUrl + "/chat/completions", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + broker.childKey },
+      body: JSON.stringify({ model: LK_BROKER.model, messages, tools }),
+    });
+  // Reproduce the budget boundary, not the historical model's answers.
+  for (let i = 0; i < 71; i++) {
+    const response = await post([{ role: "user", content: "probe" }]);
+    expect(response.status).toBe(200);
+    await response.text();
+  }
+  const relay = vi.fn(async (_url, init) => {
+    const body = JSON.parse(init.body);
+    return post(body.messages, body.tools);
+  });
+  vi.stubGlobal("fetch", relay);
+  await expect(drive(Infinity)).rejects.toMatchObject({
+    code: "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED",
+  });
+  expect(relay).toHaveBeenCalledTimes(1);
+  expect(requests).toHaveLength(72);
+  expect(requests.at(-1).tools).toBeUndefined();
+  expect(broker.taskStatus(sample)).toMatchObject({
+    physicalRequestsStarted: 72,
+    usageCompleteRequests: 72,
+    errorCode: null,
+  });
+});
+
 it.each(["repeated searches", "repeated reads mixed with new searches"])(
   "interrupts %s during task recovery and resumes discovery after an edit",
   async (scenario) => {
@@ -165,6 +971,83 @@ it.each(["repeated searches", "repeated reads mixed with new searches"])(
       }),
     );
     expect(toolsAt(5)).toContain("search_files");
+    expect(events.at(-1)).toMatchObject({
+      type: "run-ended",
+      reason: "complete",
+    });
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "honors a visible unfinished page during %s delivery recovery without admitting a different range",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    const source = path.join(workspace, "continuation.txt");
+    fs.writeFileSync(
+      source,
+      Array.from({ length: 600 }, (_, i) => "row-" + (i + 1) + "\n").join(""),
+    );
+    const call = (id, name, args) => ({
+      id,
+      type: "function",
+      function: { name, arguments: JSON.stringify(args) },
+    });
+    const batch = (...tool_calls) => ({
+      role: "assistant",
+      content: "",
+      tool_calls,
+    });
+    const search = (id) =>
+      batch(
+        call(id, "search_files", { path: "test.js", pattern: "placeholder" }),
+      );
+    let cursor;
+    replies = [
+      batch(
+        call("read-start", "read_file", {
+          path: source,
+          offset: 1,
+          limit: 100,
+        }),
+      ),
+      search("search-start"),
+      search("repeat-1"),
+      search("repeat-2"),
+      (request) => {
+        const page = JSON.parse(
+          request.messages.find((m) => m.tool_call_id === "read-start").content,
+        );
+        cursor = page.nextRead;
+        expect(cursor).toMatchObject({
+          offset: 101,
+          limit: 100,
+          fileVersion: expect.any(String),
+        });
+        const tools = request.tools.map((t) => t.function.name);
+        expect(tools).toContain("read_file");
+        expect(tools).not.toContain("search_files");
+        return batch(
+          call("changed-cursor", "read_file", { ...cursor, offset: 102 }),
+          call("continue-page", "read_file", cursor),
+          call("already-used", "read_file", cursor),
+        );
+      },
+      write(),
+    ];
+    const { events } = await drive(30);
+    const result = (id) =>
+      events.find((e) => e.type === "tool-result" && e.tool_use_id === id)
+        ?.result;
+    expect(result("changed-cursor")).toMatchObject({
+      code: "CC_TOOL_RECOVERY_PAUSED",
+    });
+    expect(result("continue-page")).toMatchObject({
+      content: expect.stringContaining("row-101"),
+      fileVersion: cursor.fileVersion,
+    });
+    expect(result("already-used")).toMatchObject({
+      code: "CC_TOOL_RECOVERY_PAUSED",
+    });
     expect(events.at(-1)).toMatchObject({
       type: "run-ended",
       reason: "complete",
@@ -300,13 +1183,24 @@ it("allows the search result's exact read cursor during recovery and still denie
   ]);
   replies = [
     ...[0, 1, 2].map((i) => batch("search" + i, searches)),
-    batch("follow", [
-      [
-        "read_file",
-        { path: "test.js", offset: 1, column: 1, limit: 5, raw: true },
-      ],
-      ["read_file", { path: "test.js" }],
-    ]),
+    (request) => {
+      const hit = request.messages
+        .filter(({ role }) => role === "tool")
+        .flatMap(({ content }) => JSON.parse(content).matches ?? [])[0];
+      expect(hit.nextRead).toMatchObject({
+        path: "test.js",
+        offset: 1,
+        column: 1,
+        limit: 5,
+        raw: true,
+        encoding: "utf8",
+        fileVersion: expect.any(String),
+      });
+      return batch("follow", [
+        ["read_file", hit.nextRead],
+        ["read_file", { path: "test.js" }],
+      ]);
+    },
     write(),
   ];
   const { events } = await drive(40);

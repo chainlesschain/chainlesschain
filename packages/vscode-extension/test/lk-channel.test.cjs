@@ -54,11 +54,12 @@ function page() {
         lkCatalog: catalog,
       },
     });
-  return { element, load, messages };
+  const idle = () => receive({ data: { type: "busy", value: false } });
+  return { element, load, messages, idle };
 }
 
 test("LK preset chooses exact alias and isolates every protocol's models", () => {
-  const { element: e, load, messages } = page();
+  const { element: e, load, messages, idle } = page();
   load({
     provider: "openai",
     model: "old",
@@ -90,6 +91,27 @@ test("LK preset chooses exact alias and isolates every protocol's models", () =>
     assert.ok(e("baseUrl").value.startsWith("https://api.lk666.ai/"));
     e("form").onsubmit({ preventDefault() {} });
     assert.equal(messages.at(-1).answers.provider, provider);
+    assert.equal(e("fields").disabled, true);
+    idle();
+  }
+});
+
+test("LK refresh waits for pending webview operations before the host signals busy", () => {
+  const { element: e, load, messages, idle } = page();
+  load({
+    provider: "custom",
+    model: "gpt-6-luna",
+    baseUrl: "https://api.lk666.ai/v1",
+    hasKey: true,
+  });
+  for (const id of ["lk-model-refresh", "reload", "test"]) {
+    const before = messages.length;
+    e(id).onclick();
+    assert.equal(e("account").disabled, true);
+    e("account").onclick();
+    assert.equal(messages.length, before + 1);
+    idle();
+    assert.equal(e("account").disabled, false);
   }
 });
 
@@ -125,7 +147,8 @@ test("LK rejects incompatible media/chat protocols and foreign credential reuse"
     /API Key/,
   );
   assert.throws(
-    () => validateAnswers({ ...draft, apiKey: "key", model: "claude-opus-5-5" }),
+    () =>
+      validateAnswers({ ...draft, apiKey: "key", model: "claude-opus-5-5" }),
     /协议/,
   );
   assert.equal(validateAnswers({ ...draft, apiKey: "key" }).provider, "custom");

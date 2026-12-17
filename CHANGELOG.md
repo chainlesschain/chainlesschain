@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - cc CLI 0.166.189 (candidate, 2026-12-15)
+
+- Keep interactive terminal replies focused on the current task. Request suggestions explicitly with `/suggestions refresh`.
+- Deliver large batches of file reads as resumable pages and consolidate repeated read-progress summaries sent to the model.
+- Show provider failures as separate diagnostics in JetBrains chat while preserving the streamed response and retry guidance.
+- Keep Web Chat and Cowork drafts available after rejected sends, reconcile interrupted streams and show the approval scope actually granted by the host.
+- Resume large file reads across compaction, advance Unicode search pages and share UTF-16LE read-only cursors between search and read tools.
+- Give prompt hooks the type and byte size of validated images. Keep attachment paths and contents out of the metadata.
+- Observe saved drafts and physical requests in opt-in native diagnostics. Stop when the broker reports no requests left.
+- Preserve explicit line ranges in mixed read batches and show the saved draft's verification result without repeatedly replaying the draft.
+- Pair CLI 0.166.189 with VS Code 0.37.225 and JetBrains 0.4.239 after publication checks. Five VERIFY01 maintenance cases remain open for a later version.
+
 ### Added - cc CLI 0.166.188 and IDE pairing (2026-12-14)
 
 - Run ordinary Agent tasks without a default model-turn cap in terminal, headless, and stream-json sessions.

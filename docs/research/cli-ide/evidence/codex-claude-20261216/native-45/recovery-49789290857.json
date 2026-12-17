@@ -1,0 +1,256 @@
+{
+  "nativeRun": 49789290857,
+  "projectRevision": "docs/research/cli/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-13.json",
+  "firstPass": {
+    "passed": 1,
+    "failed": 1,
+    "scored": 2,
+    "external": 0,
+    "pending": 0,
+    "rate": 0.5
+  },
+  "firstCorrectionScoring": {
+    "passed": 0,
+    "failed": 0,
+    "scored": 0,
+    "external": 0,
+    "pending": 1,
+    "rate": null
+  },
+  "secondCorrectionScoring": {
+    "passed": 0,
+    "failed": 0,
+    "scored": 0,
+    "external": 0,
+    "pending": 0,
+    "rate": null
+  },
+  "afterSecondCorrectionScoring": {
+    "passed": 1,
+    "failed": 1,
+    "scored": 2,
+    "external": 0,
+    "pending": 0,
+    "rate": 0.5
+  },
+  "packageSet": "docs/research/cli/verify01-package-sets/2026-12-16-lk-candidate189-errata13-directory-v8.json",
+  "packageSource": "94c0b05e1f6fa0b9273d404f9771619fb832bdb3",
+  "usageColumns": [
+    "eventSequence",
+    "inputTokens",
+    "outputTokens",
+    "cacheReadInputTokens",
+    "cacheCreationInputTokens"
+  ],
+  "samples": [
+    {
+      "sampleId": "verify-16",
+      "round": 0,
+      "run": 49789290857,
+      "plannedPlatform": "darwin",
+      "deliveryArtifact": 16995872610,
+      "deliveryDigest": "sha256:34b89cff2a8c6162da50e9d426e61c318956b1f8f055d29045522f0ea3429a88",
+      "acceptanceDigest": "sha256:8fd400d19eeb79c8e0eee0a9435405575f5771067f4369237bc6dcb3b1071f19",
+      "setupReceipt": "sha256:b43581d53576057b65af52295aaa50e18d94c1d4605dfe3cc1e1adc191544d6f",
+      "checked": true,
+      "acceptanceArtifact": 16997456626,
+      "acceptanceSummary": "sha256:5de93c2491b691bf455d321388563ee9df7a41dc0052a1d7e78e046fcc235169",
+      "checkerReceipt": "sha256:aaf7a09f92188ed2301d2bccbff0b6ca8f957e5f908e643fc378e8eaff5365c4",
+      "project": "880aa659c923a313bf682a87a854adaa36b76866",
+      "executionSource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "deliverySource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "sourceSummary": "sha256:14f274ff0882da78e13cf82b915a250a6d69af2f9ce0ce62b2454142d80ed0a2",
+      "packageSetDigest": "sha256:99add254e62dd417ec269c1e146740a56e9b7e461d8bca51451e3dca2198993e",
+      "host": {
+        "platform": "linux",
+        "entry": "cli",
+        "arch": "x64"
+      },
+      "independentHost": "linux-docker",
+      "finishedAt": "2026-12-16T12:07:42.620Z",
+      "passed": true,
+      "outcome": "passed",
+      "generationFailure": null,
+      "files": [
+        {
+          "file": "packages/cli/__tests__/verify-followup-16.test.js",
+          "initialDigest": "sha256:72fbf404fca2ae7ca520e83e3a00108ef01918c00f238439b0b28e1db37c40fa",
+          "candidateDigest": "sha256:eedee5b694e80b39b5deeeb49b63a85ab595608542533d96ff78dfb5a8ed65b6",
+          "bytes": 3851,
+          "changed": true
+        }
+      ],
+      "deliveryObservation": {
+        "initialRemainingPhysicalRequests": 72,
+        "requestsBeforeWrite": 7,
+        "delivered": true,
+        "exhaustionReason": null
+      },
+      "broker": {
+        "physical": 10,
+        "complete": 10,
+        "recovered": 0,
+        "poisoned": null,
+        "error": null
+      },
+      "usage": [
+        [null, 3989, 14, 0, null],
+        [null, 680, 121, 3968, null],
+        [null, 7080, 153, 4608, null],
+        [null, 13367, 37, 3968, null],
+        [null, 8733, 30, 4608, null],
+        [null, 9574, 38, 4608, null],
+        [null, 10851, 1061, 5376, null],
+        [null, 9187, 36, 4608, null],
+        [null, 12863, 30, 4608, null],
+        [null, 13115, 118, 4608, null]
+      ]
+    },
+    {
+      "sampleId": "verify-25",
+      "round": 0,
+      "run": 49789290857,
+      "plannedPlatform": "darwin",
+      "deliveryArtifact": 16995987871,
+      "deliveryDigest": "sha256:305a6a931f1fd01552960cf06ce4a5ef5a41e204b8c1d67245d9c3a21d228f01",
+      "acceptanceDigest": "sha256:ab6b5fc7ddbf111c8fb5aade96ee1c6d80bdab7a76fb7bf3989f7f4e2aa575ee",
+      "setupReceipt": "sha256:aacfb31f852b3fa01f48641987388b1bd3b3c4ca1b5479b7c17ecdfdf8ea128f",
+      "checked": false,
+      "failureCode": "CANDIDATE_REGRESSION",
+      "errorSummary": [
+        "TypeError: DraftStore is not a constructor",
+        "TypeError: DraftStore is not a constructor"
+      ],
+      "acceptanceArtifact": 16994729985,
+      "acceptanceSummary": "sha256:63ba8e6a30011ea785fafb4b9740a62ae0a321e358abfb85f95380109398fdee",
+      "checkerReceipt": "sha256:5c2cdc0aafb34cfdf7a90136d19f53b65f965bfe9ee1fc3c82cad9051dc323d9",
+      "project": "880aa659c923a313bf682a87a854adaa36b76866",
+      "executionSource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "deliverySource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "sourceSummary": "sha256:705a17dc80cc6893d8c61eba7dc84a8e7354a7e8908dd037fd54276c18d3afd5",
+      "packageSetDigest": "sha256:99add254e62dd417ec269c1e146740a56e9b7e461d8bca51451e3dca2198993e",
+      "host": {
+        "platform": "linux",
+        "entry": "cli",
+        "arch": "x64"
+      },
+      "independentHost": "linux-docker",
+      "finishedAt": "2026-12-16T12:06:48.349Z",
+      "passed": false,
+      "outcome": "failed",
+      "generationFailure": null,
+      "checkerStage": "candidate",
+      "checkerOutcome": "non_assertion_failure",
+      "assertionFailures": 0,
+      "files": [
+        {
+          "file": "packages/vscode-extension/__tests__/verify-followup-25.test.js",
+          "initialDigest": "sha256:72fbf404fca2ae7ca520e83e3a00108ef01918c00f238439b0b28e1db37c40fa",
+          "candidateDigest": "sha256:ba80b6ed8d56b99cacef6f161776f15651e263f86e8c6834536e7c9f250224ec",
+          "bytes": 3622,
+          "changed": true
+        }
+      ],
+      "deliveryObservation": {
+        "initialRemainingPhysicalRequests": 72,
+        "requestsBeforeWrite": 6,
+        "delivered": true,
+        "exhaustionReason": null
+      },
+      "broker": {
+        "physical": 15,
+        "complete": 15,
+        "recovered": 0,
+        "poisoned": null,
+        "error": null
+      },
+      "usage": [
+        [null, 283, 148, 3584, null],
+        [null, 6717, 243, 3840, null],
+        [null, 869, 147, 13568, null],
+        [null, 16697, 31, 0, null],
+        [null, 14980, 35, 0, null],
+        [null, 18593, 977, 0, null],
+        [null, 17872, 31, 0, null],
+        [null, 17139, 197, 0, null],
+        [null, 15120, 45, 0, null],
+        [null, 15105, 35, 0, null],
+        [null, 15837, 37, 0, null],
+        [null, 15959, 53, 0, null],
+        [null, 16084, 35, 0, null],
+        [null, 17470, 35, 0, null],
+        [null, 17509, 163, 0, null]
+      ]
+    },
+    {
+      "sampleId": "verify-25",
+      "round": 1,
+      "run": 49789290857,
+      "plannedPlatform": "darwin",
+      "deliveryArtifact": 16998599527,
+      "deliveryDigest": "sha256:55c7d51ed7566dbd355ac6ce0fac442db6d0809e672ae67f0f23175940e9897e",
+      "acceptanceDigest": "sha256:bcfe0e834faacfed1af02a487f1ab58082c140abd138a7efa897ad01e11fb5df",
+      "setupReceipt": "sha256:8be26e3bd4b01e8090d79fd95577047aa47ba93c28a93f6835fb109b35f146f4",
+      "checked": false,
+      "failureCode": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+      "errorSummary": [
+        "Error: ENOENT: no such file or directory, stat '/tmp/draft-publication-rWA2l7/6b04c3da-c1b5-4007-bd1a-c08241d1c5da/draft.json'",
+        "Error: ENOENT: no such file or directory, stat '/tmp/draft-publication-NnhBZm/5c196eea-c0b6-43a1-a86b-31e63c689064/draft.json'"
+      ],
+      "acceptanceArtifact": 16999910724,
+      "acceptanceSummary": "sha256:a2de41c7fe920e873a547afa0cb525d4c216a213d8b4cc04e75d0c32a1513814",
+      "checkerReceipt": "sha256:e3ffe6669a8fd410af3202cb8d7554b0e28e93dc764d4e42bd90a05bd0c1bb29",
+      "previousReceipt": "sha256:5c2cdc0aafb34cfdf7a90136d19f53b65f965bfe9ee1fc3c82cad9051dc323d9",
+      "project": "880aa659c923a313bf682a87a854adaa36b76866",
+      "executionSource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "deliverySource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "sourceSummary": "sha256:79a38d6ff393ce9c6ead6b0728ed4a3155e8797534a05054ef2700b72016d7c7",
+      "packageSetDigest": "sha256:99add254e62dd417ec269c1e146740a56e9b7e461d8bca51451e3dca2198993e",
+      "host": {
+        "platform": "linux",
+        "entry": "cli",
+        "arch": "x64"
+      },
+      "independentHost": "linux-docker",
+      "finishedAt": "2026-12-16T12:40:57.811Z",
+      "passed": false,
+      "outcome": "unresolved",
+      "generationFailure": null,
+      "checkerStage": "mutation",
+      "checkerOutcome": "non_assertion_failure",
+      "assertionFailures": 0,
+      "files": [
+        {
+          "file": "packages/vscode-extension/__tests__/verify-followup-25.test.js",
+          "initialDigest": "sha256:72fbf404fca2ae7ca520e83e3a00108ef01918c00f238439b0b28e1db37c40fa",
+          "candidateDigest": "sha256:8b56b154d3f1b56047f9dd7fc93bad0150b874e91b769b779cdf8f02a902d352",
+          "bytes": 3755,
+          "changed": true
+        }
+      ],
+      "deliveryObservation": {
+        "initialRemainingPhysicalRequests": 72,
+        "requestsBeforeWrite": 6,
+        "delivered": true,
+        "exhaustionReason": null
+      },
+      "broker": {
+        "physical": 8,
+        "complete": 8,
+        "recovered": 0,
+        "poisoned": null,
+        "error": null
+      },
+      "usage": [
+        [null, 3995, 27, 0, null],
+        [null, 6164, 32, 3968, null],
+        [null, 13560, 27, 3968, null],
+        [null, 4205, 35, 3968, null],
+        [null, 8995, 40, 3968, null],
+        [null, 9649, 1077, 3968, null],
+        [null, 13164, 31, 3968, null],
+        [null, 13122, 203, 3968, null]
+      ]
+    }
+  ]
+}

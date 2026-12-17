@@ -4447,6 +4447,9 @@ async function runAgentHeadlessStreamInWorkspace(
   // is handed image content it can't read. Claude Code never hits this (one
   // multimodal model); cc splits text/vision models, so we sticky the routing.
   let conversationHasImages = false;
+  // The input pump can receive Stop while an asynchronous prompt hook is
+  // running, before the model turn owns its AbortController.
+  let interruptRevision = 0;
 
   // ── Concurrent stdin pump (turn-interrupt support) ────────────────────────
   // Input is consumed AS IT ARRIVES — not between turns — so an
@@ -4531,6 +4534,7 @@ async function runAgentHeadlessStreamInWorkspace(
           settlePermissionDecisionGate(true);
         }
         if (parsed.interrupt) {
+          interruptRevision++;
           const interruptedTurn = currentAbort;
           interruptedTurn?.abort();
           if (interruptedTurn) {
@@ -5639,6 +5643,7 @@ async function runAgentHeadlessStreamInWorkspace(
     // the REPL). expandCommand already runs @file expansion, so the @-ref pass
     // below is skipped when a macro matched. Opt out: options.slashMacros:false.
     let userContent = parsed.text;
+    const preparingRevision = interruptRevision;
     let worklogHistory = null;
     if (parsed.worklogSessionId !== undefined) {
       try {
@@ -5748,6 +5753,22 @@ async function runAgentHeadlessStreamInWorkspace(
     }
     userContent = expansion.prompt;
 
+    // Resolve once so the hook describes exactly the bytes used by the
+    // provider. Invalid attachments never reach the hook or the conversation.
+    let turnImages;
+    try {
+      turnImages = resolveImages(parsed.images);
+    } catch (err) {
+      emit({
+        type: "result",
+        subtype: "error",
+        is_error: true,
+        result: `image attach failed: ${err.message}`,
+        session_id: sessionId,
+      });
+      continue;
+    }
+
     // settings.json UserPromptSubmit hooks. block → skip this turn; context → inject.
     if (settingsHooks) {
       try {
@@ -5755,6 +5776,7 @@ async function runAgentHeadlessStreamInWorkspace(
           await import("../lib/settings-hook-events.js");
         const ups = await runUserPromptSubmitHooks(settingsHooks, {
           prompt: userContent,
+          images: turnImages,
           cwd,
           sessionId,
         });
@@ -5798,25 +5820,20 @@ async function runAgentHeadlessStreamInWorkspace(
     // the plain string when there are no images, so text turns are unchanged.
     // On an image turn, also switch THIS turn to the vision LLM (model only —
     // same account/key) so it's read by a vision-capable model.
-    let turnContent = userContent;
-    if (parsed.images && parsed.images.length) {
-      try {
-        turnContent = buildUserContent(
-          userContent,
-          resolveImages(parsed.images),
-        );
-        conversationHasImages = true;
-      } catch (err) {
-        emit({
-          type: "result",
-          subtype: "error",
-          is_error: true,
-          result: `image attach failed: ${err.message}`,
-          session_id: sessionId,
-        });
-        continue; // bad attachment kills the turn, not the session
-      }
+    if (options.signal?.aborted) break;
+    if (preparingRevision !== interruptRevision) {
+      emit({
+        type: "result",
+        subtype: "interrupted",
+        is_error: false,
+        interrupted: true,
+        session_id: sessionId,
+        turn: turns + 1,
+      });
+      continue;
     }
+    const turnContent = buildUserContent(userContent, turnImages);
+    if (turnImages.length) conversationHasImages = true;
     // Route to the vision LLM (model only — same provider/account/key/baseUrl)
     // on any turn that carries an image AND on every later turn once the
     // conversation holds an image, so a text-only follow-up about the image
@@ -6228,15 +6245,18 @@ async function runAgentHeadlessStreamInWorkspace(
       const providerDetails = providerStreamErrorDetails(err);
       const errorDetails = providerDetails || transportErrorDetails(err);
       const failure = describeProviderFailure(err, providerDetails);
+      const stopCode = err?.code;
       const code =
         providerDetails?.code ??
-        (err?.code === REPEATED_FILE_READ_CODE
-          ? REPEATED_FILE_READ_CODE
+        (stopCode === REPEATED_FILE_READ_CODE ||
+        stopCode === "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED"
+          ? stopCode
           : null);
       emit({
         type: "result",
         subtype: "error",
         is_error: true,
+        session_id: sessionId,
         error: err?.message || String(err),
         ...(code ? { code } : {}),
         ...(errorDetails ? { error_details: errorDetails } : {}),

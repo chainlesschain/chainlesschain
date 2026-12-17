@@ -2,9 +2,15 @@
 
 ## Release compatibility
 
-Plugin **0.4.238** recommends `chainlesschain@0.166.188` for unattended tasks and checklist continuation. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide/versions)
+Plugin **0.4.239** recommends `chainlesschain@0.166.189`. Chat keeps streamed Markdown intact when a provider request fails and shows the diagnostic and retry guidance separately. The paired CLI can resume large file reads after context compaction and preserve UTF-16LE encoding when reading a search result.
 
-## Current Marketplace release
+Once CLI 0.166.189 is available on npm, run `npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org`. After the matching plugin appears in [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide/versions), update the plugin, restart the IDE, then check `cc --version` and `cc doctor` in the IDE terminal.
+
+## Verified Marketplace pairing on 2026-12-16
+
+JetBrains **0.4.238** pairs with public CLI **0.166.188**. [Verified download](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1236821) · [Publication evidence](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release188-public/publication.json)
+
+## Previous public release 0.4.235
 
 JetBrains **0.4.235** pairs with public CLI **0.166.185**. [Verified download](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1235884) · [Publication evidence](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release185-public/publication.json)
 

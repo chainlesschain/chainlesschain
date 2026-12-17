@@ -19,10 +19,19 @@ import {
   NATIVE_TASK_ERRATA_6,
   NATIVE_TASK_ERRATA_7,
   NATIVE_TASK_ERRATA_8,
+  NATIVE_TASK_ERRATA_9,
+  NATIVE_TASK_ERRATA_10,
+  NATIVE_TASK_ERRATA_11,
+  NATIVE_TASK_ERRATA_12,
+  NATIVE_TASK_ERRATA_13,
+  NATIVE_TASK_ERRATA_14,
+  NATIVE_TASK_ERRATA_15,
+  NATIVE_TASK_ERRATA_16,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
   lkFollowupGuidance,
+  LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
 } from "../scripts/verify01-lk-followup.mjs";
 import {
   nativeTaskPrompt,
@@ -42,6 +51,7 @@ import { outcomeDigest } from "../src/lib/eval/outcomes.js";
 import { validateVerify01Bundle } from "../src/lib/eval/verify01-contracts.js";
 import { prereleasePackageBinding } from "../scripts/verify01-prerelease-package-set.mjs";
 import { assertNativePrereleaseProject } from "../scripts/verify01-native-provider-profile.mjs";
+import { substitutedCampaignCells } from "../scripts/verify01-native-acceptance-report.mjs";
 
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
 const baseProjectCommit = "a".repeat(40);
@@ -623,12 +633,601 @@ test("each errata changes only its selected assignments and first runs and keeps
         /each after a failed check of the immediately preceding delivery/u,
       );
   }
+  const profileNine = read(
+    root +
+      "/verify01-package-sets/2026-12-15-lk-public188-task-edition-2-errata-9.json",
+  );
+  const errataNine = loadNativeProjectRevision({
+    ...options,
+    revisionFile: profileNine.cohort.projectSelection,
+  });
+  assert.equal(errataNine.revisionBinding.taskErrata, NATIVE_TASK_ERRATA_9);
+  assertNativeTaskEditionPair(profileNine, errataNine.revisionBinding);
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profileNine, unattended.revisionBinding),
+  );
+  assert.notEqual(errataNine.planDigest, unattended.planDigest);
+  assert.deepEqual(allocation(errataNine), allocation(unattended));
+  assert.deepEqual(
+    reviewSpecsForTaskEdition(NATIVE_TASK_EDITION_2, NATIVE_TASK_ERRATA_9),
+    unattendedSpecs,
+  );
+  validateVerify01Bundle({
+    ...errataNine,
+    expectedPlanDigest: errataNine.planDigest,
+  });
+  const revisedQuestions = errataNine.catalog.tasks.filter(
+    (task, index) => task.prompt !== unattended.catalog.tasks[index].prompt,
+  );
+  assert.deepEqual(
+    revisedQuestions.map(({ id }) => id),
+    ["verify-03", "verify-10", "verify-11"],
+  );
+  assert.match(revisedQuestions[1].prompt, /第一次分页读取时已经取代旧状态/u);
+  assert.match(revisedQuestions[2].prompt, /跨会话恢复被拒绝/u);
+  const pricingTask = errataNine.catalog.tasks.find(
+    ({ id }) => id === "verify-03",
+  );
+  const pricingSpec = unattendedSpecs.find(
+    ({ taskId }) => taskId === pricingTask.id,
+  );
+  for (const id of ["verify-03", "first-run-win32-jetbrains"]) {
+    const sample = errataNine.plan.samples.find((s) => s.id === id);
+    assert.equal(sample.taskId, pricingTask.id);
+    const prompt = nativeTaskPrompt(pricingTask, pricingSpec, sample, {
+      followupGuidance: lkFollowupGuidance(
+        profileNine,
+        "lk",
+        pricingTask.id,
+        sample.kind,
+      ),
+    });
+    assert.match(prompt, /完整 ID 自带 pricing/u);
+    assert.match(prompt, /最后一个斜杠之后的模型名须属于第三方家族/u);
+    assert.match(prompt, /收到任务后直接执行/u);
+  }
+  assert.equal(
+    errataNine.planDigest,
+    "sha256:f754962d094544aab094814e0f6cde1ebb17049289f8081d3d9001830ea33c5a",
+  );
+  const profileTen = read(
+    root +
+      "/verify01-package-sets/2026-12-15-lk-public188-task-edition-2-errata-10.json",
+  );
+  const errataTen = loadNativeProjectRevision({
+    ...options,
+    revisionFile: profileTen.cohort.projectSelection,
+  });
+  assert.equal(errataTen.revisionBinding.taskErrata, NATIVE_TASK_ERRATA_10);
+  assertNativeTaskEditionPair(profileTen, errataTen.revisionBinding);
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profileNine, errataTen.revisionBinding),
+  );
+  assert.notEqual(errataTen.planDigest, errataNine.planDigest);
+  assert.deepEqual(allocation(errataTen), allocation(errataNine));
+  assert.deepEqual(
+    profileTen.expectedPublicArtifacts,
+    profileNine.expectedPublicArtifacts,
+  );
+  assert.deepEqual(profileTen.lkFollowup, profileNine.lkFollowup);
+  const specsTen = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_10,
+  );
+  assert.deepEqual(specsTen, unattendedSpecs);
+  validateVerify01Bundle({
+    ...errataTen,
+    expectedPlanDigest: errataTen.planDigest,
+  });
+  const changedTen = errataTen.catalog.tasks.filter(
+    (task, index) => task.prompt !== errataNine.catalog.tasks[index].prompt,
+  );
+  assert.deepEqual(
+    changedTen.map(({ id }) => id),
+    ["verify-03", "verify-11", "verify-19"],
+  );
+  for (const [id, pattern] of [
+    ["verify-03", /每百万令牌费率.*totalCost/u],
+    ["first-run-win32-jetbrains", /每百万令牌费率.*totalCost/u],
+    ["verify-11", /按实际 sessionId.*path 字段/u],
+    ["verify-19", /审批回调返回后检查 options\.signal/u],
+  ]) {
+    const sample = errataTen.plan.samples.find((s) => s.id === id);
+    const task = errataTen.catalog.tasks.find((t) => t.id === sample.taskId);
+    const spec = specsTen.find((s) => s.taskId === task.id);
+    const prompt = nativeTaskPrompt(task, spec, sample, {
+      followupGuidance: lkFollowupGuidance(
+        profileTen,
+        "lk",
+        task.id,
+        sample.kind,
+      ),
+    });
+    assert.match(prompt, pattern, id);
+  }
+  assert.equal(
+    errataTen.planDigest,
+    "sha256:154a8883b9b93dfcd14d627d68860286e4eb5a1b73ffb2d6d389c11768470843",
+  );
+  const revisionEleven =
+    root +
+    "/verify01-project-revisions/2026-12-15-lk-task-edition-2-errata-11.json";
+  const errataEleven = loadNativeProjectRevision({
+    ...options,
+    revisionFile: revisionEleven,
+  });
+  assert.equal(errataEleven.revisionBinding.taskErrata, NATIVE_TASK_ERRATA_11);
+  assert.deepEqual(allocation(errataEleven), allocation(errataTen));
+  assert.deepEqual(
+    reviewSpecsForTaskEdition(NATIVE_TASK_EDITION_2, NATIVE_TASK_ERRATA_11),
+    specsTen,
+  );
+  assert.deepEqual(
+    errataEleven.catalog.tasks
+      .filter(
+        (task, index) => task.prompt !== errataTen.catalog.tasks[index].prompt,
+      )
+      .map(({ id }) => id),
+    ["verify-03", "verify-07", "verify-09"],
+  );
+  const profileEleven = {
+    ...profileTen,
+    cohort: {
+      ...profileTen.cohort,
+      taskErrata: NATIVE_TASK_ERRATA_11,
+    },
+  };
+  validateVerify01Bundle({
+    ...errataEleven,
+    expectedPlanDigest: errataEleven.planDigest,
+  });
+  for (const [id, pattern] of [
+    ["verify-03", /\.\.\/src\/lib\/.*estimateCost\(\{/u],
+    ["first-run-win32-jetbrains", /\.\.\/src\/lib\/.*estimateCost\(\{/u],
+    ["verify-07", /before.*拼在前面.*after.*拼在后面/u],
+    ["verify-09", /compact 原地.*branchPrefix/u],
+    ["first-run-darwin-jetbrains", /compact 原地.*branchPrefix/u],
+    [
+      "first-run-linux-jetbrains",
+      /agentRouter dependency.*task-scoped ingress/u,
+    ],
+  ]) {
+    const sample = errataEleven.plan.samples.find((s) => s.id === id);
+    const task = errataEleven.catalog.tasks.find((t) => t.id === sample.taskId);
+    const spec = specsTen.find((s) => s.taskId === task.id);
+    const guidance = lkFollowupGuidance(
+      profileEleven,
+      "lk",
+      task.id,
+      sample.kind,
+    );
+    const prompt = nativeTaskPrompt(task, spec, sample, {
+      followupGuidance: guidance,
+    });
+    assert.doesNotMatch(prompt, /undefined在|\[object Object\]/u);
+    assert.match(prompt, pattern, id);
+  }
+  assert.equal(
+    errataEleven.planDigest,
+    "sha256:3c1ff5f03d9023d2e98c616165af015e055de6e82dbfb64388ed883c33218ece",
+  );
+  const revisionTwelve =
+    root +
+    "/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-12.json";
+  const errataTwelve = loadNativeProjectRevision({
+    ...options,
+    revisionFile: revisionTwelve,
+  });
+  const nextErrata = NATIVE_TASK_ERRATA_12;
+  assert.equal(errataTwelve.revisionBinding.taskErrata, nextErrata);
+  assert.equal(
+    errataTwelve.planDigest,
+    "sha256:549915a0d4813751b44d034324251572eb274c5a78c96b83042991b56ace9984",
+  );
+  assert.equal(errataTwelve.projectCommit, errataEleven.projectCommit);
+  assert.deepEqual(allocation(errataTwelve), allocation(errataEleven));
+  assert.deepEqual(
+    reviewSpecsForTaskEdition(NATIVE_TASK_EDITION_2, nextErrata),
+    specsTen,
+  );
+  validateVerify01Bundle({
+    ...errataTwelve,
+    expectedPlanDigest: errataTwelve.planDigest,
+  });
+  const oldCandidate = read(
+    root +
+      "/verify01-package-sets/2026-12-16-lk-candidate189-errata11-release-v8.json",
+  );
+  const candidate = structuredClone(oldCandidate);
+  candidate.cohort.taskErrata = nextErrata;
+  candidate.cohort.projectSelection = revisionTwelve;
+  candidate.lkFollowup.failureFeedbackPolicy =
+    LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY;
+  candidate.prepublication.comparisonProject.planDigest =
+    errataTwelve.planDigest;
+  assertNativeTaskEditionPair(candidate, errataTwelve.revisionBinding);
+  assertNativePrereleaseProject(prereleasePackageBinding(candidate), {
+    ...errataTwelve,
+    provider: "lk",
+  });
+  assert.throws(() =>
+    assertNativeTaskEditionPair(oldCandidate, errataTwelve.revisionBinding),
+  );
+  assert.throws(() =>
+    assertNativeTaskEditionPair(candidate, errataEleven.revisionBinding),
+  );
+  const promptFor = (project, profile, sample, specs = specsTen) => {
+    const spec = specs.find((s) => s.taskId === sample.taskId);
+    const task = project.catalog.tasks.find((t) => t.id === sample.taskId);
+    return nativeTaskPrompt(task, spec, sample, {
+      followupGuidance: lkFollowupGuidance(profile, "lk", task.id, sample.kind),
+    });
+  };
+  const changed = [];
+  for (const sample of errataTwelve.plan.samples) {
+    const before = promptFor(errataEleven, oldCandidate, sample);
+    const after = promptFor(errataTwelve, candidate, sample);
+    if (before === after) continue;
+    changed.push(sample.id);
+    assert.match(after, /before.*回溯方向.*cursor 参数.*nextCursor.*null/u);
+    assert.match(after, /after 参数.*hasMore.*false.*nextCursor.*后续同步/u);
+    assert.match(after, /ordinal.*拼在前面.*拼在后面/u);
+    assert.doesNotMatch(
+      after,
+      /repeat-before-cursor-boundary|skip-after-cursor-first-row/u,
+    );
+  }
+  assert.deepEqual(changed, ["verify-07", "first-run-darwin-cli"]);
+  const revisionThirteen =
+    root +
+    "/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-13.json";
+  const errataThirteen = loadNativeProjectRevision({
+    ...options,
+    revisionFile: revisionThirteen,
+  });
+  assert.equal(
+    errataThirteen.revisionBinding.taskErrata,
+    NATIVE_TASK_ERRATA_13,
+  );
+  assert.equal(errataThirteen.projectCommit, errataTwelve.projectCommit);
+  assert.deepEqual(allocation(errataThirteen), allocation(errataTwelve));
+  assert.deepEqual(
+    reviewSpecsForTaskEdition(NATIVE_TASK_EDITION_2, NATIVE_TASK_ERRATA_13),
+    specsTen,
+  );
+  validateVerify01Bundle({
+    ...errataThirteen,
+    expectedPlanDigest:
+      "sha256:cd17da96d83b173694d1cd17c431f088e86b3b4bcd52dc6bb8def40b6cc26ad7",
+  });
+  const profileTwelve = read(
+    root +
+      "/verify01-package-sets/2026-12-16-lk-candidate189-errata12-mixed-pages-v8.json",
+  );
+  const profileThirteen = structuredClone(profileTwelve);
+  profileThirteen.cohort.taskErrata = NATIVE_TASK_ERRATA_13;
+  profileThirteen.cohort.projectSelection = revisionThirteen;
+  profileThirteen.prepublication.comparisonProject.planDigest =
+    errataThirteen.planDigest;
+  assertNativeTaskEditionPair(profileTwelve, errataTwelve.revisionBinding);
+  assertNativeTaskEditionPair(profileThirteen, errataThirteen.revisionBinding);
+  assertNativePrereleaseProject(prereleasePackageBinding(profileThirteen), {
+    ...errataThirteen,
+    provider: "lk",
+  });
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profileTwelve, errataThirteen.revisionBinding),
+  );
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profileThirteen, errataTwelve.revisionBinding),
+  );
+  const originChanges = [];
+  for (const sample of errataThirteen.plan.samples) {
+    const before = promptFor(errataTwelve, profileTwelve, sample);
+    const after = promptFor(errataThirteen, profileThirteen, sample);
+    if (before === after) continue;
+    originChanges.push(sample.id);
+    assert.match(before, /只有失配项.*可信来源/u);
+    assert.match(before, /metadata of individual items/u);
+    assert.doesNotMatch(
+      after,
+      /只有失配项|metadata of individual items|trust-tampered-source-digest/u,
+    );
+    assert.match(after, /公开归一化接口.*两组记录都可还原为相同的消息/u);
+    assert.match(
+      after,
+      /branchPrefix.*截止位置.*请求保留.*每条消息的可信来源/u,
+    );
+    assert.match(after, /仅一条记录的来源证据失配.*同一前缀请求被整体拒绝/u);
+    assert.match(after, /snapshot.*compact 原地.*各用独立的历史对象/u);
+    assert.match(
+      after,
+      /each returned message.*request is rejected as a whole/u,
+    );
+    assert.match(after, /well-formed but inconsistent source digest/u);
+  }
+  assert.deepEqual(originChanges, ["verify-09", "first-run-darwin-jetbrains"]);
+  const revisionFourteen =
+    root +
+    "/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-14.json";
+  const errataFourteen = loadNativeProjectRevision({
+    ...options,
+    revisionFile: revisionFourteen,
+  });
+  assert.equal(
+    errataFourteen.revisionBinding.taskErrata,
+    NATIVE_TASK_ERRATA_14,
+  );
+  assert.equal(errataFourteen.projectCommit, errataThirteen.projectCommit);
+  assert.deepEqual(allocation(errataFourteen), allocation(errataThirteen));
+  assert.deepEqual(
+    reviewSpecsForTaskEdition(NATIVE_TASK_EDITION_2, NATIVE_TASK_ERRATA_14),
+    specsTen,
+  );
+  validateVerify01Bundle({
+    ...errataFourteen,
+    expectedPlanDigest:
+      "sha256:358f08c8541c7e7167b8f635371aa25c73856ab6dad15308feb8531004f0f5ca",
+  });
+  const directoryProfile = read(
+    root +
+      "/verify01-package-sets/2026-12-16-lk-candidate189-errata13-directory-v8.json",
+  );
+  const profileFourteen = structuredClone(directoryProfile);
+  profileFourteen.cohort.executionId = "lk-sol62-candidate189-errata14-test-v8";
+  profileFourteen.cohort.taskErrata = NATIVE_TASK_ERRATA_14;
+  profileFourteen.cohort.projectSelection = revisionFourteen;
+  profileFourteen.prepublication.comparisonProject.planDigest =
+    errataFourteen.planDigest;
+  assertNativeTaskEditionPair(directoryProfile, errataThirteen.revisionBinding);
+  assertNativeTaskEditionPair(profileFourteen, errataFourteen.revisionBinding);
+  assert.throws(() =>
+    assertNativeTaskEditionPair(
+      directoryProfile,
+      errataFourteen.revisionBinding,
+    ),
+  );
+  assert.throws(() =>
+    assertNativeTaskEditionPair(
+      profileFourteen,
+      errataThirteen.revisionBinding,
+    ),
+  );
+  const replacements = (project, profile) =>
+    substitutedCampaignCells(
+      { bytes: Buffer.from(JSON.stringify(profile)) },
+      project.plan,
+      project.revisionBinding,
+    );
+  const cells = replacements(errataFourteen, profileFourteen);
+  assert.equal(cells.size, 45);
+  assert.equal(
+    [...cells.values()].filter((c) => c.substitute_platform).length,
+    15,
+  );
+  assert.deepEqual(cells, replacements(errataThirteen, directoryProfile));
+  const oldPrompts = [];
+  const pricingChanges = [];
+  for (const sample of errataFourteen.plan.samples) {
+    const before = promptFor(errataThirteen, directoryProfile, sample);
+    const after = promptFor(errataFourteen, profileFourteen, sample);
+    oldPrompts.push(before);
+    if (before === after) continue;
+    pricingChanges.push(sample.id);
+    assert.match(after, /三项 Anthropic 反例.*claude.*家族名.*数字主版本/u);
+    assert.match(
+      after,
+      /three Anthropic negative controls.*family name.*major version/u,
+    );
+    assert.doesNotMatch(
+      after,
+      /claude-(?:99-|(?:opus|sonnet|haiku)-99)|inherits-legacy-price/u,
+    );
+  }
+  assert.deepEqual(pricingChanges, ["verify-03", "first-run-win32-jetbrains"]);
+  assert.equal(
+    outcomeDigest(oldPrompts),
+    "sha256:5d81edb09ba226e230fa34ba17a8afb7bca08a58ccff58c876655e44d24e0d59",
+  );
+  assert.equal(
+    outcomeDigest(errataThirteen.catalog),
+    "sha256:d1a0403e050378408537d348b5aa68a723a777f10b925c3e0fc4829effbf5ec9",
+  );
+  const revisionFifteen =
+    root +
+    "/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-15.json";
+  const errataFifteen = loadNativeProjectRevision({
+    ...options,
+    revisionFile: revisionFifteen,
+  });
+  assert.equal(
+    outcomeDigest(errataFourteen.catalog),
+    "sha256:1d4721734d23954ed9e9bc47107f4036671c4aff564ed77d1a18779bfdb8e8aa",
+  );
+  assert.equal(errataFifteen.revisionBinding.taskErrata, NATIVE_TASK_ERRATA_15);
+  assert.equal(errataFifteen.projectCommit, errataFourteen.projectCommit);
+  assert.deepEqual(allocation(errataFifteen), allocation(errataFourteen));
+  validateVerify01Bundle({
+    ...errataFifteen,
+    expectedPlanDigest:
+      "sha256:01077aa2fb6a3ebe210ad19c7ebdf689cf92ded7435aa3b46b5b21967eb40b7e",
+  });
+  const specsFifteen = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_15,
+  );
+  const profileFifteen = structuredClone(profileFourteen);
+  Object.assign(profileFifteen.cohort, {
+    executionId: "lk-sol62-candidate189-errata15-test-v8",
+    taskErrata: NATIVE_TASK_ERRATA_15,
+    projectSelection: revisionFifteen,
+    taskReviewDigest: outcomeDigest(specsFifteen),
+  });
+  profileFifteen.prepublication.comparisonProject.planDigest =
+    errataFifteen.planDigest;
+  assertNativeTaskEditionPair(profileFifteen, errataFifteen.revisionBinding);
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profileFourteen, errataFifteen.revisionBinding),
+  );
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profileFifteen, errataFourteen.revisionBinding),
+  );
+  assert.deepEqual(cells, replacements(errataFifteen, profileFifteen));
+  const clarifications = [];
+  const requirements = {
+    "verify-01": /LK 聚合目录.*相同的原厂 provider.*只改变 baseUrl/u,
+    "verify-02": /LK 聚合目录.*官方端点记录/u,
+    "verify-03":
+      /离线 LK pricing.*normalizeLkAccountPart.*不能重复打折.*原厂美元估算.*两个独立反例/su,
+    "verify-04":
+      /离线 LK usage.*normalizeLkAccountPart.*不重复扣退款.*原厂美元估算.*内置费率.*不预填 requestInputTokens.*写入时长分量/su,
+    "verify-09": /非空的严格前缀.*用户轮次之前.*重新从权威历史/u,
+    "verify-10":
+      /同名等字节.*indexObserver.*listBackgroundAgentsPage.*不足一页/u,
+    "verify-30": /仅触及所测约束.*额外回退画布.*decodedPixels/u,
+    "verify-34": /单独说明.*进程退出码.*不能把 exitCode 写成报告 JSON 字段/u,
+  };
+  for (const sample of errataFifteen.plan.samples) {
+    const before = promptFor(errataFourteen, profileFourteen, sample);
+    const after = promptFor(
+      errataFifteen,
+      profileFifteen,
+      sample,
+      specsFifteen,
+    );
+    if (before === after) continue;
+    clarifications.push(sample.id);
+    assert.match(after, requirements[sample.taskId]);
+    const spec = specsFifteen.find((s) => s.taskId === sample.taskId);
+    for (const mutation of spec.mutants) {
+      assert.ok(!after.includes(mutation.name));
+      if (mutation.sourcePath) assert.ok(after.includes(mutation.sourcePath));
+    }
+  }
+  assert.deepEqual(clarifications, [
+    "verify-01",
+    "verify-02",
+    "verify-03",
+    "verify-04",
+    "verify-09",
+    "verify-10",
+    "verify-30",
+    "verify-34",
+    "first-run-win32-cli",
+    "first-run-win32-vscode",
+    "first-run-win32-jetbrains",
+    "first-run-linux-cli",
+    "first-run-darwin-jetbrains",
+  ]);
+  assert.deepEqual(
+    specsFifteen
+      .filter((s, i) => outcomeDigest(s) !== outcomeDigest(specsTen[i]))
+      .map((s) => s.taskId),
+    [
+      "verify-03",
+      "verify-04",
+      "verify-09",
+      "verify-10",
+      "verify-30",
+      "verify-34",
+    ],
+  );
+  const revisionSixteen =
+    root +
+    "/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-16.json";
+  const errataSixteen = loadNativeProjectRevision({
+    ...options,
+    revisionFile: revisionSixteen,
+  });
+  assert.equal(
+    outcomeDigest(errataFifteen.catalog),
+    "sha256:5171b14911cdf62ab48b4e17514f7c10e240a11b60f2d13cb295fdb4bfd20658",
+  );
+  assert.equal(
+    outcomeDigest(specsFifteen),
+    "sha256:d0e151cccb21dc159fdd5b9259c4bdf352d0a78ad2c92c975a0d225551c35b2f",
+  );
+  assert.equal(errataSixteen.revisionBinding.taskErrata, NATIVE_TASK_ERRATA_16);
+  assert.equal(errataSixteen.projectCommit, errataFifteen.projectCommit);
+  assert.deepEqual(allocation(errataSixteen), allocation(errataFifteen));
+  validateVerify01Bundle({
+    ...errataSixteen,
+    expectedPlanDigest:
+      "sha256:4ae52e7bbaf7e5b18bb2928fbded6fe56b0da42e0d9a93d50ddf6c95bf53a64a",
+  });
+  const specsSixteen = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_16,
+  );
+  const profileSixteen = structuredClone(profileFifteen);
+  Object.assign(profileSixteen.cohort, {
+    executionId: "lk-sol62-candidate189-errata16-test-v8",
+    taskErrata: NATIVE_TASK_ERRATA_16,
+    projectSelection: revisionSixteen,
+    taskReviewDigest: outcomeDigest(specsSixteen),
+  });
+  profileSixteen.prepublication.comparisonProject.planDigest =
+    errataSixteen.planDigest;
+  assertNativeTaskEditionPair(profileSixteen, errataSixteen.revisionBinding);
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profileFifteen, errataSixteen.revisionBinding),
+  );
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profileSixteen, errataFifteen.revisionBinding),
+  );
+  assert.deepEqual(cells, replacements(errataSixteen, profileSixteen));
+  assert.deepEqual(
+    specsSixteen
+      .filter((s, i) => outcomeDigest(s) !== outcomeDigest(specsFifteen[i]))
+      .map((s) => s.taskId),
+    ["verify-03", "verify-04"],
+  );
+  const changedBillingPrompts = [];
+  for (const sample of errataSixteen.plan.samples) {
+    const before = promptFor(
+      errataFifteen,
+      profileFifteen,
+      sample,
+      specsFifteen,
+    );
+    const after = promptFor(
+      errataSixteen,
+      profileSixteen,
+      sample,
+      specsSixteen,
+    );
+    if (after === before) continue;
+    changedBillingPrompts.push(sample.id);
+    assert.match(
+      after,
+      sample.taskId === "verify-03"
+        ? /完整型号、算力单位.*输入、输出单价/u
+        : /完整 ID、算力单位.*实扣和退款金额.*单次对照.*同一公开聚合计价流程.*区域处理/su,
+    );
+    const spec = specsSixteen.find((s) => s.taskId === sample.taskId);
+    for (const mutation of spec.mutants)
+      assert.ok(!after.includes(mutation.name));
+  }
+  assert.deepEqual(changedBillingPrompts, [
+    "verify-03",
+    "verify-04",
+    "first-run-win32-jetbrains",
+    "first-run-linux-cli",
+  ]);
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
     [errataSix, []],
     [errataSeven, ["--edition-two-errata-seven"]],
     [unattended, ["--edition-two-errata-eight"]],
+    [errataNine, ["--edition-two-errata-nine"]],
+    [errataTen, ["--edition-two-errata-ten"]],
+    [errataEleven, ["--edition-two-errata-eleven"]],
+    [errataTwelve, ["--edition-two-errata-twelve"]],
+    [errataThirteen, ["--edition-two-errata-thirteen"]],
+    [errataFourteen, ["--edition-two-errata-fourteen"]],
+    [errataFifteen, ["--edition-two-errata-fifteen"]],
+    [errataSixteen, ["--edition-two-errata-sixteen"]],
   ]) {
     const output = fixture(t).file;
     const generated = spawnSync(

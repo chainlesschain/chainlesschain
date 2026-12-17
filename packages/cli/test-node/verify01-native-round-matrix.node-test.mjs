@@ -85,6 +85,33 @@ test("existing provider selections retain their exact matrix and explicit sample
   );
 });
 
+test("a full LK macOS substitution retains every original slot exactly once", () => {
+  const options = { isolateAllSamples: true, replaceMacosInFullCampaign: true };
+  const cells = nativeProviderCells(rows, plan, undefined, "lk", options);
+  const byId = new Map(plan.samples.map((sample) => [sample.id, sample]));
+  assert.equal(cells.length, 45);
+  assert.equal(new Set(cells.map((cell) => cell.sample_ids)).size, 45);
+  assert.equal(cells.filter((cell) => cell.substitute_platform).length, 15);
+  for (const cell of cells) {
+    const { stratum } = byId.get(cell.sample_ids);
+    assert.equal(cell.sample_count, 1);
+    if (stratum.startsWith("darwin-")) {
+      const platform = cell.entry === "jetbrains" ? "win32" : "linux";
+      assert.equal(cell.substitute_platform, platform);
+      assert.equal(cell.group, `${platform}-${cell.entry}`);
+    } else {
+      assert.equal(cell.substitute_platform, undefined);
+      assert.equal(stratum, `${cell.group}-volcengine`);
+    }
+  }
+  assert.throws(() =>
+    nativeProviderCells(rows, plan, undefined, "openai", options),
+  );
+  assert.throws(() =>
+    nativeProviderCells(rows, plan, ["verify-03"], "lk", options),
+  );
+});
+
 test("manual selector binds OpenAI and LK cells to their packages and dedicated credentials", (t) => {
   const repository = fileURLToPath(new URL("../../../", import.meta.url));
   const workflow = fs.readFileSync(

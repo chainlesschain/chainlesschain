@@ -8,10 +8,10 @@ const {
   buildConfigSetArgs,
   readLlmConfigFromFile,
   getLlmConfigurationState,
+  queryLkAccount,
 } = require("../src/llm-config");
 
 test("LK account queries use only the saved CLI configuration and hide failed subprocess output", async () => {
-  const { queryLkAccount } = require("../src/llm-config");
   const calls = [];
   const execFile = (command, args, options, callback) => {
     calls.push(args);
@@ -33,6 +33,237 @@ test("LK account queries use only the saved CLI configuration and hide failed su
   });
   assert.equal(failed.ok, false);
   assert.ok(!failed.detail.includes("private"));
+});
+
+function accountFixture() {
+  const counts = {
+    cost: 0,
+    count: 1,
+    success_count: 0,
+    failed_count: 1,
+    refunded_count: 1,
+    refunded_cost: 1.25,
+  };
+  return {
+    channel: "lk",
+    origin: "https://api.lk666.ai",
+    model: "gpt-6-luna",
+    fetchedAt: "2026-12-16T03:04:05.000Z",
+    days: 1,
+    scope: "key",
+    unit: "算力",
+    partial: false,
+    errors: {},
+    balance: {
+      balance: 0,
+      unit: "算力",
+      quota: { used: 0, limit: 0, unlimited: true, remaining: null },
+    },
+    usage: {
+      from: null,
+      to: "2026-12-16",
+      unit: "算力",
+      scope: "key",
+      total: counts,
+      models: [{ model: "gpt-6-luna", type: "chat", ...counts }],
+    },
+    pricing: {
+      model: "gpt-6-luna",
+      available: null,
+      unit: "算力",
+      tokenDivisor: 1000000,
+      groups: [
+        {
+          name: "测试组",
+          active: true,
+          allowed: false,
+          billingMethod: "按token",
+          basePrice: null,
+          inputPerMillion: 0,
+          outputPerMillion: 0.85,
+          discount: null,
+        },
+      ],
+    },
+    records: {
+      total: 1,
+      limit: 20,
+      offset: 0,
+      rows: [
+        {
+          taskId: "1234",
+          model: "gpt-6-luna",
+          group: null,
+          state: "failed",
+          cost: 0,
+          refunded: true,
+          refundedAmount: 1.25,
+          createdAt: "2026-12-16T03:00:00Z",
+          completedAt: null,
+        },
+      ],
+    },
+  };
+}
+
+async function accountReply(payload, error = null) {
+  const calls = [];
+  const result = await queryLkAccount({
+    command: "cc",
+    structured: true,
+    deps: {
+      execFile(command, args, options, callback) {
+        calls.push({ command, args, options });
+        callback(
+          error,
+          typeof payload === "string" ? payload : JSON.stringify(payload),
+          "private stderr",
+        );
+      },
+    },
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].command, "cc");
+  assert.deepEqual(calls[0].args, ["llm", "account", "--json"]);
+  assert.equal(calls[0].options.maxBuffer, 4 * 1024 * 1024);
+  return result;
+}
+
+test("structured LK account keeps zero, unlimited quota and nullable fields but only forwards public fields", async () => {
+  const input = accountFixture();
+  for (const object of [
+    input,
+    input.balance,
+    input.balance.quota,
+    input.usage,
+    input.usage.total,
+    input.usage.models[0],
+    input.pricing,
+    input.pricing.groups[0],
+    input.records,
+    input.records.rows[0],
+    input.errors,
+  ]) {
+    object.apiKey = "private api key";
+    object.extra = { token: "private token" };
+  }
+  assert.deepEqual(await accountReply(input), {
+    ok: true,
+    account: accountFixture(),
+  });
+  const quota = { used: 2, remaining: 0, limit: 2, unlimited: false };
+  const finite = accountFixture();
+  finite.origin = "https://api.vv666.ai";
+  finite.balance.quota = quota;
+  finite.usage.total.cost = null;
+  finite.records.total = null;
+  assert.deepEqual(await accountReply(finite), { ok: true, account: finite });
+});
+
+test("partial LK pricing failure preserves available data and replaces arbitrary diagnostics", async () => {
+  const payload = accountFixture();
+  payload.partial = true;
+  payload.pricing = null;
+  payload.errors = { pricing: "private gateway detail", metadata: "private" };
+  const result = await accountReply(payload);
+  assert.equal(result.ok, true);
+  assert.equal(result.account.partial, true);
+  assert.equal(result.account.pricing, null);
+  assert.deepEqual(result.account.balance, payload.balance);
+  assert.deepEqual(result.account.usage, payload.usage);
+  assert.deepEqual(result.account.records, payload.records);
+  assert.deepEqual(Object.keys(result.account.errors), ["pricing"]);
+  assert.ok(result.account.errors.pricing);
+  assert.doesNotMatch(JSON.stringify(result), /private/);
+  for (const section of ["balance", "usage", "records"]) {
+    payload[section] = null;
+    payload.errors[section] = "private";
+    if (section !== "records") {
+      const partial = await accountReply(payload);
+      assert.equal(partial.ok, true);
+      assert.deepEqual(partial.account.records, payload.records);
+      assert.doesNotMatch(JSON.stringify(partial), /private/);
+    }
+  }
+  for (const error of [null, new Error("private failure")]) {
+    const failed = await accountReply(payload, error);
+    assert.equal(failed.ok, false);
+    assert.doesNotMatch(JSON.stringify(failed), /private/);
+  }
+});
+
+test("structured LK account fails closed on malformed, oversized or old CLI replies", async () => {
+  const failure = await accountReply(
+    "private legacy CLI text",
+    new Error("private"),
+  );
+  assert.equal(failure.ok, false);
+  assert.deepEqual(Object.keys(failure).sort(), ["detail", "ok"]);
+  assert.doesNotMatch(failure.detail, /private/);
+  for (const payload of [
+    null,
+    [],
+    {},
+    "not JSON: private",
+    "账户余额：100 算力",
+  ]) {
+    assert.deepEqual(await accountReply(payload), failure);
+  }
+  assert.deepEqual(
+    await accountReply(accountFixture(), new Error("private")),
+    failure,
+  );
+  assert.deepEqual(
+    await queryLkAccount({
+      command: "cc",
+      structured: true,
+      deps: {
+        execFile() {
+          throw new Error("private launch error");
+        },
+      },
+    }),
+    failure,
+  );
+
+  const source = accountFixture();
+  for (const [field, value] of [
+    ["balance", undefined],
+    ["errors", undefined],
+    ["usage.total.count", undefined],
+    ["records.rows.0.model", undefined],
+    ["channel", "other"],
+    ["origin", "https://api.lk666.ai.private.example"],
+    ["fetchedAt", "private"],
+    ["model", ""],
+    ["unit", "USD"],
+    ["days", 0],
+    ["scope", "foreign"],
+    ["partial", true],
+    ["errors.pricing", "private"],
+    ["pricing", null],
+    ["balance.quota.remaining", 0],
+    ["balance.balance", "0"],
+    ["usage.total.cost", -1],
+    ["usage.models", Array(1001).fill(source.usage.models[0])],
+    ["pricing.model", "other"],
+    ["pricing.tokenDivisor", 1000],
+    ["pricing.groups", Array(201).fill(source.pricing.groups[0])],
+    ["pricing.groups.0.name", "x".repeat(257)],
+    ["pricing.groups.0.name", "Bearer private"],
+    ["pricing.groups.0.name", "sk-private-fixture"],
+    ["pricing.groups.0.active", 1],
+    ["records.rows.0.refunded", "true"],
+    ["records.rows", Array(201).fill(source.records.rows[0])],
+    ["unknown", "量".repeat(2 * 1024 * 1024)],
+  ]) {
+    const input = accountFixture();
+    const path = field.split(".");
+    const key = path.pop();
+    const row = path.reduce((parent, name) => parent[name], input);
+    row[key] = value;
+    assert.deepEqual(await accountReply(input), failure, field);
+  }
 });
 
 test("LLM setup keeps the API key out of argv and uses the resolved CLI", async () => {

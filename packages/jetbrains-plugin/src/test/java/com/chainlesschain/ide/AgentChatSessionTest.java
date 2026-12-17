@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -13,12 +15,71 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Binary resolution coverage plus real JDK child/pipe checks for configuration
  * reloads while chat and plan turns are queued. No installed CLI or model needed.
  */
 class AgentChatSessionTest {
+
+    private static final String APPROVAL_MANIFEST =
+            "{\"name\":\"chainlesschain-cli\",\"features\":{\"interactive_approvals\":true}}";
+
+    @Test
+    void requiresAnExplicitInteractiveApprovalCapability() {
+        assertTrue(AgentChatSession.supportsInteractiveApprovals(APPROVAL_MANIFEST));
+        for (String unsupported : List.of("", "unknown option --capabilities", "{", "{\"name\":",
+                APPROVAL_MANIFEST + " extra output",
+                APPROVAL_MANIFEST.replace("chainlesschain-cli", "other"),
+                APPROVAL_MANIFEST.replace("true", "\"true\""),
+                APPROVAL_MANIFEST.replace("true", "false"),
+                APPROVAL_MANIFEST.replace("interactive_approvals", "interactive_questions"))) {
+            assertFalse(AgentChatSession.supportsInteractiveApprovals(unsupported), unsupported);
+        }
+    }
+
+    @Test
+    void onlyPanelSessionsProbeTheirSelectedCliAndKeepLegacyArguments(@TempDir Path cwd) throws Exception {
+        boolean windows = java.io.File.separatorChar == '\\';
+        Path binary = cwd.resolve(windows ? "local cli.cmd" : "local cli");
+        Path log = cwd.resolve("probe.txt");
+        Path manifest = cwd.resolve("manifest.json");
+        Files.writeString(binary, windows
+                ? "@echo off\r\n>probe.txt echo %~1 %~2\r\ntype manifest.json\r\nif exist unsupported exit /b 1\r\n"
+                : "#!/bin/sh\necho \"$@\" >probe.txt\ncat manifest.json\n[ ! -f unsupported ]\n");
+        if (!windows) assertTrue(binary.toFile().setExecutable(true));
+        Files.writeString(manifest, APPROVAL_MANIFEST);
+        var args = SessionArgs.build("ollama", "local", "panel-1", "acceptEdits");
+        var plain = new AgentChatSession.Options();
+        plain.command = binary.toString();
+        plain.cwd = cwd.toFile();
+        plain.extraArgs = args;
+        var legacy = new AgentChatSession(plain).buildCommandLine();
+        assertFalse(legacy.contains("--interactive-approvals"));
+        assertFalse(Files.exists(log));
+
+        var panel = AgentChatSession.Options.forChatPanel();
+        panel.command = plain.command;
+        panel.cwd = plain.cwd;
+        panel.extraArgs = args;
+        var session = new AgentChatSession(panel);
+        var command = session.buildCommandLine();
+        assertEquals("agent --capabilities", Files.readString(log).trim());
+        assertTrue(command.remove("--interactive-approvals"));
+        assertEquals(legacy, command);
+
+        Files.createFile(cwd.resolve("unsupported")); // non-zero exit even with valid stdout
+        assertEquals(legacy, session.buildCommandLine());
+        Files.delete(cwd.resolve("unsupported"));
+        Files.writeString(manifest, "{}");
+        assertEquals(legacy, session.buildCommandLine());
+
+        Files.delete(log);
+        panel.extraArgs.add("--interactive-approvals");
+        assertEquals(1, java.util.Collections.frequency(session.buildCommandLine(), "--interactive-approvals"));
+        assertFalse(Files.exists(log));
+    }
 
     @Test
     void ordinaryExitWaitsForTheFinalStdoutCallbackWithoutAnObserver() throws Exception {

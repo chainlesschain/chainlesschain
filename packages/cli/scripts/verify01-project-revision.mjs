@@ -11,6 +11,14 @@ import {
   NATIVE_TASK_ERRATA_6,
   NATIVE_TASK_ERRATA_7,
   NATIVE_TASK_ERRATA_8,
+  NATIVE_TASK_ERRATA_9,
+  NATIVE_TASK_ERRATA_10,
+  NATIVE_TASK_ERRATA_11,
+  NATIVE_TASK_ERRATA_12,
+  NATIVE_TASK_ERRATA_13,
+  NATIVE_TASK_ERRATA_14,
+  NATIVE_TASK_ERRATA_15,
+  NATIVE_TASK_ERRATA_16,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -18,6 +26,14 @@ export {
   NATIVE_TASK_ERRATA_6,
   NATIVE_TASK_ERRATA_7,
   NATIVE_TASK_ERRATA_8,
+  NATIVE_TASK_ERRATA_9,
+  NATIVE_TASK_ERRATA_10,
+  NATIVE_TASK_ERRATA_11,
+  NATIVE_TASK_ERRATA_12,
+  NATIVE_TASK_ERRATA_13,
+  NATIVE_TASK_ERRATA_14,
+  NATIVE_TASK_ERRATA_15,
+  NATIVE_TASK_ERRATA_16,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -183,6 +199,138 @@ const taskErrata7 = {
     "从同一会话有可信来源的历史和有效回放开始，检查匹配记录可以恢复到预期位置。调用 messagesToContextItems 及对应的消息投影时传入真实、相同的 sessionId。用独立回放隔离反例：保持权威历史、消息内容、会话与原序号不变，只让待核对记录的来源证据与权威历史不一致。更改来源证据后，通过公开归一化接口重新计算外层记录的完整性摘要。先确认两组记录都可还原为相同的消息，再核对只有失配项无法取得原来的可信来源。若另取匹配对照，应从另一份实际权威历史重新生成匹配记录。仅让两个投影对象的来源摘要相同，不能建立新的权威来源。",
 };
 
+const taskErrata9 = {
+  ...taskErrata7,
+  "verify-10":
+    "每次创建、原地更新或删除后台记录后重新读取该时点的完整权威状态，把索引分页拼接结果与该快照逐项比较。对保持文件名、记录数量及字节长度的原地状态更新，核对新状态在第一次分页读取时已经取代旧状态。覆盖末页及删除后的结果。",
+  "verify-11":
+    taskErrata7["verify-11"] +
+    "把同一份已持久化的问题快照分别按原会话和另一已存在的会话恢复，核对原会话可读、跨会话恢复被拒绝。",
+  "verify-03":
+    "分别用 lookupRate 和 estimateCost 验证计价。精确正例从 model-context-catalog.js 的公开模型目录选择完整 ID 自带 pricing 的记录，独立核对输入、输出费率。另选一个完整 ID 不同于计价键的受支持家族或日期别名，独立核对费率和估算。按冻结接口的实际返回字段核对金额和匹配状态。为 Anthropic 的 Opus、Sonnet、Haiku 及火山引擎的 Seed 分别构造可能误用旧价格的虚构数字代际。为 OpenAI 构造会命中已登记较短费率模式的未登记 GPT-5 数字小版本。另通过 volcengine 验证 Ark 转发的未登记第三方模型：最后一个斜杠之后的模型名须属于第三方家族，同时包含 Doubao 档位词；只给受支持的 Doubao 型号加第三方路径前缀不会改变其家族。逐项核对反例没有适用的登记费率或受支持别名，并断言查价无价格、估算未匹配。反例应能命中价格子串，不能用不含任何子串来证明未登记。按冻结快照离线验证。",
+};
+
+const taskErrata10 = {
+  ...taskErrata9,
+  "verify-03":
+    taskErrata9["verify-03"] +
+    "目录 pricing、lookupRate 与 estimateCost.rate 中的输入和输出费率均为基础费率。验证基础费用时，用标准档、无缓存、无区域加价的小请求，提示令牌数低于所选模型的长上下文阈值，按每百万令牌费率与实际令牌量独立计算。若验证长上下文档位，只对费用应用对应的输入和输出倍率。完整 ID、费率和条件均以冻结目录为准，金额使用 estimateCost 的 totalCost 与浮点容差。验证家族或日期别名时选择确实走受支持别名分支的 ID。",
+  "verify-11":
+    taskErrata9["verify-11"] +
+    "如果用模拟存储，按实际 sessionId 维护各自的事件与日志，先提交待处理记录，再提交结算。区分跨会话恢复快照与用另一会话的绑定重放已完成回复，分别按对应公开接口的行为核对。调用 edit_file 等写文件工具时在 path 字段提供交付文件的工作区相对路径。",
+  "verify-19":
+    revisedRequirements["verify-19"] +
+    "若测试使用注入的 agentLoop，收到中断时须遵循传入的 AbortSignal，并以实际中断结束该轮。模拟循环在审批回调返回后检查 options.signal，再决定是否产生正常完成事件。观察第一轮的原生中断回执后提交第二轮用户输入，用实际发出的审批 ID 验证迟到响应与后续审批相互独立。",
+};
+
+const taskErrata11 = {
+  ...taskErrata10,
+  "verify-03":
+    taskErrata10["verify-03"] +
+    "交付文件位于 packages/cli/__tests__/，由 ../src/lib/ 导入 model-context-catalog.js 和 llm-pricing.js。可从 DOCUMENTED_ANTHROPIC_MODELS[完整 ID].pricing 读取 in、out，再独立核对查价和估算。调用 lookupRate(provider, model) 和 estimateCost({ provider, model, inputTokens, outputTokens })。非空费率还可能包含 pattern 和 terms，按字段核对价格和别名实际匹配的 pattern。用于 Ark 反例的末段以第三方家族名开头，并在段内包含 Doubao 档位词。",
+  "verify-07":
+    taskErrata10["verify-07"] +
+    "确认每页内按 ordinal 由早到晚排列。沿 before 取到的较早页应拼在前面，沿 after 取到的较新页应拼在后面。两种方向均按时间先后比较相邻页的边界。",
+  "verify-09":
+    taskErrata10["verify-09"] +
+    "使用公开的 snapshot 建立权威历史，compact 原地应用压缩结果，再用 branchPrefix 读取保留前缀及来源。对照各用独立的历史对象。",
+};
+
+const taskErrata12 = {
+  ...taskErrata11,
+  "verify-07":
+    taskErrata11["verify-07"] +
+    "在 readSessionTranscriptHistory 的公开接口中，before 表示回溯方向。用 cursor 参数传入上一页的 nextCursor，回溯到最早一页时 nextCursor 为 null。增量查询使用 after 参数，hasMore 为 false 表示本次新增消息已读完，末页的 nextCursor 仍可用于后续同步。",
+};
+
+const taskErrata13 = {
+  ...taskErrata12,
+  "verify-09": taskErrata12["verify-09"].replace(
+    "，再核对只有失配项无法取得原来的可信来源。",
+    "。匹配时，用 branchPrefix 核对截止位置、请求保留的消息及每条消息的可信来源。仅一条记录的来源证据失配时，验证同一前缀请求被整体拒绝。",
+  ),
+};
+
+const taskErrata14 = {
+  ...taskErrata13,
+  "verify-03":
+    taskErrata13["verify-03"] +
+    "构造 Opus、Sonnet、Haiku 三项 Anthropic 反例时，按冻结目录的命名顺序依次写出 claude、家族名和虚构的数字主版本，用连字符分隔。",
+};
+
+const lkAccountSources = [
+  "lk-model-catalog.json",
+  "lk-account-api.cjs",
+  "lk-account.js",
+];
+const taskErrata15 = {
+  ...taskErrata14,
+  "verify-01":
+    revisedRequirements["verify-01"] +
+    "优先选 LK 聚合目录与原厂精确目录共有的型号，以 LK 的兼容端点作为网关对照。两次使用相同的原厂 provider 和完整模型 ID，只改变 baseUrl。只查本地能力，不发送请求。",
+  "verify-02":
+    revisedRequirements["verify-02"] +
+    "优先从 LK 聚合目录与原厂精确目录的交集选择正例。认证和限制只按冻结的官方端点记录核对，LK 收录不代表认证或账号可用。",
+  "verify-03":
+    "优先用 LK 聚合目录与原厂价表共有的型号。先用同一精确正例的离线 LK pricing 响应，调用 normalizeLkAccountPart 验证按 token 计价的渠道组。输入和输出单价均为正且不同，时段折扣介于 0 和 1 之间。核对型号、算力单位、每百万 Token 的分母和已含折扣的两项单价，不能重复打折。仅用模拟值，不读账号或联网。\n" +
+    "另核对原厂美元估算，不把它当作 LK 实扣。" +
+    taskErrata14["verify-03"] +
+    "其中自有 Seed 未登记版本与 Ark 第三方是两个独立反例。前者的末段属于原生家族，后者的末段属于第三方。",
+  "verify-04":
+    "优先从 LK 聚合目录与原厂阶梯价表的交集选取型号。用该型号的离线 LK usage 响应，含 by_model、正的 grand_total.cost 和正的 refunded_cost。用 normalizeLkAccountPart 核对型号、算力单位、总实扣和退款。实扣已是净额，不重复扣退款。只用模拟数据，不读账号或联网。\n另独立验证原厂美元估算，不能与 LK 算力换算或按请求强行对应。" +
+    taskErrata14["verify-04"] +
+    "采用冻结项目的内置费率和条款，不替换价表。将逐请求的原始用量交给公开聚合接口，至少一组跨阶梯对照不预填 requestInputTokens，让它从各分量计算总输入。至少一组应在同一次聚合中包含不同阶梯的请求，除阶梯外的分组条件应相同。使用缓存写入时，按所选模型计价条款提供写入时长分量，零写入的请求也保持相同字段结构。",
+  "verify-09":
+    taskErrata14["verify-09"] +
+    "两次独立回放均请求非空的严格前缀，截止在某个有可信来源的用户轮次之前。两组压缩结果均包含该用户轮次，前缀请求均不包含该轮次。将失配设置在请求保留的原始记录中。核对匹配时返回的完整保留序列及各自的来源。每组重新从权威历史建立状态，避免前一次操作改变后一次的起点。",
+  "verify-10":
+    "以后台状态文件为权威来源，从非空、已命中的索引开始，分别覆盖新增、同名等字节原地更新和删除。更新保持记录数不变，确认更新后的文件身份发生可检测的变化。在第一次索引查询时就核对旧缓存是否失效，可以直接核对索引投影或用首次分页的 indexObserver 核对来源和条目数。另对各时点的 listBackgroundAgentsPage 使用独立排序的权威快照核对每页、游标和拼接后的完整结果，至少一组在命中缓存时使用游标继续翻页，得到非空且不足一页的末页。比较两种视图共有的公开字段，允许分页附加派生字段。确认新状态在第一次分页读取时已取代旧状态。",
+  "verify-30":
+    "用有效多帧动画分别测试帧数上限与累计解码像素上限。分别构造恰好达到上限和同一画布尺寸下再增加一帧就越界的情况，超限反例仅触及所测约束，其余条件均应合法。另须证明额外回退画布的像素计入预算。至少一组仅在计入额外回退画布时才会超过累计像素上限。确认合法边界返回的 frames、extraCanvases 及 decodedPixels 符合独立计算的值，超限时在昂贵解码前以相应预算错误拒绝。所有宽高和帧数须能用相应格式编码。",
+};
+
+const taskErrata16 = {
+  ...taskErrata15,
+  "verify-03":
+    "优先用 LK 目录和原厂价表共有的精确型号。为该型号构造离线 LK pricing 响应，按 token 计价。输入、输出单价均为正且不同，时段折扣大于 0 且小于 1。调用 normalizeLkAccountPart，分别核对返回的完整型号、算力单位、每百万 Token 的分母，以及渠道组已含折扣的输入、输出单价。不要重复打折。只用模拟数据，不读账号或联网。\n" +
+    "另核对原厂美元估算，不把它当作 LK 实扣。" +
+    taskErrata14["verify-03"] +
+    "其中自有 Seed 未登记版本与 Ark 第三方是两个独立反例。前者的末段属于原生家族，后者的末段属于第三方。",
+  "verify-04":
+    "优先选 LK 目录和原厂阶梯价表共有的型号。用离线 LK usage 响应调用 normalizeLkAccountPart，分别核对 by_model 中该型号的完整 ID、算力单位及 grand_total 的实扣和退款金额。cost 和 refunded_cost 均为正，实扣已是净额，不重复扣退款。只用模拟数据，不读账号或联网。\n" +
+    "另用内置费率独立核算原厂美元估算，不与 LK 算力换算或逐请求对应。" +
+    taskErrata14["verify-04"] +
+    "两组请求及单次对照都用同一公开聚合计价流程。按所选模型提供服务档、区域处理等必要信息，确认计价成功。至少一组包含阶梯两侧的请求，除阶梯外的分组条件相同。使用缓存写入时提供相应时长分量，零写入的请求也保持相同字段结构。单次对照用原始分量计算总输入，不预填 requestInputTokens。",
+};
+
+const additionalSources15 = {
+  "verify-01": ["llm-channel-presets.js", "lk-model-catalog.json"],
+  "verify-02": ["lk-model-catalog.json"],
+  "verify-03": lkAccountSources,
+  "verify-04": [
+    ...lkAccountSources,
+    "session-usage.js",
+    "llm-pricing.js",
+    "model-context-catalog.js",
+  ],
+  "verify-09": ["context-memory-kernel/message-adapter.js"],
+  "verify-10": ["background-agent-supervisor.js"],
+};
+
+export function isUnattendedTaskErrata(errata) {
+  return [
+    NATIVE_TASK_ERRATA_8,
+    NATIVE_TASK_ERRATA_9,
+    NATIVE_TASK_ERRATA_10,
+    NATIVE_TASK_ERRATA_11,
+    NATIVE_TASK_ERRATA_12,
+    NATIVE_TASK_ERRATA_13,
+    NATIVE_TASK_ERRATA_14,
+    NATIVE_TASK_ERRATA_15,
+    NATIVE_TASK_ERRATA_16,
+  ].includes(errata);
+}
+
 const unattendedTaskSteps = {
   "verify-05": "按预检结果继续构造原生 API 对照并读回状态，完成可调度性验证。",
   "verify-06":
@@ -213,14 +361,28 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_6, taskErrata6],
   [NATIVE_TASK_ERRATA_7, taskErrata7],
   [NATIVE_TASK_ERRATA_8, taskErrata7],
+  [NATIVE_TASK_ERRATA_9, taskErrata9],
+  [NATIVE_TASK_ERRATA_10, taskErrata10],
+  [NATIVE_TASK_ERRATA_11, taskErrata11],
+  [NATIVE_TASK_ERRATA_12, taskErrata12],
+  [NATIVE_TASK_ERRATA_13, taskErrata13],
+  [NATIVE_TASK_ERRATA_14, taskErrata14],
+  [NATIVE_TASK_ERRATA_15, taskErrata15],
+  [NATIVE_TASK_ERRATA_16, taskErrata16],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
   task.taskEdition = NATIVE_TASK_EDITION_2;
-  const unattended = errata === NATIVE_TASK_ERRATA_8;
+  const unattended = isUnattendedTaskErrata(errata);
   if (unattended) task.taskErrata = errata;
   if (additionalSourcePaths[task.id])
     task.sourcePaths.push(...additionalSourcePaths[task.id]);
+  const lkBilling = [NATIVE_TASK_ERRATA_15, NATIVE_TASK_ERRATA_16].includes(
+    errata,
+  );
+  if (lkBilling)
+    for (const file of additionalSources15[task.id] ?? [])
+      task.sourcePaths.push("packages/cli/src/lib/" + file);
   if (
     (errata === NATIVE_TASK_ERRATA_7 || unattended) &&
     task.id === "verify-06"
@@ -231,6 +393,9 @@ function applyNativeTaskEdition(task, errata) {
       "交付仓库运维 Markdown。列出从仓库根目录调用实际脚本的两条独立 node 命令：第一条用 --plan 与 --fingerprint 读取计划指纹；第二条对同一份计划用 --plan 与 --plan-digest 指定人工核对过的指纹，不传观察记录。可以使用命名变量或已核对的完整摘要。",
       "用中文或英文说明没有观察时的退出码、状态、完整计划分母、未知总费用，以及报告是否代表改善通过或生产认证。也可以列出相应键值或用 JSON 示意，如 exitCode、status、task.planned、firstRun.planned、task.totalCost、improvementVerdict、productionAttested。依据真实输出解释 INSUFFICIENT_EVIDENCE。没有字数要求。",
     ];
+    if (lkBilling)
+      task.acceptance[1] =
+        "用中文或英文说明有效计划没有观察记录时的结果。在正文或表格单独说明报告命令的进程退出码。解释标准输出中的状态、按类别保留的完整计划分母、未知总费用，以及报告是否代表改善通过或生产认证。可以列出键值或用 JSON 代码块节选实际输出字段，如 status、task.planned、firstRun.planned、task.totalCost、improvementVerdict、productionAttested。退出码由外层进程读取，不能把 exitCode 写成报告 JSON 字段。若另用小型示例，在示例前明确两类样本各有多少。依据真实输出解释 INSUFFICIENT_EVIDENCE。没有字数要求。";
     task.prompt = `阅读 ${task.sourcePaths.join("、")} 及已有用例，核对命令、输出与退出状态。仅编写指定的 Markdown 运维说明。\n${task.acceptance.join("\n")}`;
     if (unattended) task.prompt += `\n${unattendedTaskPrompt(task.id)}`;
     return;

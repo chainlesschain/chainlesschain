@@ -84,6 +84,31 @@ describe("runUserPromptSubmitHooks", () => {
     });
     expect(r.additionalContext).toBe("saw:hello");
   });
+
+  it("delivers only bounded attachment metadata over command stdin", async () => {
+    const command =
+      "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d);console.log(JSON.stringify({additionalContext:JSON.stringify(j)}))})\"";
+    const { additionalContext } = await runUserPromptSubmitHooks(ups(command), {
+      cwd: CWD,
+      prompt: "inspect",
+      images: [
+        { mediaType: "image/png", data: "YWJjZA==", path: "private.png" },
+        { mediaType: "image/jpeg", data: "YWJj", key: "secret-123" },
+      ],
+    });
+    expect(JSON.parse(additionalContext).attachments).toEqual([
+      { mediaType: "image/png", sizeBytes: 4 },
+      { mediaType: "image/jpeg", sizeBytes: 3 },
+    ]);
+    expect(additionalContext).not.toMatch(/private\.png|YWJj|secret-123/);
+    const text = await runUserPromptSubmitHooks(ups(command), {
+      cwd: CWD,
+      prompt: "hi",
+    });
+    expect(JSON.parse(text.additionalContext)).not.toHaveProperty(
+      "attachments",
+    );
+  });
 });
 
 describe("runSessionStartHooks", () => {

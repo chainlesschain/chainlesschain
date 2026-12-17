@@ -836,11 +836,28 @@ describe("agent workspace path guard", () => {
     );
     const boundTarget = normalized.bindings[0].absolutePath;
 
+    // Encoding checks can inspect the original file before staging. Inject
+    // the move only when the replacement descriptor is actually inspected.
+    const originalOpen = fs.openSync.bind(fs);
     const originalFstat = fs.fstatSync.bind(fs);
+    let stagingDescriptor;
+    const openSpy = vi
+      .spyOn(fs, "openSync")
+      .mockImplementation((file, ...args) => {
+        const descriptor = originalOpen(file, ...args);
+        if (
+          typeof file === "string" &&
+          path.dirname(file) === path.dirname(boundTarget) &&
+          path.basename(file).startsWith(".chainlesschain-fix-")
+        ) {
+          stagingDescriptor = descriptor;
+        }
+        return descriptor;
+      });
     let injected = false;
     const fstatSpy = vi.spyOn(fs, "fstatSync").mockImplementation((...args) => {
       const stats = originalFstat(...args);
-      if (!injected) {
+      if (!injected && args[0] === stagingDescriptor) {
         injected = true;
         fs.renameSync(boundTarget, relocated);
       }
@@ -874,6 +891,7 @@ describe("agent workspace path guard", () => {
       );
     } finally {
       fstatSpy.mockRestore();
+      openSpy.mockRestore();
     }
   });
 

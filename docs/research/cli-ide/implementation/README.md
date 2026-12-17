@@ -2,6 +2,8 @@
 
 [返回 CLI / IDE 索引](../README.md)
 
+- [Web 消息与审批、大文件续读和原生交付验收（2026-12-16）](./cli-ide-codex-claude-progress-2026-12-16.md)
+
 - [交互 Memory 召回开关与诊断等待取消（2026-11-08）](./cli-ide-recall-policy-progress-2026-11-08.md)
 
 - [canonical Memory 派发前撤权与授权接线修复（2026-11-08）](./cli-ide-memory-admission-progress-2026-11-08.md)

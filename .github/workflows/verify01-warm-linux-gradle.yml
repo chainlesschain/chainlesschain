@@ -1,0 +1,150 @@
+name: VERIFY01 warm Linux JetBrains dependencies
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Recovery for Maven throttling. Use the existing native cache identity on
+# both platforms. Normal campaigns still bootstrap and check their own JVM.
+jobs:
+  export-modules:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-native-tasks
+    steps:
+      - name: Preserve the exact Gradle build files
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v5
+        id: windows
+        with:
+          fail-on-cache-miss: true
+          path: |
+            .gradle-native-tasks/wrapper/dists
+            .gradle-native-tasks/caches/modules-2
+            !.gradle-native-tasks/caches/modules-2/**/*.lock
+          key: verify01-jetbrains-gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/jetbrains-plugin/gradle/wrapper/gradle-wrapper.properties', 'packages/jetbrains-plugin/build.gradle.kts', 'packages/jetbrains-plugin/settings.gradle.kts') }}
+      - name: Require the matching Windows cache and Gradle 8.7 metadata
+        env:
+          HIT: ${{ steps.windows.outputs.cache-hit }}
+        run: |
+          if ($env:HIT -ne 'true') { throw 'An exact Windows cache hit is required' }
+          $wrapper = Get-Content -Raw packages/jetbrains-plugin/gradle/wrapper/gradle-wrapper.properties
+          if (!$wrapper.Contains('gradle-8.7-bin.zip')) { throw 'Review the Gradle metadata version' }
+          if (!(Test-Path -PathType Container .gradle-native-tasks/caches/modules-2/metadata-2.106)) {
+            throw 'Missing Gradle 8.7 metadata'
+          }
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22.12.0"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Resolve and verify the Windows UI client and offline driver dependencies
+        run: >-
+          node scripts/lib/verify01-gradle-bootstrap.mjs --warm-ui-client
+          --project-dir packages/jetbrains-plugin
+          --artifact-dir "${{ runner.temp }}/verify01-native-gradle/ui-client"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: windows-gradle-bootstrap-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/verify01-native-gradle
+          if-no-files-found: warn
+          retention-days: 14
+      # Export dependency files only. Keep launcher, transforms, scripts,
+      # runtime state and platform-specific Gradle installations on Windows.
+      - uses: actions/upload-artifact@v6
+        with:
+          name: native-jvm-modules-${{ github.run_attempt }}
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            .gradle-native-tasks/caches/modules-2/files-2.1/**/*.jar
+            .gradle-native-tasks/caches/modules-2/files-2.1/**/*.pom
+            .gradle-native-tasks/caches/modules-2/files-2.1/**/*.module
+            .gradle-native-tasks/caches/modules-2/metadata-2.106/**/*.bin
+            .gradle-native-tasks/caches/modules-2/metadata-2.106/**/*.dat
+
+  warm-linux:
+    needs: export-modules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-native-tasks
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22.12.0"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/download-artifact@v7
+        with:
+          name: native-jvm-modules-${{ github.run_attempt }}
+          path: .gradle-native-tasks/caches/modules-2
+      - name: Bootstrap Linux Gradle and resolve both Kotlin classpaths
+        run: |
+          test -d "$GRADLE_USER_HOME/caches/modules-2/files-2.1"
+          test -d "$GRADLE_USER_HOME/caches/modules-2/metadata-2.106"
+          chmod +x packages/jetbrains-plugin/gradlew
+          node scripts/lib/verify01-gradle-bootstrap.mjs --warm-kotlin-compiler \
+            --project-dir packages/jetbrains-plugin \
+            --artifact-dir "$RUNNER_TEMP/verify01-native-gradle"
+      - name: Verify the Linux UI client and offline driver dependencies
+        run: >-
+          node scripts/lib/verify01-gradle-bootstrap.mjs --warm-ui-client
+          --project-dir packages/jetbrains-plugin
+          --artifact-dir "${{ runner.temp }}/verify01-native-gradle/ui-client"
+      # Cache entries are immutable. An old hit cannot prove this run saved its modules.
+      - uses: actions/cache/restore@v5
+        id: existing
+        with:
+          lookup-only: true
+          path: &native-cache-path |
+            .gradle-native-tasks/wrapper/dists
+            .gradle-native-tasks/caches/modules-2
+            !.gradle-native-tasks/caches/modules-2/**/*.lock
+          key: &native-cache-key verify01-jetbrains-gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/jetbrains-plugin/gradle/wrapper/gradle-wrapper.properties', 'packages/jetbrains-plugin/build.gradle.kts', 'packages/jetbrains-plugin/settings.gradle.kts') }}
+      - name: Require the Linux cache slot to be empty
+        if: steps.existing.outputs.cache-hit == 'true'
+        run: |
+          echo "::error::The matching Linux cache already exists. Review it before retrying the warmup."
+          exit 1
+      - uses: actions/cache/save@v5
+        with:
+          path: *native-cache-path
+          key: *native-cache-key
+      - uses: actions/cache/restore@v5
+        id: verify
+        with:
+          lookup-only: true
+          fail-on-cache-miss: true
+          path: *native-cache-path
+          key: *native-cache-key
+      - name: Verify the exact Linux cache key
+        env:
+          HIT: ${{ steps.verify.outputs.cache-hit }}
+        run: test "$HIT" = true
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: linux-gradle-bootstrap-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/verify01-native-gradle
+          if-no-files-found: warn
+          retention-days: 14

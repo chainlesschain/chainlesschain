@@ -149,13 +149,19 @@ export async function confirmCandidateCorrection(directory, files, signal) {
   );
 }
 
-export function candidatePreflightPrompt(issue) {
+export function candidatePreflightPrompt(issue, { incremental = false } = {}) {
   const hint =
     issue.code === "CANDIDATE_EXECUTION_FAILED" &&
     Object.hasOwn(executionHints, issue.reason)
       ? ` ${executionHints[issue.reason]}`
       : issue.code === "CANDIDATE_BEHAVIOR_NOT_DETECTED"
-        ? " Build a working positive fixture and one distinct negative control from the public task. Compute expected results independently from the implementation under test and verify that the inputs produce observably different outcomes."
+        ? (incremental
+            ? " Compare each requirement in the public task with an actual assertion in the saved draft. Add a missing case before refining existing ones. For each independent behavior, contrast a working fixture with a single deliberate change."
+            : " Build a working positive fixture and one distinct negative control from the public task.") +
+          " Compute expected results independently from the implementation under test and verify that the inputs produce observably different outcomes."
         : "";
-  return `${diagnostics[issue.code]}${hint} Diagnostic: ${JSON.stringify(issue)}. Check the indicated file and fix confirmed test issues once within the same write scope and remaining budget. Independent acceptance has not run.`;
+  const action = incremental
+    ? "Save each confirmed fix as soon as the evidence supports it. You can edit the current draft incrementally within the same write scope and remaining budget."
+    : "Check the indicated file and fix confirmed test issues once within the same write scope and remaining budget.";
+  return `${diagnostics[issue.code]}${hint} Diagnostic: ${JSON.stringify(issue)}. ${action} Independent acceptance has not run.`;
 }

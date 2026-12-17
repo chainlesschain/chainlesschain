@@ -5,7 +5,10 @@ import { expect, it } from "vitest";
 import { ApprovalGate, APPROVAL_POLICY } from "@chainlesschain/session-core";
 import { agentLoop } from "../helpers/test-model-egress.js";
 import { snapshotDelivery } from "../../src/lib/workspace-delivery-receipt.js";
-import { summarizeSavedTestExecution } from "../../src/lib/saved-test-execution.js";
+import {
+  savedTestExecutionFeedback,
+  summarizeSavedTestExecution,
+} from "../../src/lib/saved-test-execution.js";
 
 it("reports the saved JavaScript test diagnostic before the next model request", async () => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "cc-saved-test-"));
@@ -84,9 +87,11 @@ it("reports the saved JavaScript test diagnostic before the next model request",
   }
 });
 
-it.each([
+const passingTest = `const { test } = require("node:test"); test("works", () => {});`;
+const executionCases = [
   {
-    source: `const { test } = require("node:test"); test("works", () => {});`,
+    source: passingTest,
+    feedback: /saved test validation passed/i,
     expected: {
       status: "passed",
       exitCode: 0,
@@ -97,6 +102,7 @@ it.each([
   },
   {
     source: `throw new Error("fixture suite did not load");`,
+    feedback: /saved test validation failed/i,
     expected: {
       status: "failed",
       exitCode: 1,
@@ -106,18 +112,51 @@ it.each([
     },
   },
   {
-    source: `const { test } = require("node:test"); test("works", () => {});`,
+    source: passingTest,
     denied: true,
+    feedback: /saved test validation.*denied/i,
     expected: { status: "denied", exitCode: null, executed: null },
   },
-])(
-  "binds the actual test-process result and honors shell permissions ($expected.status)",
-  async ({ source, expected, denied }) => {
+  {
+    source: passingTest,
+    disabled: true,
+    feedback: /saved test validation.*unavailable/i,
+    expected: { status: "unavailable", exitCode: null, executed: null },
+  },
+  {
+    source: 'console.log("ok");',
+    command: "node new.test.cjs",
+    feedback: /saved test validation.*unverified/i,
+    expected: { status: "unverified", exitCode: 0, executed: null },
+  },
+  {
+    source: `${passingTest}\nrequire("node:fs").appendFileSync(__filename, "// changed");`,
+    feedback: /saved test files changed during validation/i,
+    expected: { status: "workspace-changed", exitCode: 0, executed: 1 },
+  },
+];
+
+it.each(
+  executionCases.flatMap((example) =>
+    [false, true].map((staticIssue) => ({ ...example, staticIssue })),
+  ),
+)(
+  "reports the actual test result ($expected.status, static issue $staticIssue) before the next request",
+  async ({
+    source,
+    expected,
+    denied,
+    disabled,
+    feedback,
+    command = "node --test --test-reporter=tap new.test.cjs",
+    staticIssue,
+  }) => {
     const cwd = fs.mkdtempSync(
       path.join(os.tmpdir(), "cc-saved-test-command-"),
     );
     const file = "new.test.cjs";
-    const command = "node --test --test-reporter=tap new.test.cjs";
+    const marker = path.join(cwd, "test-runs");
+    const warnings = [];
     try {
       const deliveryCheckpointSnapshot = await snapshotDelivery(cwd, [file]);
       let calls = 0;
@@ -136,6 +175,7 @@ it.each([
             confirm: async () => true,
           }),
           ...(denied ? { permissionRules: { deny: ["Bash"] } } : {}),
+          ...(disabled ? { disabledTools: ["run_shell"] } : {}),
           async chatFn(messages) {
             if (calls++ === 0)
               return {
@@ -149,7 +189,13 @@ it.each([
                         name: "write_file",
                         arguments: JSON.stringify({
                           path: file,
-                          content: source,
+                          content: [
+                            ...(staticIssue
+                              ? ["const inactive = () => missingHelper();"]
+                              : []),
+                            'require("node:fs").appendFileSync("test-runs", "1");',
+                            source,
+                          ].join("\n"),
                         }),
                       },
                     },
@@ -166,30 +212,64 @@ it.each([
               ],
               ...expected,
             });
+            const prompt = messages
+              .filter(({ role }) => role === "user")
+              .map(({ content }) => content)
+              .join("\n");
+            expect(prompt).toMatch(feedback);
+            expect(prompt).not.toContain("Tests have not run.");
+            if (staticIssue) {
+              expect(prompt).toContain("unbound-identifier (missingHelper)");
+              expect(warnings).toHaveLength(1);
+              expect(warnings.join("\n")).not.toContain("Tests have not run.");
+            }
+            if (expected.status === "workspace-changed") {
+              expect(prompt).not.toContain("Saved test validation passed");
+            }
             if (expected.loadFailures === 1) {
               expect(receipt.execution.firstError).toBe(
                 "Error: fixture suite did not load",
               );
-              expect(
-                messages.some(
-                  ({ content }) =>
-                    typeof content === "string" &&
-                    content.includes("fixture suite did not load"),
-                ),
-              ).toBe(true);
+              expect(prompt).toContain(receipt.execution.firstError);
             }
             return { message: { role: "assistant", content: "Done." } };
           },
         },
       )) {
         if (event.type === "saved-test-check") receipt = event;
+        if (event.type === "iteration-warning") warnings.push(event.message);
       }
       expect(calls).toBe(2);
+      if (denied || disabled) expect(fs.existsSync(marker)).toBe(false);
+      else expect(fs.readFileSync(marker, "utf8")).toBe("1");
     } finally {
       fs.rmSync(cwd, { recursive: true, force: true });
     }
   },
 );
+
+it("keeps the test command, secrets and raw process output out of model feedback", () => {
+  const token = "sample-token-for-redaction-only";
+  const execution = summarizeSavedTestExecution("private-command", {
+    exitCode: 1,
+    stderr: `Error: Authorization: Bearer ${token} ${"x".repeat(400)}trailer\nraw stack`,
+  });
+  const feedback = savedTestExecutionFeedback(execution);
+  expect(execution.firstError).toHaveLength(360);
+  expect(feedback).toContain("[REDACTED]");
+  expect(feedback).not.toContain(token);
+  expect(feedback).not.toMatch(/private-command|trailer|raw stack/);
+});
+
+it("does not report success when process cleanup was not confirmed", () => {
+  const execution = summarizeSavedTestExecution("test command", {
+    exitCode: 0,
+    stdout: '{"numPassedTests":1,"numFailedTests":0}',
+    executionOutcome: "completed-cleanup-unknown",
+  });
+  expect(execution.status).toBe("outcome-unknown");
+  expect(savedTestExecutionFeedback(execution)).toContain("unknown outcome");
+});
 
 it("keeps unavailable and unknown test counts distinct from an empty JSON summary", () => {
   const check = (result) => summarizeSavedTestExecution("test command", result);

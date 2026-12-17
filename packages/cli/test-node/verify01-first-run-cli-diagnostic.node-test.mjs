@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  DIAGNOSTIC,
   runCaptured,
   createStageLedger,
   costAccounting,
@@ -13,11 +14,8 @@ import {
   assessArtifact,
   runFirstRunDiagnostic,
 } from "../scripts/verify01-first-run-cli-diagnostic.mjs";
-import {
-  DIAGNOSTIC,
-  modelEnvironment,
-} from "../scripts/verify01-volcengine-task-diagnostic.mjs";
-import { llmProbeReceipt } from "../src/lib/llm-connection-probe.js";
+import { modelEnvironment } from "../scripts/verify01-volcengine-task-diagnostic.mjs";
+import { llmProbeReceipt } from "../src/lib/llm-probe-receipt.js";
 import { PRICING_SEMANTIC_MUTANTS } from "../scripts/verify01-review-pricing-diagnostic.mjs";
 
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
@@ -91,6 +89,21 @@ test("keyless preparation builds the actual frozen review pack without model cal
   assert.equal(
     review.projectCommit,
     "b2aa3aba082873570e85dce39b00754e5504ff37",
+  );
+  assert.equal(DIAGNOSTIC.projectCommit, review.projectCommit);
+  assert.equal(DIAGNOSTIC.planDigest, review.planDigest);
+});
+
+test("the first installation keeps its October 4 plan and released CLI independently of later repairs", () => {
+  assert.ok(Object.isFrozen(DIAGNOSTIC));
+  assert.equal(DIAGNOSTIC.publicVersion, "0.166.98");
+  assert.equal(
+    DIAGNOSTIC.publicReleaseCommit,
+    "e0d4e9caaa0ce6a6145c0d5b66a53b9559e154c9",
+  );
+  assert.equal(
+    DIAGNOSTIC.planDigest,
+    "sha256:665a5254c32a9a267cec5e5c85ccb52f938cd0884470546a92f58fae5dcf87a0",
   );
 });
 
@@ -401,6 +414,11 @@ test("agent receives exactly the frozen verify-04 prompt and fixed file-only too
   const task = catalog.tasks.find((row) => row.id === "verify-04");
   const args = agentArguments("cli.js", task);
   assert.equal(args[args.indexOf("-p") + 1], task.prompt);
+  assert.equal(args[args.indexOf("--provider") + 1], "volcengine");
+  assert.equal(
+    args[args.indexOf("--base-url") + 1],
+    "https://ark.cn-beijing.volces.com/api/v3",
+  );
   assert.equal(
     args[args.indexOf("--model") + 1],
     "deepseek-v4-flash-ga-260731",

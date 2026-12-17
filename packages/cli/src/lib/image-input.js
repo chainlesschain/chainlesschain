@@ -63,6 +63,24 @@ const EXT_MEDIA = {
   ".webp": "image/webp",
 };
 
+/** Project only bounded, already resolved image metadata to prompt hooks. */
+export function imageHookMetadata(images) {
+  if (!Array.isArray(images) || !images.length) return {};
+  const attachments = [];
+  for (const image of images.slice(0, MAX_INPUT_IMAGES)) {
+    if (
+      !Object.values(EXT_MEDIA).includes(image?.mediaType) ||
+      typeof image.data !== "string"
+    )
+      continue;
+    const sizeBytes = Buffer.byteLength(image.data, "base64");
+    if (sizeBytes > 0 && sizeBytes <= MAX_INPUT_IMAGE_BYTES) {
+      attachments.push({ mediaType: image.mediaType, sizeBytes });
+    }
+  }
+  return attachments.length ? { attachments } : {};
+}
+
 /**
  * Read `--image <path>` values into `[{ mediaType, data(base64) }]`.
  * Throws on an unsupported extension so a typo fails loudly instead of sending
@@ -339,11 +357,9 @@ export function resolveVisionLlm({ hasImage, flags = {}, llm = {} } = {}) {
     };
   }
   const provider = flags.provider || llm.provider;
-  const sameProvider = !flags.provider || !llm.provider || flags.provider === llm.provider;
-  const mainModel =
-    sameProvider
-      ? llm.model
-      : undefined;
+  const sameProvider =
+    !flags.provider || !llm.provider || flags.provider === llm.provider;
+  const mainModel = sameProvider ? llm.model : undefined;
   const visionModel = supportsVisionModel(mainModel)
     ? mainModel
     : (sameProvider ? llm.visionModel : null) ||

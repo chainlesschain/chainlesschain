@@ -15,6 +15,7 @@ import {
 } from "../../src/runtime/coding-agent-contract.js";
 import { SessionResourceBudget } from "../../src/lib/session-resource-budget.js";
 import { ReadFileLoopGuard } from "../../src/lib/read-file-loop-guard.js";
+import { READ_FILE_TIMEOUT_MS } from "../../src/lib/read-file-page.js";
 import { IterationBudget } from "../../src/lib/iteration-budget.js";
 import { CODING_CHANGE_REVIEW_PROMPT } from "../../src/lib/coding-task-guidance.js";
 import { snapshotAgentModelRequest } from "../../src/lib/evolution/agent-model-projection.js";
@@ -1094,6 +1095,203 @@ describe("buildSystemPrompt", () => {
   it("returns default prompt when no project root", () => {
     const prompt = buildSystemPrompt(tempDir);
     expect(prompt).toContain("ChainlessChain AI Assistant");
+  });
+
+  describe("per-request built-in tool guidance", () => {
+    const files = [
+      "read_file",
+      "search_files",
+      "list_dir",
+      "write_file",
+      "edit_file",
+      "edit_file_hashed",
+    ];
+    const capture = async (system, options = {}) => {
+      let request;
+      const previous = globalThis.fetch;
+      globalThis.fetch = vi.fn(async (_url, init) => {
+        request = JSON.parse(init.body);
+        return {
+          ok: true,
+          json: async () => ({
+            message: { role: "assistant", content: "Done." },
+          }),
+        };
+      });
+      try {
+        await chatWithTools(
+          [system, { role: "user", content: "Review this project." }],
+          {
+            cwd: tempDir,
+            provider: "ollama",
+            model: "test",
+            baseUrl: "http://localhost:11434",
+            contextMemorySkipPlanning: true,
+            ...options,
+          },
+        );
+      } finally {
+        globalThis.fetch = previous;
+      }
+      return {
+        text: request.messages[0].content,
+        tools: request.tools.map((t) => t.function.name),
+      };
+    };
+
+    it("keeps the full default and appended rules intact across changing tool sets", async () => {
+      _mockProjectRoot = tempDir;
+      _mockProjectConfig = { name: "demo" };
+      fs.mkdirSync(join(tempDir, ".chainlesschain"));
+      writeFileSync(
+        join(tempDir, ".chainlesschain", "rules.md"),
+        "Project rule mentions run_shell.",
+      );
+      const original =
+        buildSystemPrompt(tempDir) + "\n\nCustom note about run_code.";
+      const suffix = original.slice(original.indexOf("## Project Rules"));
+      const system = Object.freeze({ role: "system", content: original });
+      expect((await capture(system)).text).toBe(original);
+      const onlyFiles = await capture(system, {
+        enabledToolNames: files,
+        exactToolNames: true,
+      });
+      expect(onlyFiles.tools.sort()).toEqual([...files].sort());
+      expect(onlyFiles.text.endsWith(suffix)).toBe(true);
+      const policy = onlyFiles.text.slice(0, -suffix.length);
+      expect(policy).toContain("write_file");
+      expect(policy).toContain("nextRead");
+      expect(policy).toContain("With file tools only");
+      expect(policy).not.toMatch(
+        /run_code|run_shell|check_shell|web_fetch|web_search|spawn_sub_agent|delete_file|move_file|list_skills|code_intelligence|use the git tool/,
+      );
+      const granted = await capture(system, {
+        enabledToolNames: [...files, "run_shell"],
+      });
+      expect(granted.text).toContain("use run_shell to execute it");
+      expect(granted.text).not.toContain("check_shell");
+      expect(granted.text).not.toContain("execute code using run_code");
+      expect(system.content).toBe(original);
+    });
+
+    it("respects no-tool and read-only selections without rewriting custom instructions", async () => {
+      const system = { role: "system", content: buildSystemPrompt(tempDir) };
+      const none = await capture(system, { enabledToolNames: [] });
+      expect(none.tools).toEqual([]);
+      expect(none.text).toContain("This request has no tools.");
+      expect(none.text).not.toMatch(/read_file|write_file|run_shell|run_code/);
+      const read = await capture(system, {
+        enabledToolNames: [...files, "run_code"],
+        disabledTools: ["run_code"],
+        contextMemorySelectedToolNames: ["read_file", "run_code"],
+      });
+      expect(read.tools).toEqual(["read_file"]);
+      expect(read.text).toContain("read_file");
+      expect(read.text).not.toMatch(
+        /write_file|search_files|run_shell|run_code/,
+      );
+      const custom = {
+        role: "system",
+        content: "Custom policy. Never use run_shell or run_code.",
+      };
+      expect((await capture(custom, { enabledToolNames: [] })).text).toBe(
+        custom.content,
+      );
+    });
+
+    it("uses the budget-selected schemas and keeps the request bound to its plan", async () => {
+      const {
+        prepareCanonicalProviderContext,
+        getCanonicalProviderSourceMapping,
+      } =
+        await import("../../src/lib/context-memory-kernel/provider-context.js");
+      const tools = getAgentToolDefinitions({
+        names: ["read_file", "run_shell"],
+      }).map((tool) =>
+        tool.function.name === "run_shell"
+          ? {
+              ...tool,
+              function: {
+                ...tool.function,
+                description: "oversized ".repeat(10000),
+              },
+            }
+          : tool,
+      );
+      const original =
+        buildSystemPrompt(tempDir) + "\n\nKeep this instruction.";
+      const prepared = await prepareCanonicalProviderContext(
+        [
+          { role: "system", content: original },
+          { role: "user", content: "Inspect the code." },
+        ],
+        {
+          provider: "ollama",
+          contextMemoryModelWindowTokens: 8192,
+          maxOutputTokens: 512,
+          contextMemoryEnv: {
+            CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default",
+          },
+          contextMemoryRecall: false,
+          contextMemoryFilePath: join(tempDir, "memory.json"),
+          contextMemoryToolDefinitions: tools,
+        },
+      );
+      expect(prepared.selectedToolNames).toEqual(["read_file"]);
+      expect(prepared.messages[0].content).toContain("read_file");
+      expect(prepared.messages[0].content).not.toContain("run_shell");
+      expect(
+        prepared.messages[0].content.endsWith("Keep this instruction."),
+      ).toBe(true);
+      expect(
+        getCanonicalProviderSourceMapping(prepared.plan, {
+          messages: prepared.messages,
+          tools: prepared.selectedToolDefinitions,
+        }),
+      ).not.toBeNull();
+    });
+
+    it("projects the current read pause for a custom adapter without changing history", async () => {
+      writeFileSync(join(tempDir, "sample.txt"), "one line");
+      const system = { role: "system", content: buildSystemPrompt(tempDir) };
+      const original = system.content;
+      const prompts = [];
+      for await (const _event of agentLoop(
+        [system, { role: "user", content: "Inspect sample.txt." }],
+        {
+          cwd: tempDir,
+          enabledToolNames: ["read_file", "list_dir"],
+          contextMemorySkipPlanning: true,
+          autoCompact: false,
+          chatFn: async (messages) => {
+            prompts.push(messages[0].content);
+            if (prompts.length > 3)
+              return { message: { role: "assistant", content: "Inspected." } };
+            return {
+              message: {
+                role: "assistant",
+                tool_calls: [
+                  {
+                    id: "pause-" + prompts.length,
+                    type: "function",
+                    function: {
+                      name: "read_file",
+                      arguments: JSON.stringify({ path: "sample.txt" }),
+                    },
+                  },
+                ],
+              },
+            };
+          },
+        },
+      )) {
+        // Exercise the real one-turn read pause.
+      }
+      expect(prompts).toHaveLength(4);
+      expect(prompts[0]).toContain("read_file");
+      expect(prompts[3]).not.toContain("read_file");
+      expect(system.content).toBe(original);
+    });
   });
 
   it("appends rules.md when present", () => {
@@ -3184,6 +3382,89 @@ describe("agentLoop", () => {
       expect(toolMsgs[0].content).toContain("AAA-content");
       expect(toolMsgs[1].content).toContain("BBB-content");
     });
+
+    it.each([{}, { directory: ".", content_search: false }])(
+      "isolates read deadlines from a synchronous filename search with %j",
+      async (scope) => {
+        writeFileSync(join(tmp, "a.txt"), "AAA-content");
+        writeFileSync(join(tmp, "b.txt"), "BBB-content");
+        const calls = [
+          readCall("r-a", "a.txt"),
+          readCall("r-b", "b.txt"),
+          {
+            id: "find",
+            type: "function",
+            function: {
+              name: "search_files",
+              arguments: JSON.stringify({ pattern: "needle", ...scope }),
+            },
+          },
+        ];
+        const chatFn = vi
+          .fn()
+          .mockResolvedValueOnce({
+            message: { role: "assistant", content: "", tool_calls: calls },
+          })
+          .mockResolvedValue({
+            message: { role: "assistant", content: "done" },
+          });
+        const completed = [];
+        let completedAtSearch;
+        // Advance the elapsed deadline as a stalled synchronous broker would,
+        // without sleeping for ten seconds or invoking a platform command.
+        const now = performance.now.bind(performance);
+        let delay = 0;
+        const clock = vi
+          .spyOn(performance, "now")
+          .mockImplementation(() => now() + delay);
+        const search = vi
+          .spyOn(_agentToolProcessDeps, "runSearch")
+          .mockImplementation(() => {
+            completedAtSearch = [...completed];
+            delay += READ_FILE_TIMEOUT_MS + 1;
+            throw Object.assign(new Error("timed out"), {
+              code: "ETIMEDOUT",
+              status: null,
+            });
+          });
+        try {
+          const messages = [
+            {
+              role: "user",
+              content: "Read both files and look up a filename.",
+            },
+          ];
+          for await (const event of agentLoop(messages, {
+            provider: "ollama",
+            model: "test",
+            cwd: tmp,
+            chatFn,
+            runnableProviderFallback: false,
+          })) {
+            if (event.type === "tool-result") completed.push(event.tool_use_id);
+          }
+          expect(search).toHaveBeenCalledTimes(1);
+          const delivered = chatFn.mock.calls[1][0].filter(
+            (m) => m.role === "tool",
+          );
+          expect(delivered.map((m) => m.tool_call_id)).toEqual([
+            "r-a",
+            "r-b",
+            "find",
+          ]);
+          expect(delivered[0].content).toContain("AAA-content");
+          expect(delivered[1].content).toContain("BBB-content");
+          expect(JSON.parse(delivered[2].content)).toMatchObject({
+            code: "ERR_SEARCH_INCOMPLETE",
+            failures: [{ code: "ETIMEDOUT" }],
+          });
+          expect(completedAtSearch).toEqual(["r-a", "r-b"]);
+        } finally {
+          search.mockRestore();
+          clock.mockRestore();
+        }
+      },
+    );
 
     it("does not enter tool execution until all starts are consumed and keeps both reads in flight", async () => {
       writeFileSync(join(tmp, "a.txt"), "AAA-content", "utf-8");

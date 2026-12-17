@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import { executing } from "../helpers/linux-process-state.js";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -15,15 +16,26 @@ import { useOwnershipJournalHome } from "../helpers/ownership-journal-home.js";
 useOwnershipJournalHome();
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-function executing(pid) {
-  try {
-    const stat = fs.readFileSync(`/proc/${pid}/stat`, "utf8");
-    return !["Z", "X"].includes(stat.slice(stat.lastIndexOf(")") + 2)[0]);
-  } catch (error) {
-    if (error.code === "ENOENT") return false;
-    throw error;
-  }
-}
+
+describe("Linux tree observation", () => {
+  it.each(["ENOENT", "ESRCH", "EACCES", "EIO"])(
+    "handles %s without mistaking read failures for exit",
+    (code) => {
+      const error = Object.assign(new Error(code), { code });
+      const read = vi.spyOn(fs, "readFileSync").mockImplementationOnce(() => {
+        throw error;
+      });
+      try {
+        if (code === "ENOENT" || code === "ESRCH")
+          expect(executing(42)).toBe(false);
+        else expect(() => executing(42)).toThrow(error);
+        expect(read).toHaveBeenCalledWith("/proc/42/stat", "utf8");
+      } finally {
+        read.mockRestore();
+      }
+    },
+  );
+});
 
 describe.skipIf(process.platform !== "linux")(
   "production Bridge and Broker Linux tree ownership",

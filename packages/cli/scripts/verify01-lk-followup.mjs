@@ -14,6 +14,15 @@ import {
   NATIVE_TASK_ERRATA_6,
   NATIVE_TASK_ERRATA_7,
   NATIVE_TASK_ERRATA_8,
+  NATIVE_TASK_ERRATA_9,
+  NATIVE_TASK_ERRATA_10,
+  NATIVE_TASK_ERRATA_11,
+  NATIVE_TASK_ERRATA_12,
+  NATIVE_TASK_ERRATA_13,
+  NATIVE_TASK_ERRATA_14,
+  NATIVE_TASK_ERRATA_15,
+  NATIVE_TASK_ERRATA_16,
+  isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
   NATIVE_TASK_EDITION_2,
@@ -44,6 +53,9 @@ export const LK_CANDIDATE_CONTRACT_POLICY =
   "source-verified-candidate-contracts-v11";
 
 export const LK_VERIFIED_REPAIR_POLICY = "source-verified-candidate-repair-v12";
+export const LK_PUBLIC_FAILURE_FEEDBACK_POLICY = "public-failure-callsites-v2";
+export const LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY =
+  "public-failure-callsites-v3";
 
 export function usesLkBehaviorPreflight(policy) {
   return (
@@ -74,6 +86,9 @@ export const LK_RECOVERABLE_RUN_ID =
   "lk-sol62-36plus9-provider-context-output10240-turn60-retry-v1";
 export const LK_UNATTENDED_RUN_ID =
   "lk-sol62-36plus9-provider-context-unattended-v1";
+export const LK_LINUX_JETBRAINS_RETRY_ID =
+  "lk-sol62-verify06-linux-jetbrains-first-run-retry-v1";
+export const LK_LINUX_JETBRAINS_RETRY_SAMPLE = "first-run-linux-jetbrains";
 export const LK_SOL61_RUN_ID =
   "lk-sol61-36plus9-provider-context-output10240-turn60-retry-v1";
 export const LK_SOL61_MODEL = "gpt-6.1-sol";
@@ -120,6 +135,14 @@ export const LK_UNATTENDED_RUN_BUDGETS = Object.freeze({
   ...LK_UNATTENDED_RUN_MANIFEST_BUDGETS,
   contextPolicy: "provider",
 });
+const LK_LINUX_JETBRAINS_RETRY_MANIFEST_BUDGETS = Object.freeze({
+  ...LK_UNATTENDED_RUN_MANIFEST_BUDGETS,
+  physicalRequests: 96,
+});
+export const LK_LINUX_JETBRAINS_RETRY_BUDGETS = Object.freeze({
+  ...LK_LINUX_JETBRAINS_RETRY_MANIFEST_BUDGETS,
+  contextPolicy: "provider",
+});
 export const LK_SOL61_RUN_BUDGETS = Object.freeze({
   ...LK_RECOVERABLE_RUN_BUDGETS,
   model: LK_SOL61_MODEL,
@@ -131,6 +154,7 @@ export function usesLkProviderContext(profileId) {
     LK_LONG_RUN_ID,
     LK_RECOVERABLE_RUN_ID,
     LK_UNATTENDED_RUN_ID,
+    LK_LINUX_JETBRAINS_RETRY_ID,
     LK_SOL61_RUN_ID,
   ].includes(profileId);
 }
@@ -139,7 +163,10 @@ export function assertVerify01IdeTurns(modelTurns, lkProfileId) {
   assert.ok(
     modelTurns === 20 ||
       modelTurns === 40 ||
-      (lkProfileId === LK_UNATTENDED_RUN_ID && modelTurns === 0) ||
+      ([LK_UNATTENDED_RUN_ID, LK_LINUX_JETBRAINS_RETRY_ID].includes(
+        lkProfileId,
+      ) &&
+        modelTurns === 0) ||
       ([LK_LONG_RUN_ID, LK_RECOVERABLE_RUN_ID, LK_SOL61_RUN_ID].includes(
         lkProfileId,
       ) &&
@@ -180,9 +207,12 @@ export function lkFollowupBudgets(manifest, provider) {
   if (profile === undefined) return null;
   assert.equal(provider, "lk", "LK follow-up is LK-only");
   const sol61 = profile.id === LK_SOL61_RUN_ID;
-  const unattended = profile.id === LK_UNATTENDED_RUN_ID;
+  const linuxJetBrainsRetry = profile.id === LK_LINUX_JETBRAINS_RETRY_ID;
+  const unattended = profile.id === LK_UNATTENDED_RUN_ID || linuxJetBrainsRetry;
+  if (linuxJetBrainsRetry)
+    assert.equal(manifest.cohort?.taskErrata, NATIVE_TASK_ERRATA_11);
   if (unattended) {
-    assert.equal(manifest.cohort?.taskErrata, NATIVE_TASK_ERRATA_8);
+    assert.ok(isUnattendedTaskErrata(manifest.cohort?.taskErrata));
     assert.equal(profile.promptPolicy, LK_VERIFIED_REPAIR_POLICY);
   }
   const recoverable =
@@ -204,8 +234,11 @@ export function lkFollowupBudgets(manifest, provider) {
       alignedWindow ?? 32768,
     );
   else assert.equal(profile.id, LK_FOLLOWUP_ID);
+  const unattendedBudgets = linuxJetBrainsRetry
+    ? LK_LINUX_JETBRAINS_RETRY_MANIFEST_BUDGETS
+    : LK_UNATTENDED_RUN_MANIFEST_BUDGETS;
   const budgets = unattended
-    ? LK_UNATTENDED_RUN_MANIFEST_BUDGETS
+    ? unattendedBudgets
     : recoverable
       ? LK_RECOVERABLE_RUN_MANIFEST_BUDGETS
       : longRun
@@ -254,6 +287,16 @@ export function lkFollowupBudgets(manifest, provider) {
     );
   }
   assert.equal(manifest.cohort?.provider, "lk");
+  if (profile.failureFeedbackPolicy !== undefined) {
+    assert.equal(profile.promptPolicy, LK_VERIFIED_REPAIR_POLICY);
+    assert.ok(
+      [
+        LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
+        LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
+      ].includes(profile.failureFeedbackPolicy),
+      "unknown LK failure feedback policy",
+    );
+  }
   assert.equal(manifest.cohort?.id, profile.id);
   assert.equal(manifest.cohort?.model, sol61 ? LK_SOL61_MODEL : "gpt-6.2-sol");
   assert.equal(manifest.cohort?.historicalScoresUnchanged, true);
@@ -271,7 +314,9 @@ export function lkFollowupBudgets(manifest, provider) {
   )
     return Object.freeze({
       ...(unattended
-        ? LK_UNATTENDED_RUN_BUDGETS
+        ? linuxJetBrainsRetry
+          ? LK_LINUX_JETBRAINS_RETRY_BUDGETS
+          : LK_UNATTENDED_RUN_BUDGETS
         : sol61
           ? LK_SOL61_RUN_BUDGETS
           : LK_RECOVERABLE_RUN_BUDGETS),
@@ -515,6 +560,24 @@ const guidanceErrata5 = {
   },
 };
 
+const guidanceErrata11 = {
+  ...guidanceErrata5,
+  "verify-06": {
+    ...guidanceErrata5["verify-06"],
+    verifiedRepair:
+      guidanceErrata5["verify-06"].verifiedRepair +
+      " Pass the constructed router through Orchestrator's agentRouter dependency and verify that the declared backends are effective before addTask. Reuse the existing tests' task-scoped ingress fixture for actual offline decomposition.",
+  },
+};
+
+const guidanceErrata13 = {
+  ...guidanceErrata11,
+  "verify-09": {
+    behaviorReplay:
+      "For the matching control, check the cutoff, the exact requested prefix and the origin of each returned message. In a separate replay, change only one item's origin evidence and verify that the same prefix request is rejected as a whole.",
+  },
+};
+
 const guidanceByErrata = new Map([
   [NATIVE_TASK_ERRATA_1, guidanceErrata1],
   [NATIVE_TASK_ERRATA_2, guidanceErrata2],
@@ -524,12 +587,71 @@ const guidanceByErrata = new Map([
   [NATIVE_TASK_ERRATA_6, guidanceErrata5],
   [NATIVE_TASK_ERRATA_7, guidanceErrata5],
   [NATIVE_TASK_ERRATA_8, guidanceErrata5],
+  [NATIVE_TASK_ERRATA_9, guidanceErrata5],
+  [NATIVE_TASK_ERRATA_10, guidanceErrata5],
+  [NATIVE_TASK_ERRATA_11, guidanceErrata11],
+  [NATIVE_TASK_ERRATA_12, guidanceErrata11],
+  [NATIVE_TASK_ERRATA_13, guidanceErrata13],
+  [
+    NATIVE_TASK_ERRATA_14,
+    {
+      ...guidanceErrata13,
+      "verify-03": {
+        ...guidanceErrata13["verify-03"],
+        behaviorReplay:
+          guidanceErrata13["verify-03"].behaviorReplay +
+          " For the three Anthropic negative controls, join claude, the family name and a fictional numeric major version in that order with hyphens.",
+      },
+    },
+  ],
 ]);
+
+const guidanceErrata14 = guidanceByErrata.get(NATIVE_TASK_ERRATA_14);
+guidanceByErrata.set(NATIVE_TASK_ERRATA_15, {
+  ...guidanceErrata14,
+  "verify-03": {
+    ...guidanceErrata14["verify-03"],
+    behaviorReplay:
+      guidanceErrata14["verify-03"].behaviorReplay +
+      " Test LK group rates using an offline pricing response. Keep the discounted LK compute units distinct from the original provider's USD estimate. A native Seed model and a third-party Ark model are separate controls.",
+  },
+  "verify-04": {
+    ...guidanceErrata14["verify-04"],
+    behaviorReplay:
+      guidanceErrata14["verify-04"].behaviorReplay +
+      " Separate the offline LK net usage and refunds from the built-in USD rates. Include a threshold comparison using raw usage components without a precomputed requestInputTokens. Aggregate requests across both tiers with all other grouping conditions held constant.",
+  },
+  "verify-09": {
+    behaviorReplay:
+      guidanceErrata14["verify-09"].behaviorReplay +
+      " Both compacted histories include the user turn immediately after the nonempty prefix. Change only the provenance of a retained item.",
+  },
+  "verify-10": {
+    behaviorReplay:
+      "Check the first index lookup after a same-size update. Independently compare each page including the partial last page with the ordered public fields in the authoritative snapshot.",
+  },
+  "verify-30": {
+    behaviorReplay:
+      behaviorReplayControls["verify-30"] +
+      " Keep the canvas size fixed within each pair. One additional frame should exceed only the selected budget. Include a rejection where only the additional fallback canvas pushes the total over the pixel limit.",
+  },
+});
+
+const guidanceErrata15 = guidanceByErrata.get(NATIVE_TASK_ERRATA_15);
+guidanceByErrata.set(NATIVE_TASK_ERRATA_16, {
+  ...guidanceErrata15,
+  "verify-04": {
+    ...guidanceErrata15["verify-04"],
+    behaviorReplay:
+      guidanceErrata15["verify-04"].behaviorReplay +
+      " Use the same public aggregation and pricing path for the single-request comparison. Supply any model-specific regional pricing evidence and verify each request was priced.",
+  },
+});
 
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
   if (!lkFollowupBudgets(manifest, provider)) return "";
   const updated = guidanceByErrata.get(manifest.cohort?.taskErrata)?.[taskId];
-  const unattended = manifest.cohort?.taskErrata === NATIVE_TASK_ERRATA_8;
+  const unattended = isUnattendedTaskErrata(manifest.cohort?.taskErrata);
   const original = `\nFollow-up execution policy ${manifest.lkFollowup.id} (a separate cohort; historical results are unchanged).
 The listed source files are starting points, not a read allowlist. You may inspect read-only transitive imports and related repository implementations needed to verify the public API, including the actual owner of a behavior. Never change those files.
 ${unattended ? "Save a working deliverable early. Continue from verified source, fixture and readback results until all required checks are covered. Repair identified gaps in the saved file before finishing." : "Write a concise working deliverable by the midpoint of the turn budget; use the remaining turns for bounded source/fixture checks and final readback. If the implementation is correct, still deliver independent tests. Do not end with an unchanged placeholder."}
@@ -604,7 +726,12 @@ ${controls[taskId] || "Cover every stated behavior using source-verified positiv
     ) && contractText
       ? `\n${contractText} Recheck assertions on the same object for conflicting expected values.`
       : "";
-  const repairText = updated?.verifiedRepair ?? verifiedRepairControls[taskId];
+  const repairText =
+    manifest.lkFollowup.id === LK_LINUX_JETBRAINS_RETRY_ID &&
+    taskId === "verify-06"
+      ? updated.verifiedRepair +
+        " The prior preflight found an unbound TASK_STATUS and a mock on _createChat that the decomposition path did not call. Set up the passing API case using the existing integration test's createTestEvolutionCompositionFactory and _llmOptions.callWrapper fixture. Read back the saved imports and confirm the actual injected callback before testing rejection."
+      : (updated?.verifiedRepair ?? verifiedRepairControls[taskId]);
   const verifiedRepairReadback =
     manifest.lkFollowup.promptPolicy === LK_VERIFIED_REPAIR_POLICY && repairText
       ? `\n${repairText}`
@@ -700,6 +827,14 @@ if (
       "edition-two-errata-five": { type: "boolean", default: false },
       "edition-two-errata-seven": { type: "boolean", default: false },
       "edition-two-errata-eight": { type: "boolean", default: false },
+      "edition-two-errata-nine": { type: "boolean", default: false },
+      "edition-two-errata-ten": { type: "boolean", default: false },
+      "edition-two-errata-eleven": { type: "boolean", default: false },
+      "edition-two-errata-twelve": { type: "boolean", default: false },
+      "edition-two-errata-thirteen": { type: "boolean", default: false },
+      "edition-two-errata-fourteen": { type: "boolean", default: false },
+      "edition-two-errata-fifteen": { type: "boolean", default: false },
+      "edition-two-errata-sixteen": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -717,6 +852,14 @@ if (
     "edition-two-errata-five": NATIVE_TASK_ERRATA_5,
     "edition-two-errata-seven": NATIVE_TASK_ERRATA_7,
     "edition-two-errata-eight": NATIVE_TASK_ERRATA_8,
+    "edition-two-errata-nine": NATIVE_TASK_ERRATA_9,
+    "edition-two-errata-ten": NATIVE_TASK_ERRATA_10,
+    "edition-two-errata-eleven": NATIVE_TASK_ERRATA_11,
+    "edition-two-errata-twelve": NATIVE_TASK_ERRATA_12,
+    "edition-two-errata-thirteen": NATIVE_TASK_ERRATA_13,
+    "edition-two-errata-fourteen": NATIVE_TASK_ERRATA_14,
+    "edition-two-errata-fifteen": NATIVE_TASK_ERRATA_15,
+    "edition-two-errata-sixteen": NATIVE_TASK_ERRATA_16,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");

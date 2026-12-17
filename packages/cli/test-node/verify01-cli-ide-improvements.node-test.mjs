@@ -237,6 +237,21 @@ test("behavior preflight returns an actionable verdict without exposing the chan
   );
 });
 
+test("signed draft feedback covers the public task while historical prompts stay unchanged", () => {
+  const missing = {
+    code: "CANDIDATE_BEHAVIOR_NOT_DETECTED",
+    path: "example.test.js",
+  };
+  const historical = candidatePreflightPrompt(missing);
+  assert.match(historical, /fix confirmed test issues once/u);
+  const current = candidatePreflightPrompt(missing, { incremental: true });
+  assert.match(current, /each requirement in the public task/u);
+  assert.match(current, /an actual assertion in the saved draft/u);
+  assert.match(current, /edit the current draft incrementally/u);
+  assert.match(current, /Independent acceptance has not run/u);
+  assert.doesNotMatch(current, /fix confirmed test issues once/u);
+});
+
 test("public candidate fixture errors release only a fixed reason with a matching stack", () => {
   const file = "tests/example.test.js";
   const candidateFrame = `    at myFixture (/workspace/${file}:35:21)`;
@@ -370,6 +385,66 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     project(original([getter, candidateFrame], "assertion_failure")).reason,
     undefined,
   );
+});
+
+test("Vitest length diagnostics accept signed zero only in the assertion headline", () => {
+  const file = "tests/example.test.js";
+  const project = (headline) =>
+    candidateExecutionDiagnostic(
+      {
+        stage: "candidate-preflight",
+        failure: {
+          stage: "candidate",
+          code: "CANDIDATE_REGRESSION",
+          failedTests: [
+            {
+              outcome: "assertion_failure",
+              messages: [
+                `${headline}\r\n    at /workspace/${file}:42:8\nprivate stack`,
+              ],
+            },
+          ],
+        },
+      },
+      [file],
+    );
+  const base = {
+    status: "candidate-failed",
+    code: "CANDIDATE_ASSERTION_FAILED",
+    path: file,
+    line: 42,
+  };
+  const message = (expected, actual) =>
+    `AssertionError: expected [private] to have a length of ${expected} but got ${actual}`;
+  for (const zero of ["0", "+0"]) {
+    assert.deepEqual(project(message(1, zero)), {
+      ...base,
+      lengths: { expected: 1, actual: 0 },
+    });
+    assert.deepEqual(project(message(zero, 2)), {
+      ...base,
+      lengths: { expected: 0, actual: 2 },
+    });
+  }
+  for (const invalid of [
+    "+123",
+    "+00",
+    "-0",
+    "9007199254740992",
+    "9".repeat(128),
+  ]) {
+    assert.deepEqual(project(message(invalid, 1)), base);
+    assert.deepEqual(project(message(1, invalid)), base);
+  }
+  for (const header of [
+    message(1, "+0").replace("AssertionError", "TypeError"),
+    "AssertionError: other failure\n" + message(1, "+0"),
+    message(1, "\n+0"),
+    message(1, "+0") + " private suffix",
+    "AssertionError: expected undefined to be close to +0",
+  ]) {
+    assert.deepEqual(project(header), base);
+  }
 });
 
 test("execution diagnostics are bounded to the original candidate and require operator evidence", () => {

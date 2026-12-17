@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
@@ -8,11 +14,18 @@ import {
   createLkDiagnosticBroker,
   lkDiagnosticBody,
   lkDiagnosticJsonUsage,
+  lkDiagnosticPolicy,
   lkDiagnosticStreamUsage,
 } from "../scripts/verify01-lk-diagnostic-broker.mjs";
-import { nativeEnvironment } from "../scripts/verify01-native-task-campaign.mjs";
+import {
+  nativeEnvironment,
+  nativeTaskPrompt,
+} from "../scripts/verify01-native-task-campaign.mjs";
+import { nativeRequestReader } from "../src/lib/native-request-budget.js";
 import {
   LK_RECOVERABLE_RUN_BUDGETS,
+  LK_LINUX_JETBRAINS_RETRY_BUDGETS,
+  LK_LINUX_JETBRAINS_RETRY_SAMPLE,
   LK_SOL61_MODEL,
   LK_SOL61_RUN_BUDGETS,
   lkFollowupBudgets,
@@ -114,6 +127,70 @@ test("LK validates stream completion, tool names and usage", () => {
   );
 });
 
+test("the staged LK checkpoint saves time for readback and reserves the final request for text", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "cc-lk-staged-checkpoint-"));
+  const outputDir = join(root, "broker");
+  const task = "verify-19";
+  const bodies = [];
+  const broker = await createLkDiagnosticBroker({
+    outputDir,
+    key: "offline-fixture-provider-key",
+    allowedTaskIds: [task],
+    maximumRequestsPerTask: 7,
+    budgetCheckpoint: true,
+    stagedBudgetCheckpoint: true,
+    async requestImpl(body) {
+      bodies.push(body);
+      return {
+        status: 200,
+        raw: Buffer.from(
+          JSON.stringify({
+            model: LK_BROKER.model,
+            choices: [
+              {
+                index: 0,
+                finish_reason: "stop",
+                message: { role: "assistant", content: "saved" },
+              },
+            ],
+            usage,
+          }),
+        ),
+      };
+    },
+  });
+  t.after(async () => {
+    await broker.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  broker.beginTask(task);
+  for (let i = 0; i < 7; i += 1) {
+    const response = await fetch(`${broker.baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${broker.childKey}` },
+      body: JSON.stringify(request),
+    });
+    assert.equal(response.status, 200);
+    await response.text();
+  }
+  assert.deepEqual(bodies[0].messages, request.messages);
+  assert.match(
+    bodies[1].messages.at(-1).content,
+    /6 physical provider requests/u,
+  );
+  assert.deepEqual(
+    bodies.slice(0, 6).map((body) => body.tools),
+    Array(6).fill(request.tools),
+  );
+  assert.match(bodies[6].messages.at(-1).content, /final provider request/u);
+  assert.equal(bodies[6].tools, undefined);
+  const receipt = JSON.parse(
+    readFileSync(join(outputDir, "request-7.receipt.json"), "utf8"),
+  );
+  assert.equal(receipt.budgetCheckpoint.finalResponseOnly, true);
+  assert.equal(broker.taskStatus(task).usageCompleteRequests, 7);
+});
+
 test("LK reports an upstream error after the incomplete-stream trailer", () => {
   const frame = (value) => `data: ${JSON.stringify(value)}\n\n`;
   const model = LK_BROKER.model;
@@ -149,6 +226,123 @@ test("LK reports an upstream error after the incomplete-stream trailer", () => {
     (error) =>
       error.message === "DIAGNOSTIC_LK_PROVIDER_ERROR" &&
       !error.providerStreamType,
+  );
+});
+
+test("v8 uses an authenticated per-sample allowance, includes a retry and preserves the text-only request", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "cc-lk-physical-"));
+  const task = "first-run-win32-jetbrains";
+  const bodies = [];
+  const broker = await createLkDiagnosticBroker({
+    outputDir: join(root, "broker"),
+    key: "offline-fixture-provider-key",
+    allowedTaskIds: [task],
+    maximumRequestsPerTask: 4,
+    executionBudgets: LK_RECOVERABLE_RUN_BUDGETS,
+    budgetCheckpoint: true,
+    stagedBudgetCheckpoint: true,
+    requestBudgetDirectory: root,
+    async waitBeforeRetry() {},
+    async requestImpl(body) {
+      bodies.push(body);
+      if (bodies.length === 1)
+        throw new Error("DIAGNOSTIC_TIMEOUT_USAGE_UNKNOWN");
+      return {
+        status: 200,
+        raw: Buffer.from(
+          JSON.stringify({
+            model: LK_BROKER.model,
+            choices: [
+              {
+                index: 0,
+                finish_reason: "stop",
+                message: { role: "assistant", content: "ok" },
+              },
+            ],
+            usage,
+          }),
+        ),
+      };
+    },
+  });
+  t.after(async () => {
+    await broker.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  broker.beginTask(task);
+  const binding = broker.requestBudgetBinding;
+  const env = { CC_VERIFY01_REQUEST_BUDGET: JSON.stringify(binding) };
+  const read = nativeRequestReader(process.cwd(), env);
+  assert.equal(nativeRequestReader(root, env), null);
+  const original = readFileSync(binding.file, "utf8");
+  assert.equal(read().remainingPhysicalRequests, 4);
+  const send = async () => {
+    const response = await fetch(broker.baseUrl + "/chat/completions", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + broker.childKey },
+      body: JSON.stringify(request),
+    });
+    assert.equal(response.status, 200);
+    await response.text();
+  };
+  await send();
+  assert.equal(bodies.length, 2);
+  assert.equal(read().remainingPhysicalRequests, 2);
+  const last = readFileSync(binding.file, "utf8");
+  writeFileSync(binding.file, original);
+  assert.equal(read(), null);
+  writeFileSync(
+    binding.file,
+    JSON.stringify({ ...JSON.parse(last), started: 4 }),
+  );
+  assert.equal(read(), null);
+  writeFileSync(
+    binding.file,
+    JSON.stringify({ ...JSON.parse(last), taskId: "verify-02" }),
+  );
+  assert.equal(read(), null);
+  writeFileSync(binding.file, last);
+  await send();
+  assert.equal(read().remainingPhysicalRequests, 1);
+  await send();
+  assert.deepEqual(read(), {
+    taskId: task,
+    physicalRequestsStarted: 4,
+    remainingPhysicalRequests: 0,
+  });
+  assert.equal(bodies.at(-1).tools, undefined);
+  assert.ok(!JSON.stringify(bodies).includes(binding.publicKey));
+  assert.deepEqual(Object.keys(binding).sort(), [
+    "file",
+    "maximum",
+    "publicKey",
+    "taskId",
+  ]);
+  assert.equal(broker.taskStatus(task).recoveredRequests, 1);
+  writeFileSync(binding.file, original);
+  assert.equal(read().remainingPhysicalRequests, 0);
+});
+
+test("only v8 code prompts request a public contract with visible call sites", () => {
+  const task = {
+    prompt: "Write tests.",
+    sourcePaths: ["public.js"],
+    expectedFiles: ["sample.test.js"],
+  };
+  const sample = {
+    id: "verify-01",
+    kind: "ordinary",
+    stratum: "win32-cli-volcengine",
+  };
+  const prompt = (version, doc = false) =>
+    nativeTaskPrompt(task, { baselineTests: ["base.js"], doc }, sample, {
+      recoveryPolicy: "native-delivery-recovery-v" + version,
+    });
+  assert.doesNotMatch(prompt(7), /visible export/u);
+  assert.doesNotMatch(prompt(8, true), /visible export/u);
+  assert.match(
+    prompt(8),
+    /visible export, a real call site, the source of the expected value/u,
   );
 });
 
@@ -724,6 +918,53 @@ test("the extended-turn LK profile keeps provider context and reserves 72 metere
   });
   const storedPolicy = JSON.parse(readFileSync(join(outputDir, "policy.json")));
   assert.equal(storedPolicy.maximumRequestsPerTask, 72);
+});
+
+test("the saved Linux JetBrains exhaustion retry meters 96 requests for one slot", async (t) => {
+  const manifest = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../../docs/research/cli/verify01-package-sets/2026-12-15-lk-candidate189-retry-verify06-errata-11.json",
+        import.meta.url,
+      ),
+    ),
+  );
+  const budgets = lkFollowupBudgets(manifest, "lk");
+  assert.deepEqual(budgets, {
+    ...LK_LINUX_JETBRAINS_RETRY_BUDGETS,
+    incompleteStreamReplay: true,
+  });
+  assert.equal(lkDiagnosticPolicy(budgets).maximumRequestsPerTask, 96);
+  assert.match(
+    lkFollowupGuidance(manifest, "lk", "verify-06", "first-run"),
+    /_llmOptions.callWrapper/u,
+  );
+  const root = mkdtempSync(join(tmpdir(), "verify01-linux-jetbrains-retry-"));
+  const options = {
+    key: "local-fake-key",
+    outputDir: join(root, "evidence"),
+    executionBudgets: budgets,
+  };
+  let broker;
+  t.after(async () => {
+    try {
+      await broker?.close();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+  await assert.rejects(
+    createLkDiagnosticBroker({ ...options, allowedTaskIds: ["verify-06"] }),
+  );
+  broker = await createLkDiagnosticBroker({
+    ...options,
+    allowedTaskIds: [LK_LINUX_JETBRAINS_RETRY_SAMPLE],
+  });
+  const policy = JSON.parse(
+    readFileSync(join(options.outputDir, "policy.json")),
+  );
+  assert.equal(policy.maximumRequestsPerTask, 96);
+  assert.equal(policy.contextWindowTokens, undefined);
 });
 
 test("verify-13 preserves real usage and applies the selected LK cohort ceiling", async (t) => {

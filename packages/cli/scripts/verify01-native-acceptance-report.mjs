@@ -5,12 +5,30 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { artifactFile } from "./verify01-native-task-checker.mjs";
+import {
+  artifactFile,
+  nativeMavenDnsEvidence,
+} from "./verify01-native-task-checker.mjs";
 import { loadNativePackageSet } from "./verify01-native-task-campaign.mjs";
 import { DIAGNOSTIC } from "./verify01-volcengine-task-diagnostic.mjs";
-import { loadNativeProjectRevision } from "./verify01-project-revision.mjs";
-import { outcomeDigest } from "../src/lib/eval/outcomes.js";
 import {
+  assertNativeTaskEditionPair,
+  loadNativeProjectRevision,
+} from "./verify01-project-revision.mjs";
+import { nativeProviderCells } from "./verify01-native-round-matrix.mjs";
+import {
+  assertNativeMacosSubstitutePackageSet,
+  assertNativePrereleaseProject,
+} from "./verify01-native-provider-profile.mjs";
+import { prereleasePackageBinding } from "./verify01-prerelease-package-set.mjs";
+import {
+  isDistributionNetworkFailure,
+  isGradlePreparationRateLimit,
+} from "../../../scripts/lib/verify01-gradle-bootstrap.mjs";
+import { outcomeDigest } from "../src/lib/eval/outcomes.js";
+import { NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY } from "../src/lib/native-delivery-recovery.js";
+import {
+  canContinueRejectedDraft,
   readAcceptanceReceipt,
   repairableCandidate,
 } from "./verify01-native-verified-repair.mjs";
@@ -18,13 +36,18 @@ import {
 const digest = (bytes) =>
   "sha256:" + createHash("sha256").update(bytes).digest("hex");
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+const INSTALL_INTERRUPTION_CODES = new Set([
+  "npm-tarball-http-404",
+  "npm-network-read-timeout",
+]);
 
 function isExternalProviderFailure(broker) {
   if (!broker) return false;
   if (
-    ["DIAGNOSTIC_LK_INCOMPLETE_STREAM", "DIAGNOSTIC_LK_PROVIDER_ERROR"].includes(
-      broker.poisoned,
-    )
+    [
+      "DIAGNOSTIC_LK_INCOMPLETE_STREAM",
+      "DIAGNOSTIC_LK_PROVIDER_ERROR",
+    ].includes(broker.poisoned)
   )
     return (
       broker.passed === false &&
@@ -42,7 +65,7 @@ function isExternalProviderFailure(broker) {
   );
 }
 
-function roundOutcome(row, stage, providerInterrupted, checkReceipt, summary) {
+function roundOutcome(row, stage, providerInterrupted, rejectedDraft) {
   if (row.passed) return "passed";
   if (
     row.check?.failure?.code === "RUNBOOK_CHECKER_INTERRUPTED" &&
@@ -51,11 +74,13 @@ function roundOutcome(row, stage, providerInterrupted, checkReceipt, summary) {
     return "external";
   if (
     (stage === "host_preparation" &&
-      row.host.failureCode === "gradle-classpath-http-429") ||
+      (row.gradlePreparation ||
+        row.host.failureCode === "gradle-classpath-http-429" ||
+        INSTALL_INTERRUPTION_CODES.has(row.host.failureCode))) ||
     (stage === "provider_request" && providerInterrupted)
   )
     return "external";
-  if (repairableCandidate(row, checkReceipt, summary)) return "failed";
+  if (rejectedDraft) return "failed";
   if (
     row.host?.passed &&
     row.brokerStatus?.passed &&
@@ -82,6 +107,202 @@ function scoreRound(samples) {
   };
 }
 
+// These observations never authorize a correction or override an independent
+// verdict. In particular, a missing delivery receipt is not evidence of no write.
+function deliveryObservation(row) {
+  const events = row.model?.recovery;
+  if (!Array.isArray(events)) return null;
+  const policy = events.find(
+    (event) =>
+      event.kind === "policy-configured" &&
+      event.policy === NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY,
+  );
+  if (!policy) return null;
+  const requests = row.brokerStatus?.physicalRequestsStarted;
+  const matches = (event) =>
+    event.taskId === row.sampleId &&
+    Number.isSafeInteger(requests) &&
+    Number.isSafeInteger(event.physicalRequestsStarted) &&
+    event.physicalRequestsStarted >= 0 &&
+    event.physicalRequestsStarted <= requests;
+  const first = events.find(
+    (event) =>
+      event.kind === "first-verified-write" &&
+      matches(event) &&
+      event.requestsBeforeWrite === event.physicalRequestsStarted &&
+      event.files?.some(
+        (file) =>
+          file.status === "changed" &&
+          /^sha256:[a-f0-9]{64}$/u.test(file.digest),
+      ),
+  );
+  const exhausted = events.find(
+    (event) =>
+      event.kind === "physical-budget-exhausted" &&
+      matches(event) &&
+      event.physicalRequestsStarted === requests &&
+      event.remainingPhysicalRequests === 0,
+  );
+  return {
+    initialRemainingPhysicalRequests:
+      policy.requestBudget &&
+      matches(policy.requestBudget) &&
+      Number.isSafeInteger(policy.requestBudget.remainingPhysicalRequests) &&
+      policy.requestBudget.remainingPhysicalRequests >= 0
+        ? policy.requestBudget.remainingPhysicalRequests
+        : null,
+    requestsBeforeWrite: first?.requestsBeforeWrite ?? null,
+    delivered: row.candidateDelivery?.passed ?? null,
+    exhaustionReason: exhausted?.reason ?? null,
+  };
+}
+
+// Rebuild the approved 45-cell matrix from the bound project, never from
+// host declarations in the acceptance artifacts.
+export function substitutedCampaignCells(packages, plan, revisionBinding) {
+  const manifest = JSON.parse(packages.bytes);
+  const candidate = prereleasePackageBinding(manifest);
+  assert.ok(
+    candidate && manifest.lkFollowup && manifest.cohort?.provider === "lk",
+  );
+  assert.equal(plan.samples.length, 45);
+  const project = {
+    provider: "lk",
+    projectCommit: plan.commitSha,
+    planDigest: outcomeDigest(plan),
+    revisionBinding,
+  };
+  assertNativeTaskEditionPair(manifest, revisionBinding);
+  assertNativePrereleaseProject(candidate, project);
+  assertNativeMacosSubstitutePackageSet(candidate, manifest, project);
+  const rows = ["win32", "linux", "darwin"].flatMap((platform) =>
+    ["cli", "vscode", "jetbrains"].map((entry) => ({
+      group: `${platform}-${entry}`,
+      entry,
+    })),
+  );
+  const cells = nativeProviderCells(rows, plan, undefined, "lk", {
+    isolateAllSamples: true,
+    replaceMacosInFullCampaign: true,
+  });
+  return new Map(cells.map((cell) => [cell.sample_ids, cell]));
+}
+
+function assertGradleInterruption(directory) {
+  const bootstrap = read(artifactFile(directory, "bootstrap-result.json"));
+  assert.equal(bootstrap.passed, false);
+  const last = (bootstrap.configurationAttempts ?? bootstrap.attempts).at(-1);
+  assert.ok(
+    last?.retryable && last.code !== 0 && last.error === bootstrap.error,
+  );
+  const log = fs.readFileSync(artifactFile(directory, last.logFile));
+  assert.equal(digest(log), "sha256:" + last.logSha256);
+  assert.ok(
+    bootstrap.configurationAttempts
+      ? isGradlePreparationRateLimit(log.toString("utf8"), {
+          includeKotlinCompiler: true,
+        })
+      : isDistributionNetworkFailure(
+          log.toString("utf8"),
+          bootstrap.distributionUrl,
+        ),
+    "Gradle failure is not a verified network interruption",
+  );
+}
+
+// A full-campaign retry must use the same failed draft and the same correction
+// ordinal. The generator separately verifies its raw delivery in testedDraft.
+export function assertInterruptedSubstituteRepair({
+  directory,
+  source,
+  runId,
+  repository,
+  sampleId,
+  group,
+  round,
+  packages,
+  project,
+}) {
+  const run = read(artifactFile(directory, "run.json"));
+  assert.equal(String(run.id), runId);
+  assert.equal(run.head_repository.full_name, repository);
+  assert.equal(run.head_sha, source);
+  assert.equal(run.path, ".github/workflows/verify01-native-task-campaign.yml");
+  assert.equal(run.event, "workflow_dispatch");
+  assert.equal(run.status, "completed");
+  assert.equal(run.conclusion, "failure");
+  assert.ok([1, 2].includes(round));
+  const { plan, revisionBinding } = project;
+  const cells = substitutedCampaignCells(packages, plan, revisionBinding);
+  const cell = cells.get(sampleId);
+  assert.ok(cell?.substitute_platform && cell.group === group);
+  const report = read(artifactFile(directory, "campaign/results.json"));
+  assert.deepEqual(report.substitutionRun, {
+    id: runId,
+    attempt: run.run_attempt,
+  });
+  assert.equal(report.source, source);
+  assert.equal(report.packageSetDigest, packages.packageSetDigest);
+  assert.equal(report.projectCommit, project.projectCommit);
+  assert.equal(report.planDigest, project.planDigest);
+  assert.deepEqual(
+    report.samples.map((row) => row.sampleId),
+    plan.samples.map((sample) => sample.id),
+  );
+  const first = report.samples.find((row) => row.sampleId === sampleId);
+  const repair = report.verifiedRepair.repairs.find(
+    (row) => row.sampleId === sampleId,
+  );
+  const second = report.verifiedRepair.secondRepairs.find(
+    (row) => row.sampleId === sampleId,
+  );
+  const prior = round === 1 ? first : repair;
+  const interrupted = round === 1 ? repair : second;
+  assert.ok(
+    first.outcome === "failed" && prior?.outcome === "failed" && interrupted,
+  );
+  if (round === 1) assert.ok(!second);
+  else
+    assert.equal(prior.firstPassCheckReceiptDigest, first.checkReceiptDigest);
+  const inputDir = path.join(directory, "acceptance");
+  const original = collectNativeAcceptance({
+    inputDir,
+    source,
+    packages,
+    plan,
+    revisionBinding,
+    sampleIds: [sampleId],
+    assisted: round === 2,
+    substituteMacos: true,
+  });
+  assert.deepEqual(original.samples[0], prior);
+  assert.ok(
+    canContinueRejectedDraft(
+      inputDir,
+      read(artifactFile(inputDir, "summary.json")),
+      round,
+    ),
+  );
+  if (interrupted.missing) {
+    assert.equal(cell.entry, "jetbrains");
+    assertGradleInterruption(path.join(directory, "gradle"));
+  } else {
+    assert.equal(interrupted.group, group);
+    assert.equal(interrupted.plannedPlatform, "darwin");
+    assert.equal(interrupted.outcome, "external");
+    if (interrupted.firstPassCheckReceiptDigest)
+      assert.equal(
+        interrupted.firstPassCheckReceiptDigest,
+        first.checkReceiptDigest,
+      );
+    if (round === 2 && interrupted.precedingCheckReceiptDigest)
+      assert.equal(
+        interrupted.precedingCheckReceiptDigest,
+        prior.checkReceiptDigest,
+      );
+  }
+}
+
 export function collectNativeAcceptance({
   inputDir,
   source,
@@ -92,9 +313,13 @@ export function collectNativeAcceptance({
   revisionBinding = null,
   assisted = false,
   repairRound = 1,
+  substituteMacos = false,
 }) {
   assert.match(source, /^[a-f0-9]{40}$/u);
   assert.match(deliverySource, /^[a-f0-9]{40}$/u);
+  const cells = substituteMacos
+    ? substitutedCampaignCells(packages, plan, revisionBinding)
+    : null;
   const selected =
     sampleIds === undefined
       ? plan.samples
@@ -172,9 +397,26 @@ export function collectNativeAcceptance({
       const sample = expected.get(row.sampleId);
       assert.equal(row.taskId, sample.taskId);
       const plannedGroup = sample.stratum.replace(/-volcengine$/u, "");
+      if (cells) {
+        const cell = cells.get(row.sampleId);
+        assert.deepEqual(summary.selectedSampleIds, [row.sampleId]);
+        assert.equal(summary.selectionScope, "operator-subset");
+        assert.equal(
+          summary.plannedPlatform,
+          cell.substitute_platform ? "darwin" : undefined,
+        );
+        assert.equal(summary.group, cell.group);
+        assert.equal(summary.actualGenerationHost?.entry, cell.entry);
+        assert.equal(
+          summary.actualGenerationHost?.platform,
+          cell.group.split("-")[0],
+        );
+      }
       if (summary.plannedPlatform === "darwin") {
         const { platform, entry } = summary.actualGenerationHost ?? {};
-        assert.ok(sampleIds && summary.selectionScope === "operator-subset");
+        assert.ok(
+          (sampleIds || cells) && summary.selectionScope === "operator-subset",
+        );
         assert.ok(["linux", "win32"].includes(platform));
         assert.equal(plannedGroup, `darwin-${entry}`);
         assert.equal(summary.group, `${platform}-${entry}`);
@@ -202,46 +444,102 @@ export function collectNativeAcceptance({
         assert.equal(row.check?.pass, true);
       }
       const hostStage = row.host?.failureStage;
+      if (row.gradlePreparation) {
+        assert.ok(summary.group.endsWith("-jetbrains"));
+        assert.deepEqual(
+          row.gradlePreparation,
+          nativeMavenDnsEvidence(
+            root,
+            row,
+            summary.actualGenerationHost?.entry,
+          ),
+          "invalid Gradle preparation evidence",
+        );
+      }
       const terminal = row.model?.final;
       const providerInterrupted = isExternalProviderFailure(row.brokerStatus);
-      const failureStage =
-        hostStage === "task_execution" &&
-        !row.host.failureCode &&
-        row.brokerStatus?.passed === false &&
-        row.generationPassed === false &&
-        terminal?.type === "result" &&
-        terminal.is_error === true &&
-        terminal.failure?.stage === "provider_request" &&
-        providerInterrupted
+      const observation = deliveryObservation(row);
+      const allowanceExhausted =
+        ((row.brokerStatus?.passed === false &&
+          row.brokerStatus.errorCode ===
+            "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED") ||
+          (row.brokerStatus?.passed === true &&
+            ["delivery-unverified", "final-response-missing"].includes(
+              observation?.exhaustionReason,
+            ))) &&
+        !row.brokerStatus.poisoned &&
+        !row.generationPassed &&
+        (!hostStage || hostStage === "task_execution") &&
+        (!row.host?.failureCode ||
+          row.host.failureCode === "budget-exhausted-without-checkpoint");
+      const failureStage = allowanceExhausted
+        ? "diagnostic_budget"
+        : hostStage === "task_execution" &&
+            !row.host.failureCode &&
+            row.brokerStatus?.passed === false &&
+            row.generationPassed === false &&
+            terminal?.type === "result" &&
+            terminal.is_error === true &&
+            terminal.failure?.stage === "provider_request" &&
+            providerInterrupted
           ? "provider_request"
           : (hostStage ?? terminal?.failure?.stage);
       const brokerFailure =
-        failureStage === "provider_request"
+        failureStage === "provider_request" || allowanceExhausted
           ? (row.brokerStatus?.poisoned ?? row.brokerStatus?.errorCode)
           : undefined;
+      const rejectedDraft =
+        checkReceipt?.pass === false &&
+        repairableCandidate(row, checkReceipt, summary);
+      const outcome = roundOutcome(
+        row,
+        failureStage,
+        providerInterrupted,
+        rejectedDraft,
+      );
       rows.set(row.sampleId, {
         sampleId: row.sampleId,
         taskId: row.taskId,
         group: summary.group,
+        ...(summary.plannedPlatform === "darwin"
+          ? {
+              plannedPlatform: "darwin",
+              actualGenerationHost: summary.actualGenerationHost,
+            }
+          : {}),
         generationPassed: row.generationPassed,
         candidateAcceptancePassed: row.candidateAcceptancePassed,
         passed: row.passed,
-        outcome: roundOutcome(
-          row,
-          failureStage,
-          providerInterrupted,
-          checkReceipt,
-          summary,
-        ),
+        outcome,
+        // A scope or delivery failure can be scored even when its checker
+        // receipt is a pass or does not identify a repairable candidate.
+        ...(outcome === "failed" && checkReceipt && !rejectedDraft
+          ? { correctionEligible: false }
+          : {}),
         generationFailure:
+          row.gradlePreparation?.failureCode ||
           (row.host?.failureStage === "host_preparation" &&
             row.host.failureCode) ||
           brokerFailure ||
+          (allowanceExhausted && "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED") ||
           row.model?.failureCategory ||
           null,
+        ...(observation ? { deliveryObservation: observation } : {}),
         ...(failureStage ? { generationFailureStage: failureStage } : {}),
+        ...(row.gradlePreparation
+          ? { gradlePreparation: row.gradlePreparation }
+          : {}),
+        ...(allowanceExhausted || row.gradlePreparation
+          ? {
+              physicalRequestsStarted: row.brokerStatus.physicalRequestsStarted,
+              usageCompleteRequests: row.brokerStatus.usageCompleteRequests,
+            }
+          : {}),
         failure: row.failure ?? row.check?.detail ?? null,
         diagnostics: row.check?.failure ?? null,
+        ...(INSTALL_INTERRUPTION_CODES.has(row.host?.failureCode)
+          ? { installFailure: row.host.failure }
+          : {}),
         setupReceiptDigest: row.setup?.receiptDigest ?? null,
         checkReceiptDigest: row.check?.receiptDigest ?? null,
         ...(assisted
@@ -266,6 +564,7 @@ export function collectNativeAcceptance({
     (s) => rows.get(s.id) ?? { sampleId: s.id, passed: false, missing: true },
   );
   const missing = samples.filter((s) => s.missing).map((s) => s.sampleId);
+  const observations = samples.flatMap((s) => s.deliveryObservation ?? []);
   const complete =
     missing.length === 0 &&
     samples.every((s) => s.finishedAt) &&
@@ -293,6 +592,23 @@ export function collectNativeAcceptance({
     observed: rows.size,
     passed: samples.filter((s) => s.passed).length,
     scoring: scoreRound(samples),
+    ...(observations.length
+      ? {
+          deliveryObservations: {
+            observed: observations.length,
+            unknownInitialBudget: observations.filter(
+              (o) => o.initialRemainingPhysicalRequests === null,
+            ).length,
+            noDelivery: observations.filter((o) => o.delivered === false)
+              .length,
+            unknownDelivery: observations.filter((o) => o.delivered === null)
+              .length,
+            requestsBeforeWrite: observations.flatMap(
+              (o) => o.requestsBeforeWrite ?? [],
+            ),
+          },
+        }
+      : {}),
     generationPassed: samples.filter((s) => s.generationPassed).length,
     candidateAcceptancePassed: samples.filter(
       (s) => s.candidateAcceptancePassed,
@@ -308,15 +624,26 @@ export function verifiedRepairOutcome(
   corrections,
   secondCorrections,
 ) {
+  // Only an entirely pre-scoring receipt chain can omit outcome. A partial
+  // modern report must never infer candidate failure from a receipt alone.
+  const legacy = ![firstPass, corrections, secondCorrections].some(
+    (report) =>
+      report?.scoring ||
+      report?.samples.some((row) => Object.hasOwn(row, "outcome")),
+  );
+  const rejected = (prior) =>
+    prior?.passed === false &&
+    !prior.missing &&
+    prior.checkReceiptDigest &&
+    prior.correctionEligible !== false &&
+    (legacy || prior.outcome === "failed");
   const original = new Map(firstPass.samples.map((row) => [row.sampleId, row]));
+  const latest = new Map(original);
   const corrected = [];
   for (const row of corrections.samples) {
     if (row.missing) continue;
     const prior = original.get(row.sampleId);
-    assert.ok(
-      prior && !prior.passed && prior.checkReceiptDigest,
-      "unexpected repair attempt",
-    );
+    assert.ok(rejected(prior), "unexpected repair attempt");
     // A host may fail before the seed was loaded. Keep that failed attempt in
     // the report while requiring a bound first-pass receipt for any credit.
     if (
@@ -331,6 +658,8 @@ export function verifiedRepairOutcome(
       "correction belongs to another draft",
     );
     if (row.passed) corrected.push(row.sampleId);
+    if (row.outcome === "passed" || row.outcome === "failed")
+      latest.set(row.sampleId, row);
   }
   const result = {
     total: firstPass.total,
@@ -340,8 +669,6 @@ export function verifiedRepairOutcome(
     repairsComplete: corrections.complete,
     repairs: corrections.samples,
   };
-  const latest = new Map(original);
-  for (const row of corrections.samples) latest.set(row.sampleId, row);
   result.firstCorrectionScoring = scoreRound(corrections.samples);
   result.afterFirstCorrectionScoring = scoreRound([...latest.values()]);
   if (secondCorrections) {
@@ -353,7 +680,9 @@ export function verifiedRepairOutcome(
       if (row.missing) continue;
       const prior = previous.get(row.sampleId);
       assert.ok(
-        prior?.checkReceiptDigest && !prior.passed,
+        rejected(prior) &&
+          prior.firstPassCheckReceiptDigest ===
+            original.get(row.sampleId)?.checkReceiptDigest,
         "unexpected second correction",
       );
       if (
@@ -372,17 +701,52 @@ export function verifiedRepairOutcome(
         original.get(row.sampleId).checkReceiptDigest,
       );
       if (row.passed) secondPassed.push(row.sampleId);
+      if (row.outcome === "passed" || row.outcome === "failed")
+        latest.set(row.sampleId, row);
     }
     result.passedAfterFirstCorrection = result.passedAfterRepair;
     result.secondCorrected = secondPassed;
     result.secondRepairs = secondCorrections.samples;
-    for (const row of secondCorrections.samples) latest.set(row.sampleId, row);
     result.secondCorrectionScoring = scoreRound(secondCorrections.samples);
     result.afterSecondCorrectionScoring = scoreRound([...latest.values()]);
     result.passedAfterRepair += secondPassed.length;
     result.repairsComplete &&= secondCorrections.complete;
   }
   return result;
+}
+
+export function hasCompleteNativePass(report) {
+  const corrections = report.verifiedRepair;
+  const score =
+    corrections?.afterSecondCorrectionScoring ??
+    corrections?.afterFirstCorrectionScoring ??
+    report.scoring;
+  return (
+    report.complete &&
+    corrections?.repairsComplete !== false &&
+    report.total === 45 &&
+    report.observed === 45 &&
+    score.passed === 45 &&
+    score.scored === 45 &&
+    score.failed === 0 &&
+    score.external === 0 &&
+    score.pending === 0
+  );
+}
+
+export function loadAcceptanceProject(revisionFile) {
+  const baseDir = new URL(
+    "../../../docs/research/cli/verify01-plan-2026-10-13-volcengine/",
+    import.meta.url,
+  );
+  return loadNativeProjectRevision({
+    revisionFile,
+    plan: read(new URL("plan.json", baseDir)),
+    catalog: read(new URL("tasks.json", baseDir)),
+    bindings: read(new URL("comparison-bindings.json", baseDir)),
+    baseProjectCommit: DIAGNOSTIC.projectCommit,
+    basePlanDigest: DIAGNOSTIC.planDigest,
+  });
 }
 
 if (
@@ -402,20 +766,21 @@ if (
       "second-repair-dir": { type: "string" },
       "second-repair-ids": { type: "string" },
       "project-revision-file": { type: "string" },
+      "require-complete-pass": { type: "boolean" },
+      "substitute-macos": { type: "boolean" },
     },
   });
-  const baseDir = new URL(
-    "../../../docs/research/cli/verify01-plan-2026-10-13-volcengine/",
-    import.meta.url,
+  const { plan, revisionBinding } = loadAcceptanceProject(
+    values["project-revision-file"] || undefined,
   );
-  const { plan, revisionBinding } = loadNativeProjectRevision({
-    revisionFile: values["project-revision-file"] || undefined,
-    plan: read(new URL("plan.json", baseDir)),
-    catalog: read(new URL("tasks.json", baseDir)),
-    bindings: read(new URL("comparison-bindings.json", baseDir)),
-    baseProjectCommit: DIAGNOSTIC.projectCommit,
-    basePlanDigest: DIAGNOSTIC.planDigest,
-  });
+  if (values["substitute-macos"]) {
+    assert.ok(
+      values["require-complete-pass"] &&
+        !values["sample-ids"] &&
+        !values["delivery-source"],
+      "macOS campaign substitution requires a fresh full candidate check",
+    );
+  }
   const options = {
     inputDir: values["input-dir"],
     source: values.source,
@@ -424,8 +789,15 @@ if (
     plan,
     revisionBinding,
     sampleIds: values["sample-ids"]?.split(","),
+    substituteMacos: values["substitute-macos"],
   };
   const report = collectNativeAcceptance(options);
+  if (values["substitute-macos"] && process.env.GITHUB_RUN_ID) {
+    report.substitutionRun = {
+      id: process.env.GITHUB_RUN_ID,
+      attempt: Number(process.env.GITHUB_RUN_ATTEMPT),
+    };
+  }
   if (values["repair-dir"]) {
     function collectRound(prefix, repairRound) {
       const sampleIds =
@@ -469,4 +841,10 @@ if (
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, message + repairMessage);
   process.exitCode =
     report.complete && report.verifiedRepair?.repairsComplete !== false ? 0 : 2;
+  if (values["require-complete-pass"] && !hasCompleteNativePass(report)) {
+    console.error(
+      "The candidate requires independent passes for all 45 slots.",
+    );
+    process.exitCode = 2;
+  }
 }

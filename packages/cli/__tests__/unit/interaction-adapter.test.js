@@ -496,7 +496,12 @@ describe("WebSocketInteractionAdapter", () => {
       { decision: { kind: "acceptForSession" } },
       sent.binding,
     );
-    expect(settlement).toEqual({ settled: true, reason: "resolved" });
+    expect(settlement).toEqual({
+      settled: true,
+      reason: "resolved",
+      approved: true,
+      decisionKind: "acceptForSession",
+    });
     expect(await promise).toEqual({ kind: "acceptForSession" });
 
     const missingBinding = adapter.askApproval("Approve again?", {
@@ -510,6 +515,8 @@ describe("WebSocketInteractionAdapter", () => {
     expect(deniedSettlement).toEqual({
       settled: true,
       reason: "binding_mismatch_denied",
+      approved: false,
+      decisionKind: "decline",
     });
     expect(await missingBinding).toEqual({ kind: "decline" });
   });

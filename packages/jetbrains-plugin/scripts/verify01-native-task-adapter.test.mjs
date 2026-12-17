@@ -10,7 +10,7 @@ import {
   prepareNativeUi,
 } from "./verify01-native-task-adapter.mjs";
 
-test("native preparation backs off only for classpath 429s within the original deadline", async (t) => {
+test("native preparation backs off only for proven classpath interruptions within the original deadline", async (t) => {
   const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-native-gradle-"));
   t.after(() => fs.rmSync(outputDir, { recursive: true, force: true }));
   const rateLimit = [
@@ -36,6 +36,24 @@ test("native preparation backs off only for classpath 429s within the original d
     "> Could not resolve all files for configuration ':uiTestCompileClasspath'.",
     "   > Could not GET 'https://repo.maven.apache.org/maven2/org/junit/jupiter/junit-jupiter/5.10.2/junit-jupiter-5.10.2.pom'. Received status code 429 from server: Too Many Requests",
   ].join("\n");
+  const url =
+    "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom";
+  const mavenDns = [
+    "> Task :compileUiTestJava FAILED",
+    "FAILURE: Build failed with an exception.",
+    "* What went wrong:",
+    "Execution failed for task ':compileUiTestJava'.",
+    "> Could not resolve all files for configuration ':uiTestCompileClasspath'.",
+    "   > Could not resolve com.google.code.gson:gson:2.10.1.",
+    "     Required by:",
+    "         project :",
+    "      > Could not resolve com.google.code.gson:gson:2.10.1.",
+    `         > Could not get resource '${url}'.`,
+    `            > Could not GET '${url}'.`,
+    "               > repo.maven.apache.org: nodename nor servname provided, or not known",
+    "* Try:",
+    "BUILD FAILED in 5m 29s",
+  ].join("\n");
   for (const [logs, budget, expectedDelays, passes] of [
     [[rateLimit, rateLimit, ""], 120000, [30000, 60000], true],
     [[rateLimit, rateLimit, rateLimit], 120000, [30000, 60000], false],
@@ -47,6 +65,9 @@ test("native preparation backs off only for classpath 429s within the original d
     [[pluginRateLimit], 20000, [], false],
     [[uiTestRateLimit, ""], 120000, [30000], true],
     [[uiTestRateLimit], 20000, [], false],
+    [[mavenDns, ""], 120000, [30000], true],
+    [[mavenDns], 20000, [], false],
+    [[rateLimit, mavenDns, mavenDns], 120000, [30000, 60000], false],
     ...[
       pluginRateLimit.replace("repo.maven.apache.org", "untrusted.example"),
       pluginRateLimit.replaceAll(":compileKotlin", ":compileTestKotlin"),
@@ -55,6 +76,12 @@ test("native preparation backs off only for classpath 429s within the original d
       pluginRateLimit + "\n> Task :compileJava FAILED",
       uiTestRateLimit.replaceAll(":compileUiTestJava", ":test"),
       uiTestRateLimit.replace("status code 429", "status code 403"),
+      mavenDns.replaceAll("repo.maven.apache.org", "untrusted.example"),
+      mavenDns.replace("uiTestCompileClasspath", "testCompileClasspath"),
+      mavenDns.replace(": nodename nor servname provided, or not known", ""),
+      mavenDns + "\n> Task :compileJava FAILED",
+      mavenDns + "\nCompilation error. See log for more details",
+      "repo.maven.apache.org: nodename nor servname provided, or not known",
     ].map((log) => [[log], 120000, [], false]),
     [
       [kotlinRateLimit.replace("status code 429", "status code 403")],
@@ -88,7 +115,18 @@ test("native preparation backs off only for classpath 429s within the original d
       },
     });
     if (passes) await runPreparation;
-    else if (
+    else if (logs.at(-1) === mavenDns) {
+      await assert.rejects(runPreparation, (error) => {
+        assert.equal(error.code, "gradle-classpath-maven-dns");
+        assert.match(error.cause.message, /exited 1\/null/);
+        assert.ok(
+          error.message.endsWith(
+            "Maven Central DNS lookup failed (see " + labels.at(-1) + ".log)",
+          ),
+        );
+        return true;
+      });
+    } else if (
       [rateLimit, pluginRateLimit, uiTestRateLimit].includes(logs.at(-1))
     ) {
       await assert.rejects(runPreparation, (error) => {
@@ -111,6 +149,115 @@ test("native preparation backs off only for classpath 429s within the original d
       labels,
       ["prepare", "prepare-retry", "prepare-retry-2"].slice(0, logs.length),
     );
+  }
+});
+
+test("offline driver runtime throttling retries only the driver and keeps its evidence", async (t) => {
+  const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-driver-429-"));
+  t.after(() => fs.rmSync(outputDir, { recursive: true, force: true }));
+  const throttled = [
+    "> Task :compileUiTestJava UP-TO-DATE",
+    "> Task :uiSmokeTest FAILED",
+    "FAILURE: Build failed with an exception.",
+    "* What went wrong:",
+    "Execution failed for task ':uiSmokeTest'.",
+    "> Could not resolve all files for configuration ':uiTestRuntimeClasspath'.",
+    "   > Could not GET 'https://repo.maven.apache.org/maven2/example.pom'. Received status code 429 from server: Too Many Requests",
+    "   > Could not HEAD 'https://repo.maven.apache.org/maven2/another.pom'. Received status code 429 from server: Too Many Requests",
+    "* Try:",
+    "BUILD FAILED in 32s",
+  ].join("\n");
+  const labels = [
+    "driver-contracts",
+    "driver-contracts-retry",
+    "driver-contracts-retry-2",
+  ];
+  const attempt = (
+    logs,
+    { budget = 120000, signal = null, cleanupFailure = false } = {},
+  ) => {
+    const delays = [],
+      started = [];
+    function launch(label, log) {
+      started.push(label);
+      fs.writeFileSync(path.join(outputDir, label + ".log"), log);
+      const code = log ? 1 : 0;
+      const handle = {
+        closed: true,
+        child: { exitCode: code, signalCode: log ? signal : null },
+        done: Promise.resolve({ code, signal: log ? signal : null }),
+      };
+      if (log && cleanupFailure) {
+        handle.child.pid = process.pid;
+        handle.cleanupPromise = Promise.reject(new Error("cleanup failed"));
+      }
+      return handle;
+    }
+    const run = prepareNativeUi({
+      outputDir,
+      deadline: Date.now() + budget,
+      wait: async (ms) => delays.push(ms),
+      launchPreparation: (label) => launch(label, ""),
+      launchDriverContracts: (label) =>
+        launch(label, logs[started.length - 1] ?? logs.at(-1)),
+    });
+    return { run, started, delays };
+  };
+
+  const recovered = attempt([throttled, throttled, ""]);
+  await recovered.run;
+  assert.deepEqual(recovered.started, ["prepare", ...labels]);
+  assert.deepEqual(recovered.delays, [30000, 60000]);
+  for (const label of labels.slice(0, 2))
+    assert.equal(
+      fs.readFileSync(path.join(outputDir, label + ".log"), "utf8"),
+      throttled,
+    );
+
+  for (const [budget, count] of [
+    [120000, 3],
+    [20000, 1],
+  ]) {
+    const exhausted = attempt(Array(count).fill(throttled), { budget });
+    await assert.rejects(exhausted.run, (error) => {
+      assert.equal(error.code, "gradle-classpath-http-429");
+      assert.match(
+        error.cause.message,
+        /^offline native driver contracts.* exited 1\/null$/,
+      );
+      assert.ok(
+        error.message.endsWith(`HTTP 429 (see ${labels[count - 1]}.log)`),
+      );
+      return true;
+    });
+    assert.deepEqual(exhausted.started, ["prepare", ...labels.slice(0, count)]);
+    assert.deepEqual(exhausted.delays, [30000, 60000].slice(0, count - 1));
+  }
+
+  for (const [log, options] of [
+    [throttled.replace("status code 429", "status code 403")],
+    [throttled.replace("uiTestRuntimeClasspath", "uiTestCompileClasspath")],
+    [throttled.replaceAll("uiSmokeTest", "otherTest")],
+    [throttled.replaceAll("uiSmokeTest", "warmVerify01UiRuntime")],
+    [throttled + "\njava.lang.AssertionError: driver assertion failed"],
+    [throttled + "\n> There were failing tests."],
+    [throttled, { signal: "SIGTERM" }],
+    [throttled, { cleanupFailure: true }],
+    [throttled + "x".repeat(512 * 1024)],
+  ]) {
+    const failed = attempt([log], options);
+    await assert.rejects(failed.run, (error) => {
+      assert.equal(error.code, undefined);
+      assert.equal(
+        error.message,
+        "offline native driver contracts exited 1/" +
+          (options?.signal || "null"),
+      );
+      if (options?.cleanupFailure) assert.equal(error.cleanupUnconfirmed, true);
+      return true;
+    });
+    assert.deepEqual(failed.started, ["prepare", "driver-contracts"]);
+    assert.deepEqual(failed.delays, []);
   }
 });
 

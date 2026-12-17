@@ -146,6 +146,12 @@ describe("llm-pricing — lookupRate", () => {
     "us.anthropic.claude-sonnet-9-0-20251001-v1:0",
     "us.anthropic.claude-haiku-9-0-20251001-v1:0",
     "anthropic/claude-sonnet-9-0",
+    "claude-99-sonnet",
+    "claude-88-opus",
+    "claude-88-haiku",
+    "anthropic/claude-88-4-opus",
+    "us.anthropic.claude-88-5-sonnet-20241022-v2:0",
+    "Claude-88.5-Haiku-20241022",
   ])("requires a price for the full Anthropic version %s", (model) => {
     const provider = "anthropic";
     expect(lookupRate(provider, model)).toBeNull();
@@ -156,6 +162,26 @@ describe("llm-pricing — lookupRate", () => {
       anthropic: [{ match: model, exact: true, in: 2, out: 7 }],
     });
     expect(lookupRate(provider, model, table)).toMatchObject({ in: 2, out: 7 });
+  });
+
+  it("honors explicit rates for version-first Anthropic names", () => {
+    const model = "claude-88-sonnet";
+    const table = mergePricing({
+      anthropic: [
+        { match: model, exact: true, in: 2, out: 7 },
+        { match: "sonnet", in: 3, out: 9 },
+      ],
+    });
+    expect(lookupRate("anthropic", model, table)).toEqual({
+      pattern: model,
+      in: 2,
+      out: 7,
+    });
+    expect(lookupRate("anthropic", model + "-20241022", table)).toEqual({
+      pattern: "sonnet",
+      in: 3,
+      out: 9,
+    });
   });
 
   it("keeps exact Anthropic prices separate from legacy and dated aliases", () => {
@@ -169,6 +195,9 @@ describe("llm-pricing — lookupRate", () => {
       ["anthropic/claude-opus-4-8", "opus-4-8", 5, 25],
       ["anthropic/claude-opus-4.8", "opus-4-8", 5, 25],
       ["us.anthropic.claude-sonnet-4-5-20250929-v1:0", "sonnet", 3, 15],
+      ["claude-3-opus-20240229", "opus", 5, 25],
+      ["claude-3-5-sonnet-20241022", "sonnet", 3, 15],
+      ["us.anthropic.claude-3-5-haiku-20241022-v1:0", "haiku", 1, 5],
     ]) {
       expect(lookupRate("anthropic", model)).toMatchObject({
         pattern,

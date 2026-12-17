@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
+  createPrereleaseBundle,
   prereleasePackageBinding,
   verifyPrereleaseArtifactMetadata,
   readPrereleasePackages,
@@ -16,8 +17,13 @@ import { openAiNativeCliLauncher } from "../scripts/verify01-openai-transport-pr
 import { assertNativePackageSet } from "../scripts/verify01-native-task-checker.mjs";
 import {
   loadNativePackageSet,
+  nativeCliAdapterSource,
+  nativeEnvironment,
   verifyNativePrereleaseInstall,
 } from "../scripts/verify01-native-task-campaign.mjs";
+import { adapterArgv } from "../../jetbrains-plugin/scripts/verify01-native-task-adapter.mjs";
+import { LK_UNATTENDED_RUN_ID } from "../scripts/verify01-lk-followup.mjs";
+import { createNativeRequestPublisher } from "../src/lib/native-request-budget.js";
 
 const digest = (value) =>
   `sha256:${createHash("sha256").update(value).digest("hex")}`;
@@ -124,6 +130,140 @@ test("public selection remains unchanged and rejects an unbound candidate direct
   assert.throws(() => readPrereleasePackages(null, os.tmpdir()));
 });
 
+test("a generated v8 candidate proof round-trips with the current CLI source and LK task identity", (t) => {
+  const { root, binding } = fixture(t);
+  const read = (relative) =>
+    fs.readFileSync(new URL(relative, import.meta.url), "utf8");
+  const selection = JSON.parse(
+    read(
+      "../../../docs/research/cli/verify01-package-sets/2026-12-16-lk-candidate189-errata11-product-fixes.json",
+    ),
+  );
+  const dir = path.join(root, "new");
+  fs.mkdirSync(dir);
+  const cli = JSON.parse(read("../package.json")).version;
+  const vs = JSON.parse(read("../../vscode-extension/package.json")).version;
+  const jb = read(
+    "../../jetbrains-plugin/src/main/resources/META-INF/plugin.xml",
+  ).match(/^\s*<version>([^<]+)<\/version>\s*$/mu)[1];
+  for (const name of [
+    `chainlesschain-${cli}.tgz`,
+    `chainlesschain-ide-${vs}.vsix`,
+    `chainlesschain-ide-bridge-${jb}.zip`,
+  ])
+    fs.writeFileSync(path.join(dir, name), Buffer.alloc(100001, 1));
+  const proof = createPrereleaseBundle(dir, binding);
+  fs.copyFileSync(
+    path.join(root, "provenance.json"),
+    path.join(dir, "provenance.json"),
+  );
+  delete binding.contextWindowTokens;
+  const candidate = {
+    ...selection,
+    nativeDeliveryRecovery: "native-delivery-recovery-v8",
+    versions: proof.versions,
+    prepublication: {
+      ...binding,
+      comparisonProject: selection.prepublication.comparisonProject,
+      files: proof.files,
+      cliSourceFiles: proof.cliSourceFiles,
+    },
+  };
+  const verified = readPrereleasePackages(candidate, dir);
+  const installed = fileURLToPath(new URL("../", import.meta.url));
+  const lock = {
+    packages: {
+      "node_modules/chainlesschain": {
+        version: cli,
+        integrity: proof.files.cli.integrity,
+        resolved: "file:local.tgz",
+      },
+    },
+  };
+  const result = verifyPrereleaseCliInstallation(
+    verified.binding,
+    lock,
+    installed,
+  );
+  assert.equal(result.sourceFilesVerified, proof.cliSourceFiles.length);
+  for (const file of [
+    "src/runtime/coding-agent-contract-shared.cjs",
+    "src/lib/native-request-budget.js",
+    "src/lib/read-file-page.js",
+    "src/lib/text-file-encoding.js",
+    "src/lib/text-file-search.js",
+    "src/lib/text-file-search-worker.js",
+    "src/lib/directory-content-search-worker.js",
+    "src/lib/agent-sandbox.js",
+    "src/lib/search-command.js",
+    "src/runtime/headless-stream.js",
+  ]) {
+    assert.ok(
+      proof.cliSourceFiles.some((r) => r.file === file),
+      file,
+    );
+  }
+  assert.equal(selection.nativeDeliveryRecovery, "native-delivery-recovery-v7");
+});
+
+test("the CLI, VS Code and JetBrains adapter subprocesses can read the same signed operator budget", (t) => {
+  const { root } = fixture(t);
+  const workspace = path.join(root, "workspace");
+  const home = path.join(root, "home");
+  fs.mkdirSync(workspace);
+  const meter = createNativeRequestPublisher(root, "verify-03", 72);
+  const probe = path.join(root, "probe.mjs");
+  const reader = new URL(
+    "../src/lib/native-request-budget.js",
+    import.meta.url,
+  );
+  fs.writeFileSync(
+    probe,
+    `import {nativeRequestReader} from ${JSON.stringify(reader.href)};
+    const read=nativeRequestReader(process.cwd(),process.env);
+    process.stdout.write(JSON.stringify(read()));`,
+  );
+  const options = { maxTurns: 0, lkProfileId: LK_UNATTENDED_RUN_ID };
+  for (const [entry, source] of [
+    ["cli", null],
+    ["vscode", nativeCliAdapterSource(probe, options)],
+    [
+      "jetbrains",
+      adapterArgv(probe, { captureDir: path.join(root, "diag") }, options),
+    ],
+  ]) {
+    const launcher = source ? path.join(root, entry + ".cjs") : probe;
+    if (source) fs.writeFileSync(launcher, source);
+    const env = nativeEnvironment(
+      root,
+      home,
+      path.join(home, ".chainlesschain"),
+      ["test.js"],
+      "fixture",
+      "lk",
+    );
+    env.CC_VERIFY01_REQUEST_BUDGET = JSON.stringify(meter.binding);
+    meter.publish(71);
+    const result = spawnSync(process.execPath, [launcher, "agent"], {
+      env,
+      cwd: workspace,
+      encoding: "utf8",
+      windowsHide: true,
+      timeout: 15000,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(
+      JSON.parse(result.stdout),
+      {
+        taskId: "verify-03",
+        physicalRequestsStarted: 71,
+        remainingPhysicalRequests: 1,
+      },
+      entry,
+    );
+  }
+});
+
 test("a prerelease package comparison binds the exact LK project and plan", (t) => {
   const { manifest, binding } = fixture(t);
   const commit = "c".repeat(40);
@@ -169,7 +309,10 @@ test("only a bound LK provider-context candidate omits the context limit", (t) =
   assert.throws(() =>
     prereleasePackageBinding({
       ...candidate,
-      diagnosticExecution: { contextPolicy: "provider", contextWindowTokens: 32768 },
+      diagnosticExecution: {
+        contextPolicy: "provider",
+        contextWindowTokens: 32768,
+      },
     }),
   );
 });
@@ -184,6 +327,16 @@ test("candidate recovery requires the actual runtime module in the source proof"
   manifest.prepublication.cliSourceFiles.push({
     file: "src/lib/native-delivery-recovery.js",
     digest: digest("recovery runtime"),
+  });
+  assert.doesNotThrow(() => prereleasePackageBinding(manifest));
+  manifest.nativeDeliveryRecovery = "native-delivery-recovery-v8";
+  assert.throws(
+    () => prereleasePackageBinding(manifest),
+    /physical request feedback/,
+  );
+  manifest.prepublication.cliSourceFiles.push({
+    file: "src/lib/native-request-budget.js",
+    digest: digest("request allowance reader"),
   });
   assert.doesNotThrow(() => prereleasePackageBinding(manifest));
   manifest.nativeDeliveryRecovery = "unknown-recovery-policy";
@@ -499,7 +652,7 @@ test("the Linux campaign pins the checker image for recovery policies that execu
     "utf8",
   );
   const step = workflow.match(
-    /- name: Prepare isolated candidate checker when requested\r?\n[\s\S]*?        run: \|\r?\n((?: {10}.*\r?\n)+)/u,
+    /- name: Prepare isolated candidate checker when requested\r?\n[\s\S]*? {8}run: \|\r?\n((?: {10}.*\r?\n)+)/u,
   );
   assert.ok(step);
   const run = step[1].replace(/^ {10}|\r/gmu, "");
@@ -526,6 +679,10 @@ test("the Linux campaign pins the checker image for recovery policies that execu
     ],
     [
       "native-delivery-recovery-v7",
+      `CC_VERIFY01_PREFLIGHT_IMAGE_ID=${imageId}\n`,
+    ],
+    [
+      "native-delivery-recovery-v8",
       `CC_VERIFY01_PREFLIGHT_IMAGE_ID=${imageId}\n`,
     ],
   ]) {

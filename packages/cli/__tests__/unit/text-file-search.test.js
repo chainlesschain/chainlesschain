@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { searchTextFile } from "../../src/lib/text-file-search.js";
+import {
+  searchTextFile,
+  searchDirectoryContents,
+} from "../../src/lib/text-file-search.js";
 import {
   executeTool,
   _agentToolProcessDeps,
@@ -21,7 +24,167 @@ afterEach(() => {
     fs.rmSync(dir, { recursive: true, force: true });
 });
 
+// executeTool decorates the authorized result with the resolved file and
+// the original argument on each nextRead before sending it to the model.
+function toolPageBytes(file, args, result) {
+  return Buffer.byteLength(
+    JSON.stringify({
+      ...result,
+      path: file,
+      matches: result.matches.map((hit) => ({
+        ...hit,
+        nextRead: { path: args.path, ...hit.nextRead },
+      })),
+    }),
+  );
+}
+
 describe("long text file keyword search", () => {
+  it.each([
+    {
+      pattern: "命中🙂",
+      text: ("汉字".repeat(38) + '命中🙂\t"\\\n').repeat(18),
+      contextChars: 96,
+    },
+    { pattern: "(?=.)", text: "🙂B".repeat(18), contextChars: 0, regex: true },
+  ])(
+    "returns complete ordered hits across byte-limited pages for $pattern",
+    async ({ text, ...query }) => {
+      const { file } = fixture(text);
+      const args = { path: "目录\\页🙂.txt", maxMatches: 80, ...query };
+      const baseline = await searchTextFile(file, args);
+      expect(baseline.hasMore).toBe(false);
+      expect(toolPageBytes(file, args, baseline)).toBeGreaterThan(4096);
+      const all = [];
+      let offset = 0;
+      for (let i = 0; i < baseline.count; i++) {
+        const page = await searchTextFile(
+          file,
+          { ...args, offset, maxPageBytes: 50_000 },
+          { maxPageBytes: 4096 },
+        );
+        expect(page.error).toBeUndefined();
+        expect(toolPageBytes(file, args, page)).toBeLessThanOrEqual(4096);
+        expect(page.count).toBeGreaterThan(0);
+        all.push(...page.matches);
+        if (!page.hasMore) {
+          expect(page.nextOffset).toBeNull();
+          break;
+        }
+        expect(page.nextOffset).toBeGreaterThan(offset);
+        expect(page.nextOffset).toBe(baseline.matches[all.length].offset);
+        offset = page.nextOffset;
+      }
+      expect(all).toEqual(baseline.matches);
+      expect(
+        await searchTextFile(file, { ...args, maxPageBytes: 4096 }),
+      ).toEqual(baseline);
+    },
+  );
+
+  it("keeps the first hit intact when JSON escaping alone consumes its batch budget", async () => {
+    const pattern = "\u0001".repeat(512);
+    const prefix = "甲🙂".repeat(120);
+    const { file, dir } = fixture(
+      Buffer.from("\ufeff" + prefix + pattern + "尾", "utf16le"),
+    );
+    const args = { path: "long.txt", pattern, contextChars: 60 };
+    const page = await searchTextFile(file, args, { maxPageBytes: 4096 });
+    expect(toolPageBytes(file, args, page)).toBeLessThanOrEqual(4096);
+    expect(page).toMatchObject({
+      count: 1,
+      nextOffset: prefix.length + pattern.length,
+      hasMore: true,
+      matches: [
+        {
+          offset: prefix.length,
+          text: pattern,
+          contextTruncated: true,
+          nextRead: {
+            encoding: "utf16le",
+            fileVersion: page.fileVersion,
+            raw: true,
+          },
+        },
+      ],
+    });
+    const restored = await executeTool(
+      "read_file",
+      { path: args.path, ...page.matches[0].nextRead },
+      { cwd: dir },
+    );
+    expect(restored.content).toBe(prefix.slice(-60) + pattern + "尾");
+  });
+
+  it("charges repeated path decorations and keeps a usable search cursor on the real tool", async () => {
+    const { dir } = fixture("x".repeat(65535) + "🔍文本".repeat(20));
+    const args = {
+      path: "./".repeat(70) + "long.txt",
+      pattern: "🔍文本",
+      contextChars: 25,
+      maxPageBytes: 50_000,
+    };
+    const run = (offset) =>
+      executeTool(
+        "search_files",
+        { ...args, offset },
+        {
+          cwd: dir,
+          readFilePageMaxChars: 4096,
+        },
+      );
+    const first = await run(0);
+    expect(first.matches[0].offset).toBe(65535);
+    expect(first.hasMore).toBe(true);
+    expect(first.nextOffset).toBe(65535 + first.count * args.pattern.length);
+    const second = await run(first.nextOffset);
+    expect(second.matches[0].offset).toBe(first.nextOffset);
+    for (const page of [first, second]) {
+      expect(Buffer.byteLength(JSON.stringify(page))).toBeLessThanOrEqual(4096);
+      for (const hit of page.matches) {
+        expect(hit.text).toBe(args.pattern);
+        expect(hit.nextRead.path).toBe(args.path);
+        expect(hit.nextRead.fileVersion).toBe(first.fileVersion);
+      }
+    }
+  });
+
+  it("reports an irreducible hit instead of splitting it or silently skipping the first result", async () => {
+    const { file } = fixture("one needle");
+    const args = { path: "./".repeat(2048) + "long.txt", pattern: "needle" };
+    const page = await searchTextFile(file, args, { maxPageBytes: 4096 });
+    expect(page).toMatchObject({
+      code: "ERR_TEXT_SEARCH_PAGE_BUDGET",
+      nextOffset: 4,
+      hasMore: true,
+      matches: [],
+    });
+    expect(toolPageBytes(file, args, page)).toBeLessThanOrEqual(4096);
+    const retry = await searchTextFile(file, {
+      ...args,
+      offset: page.nextOffset,
+    });
+    expect(retry.matches[0]).toMatchObject({ offset: 4, text: args.pattern });
+  });
+
+  it("aligns a clipped context cursor that would start inside a surrogate pair", async () => {
+    const prefix = "x".repeat(65535) + "🔍";
+    const body = prefix + "测".repeat(1999) + "needle";
+    const { file, dir } = fixture(body);
+    const args = { path: "long.txt", pattern: "needle", contextChars: 2000 };
+    const page = await searchTextFile(file, args, { maxPageBytes: 4096 });
+    const [first] = page.matches;
+    expect(first.contextTruncated).toBe(true);
+    const restored = await executeTool(
+      "read_file",
+      { path: args.path, ...first.nextRead },
+      { cwd: dir },
+    );
+    expect(first.contextStartOffset).toBe(prefix.length);
+    expect(restored.readSpan.start).toBe(first.contextStartOffset);
+    expect(restored.content).toBe(body.slice(prefix.length));
+  });
+
   it("distinguishes invalid directory content patterns from native no-match results", async () => {
     const { dir } = fixture("needle");
     const searchDirectory = (pattern) =>
@@ -45,7 +208,23 @@ describe("long text file keyword search", () => {
     });
   });
 
-  it("does not report a timed-out directory search as no matches", async () => {
+  it("does not report a directory content worker deadline as no matches", async () => {
+    const { dir } = fixture("needle".repeat(200000));
+    const result = await searchDirectoryContents(
+      [dir],
+      { pattern: "absent" },
+      { timeout: 1 },
+    );
+    expect(result).toMatchObject({
+      code: "ERR_SEARCH_INCOMPLETE",
+      truncated: true,
+      matches: [],
+      failures: [{ code: "ETIMEDOUT" }],
+    });
+    expect(result.message).not.toBe("No matches found");
+  });
+
+  it("does not report a timed-out filename search as no matches", async () => {
     const { dir } = fixture("needle");
     const spy = vi
       .spyOn(_agentToolProcessDeps, "runSearch")
@@ -58,13 +237,13 @@ describe("long text file keyword search", () => {
     try {
       const result = await executeTool(
         "search_files",
-        { directory: dir, pattern: "needle", content_search: true },
+        { directory: dir, pattern: "needle" },
         { cwd: dir },
       );
       expect(result).toMatchObject({
         code: "ERR_SEARCH_INCOMPLETE",
         truncated: true,
-        matches: [],
+        files: [],
       });
       expect(result.failures[0].code).toBe("ETIMEDOUT");
       expect(result.message).not.toBe("No matches found");

@@ -2147,7 +2147,7 @@ final class ConversationView {
         sessionSlashCommands = null;
         pendingSessionSlashCommands.clear();
         pendingApprovalGrantCommands.clear();
-        AgentChatSession.Options o = new AgentChatSession.Options();
+        AgentChatSession.Options o = AgentChatSession.Options.forChatPanel();
         o.onProtocolRecord = com.chainlesschain.ide.Verify01ProtocolCapture.configured(project.getBasePath());
         o.configurationRevision = configurationRevision;
         String basePath = project.getBasePath();

@@ -6,6 +6,10 @@ import {
   normalizeContextItem,
 } from "@chainlesschain/context-memory-kernel";
 import { resolveModelCapabilityProfile } from "../model-capabilities.js";
+import {
+  hasDefaultCodingGuidance,
+  projectCodingToolGuidance,
+} from "../coding-task-guidance.js";
 import { raceWithAbort } from "../abort-utils.js";
 import { createCliContextMemoryRuntime } from "./runtime.js";
 import {
@@ -330,30 +334,39 @@ export async function prepareCanonicalProviderContext(
   // current position before image transformation and immutable item creation.
   requiredUserIndex = resolveRequiredUserIndex();
   const imageTransport = captureContextImageTransport(messages);
-  const messageItems = adjustContextImageTokenEstimates(
-    messagesToContextItems(imageTransport.messages, {
-      sessionId,
-      allowedSinks: [sink],
-      trustCurrentSystemPolicy: true,
-      trustedSystemIndexes: options.contextMemoryTrustedSystemIndexes,
-      requiredUserMessage:
-        requiredUserIndex === null
-          ? null
-          : {
-              index: requiredUserIndex,
-              message: imageTransport.messages[requiredUserIndex],
-            },
-      allowExternalization: false,
-    }),
-    imageTransport.captures,
-  );
-  const memoryItems = memoryRecordsToContextItems(
-    recall.results.map((entry) => entry.record),
-    { insertionSequence: Math.max(0, messages.length - 1) },
-  );
+  const project = (request) =>
+    adjustContextImageTokenEstimates(
+      messagesToContextItems(request, {
+        sessionId,
+        allowedSinks: [sink],
+        trustCurrentSystemPolicy: true,
+        trustedSystemIndexes: options.contextMemoryTrustedSystemIndexes,
+        deliveryReminder: options.contextMemoryDeliveryReminder,
+        requiredUserMessage:
+          requiredUserIndex === null
+            ? null
+            : {
+                index: requiredUserIndex,
+                message: imageTransport.messages[requiredUserIndex],
+              },
+        allowExternalization: false,
+      }),
+      imageTransport.captures,
+    );
   const toolItems = toolDefinitionsToContextItems(
     options.contextMemoryToolDefinitions,
     { sessionId, sink },
+  );
+  const withGuidance = (messages, tools) =>
+    projectCodingToolGuidance(
+      messages,
+      tools.map((tool) => tool.sourceRef.id),
+    );
+  const projected = withGuidance(imageTransport.messages, toolItems);
+  let messageItems = project(projected);
+  const memoryItems = memoryRecordsToContextItems(
+    recall.results.map((entry) => entry.record),
+    { insertionSequence: Math.max(0, messages.length - 1) },
   );
   const items = [...messageItems, ...memoryItems, ...toolItems];
   const modelWindowTokens = modelCapabilities.contextWindowTokens;
@@ -377,16 +390,16 @@ export async function prepareCanonicalProviderContext(
     (total, item) => total + (isProtected(item) ? item.tokenEstimate : 0),
     0,
   );
+  const toolTokens = toolItems.reduce(
+    (sum, item) => sum + (isProtected(item) ? 0 : item.tokenEstimate),
+    0,
+  );
   const availableInput =
     modelWindowTokens - reservedOutputTokens - safetyMarginTokens;
   const observedMargin = options[INPUT_ESTIMATE_MARGIN];
   if (Number.isSafeInteger(observedMargin) && observedMargin > 0) {
     // A learned estimate can evict optional history, but cannot expand the
     // budget or take the space needed for protected records and tool schemas.
-    const toolTokens = toolItems.reduce(
-      (sum, item) => sum + (isProtected(item) ? 0 : item.tokenEstimate),
-      0,
-    );
     const recoveryHeadroom = Math.max(32, Math.floor(availableInput * 0.05));
     safetyMarginTokens += Math.min(
       observedMargin,
@@ -409,18 +422,46 @@ export async function prepareCanonicalProviderContext(
     desiredRecoveryReserveTokens,
     Math.max(0, inputBudget - protectedTokens),
   );
-  const sessionHead =
-    options.contextMemorySessionHead ||
-    canonicalDigest(
-      messageItems.map((item) => item.digest),
-      "chainlesschain.cli-provider-context-head/v1",
-    );
-  const plan = await runtime.kernel.planContext({
+  // Read hints are a request-only copy of previous observations. They can
+  // exceed the size of a whole fresh tool batch. Omit only that supplement
+  // if it would evict the batch, before computing the authoritative digest.
+  const evidenceBudget =
+    inputBudget - recoveryReserveTokens - protectedTokens - toolTokens;
+  const optionalId = options.contextMemoryOptionalReadContextId;
+  const evidence = messageItems.findLast(
+    (item) => item.kind === "tool-evidence",
+  );
+  if (optionalId && evidence?.tokenEstimate > evidenceBudget) {
+    const index = projected.findLastIndex((m) => m.role === "tool");
+    const result = projected[index];
+    if (
+      result?.tool_call_id === optionalId &&
+      index > evidence.sourceRef.eventSequence &&
+      typeof result.content === "string"
+    ) {
+      let value;
+      try {
+        value = JSON.parse(result.content);
+      } catch {
+        // A host projection may have replaced the JSON envelope.
+      }
+      if (Array.isArray(value?.retainedReadContext)) {
+        delete value.retainedReadContext;
+        const reduced = projected.slice();
+        reduced[index] = { ...result, content: JSON.stringify(value) };
+        const fallback = project(reduced);
+        const group = fallback.findLast(
+          (item) => item.kind === "tool-evidence",
+        );
+        if (group?.tokenEstimate <= evidenceBudget) messageItems = fallback;
+      }
+    }
+  }
+  const budget = {
     modelWindowTokens,
     reservedOutputTokens,
     safetyMarginTokens,
     recoveryReserveTokens,
-    items,
     sink,
     scopeAdmissions,
     partitionCeilings: {
@@ -439,9 +480,48 @@ export async function prepareCanonicalProviderContext(
         0,
         256,
       ),
-    sessionHead,
     memoryRevision: recall.memoryRevision,
-  });
+  };
+  const contextHead = options.contextMemorySessionHead;
+  const planFor = (tools) =>
+    runtime.kernel.planContext({
+      ...budget,
+      items: [...messageItems, ...memoryItems, ...tools],
+      sessionHead:
+        contextHead ||
+        canonicalDigest(
+          messageItems.map((item) => item.digest),
+          "chainlesschain.cli-provider-context-head/v1",
+        ),
+    });
+  // A tight budget can drop a tool schema. Rebuild only the host policy
+  // against that smaller selection before committing the source mapping.
+  // Hold the captured user task, evidence and memory revision fixed. Each
+  // additional pass strictly decreases the tool set and never restores one.
+  const base = hasDefaultCodingGuidance(imageTransport.messages[0])
+    ? { ...imageTransport.messages[0] }
+    : null;
+  let instruction = projected[0]?.content;
+  let admitted = toolItems;
+  let plan = await planFor(admitted);
+  while (base && admitted.length) {
+    options.signal?.throwIfAborted();
+    const selected = plan.selected.filter(
+      (item) => item.kind === "tool-schema",
+    );
+    if (selected.length === admitted.length) break;
+    const [updated] = withGuidance([base], selected);
+    if (updated.content === instruction) break;
+    instruction = updated.content;
+    [messageItems[0]] = messagesToContextItems([updated], {
+      sessionId,
+      allowedSinks: [sink],
+      trustCurrentSystemPolicy: true,
+      allowExternalization: false,
+    });
+    admitted = selected;
+    plan = await planFor(admitted);
+  }
   options.signal?.throwIfAborted();
   const expanded = contextItemsToMessagesWithSources(
     plan.selected.filter((item) => item.kind !== "tool-schema"),

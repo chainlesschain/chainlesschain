@@ -464,6 +464,11 @@ export class TaskProgressTracker {
       (recovery
         ? "Use the retained findings now to choose a concrete action."
         : "Consolidate findings and choose the smallest concrete next step.");
+    // The runtime resolves the effective tools and any cursor-only reads after
+    // this intervention. Avoid prescribing calls that could be paused there.
+    const recoveryGuidance = recovery
+      ? "During recovery, broad discovery stays paused until an actionable tool outcome. Another inspection, status query or failed command does not end recovery. "
+      : "";
     return {
       key: `${this.epoch}:${stage}`,
       recovery,
@@ -472,16 +477,15 @@ export class TaskProgressTracker {
         message +
         " For an implementation task, make the smallest justified, authorized change and validate it. " +
         "If the user requested new or updated tests, actual test changes and focused validation remain required; reading tests or passing an existing baseline does not fulfill that request. Name the concrete missing fact before another read. " +
-        "For a bug fix, state the observed failure, your leading root-cause hypothesis and the smallest test that can disprove it. Run that focused reproduction or diagnostic next; use its actual output to choose the next step. Do not keep reading adjacent files without naming the specific missing fact. A timeout alone does not establish that increasing the timeout is the fix. " +
+        "For a bug fix, state the observed failure, your leading root-cause hypothesis and the smallest test that can disprove it. If available, run that focused check and use its actual output to choose the next step. Do not keep reading adjacent files without naming the specific missing fact. A timeout alone does not establish that increasing the timeout is the fix. " +
         DIAGNOSTIC_WORKFLOW_GUIDANCE +
         " " +
         "For research/review, synthesize evidence-backed findings; do not write files merely to clear this warning. " +
-        "If evidence is insufficient, name the exact missing fact and use a focused search or bounded computation. " +
+        "Follow this turn's tool and cursor restrictions. If evidence is insufficient, name the exact missing fact and use the smallest permitted check. If you cannot verify it, report the specific missing evidence. " +
         "Do not restart general investigation, rewrite the plan, or delegate the same research. " +
         "Re-reading the same commit, completed CI run or saved metadata through a different script is still investigation. Once a failure and candidate fix are established, run the focused validation or perform the next authorized action; do not repeatedly announce that the root cause is confirmed. For monitoring, poll a compact status at a reasonable interval and investigate again only when the state changes. " +
         "A child exhausting its budget is not task completion. Preserve useful partial findings and continue the original task. " +
-        "During recovery, broad discovery stays paused until an actionable tool outcome; a focused search, another status query or a failed command does not end recovery. " +
-        "Use search_files for an exact missing local fact, read_file with an explicit offset and limit of at most 80 lines for a known target section, or run a bounded computation/verification, then act on the result. " +
+        recoveryGuidance +
         "Never claim completion without satisfying the user's request.",
     };
   }

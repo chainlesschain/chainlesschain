@@ -27,31 +27,14 @@
 
 import { approvalBindingDigest } from "../../lib/agent-authority.js";
 import {
+  isWsApprovalGranted,
+  wsApprovalDecision,
+} from "../../lib/ws-approval-decision.js";
+import {
   APPROVAL_GRANTS_EVENT,
   ApprovalGrantLedger,
   approvalPermissionForContext,
 } from "../../lib/approval-grant-ledger.js";
-
-function approvalDecision(value) {
-  const candidate =
-    value?.decision && typeof value.decision === "object"
-      ? value.decision
-      : value;
-  if (
-    candidate &&
-    [
-      "acceptOnce",
-      "acceptForTurn",
-      "acceptForSession",
-      "decline",
-      "cancel",
-    ].includes(candidate.kind)
-  ) {
-    return candidate;
-  }
-  if (value === true) return { kind: "acceptOnce" };
-  return { kind: "decline" };
-}
 
 /**
  * Build the binding-attaching confirmer for one WS session.
@@ -102,50 +85,52 @@ export function buildWsApprovalConfirmer({
           requestedPermissions: [requiredPermission],
         },
       };
-      const rawDecision = interaction.askApproval
-        ? await interaction.askApproval(
-            `Approve ${what}${detail}? (risk: ${risk})`,
-            options,
-          )
-        : await interaction.askConfirm(
-            `Approve ${what}${detail}? (risk: ${risk})`,
-            options,
+      // Resolve the trusted host's grant policy before the adapter emits
+      // approval.settled or acknowledges session-answer. The callback never
+      // enters the wire payload. Legacy adapters return the decision directly.
+      let appliedByAdapter = false;
+      function settleDecision(decision) {
+        appliedByAdapter = true;
+        if (
+          decision.kind === "acceptForTurn" ||
+          decision.kind === "acceptForSession"
+        ) {
+          if (
+            decision.permissions !== undefined &&
+            !Array.isArray(decision.permissions)
+          ) {
+            return { kind: "decline" };
+          }
+          const priorSessionGrants = new Map(ledgerState.ledger.sessionGrants);
+          const priorRevision = ledgerState.ledger.revision;
+          const applied = ledgerState.ledger.applyDecision(
+            decision,
+            requiredPermission,
+            binding,
           );
-      let decision = approvalDecision(rawDecision);
-      const approved = [
-        "acceptOnce",
-        "acceptForTurn",
-        "acceptForSession",
-      ].includes(decision.kind);
-      if (
-        approved &&
-        (decision.kind === "acceptForTurn" ||
-          decision.kind === "acceptForSession")
-      ) {
-        const priorSessionGrants = new Map(ledgerState.ledger.sessionGrants);
-        const priorRevision = ledgerState.ledger.revision;
-        const applied = ledgerState.ledger.applyDecision(
+          decision = applied.decision;
+          if (applied.granted.length === 0) return { kind: "decline" };
+          if (applied.persistedScope && !persistApprovalGrants()) {
+            ledgerState.ledger.sessionGrants = priorSessionGrants;
+            ledgerState.ledger.revision = priorRevision;
+            // Match the stream-json contract: persistence failure never creates
+            // a phantom session grant, but the exact operation may proceed once.
+            decision = { kind: "acceptOnce" };
+          }
+        }
+        interaction.recordApprovalDecision?.({
+          binding,
           decision,
           requiredPermission,
-          binding,
-        );
-        decision = applied.decision;
-        if (applied.granted.length === 0) return false;
-        if (applied.persistedScope && !persistApprovalGrants()) {
-          ledgerState.ledger.sessionGrants = priorSessionGrants;
-          ledgerState.ledger.revision = priorRevision;
-          // Match the stream-json contract: persistence failure never creates
-          // a phantom session grant, but the exact operation may proceed once.
-          decision = { kind: "acceptOnce" };
-        }
+        });
+        return decision;
       }
-      interaction.recordApprovalDecision?.({
-        binding,
-        decision,
-        requiredPermission,
-      });
-      return ["acceptOnce", "acceptForTurn", "acceptForSession"].includes(
-        decision.kind,
+      const question = `Approve ${what}${detail}? (risk: ${risk})`;
+      const answer = interaction.askApproval
+        ? await interaction.askApproval(question, options, settleDecision)
+        : await interaction.askConfirm(question, options);
+      return isWsApprovalGranted(
+        appliedByAdapter ? answer : settleDecision(wsApprovalDecision(answer)),
       );
     } catch {
       // timeout / disconnect / interrupt → fail closed, never approve

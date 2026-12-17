@@ -1,14 +1,11 @@
 import { formatProviderResponseError } from "./provider-http-error.js";
-import { estimateCost } from "./llm-pricing.js";
+import { llmProbeReceipt } from "./llm-probe-receipt.js";
 import { providerFetch } from "./formal-budget-provider-scope.js";
 import { isFormalBudgetError } from "./formal-budget-errors.js";
 import { normalizeOllamaBaseUrl } from "./ollama-base-url.js";
 import { assertCustomProviderConnection } from "./provider-protocol.js";
 import { resolveModelCapabilityProfile } from "./model-capabilities.js";
-import {
-  projectEnvelopePricingContext,
-  projectUsagePricingContext,
-} from "./usage-pricing-context.js";
+import { projectEnvelopePricingContext } from "./usage-pricing-context.js";
 import {
   createOpenAIResponsesBody,
   normalizeOpenAIResponsesResponse,
@@ -19,7 +16,11 @@ import {
 // final answer. A 16-token probe can therefore receive HTTP 200 with only
 // reasoning_content and finish_reason=length from an otherwise usable model.
 const PROBE_OUTPUT_TOKENS = 1024;
-export const LLM_PROBE_SCHEMA = "chainlesschain.llm-connection-probe/v1";
+export {
+  LLM_PROBE_SCHEMA,
+  llmProbeReceipt,
+  priceLlmProbeUsage,
+} from "./llm-probe-receipt.js";
 
 const count = (value) => Number.isSafeInteger(value) && value >= 0;
 
@@ -95,65 +96,6 @@ export function normalizeLlmProbeUsage(provider, data, runtimeProtocol = null) {
   return Object.values(normalized).every(count)
     ? { ...normalized, ...projectEnvelopePricingContext(usage, data) }
     : null;
-}
-
-export function priceLlmProbeUsage(target, usage) {
-  if (
-    !usage ||
-    ![
-      usage.input_tokens,
-      usage.output_tokens,
-      usage.cache_read_input_tokens,
-      usage.cache_creation_input_tokens,
-    ].every(count)
-  )
-    return null;
-  const context = projectUsagePricingContext(usage);
-  const estimate = estimateCost({
-    provider: target.provider,
-    model: target.model,
-    inputTokens: usage.input_tokens,
-    outputTokens: usage.output_tokens,
-    cacheReadTokens: usage.cache_read_input_tokens,
-    cacheCreationTokens: usage.cache_creation_input_tokens,
-    ...context,
-    serviceTier: context.service_tier ?? "standard",
-    regionalProcessing: context.regional_processing === true,
-  });
-  return estimate.matched && Number.isFinite(estimate.totalCost)
-    ? estimate.totalCost
-    : null;
-}
-
-export function llmProbeReceipt(
-  target,
-  { ok = false, reply = null, usage = null } = {},
-) {
-  const normalizedUsage =
-    usage === null
-      ? null
-      : {
-          input_tokens: usage.input_tokens,
-          output_tokens: usage.output_tokens,
-          cache_read_input_tokens: usage.cache_read_input_tokens,
-          cache_creation_input_tokens: usage.cache_creation_input_tokens,
-          ...projectUsagePricingContext(usage),
-        };
-  return {
-    schema: LLM_PROBE_SCHEMA,
-    ok,
-    provider: target.provider,
-    model: target.model,
-    reply:
-      target.apiKey && typeof reply === "string"
-        ? reply.replaceAll(target.apiKey, "[REDACTED]")
-        : reply,
-    usage: normalizedUsage,
-    totalCostUsd: priceLlmProbeUsage(target, normalizedUsage),
-    currency: "USD",
-    costBasis: "token-estimate",
-    billingVerified: false,
-  };
 }
 
 export async function probeLlmConnection(
@@ -252,7 +194,7 @@ export async function probeLlmConnection(
     if (nativeResponses && (data?.error || data?.status !== "completed")) {
       throw new Error(
         data?.status === "incomplete" &&
-        data?.incomplete_details?.reason === "max_output_tokens"
+          data?.incomplete_details?.reason === "max_output_tokens"
           ? "The model responded but exhausted the test output limit before a final answer; this does not mean the connection settings are invalid"
           : "The Responses endpoint did not complete the connection test",
       );

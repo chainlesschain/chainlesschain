@@ -7,6 +7,14 @@ export const NATIVE_TASK_EDITION_2 = "native-maintenance-36plus9/v2";
 export const NATIVE_TASK_ERRATA_6 = "native-maintenance-36plus9/v2-errata-6";
 export const NATIVE_TASK_ERRATA_7 = "native-maintenance-36plus9/v2-errata-7";
 export const NATIVE_TASK_ERRATA_8 = "native-maintenance-36plus9/v2-errata-8";
+export const NATIVE_TASK_ERRATA_9 = "native-maintenance-36plus9/v2-errata-9";
+export const NATIVE_TASK_ERRATA_10 = "native-maintenance-36plus9/v2-errata-10";
+export const NATIVE_TASK_ERRATA_11 = "native-maintenance-36plus9/v2-errata-11";
+export const NATIVE_TASK_ERRATA_12 = "native-maintenance-36plus9/v2-errata-12";
+export const NATIVE_TASK_ERRATA_13 = "native-maintenance-36plus9/v2-errata-13";
+export const NATIVE_TASK_ERRATA_14 = "native-maintenance-36plus9/v2-errata-14";
+export const NATIVE_TASK_ERRATA_15 = "native-maintenance-36plus9/v2-errata-15";
+export const NATIVE_TASK_ERRATA_16 = "native-maintenance-36plus9/v2-errata-16";
 
 export const VERIFY01_REVIEW_SPECS = [
   {
@@ -649,10 +657,117 @@ const additionalErrata6Mutants = {
   ],
 };
 
+function animationBudgetMutants15() {
+  return [
+    {
+      name: "admit-one-extra-animation-canvas",
+      // The declared APNG frame count, per-frame scan and final canvas count
+      // enforce the same limit. Keep all pixel and integrity guards intact.
+      find: "frames > 200 ||",
+      replace: "frames > 201 ||",
+      additionalReplacements: [
+        { find: "declared > 200 ||", replace: "declared > 201 ||" },
+        {
+          find: "frames + extraCanvases > 200 ||",
+          replace: "frames + extraCanvases > 201 ||",
+        },
+      ],
+    },
+    {
+      name: "undercount-frames-at-canvas-limit",
+      find: "    frames,",
+      replace: "    frames: Math.min(frames, 199 - extraCanvases),",
+    },
+    {
+      name: "undercount-pixels-at-decoded-limit",
+      find: "decodedPixels: width * height * (frames + extraCanvases),",
+      replace:
+        "decodedPixels: Math.min(width * height * (frames + extraCanvases), 39_999_999),",
+    },
+    {
+      name: "invert-reported-animation-fallback-count",
+      find: "    extraCanvases,",
+      replace:
+        "    extraCanvases: frames + extraCanvases > 1 ? 1 - extraCanvases : 0,",
+    },
+  ];
+}
+
+function withLineEndings({ name, find, replace }) {
+  return {
+    name,
+    find,
+    replace,
+    alternatives: [
+      {
+        find: find.replaceAll("\n", "\r\n"),
+        replace: replace.replaceAll("\n", "\r\n"),
+      },
+    ],
+  };
+}
+
+// The same unit and model fields occur in other account responses. Bind each
+// change to the relevant branch, keeping the remaining public values intact.
+const lkBillingChecks16 = {
+  "verify-03": [
+    {
+      name: "reuse-lk-input-rate-for-output",
+      find: "outputPerMillion: number(row.output_token_price),",
+      replace: "outputPerMillion: number(row.input_token_price),",
+    },
+    {
+      name: "truncate-lk-pricing-model",
+      find: "model: text(data.name),",
+      replace: "model: text(data.name)?.slice(0, -1),",
+    },
+    withLineEndings({
+      name: "report-lk-pricing-in-usd",
+      find: 'unit: "算力",\n      tokenDivisor: 1000000,',
+      replace: 'unit: "USD",\n      tokenDivisor: 1000000,',
+    }),
+  ],
+  "verify-04": [
+    {
+      name: "omit-lk-usage-refund",
+      find: "total: counts(data.grand_total),",
+      replace: "total: { ...counts(data.grand_total), refunded_cost: 0 },",
+    },
+    withLineEndings({
+      name: "truncate-lk-usage-model",
+      find: "model: text(row.model),\n        type: text(row.model_type),",
+      replace:
+        "model: text(row.model)?.slice(0, -1),\n        type: text(row.model_type),",
+    }),
+    withLineEndings({
+      name: "report-lk-usage-in-usd",
+      find: 'unit: "算力",\n      scope: text(data.scope),',
+      replace: 'unit: "USD",\n      scope: text(data.scope),',
+    }),
+  ],
+};
+
 export function reviewSpecsForTaskEdition(edition, errata) {
   if (edition === undefined) return VERIFY01_REVIEW_SPECS;
   if (edition !== NATIVE_TASK_EDITION_2)
     throw new Error("unknown review task edition");
+  if (errata === NATIVE_TASK_ERRATA_16)
+    return reviewSpecsForTaskEdition(edition, NATIVE_TASK_ERRATA_15).map(
+      (spec) => {
+        const extra = lkBillingChecks16[spec.taskId];
+        if (!extra) return spec;
+        return {
+          ...spec,
+          mutants: [
+            ...spec.mutants,
+            ...extra.map((change) => ({
+              ...change,
+              sourcePath: "packages/cli/src/lib/lk-account-api.cjs",
+            })),
+          ],
+        };
+      },
+    );
   const matchBranch = "if (e.exact ? m === e.match : m.includes(e.match)) {";
   const additionalPricingMutants = [
     ...["sonnet", "haiku"].map((family) => ({
@@ -672,8 +787,19 @@ export function reviewSpecsForTaskEdition(edition, errata) {
     },
     {
       name: "unlisted-ark-third-party-inherits-doubao-price",
-      find: "if (!e.explicitOverride) {",
-      replace: 'if (!e.explicitOverride && p !== "volcengine") {',
+      // A third-party ID may also contain an unknown Seed version. Isolate
+      // the erroneous family match before a second guard can mask that fault.
+      ...(errata === NATIVE_TASK_ERRATA_15
+        ? {
+            find: matchBranch,
+            replace:
+              matchBranch +
+              '\n      if (p === "volcengine" && !e.explicitOverride && doubaoFamily.test(e.match) && !doubaoFamily.test(modelId)) return { in: e.in, out: e.out, pattern: e.match };',
+          }
+        : {
+            find: "if (!e.explicitOverride) {",
+            replace: 'if (!e.explicitOverride && p !== "volcengine") {',
+          }),
     },
     {
       name: "published-exact-price-has-wrong-input-rate",
@@ -692,11 +818,134 @@ export function reviewSpecsForTaskEdition(edition, errata) {
     },
   ];
   return VERIFY01_REVIEW_SPECS.map((spec) => {
+    if (errata === NATIVE_TASK_ERRATA_15) {
+      const account = "packages/cli/src/lib/lk-account-api.cjs";
+      if (spec.taskId === "verify-03")
+        return {
+          ...spec,
+          mutants: [
+            ...spec.mutants,
+            ...additionalPricingMutants,
+            {
+              name: "apply-lk-discount-twice",
+              sourcePath: account,
+              find: "inputPerMillion: number(row.input_token_price),",
+              replace:
+                "inputPerMillion: number(row.input_token_price * (row.current_time_discount ?? 1)),",
+            },
+            {
+              name: "change-lk-price-divisor",
+              sourcePath: account,
+              find: "tokenDivisor: 1000000,",
+              replace: "tokenDivisor: 1000,",
+            },
+          ],
+        };
+      if (spec.taskId === "verify-04")
+        return {
+          ...spec,
+          mutants: [
+            ...spec.mutants,
+            {
+              name: "subtract-lk-refund-twice",
+              sourcePath: account,
+              find: "total: counts(data.grand_total),",
+              replace:
+                "total: { ...counts(data.grand_total), cost: data.grand_total.cost - (data.grand_total.refunded_cost ?? 0) },",
+            },
+          ],
+        };
+      if (spec.taskId === "verify-30")
+        return {
+          ...spec,
+          // Changing the internal parser count invalidates otherwise valid
+          // declared animations before the caller can inspect any metadata.
+          // Check the returned count and admission limits independently.
+          mutants: [
+            ...spec.mutants.map((item) =>
+              item.name ===
+              "collapse-animation-frame-count-and-cumulative-budget"
+                ? {
+                    name: "collapse-reported-animation-frame-count",
+                    find: "    frames,",
+                    replace: "    frames: Math.min(frames, 1),",
+                  }
+                : item,
+            ),
+            ...animationBudgetMutants15(),
+          ],
+        };
+      if (spec.taskId === "verify-09") {
+        const strictResult =
+          "            cutoff,\n            entries: context.map((entry) => ({";
+        return {
+          ...spec,
+          mutants: [
+            ...spec.mutants,
+            withLineEndings({
+              name: "return-untrimmed-count-for-strict-prefix",
+              find: strictResult,
+              replace: strictResult.replace("cutoff,", "cutoff: count,"),
+            }),
+            withLineEndings({
+              name: "lose-retained-prefix-origin",
+              find:
+                strictResult +
+                "\n              message: entry.message,\n              origin: entry.origin ? { ...entry.origin } : null,",
+              replace:
+                strictResult +
+                "\n              message: entry.message,\n              origin: null,",
+            }),
+            withLineEndings({
+              name: "drop-last-retained-prefix-entry",
+              find: strictResult,
+              replace: strictResult.replace(
+                "context.map",
+                "context.slice(0, -1).map",
+              ),
+            }),
+          ],
+        };
+      }
+      if (spec.taskId === "verify-10")
+        return {
+          ...spec,
+          mutants: [
+            ...spec.mutants,
+            {
+              name: "reuse-inventory-by-name-and-size-alone",
+              find: "const encoded = JSON.stringify(files);",
+              replace:
+                "const encoded = JSON.stringify(files.map(({ name, size }) => [name, size]));",
+            },
+            {
+              name: "drop-last-cached-entry",
+              find: "cached.map((entry) => Object.freeze(entry))",
+              replace:
+                "cached.sort((a, b) => b.startedAt - a.startedAt || String(a.id).localeCompare(String(b.id))).slice(0, cached.length > 1 ? -1 : 1).map((entry) => Object.freeze(entry))",
+            },
+            {
+              name: "drop-last-partial-page-entry",
+              sourcePath: "packages/cli/src/lib/background-agent-supervisor.js",
+              find: "observeBackgroundAgentList(options, indexed.source, indexed.entries.length);",
+              replace:
+                "observeBackgroundAgentList(options, indexed.source, indexed.entries.length); if (cursor && sessions.length < limit) sessions.pop();",
+            },
+          ],
+        };
+    }
     if (
       [
         NATIVE_TASK_ERRATA_6,
         NATIVE_TASK_ERRATA_7,
         NATIVE_TASK_ERRATA_8,
+        NATIVE_TASK_ERRATA_9,
+        NATIVE_TASK_ERRATA_10,
+        NATIVE_TASK_ERRATA_11,
+        NATIVE_TASK_ERRATA_12,
+        NATIVE_TASK_ERRATA_13,
+        NATIVE_TASK_ERRATA_14,
+        NATIVE_TASK_ERRATA_15,
       ].includes(errata) &&
       additionalErrata6Mutants[spec.taskId]
     )
@@ -712,7 +961,10 @@ export function reviewSpecsForTaskEdition(edition, errata) {
     if (spec.taskId === "verify-34")
       return {
         ...spec,
-        runbookContract: "frozen-report-commands-and-outcomes/v2",
+        runbookContract:
+          errata === NATIVE_TASK_ERRATA_15
+            ? "frozen-report-commands-and-outcomes/v3"
+            : "frozen-report-commands-and-outcomes/v2",
       };
     return spec;
   });

@@ -11,6 +11,26 @@ import {
 } from "../../src/gateways/ws/ws-session-state.js";
 
 describe("WebSocket session state journal", () => {
+  it("retains only the last accepted input id through settlement and checkpoint hydration", () => {
+    const journal = createWsSessionState({ maxEvents: 1 });
+    appendWsSessionStateEvent(journal, "run.started", { requestId: "first" });
+    appendWsSessionStateEvent(journal, "run.settled", { requestId: "first" });
+    expect(
+      getWsSessionStateSnapshot(
+        hydrateWsSessionState(serializeWsSessionState(journal)),
+      ),
+    ).toMatchObject({
+      lastAcceptedRequestId: "first",
+      run: { status: "idle" },
+    });
+    appendWsSessionStateEvent(journal, "run.started", { requestId: "second" });
+    appendWsSessionStateEvent(journal, "run.settled", { requestId: "first" });
+    expect(getWsSessionStateSnapshot(journal)).toMatchObject({
+      lastAcceptedRequestId: "second",
+      run: { status: "running", requestId: "second" },
+    });
+  });
+
   it("replays TODO revision, approval, run, and opaque Plan state", () => {
     const journal = createWsSessionState({
       planSnapshot: {

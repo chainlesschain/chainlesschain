@@ -23,6 +23,7 @@ import { createPermissionRulesProvider } from "../../src/lib/permission-authorit
 import { PlanModeManager } from "../../src/lib/plan-mode.js";
 import { prepareCanonicalProviderContext } from "../../src/lib/context-memory-kernel/provider-context.js";
 import { SideEffectLedger } from "../../src/lib/side-effect-ledger.js";
+import { verifyAgentTerminal } from "../../src/lib/eval/stream-terminal.js";
 import {
   inputSubmissionDigest,
   appendSessionInputWithReceipt,
@@ -233,6 +234,70 @@ describe("runAgentHeadlessStream", () => {
     yield jsonObjs.map((o) => JSON.stringify(o)).join("\n") + "\n";
   }
 
+  it("validates images before prompt hooks and cancels during a hook without leaking the attachment to the next turn", async () => {
+    const { PNG_BYTES } = await import("../helpers/image-file-fixtures.js");
+    const cwd = mkdtempSync(path.join(tmpdir(), "cc-stream-attachments-"));
+    const image = path.join(cwd, "private-file.png");
+    const invalid = path.join(cwd, "invalid.png");
+    const stream = new PassThrough();
+    const hooks = (await import("../../src/lib/hooks-v2-runtime.js")).default;
+    const actual = hooks.executeHooks.bind(hooks);
+    const seen = [],
+      model = [];
+    const spy = vi
+      .spyOn(hooks, "executeHooks")
+      .mockImplementation(async (event, context, ...rest) => {
+        if (event !== "UserPromptSubmit")
+          return actual(event, context, ...rest);
+        seen.push(context);
+        if (context.prompt === "cancel") {
+          stream.end('{"type":"interrupt"}\n{"text":"plain"}\n');
+          await new Promise((resolve) => setImmediate(resolve));
+        }
+        return { blocked: false, decision: "continue", results: [] };
+      });
+    try {
+      writeFileSync(image, PNG_BYTES);
+      writeFileSync(invalid, "not an image");
+      const deps = baseDeps({
+        input: stream,
+        agentLoop: async function* (history) {
+          model.push(history.at(-1).content);
+          yield { type: "response-complete", content: "ok" };
+          yield { type: "run-ended", reason: "complete" };
+        },
+      });
+      stream.write(
+        JSON.stringify({ text: "invalid", images: [invalid] }) + "\n",
+      );
+      stream.write(JSON.stringify({ text: "cancel", images: [image] }) + "\n");
+      await runAgentHeadlessStream(
+        {
+          cwd,
+          persist: false,
+          settingsHooks: {},
+          useRegisteredMcp: false,
+          expandFileRefs: false,
+        },
+        deps,
+      );
+      expect(seen.map((c) => c.prompt)).toEqual(["cancel", "plain"]);
+      expect(seen[0].attachments).toEqual([
+        { mediaType: "image/png", sizeBytes: PNG_BYTES.length },
+      ]);
+      expect(JSON.stringify(seen)).not.toContain("private-file.png");
+      expect(JSON.stringify(seen)).not.toContain(PNG_BYTES.toString("base64"));
+      expect(seen[1]).not.toHaveProperty("attachments");
+      expect(model).toEqual(["plain"]);
+      expect(deps._lines.join("")).toContain("image attach failed");
+      expect(deps._lines.join("")).toContain('"interrupted":true');
+    } finally {
+      stream.destroy();
+      spy.mockRestore();
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
   it("reports unverifiable delivery on the declared IDE turn without carrying the request to later turns", async () => {
     const cwd = mkdtempSync(path.join(tmpdir(), "cc-stream-delivery-"));
     try {
@@ -436,11 +501,13 @@ describe("runAgentHeadlessStream", () => {
     // This scenario intentionally fails before a generator can emit an event.
     // eslint-disable-next-line require-yield
     const agentLoop = vi.fn(async function* () {
-      throw new TypeError("fetch failed", {
+      const failure = new TypeError("fetch failed", {
         cause: Object.assign(new Error("private endpoint"), {
           code: "ECONNREFUSED",
         }),
       });
+      failure.code = "UNRECOGNIZED_PRIVATE_PROVIDER_CODE";
+      throw failure;
     });
     const deps = baseDeps({ input: input({ text: "go" }), agentLoop });
     const outcome = await runAgentHeadlessStream(
@@ -449,20 +516,70 @@ describe("runAgentHeadlessStream", () => {
     );
     expect(outcome).toEqual({ exitCode: 1, turns: 1 });
     expect(agentLoop).toHaveBeenCalledTimes(1);
-    const terminal = parseEmitted(deps._lines).find(
-      (row) => row.type === "result" && row.is_error,
-    );
+    const rows = parseEmitted(deps._lines);
+    const terminal = rows.find((row) => row.type === "result" && row.is_error);
     expect(terminal).toMatchObject({
       subtype: "error",
       error: "fetch failed",
       turn: 1,
+      session_id: rows.find((row) => row.subtype === "init").session_id,
       error_details: {
         kind: "transport",
         name: "TypeError",
         causeCode: "ECONNREFUSED",
       },
     });
+    expect(terminal).not.toHaveProperty("code");
     expect(JSON.stringify(terminal)).not.toContain("private endpoint");
+  });
+
+  it("binds a failed IDE delivery to its session without masking exhausted requests as a trailing event", async () => {
+    const code = "DIAGNOSTIC_REQUEST_ALLOWANCE_EXHAUSTED";
+    const deps = baseDeps({
+      input: input({ text: "Save the draft." }),
+      agentLoop: async function* () {
+        yield {
+          type: "native-delivery-recovery",
+          kind: "physical-budget-exhausted",
+          remainingPhysicalRequests: 0,
+          reason: "delivery-unverified",
+        };
+        throw Object.assign(new Error("Delivery incomplete."), { code });
+      },
+    });
+    const run = await runAgentHeadlessStream(
+      { persist: false, expandFileRefs: false, useRegisteredMcp: false },
+      deps,
+    );
+    expect(run).toMatchObject({ exitCode: 1, turns: 1 });
+    const rows = parseEmitted(deps._lines);
+    const init = rows.find((row) => row.subtype === "init");
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        type: "native_delivery_recovery",
+        kind: "physical-budget-exhausted",
+        reason: "delivery-unverified",
+      }),
+    );
+    expect(rows.at(-2)).toMatchObject({
+      type: "result",
+      subtype: "error",
+      is_error: true,
+      code,
+      error: "Delivery incomplete.",
+      session_id: init.session_id,
+    });
+    expect(rows.at(-1)).toMatchObject({
+      type: "system",
+      subtype: "end",
+      session_id: init.session_id,
+    });
+    expect(
+      verifyAgentTerminal(deps._lines.join(""), { allowSessionEnd: true }),
+    ).toMatchObject({
+      terminalVerified: false,
+      failureCodes: ["result-is-error"],
+    });
   });
 
   it.each(["json", "stream-json", "IDE stream"])(

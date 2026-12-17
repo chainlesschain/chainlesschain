@@ -1325,6 +1325,13 @@ function isBackgroundAgentStateLockOwnerAlive(owner) {
   if (!isProcessExecutionAlive(target)) return false;
   const acquiredAt = Number(owner?.startedAt);
   if (!Number.isFinite(acquiredAt) || acquiredAt <= 0) return true;
+  // A live process born within the identity tolerance cannot prove PID
+  // reuse. During a fresh Windows keeper heartbeat, launching WMIC/CIM
+  // here can outlast the entire lock wait even after the keeper releases.
+  if (process.platform === "win32") {
+    const age = Date.now() - acquiredAt;
+    if (age >= 0 && age <= STATE_LOCK_OWNER_IDENTITY_TOLERANCE_MS) return true;
+  }
   const actualStartedAt = processStartTimeMs(target, { fresh: true });
   if (actualStartedAt === PROCESS_START_TIME_ABSENT) return false;
   if (!Number.isFinite(actualStartedAt)) return true;

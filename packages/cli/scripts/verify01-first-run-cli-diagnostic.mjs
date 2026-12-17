@@ -9,7 +9,6 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { runDiagnostic as installPublic } from "./verify01-public-install-diagnostic.mjs";
 import {
-  DIAGNOSTIC,
   modelEnvironment,
   inspectModelTrace,
   redactDiagnostic,
@@ -33,7 +32,7 @@ import {
   LLM_PROBE_SCHEMA,
   llmProbeReceipt,
   priceLlmProbeUsage,
-} from "../src/lib/llm-connection-probe.js";
+} from "../src/lib/llm-probe-receipt.js";
 
 const SELF = fileURLToPath(import.meta.url);
 const REPOSITORY = path.resolve(path.dirname(SELF), "../../..");
@@ -41,6 +40,20 @@ const PLAN = path.join(
   REPOSITORY,
   "docs/research/cli/verify01-plan-2026-10-04",
 );
+// This first installation predates the October 13 task and repair profiles.
+// Keep the released CLI, frozen plan and spending limits together.
+export const DIAGNOSTIC = Object.freeze({
+  projectCommit: "b2aa3aba082873570e85dce39b00754e5504ff37",
+  planDigest:
+    "sha256:665a5254c32a9a267cec5e5c85ccb52f938cd0884470546a92f58fae5dcf87a0",
+  publicVersion: "0.166.98",
+  publicReleaseCommit: "e0d4e9caaa0ce6a6145c0d5b66a53b9559e154c9",
+  provider: "volcengine",
+  model: "deepseek-v4-flash-ga-260731",
+  endpoint: "https://ark.cn-beijing.volces.com/api/v3",
+  maxTurns: 20,
+  estimatedSpendStopUSD: 0.25,
+});
 export const STAGES = Object.freeze([
   "install",
   "configure",
@@ -711,6 +724,7 @@ export async function runFirstRunDiagnostic({
             expectedFiles: task.expectedFiles,
             key,
           }),
+          CC_FORMAL_QUALITY_EVAL_PROVIDER: DIAGNOSTIC.provider,
           HOME: env.HOME,
         };
         const modelTimeout = Math.min(
@@ -731,6 +745,10 @@ export async function runFirstRunDiagnostic({
           model.stdout,
           task.expectedFiles,
           workspace,
+          {
+            expectedProvider: DIAGNOSTIC.provider,
+            expectedModel: DIAGNOSTIC.model,
+          },
         );
         toolEstimate = trace.estimatedCostUSD ?? null;
         save(path.join(root, "model-analysis.json"), trace, key);

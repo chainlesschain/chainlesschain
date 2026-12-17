@@ -590,3 +590,389 @@ code,
   text-align: center;
   font-size: 12px;
 }
+
+/* LK account summary and details. The dialog is in the webview's top layer. */
+.lk-card,
+.lk-dialog {
+  --lk-link: var(--vscode-textLink-foreground, #56a8ee);
+  --lk-line: color-mix(in srgb, var(--vscode-foreground) 15%, transparent);
+  --lk-tint: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
+  --lk-muted: var(--vscode-descriptionForeground, #aaa);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.lk-card {
+  margin-top: 16px;
+}
+.lk-card .hint {
+  margin: 6px 0 14px;
+}
+.lk-card button,
+#account-refresh,
+.lk-close,
+.lk-wallet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.lk-card button {
+  width: 100%;
+  font-size: 13px;
+}
+.lk-card button:not(#account),
+.lk-close {
+  color: var(--lk-link);
+  background: transparent;
+  border-color: transparent;
+}
+#account-details {
+  margin-top: 5px;
+  padding-bottom: 0;
+}
+#account-details:hover {
+  text-decoration: underline;
+}
+#account-result:not(:empty) {
+  margin-bottom: 16px;
+  border-top: 1px solid var(--lk-line);
+  padding-top: 12px;
+  font-size: 13px;
+}
+.lk-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lk-line + .lk-line {
+  margin-top: 8px;
+}
+.lk-line strong {
+  font-size: 16px;
+  text-align: right;
+}
+.lk-line .lk-secondary {
+  flex-shrink: 0;
+}
+.lk-dialog {
+  --pad: clamp(16px, 3vw, 28px);
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+  border: 1px solid var(--vscode-contrastBorder, var(--line));
+  border-radius: 13px;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 30%);
+  width: min(800px, 100% - 32px);
+  max-width: none;
+  max-height: min(88vh, 820px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.lk-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.lk-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+body:has(.lk-dialog[open]) {
+  overflow: hidden;
+}
+.lk-header,
+.lk-footer {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  flex-shrink: 0;
+  padding: 21px var(--pad);
+}
+.lk-header {
+  border-bottom: 1px solid var(--lk-line);
+}
+.lk-heading {
+  min-width: 0;
+}
+.lk-heading h2 {
+  font-size: 19px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.lk-secondary,
+.lk-caption {
+  font-size: 12px;
+  color: var(--lk-muted);
+  font-weight: 400;
+}
+.lk-heading p {
+  margin-top: 3px;
+  max-height: min(4.5em, 16vh);
+  overflow: auto;
+}
+.lk-wallet {
+  color: var(--lk-link);
+  background: color-mix(in srgb, var(--lk-link) 12%, transparent);
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  flex: none;
+}
+.lk-close {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  padding: 0;
+  margin-left: auto;
+  color: var(--vscode-foreground);
+}
+.lk-close:hover {
+  background: var(--lk-tint);
+}
+.lk-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 22px var(--pad);
+}
+.lk-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  margin-bottom: 18px;
+}
+.lk-metrics > div {
+  padding: 0 18px;
+}
+.lk-metrics > div:first-child {
+  padding-left: 0;
+}
+.lk-metrics > div + div {
+  border-left: 1px solid var(--lk-line);
+}
+.lk-metrics strong {
+  display: block;
+  font-size: clamp(20px, 3.3vw, 27px);
+  line-height: 1.3;
+  font-weight: 600;
+  margin: 5px 0;
+}
+.lk-metrics strong .lk-secondary,
+.lk-line strong .lk-secondary {
+  margin-left: 5px;
+}
+.lk-tabs {
+  display: flex;
+  gap: 28px;
+  border-bottom: 1px solid var(--lk-line);
+  margin-bottom: 16px;
+}
+.lk-tabs button {
+  border: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 10px 2px;
+  background: transparent;
+  color: var(--lk-muted);
+}
+.lk-tabs button[aria-selected="true"] {
+  color: var(--vscode-foreground);
+  font-weight: 600;
+  border-bottom-color: var(--lk-link);
+}
+.lk-tabs button:hover {
+  color: var(--lk-link);
+}
+.lk-dialog [role="tabpanel"]:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 4px;
+}
+.lk-table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  text-align: right;
+  font-size: 13px;
+  margin-top: 12px;
+}
+.lk-table th,
+.lk-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--lk-line);
+  vertical-align: middle;
+}
+.lk-table th {
+  background: var(--lk-tint);
+  color: var(--lk-muted);
+  font-weight: 500;
+  font-size: 12px;
+  padding-block: 9px;
+}
+.lk-table th:first-child {
+  border-radius: 7px 0 0 7px;
+}
+.lk-table th:last-child {
+  border-radius: 0 7px 7px 0;
+}
+.lk-table :is(th, td):first-child {
+  width: 34%;
+  text-align: left;
+}
+.lk-table td:first-child {
+  font-weight: 550;
+}
+#account-records .lk-table :is(th, td):nth-child(2) {
+  width: 27%;
+  text-align: left;
+}
+.lk-table tbody tr:hover {
+  background: var(--lk-tint);
+}
+.lk-pair .lk-secondary {
+  display: block;
+  margin-top: 3px;
+}
+.lk-table + p {
+  margin-top: 14px;
+}
+.lk-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--lk-muted);
+}
+.lk-state::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.lk-state.ok {
+  color: var(--vscode-testing-iconPassed, #65c79c);
+}
+.lk-state.warn,
+.lk-warning {
+  color: var(--vscode-editorWarning-foreground, #e8b764);
+}
+.lk-state.error {
+  color: var(--vscode-errorForeground, #f48771);
+}
+.vscode-light .lk-state.ok {
+  color: var(--vscode-testing-iconPassed, #187042);
+}
+.vscode-light :is(.lk-state.warn, .lk-warning) {
+  color: var(--vscode-editorWarning-foreground, #805206);
+}
+.vscode-light .lk-state.error {
+  color: var(--vscode-errorForeground, #b11b26);
+}
+.lk-warning,
+.lk-loading {
+  font-size: 13px;
+  padding: 10px 0;
+}
+.lk-warning:not(:last-child) {
+  margin-bottom: 10px;
+}
+.lk-loading {
+  text-align: center;
+  padding: 32px 0;
+}
+.lk-footer {
+  border-top: 1px solid var(--lk-line);
+  justify-content: space-between;
+  padding-block: 13px;
+}
+#account-refresh {
+  flex: none;
+  font-size: 13px;
+  padding: 5px 12px;
+}
+@media (max-width: 650px) {
+  .lk-dialog {
+    width: calc(100% - 20px);
+    max-height: calc(100vh - 20px);
+  }
+  .lk-header,
+  .lk-body {
+    padding-block: 14px;
+  }
+  .lk-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 6px;
+  }
+  .lk-metrics > div {
+    padding: 0 0 0 12px;
+  }
+  .lk-metrics > div:first-child {
+    padding-right: 8px;
+  }
+  .lk-metrics > div:last-child {
+    grid-column: 1/-1;
+    border-left: 0;
+    padding: 10px 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .lk-metrics > div:last-child strong {
+    font-size: 14px;
+  }
+  .lk-metrics > div:last-child > span:last-child {
+    margin-left: auto;
+  }
+  .lk-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .lk-table,
+  .lk-table tbody {
+    display: block;
+  }
+  .lk-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    border-top: 1px solid var(--lk-line);
+    gap: 8px;
+    padding: 13px 0;
+  }
+  .lk-table td,
+  .lk-table td:first-child,
+  #account-records .lk-table td:nth-child(2) {
+    border: none;
+    padding: 0;
+    width: auto;
+    text-align: left;
+  }
+  .lk-table td:nth-child(2)::before,
+  .lk-table td:nth-child(3)::before,
+  #account-records td:last-child::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--lk-muted);
+    font-size: 11px;
+  }
+  #account-prices td:last-child,
+  #account-records td:nth-child(3) {
+    grid-area: 1/2;
+    text-align: right;
+  }
+  #account-records td:nth-child(3)::before {
+    display: none;
+  }
+  #account-prices td:nth-child(3),
+  #account-records td:last-child {
+    text-align: right;
+  }
+  .lk-state {
+    justify-content: flex-end;
+  }
+}

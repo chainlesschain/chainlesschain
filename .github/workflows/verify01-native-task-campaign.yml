@@ -38,7 +38,7 @@ on:
         default: macos-15
         options: [macos-15, macos-26, macos-15-intel]
       substitute_macos:
-        description: "Run explicit planned macOS samples on the selected Windows or Linux host as functional substitutes"
+        description: "Use Windows or Linux for planned macOS slots in an explicit LK sample selection or complete prerelease check"
         type: boolean
         required: false
         default: false
@@ -73,6 +73,11 @@ on:
         default: false
       review_changes:
         description: "Opt in to generic change review within the existing model/request budgets; not acceptance evidence"
+        type: boolean
+        required: false
+        default: false
+      require_perfect:
+        description: "Fail the exact prerelease candidate check unless all 45 independent slots pass"
         type: boolean
         required: false
         default: false
@@ -201,6 +206,7 @@ jobs:
           packages/cli/test-node/verify01-openai-transport-preload.node-test.mjs
           packages/cli/test-node/verify01-native-provider-profile.node-test.mjs
           packages/cli/test-node/verify01-native-round-matrix.node-test.mjs
+          packages/cli/test-node/verify01-native-acceptance-report.node-test.mjs
           packages/cli/test-node/verify01-volcengine-fresh-round.node-test.mjs
           packages/cli/test-node/verify01-native-execution-budgets.node-test.mjs
           packages/cli/test-node/verify01-volcengine-historical-retry.node-test.mjs
@@ -234,6 +240,7 @@ jobs:
           VOLCENGINE_CREDENTIAL_PRESENT: ${{ secrets.VOLCENGINE_VERIFY01_API_KEY != '' }}
           LK_CREDENTIAL_PRESENT: ${{ secrets.LK_VERIFY01_API_KEY != '' }}
           REVIEW_CHANGES: ${{ inputs.review_changes && 'true' || 'false' }}
+          REQUIRE_PERFECT: ${{ inputs.require_perfect && 'true' || 'false' }}
           VOLCENGINE_API_KEY: ${{ inputs.fresh_volcengine_round && secrets.VOLCENGINE_VERIFY01_API_KEY || '' }}
           OPENAI_API_KEY: ${{ inputs.provider == 'openai' && secrets.OPENAI_API_KEY || '' }}
         run: |
@@ -334,12 +341,19 @@ jobs:
             }
             const selected = process.env.HOST_SELECTION;
             const ids = parseNativeSampleIds(process.env.SAMPLE_SELECTION);
+            if (process.env.REQUIRE_PERFECT === "true" &&
+                (!candidate || !["lk", "openai"].includes(provider) || selected !== "all" ||
+                 process.env.ENTRY_SELECTION !== "all" || ids || run || repairRun)) {
+              throw new Error("A perfect-pass check requires a fresh, complete prerelease campaign");
+            }
             if (process.env.EXISTING_FULL_DELIVERY === "true" && (!run || !ids)) throw new Error("Reading selected full campaign artifacts requires an existing run and explicit sample IDs");
             const macosRunner = process.env.MACOS_RUNNER || "macos-15";
             const substituteMacos = process.env.SUBSTITUTE_MACOS === "true";
+            const replaceMacosInFullCampaign = substituteMacos && selected === "all" &&
+              process.env.REQUIRE_PERFECT === "true" && provider === "lk" && Boolean(nativeManifest?.lkFollowup);
             if (provider === "lk") assertNativePrereleaseProject(candidate, {...project, provider, sampleIds: ids});
             if (substituteMacos) {
-              if (!["windows", "linux"].includes(selected)) throw new Error("macOS substitution requires one Windows or Linux host");
+              if (!replaceMacosInFullCampaign && !["windows", "linux"].includes(selected)) throw new Error("macOS substitution requires one Windows or Linux host or a complete LK prerelease check");
               assertNativeMacosSubstitutePackageSet(candidate, nativeManifest, project);
             }
             const alternateMacos = ["macos-26", "macos-15-intel"].includes(macosRunner);
@@ -361,14 +375,24 @@ jobs:
               const platform = nativeSamplePlatform(rows[0].group.split("-")[0], {substituteMacos, sampleIds: ids, provider});
               selectNativeSamples(plan, platform, rows[0].entry, ids);
             }
-            if (substituteMacos && !ids) throw new Error("macOS substitution requires explicit sample IDs");
+            if (substituteMacos && !ids && !replaceMacosInFullCampaign) throw new Error("macOS substitution requires explicit sample IDs");
             if (!run && provider === "volcengine" && !freshVolcengineRound) {
               assertUnfinishedNativeSamples(ids, {versionsFile: process.env.NATIVE_PACKAGE_SET_FILE || undefined});
             }
             const taskPlan = JSON.parse(fs.readFileSync("docs/research/cli/verify01-plan-2026-10-13-volcengine/plan.json", "utf8"));
-            const {LK_VERIFIED_REPAIR_POLICY} = await import("./packages/cli/scripts/verify01-lk-followup.mjs");
+            const {LK_VERIFIED_REPAIR_POLICY, LK_LINUX_JETBRAINS_RETRY_ID, LK_LINUX_JETBRAINS_RETRY_SAMPLE} = await import("./packages/cli/scripts/verify01-lk-followup.mjs");
+            if (nativeManifest?.lkFollowup?.id === LK_LINUX_JETBRAINS_RETRY_ID &&
+                (!candidate || provider !== "lk" || selected !== "linux" || entries.length !== 1 ||
+                 entries[0] !== "jetbrains" || ids?.length !== 1 || ids[0] !== LK_LINUX_JETBRAINS_RETRY_SAMPLE ||
+                 substituteMacos || run || repairRun)) throw new Error("The LK request-exhaustion retry is bound to the Linux JetBrains first run");
             const verifiedRepair = !run && provider === "lk" && JSON.parse(packageBinding.bytes.toString("utf8")).lkFollowup?.promptPolicy === LK_VERIFIED_REPAIR_POLICY;
-            if (repairRun && (!verifiedRepair || !ids || rows.length !== 1 || run || (substituteMacos && process.env.REPAIR_FULL_DELIVERY === "true"))) throw new Error("resuming correction requires explicit samples, their original execution host and entry, and the LK verified repair profile");
+            if (repairRun && (!verifiedRepair || !ids || rows.length !== 1 || run)) throw new Error("resuming correction requires explicit samples, their original execution host and entry, and the LK verified repair profile");
+            if (substituteMacos && process.env.REPAIR_FULL_DELIVERY === "true") {
+              if (!candidate || ids.length !== 1 || repairCommit !== process.env.GITHUB_SHA || nativeManifest.lkFollowup.maxCandidateCorrections !== 2) throw new Error("Full substitute recovery requires the same LK candidate campaign and a single interrupted sample");
+              const {substitutedCampaignCells} = await import("./packages/cli/scripts/verify01-native-acceptance-report.mjs");
+              const cell = substitutedCampaignCells(packageBinding, project.plan, project.revisionBinding).get(ids[0]);
+              if (!cell?.substitute_platform || cell.group !== rows[0].group) throw new Error("Full substitute recovery must retain the original execution host and entry");
+            }
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `verified_repair=${verifiedRepair && !repairRun}\n`);
             const twoRounds = verifiedRepair && JSON.parse(packageBinding.bytes.toString("utf8")).lkFollowup.maxCandidateCorrections === 2;
             if (process.env.RESUME_ROUND === "2" && !(twoRounds && repairRun)) throw new Error("second correction resume requires a two-round profile and the preceding correction run");
@@ -380,7 +404,15 @@ jobs:
               nativeExecutionBudgets(manifest, provider);
               if (!candidate) nativePublicPlanningContext(manifest);
             }
-            rows = nativeProviderCells(rows, taskPlan, ids, provider, {isolateJetbrains: freshVolcengineRound, isolateAllSamples: Boolean(budgetRetry) || lkFollowup, sampleIdsByGroup: budgetRetry?.sampleIdsByGroup, substituteMacos});
+            rows = nativeProviderCells(rows, taskPlan, ids, provider, {isolateJetbrains: freshVolcengineRound, isolateAllSamples: Boolean(budgetRetry) || lkFollowup, sampleIdsByGroup: budgetRetry?.sampleIdsByGroup, substituteMacos: substituteMacos && !replaceMacosInFullCampaign, replaceMacosInFullCampaign});
+            // Spread host startup across the nine original groups. Reorder
+            // validated cells only, including the substituted macOS slots.
+            if (replaceMacosInFullCampaign) {
+              const lanes = Map.groupBy(rows, row => row.substitute_platform ? "darwin-" + row.entry : row.group);
+              const rank = new Map();
+              for (const lane of lanes.values()) lane.forEach((row, index) => rank.set(row, index));
+              rows = rows.toSorted((a, b) => rank.get(a) - rank.get(b));
+            }
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify({include: rows})}\ngroups=${JSON.stringify([...new Set(rows.map(row => row.group))])}\n`);
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `acceptance_matrix=${JSON.stringify({include: rows.map(({group, cell_id, sample_ids, substitute_platform}) => ({group, cell_id, sample_ids, substitute_platform}))})}\n`);
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `sample_key=${sampleKey}\n`);
@@ -519,6 +551,21 @@ jobs:
           --warm-kotlin-compiler
           --project-dir packages/jetbrains-plugin
           --artifact-dir "${{ runner.temp }}/verify01-native-gradle"
+      - name: Verify the JetBrains UI client before filling the native cache
+        # A cache miss must not replace the native preparation and its own
+        # interruption evidence. Only this extra cache probe may fail softly.
+        id: native-gradle-ui
+        if: >-
+          matrix.entry == 'jetbrains' &&
+          steps.native-gradle-bootstrap.outcome == 'success' &&
+          steps.native-gradle-cache.outputs.cache-hit != 'true' &&
+          steps.native-gradle-cache.outputs.cache-primary-key != ''
+        continue-on-error: true
+        run: >-
+          node scripts/lib/verify01-gradle-bootstrap.mjs
+          --warm-ui-client
+          --project-dir packages/jetbrains-plugin
+          --artifact-dir "${{ runner.temp }}/verify01-native-gradle/ui-client"
       - name: Preserve JetBrains dependency preparation evidence
         if: ${{ always() && steps.native-gradle-bootstrap.outcome != '' && steps.native-gradle-bootstrap.outcome != 'skipped' }}
         uses: actions/upload-artifact@v6
@@ -528,10 +575,11 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Save verified JetBrains Gradle dependencies
-        # Record a successful bootstrap before later model execution can fail.
+        # A failed optional probe has a successful conclusion but a failed outcome.
         if: >-
           matrix.entry == 'jetbrains' &&
           steps.native-gradle-bootstrap.outcome == 'success' &&
+          steps.native-gradle-ui.outcome == 'success' &&
           steps.native-gradle-cache.outputs.cache-hit != 'true' &&
           steps.native-gradle-cache.outputs.cache-primary-key != ''
         uses: actions/cache/save@v5
@@ -587,6 +635,53 @@ jobs:
           path: ${{ runner.temp }}/tested-draft/acceptance
           github-token: ${{ github.token }}
           run-id: ${{ inputs.repair_existing_run || github.run_id }}
+      - name: Retrieve original full LK substitution report
+        if: inputs.repair_existing_full_delivery && inputs.substitute_macos
+        uses: actions/download-artifact@v7
+        with:
+          name: verify01-native-acceptance-report-${{ github.sha }}
+          path: ${{ runner.temp }}/tested-draft/campaign
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.repair_existing_run }}
+      - name: Identify the original LK correction attempt
+        if: inputs.repair_existing_full_delivery && inputs.substitute_macos
+        id: original-lk
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORIGINAL_RUN: ${{ inputs.repair_existing_run }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ORIGINAL_RUN" > "$RUNNER_TEMP/tested-draft/run.json"
+          node -e 'console.log("attempt=" + require(process.argv[1]).run_attempt)' "$RUNNER_TEMP/tested-draft/run.json" >> "$GITHUB_OUTPUT"
+      - name: Retrieve original JetBrains preparation evidence
+        if: inputs.repair_existing_full_delivery && inputs.substitute_macos && matrix.entry == 'jetbrains'
+        uses: actions/download-artifact@v7
+        with:
+          name: verify01-native-gradle-${{ env.REPAIR_ROUND == '2' && 'repair2-' || 'repair-' }}${{ matrix.cell_id }}-${{ steps.original-lk.outputs.attempt }}
+          path: ${{ runner.temp }}/tested-draft/gradle
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.repair_existing_run }}
+      - name: Require a verified external interruption before repeating a substitute correction
+        if: inputs.repair_existing_full_delivery && inputs.substitute_macos
+        shell: bash
+        env:
+          ORIGINAL_RUN: ${{ inputs.repair_existing_run }}
+          ORIGINAL_GROUP: ${{ matrix.group }}
+          ORIGINAL_SAMPLE: ${{ matrix.sample_ids }}
+        run: |
+          node --input-type=module <<'NODE'
+            import path from "node:path";
+            import {loadNativePackageSet} from "./packages/cli/scripts/verify01-native-task-campaign.mjs";
+            import {assertInterruptedSubstituteRepair, loadAcceptanceProject} from "./packages/cli/scripts/verify01-native-acceptance-report.mjs";
+            const env = process.env;
+            assertInterruptedSubstituteRepair({
+              directory: path.join(env.RUNNER_TEMP, "tested-draft"), source: env.GITHUB_SHA,
+              runId: env.ORIGINAL_RUN, repository: env.GITHUB_REPOSITORY,
+              sampleId: env.ORIGINAL_SAMPLE, group: env.ORIGINAL_GROUP, round: Number(env.REPAIR_ROUND),
+              packages: loadNativePackageSet(env.NATIVE_PACKAGE_SET_FILE),
+              project: loadAcceptanceProject(env.NATIVE_PROJECT_REVISION_FILE),
+            });
+          NODE
       - name: Run original project tasks through installed native entry
         timeout-minutes: 115
         shell: bash
@@ -598,7 +693,7 @@ jobs:
           EXECUTION_SOURCE_SHA: ${{ github.sha }}
           REPAIR_SOURCE_SHA: ${{ inputs.repair_existing_commit }}
           NATIVE_SAMPLES: ${{ matrix.sample_ids || inputs.sample_ids }}
-          SUBSTITUTE_MACOS: ${{ inputs.substitute_macos && 'true' || 'false' }}
+          SUBSTITUTE_MACOS: ${{ matrix.substitute_platform && 'true' || 'false' }}
           FETCH_DIAGNOSTICS: ${{ inputs.fetch_diagnostics && 'true' || 'false' }}
           REVIEW_CHANGES: ${{ inputs.review_changes && 'true' || 'false' }}
         run: |
@@ -733,6 +828,8 @@ jobs:
           SECOND_REPAIR_IDS: ${{ needs.plan_second_repair.outputs.sample_ids }}
           SECOND_PLAN_RESULT: ${{ needs.plan_second_repair.result }}
           REPAIR_PLAN_RESULT: ${{ needs.plan_verified_repair.result }}
+          REQUIRE_PERFECT: ${{ inputs.require_perfect && 'true' || 'false' }}
+          SUBSTITUTE_MACOS: ${{ inputs.substitute_macos && 'true' || 'false' }}
         run: |
           extra=()
           if [[ "$VERIFIED_REPAIR" == 'true' ]]; then
@@ -744,6 +841,10 @@ jobs:
             if [[ -n "$REPAIR_IDS" ]]; then test "$SECOND_PLAN_RESULT" = 'success'; fi
             mkdir -p "$RUNNER_TEMP/native-second-repair-artifacts"
             extra+=(--second-repair-dir "$RUNNER_TEMP/native-second-repair-artifacts" --second-repair-ids "$SECOND_REPAIR_IDS")
+          fi
+          if [[ "$REQUIRE_PERFECT" == 'true' ]]; then
+            extra+=(--require-complete-pass)
+            if [[ "$SUBSTITUTE_MACOS" == 'true' ]]; then extra+=(--substitute-macos); fi
           fi
           node packages/cli/scripts/verify01-native-acceptance-report.mjs --input-dir "$RUNNER_TEMP/native-acceptance-artifacts" \
             --source "${{ github.sha }}" --package-set-file "$NATIVE_PACKAGE_SET_FILE" --project-revision-file "$NATIVE_PROJECT_REVISION_FILE" \
@@ -767,7 +868,9 @@ jobs:
       REPAIR_ROUND: ${{ inputs.repair_existing_round || '1' }}
     strategy:
       fail-fast: false
-      max-parallel: 9
+      # Only isolated Linux checks run at higher concurrency. Generation
+      # and both correction stages retain their nine-job provider limit.
+      max-parallel: ${{ inputs.require_perfect && inputs.substitute_macos && inputs.provider == 'lk' && 15 || 9 }}
       matrix: ${{ fromJSON(needs.validate.outputs.acceptance_matrix) }}
     steps: &native_acceptance_steps
       - uses: actions/checkout@v5
@@ -926,7 +1029,7 @@ jobs:
     timeout-minutes: 115
     strategy:
       fail-fast: false
-      max-parallel: 9
+      max-parallel: ${{ inputs.require_perfect && inputs.substitute_macos && inputs.provider == 'lk' && 15 || 9 }}
       matrix: ${{ fromJSON(needs.plan_verified_repair.outputs.matrix) }}
     env:
       VERIFIED_REPAIR: 'true'
@@ -969,7 +1072,7 @@ jobs:
     timeout-minutes: 115
     strategy:
       fail-fast: false
-      max-parallel: 9
+      max-parallel: ${{ inputs.require_perfect && inputs.substitute_macos && inputs.provider == 'lk' && 15 || 9 }}
       matrix: ${{ fromJSON(needs.plan_second_repair.outputs.matrix) }}
     env:
       VERIFIED_REPAIR: 'true'

@@ -306,6 +306,27 @@ export function messagesToContextItems(messagesInput, options = {}) {
   const lastIndex = items.findLastIndex(
     (item) => item.kind !== "system-policy",
   );
+  // A just-completed round has not yet been seen by the model. Select its
+  // call and results ahead of older assistant turns and past summaries.
+  // This is still untrusted, optional evidence. A later turn restores the
+  // ordinary priority, and protected state and tool schemas always go first.
+  // A one-request delivery reminder follows the tool results in user role.
+  // Keep its normal task binding. Only the exact host object can be ignored
+  // when locating the freshest tool group, never a matching user string.
+  const tail = items[lastIndex];
+  const evidenceIndex =
+    options.deliveryReminder?.role === "user" &&
+    messages[tail?.sourceRef.eventSequence] === options.deliveryReminder
+      ? items.findLastIndex(
+          (item, index) => index < lastIndex && item.kind !== "system-policy",
+        )
+      : lastIndex;
+  const latest = items[evidenceIndex];
+  if (latest?.kind === "tool-evidence") {
+    const current = { ...latest, priority: 499_999 };
+    delete current.digest;
+    items[evidenceIndex] = normalizeContextItem(current);
+  }
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
     if (

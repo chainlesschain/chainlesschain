@@ -19,6 +19,8 @@ import {
   verifiedRepairOutcome,
 } from "../scripts/verify01-native-acceptance-report.mjs";
 import {
+  LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
+  LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
   lkFollowupGuidance,
   lkFollowupBudgets,
 } from "../scripts/verify01-lk-followup.mjs";
@@ -26,6 +28,168 @@ import { parseReviewTests } from "../scripts/verify01-review-runtime.mjs";
 
 const hash = (value) =>
   `sha256:${createHash("sha256").update(value).digest("hex")}`;
+
+test("v3 identifies authorized load failures without inferring a line or changing legacy feedback", () => {
+  const policy = LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY;
+  const paths = ["tests/one.test.js", "tests/two.test.js"];
+  const message = "Cannot read properties of undefined (reading 'value')";
+  const failure = {
+    stage: "candidate",
+    code: "TEST_LOAD_FAILED",
+    fileFailures: paths.map((file) => ({
+      name: `/workspace/${file}`,
+      message,
+    })),
+  };
+  for (const legacy of [undefined, LK_PUBLIC_FAILURE_FEEDBACK_POLICY])
+    assert.deepEqual(candidateFailureMessages(failure, paths, legacy), [
+      message,
+    ]);
+  assert.deepEqual(
+    candidateFailureMessages(failure, paths, policy),
+    paths.map((file) => `${file} — ${message}`),
+  );
+  for (const stage of ["baseline", "mutation"])
+    assert.deepEqual(
+      candidateFailureMessages({ ...failure, stage }, paths, policy),
+      [],
+    );
+});
+
+test("v3 keeps real public load locations and excludes unrelated files and host paths", () => {
+  const file = "tests/case.test.js";
+  const name = `/workspace/${file}`;
+  const failure = {
+    stage: "candidate",
+    code: "TEST_LOAD_FAILED",
+    fileFailures: [
+      {
+        name,
+        message:
+          "TypeError: invalid value\n" +
+          "    at /workspace/node_modules/private.js:9:4\n" +
+          `    at fixture (file://${name}:12:6)\n` +
+          `    at ${name}:20:3`,
+      },
+      { name, message: "Cannot import /private/host/config.js" },
+      { name, message: `Transform failed\n${name}:8:0: ERROR: parse error` },
+      { name, message: `TypeError\n    at ${name}:16` },
+      { name: `/private${name}`, message: "unrelated" },
+      { name: "/workspace/private.test.js", message: "unrelated" },
+      { name: "/workspace/tests/../private.test.js", message: "unrelated" },
+    ],
+  };
+  assert.deepEqual(
+    candidateFailureMessages(
+      failure,
+      [file],
+      LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
+    ),
+    [
+      `${file}:12:6 <- ${file}:20:3 — TypeError: invalid value`,
+      `${file} — Candidate test file failed to load.`,
+      `${file}:8:0 — Transform failed`,
+      `${file}:16 — TypeError`,
+    ],
+  );
+});
+
+test("LK accepts public load locations only through an explicit feedback policy", () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(
+      new URL(
+        "../../../docs/research/cli/verify01-package-sets/2026-12-16-lk-candidate189-errata11-release-v8.json",
+        import.meta.url,
+      ),
+    ),
+  );
+  const previous = lkFollowupBudgets(manifest, "lk");
+  manifest.lkFollowup.failureFeedbackPolicy = "public-failure-callsites-v3";
+  assert.deepEqual(lkFollowupBudgets(manifest, "lk"), previous);
+  manifest.lkFollowup.failureFeedbackPolicy = "unknown";
+  assert.throws(() => lkFollowupBudgets(manifest, "lk"));
+});
+
+test("opt-in feedback preserves distinct public call sites and a fifth failing test", () => {
+  const file = "packages/cli/__tests__/verify-followup-03.test.js";
+  const message = (line, col, detail) =>
+    `${detail}\n    at runner (/workspace/node_modules/vitest/runner.js:5:1)\n` +
+    `    at expectPriced (/workspace/${file}:11:19)\n    at /workspace/${file}:${line}:${col}`;
+  const failure = {
+    stage: "candidate",
+    failedTests: [
+      [42, 5, "dated alias", "expected 1 to be 0.8"],
+      [51, 5, "Haiku control", "expected 1 to be 0.8"],
+      [38, 41, "unknown OpenAI", "expected object to be null"],
+      [38, 41, "unknown Ark", "expected object to be null"],
+      [68, 5, "supported Ark fee", "expected doubao to be pro"],
+    ].map(([line, col, name, detail]) => ({
+      name,
+      messages: [message(line, col, detail), message(line, col, detail)],
+      difference: "actual vs expected\n".repeat(150),
+    })),
+  };
+  assert.equal(candidateFailureMessages(failure, [file]).length, 3);
+  const feedback = candidateFailureMessages(
+    failure,
+    [file],
+    LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
+  );
+  assert.equal(feedback.length, 5);
+  assert.deepEqual(
+    candidateFailureMessages(
+      failure,
+      [file],
+      LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
+    ),
+    feedback,
+  );
+  assert.ok(feedback[0].includes(`${file}:11:19 <- ${file}:42:5`));
+  assert.ok(feedback[1].includes(`${file}:11:19 <- ${file}:51:5`));
+  assert.match(feedback[2], /^unknown OpenAI/u);
+  assert.match(feedback[3], /^unknown Ark/u);
+  assert.match(feedback[4], /^supported Ark fee/u);
+  assert.doesNotMatch(feedback.join("\n"), /node_modules/u);
+  assert.ok(feedback.join("\n").length <= 5924);
+  const distinctValues = {
+    ...failure,
+    failedTests: [
+      { ...failure.failedTests[0], difference: "actual 1, expected 0.8" },
+      { ...failure.failedTests[0], difference: "actual 5, expected 2" },
+    ],
+  };
+  assert.equal(
+    candidateFailureMessages(
+      distinctValues,
+      [file],
+      LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
+    ).length,
+    2,
+  );
+  assert.deepEqual(
+    candidateFailureMessages(
+      { ...failure, stage: "mutation" },
+      [file],
+      LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
+    ),
+    [],
+  );
+  const many = {
+    ...failure,
+    failedTests: Array.from({ length: 10 }, (_, i) => ({
+      name: `public case ${i + 1}`,
+      messages: [message(100 + i, 5, "assertion failure")],
+      difference: "long diff\n".repeat(500),
+    })),
+  };
+  const bounded = candidateFailureMessages(
+    many,
+    [file],
+    LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
+  );
+  assert.equal(bounded.at(-1), "2 additional public test failures omitted.");
+  assert.ok(bounded.join("\n").length <= 5920);
+});
 test("public correction feedback keeps separate candidate sites below repeated runner frames", () => {
   const file = "tests/candidate.js";
   const message = (line) =>
@@ -157,6 +321,287 @@ for (const { taskId, source, file, operation, exception, mutation } of [
     assert.equal(repairableCandidate({ ...row, passed: true }, receipt), false);
     assert.deepEqual(candidateFailureMessages(failure, [file]), []);
   });
+
+const draftFile =
+  "packages/vscode-extension/__tests__/verify-followup-25.test.js";
+const missingManifest = [
+  "Error: ENOENT: no such file or directory, stat '/tmp/draft-test/6b04c3da-c1b5-4007-bd1a-c08241d1c5da/draft.json'",
+  "    at Object.stat (node:internal/fs/promises:1032:18)",
+  "    at /workspace/" + draftFile + ":32:12",
+  "    at file:///workspace/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20",
+].join("\n");
+
+function draftMutationEvidence(messages = [missingManifest]) {
+  const taskId = "verify-25";
+  const command = [
+    "node",
+    "/workspace/node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "/review/vitest.config.mjs",
+    "--configLoader",
+    "native",
+    "--reporter=json",
+  ];
+  const run = (argv, stdout = "", exitCode = 0) => ({
+    command: [...argv],
+    stdout,
+    stderr: "",
+    exitCode,
+    signal: null,
+    error: null,
+  });
+  const results = (file, errors = []) =>
+    JSON.stringify({
+      success: errors.length === 0,
+      numTotalTests: 2,
+      numPassedTests: 2 - errors.length,
+      numFailedTests: errors.length,
+      numPendingTests: 0,
+      testResults: [
+        {
+          name: "/workspace/" + file,
+          assertionResults: ["save", "prepare"].map((fullName, i) => ({
+            fullName,
+            status: errors[i] ? "failed" : "passed",
+            failureMessages: errors[i] ? [errors[i]] : [],
+          })),
+        },
+      ],
+    });
+  const changed = run(command, results(draftFile, messages), 1);
+  let failure;
+  assert.throws(
+    () => parseReviewTests({ ...changed, status: 1 }, { mutant: true }),
+    (error) => {
+      failure = error.diagnostics;
+      return failure.code === "MUTANT_NOT_REJECTED_BY_ASSERTION";
+    },
+  );
+  const receipt = {
+    taskId,
+    stage: "check",
+    pass: false,
+    failure,
+    tests: ["baseline", "candidate"].map((kind) => ({
+      kind,
+      total: 2,
+      passed: 2,
+      failed: 0,
+    })),
+    failedMutation: {
+      name: "delete-prior-draft-before-atomic-publication",
+      sourceSha256:
+        "3b2c1dacf9365f2a5dd850078650a2d6a30087a0252eabd9e2c80c9970849936",
+    },
+    executions: [
+      run(["node", "--version"]),
+      run(
+        command,
+        results("packages/cli/__tests__/unit/vscode-ext-draft-store.test.js"),
+      ),
+      run(
+        [...command, "--reporter=/review/public-assertion-reporter.mjs"],
+        results(draftFile),
+      ),
+      run([
+        "node",
+        "--check",
+        "/workspace/packages/vscode-extension/src/chat/draft-store.js",
+      ]),
+      changed,
+    ],
+  };
+  const row = {
+    taskId,
+    sampleId: taskId,
+    sourceScopePassed: true,
+    generationPassed: true,
+    frozenSourceAssessment: { exact: true, contentVerified: true },
+    setup: { pass: true },
+    passed: false,
+    candidateAcceptancePassed: false,
+    candidateDelivery: { passed: true, files: [{ file: draftFile }] },
+    check: {
+      pass: false,
+      failure,
+      tests: receipt.tests,
+      failedMutation: receipt.failedMutation,
+    },
+  };
+  const report = {
+    projectCommit: "880aa659c923a313bf682a87a854adaa36b76866",
+    acceptanceHost: "linux-docker",
+    samples: [row],
+  };
+  return { row, receipt, report };
+}
+
+test("verify-25 only attributes a missing durable manifest in the tested draft's own stat call", () => {
+  const eligible = ({ row, receipt, report }) =>
+    repairableCandidate(row, receipt, report);
+  assert.equal(
+    eligible(draftMutationEvidence([missingManifest, missingManifest])),
+    true,
+  );
+  for (const message of [
+    "Error: ENOENT",
+    missingManifest.replace("draft.json", "other.json"),
+    missingManifest.replace("stat '", "open '"),
+    missingManifest.replace("Object.stat", "Object.readFile"),
+    missingManifest.replace(draftFile, "helper.js"),
+    missingManifest.replace(":32:12", ""),
+    missingManifest + "\nError: worker exited",
+  ]) {
+    assert.equal(eligible(draftMutationEvidence([message])), false, message);
+    assert.equal(
+      eligible(draftMutationEvidence([missingManifest, message])),
+      false,
+      message,
+    );
+  }
+  for (const corrupt of [
+    ({ report }) => {
+      report.projectCommit = "a".repeat(40);
+    },
+    ({ row }) => {
+      row.frozenSourceAssessment.exact = false;
+    },
+    ({ row }) => {
+      row.candidateDelivery.files[0].file = "other.js";
+    },
+    ({ row }) => {
+      row.generationPassed = false;
+    },
+    ({ receipt }) => {
+      receipt.failedMutation.name = "unrelated";
+    },
+    ({ receipt }) => {
+      receipt.failedMutation.sourceSha256 = "a".repeat(64);
+    },
+    ({ receipt }) => {
+      receipt.tests.pop();
+    },
+    ({ receipt }) => {
+      receipt.executions.shift();
+    },
+    ({ receipt }) => {
+      receipt.executions[1].stdout = "";
+    },
+    ({ receipt }) => {
+      receipt.executions[2].exitCode = 124;
+    },
+    ({ receipt }) => {
+      receipt.executions[2].stdout = receipt.executions[1].stdout;
+    },
+    ({ receipt }) => {
+      receipt.executions[3].command[2] = "/workspace/other.js";
+    },
+    ({ receipt }) => {
+      receipt.executions[4].stdout = "{}";
+    },
+    ({ receipt }) => {
+      receipt.executions[4].signal = "SIGTERM";
+    },
+    ({ receipt }) => {
+      receipt.executions[4].error = "ETIMEDOUT";
+    },
+  ]) {
+    const proof = draftMutationEvidence();
+    corrupt(proof);
+    assert.equal(eligible(proof), false, String(corrupt));
+  }
+});
+
+test("verify-25 keeps the failed first correction bound to its draft and exposes only public guidance", (t) => {
+  const { options, save } = fixture(t, "mutation", "cli");
+  const { row, receipt, report } = draftMutationEvidence();
+  const { deliveryDir, acceptanceDir, source, packageSetDigest, planDigest } =
+    options;
+  const sampleId = row.sampleId;
+  const group = "linux-cli";
+  const plannedPlatform = "darwin";
+  const binding = {
+    projectCommit: report.projectCommit,
+    planDigest,
+    packageSetDigest,
+    group,
+    plannedPlatform,
+    executionSourceCommit: source,
+    selectedSampleIds: [sampleId],
+    verifiedRepair: true,
+  };
+  const text = "it('checks durable state', () => {});";
+  const file = draftFile;
+  const candidate = {
+    file,
+    path: sampleId + "/candidate/" + file,
+    bytes: text.length,
+    digest: hash(text),
+  };
+  save(deliveryDir, candidate.path, text);
+  save(deliveryDir, sampleId + "/tree-before.json", {
+    [file]: { digest: hash("old") },
+  });
+  row.verifiedRepair = {
+    checkReceiptDigest: hash("first"),
+    sourceSummaryDigest: hash("input"),
+  };
+  row.candidateDelivery.files[0].candidateDigest = candidate.digest;
+  row.check.receiptPath = "pack/check.json";
+  row.check.receiptDigest = save(acceptanceDir, row.check.receiptPath, receipt);
+  const sourceSummaryDigest = save(deliveryDir, "summary.json", {
+    ...binding,
+    schema: "chainlesschain.verify01-native-task-campaign/v1",
+    samples: [
+      {
+        sampleId,
+        taskId: row.taskId,
+        expectedFiles: [file],
+        candidates: [candidate],
+        verifiedRepair: row.verifiedRepair,
+      },
+    ],
+  });
+  const acceptance = {
+    ...binding,
+    ...report,
+    schema: "chainlesschain.verify01-native-task-acceptance/v1",
+    deliverySourceCommit: source,
+    sourceSummaryDigest,
+  };
+  save(acceptanceDir, sampleId + "/result.json", row);
+  save(acceptanceDir, "summary.json", acceptance);
+  const args = {
+    ...options,
+    group,
+    plannedPlatform,
+    projectCommit: report.projectCommit,
+    task: { id: row.taskId, expectedFiles: [file] },
+    sample: { id: sampleId },
+    repairRound: 2,
+  };
+  assert.equal(canContinueRejectedDraft(acceptanceDir, acceptance, 2), true);
+  const { evidence } = testedDraft(args);
+  assert.equal(evidence.firstPassCheckReceiptDigest, hash("first"));
+  assert.equal(evidence.checkReceiptDigest, row.check.receiptDigest);
+  assert.deepEqual(evidence.files, [{ file, digest: candidate.digest }]);
+  assert.equal(evidence.messages.length, 1);
+  assert.match(evidence.messages[0], /Assert.*durable draft/u);
+  assert.doesNotMatch(
+    evidence.messages[0],
+    /delete-prior|ENOENT|draft\.json|\/tmp|\/workspace/u,
+  );
+  for (const repairRound of [1, 3])
+    assert.throws(() => testedDraft({ ...args, repairRound }));
+  save(deliveryDir, candidate.path, text + " ");
+  assert.throws(() => testedDraft(args), /digest mismatch/);
+  save(acceptanceDir, row.check.receiptPath, { ...receipt, pass: true });
+  assert.throws(
+    () => canContinueRejectedDraft(acceptanceDir, acceptance, 2),
+    /digest mismatch/,
+  );
+});
 
 function fixture(t, stage, entry = "jetbrains") {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-verified-repair-"));

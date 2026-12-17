@@ -1,5 +1,10 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
+## [0.37.225] - Candidate
+
+- Recommend CLI 0.166.189 for resuming large file reads after context compaction. The CLI preserves the next page, file version and encoding.
+- Verify Unicode search offsets, UTF-16LE readback and overwrite protection through the VS Code chat panel and a local CLI process.
+
 ## [0.37.224] - 2026-12-14
 
 - Recommend CLI 0.166.188 for unattended task execution and checklist continuation.

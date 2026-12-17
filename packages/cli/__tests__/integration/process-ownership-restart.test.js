@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import { executing } from "../helpers/linux-process-state.js";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -8,15 +9,6 @@ const brokerUrl = new URL(
   "../../src/lib/process-execution-broker/index.js",
   import.meta.url,
 ).href;
-function executing(pid) {
-  try {
-    const stat = fs.readFileSync(`/proc/${pid}/stat`, "utf8");
-    return !["Z", "X"].includes(stat.slice(stat.lastIndexOf(")") + 2)[0]);
-  } catch (error) {
-    if (error.code === "ENOENT") return false;
-    throw error;
-  }
-}
 
 describe.skipIf(process.platform !== "linux")(
   "real Broker restart admission",

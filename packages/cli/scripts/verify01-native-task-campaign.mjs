@@ -35,11 +35,13 @@ import {
 import { parseAgentStream } from "../src/lib/eval/stream-terminal.js";
 import {
   NATIVE_DELIVERY_RECOVERY_POLICY,
+  NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY,
   usesCandidateExecutionPreflight,
   canContinueNativeDelivery,
   isNativeDeliveryRecoveryPolicy,
   usesCandidateStaticPreflight,
 } from "../src/lib/native-delivery-recovery.js";
+import { NATIVE_REQUEST_BUDGET_ENV } from "../src/lib/native-request-budget.js";
 import { CANDIDATE_PREFLIGHT_ENV } from "../src/lib/native-candidate-execution-preflight.js";
 import {
   nativeExecutionBudgets,
@@ -55,7 +57,15 @@ import {
 } from "./verify01-prerelease-package-set.mjs";
 import {
   NATIVE_TASK_EDITION_2,
-  NATIVE_TASK_ERRATA_8,
+  NATIVE_TASK_ERRATA_9,
+  NATIVE_TASK_ERRATA_10,
+  NATIVE_TASK_ERRATA_11,
+  NATIVE_TASK_ERRATA_12,
+  NATIVE_TASK_ERRATA_13,
+  NATIVE_TASK_ERRATA_14,
+  NATIVE_TASK_ERRATA_15,
+  NATIVE_TASK_ERRATA_16,
+  isUnattendedTaskErrata,
   isEditionTwoRunbook,
   assertNativeTaskEditionPair,
   loadNativeProjectRevision,
@@ -131,6 +141,44 @@ export function loadNativePackageSet(versionsFile) {
     versions: Object.freeze({ ...manifest.versions }),
     packageSetDigest: hash(bytes),
     bytes,
+  };
+}
+
+// Bind the selected policy even if installation fails before runtime negotiation.
+export function nativeSampleRecoveryBinding(manifest, provider) {
+  const recoveryPolicy = manifest?.nativeDeliveryRecovery;
+  if (recoveryPolicy === undefined) return {};
+  assert.equal(
+    provider,
+    "lk",
+    "native delivery recovery currently requires the LK follow-up provider",
+  );
+  assert.ok(isNativeDeliveryRecoveryPolicy(recoveryPolicy));
+  return { recoveryPolicy };
+}
+
+export function nativeInstallFailure(stderr) {
+  const host = { passed: false, failureStage: "host_preparation" };
+  if (
+    /^npm error code ETIMEDOUT\s*$/mu.test(stderr) &&
+    /^npm error network read ETIMEDOUT\s*$/mu.test(stderr)
+  )
+    return {
+      ...host,
+      failureCode: "npm-network-read-timeout",
+      failure: "npm network read ETIMEDOUT",
+    };
+  const tarball =
+    /^npm error 404 Not Found - GET (https:\/\/registry\.npmjs\.org\/[\w@./%-]+\/-\/[\w.+%-]+\.tgz) - Not found\s*$/mu.exec(
+      stderr,
+    );
+  const unavailable = tarball && /^npm error code E404\s*$/mu.test(stderr);
+  return {
+    ...host,
+    failureCode: unavailable ? "npm-tarball-http-404" : "npm-install-failed",
+    failure: unavailable
+      ? `npm E404 GET ${tarball[1]}`
+      : "selected CLI package install failed",
   };
 }
 
@@ -324,6 +372,7 @@ export function nativeTaskPrompt(
   {
     repairedSource = false,
     modelTurns = 20,
+    recoveryPolicy,
     followupGuidance = "",
     repairEvidence,
     verifiedRepairPolicy = false,
@@ -340,7 +389,7 @@ export function nativeTaskPrompt(
   const execution = substitutePlatform
     ? `functional substitute on ${substitutePlatform} for ${group}`
     : `native ${group} execution`;
-  const unattended = task.taskErrata === NATIVE_TASK_ERRATA_8;
+  const unattended = isUnattendedTaskErrata(task.taskErrata);
   const executionGuidance = unattended
     ? "Execute the next authorized step yourself. Continue through the evidence, saved delivery and final readback. Ask for input only if a required step is genuinely blocked."
     : `You have ${modelTurns} model turns.`;
@@ -356,6 +405,9 @@ Only write ${task.expectedFiles.join(", ")}. Include copyable repository-root co
 The independent checker verifies the document and runs the underlying commands on the frozen source. Report only observations available in this workspace.
 ${executionGuidance} Save the document and read it back before finishing.`;
   }
+  if (!spec.doc && recoveryPolicy === NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY)
+    followupGuidance +=
+      "\nBefore implementing tests, record a concise public contract in your test comments or case descriptions. Identify the visible export, a real call site, the source of the expected value, and matching positive and negative cases. Save an initial runnable draft early. Read it back, check imports and public assertions against that draft, and distinguish actual check results from checks still pending.";
   let introduction = `This is an unseeded ${execution}, sample ${sample.id}, kind ${sample.kind}. ${unattended ? "Start with the frozen source and an empty delivery." : followupGuidance ? "No previous candidate is supplied. This follow-up includes an explicit source/fixture guidance policy." : "No previous candidate or repair feedback is supplied."}`;
   if (repairEvidence) {
     const finding =
@@ -886,6 +938,10 @@ export async function runNativeCampaign(options) {
     assert.ok(repairInput, "repair source requires a tested draft");
     assert.match(repairSourceSha, /^[a-f0-9]{40}$/u);
   }
+  const recoveryBinding = nativeSampleRecoveryBinding(
+    packageManifest,
+    provider,
+  );
   const recoveryEnabled = usesNativeDeliveryRecovery(packageManifest, entry);
   providerProfile = nativeProviderProfile(provider, { budgets });
   const runtimeProvider =
@@ -940,6 +996,7 @@ export async function runNativeCampaign(options) {
     "packages/cli/scripts/verify01-prerelease-package-set.mjs",
     "packages/cli/src/lib/eval/stream-terminal.js",
     "packages/cli/src/lib/native-delivery-recovery.js",
+    "packages/cli/src/lib/native-request-budget.js",
     "packages/cli/src/lib/workspace-delivery-receipt.js",
     "packages/cli/scripts/verify01-first-run-cli-diagnostic.mjs",
     `${planRoot}/plan.json`,
@@ -1281,6 +1338,7 @@ export async function runNativeCampaign(options) {
       ...revisionMetadata,
       versions,
       ...packageBinding,
+      ...recoveryBinding,
       ...(fetchDiagnostics
         ? {
             fetchDiagnostics: {
@@ -1378,6 +1436,8 @@ export async function runNativeCampaign(options) {
           plannedPlatform: summary.plannedPlatform,
           sample,
           task,
+          failureFeedbackPolicy:
+            packageManifest?.lkFollowup?.failureFeedbackPolicy,
         });
         for (const { file, bytes } of draft.files)
           fs.writeFileSync(path.join(workspace, file), bytes);
@@ -1403,7 +1463,10 @@ export async function runNativeCampaign(options) {
           ],
           install,
         );
-        assert.ok(installed.ok, "selected CLI package install failed");
+        if (!installed.ok) {
+          row.host = nativeInstallFailure(installed.stderr);
+          throw new Error(row.host.failureCode);
+        }
         const lock = json(path.join(install, "package-lock.json")),
           locked = lock.packages["node_modules/chainlesschain"];
         assert.equal(locked.version, versions.cli);
@@ -1533,18 +1596,7 @@ export async function runNativeCampaign(options) {
         );
         assert.ok(row.selfCheck.passed, row.selfCheck.failureCode);
       }
-      if (packageManifest?.nativeDeliveryRecovery !== undefined) {
-        assert.equal(
-          provider,
-          "lk",
-          "native delivery recovery currently requires the LK follow-up provider",
-        );
-        assert.ok(
-          isNativeDeliveryRecoveryPolicy(
-            packageManifest.nativeDeliveryRecovery,
-          ),
-        );
-        row.recoveryPolicy = packageManifest.nativeDeliveryRecovery;
+      if (row.recoveryPolicy !== undefined) {
         if (recoveryEnabled) {
           // Check the selected runtime before admitting model requests.
           const runtimePolicyFile = path.resolve(
@@ -1578,6 +1630,7 @@ export async function runNativeCampaign(options) {
                   runtime.NATIVE_DELIVERY_EARLY_PREFLIGHT_POLICY,
                   runtime.NATIVE_DELIVERY_SAVED_TEST_PREFLIGHT_POLICY,
                   runtime.NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY,
+                  runtime.NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY,
                 ].includes(row.recoveryPolicy),
                 "selected CLI lacks the requested candidate preflight",
               );
@@ -1627,7 +1680,28 @@ export async function runNativeCampaign(options) {
         maximumResponseBytes: 16 * 1024 * 1024,
         allowTextOnlyRequests: true,
         budgetCheckpoint: recoveryEnabled,
+        ...(row.recoveryPolicy === NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY
+          ? { requestBudgetDirectory: root }
+          : {}),
+        stagedBudgetCheckpoint:
+          provider === "lk" &&
+          (row.recoveryPolicy === NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY ||
+            [
+              NATIVE_TASK_ERRATA_9,
+              NATIVE_TASK_ERRATA_10,
+              NATIVE_TASK_ERRATA_11,
+              NATIVE_TASK_ERRATA_12,
+              NATIVE_TASK_ERRATA_13,
+              NATIVE_TASK_ERRATA_14,
+              NATIVE_TASK_ERRATA_15,
+              NATIVE_TASK_ERRATA_16,
+            ].includes(revisionBinding?.taskErrata)),
       });
+      if (broker.requestBudgetBinding) {
+        environment[NATIVE_REQUEST_BUDGET_ENV] = JSON.stringify(
+          broker.requestBudgetBinding,
+        );
+      }
       capability = broker.childKey;
       secrets.push(capability);
       setNativeBrokerCapability(environment, providerProfile, capability);
@@ -1708,6 +1782,7 @@ export async function runNativeCampaign(options) {
         independentProfile: true,
       };
       const prompt = nativeTaskPrompt(task, taskSpec, sample, {
+        recoveryPolicy: row.recoveryPolicy,
         repairedSource: revisionBinding !== null,
         verifiedRepairPolicy,
         maxCandidateCorrections,

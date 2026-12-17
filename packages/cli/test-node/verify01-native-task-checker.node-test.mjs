@@ -15,6 +15,7 @@ import {
 } from "../scripts/verify01-native-task-checker.mjs";
 import {
   loadNativePackageSet,
+  nativeSampleRecoveryBinding,
   VERSIONS,
 } from "../scripts/verify01-native-task-campaign.mjs";
 import {
@@ -141,6 +142,35 @@ test("the shared npm cache is mounted only for locked dependency installation", 
   const check = reviewDockerArgs({ ...options, command: ["node", "--test"] });
   assert.equal(check[check.indexOf("--network") + 1], "none");
   assert.ok(!check.some((arg) => arg.includes("/tmp/npm-cache")));
+});
+
+test("early install failure retains the selected policy without claiming runtime recovery", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "native-policy-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const file = path.join(root, "versions.json");
+  const manifest = {
+    schema: "chainlesschain.native-package-set/v1",
+    versions: VERSIONS,
+    nativeDeliveryRecovery: "native-delivery-recovery-v5",
+  };
+  fs.writeFileSync(file, JSON.stringify(manifest));
+  const { versions, packageSetDigest } = loadNativePackageSet(file);
+  const row = {
+    sampleId: "verify-09",
+    versions,
+    packageSetDigest,
+    generationPassed: false,
+  };
+  const source = { versions, packageSetDigest, samples: [row] };
+  assert.throws(
+    () => assertNativePackageSet(source, file),
+    /recovery policy differs/u,
+  );
+  Object.assign(row, nativeSampleRecoveryBinding(manifest, "lk"));
+  assert.doesNotThrow(() => assertNativePackageSet(source, file));
+  assert.equal(row.generationPassed, false);
+  assert.deepEqual(nativeSampleRecoveryBinding(null, "lk"), {});
+  assert.throws(() => nativeSampleRecoveryBinding(manifest, "openai"));
 });
 
 test("package set checker independently rejects missing, changed or mismatched version bindings", (t) => {

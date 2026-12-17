@@ -200,6 +200,22 @@ function* runLocked(targetPath, fn, opts, asynchronous) {
           retryJitterMs,
         }))
       ) {
+        // A synchronous identity probe can spend the remaining wait on an
+        // owner that has already released. Make one non-waiting exclusive
+        // attempt, without probing or reclaiming a replacement owner.
+        if (
+          failIfUnavailable &&
+          timeoutMs > 0 &&
+          incumbent &&
+          pathStatus(_fs, lockDir) === "absent"
+        ) {
+          try {
+            acquireOwnedDirectory(_fs, lockDir, owner);
+            held = true;
+          } catch (lastError) {
+            acquisitionError = lastError;
+          }
+        }
         break;
       }
     }

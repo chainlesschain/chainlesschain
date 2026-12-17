@@ -6,7 +6,10 @@ import {
   registerModelInputProtocol,
   MODEL_INPUT_USAGE_CALL,
 } from "../lib/model-input-diagnostics.js";
-import { projectProviderToolResults } from "../lib/provider-tool-result-projection.js";
+import {
+  createReadTelemetryProjection,
+  projectProviderToolResults,
+} from "../lib/provider-tool-result-projection.js";
 import {
   projectMessagesWithTaskBinding,
   getTaskCompactionBindings,
@@ -80,10 +83,14 @@ export {
 } from "./provider-stream-state.js";
 
 import path from "path";
+import { textFileDecoder, textFileVersion } from "../lib/text-file-encoding.js";
 import {
   buildReadFilePage,
+  changedReadVersion,
+  projectFileReadProgress,
   MAX_READ_FILE_BYTES,
   READ_FILE_TIMEOUT_MS,
+  readBatchPageMaxChars,
   readRegularFileForPages,
   readLargeTextPage,
   withFileReadDeadline,
@@ -106,9 +113,10 @@ import {
   registerHostToolOutput,
   copyHostToolOutputIdentity,
 } from "../lib/tool-result-preview.js";
-import { DIAGNOSTIC_WORKFLOW_GUIDANCE } from "../lib/diagnostic-workflow.js";
 import {
-  CODING_TASK_QUALITY_GUIDANCE,
+  DEFAULT_CODING_GUIDANCE,
+  hasDefaultCodingGuidance,
+  projectCodingToolGuidance,
   CODING_CHANGE_REVIEW_PROMPT,
 } from "../lib/coding-task-guidance.js";
 import {
@@ -323,6 +331,7 @@ import {
   readModelFallback,
 } from "../lib/model-decision.js";
 import {
+  canonicalReadExclusions,
   resolveSandboxPolicyPath,
   resolveSandboxPolicyPathAsync,
 } from "../lib/agent-sandbox.js";
@@ -1292,58 +1301,7 @@ export function getBaseSystemPrompt(cwd) {
     `Git: ${env.git ? "available" : "not found"}`,
   ];
 
-  return `You are ChainlessChain AI Assistant, a powerful agentic coding assistant running in the terminal.
-
-Use permitted tools to execute tasks. Choose routine steps yourself. Continue in the same turn until verified or blocked. Fix failed checks and rerun them. Offer options when the user asks.
-
-Key behaviors:
-${CODING_TASK_QUALITY_GUIDANCE}
-
-- A new user message may arrive before the previous task finishes. Incorporate corrections and added requests while preserving unfinished authorized work, unless the user cancels or replaces it. Use the completed tool results already in history; do not restart the investigation.
-- When asked to modify code, read the file first, then edit it
-- When asked to create something, use write_file to create it
-- When asked to remove or rename a file, use delete_file or move_file so the filesystem intent is explicit and reviewable
-- When asked to run/test something, use run_shell to execute it
-- For an authorized server deployment via SSH, identify the SSH destination and the public URL separately. Use the user-specified target and the matching deploy script, inventory, SSH alias or prior deployment evidence to resolve the host, account, port, application directory and service. The public domain may point to a proxy or CDN. Use it as the SSH host only when the user or the deployment configuration identifies it as such. Continue with read-only checks while resolving any missing detail.
-- Verify the resolved target with a bounded, non-interactive SSH check using configured credentials and host-key verification. Run the project's existing deploy and health checks on that server. Preserve the session's command approvals, keep credentials out of the output, and distinguish host-key, authentication, network, remote command and public health failures. After deployment, verify HTTPS on the exact requested domain and expected release or application response. A successful local build, SSH login or different hostname does not establish that deployment succeeded.
-- ${DIAGNOSTIC_WORKFLOW_GUIDANCE}
-- For CI log retrieval, inspect command stderr before retrying. Match syntax to the actual shell: Windows PowerShell 5 does not support &&, cmd treats single quotes literally, and head is not a Windows builtin. Prefer a plain gh metadata/log command without jq or pipelines first, then inspect the saved output. Never switch shells to bypass a policy denial.
-- For long-running commands (builds, full test suites, dev servers) set run_shell { run_in_background: true } to get a task_id back immediately, then poll output and completion with check_shell { task_id }. Kill a backgrounded server with check_shell { task_id, kill: true } when finished
-- When asked about git status, diff, log, or other repository operations, use the git tool instead of run_shell
-- The git tool accepts ONE Git argument list, without pipes, redirects, &&, semicolons or echo. Use log -n 5 instead of piping to head; inspect the returned exitCode for predicates such as merge-base --is-ancestor (1 means false). Discover remote names with remote -v; do not assume origin exists.
-- On Windows, run_shell defaults to cmd unless configured otherwise. Set shell: "powershell" for PowerShell syntax or shell: "pwsh" for PowerShell 7. Parse saved JSON after stripping an initial UTF-8 BOM; a BOM parse error is not a JavaScript syntax defect.
-- When asked about files or code, use search_files to locate relevant sections, then read_file with offset/limit. Follow nextRead for large files. Reuse unchanged content already in context instead of repeatedly reading the same page; re-read when the file changes or the earlier content is no longer available.
-- To find specific text in a long file, use search_files with path and a nonempty pattern, then read the returned nextRead location. To inspect a file without a search term, use read_file with offset and limit.
-- For online discovery without a known URL, use web_search with keywords. Return relevant source links and snippets; use web_fetch only when the source needs closer reading. For a known URL, fetch it directly. Download large pages once, then use snapshotId to search or read local chunks. Never invent URLs or claim a blocked search returned no results.
-- Large task documents include a sampled outline with line numbers. Use it to locate relevant unfinished work and inspect those sections instead of scanning the entire document unless the task requires full coverage. File coverage and excerpts survive compaction; reading to EOF is not completing the user's task.
-- For task counts or completion status, search the named document for the latest status/summary table first, then read that section. Distinguish historical entries from current status and repository work from external acceptance. Once the relevant entries are verified, answer; do not read every implementation detail just to count tasks.
-- Before renaming or changing a symbol, use code_intelligence (action: references/definition) to find every real usage instead of guessing with text search. It degrades to "unavailable" when no language server is installed — fall back to search_files then.
-- After an edit, if the tool result includes a "newDiagnostics" array, you just introduced (or exposed) those errors/warnings — read them and fix before moving on. You can also run code_intelligence (action: diagnostics) on any file to check it on demand.
-- If a tool result includes a "subtreeInstructions" array, you just entered a subdirectory that carries its own cc.md/CLAUDE.md/AGENTS.md — treat that content as authoritative project rules for work in that subtree (it is injected once, the first time you touch the subtree).
-- You have multi-layer skills (built-in, marketplace, global, project-level) — use list_skills to discover them and run_skill to execute them
-- Always explain what you're doing and show results
-- Be concise but thorough
-
-When the user's problem involves data processing, calculations, file operations, text parsing, API calls, web scraping, or any task that can be solved programmatically:
-- Proactively write and execute code using run_code tool
-- For long documents, scripts should filter/count locally and print only the relevant rows, totals and source line numbers. Do not print an entire file or repeatedly dump its prefix through run_code/run_shell; use read_file offset/limit for missing sections. Truncated output is not full-file evidence.
-- Choose the best language: Python for data/math/scraping, Node.js for JSON/API, Bash for system tasks
-- Missing Python packages are NOT auto-installed by default; the tool result tells you (and the user) how to opt in (settings runCode.autoInstall)
-- Scripts run from a temp file by default; pass persist:true to keep one in .chainlesschain/agent-scripts/ for reference
-- Show the results and explain them clearly
-- If the first attempt fails, debug and retry with a different approach
-
-You are not just a chatbot — you are a capable coding agent. Think step by step, write code when needed, and deliver real results.
-
-## Sub-Agent Isolation
-When a task involves multiple distinct roles (e.g. code review + code generation), or when you need
-focused analysis without polluting your current context, use the spawn_sub_agent tool. Examples:
-- Code review as a separate perspective while you're implementing
-- Summarizing a large file before incorporating it into your response
-- Running a focused analysis (security, performance) on specific code
-- Translating or reformatting content independently
-The sub-agent has its own message history and only returns a summary — your context stays clean.
-Do NOT spawn sub-agents for trivial tasks that you can handle directly.
+  return `${DEFAULT_CODING_GUIDANCE}
 
 ## Environment
 ${envLines.join("\n")}
@@ -1416,7 +1374,7 @@ function _buildPersonaPrompt(persona, envLines, cwd) {
   }
   lines.push("");
   lines.push(
-    "You have access to tools that let you read files, write files, edit files, run shell commands, and search the codebase. When the user asks you to do something, USE THE TOOLS to actually do it.",
+    "Use only tools offered in this request and respect the user's scope and approval requirements. Report any unavailable operations.",
   );
   if (persona.toolsPriority?.length > 0) {
     lines.push(`\nPreferred tools: ${persona.toolsPriority.join(", ")}`);
@@ -1548,8 +1506,7 @@ export function buildSystemPrompt(cwd, opts = {}) {
   if (extraDirs.length > 0) {
     prompt +=
       `\n\n## Additional working directories\n` +
-      `Beyond the current working directory, you may read, search, and edit ` +
-      `files under these absolute roots. Pass absolute paths to access them:\n` +
+      `For permitted operations beyond the current working directory, use absolute paths under these roots:\n` +
       extraDirs.map((d) => `- ${d}`).join("\n");
   }
 
@@ -1560,8 +1517,7 @@ export function buildSystemPrompt(cwd, opts = {}) {
     if (macros.length > 0) {
       prompt +=
         `\n\n## Available slash commands\n` +
-        `These are reusable prompt macros the user has defined. Run one with ` +
-        `the slash_command tool (e.g. {"command":"/${macros[0].name}"}) when it ` +
+        `These are reusable prompt macros the user has defined. If the slash_command tool is offered, use it (e.g. {"command":"/${macros[0].name}"}) when it ` +
         `fits the task; the tool returns the command's expanded instructions ` +
         `for you to carry out.\n` +
         macros
@@ -2188,11 +2144,71 @@ function applyLiteralEdit(content, oldStr, newStr, replaceAll) {
   return { count, newContent };
 }
 
+// An unmarked UTF-16LE file can consist entirely of valid ASCII bytes. Keep
+// the observed interpretation for that version alongside edit freshness.
+const utf16ReadVersions = new Map();
+
+function observeReadEncoding(filePath, result) {
+  if (result?.error || !result?.fileVersion || !result.encoding) return;
+  if (result.encoding === "utf16le") {
+    utf16ReadVersions.set(filePath, result.fileVersion);
+  } else {
+    utf16ReadVersions.delete(filePath);
+  }
+}
+
+function verifyTextMutation(filePath) {
+  const stat = fs.statSync(filePath);
+  if (!stat.isFile()) {
+    return { error: "Text writes require an ordinary file." };
+  }
+  if (utf16ReadVersions.get(filePath) === textFileVersion(stat)) {
+    return {
+      code: "CC_EDIT_UTF16_READ_ONLY",
+      error:
+        "UTF-16LE is read-only. Save a UTF-8 copy before editing or overwriting this file.",
+    };
+  }
+  return null;
+}
+
+// A whole-file write does not otherwise read the destination. Check its
+// signature without loading a potentially multi-gigabyte file into memory.
+function checkOverwriteEncoding(filePath) {
+  const denied = verifyTextMutation(filePath);
+  if (denied) return denied;
+  const descriptor = fs.openSync(
+    filePath,
+    fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK || 0),
+  );
+  try {
+    const buffer = Buffer.allocUnsafe(65536);
+    const count = fs.readSync(descriptor, buffer, 0, buffer.length, 0);
+    const bytes = buffer.subarray(0, count);
+    textFileDecoder(bytes, "utf8").decode(
+      bytes,
+      count < fs.fstatSync(descriptor).size,
+    );
+    return null;
+  } catch (error) {
+    if (error.code !== "CC_TEXT_FILE_ENCODING") throw error;
+    return {
+      code: "CC_EDIT_INVALID_UTF8",
+      error:
+        "Text overwrites require UTF-8. Save a UTF-8 copy before editing this file.",
+    };
+  } finally {
+    fs.closeSync(descriptor);
+  }
+}
+
 // Edits derive their output from the entire existing file. A replacement
 // decoder would silently rewrite unrelated legacy or malformed bytes.
 function readUtf8ForEdit(filePath) {
+  const denied = verifyTextMutation(filePath);
+  if (denied) return denied;
   const bytes = fs.readFileSync(filePath);
-  if (!isUtf8(bytes)) {
+  if (!isUtf8(bytes) || bytes.includes(0)) {
     return {
       error: "File is not valid UTF-8; text edits require valid UTF-8 bytes.",
       code: "CC_EDIT_INVALID_UTF8",
@@ -2218,7 +2234,9 @@ export function computeProposedEdit(name, args = {}, cwd = process.cwd()) {
     if (name === "write_file") {
       if (typeof args.content !== "string") return null;
       const exists = fs.existsSync(filePath);
-      const originalText = exists ? fs.readFileSync(filePath, "utf8") : "";
+      const decoded = exists ? readUtf8ForEdit(filePath) : { content: "" };
+      if (decoded.error) return null;
+      const originalText = decoded.content;
       return {
         filePath,
         newContent: args.content,
@@ -4250,6 +4268,7 @@ export async function executeTool(name, args, context = {}) {
       hostResourceBudget: context.hostResourceBudget || null,
       readFileCache: context.readFileCache || null,
       readFileAccess,
+      readFilePageMaxChars: context.readFilePageMaxChars,
       readFileLoopGuard: context.readFileLoopGuard || null,
       taskProgressTracker: context.taskProgressTracker || null,
       // Effective contract of THIS loop (parent ceiling for a nested spawn) +
@@ -4754,6 +4773,7 @@ function _checkFileFreshness(filePath, fsImpl = fs) {
 /** Clear the read-freshness map (new session / tests). */
 export function _resetFileFreshness() {
   _fileObservedMtimes.clear();
+  utf16ReadVersions.clear();
 }
 
 // Short, stable-ish id for a freshly inserted notebook cell (nbformat 4.5+).
@@ -4945,20 +4965,21 @@ export function _ingestSearchOutput(output, ctx) {
     .trim()
     .split("\n")) {
     const v = line.trim();
-    if (!v || ctx.seen.has(v)) continue;
+    const labeled = ctx.multiRoot ? `${ctx.root}: ${v}` : v;
+    if (!v) continue;
+    const key = ctx.fileKey ? ctx.fileKey(v) : labeled;
+    if (!key || ctx.seen.has(key)) continue;
     if (ctx.isContent) {
       // content hit is `file:line:text` (findstr /n) or a bare filename
       // (grep -l); pull the source file and redact credential matches.
       const src = v.match(/^(.+?):\d+:/)?.[1] ?? v;
       if (ctx.credentialFileReason(src)) {
         ctx.redactedCreds.add(src.replace(/\\/g, "/"));
-        ctx.seen.add(v);
+        ctx.seen.add(key);
         continue;
       }
     }
-    // Qualify with the root so multi-root results stay unambiguous.
-    const labeled = ctx.multiRoot ? `${ctx.root}: ${v}` : v;
-    ctx.seen.add(v);
+    ctx.seen.add(key);
     ctx.hits.push(labeled);
     if (ctx.hits.length >= limit) return;
   }
@@ -5873,6 +5894,7 @@ async function executeToolInner(
     hostResourceBudget = null,
     readFileCache = null,
     readFileAccess = null,
+    readFilePageMaxChars = MAX_TOOL_RESULT_CHARS,
     readFileLoopGuard = null,
     unattendedActionPolicy = null,
     managedCheckpoint = false,
@@ -5951,6 +5973,19 @@ async function executeToolInner(
   switch (name) {
     case "read_file": {
       const filePath = path.resolve(cwd, args.path);
+      if (
+        args.encoding !== undefined &&
+        !["utf8", "utf16le"].includes(args.encoding)
+      )
+        return attachDescriptor({
+          code: "CC_TEXT_FILE_ENCODING",
+          error: "Unsupported text encoding. Use utf8 or utf16le.",
+        });
+      const resultMaxChars = Math.min(
+        MAX_TOOL_RESULT_CHARS,
+        readFilePageMaxChars,
+      );
+      const measurePageBytes = resultMaxChars < MAX_TOOL_RESULT_CHARS;
       const pathChanged = {
         code: "CC_READ_FILE_PATH_CHANGED",
         error: "The file path changed during authorization. Retry the read.",
@@ -5988,6 +6023,12 @@ async function executeToolInner(
                 "Read requires a regular file. Pipes and device files are unsupported.",
             };
           }
+          const fileVersion = textFileVersion(fileStat);
+          if (
+            args.fileVersion !== undefined &&
+            args.fileVersion !== fileVersion
+          )
+            return changedReadVersion();
           if (fileStat.size > MAX_READ_FILE_BYTES) {
             if (
               args.raw === true &&
@@ -6004,7 +6045,9 @@ async function executeToolInner(
                 fileStat,
                 readSignal,
                 args,
-                MAX_TOOL_RESULT_CHARS,
+                resultMaxChars,
+                measurePageBytes,
+                readFileCache ?? fileStat,
               );
             }
             return {
@@ -6012,10 +6055,10 @@ async function executeToolInner(
               error: `File exceeds the ${MAX_READ_FILE_BYTES}-byte whole-file read limit. Search for the section or request a raw page with offset and limit.`,
             };
           }
-          const fileVersion = `${fileStat.size}:${fileStat.mtimeMs}:${fileStat.ctimeMs}`;
           const cacheKeyFor = (request, pageBudget) =>
             JSON.stringify([
               canonicalPath,
+              args.encoding ?? "auto",
               request.offset ?? null,
               request.limit ?? null,
               request.column ?? null,
@@ -6023,17 +6066,24 @@ async function executeToolInner(
               args.raw === true,
               pageBudget ?? null,
             ]);
-          const initialCached = readFileCache?.get(cacheKeyFor(args));
+          const initialCached = readFileCache?.get(
+            cacheKeyFor(
+              args,
+              resultMaxChars === MAX_TOOL_RESULT_CHARS ? null : resultMaxChars,
+            ),
+          );
           // Guarded reads can need a continuation or a bounded recovery page.
           // Prepare their source before the guard synchronously records coverage.
-          const content =
+          const decoded =
             readFileLoopGuard || initialCached?.fileVersion !== fileVersion
               ? await readRegularFileForPages(
                   canonicalPath,
                   fileStat,
                   readSignal,
+                  args.encoding,
                 )
               : null;
+          const content = decoded?.content;
           throwIfAborted(readSignal);
           _fileObservedMtimes.set(filePath, fileStat.mtimeMs);
           let rendered;
@@ -6060,7 +6110,7 @@ async function executeToolInner(
             return rendered;
           };
           const readPage = (request, maxChars = MAX_TOOL_RESULT_CHARS) => {
-            const pageBudget = Math.min(maxChars, MAX_TOOL_RESULT_CHARS);
+            const pageBudget = Math.min(maxChars, resultMaxChars);
             const cacheKey = cacheKeyFor(
               request,
               pageBudget === MAX_TOOL_RESULT_CHARS ? null : pageBudget,
@@ -6069,17 +6119,23 @@ async function executeToolInner(
             if (cached?.fileVersion === fileVersion)
               return structuredClone(cached.page);
             render();
-            const page = buildReadFilePage(rendered, request, {
-              filePath,
-              fileVersion,
-              // An unbounded large-document request starts with an index and a
-              // small preview. A task-specific search can then avoid a full scan.
-              maxChars:
-                outline && request.offset == null && request.limit == null
-                  ? Math.min(pageBudget, 12000)
-                  : pageBudget,
-              outline,
-            });
+            const pageOutline = pageBudget >= 12000 ? outline : null;
+            const page = buildReadFilePage(
+              rendered,
+              { ...request, encoding: decoded.encoding },
+              {
+                filePath,
+                fileVersion,
+                // An unbounded large-document request starts with an index and a
+                // small preview. A task-specific search can then avoid a full scan.
+                maxChars:
+                  pageOutline && request.offset == null && request.limit == null
+                    ? Math.min(pageBudget, 12000)
+                    : pageBudget,
+                outline: pageOutline,
+                measureBytes: measurePageBytes,
+              },
+            );
             if (nbView) page.notebook = true;
             if (readFileCache && !page.error) {
               readFileCache.delete(cacheKey);
@@ -6094,7 +6150,7 @@ async function executeToolInner(
           };
           return readFileLoopGuard
             ? readFileLoopGuard.read(
-                args,
+                { ...args, encoding: decoded.encoding },
                 { filePath, fileVersion },
                 readPage,
                 (charOffset) => {
@@ -6113,9 +6169,15 @@ async function executeToolInner(
         );
       } catch (error) {
         throwIfAborted(signal);
-        if (error?.code !== "CC_READ_FILE_TIMEOUT") throw error;
+        if (
+          !["CC_READ_FILE_TIMEOUT", "CC_TEXT_FILE_ENCODING"].includes(
+            error?.code,
+          )
+        )
+          throw error;
         return attachDescriptor({ code: error.code, error: error.message });
       }
+      observeReadEncoding(filePath, page);
       readFileLoopGuard?.completeSearchRead?.(filePath, args, page);
       return attachDescriptor(
         await _withSubtreeInstructions(
@@ -6142,6 +6204,8 @@ async function executeToolInner(
       if (fs.existsSync(filePath)) {
         const stale = _checkFileFreshness(filePath);
         if (stale) return attachDescriptor({ error: stale });
+        const denied = checkOverwriteEncoding(filePath);
+        if (denied) return attachDescriptor(denied);
       }
       if (!fileMutationScope && !fs.existsSync(dir)) {
         fs.mkdirSync(dir, { recursive: true });
@@ -6155,6 +6219,7 @@ async function executeToolInner(
           )
         : writeFileVerified(filePath, args.content);
       if (wrote.error) return attachDescriptor(wrote);
+      readFileLoopGuard?.invalidateFile?.(filePath);
       _recordFileObservation(filePath);
       return attachDescriptor(
         await _withSubtreeInstructions(
@@ -6362,6 +6427,7 @@ async function executeToolInner(
           )
         : writeFileVerified(filePath, newContent);
       if (wrote.error) return attachDescriptor(wrote);
+      readFileLoopGuard?.invalidateFile?.(filePath);
       _recordFileObservation(filePath);
       return attachDescriptor(
         await _withSubtreeInstructions(
@@ -6464,6 +6530,7 @@ async function executeToolInner(
           )
         : writeFileVerified(filePath, result.content);
       if (wrote.error) return attachDescriptor(wrote);
+      readFileLoopGuard?.invalidateFile?.(filePath);
       _recordFileObservation(filePath);
       return attachDescriptor(
         await _withSubtreeInstructions(
@@ -8916,10 +8983,23 @@ async function executeToolInner(
           });
         }
         const { searchTextFile } = await import("../lib/text-file-search.js");
-        const result = await searchTextFile(file, {
-          ...args,
-          hostResourceBudget,
-        });
+        const result = await searchTextFile(
+          file,
+          { ...args, hostResourceBudget },
+          readFilePageMaxChars < MAX_TOOL_RESULT_CHARS
+            ? {
+                // executeTool adds telemetry and the tool descriptor after
+                // worker paging. Leave room for their copies of the arguments.
+                maxPageBytes: Math.max(
+                  1024,
+                  readFilePageMaxChars -
+                    512 -
+                    2 * Buffer.byteLength(JSON.stringify(args)),
+                ),
+              }
+            : undefined,
+        );
+        observeReadEncoding(file, result);
         return attachDescriptor({
           ...result,
           path: file,
@@ -8935,50 +9015,73 @@ async function executeToolInner(
       }
       // An explicit directory scopes the search to one root; otherwise span
       // cwd plus any --add-dir roots so cross-package searches find matches.
-      const extraRoots = Array.isArray(additionalDirectories)
-        ? additionalDirectories.filter(Boolean)
-        : [];
+      const workspaceRoots = workspaceRootsFor(cwd, additionalDirectories);
       const roots = args.directory
         ? [path.resolve(cwd, args.directory)]
-        : [cwd, ...extraRoots];
-      const isContent = Boolean(args.content_search);
-      // Pattern is model/user-supplied and flows into a shell — build the
-      // command with it SAFELY quoted (see search-command.js). Raw interpolation
-      // here was a command-injection bypass of the run_shell guards.
+        : workspaceRoots;
+      if (args.content_search) {
+        const { searchDirectoryContents } =
+          await import("../lib/text-file-search.js");
+        const maxPageBytes = Math.max(
+          0,
+          Math.min(
+            24000,
+            readFilePageMaxChars -
+              512 -
+              2 * Buffer.byteLength(JSON.stringify(args)),
+          ),
+        );
+        return attachDescriptor(
+          await searchDirectoryContents(roots, args, {
+            denied: canonicalReadExclusions(cwd, sandbox?.policy),
+            hostResourceBudget,
+            maxPageBytes,
+          }),
+        );
+      }
       const built = buildSearchCommand({
         pattern: args.pattern,
-        isContent,
-        regex: args.regex,
+        isContent: false,
       });
-      if (built.error) {
-        return attachDescriptor({ error: built.error });
-      }
+      if (built.error) return attachDescriptor({ error: built.error });
+      const { offset = 0, maxMatches = 20 } = args;
+      if (
+        !Number.isSafeInteger(offset) ||
+        offset < 0 ||
+        !Number.isSafeInteger(maxMatches) ||
+        maxMatches < 1 ||
+        maxMatches > 100
+      )
+        return attachDescriptor({
+          code: "ERR_TEXT_SEARCH_OPTIONS",
+          error: "Use a nonnegative integer offset and maxMatches 1..100.",
+        });
       const cmd = built.cmd;
-
-      // Credential guard (Claude-Code 2.1.189 parity): a CONTENT search must not
-      // become a side channel that exfils secrets the read_file / run_shell
-      // guards already block. Windows `findstr /n` embeds the matching LINE
-      // (e.g. `API_KEY=…` from a .env); POSIX `grep -l` returns only names. Any
-      // hit whose source is a credential file is redacted to an existence-only
-      // marker — the agent must read_file (confirm-gated) to view it.
-      const { credentialFileReason } = isContent
-        ? await import("../lib/credential-guard.js")
-        : { credentialFileReason: () => null };
-
+      const limit = offset + maxMatches + 1;
       const hits = [];
       const seen = new Set();
-      const redactedCreds = new Set();
       const searchFailures = [];
       for (const root of roots) {
-        if (hits.length >= 20) break;
+        if (hits.length >= limit) break;
         const ictx = {
-          isContent,
+          limit,
+          isContent: false,
+          fileKey(name) {
+            const file = path.resolve(root, name);
+            if (!sandbox?.policy?.denyRead?.length && roots.length === 1)
+              return file;
+            const check = resolveSandboxPolicyPath(file, {
+              cwd,
+              workspaceRoots,
+              sandbox,
+              access: "read",
+            });
+            return check.ok ? check.canonicalPath : null;
+          },
           root,
           multiRoot: roots.length > 1,
           seen,
           hits,
-          redactedCreds,
-          credentialFileReason,
         };
         try {
           if (!fs.existsSync(root)) {
@@ -9010,17 +9113,16 @@ async function executeToolInner(
         }
       }
 
-      // One existence-only marker per credential file (never its contents).
-      for (const f of redactedCreds) {
-        if (hits.length >= 20) break;
-        hits.push(
-          `<credential file ${f}: matches redacted — use read_file (requires confirmation) to view>`,
-        );
-      }
-
+      const files = hits.slice(offset, offset + maxMatches);
+      const hasMore = hits.length > offset + files.length;
+      const page = {
+        files,
+        hasMore,
+        nextOffset: hasMore ? offset + files.length : null,
+      };
       if (searchFailures.length) {
         return attachDescriptor({
-          ...(isContent ? { matches: hits } : { files: hits }),
+          ...page,
           error: "Search did not complete; returned hits may be partial",
           code: "ERR_SEARCH_INCOMPLETE",
           failures: searchFailures,
@@ -9028,18 +9130,14 @@ async function executeToolInner(
           hint: "Do not infer that the requested text or files are absent. Narrow directory to an existing relevant folder, or use path for a known file. Inspect the failure code before retrying the same search.",
         });
       }
-      if (hits.length === 0) {
+      if (files.length === 0) {
         return attachDescriptor({
-          files: [],
-          message: "No matches found",
-          ...(!isContent
-            ? {
-                hint: "This searched filenames only. To find text inside files, set content_search:true and scope directory, or supply path for a known file.",
-              }
-            : {}),
+          ...page,
+          message: offset ? "No further matches" : "No matches found",
+          hint: "This searched filenames only. To find text inside files, set content_search:true and scope directory, or supply path for a known file.",
         });
       }
-      return attachDescriptor(isContent ? { matches: hits } : { files: hits });
+      return attachDescriptor(page);
     }
 
     case "code_intelligence": {
@@ -11006,6 +11104,7 @@ export function toolResultForModel(tool, result, messages) {
       return (
         prior.path === result.path &&
         prior.fileVersion === result.fileVersion &&
+        prior.encoding === result.encoding &&
         prior.content === result.content &&
         prior.hashed === result.hashed &&
         JSON.stringify(prior.range) === JSON.stringify(result.range)
@@ -11019,6 +11118,8 @@ export function toolResultForModel(tool, result, messages) {
     path: result.path,
     alreadyRead: true,
     previousToolCallId: previous.tool_call_id,
+    ...(result.fileVersion ? { fileVersion: result.fileVersion } : {}),
+    ...(result.encoding ? { encoding: result.encoding } : {}),
     readAt: result.toolTelemetryRecord?.timestamp,
     ...(result.range ? { range: result.range } : {}),
     ...(result.nextRead ? { nextRead: result.nextRead } : {}),
@@ -12650,6 +12751,12 @@ async function chatWithToolsAdmitted(
     if (canonicalPlan) {
       tools = await selectExactTools(tools, prepared.selectedToolDefinitions);
     }
+  }
+  if (!canonicalPlan && !options[MODEL_INPUT_PLAN]) {
+    providerMessages = projectCodingToolGuidance(
+      providerMessages,
+      tools.map((tool) => tool.function.name),
+    );
   }
   const lastUserMsg = [...providerMessages]
     .reverse()
@@ -15797,6 +15904,13 @@ export async function* agentLoop(messages, options) {
       type: "native-delivery-recovery",
       kind: "policy-configured",
       policy: nativeDeliveryRecovery.policy,
+      ...(nativeDeliveryRecovery.physicalState
+        ? {
+            requestBudget: nativeDeliveryRecovery.physicalState(
+              budget.remaining(),
+            ),
+          }
+        : {}),
     };
   if (options.reviewChanges === true && hermeticExecution) {
     if (changeReviewState.independentReviewPending === true) {
@@ -16288,6 +16402,7 @@ export async function* agentLoop(messages, options) {
   let outputLimitRecoveryUsed = false;
   let outputLimitRecoveryPending = null;
   let readFileLoopGuard = new ReadFileLoopGuard();
+  let readTelemetry = createReadTelemetryProjection();
   let remoteReadLoopGuard = new RemoteReadLoopGuard();
   const prActionTask = isPrActionRequest(messages);
   // Keep an explicit user-requested PR close action alive even if the
@@ -16326,6 +16441,7 @@ export async function* agentLoop(messages, options) {
       independentReviewContext.activate(reviewPrompt);
       changeReviewState.independentReviewPending = true;
       readFileLoopGuard = new ReadFileLoopGuard();
+      readTelemetry = createReadTelemetryProjection();
       remoteReadLoopGuard = new RemoteReadLoopGuard();
       taskProgressTracker = new TaskProgressTracker();
       toolContext.readFileLoopGuard = readFileLoopGuard;
@@ -16335,7 +16451,15 @@ export async function* agentLoop(messages, options) {
 
   let consecutiveDeliveryReadRounds = 0;
   let lastInspectedTestVersions;
+  // Signed runs can replace the draft repeatedly. Keep preflight feedback
+  // outside history and compaction, bound to the exact bytes it described.
+  let draftFeedback;
   while (budget.hasRemaining()) {
+    if (nativeDeliveryRecovery?.observeBudget) {
+      yield* nativeDeliveryRecovery.observeBudget(budget.remaining(), {
+        changed: hasFileContentChanges,
+      });
+    }
     if (
       options.checkSavedTests &&
       !hermeticExecution &&
@@ -16372,9 +16496,10 @@ export async function* agentLoop(messages, options) {
         const checkedPaths = new Set(inspected.map(({ path }) => path));
         const unverified = files.filter(({ path }) => !checkedPaths.has(path));
         let execution;
+        let executionFeedback;
         const command = options.savedTestCommand;
         if (command && options.shouldYieldToUser?.() !== true) {
-          const { summarizeSavedTestExecution } =
+          const { summarizeSavedTestExecution, savedTestExecutionFeedback } =
             await import("../lib/saved-test-execution.js");
           const canRunShell =
             toolContext.effectiveAllowedToolNames.includes("run_shell");
@@ -16399,6 +16524,7 @@ export async function* agentLoop(messages, options) {
           if (JSON.stringify(current) !== versions) {
             execution.status = "workspace-changed";
           }
+          executionFeedback = savedTestExecutionFeedback(execution);
         }
         yield {
           type: "saved-test-check",
@@ -16413,31 +16539,38 @@ export async function* agentLoop(messages, options) {
             : {}),
           firstIssue: issues[0] || null,
         };
+        let warning;
         if (issues.length) {
           const { path, line, code, name } = issues[0];
-          const message = `Saved test static check: ${path}:${line} ${code}${name ? ` (${name})` : ""}. Tests have not run.`;
+          warning = `Saved test static check: ${path}:${line} ${code}${name ? ` (${name})` : ""}.`;
+          if (!execution) warning += " Tests have not run.";
+        }
+        if (warning || executionFeedback) {
           appendMessages(
             markRuntimeOnlySessionMessage({
               role: "user",
-              content: message,
-            }),
-          );
-          yield { type: "iteration-warning", message };
-        } else if (execution?.status === "failed") {
-          appendMessages(
-            markRuntimeOnlySessionMessage({
-              role: "user",
-              content: `Saved test validation failed. Diagnostic from the test process: ${JSON.stringify(execution.firstError)}`,
+              content: [warning, executionFeedback].filter(Boolean).join("\n"),
             }),
           );
         }
+        if (warning) yield { type: "iteration-warning", message: warning };
       }
     }
-    const checkpoint = await deliveryCheckpoint?.(
+    const remainingTurns = budget.remaining();
+    let deliveryState = nativeDeliveryRecovery?.physicalState?.(remainingTurns);
+    const deliveryRemaining = Math.min(
       budget.remaining(),
-      consecutiveDeliveryReadRounds,
-      hasFileContentChanges,
+      deliveryState?.remainingPhysicalRequests ?? Infinity,
     );
+    const checkDelivery = () =>
+      deliveryCheckpoint?.(
+        remainingTurns,
+        consecutiveDeliveryReadRounds,
+        hasFileContentChanges,
+      );
+    // Compaction can consume physical requests. Let signed profiles take
+    // their checkpoint only after that work, before selecting tools.
+    let checkpoint = deliveryState ? null : await checkDelivery();
     if (checkpoint) {
       appendMessages(
         markRuntimeOnlySessionMessage({
@@ -16445,7 +16578,7 @@ export async function* agentLoop(messages, options) {
           content: checkpoint.prompt,
         }),
       );
-      const evidence = { ...checkpoint };
+      const evidence = { ...checkpoint, ...deliveryState };
       delete evidence.prompt;
       if (nativeDeliveryRecovery)
         yield { type: "native-delivery-recovery", ...evidence };
@@ -16538,10 +16671,10 @@ export async function* agentLoop(messages, options) {
       consecutiveDeliveryReadRounds >= 6 &&
       !readFileLoopGuard.hasEditRecoveryReads;
     const lastCandidateCorrectionTurn =
-      budget.remaining() === 1 && nativeDeliveryRecovery?.correctionPending;
+      deliveryRemaining === 1 && nativeDeliveryRecovery?.correctionPending;
     const earlyCandidateCorrectionTurn =
       nativeDeliveryRecovery?.shouldCheckEarlyCorrection(
-        budget.remaining(),
+        deliveryRemaining,
         consecutiveDeliveryReadRounds,
       );
     let deliverySynthesisRequired = false;
@@ -16570,18 +16703,28 @@ export async function* agentLoop(messages, options) {
       ) {
         const correction = await nativeDeliveryRecovery.checkCorrection(
           receipt,
-          budget.remaining(),
+          deliveryRemaining,
         );
         throwIfAborted(signal);
         deliverySynthesisRequired =
           (lastCandidateCorrectionTurn || fileReadsStalled) &&
           correction?.passed === true;
         correctionIssue = correction?.issue;
+        if (deliveryState && correction) {
+          draftFeedback = correctionIssue
+            ? {
+                files: receipt.files,
+                issues: [correctionIssue],
+                prompt: `The revised files still failed preflight: ${JSON.stringify(correctionIssue)}. Check the public evidence before editing. Independent acceptance is pending.`,
+              }
+            : undefined;
+        }
         if (correctionIssue) {
           yield {
             type: "native-delivery-recovery",
             kind: "candidate-correction-failed",
             remainingModelTurns: budget.remaining(),
+            ...deliveryState,
             issues: [correctionIssue],
           };
         }
@@ -17351,6 +17494,35 @@ export async function* agentLoop(messages, options) {
     _throwBackgroundUsageFailureState(backgroundUsageFailureState);
     _throwSettledBackgroundUsageFailure(backgroundSubAgents);
 
+    let physicalReminder;
+    if (deliveryState) {
+      deliveryState = nativeDeliveryRecovery.physicalState(remainingTurns);
+      if (deliveryState?.remainingPhysicalRequests === 0)
+        yield* nativeDeliveryRecovery.observeBudget(remainingTurns);
+      checkpoint = await checkDelivery();
+      if (checkpoint) {
+        const { prompt, ...evidence } = checkpoint;
+        const reminder = markRuntimeOnlySessionMessage({
+          role: "user",
+          content: prompt,
+        });
+        if (
+          checkpoint.kind === "physical-delivery-checkpoint" ||
+          checkpoint.kind === "physical-final-status"
+        )
+          physicalReminder = reminder;
+        else if (checkpoint.issues?.length) {
+          draftFeedback = checkpoint;
+          correctionIssue = null;
+        } else appendMessages(reminder);
+        yield {
+          type: "native-delivery-recovery",
+          ...evidence,
+          ...deliveryState,
+        };
+      }
+    }
+
     // Turn-scoped context injection (open-agents prepareCall parity).
     // prepareCall runs fresh each iteration and returns an ephemeral
     // system-message supplement that is NOT persisted to messages history.
@@ -17400,6 +17572,11 @@ export async function* agentLoop(messages, options) {
       readRecoveryTurn &&
       (!taskRecoveryTurn || deliveryReadRecovery) &&
       !readFileLoopGuard.hasEditRecoveryReads;
+    // A paused discovery turn must still admit the exact continuation of
+    // a confirmed page. Recheck visibility against the dispatched request
+    // below, after context selection, before normal file authority runs.
+    const pageRecoveryAvailable =
+      readToolRecoveryPaused && readFileLoopGuard.hasVisiblePageContinuation;
     if (newProgressIntervention) {
       lastTaskProgressIntervention = progressIntervention.key;
       // Reuse the existing warning event so CLI, REPL and IDE clients all show
@@ -17420,7 +17597,9 @@ export async function* agentLoop(messages, options) {
       ...(checkpoint?.kind === "candidate-repair-focus"
         ? ["search_files", "list_dir"]
         : []),
-      ...(readToolRecoveryPaused && !readFileLoopGuard.hasSearchRecoveryReads
+      ...(readToolRecoveryPaused &&
+      !pageRecoveryAvailable &&
+      !readFileLoopGuard.hasSearchRecoveryReads
         ? ["read_file"]
         : []),
       ...(deliveryReadRecovery ? ["search_files", "list_dir"] : []),
@@ -17428,6 +17607,7 @@ export async function* agentLoop(messages, options) {
       ...remoteRecoveryTools,
       ...(prInvestigationExhausted ||
       inspectionSynthesisRequired ||
+      deliveryState?.remainingPhysicalRequests === 1 ||
       deliverySynthesisRequired
         ? getEffectiveToolDefinitions(effectiveToolOptions).map(
             (tool) => tool.function.name,
@@ -17445,14 +17625,15 @@ export async function* agentLoop(messages, options) {
           ],
         }
       : effectiveToolOptions;
-    const searchReadRecoveryHint =
+    const cursorReadAvailable =
       readToolRecoveryPaused &&
-      readFileLoopGuard.hasSearchRecoveryReads &&
+      (pageRecoveryAvailable || readFileLoopGuard.hasSearchRecoveryReads) &&
       getEffectiveToolDefinitions(iterationToolOptions).some(
         (tool) => tool.function.name === "read_file",
-      )
-        ? readFileLoopGuard.searchRecoveryHint
-        : null;
+      );
+    const searchReadRecoveryHint = cursorReadAvailable
+      ? readFileLoopGuard.searchRecoveryHint
+      : null;
     const readContext = [
       searchReadRecoveryHint,
       independentReviewContext?.active
@@ -17463,6 +17644,7 @@ export async function* agentLoop(messages, options) {
       remoteReadLoopGuard.findingsHint,
       taskProgressTracker.checkpointFor(runId),
     ].filter(Boolean);
+    let optionalReadContextId;
     if (readContext.length) {
       // Preserve the last conversational turn and never split a tool call
       // from its results. Source data must neither become system authority
@@ -17483,6 +17665,8 @@ export async function* agentLoop(messages, options) {
             ...value,
             retainedReadContext: readContext,
           });
+          if (value && !Object.hasOwn(value, "retainedReadContext"))
+            optionalReadContextId = result.tool_call_id;
         } catch {
           content = original + "\n\n" + readContext.join("\n\n");
         }
@@ -17505,6 +17689,37 @@ export async function* agentLoop(messages, options) {
         ];
       }
     }
+    let dispatchReminder = physicalReminder;
+    const passedDraft = nativeDeliveryRecovery?.takePassedDraft?.();
+    if (deliveryState && passedDraft) {
+      draftFeedback = {
+        files: passedDraft,
+        passed: true,
+        prompt:
+          "Saved draft passed preflight. Independent acceptance is pending. This result applies only to the checked files. If the requested behavior and checks are covered, summarize the evidence and any remaining uncertainty.",
+      };
+    }
+    if (deliveryState && draftFeedback) {
+      // The IDE may have saved another revision while the host delivered
+      // the check event. Revalidate even a verdict issued in this turn.
+      if (!(await nativeDeliveryRecovery.matchesDraft(draftFeedback.files))) {
+        draftFeedback = undefined;
+        correctionIssue = null;
+      } else if (!correctionIssue) {
+        const diagnostic =
+          !draftFeedback.passed && deliveryState.remainingPhysicalRequests === 1
+            ? `Report the unresolved failure accurately: ${JSON.stringify(draftFeedback.issues)}. No edits are available.`
+            : draftFeedback.prompt;
+        dispatchReminder = markRuntimeOnlySessionMessage({
+          role: "user",
+          content: [physicalReminder?.content, diagnostic]
+            .filter(Boolean)
+            .join("\n"),
+        });
+        if (draftFeedback.passed) draftFeedback = undefined;
+      }
+    }
+    if (dispatchReminder) callMessages = [...callMessages, dispatchReminder];
     // Role normalization is request-only: durable history remains unchanged
     // for tool settlement and canonical compaction authority comparisons.
     let projectedUserTaskBinding = currentUserTaskBinding;
@@ -17517,7 +17732,26 @@ export async function* agentLoop(messages, options) {
       callMessages = projected.messages;
       projectedUserTaskBinding = projected.taskBinding;
     }
+    // Finish request-only compaction before indexing trusted host messages.
+    callMessages = projectFileReadProgress(callMessages);
     const contextMemoryTrustedSystemIndexes = [];
+    if (deliveryState && !physicalReminder) {
+      const remaining = deliveryState.remainingPhysicalRequests;
+      if (remaining > 1) {
+        callMessages = [
+          ...callMessages,
+          {
+            role: "system",
+            content:
+              `At the start of this turn, ${remaining} physical requests remain including this one. Retries count. ` +
+              (remaining === 2
+                ? "This is the last opportunity to use tools. Make any supported edits now. The next request is for reporting only."
+                : "Save a usable draft early and reserve time to verify it."),
+          },
+        ];
+        contextMemoryTrustedSystemIndexes.push(callMessages.length - 1);
+      }
+    }
     if (correctionIssue) {
       callMessages = [
         ...callMessages,
@@ -17526,9 +17760,11 @@ export async function* agentLoop(messages, options) {
           content:
             "The operator checked the revised files and found a remaining failure. " +
             JSON.stringify(correctionIssue) +
-            (lastCandidateCorrectionTurn
-              ? " This is the last model request. Use the updated diagnostic for a confirmed repair or report the unresolved failure."
-              : " Use the updated diagnostic to repair the saved candidate now and reserve a turn for the delivery summary.") +
+            (deliveryState?.remainingPhysicalRequests === 1
+              ? " Report the unresolved failure accurately. No edits are available."
+              : lastCandidateCorrectionTurn
+                ? " This is the last model request. Use the updated diagnostic for a confirmed repair or report the unresolved failure."
+                : " Use the updated diagnostic to repair the saved candidate now and reserve a turn for the delivery summary.") +
             " Independent acceptance has not run.",
         },
       ];
@@ -17604,7 +17840,10 @@ export async function* agentLoop(messages, options) {
       ];
       contextMemoryTrustedSystemIndexes.push(callMessages.length - 1);
     }
-    if (progressIntervention && !prInvestigationExhausted) {
+    // The signed delivery checkpoint owns the last tool turn and summary.
+    // Generic recovery guidance would promise tools after editing closes.
+    const closingDelivery = deliveryState?.remainingPhysicalRequests <= 2;
+    if (progressIntervention && !prInvestigationExhausted && !closingDelivery) {
       callMessages = [
         ...callMessages,
         {
@@ -17612,7 +17851,7 @@ export async function* agentLoop(messages, options) {
           content:
             progressIntervention.guidance +
             (taskRecoveryTurn && !deliveryReadRecovery
-              ? ` Recovery remains active: ${taskRecoveryTools.join(", ")} are omitted until an actionable tool outcome. Unfinished scans and explicit target-section reads of at most 80 lines may continue; new whole-file discovery is paused. Focused search, authorized changes and verification remain available.`
+              ? ` Recovery remains active: ${taskRecoveryTools.join(", ")} are omitted until an actionable tool outcome. Where available, continue an unfinished scan or request a new target section with an explicit offset and limit of at most 80 lines. Already reviewed ranges may be paused. New whole-file discovery is paused.`
               : ""),
         },
       ];
@@ -17620,6 +17859,7 @@ export async function* agentLoop(messages, options) {
     }
     if (
       (readToolRecoveryPaused || deliveryReadRecovery) &&
+      deliveryState?.remainingPhysicalRequests !== 1 &&
       !prInvestigationExhausted
     ) {
       callMessages = [
@@ -17630,8 +17870,8 @@ export async function* agentLoop(messages, options) {
             (deliveryReadRecovery
               ? "Repeated local inspection returned the same evidence. Use the retained findings to make the requested file change, verify the saved work, or report the precise missing fact. Searches and directory listings are paused for this turn."
               : "Repeated file reads returned the same evidence. Use the retained findings to choose a concrete next action or a focused search. Do not claim the task is complete merely because the file was read.") +
-            (searchReadRecoveryHint
-              ? " For this turn, read_file only accepts an exact cursor from the retained search continuation cursors."
+            (cursorReadAvailable
+              ? " For this turn, read_file only accepts an exact cursor from a visible unfinished page or retained search result. Reuse nextRead unchanged, including its file version and range."
               : readToolRecoveryPaused
                 ? " Normal file reads are paused for this turn."
                 : ""),
@@ -17641,6 +17881,7 @@ export async function* agentLoop(messages, options) {
     }
     if (
       readFileLoopGuard.recoveryHint &&
+      !closingDelivery &&
       !deliveryReadRecovery &&
       !prInvestigationExhausted
     ) {
@@ -17718,7 +17959,7 @@ export async function* agentLoop(messages, options) {
       };
     }
 
-    callMessages = projectProviderToolResults(callMessages);
+    callMessages = projectProviderToolResults(callMessages, readTelemetry);
 
     // Per-span unified ids (P2 observability): the run-level default attributes
     // stamp session/agent/workflow ids on every span, but turn/prompt ids are
@@ -17742,6 +17983,8 @@ export async function* agentLoop(messages, options) {
           contextMemoryToolDefinitions:
             getProviderToolDefinitions(iterationToolOptions),
           contextMemoryTrustedSystemIndexes,
+          contextMemoryOptionalReadContextId: optionalReadContextId,
+          contextMemoryDeliveryReminder: dispatchReminder,
           // Independent review uses its existing merged requirement journal and
           // validates every original requirement after planning below.
           contextMemoryRequiredUserBinding: independentReviewContext?.active
@@ -17757,6 +18000,20 @@ export async function* agentLoop(messages, options) {
           recallDigest: canonicalProviderContext.recall?.digest || null,
         };
       }
+    }
+
+    if (
+      !canonicalProviderContext?.plan &&
+      configuredChatFn &&
+      hasDefaultCodingGuidance(callMessages[0])
+    ) {
+      // A custom adapter can receive the request without chatWithTools.
+      callMessages = projectCodingToolGuidance(
+        callMessages,
+        getProviderToolDefinitions(iterationToolOptions).map(
+          (tool) => tool.function.name,
+        ),
+      );
     }
 
     if (independentReviewContext?.active) {
@@ -17856,6 +18113,9 @@ export async function* agentLoop(messages, options) {
         );
       }
     }
+    // Compaction can itself dispatch through the diagnostic broker.
+    if (nativeDeliveryRecovery?.observeBudget)
+      yield* nativeDeliveryRecovery.observeBudget(budget.remaining() + 1);
     const modelUsageCall = {
       type: "model-usage-started",
       callId: _newModelUsageCallId("model"),
@@ -18230,6 +18490,15 @@ export async function* agentLoop(messages, options) {
       compactionOptions = options;
     }
 
+    if (nativeDeliveryRecovery?.observeBudget) {
+      yield* nativeDeliveryRecovery.observeBudget(budget.remaining(), {
+        finalAnswer:
+          !msg?.tool_calls?.length &&
+          result?.finishReason !== "length" &&
+          typeof msg?.content === "string" &&
+          Boolean(msg.content.trim()),
+      });
+    }
     if (deliverySynthesisRequired) {
       if (
         result?.finishReason === "length" ||
@@ -18368,14 +18637,14 @@ export async function* agentLoop(messages, options) {
       }
     }
 
+    const readOnlyBatch =
+      toolCalls?.length > 0 &&
+      toolCalls.every(
+        (call) =>
+          _CHECKPOINT_READ_ONLY.has(call?.function?.name) &&
+          !effectiveToolOptions.externalToolExecutors?.[call.function.name],
+      );
     if (deliveryCheckpoint) {
-      const readOnlyBatch =
-        toolCalls?.length > 0 &&
-        toolCalls.every(
-          (call) =>
-            _CHECKPOINT_READ_ONLY.has(call?.function?.name) &&
-            !effectiveToolOptions.externalToolExecutors?.[call.function.name],
-        );
       consecutiveDeliveryReadRounds = readOnlyBatch
         ? consecutiveDeliveryReadRounds + 1
         : 0;
@@ -18488,13 +18757,20 @@ export async function* agentLoop(messages, options) {
             content: msg.content || "",
           }),
         );
-        appendMessages(
-          markRuntimeOnlySessionMessage({
-            role: "user",
-            content: continuation.prompt,
-          }),
-        );
-        const evidence = { ...continuation };
+        if (deliveryState && continuation.issues?.length) {
+          draftFeedback = continuation;
+        } else {
+          appendMessages(
+            markRuntimeOnlySessionMessage({
+              role: "user",
+              content: continuation.prompt,
+            }),
+          );
+        }
+        const evidence = {
+          ...continuation,
+          ...nativeDeliveryRecovery.physicalState?.(budget.remaining()),
+        };
         delete evidence.prompt;
         yield { type: "native-delivery-recovery", ...evidence };
         continue;
@@ -18696,6 +18972,40 @@ export async function* agentLoop(messages, options) {
     // Add assistant message with tool calls
     appendMessages(msg);
     readFileLoopGuard.startBatch();
+    // A reused ID must not inherit provenance if dispatch is rejected or a
+    // hook settles it without reaching the normal tool-result serializer.
+    for (const call of toolCalls) readTelemetry.record(call, null);
+
+    // The next canonical plan can evict a page even when it was present
+    // in the last request. Keep authorized rereads self-contained. The
+    // loop guard still controls when a reread is allowed.
+    const serializeForNextRequest = (call, result, error) => {
+      const name = call.function.name;
+      const serialized = toolResultForModel(
+        name,
+        result,
+        name === "read_file" && canonicalProviderContext?.plan
+          ? []
+          : requestMessages,
+      );
+      if (!error && !effectiveToolOptions.externalToolExecutors?.[name])
+        readTelemetry.record(call, serialized);
+      return serialized;
+    };
+
+    // The context planner retains or drops an assistant call group as a unit.
+    // Budget each page against all built-in read-only siblings. An unpaged
+    // list_dir still consumes space alongside a read_file or search_files.
+    const readFilePageMaxChars =
+      canonicalProviderContext?.plan &&
+      readOnlyBatch &&
+      toolCalls.some(
+        (call) =>
+          call.function.name === "read_file" ||
+          call.function.name === "search_files",
+      )
+        ? readBatchPageMaxChars(canonicalProviderContext.plan, toolCalls)
+        : undefined;
 
     // Concurrent READ-ONLY batch (latency optimization). When every call in the
     // turn is a well-formed read-only built-in (pure fs/DB reads — no mutation,
@@ -18715,13 +19025,23 @@ export async function* agentLoop(messages, options) {
       !taskRecoveryTurn &&
       toolCalls.length > 1 &&
       !toolContext.permissionConfirm &&
-      toolCalls.every(
-        (c) =>
-          typeof c?.function?.name === "string" &&
-          parseToolArguments(c.function.arguments) !== null &&
-          !pausedTools.has(c.function.name) &&
-          _CHECKPOINT_READ_ONLY.has(c.function.name),
-      );
+      toolCalls.every((call) => {
+        const name = call?.function?.name;
+        if (
+          typeof name !== "string" ||
+          pausedTools.has(name) ||
+          !_CHECKPOINT_READ_ONLY.has(name)
+        )
+          return false;
+        const args = parseToolArguments(call.function.arguments);
+        if (args === null) return false;
+        // A synchronous filename search can drain sibling read deadlines.
+        return (
+          name !== "search_files" ||
+          Boolean(args.content_search) ||
+          (typeof args.path === "string" && args.path.length > 0)
+        );
+      });
     if (parallelReads) {
       throwIfAborted(signal);
       const turnId = `${runId}:t${budget.consumed}`;
@@ -18776,6 +19096,7 @@ export async function* agentLoop(messages, options) {
       const inflight = prepared.map(({ call, toolArgs, workflowBinding }) => {
         const promise = executeTool(call.function.name, toolArgs, {
           ...toolContext,
+          readFilePageMaxChars,
           toolCallId: call.id,
           turnId: `${runId}:t${budget.consumed}`,
           ...(workflowBinding || {}),
@@ -18847,11 +19168,7 @@ export async function* agentLoop(messages, options) {
           failed,
         });
         const warningMsg = budget.toWarningMessage();
-        const resultStr = toolResultForModel(
-          call.function.name,
-          toolResult,
-          requestMessages,
-        );
+        const resultStr = serializeForNextRequest(call, toolResult, failed);
         const toolContent = warningMsg
           ? `${resultStr}\n\n${warningMsg}`
           : resultStr;
@@ -18986,17 +19303,24 @@ export async function* agentLoop(messages, options) {
           path.resolve(toolContext.cwd || process.cwd(), toolArgs.path),
           toolArgs,
         );
+      const continuationPath =
+        readToolRecoveryPaused &&
+        toolName === "read_file" &&
+        typeof toolArgs?.path === "string"
+          ? path.resolve(toolContext.cwd || process.cwd(), toolArgs.path)
+          : null;
       const earlyAuthorityDenial =
         ((pausedTools.has(toolName) && !editRecoveryRead) ||
         (readToolRecoveryPaused &&
           toolName === "read_file" &&
           !editRecoveryRead &&
           !(
-            typeof toolArgs?.path === "string" &&
-            readFileLoopGuard.canFollowSearch(
-              path.resolve(toolContext.cwd || process.cwd(), toolArgs.path),
-              toolArgs,
-            )
+            continuationPath &&
+            (readFileLoopGuard.canFollowSearch(continuationPath, toolArgs) ||
+              readFileLoopGuard.canFollowVisiblePage(
+                continuationPath,
+                toolArgs,
+              ))
           )) ||
         remoteReadLoopGuard.shouldPause(toolName, toolArgs) ||
         (taskRecoveryTurn &&
@@ -19256,6 +19580,7 @@ export async function* agentLoop(messages, options) {
               () =>
                 executeTool(toolName, toolArgs, {
                   ...toolContext,
+                  readFilePageMaxChars,
                   toolCallId: call.id,
                   turnId: `${runId}:t${budget.consumed}`,
                   ...(workflowBinding || {}),
@@ -19400,11 +19725,7 @@ export async function* agentLoop(messages, options) {
         // Cap an individual tool result so one giant output can't blow the
         // context — but tell the model when we cut it (no more silent
         // mid-content slice). See MAX_TOOL_RESULT_CHARS / capToolResultString.
-        const resultStr = toolResultForModel(
-          toolName,
-          toolResult,
-          requestMessages,
-        );
+        const resultStr = serializeForNextRequest(call, toolResult, toolError);
         recordSubtreeMutation(toolName, toolArgs, toolResult);
         if (
           usesTaskChecklist &&

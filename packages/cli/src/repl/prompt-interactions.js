@@ -59,7 +59,7 @@ export const PROMPT_INTERACTION_SLASH_COMMANDS = Object.freeze([
   }),
   Object.freeze({
     name: "/suggestions",
-    description: "Control background prompt suggestions",
+    description: "Request or configure prompt suggestions",
   }),
   Object.freeze({
     name: "/paste-image",
@@ -204,10 +204,8 @@ export class PromptInteractionController {
 
   _showSuggestionUpdate(suggestions) {
     if (this.screenReader || !suggestions.length) return;
-    // Suggestion generation is asynchronous. Refreshing an already-visible
-    // readline prompt here interrupts Windows IME composition and can leave
-    // Chinese input unusable. The REPL awaits suggestion settlement before it
-    // reopens the prompt, so this output must never repaint the active line.
+    // The refresh command waits for this output before reopening readline.
+    // Do not repaint an active input line during Windows IME composition.
     this._print(`\n${renderPromptSuggestions(suggestions)}`);
   }
 
@@ -417,10 +415,6 @@ export class PromptInteractionController {
       return true;
     }
     return false;
-  }
-
-  scheduleSuggestions(context = {}) {
-    return this.suggestions.schedule(this._suggestionContext(context));
   }
 
   takeClipboardImageChips() {

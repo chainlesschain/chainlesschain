@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 /** Explicit prepublication artifacts. Public package selection never falls back here. */
 import assert from "node:assert/strict";
-import { isNativeDeliveryRecoveryPolicy } from "../src/lib/native-delivery-recovery.js";
+import {
+  isNativeDeliveryRecoveryPolicy,
+  NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY,
+} from "../src/lib/native-delivery-recovery.js";
 import {
   lkFollowupBudgets,
   usesLkProviderContext,
@@ -105,6 +108,13 @@ export function prereleasePackageBinding(manifest) {
       paths.has("src/lib/native-delivery-recovery.js"),
       "candidate recovery runtime requires a bound module digest",
     );
+    if (
+      manifest.nativeDeliveryRecovery === NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY
+    )
+      assert.ok(
+        paths.has("src/lib/native-request-budget.js"),
+        "physical request feedback requires a bound module digest",
+      );
   }
   return structuredClone(binding);
 }
@@ -326,7 +336,16 @@ export function createPrereleaseBundle(
     "bin/chainlesschain.js",
     "src/commands/agent.js",
     "src/runtime/agent-core.js",
+    "src/runtime/coding-agent-contract-shared.cjs",
     "src/lib/read-file-loop-guard.js",
+    "src/lib/read-file-page.js",
+    "src/lib/text-file-encoding.js",
+    "src/lib/text-file-search.js",
+    "src/lib/text-file-search-worker.js",
+    "src/lib/directory-content-search-worker.js",
+    "src/lib/agent-sandbox.js",
+    "src/lib/search-command.js",
+    "src/runtime/headless-stream.js",
     "src/lib/coding-change-review-context.js",
     "src/lib/coding-task-guidance.js",
     "src/lib/tool-result-preview.js",
@@ -343,6 +362,11 @@ export function createPrereleaseBundle(
       path.join(root, "packages/cli/src/lib/native-delivery-recovery.js"),
     )
       ? ["src/lib/native-delivery-recovery.js"]
+      : []),
+    ...(fs.existsSync(
+      path.join(root, "packages/cli/src/lib/native-request-budget.js"),
+    )
+      ? ["src/lib/native-request-budget.js"]
       : []),
     ...(fs.existsSync(
       path.join(root, "packages/cli/src/runtime/tool-argument-recovery.js"),

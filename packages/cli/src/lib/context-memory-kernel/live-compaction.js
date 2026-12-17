@@ -9,6 +9,7 @@ import {
   canonicalDigest,
   InMemorySessionContextPort,
   getCompactionPlanRejection,
+  isProtected,
   planContext,
 } from "@chainlesschain/context-memory-kernel";
 import { sessionExists } from "../../harness/jsonl-session-store.js";
@@ -202,17 +203,33 @@ function boundLocalHandoff(
   // Run the same planner as settlement so an already admissible handoff
   // keeps its full contents. This preview has no write or provider effects.
   const plan = planContext({ ...planRequest, items: [...retained, item] });
-  const omission = plan.dropped.find(({ itemId }) => itemId === item.itemId);
-  if (
-    !omission ||
-    !["input_budget", "partition_ceiling"].includes(omission.reason)
-  ) {
-    return item;
-  }
+  const latest = items.findLast((entry) => entry.kind !== "system-policy");
+  const keepLatest =
+    latest?.kind === "tool-evidence" && !droppedIds.has(latest.itemId);
+  const overBudget = plan.dropped.some(
+    ({ itemId, reason }) =>
+      (itemId === item.itemId || (keepLatest && itemId === latest.itemId)) &&
+      (reason === "input_budget" || reason === "partition_ceiling"),
+  );
+  if (!overBudget) return item;
+
+  // The derived handoff can outrank the tool group. Leave room for that
+  // entire group and everything selected ahead of it in the original plan.
+  // Use the kernel's estimates, including the existing reserve and host
+  // margin. No retries of the summarizer or additional planning passes.
+  const room = keepLatest
+    ? plan.selectableBudget -
+      contextTokens(
+        retained.filter(
+          (entry) => isProtected(entry) || entry.priority >= latest.priority,
+        ),
+      )
+    : plan.selectableBudget;
+  if (room <= 0) return null;
 
   const handoff = formatStructuredHandoff(
     buildExtractiveHandoff(droppedMessages, {
-      maxContentChars: Math.min(4000, plan.selectableBudget * 2),
+      maxContentChars: Math.min(4000, room * 2),
     }),
   );
   const bounded = createSummaryContextItem({
@@ -224,7 +241,10 @@ function boundLocalHandoff(
       ),
     ],
   });
-  return bounded.tokenEstimate < item.tokenEstimate ? bounded : item;
+  const smaller = bounded.tokenEstimate < item.tokenEstimate ? bounded : item;
+  // Escaping, embedded read cursors and multi-byte text can still exceed
+  // the remaining budget. Keep the initial selection intact in that case.
+  return keepLatest && smaller.tokenEstimate > room ? null : smaller;
 }
 
 function usageReceipt(stats, provider, model) {
@@ -642,7 +662,7 @@ export async function compactLiveMessagesCanonical(
             item = bounded;
             summaryStats = {
               ...summaryStats,
-              summaryMode: "extractive-fallback",
+              summaryMode: bounded ? "extractive-fallback" : "none",
               degraded: true,
               degradedReason: "local_handoff_over_budget",
             };

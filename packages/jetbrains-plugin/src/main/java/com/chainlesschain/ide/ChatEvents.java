@@ -537,6 +537,12 @@ public final class ChatEvents {
                         m.put("failureNotice", "Request outcome is unknown. Review the saved session and provider usage before retrying.");
                     else if ("provider_request".equals(stage) && "response_received".equals(request))
                         m.put("failureNotice", "Provider responded with an error. Review the provider details before retrying.");
+                    // Finalize streamed Markdown before rendering a subsequent request failure.
+                    if (sawDelta && m.containsKey("failureNotice")
+                            && evt.get("error") instanceof String error && !error.isBlank()) {
+                        m.put("terminalDiagnostic", error);
+                        text = null;
+                    }
                 }
             } else {
                 // If text streamed via deltas, the final result repeats it — drop.

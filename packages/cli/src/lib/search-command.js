@@ -74,6 +74,6 @@ export function buildSearchCommand({
   return {
     cmd: isContent
       ? `grep -r -l -i -e ${shquotePosix(pat)} . --include="*" 2>/dev/null`
-      : `find . -name ${shquotePosix(`*${pat}*`)} -type f 2>/dev/null | head -20`,
+      : `find . -name ${shquotePosix(`*${pat}*`)} -type f 2>/dev/null`,
   };
 }

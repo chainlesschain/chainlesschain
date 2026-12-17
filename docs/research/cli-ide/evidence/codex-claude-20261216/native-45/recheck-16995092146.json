@@ -1,0 +1,74 @@
+{
+  "projectRevision": "docs/research/cli/verify01-project-revisions/2026-12-16-lk-task-edition-2-errata-13.json",
+  "packageSet": "docs/research/cli/verify01-package-sets/2026-12-16-lk-candidate189-errata13-directory-v8.json",
+  "packageSource": "94c0b05e1f6fa0b9273d404f9771619fb832bdb3",
+  "usageColumns": [
+    "eventSequence",
+    "inputTokens",
+    "outputTokens",
+    "cacheReadInputTokens",
+    "cacheCreationInputTokens"
+  ],
+  "samples": [
+    {
+      "sampleId": "verify-34",
+      "round": 0,
+      "run": 49806947280,
+      "plannedPlatform": "darwin",
+      "originalAcceptanceArtifact": 16995092146,
+      "originalCheckerReceipt": "sha256:ad65babe9967ab2997eaaad227e427bc1c8e7dc443688351323a47ea24e9f160",
+      "originalRun": 49774479740,
+      "deliveryArtifact": 16992808283,
+      "deliveryDigest": "sha256:07701651e7a17d4d2ecda93c4be8f2c2cc5eb80c9d5bedf20cb047c59f8b6d89",
+      "acceptanceDigest": "sha256:522e8d560aafd9d47bd04d4152bcc2b68ff5362ab1cb5e9930f213cbf0acdfca",
+      "secondCorrectionAcceptanceArtifact": 17004066956,
+      "acceptanceArtifact": 17003789764,
+      "acceptanceSummary": "sha256:0fd0fa33f616ebac7b99caacb882abc6c8a34d05011fd075dc4f5728221e8109",
+      "checkerReceipt": "sha256:cac61dafbf67a84373df72a1f6b024000988fd318d85c3eb18813c4d91647294",
+      "project": "880aa659c923a313bf682a87a854adaa36b76866",
+      "executionSource": "8d74727ad51ca81823e25333afb96b55119facdd",
+      "deliverySource": "eec6fdde0b0f2c7cacb071f5dda370a515b2bb3c",
+      "sourceSummary": "sha256:06047dcdee60535539e1cb21621c6e133d64aba4529786ce44dfb2d181386893",
+      "packageSetDigest": "sha256:99add254e62dd417ec269c1e146740a56e9b7e461d8bca51451e3dca2198993e",
+      "host": {
+        "platform": "linux",
+        "entry": "cli",
+        "arch": "x64"
+      },
+      "independentHost": "linux-docker",
+      "finishedAt": "2026-12-16T13:28:53.757Z",
+      "passed": true,
+      "outcome": "passed",
+      "generationFailure": null,
+      "files": [
+        {
+          "file": "docs/development/verify-followup-34.md",
+          "initialDigest": "sha256:20e3268e812a00e029ca3476778b358d8174bef49acc22da6b3db15745b89f47",
+          "candidateDigest": "sha256:f4c65d262f0ce6925b6d6db10d05af0030db80d687ceb68b5f5991692409c461",
+          "bytes": 3829,
+          "changed": true
+        }
+      ],
+      "deliveryObservation": {
+        "initialRemainingPhysicalRequests": 72,
+        "requestsBeforeWrite": 3,
+        "delivered": true,
+        "exhaustionReason": null
+      },
+      "broker": {
+        "physical": 5,
+        "complete": 5,
+        "recovered": 0,
+        "poisoned": null,
+        "error": null
+      },
+      "usage": [
+        [null, 7890, 135, 0, null],
+        [null, 15761, 263, 0, null],
+        [null, 6138, 1599, 27392, null],
+        [null, 20095, 27, 0, null],
+        [null, 22064, 136, 0, null]
+      ]
+    }
+  ]
+}
