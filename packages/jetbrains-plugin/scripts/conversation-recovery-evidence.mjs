@@ -164,6 +164,42 @@ export function assertConversationRecovery(initial, restart, records) {
   };
 }
 
+const fixtureInstance =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+
+// The fake CLI records a fresh UUID at each launch. Windows may reuse the PID
+// before or after the observed child lifetime. A result can lack session_id,
+// so bind both protocol directions to the instance seen at the init gate.
+function stopFixtureEvents(records, waiting, stoppedAt) {
+  const { processInstanceId, sessionId } = waiting;
+  if (processInstanceId !== undefined)
+    assert.match(processInstanceId, fixtureInstance);
+  return records.filter((r) => {
+    if (r.direction !== "out" && r.direction !== "in") return false;
+    const session = r.direction === "in" ? r.sessionId : r.event?.session_id;
+    const samePid = String(r.processId) === String(waiting.processId);
+    const sameInstance =
+      processInstanceId !== undefined &&
+      r.processInstanceId === processInstanceId;
+    if (!samePid && !sameInstance && session !== sessionId) return false;
+    if (processInstanceId !== undefined && !sameInstance) {
+      assert.match(r.processInstanceId, fixtureInstance);
+      assert.notEqual(session, sessionId, "Stop session changed fixture");
+      const at = Date.parse(r.at);
+      assert.ok(
+        at < Date.parse(waiting.at) || at > stoppedAt,
+        "another fixture overlaps Stop",
+      );
+      return false;
+    }
+    // Legacy traces without UUIDs still require a single unambiguous PID.
+    assert.equal(r.processInstanceId, processInstanceId);
+    assert.ok(samePid, "Stop fixture changed process");
+    if (session !== undefined) assert.equal(session, sessionId);
+    return true;
+  });
+}
+
 function assertStopContinuation(initial, records) {
   const { preparation, idleStopped, running, stopped } =
     initial.stopContinuation;
@@ -189,6 +225,7 @@ function assertStopContinuation(initial, records) {
   assert.equal(waiting.command, "init-gate-waiting");
   assert.equal(released.command, "init-gate-released");
   assert.equal(waiting.nonce, released.nonce);
+  assert.equal(waiting.processInstanceId, released.processInstanceId);
   assert.match(waiting.nonce, /^[a-zA-Z0-9-]{1,80}$/u);
   const fixtureProcessId = String(waiting.processId);
   assert.match(fixtureProcessId, /^[1-9]\d*$/u);
@@ -244,24 +281,26 @@ function assertStopContinuation(initial, records) {
   assert.ok(running.text.includes("fixture stop waiting"));
   assert.equal(stopped.turnActive, false);
   assert.ok(stopped.text.includes("⏹ interrupted"));
-  const incoming = records.filter(
-    (r) => r.direction === "in" && r.sessionId === sessionId,
+  const fixture = stopFixtureEvents(
+    records,
+    waiting,
+    Date.parse(stopped.observedAt),
   );
+  const incoming = fixture.filter((r) => r.direction === "in");
   assert.deepEqual(
     incoming.map((r) => r.event.type),
     ["user", "interrupt"],
   );
   assert.equal(incoming[0].event.text, "journey:stop-after-cancel");
-  for (const r of incoming) assert.equal(String(r.processId), fixtureProcessId);
+  for (const r of incoming) assert.equal(r.sessionId, sessionId);
   assert.ok(Date.parse(incoming[0].at) >= Date.parse(ready.observedAt));
   assert.ok(Date.parse(incoming[1].at) >= Date.parse(running.observedAt));
-  const emitted = records.filter(
-    (r) => r.direction === "out" && String(r.processId) === fixtureProcessId,
-  );
+  const emitted = fixture.filter((r) => r.direction === "out");
   const inits = emitted.filter((r) => r.event?.subtype === "init");
   assert.equal(inits.length, 1);
   assert.equal(inits[0].event.session_id, sessionId);
   assert.ok(Date.parse(inits[0].at) >= Date.parse(released.at));
+  assert.ok(Date.parse(inits[0].at) <= Date.parse(ready.observedAt));
   const results = emitted.filter((r) => r.event?.type === "result");
   assert.equal(results.length, 1);
   assert.equal(results[0].event.subtype, "interrupted");
