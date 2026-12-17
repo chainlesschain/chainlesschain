@@ -1,6 +1,6 @@
 # Changelog — ChainlessChain IDE Bridge (JetBrains)
 
-## [0.4.240] - Candidate
+## [0.4.240] - 2026-12-17
 
 - Recommend CLI 0.166.190 for clearer recovery after denied edits and verification of updated drafts.
 

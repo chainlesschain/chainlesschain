@@ -1,0 +1,79 @@
+{
+  "observedAt": "2026-12-17T10:11:20.902Z",
+  "repository": "chainlesschain/chainlesschain",
+  "cli": {
+    "version": "0.166.190",
+    "source": "bdba779cf3644753250d4c46a2368df1488cf6f9",
+    "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.190.tgz",
+    "integrity": "sha512-Rh9Y1SGWFfVFc+Lb/Nj/SiW9L+vkWZ7FPRx6hLDSNe1Hf5bKgBg0QaFPPYlr5Qh56IOrqxDBs0g5eUYW9xcHwg==",
+    "archiveSha256": "eb4287223eb00370baace246323b51b54e570d0bdece69dba0a67adf32c7e86b",
+    "archiveBytes": 9810530,
+    "status": "verified-public",
+    "tag": "v-npm-0-166-190",
+    "publishRun": 49998879009,
+    "publishAttempt": 1,
+    "provenanceRun": 49998879009,
+    "provenanceAttempt": 1,
+    "readbackArtifactId": 17091112592,
+    "gateArtifactId": 17089884149,
+    "registryCheckedAt": "2026-12-17T07:37:02.901Z"
+  },
+  "ide": {
+    "vscode": {
+      "status": "verified-public",
+      "channel": "open-vsx",
+      "version": "0.37.226",
+      "source": "bdba779cf3644753250d4c46a2368df1488cf6f9",
+      "recommendedCli": "0.166.190",
+      "tag": "ide-vscode-v0.37.226",
+      "publishRun": 50002468878,
+      "publishAttempt": 1,
+      "artifactId": 17090714506,
+      "checkedAt": "2026-12-17T08:35:05.575Z",
+      "public": {
+        "downloadUrl": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.226/file/chainlesschain.chainlesschain-ide-0.37.226.vsix",
+        "archiveSha256": "005f9e1b426160d49802f2cd252ee48b39e8dec3ee98d5b0da93d3950d2365d0",
+        "bytes": 803018,
+        "officialArchiveByteIdentical": true,
+        "officialArchiveSha256": "005f9e1b426160d49802f2cd252ee48b39e8dec3ee98d5b0da93d3950d2365d0"
+      },
+      "microsoftMarketplace": {
+        "status": "not-published-by-this-tag-workflow",
+        "publishStep": "skipped",
+        "jobId": 154157292472
+      }
+    },
+    "jetbrains": {
+      "channel": "jetbrains",
+      "version": "0.4.240",
+      "source": "bdba779cf3644753250d4c46a2368df1488cf6f9",
+      "recommendedCli": "0.166.190",
+      "tag": "ide-jetbrains-v0.4.240",
+      "publishRun": 50002617892,
+      "runId": 50002617892,
+      "publishAttempt": 2,
+      "uploadAttempt": 2,
+      "artifactId": 17100973947,
+      "artifactName": "chainlesschain-ide-jetbrains-2",
+      "archiveSha256": "ed33752f0dce8e01ac7ae6bb4615df312dbdda53a871ee638b79f53a358ccb56",
+      "archiveBytes": 1649951,
+      "marketplaceUploaded": true,
+      "uploadJob": "https://github.com/chainlesschain/chainlesschain/actions/runs/50002617892/job/154208499587",
+      "uploadCompletedAt": "2026-12-17T10:00:16Z",
+      "marketplaceVerificationJob": 154213478006,
+      "public": {
+        "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1238345",
+        "updateId": 1238345,
+        "approved": true,
+        "listed": true,
+        "archiveSha256": "e7d2536863c266f983ebbdae48c5275db4c1835d86ad368c31f0c2ac3aa5f6ab",
+        "bytes": 1655611,
+        "officialArchiveSha256": "ed33752f0dce8e01ac7ae6bb4615df312dbdda53a871ee638b79f53a358ccb56",
+        "matchingOfficialFiles": 2,
+        "addedMarketplaceFiles": []
+      },
+      "status": "verified-public"
+    }
+  },
+  "jetbrainsMarketplaceCheckedAt": "2026-12-17T10:11:20.902Z"
+}

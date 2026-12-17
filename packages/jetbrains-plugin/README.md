@@ -2,11 +2,15 @@
 
 ## Release compatibility
 
-Plugin **0.4.240** recommends `chainlesschain@0.166.190`. This candidate uses the paired CLI's updated edit-denial reporting and saved-draft verification.
+Plugin **0.4.240** recommends `chainlesschain@0.166.190`. The paired CLI reports denied edits and verifies the latest saved draft.
 
-Once this pairing is available, run `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`, restart the IDE, and check `cc --version` and `cc doctor` in the integrated terminal. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge/versions)
+Run `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`, restart the IDE, and check `cc --version` and `cc doctor` in the integrated terminal. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge/versions)
 
 ## Verified Marketplace pairing on 2026-12-17
+
+JetBrains **0.4.240** pairs with public CLI **0.166.190**. [Download plugin](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1238345) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50002617892)
+
+## Previous public release 0.4.239
 
 JetBrains **0.4.239** pairs with public CLI **0.166.189**. [Download plugin](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1238066) · [Publication evidence](https://github.com/longfa/chainlesschain/blob/804701a6074952558872ad420f7e8e1f6d7480c1/docs/research/cli/evidence/release189-public/publication.json)
 

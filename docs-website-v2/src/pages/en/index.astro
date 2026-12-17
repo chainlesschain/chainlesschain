@@ -150,14 +150,14 @@ const badges = [
         </div>
 
         <p class="animate-fade-in-delay-3 mt-5 text-sm text-muted max-w-3xl">
-          <a class="font-semibold text-ember hover:underline" href="#sol-verification">OpenAI / Sol: all 36 project tasks + 9 independent first runs have accepted results, 45/45 →</a>
-          <span class="block mt-1">Cumulative across versions, including retests on repaired sources; the original frozen-project 41/45 remains separate.</span>
+          <a class="font-semibold text-ember hover:underline" href={releaseStatus.followUpEvidence}>Five VERIFY01 follow-ups passed and their fixes shipped →</a>
+          <span class="block mt-1">The follow-ups used two sets of builds. The preceding full candidate scored 40/45 overall and 9/9 on independent first installations.</span>
         </p>
         <p class="animate-fade-in-delay-3 mt-5 text-sm text-muted max-w-3xl">
-          CLI {CLI_VERSION} resumes large file reads after context compaction. Web Chat and Cowork keep unsent drafts in the current tab. <a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>Upgrade guide →</a>
+          {releaseStatus.sourceMainStatus} <a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>Upgrade guide →</a>
         </p>
         <p class="mt-3 text-xs text-muted leading-relaxed max-w-3xl">
-          Open VSX {VSCODE_VERSION} recommends CLI {releaseStatus.openVsxRecommendedCliVersion}. The public JetBrains version {JETBRAINS_VERSION} recommends CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}. {releaseStatus.npmLatestGateStatus} <a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>See the release verification scope</a>. The <a class="text-ember hover:underline" href={ANDROID_RELEASE_URL}>{releaseStatus.productVersion} native client release</a> is available separately from the upstream GitHub repository. Main was reviewed through {SOURCE_HEAD_COMMIT}.
+          Open VSX {VSCODE_VERSION} recommends CLI {releaseStatus.openVsxRecommendedCliVersion}. JetBrains {JETBRAINS_VERSION} recommends CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}. <a class="text-ember hover:underline" href={releaseStatus.releaseEvidence}>Download verification</a>. The upstream GitHub repository provides the <a class="text-ember hover:underline" href={ANDROID_RELEASE_URL}>{releaseStatus.productVersion} native client release</a>. Release source {SOURCE_HEAD_COMMIT}.
         </p>
 
         <div class="animate-fade-in-delay-3 mt-14 pt-8 border-t border-line flex flex-wrap gap-x-8 gap-y-3">

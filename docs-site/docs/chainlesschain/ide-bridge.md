@@ -2,7 +2,7 @@
 
 ## LK 渠道与账户查询（2026-11-19）
 
-CLI **0.166.189** 配对 Open VSX **0.37.225** 和 JetBrains **0.4.239**。两个插件均已公开，可直接下载。 [IDE 配对与商店状态](./cli-ide-update-2026-12-17-189)
+CLI **0.166.190** 配对 Open VSX **0.37.226** 和 JetBrains **0.4.240**。两个插件均已公开，可直接下载。 [IDE 配对与商店状态](./cli-ide-update-2026-12-17-190)
 
 从 Open VSX **0.37.199** 和 JetBrains **0.4.214** 起，新聊天默认自动批准常规工具调用。用 `/normal` 切换到常规确认。组织策略、显式拒绝规则和计划批准范围继续生效。
 
@@ -160,8 +160,8 @@ Activity Bar → **ChainlessChain IDE → Chat**:不开终端直接和 agent 对
 **1. 安装/升级 `cc` CLI**(实时感知/diff 审批需 ≥ 0.162.39):
 
 ```bash
-npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org
-cc --version          # 0.166.189
+npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org
+cc --version          # 0.166.190
 cc ide --help         # 确认有 ide 子命令
 ```
 
@@ -169,7 +169,7 @@ cc ide --help         # 确认有 ide 子命令
 
 **VS Code 及兼容编辑器**（VSCodium / Cursor / Gitpod / 通义灵码 …）
 
-- 在支持 Open VSX 的编辑器扩展面板搜 **ChainlessChain IDE**，按发行记录核对可下载版本。[Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide) · [本轮升级指南](./cli-ide-update-2026-12-17-189)
+- 在支持 Open VSX 的编辑器扩展面板搜 **ChainlessChain IDE**，按发行记录核对可下载版本。[Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide) · [本轮升级指南](./cli-ide-update-2026-12-17-190)
 - _（官方 VS Code）_ 下载 Open VSX 已核验版本的 VSIX，再运行 **Extensions: Install from VSIX...**。
 - _（源码 / 离线）_ 从源码打本地 `.vsix` 安装：
   ```bash
@@ -180,7 +180,7 @@ cc ide --help         # 确认有 ide 子命令
 
 **JetBrains（IDEA / PyCharm / WebStorm …）**
 
-- 在 JetBrains 2024.2+ 的 _Settings → Plugins → Marketplace_ 搜 **ChainlessChain IDE**。插件 ID 为 `com.chainlesschain.ide`，按发行记录核对可下载版本。[JetBrains Marketplace](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge) · [本轮升级指南](./cli-ide-update-2026-12-17-189)
+- 在 JetBrains 2024.2+ 的 _Settings → Plugins → Marketplace_ 搜 **ChainlessChain IDE**。插件 ID 为 `com.chainlesschain.ide`，按发行记录核对可下载版本。[JetBrains Marketplace](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge) · [本轮升级指南](./cli-ide-update-2026-12-17-190)
 - 离线/源码装:`./gradlew buildPlugin` 出 `build/distributions/*.zip` → _Settings → Plugins → ⚙ → Install Plugin from Disk_。
 
 **3. 配置大模型(首次)**:VS Code 系用**命令面板**跑 **ChainlessChain: Configure LLM**

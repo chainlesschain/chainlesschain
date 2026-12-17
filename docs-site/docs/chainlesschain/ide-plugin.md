@@ -2,7 +2,9 @@
 
 ## 当前公开版本（2026-12-17）
 
-CLI **0.166.189** 配套 Open VSX **0.37.225** 和 JetBrains **0.4.239**。两个插件均已公开，可直接下载。 [IDE 配对与商店状态](./cli-ide-update-2026-12-17-189)
+CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。两个插件均已公开，可直接下载。 [IDE 配对与商店状态](./cli-ide-update-2026-12-17-190)
+
+VS Code 的 LK「价格与账单」面板使用已保存的连接查询模型计价、账户余额和实际用量。报价和账单使用算力，本地 Token 估算单独显示。刷新前可在大模型配置页核对渠道和当前模型。[LK 账户配置](./cli-setup)
 
 从 Open VSX **0.37.199** 和 JetBrains **0.4.214** 起，新聊天默认自动批准常规工具调用。用 `/normal` 切换到常规确认。组织策略、显式拒绝规则和计划批准范围继续生效。
 
@@ -128,7 +130,7 @@ ChainlessChain IDE 插件是 `cc` CLI 在编辑器内的完整工作台，由两
 
 ## 长任务、大文件与聚焦恢复
 
-配套 CLI 0.166.189 的普通交互和无人值守任务默认不限模型轮次。IDE 的显式轮次、费用和会话设置继续生效。在集成终端也可以直接提交普通任务。
+配套 CLI 0.166.190 的普通交互和无人值守任务默认不限模型轮次。IDE 的显式轮次、费用和会话设置继续生效。在集成终端也可以直接提交普通任务。
 
 ```bash
 cc agent -p "逐个检查模块并更新迁移说明"
@@ -149,8 +151,8 @@ VS Code / VSCodium 扩展 `0.37.118` 支持 `chainlesschain.chat.maxTurns`。默
 ### 1. 安装 / 升级 `cc` CLI
 
 ```bash
-npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org # Node ≥ 22.12.0
-cc --version                # 0.166.189
+npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org # Node ≥ 22.12.0
+cc --version                # 0.166.190
 cc ide --help               # 确认有 ide 子命令
 ```
 
@@ -158,12 +160,12 @@ cc ide --help               # 确认有 ide 子命令
 
 **VS Code 及兼容编辑器**（VSCodium / Cursor / Gitpod / 通义灵码 …）
 
-- 通过 Open VSX 安装扩展 ID `chainlesschain.chainlesschain-ide`。配套版本及公开下载状态以发行记录为准。[Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide) · [本轮升级指南](./cli-ide-update-2026-12-17-189)
+- 通过 Open VSX 安装扩展 ID `chainlesschain.chainlesschain-ide`。配套版本及公开下载状态以发行记录为准。[Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide) · [本轮升级指南](./cli-ide-update-2026-12-17-190)
 - 官方 VS Code 可下载商店已核验版本的 VSIX，再运行 **Extensions: Install from VSIX...**。
 
 **JetBrains（IDEA / PyCharm / WebStorm / GoLand …，2024.2+）**
 
-- 插件 ID 为 `com.chainlesschain.ide`。通过 _Settings → Plugins → Marketplace_ 搜 **ChainlessChain IDE**，按发行记录核对可下载版本。[JetBrains Marketplace](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge) · [本轮升级指南](./cli-ide-update-2026-12-17-189)
+- 插件 ID 为 `com.chainlesschain.ide`。通过 _Settings → Plugins → Marketplace_ 搜 **ChainlessChain IDE**，按发行记录核对可下载版本。[JetBrains Marketplace](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge) · [本轮升级指南](./cli-ide-update-2026-12-17-190)
 - 本地源码安装：`./gradlew buildPlugin` 生成 `build/distributions/*.zip`，通过 _Settings → Plugins → ⚙ → Install Plugin from Disk_ 安装；本地构建不是商店公开归档。
 
 IDE 只提交审阅决定、读取有界投影，不拥有 CLI writer、评测、发布或 Skill 执行 authority。TypeSafe/Laya/System One 决策仍仅限耐久、单 prompt、headless CLI。下方带版本与日期的能力说明保留历史首次核对范围。

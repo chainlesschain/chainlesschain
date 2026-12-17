@@ -2,7 +2,7 @@
 
 ## 当前公开版本（2026-12-17）
 
-CLI **0.166.189** 配套 Open VSX **0.37.225** 和 JetBrains **0.4.239**。两个插件均已公开，可直接下载。上下文压缩后，Agent 可以接着读取大文件。Web 聊天和 Cowork 在当前标签页保留发送失败的草稿。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-189.html)
+CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。本站提供 CLI 安装、IDE 配对和故障排查，当前指南覆盖导入提示、写入授权和草稿恢复。[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-190.html) · [三渠道下载核验](https://github.com/longfa/chainlesschain/blob/3f5491ef090b20759470b64c3cb09fbadc5bb453/docs/research/cli/evidence/release190-public/publication.json)
 
 ## 2026-12-10 网站与文档同步
 

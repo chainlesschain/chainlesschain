@@ -2,11 +2,11 @@
 
 ## 当前 CLI / IDE 公开版本
 
-CLI **0.166.189** 配套 Open VSX **0.37.225** 和 JetBrains **0.4.239**。两个插件均已公开，可直接下载。运行 `npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org`，重启终端或编辑器，再运行 `cc doctor`。 [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.189) · [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-189.html)
+CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。两个插件均已公开，可直接下载。运行 `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`，重启终端或编辑器，再运行 `cc doctor`。[npm](https://www.npmjs.com/package/chainlesschain/v/0.166.190) · [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-190.html)
 
-上下文压缩后，Agent 可以接着读取大文件。Web 聊天和 Cowork 在当前标签页保留发送失败的草稿。CLI CI 和 CLI Strict Sandbox 的 Linux 与 Windows 检查全部通过，macOS 检查因托管容量不足延后，延期项已记入 npm 发布凭据。自动晋升保持 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。 [发布记录](https://github.com/chainlesschain/chainlesschain/actions/runs/49934269356)
+本版完善命名导入诊断和写入拒绝提示。启用签名预检的 VERIFY01 任务会核对变更后的草稿。三个包来自同一发布提交。CLI 的 Linux 与 Windows 检查通过，macOS 延期已留档。两款插件通过完整平台检查。自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。[发布源码 `bdba779cf3`](https://github.com/chainlesschain/chainlesschain/commit/bdba779cf3644753250d4c46a2368df1488cf6f9) · [三渠道下载核验](docs/research/cli/evidence/release190-public/publication.json)
 
-此前的 VERIFY01 候选包经修正和补测后累计通过 40/45 项，包括 31 项维护任务和全部 9 项首次安装任务。该成绩保留在原候选包上。后续测试中，4 项在同一组新包上通过，第 5 项在另一组新包上通过。相关修复留到下一版，不能合并为同一版本的 45/45。 [此前候选包的验收记录](https://github.com/longfa/chainlesschain/blob/a760aa77d02e5ecb3e62a5a7c2fca36781cdc277/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md)
+五项后续任务分两组构建通过独立验收，修复随本版发布。原 VERIFY01 候选的完整轮次为 40/45，独立首装为 9/9。[验收记录](docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md#五项独立复测和共用运行时修复)
 
 ## CLI 0.166.170 的公开配对
 

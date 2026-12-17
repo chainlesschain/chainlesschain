@@ -4,7 +4,7 @@ layout: home
 hero:
   name: ChainlessChain
   text: 系统设计文档
-  tagline: "CLI 0.166.189 大文件续读与会话恢复"
+  tagline: "CLI 0.166.190 文件证据与草稿预检"
   image:
     src: /logo.png
     alt: ChainlessChain Logo
@@ -20,10 +20,10 @@ hero:
       link: https://docs.chainlesschain.com
 
 features:
-  - icon: 🛡️
-    title: 大文件续读与会话恢复
-    details: "上下文压缩后继续读取大文件，断线后核对消息是否送达。"
-    link: /release-runtime-update-2026-12-17-189
+  - icon: 📄
+    title: 文件诊断与草稿版本
+    details: "命名导入诊断复用授权读取。签名预检按草稿内容绑定结果，交付前核对新版本。"
+    link: /release-runtime-update-2026-12-17-190
   - icon: 🏢
     title: 组织目标、授权记忆与站内通知（主线）
     details: 历史产品 .140 已包含显式巡检、多级审批、独立验收、共享记忆与授权通知；当前 .145 独立发行，记忆不自动注入模型。
@@ -96,9 +96,9 @@ features:
 
 ## 当前运行时与发行（2026-12-17）
 
-CLI **0.166.189** 配套 Open VSX **0.37.225** 和 JetBrains **0.4.239**。两个插件均已公开，可直接下载。上下文压缩后，Agent 可以接着读取大文件。Web 聊天和 Cowork 在当前标签页保留发送失败的草稿。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-189.html)
+CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。设计说明覆盖文件读取的授权证据、写入拒绝的归属和草稿预检的版本绑定。[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-190.html) · [三渠道下载核验](https://github.com/longfa/chainlesschain/blob/3f5491ef090b20759470b64c3cb09fbadc5bb453/docs/research/cli/evidence/release190-public/publication.json)
 
-此前的 VERIFY01 候选包经修正和补测后累计通过 40/45 项，包括 31 项维护任务和全部 9 项首次安装任务。该成绩保留在原候选包上。后续测试中，4 项在同一组新包上通过，第 5 项在另一组新包上通过。相关修复留到下一版，不能合并为同一版本的 45/45。 [此前候选包的验收记录](https://github.com/longfa/chainlesschain/blob/a760aa77d02e5ecb3e62a5a7c2fca36781cdc277/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md)
+此前 VERIFY01 完整候选通过 40/45，独立首装通过 9/9。五项跟进分两组构建通过独立验收，修复随 0.166.190 发布。[验收回执](https://github.com/longfa/chainlesschain/blob/3f5491ef090b20759470b64c3cb09fbadc5bb453/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md#五项独立复测和共用运行时修复)
 
 ## 历史发行与源码核对（2026-11-21）
 

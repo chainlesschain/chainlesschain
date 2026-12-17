@@ -4,7 +4,7 @@ layout: home
 hero:
   name: ChainlessChain
   text: 去中心化个人 AI 管理平台
-  tagline: "CLI 0.166.189 大文件续读与会话恢复"
+  tagline: "CLI 0.166.190 文件诊断与交付恢复"
   image:
     src: /logo.png
     alt: ChainlessChain Logo
@@ -20,13 +20,13 @@ hero:
       link: https://github.com/chainlesschain
 
 features:
-  - icon: ⚠️
-    title: 大文件续读与会话恢复
-    details: "上下文压缩后继续读取大文件，断线后核对消息是否送达。"
-    link: /chainlesschain/cli-ide-update-2026-12-17-189
+  - icon: 📄
+    title: CLI 与 IDE 升级指南
+    details: "安装配套插件，查看命名导入提示、写入授权和大文件续读的用法。"
+    link: /chainlesschain/cli-ide-update-2026-12-17-190
   - icon: 🔗
     title: CLI / IDE 与桌面目标草稿
-    details: "CLI .140 修复损坏工具参数恢复与可信摘要；桌面目标草稿互通仍需匹配客户端构建、显式授权及原生确认，CLI 或插件发布不能替代产品验收。"
+    details: "在 CLI 或 IDE 继续桌面目标草稿时，使用匹配的客户端构建并完成显式授权和原生确认。"
     link: /chainlesschain/goal-drafts-current
   - icon: 🛡️
     title: 输入、图片预算与恢复边界
@@ -74,8 +74,8 @@ features:
     link: /chainlesschain/desktop-model-governance
   - icon: 🧑‍💻
     title: CLI 和 IDE 配套版本
-    details: "配套插件为 Open VSX 0.37.225 和 JetBrains 0.4.239。两个插件均已公开，可直接下载。"
-    link: /chainlesschain/cli-ide-update-2026-12-17-189
+    details: "配套插件为 Open VSX 0.37.226 和 JetBrains 0.4.240。两个插件均已公开，可直接下载。"
+    link: /chainlesschain/cli-ide-update-2026-12-17-190
   - icon: 🔐
     title: 安全优先
     details: 本地优先、权限控制、会话恢复、Process Broker、跨平台沙箱与加密配置清单共同保护 Agent 执行边界。
@@ -102,9 +102,9 @@ features:
 
 ## 当前公开版本（2026-12-17）
 
-CLI **0.166.189** 配套 Open VSX **0.37.225** 和 JetBrains **0.4.239**。两个插件均已公开，可直接下载。上下文压缩后，Agent 可以接着读取大文件。Web 聊天和 Cowork 在当前标签页保留发送失败的草稿。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-189.html)
+CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。升级指南说明如何升级插件、核对导入警告并找回未发送的草稿。[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-190.html) · [三渠道下载核验](https://github.com/longfa/chainlesschain/blob/3f5491ef090b20759470b64c3cb09fbadc5bb453/docs/research/cli/evidence/release190-public/publication.json)
 
-此前的 VERIFY01 候选包经修正和补测后累计通过 40/45 项，包括 31 项维护任务和全部 9 项首次安装任务。该成绩保留在原候选包上。后续测试中，4 项在同一组新包上通过，第 5 项在另一组新包上通过。相关修复留到下一版，不能合并为同一版本的 45/45。 [此前候选包的验收记录](https://github.com/longfa/chainlesschain/blob/a760aa77d02e5ecb3e62a5a7c2fca36781cdc277/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md)
+此前 VERIFY01 完整候选通过 40/45，独立首装通过 9/9。五项跟进分两组构建通过独立验收，修复随 0.166.190 发布。[验收回执](https://github.com/longfa/chainlesschain/blob/3f5491ef090b20759470b64c3cb09fbadc5bb453/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md#五项独立复测和共用运行时修复)
 
 ## 历史发行与源码核对（2026-11-21）
 

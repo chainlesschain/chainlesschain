@@ -1,6 +1,12 @@
 # Agent Platform 发布与升级指南
 
-> CLI **0.166.189** 配对 Open VSX **0.37.225** 和 JetBrains **0.4.239**。两个插件均已公开，可直接下载。 [本轮升级与恢复](./cli-ide-update-2026-12-17-189)
+> CLI **0.166.190** 配对 Open VSX **0.37.226** 和 JetBrains **0.4.240**。两个插件均已公开，可直接下载。 [本轮升级与恢复](./cli-ide-update-2026-12-17-190)
+
+## CLI 0.166.190（2026-12-17）
+
+本版完善导入诊断、写入拒绝提示和 VERIFY01 草稿预检。源码、三个下载包及各平台检查记录已核对。桌面与移动端可单独从上游发行页获取 **v5.0.3.145**。[三渠道下载核验](https://github.com/longfa/chainlesschain/blob/3f5491ef090b20759470b64c3cb09fbadc5bb453/docs/research/cli/evidence/release190-public/publication.json) · [客户端发行](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.145)
+
+## 历史发行
 
 <!-- release167-public -->
 
