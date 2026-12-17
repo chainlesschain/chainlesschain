@@ -28,6 +28,10 @@
 
 截至该时点，首轮通过率为 74.4%。10 项有归因的失败均已进入同一原生入口的下一轮纠正。纠正凭证和分数仍待独立验收。
 
+到 21:08，VS Code 替代首装的供应商重跑与 `verify-12` 的独立验收重跑均通过。首轮更新为 31 项通过、10 项失败、4 项外部中断。第一轮纠正已有 7 项独立结果，`verify-01`、`verify-08`、`verify-22` 和 `verify-31` 通过。Linux CLI 首装和 `verify-04` 已凭上一份失败回执进入第二轮纠正。公开版的 `verify-10` 仍保留 Windows 编辑故障结果。[Linux CLI 第二轮纠正](https://github.com/longfa/chainlesschain/actions/runs/50060476711)
+
+到 21:15，外部中断均已补齐可计分回执。首轮最终为 32 项通过、13 项失败。已完成的第一轮纠正中有 6 项通过，其中包括 Windows JetBrains 首装。公开版累计通过 38 项。其余回执继续按原生入口和纠正轮次保留。
+
 ## 已确认的触发样本
 
 - `verify-10` 在 Windows CLI 的首轮交付中把写入初始记录后的首次索引查询当成热缓存。独立验收发现首次查询实际为 `rebuilt`。本地复现首次查询重建、第二次查询命中 `index`，两次返回同一页数据。已用原生 Windows CLI 和原始独立回执发起第一轮纠正。[首轮回执](https://github.com/longfa/chainlesschain/actions/runs/50034930127/artifacts/17109809787) · [纠正运行](https://github.com/longfa/chainlesschain/actions/runs/50047312339)
@@ -42,6 +46,10 @@
 - `verify-12` 的候选已交付，独立验收在安装锁定依赖时因 npm 临时缓存文件冲突退出。保留候选并重做验收，无需再次调用模型。验收器已经增加针对临时缓存 `EEXIST` 的一次空缓存重试，持续出现同一错误时记录为基础设施中断。[设置回执](https://github.com/longfa/chainlesschain/actions/runs/50045929077/job/154286039454) · [仅重跑验收](https://github.com/longfa/chainlesschain/actions/runs/50054929358)
 
 Linux CLI 首装交付使用了错误的相对导入。Vitest 能指出无法解析的模块与导入方，但原先的候选预检只返回测试文件和加载失败类别。已修正 CLI 预检，只在导入方是获准的候选测试文件时转达相对模块名，并验证绝对路径、包名和带查询参数的内容会被过滤。公开版的原始判定与纠正回执保留。[首轮验收](https://github.com/longfa/chainlesschain/actions/runs/50045928954/job/154286161367) · [同入口纠正](https://github.com/longfa/chainlesschain/actions/runs/50053754557)
+
+对照公开接口也复现了几处草稿假设差异。分段记忆提交的记录版本和存储版本独立递增，本地复现分别为 2 和 3。VS Code 的草稿图片视图返回数据和大小，磁盘文件名由存储层保管。分支历史投影已通过回调提供会话限定的能力，草稿再次包装该能力后触发了应有的校验。
+
+Windows 锁冲突复现也用本地安装的候选 CLI 回放成功。候选打包源为 `3b4a79bacf64566756d58f11f7edea47002fbee4`，本地压缩包 SHA-256 为 `7403a83beea7a6444915072caf0b0e591d465b952cd4144a4e8aef16016d5c44`。安装后核对了执行模块的摘要。随后从同一提交完成 GitHub Actions 的三包构建，验证了归档和包内容摘要，托管 CLI 的执行模块与本地回放用的模块一致。候选回放与已发布包的 36+9 分数分别记录。[托管候选工件](https://github.com/longfa/chainlesschain/actions/runs/50057125579/artifacts/17121181594) · [候选场次清单](../../../cli/verify01-package-sets/2026-12-17-lk-candidate190-native-root-fixes-v8.json)
 
 ## 同期 JetBrains 宿主回归
 
