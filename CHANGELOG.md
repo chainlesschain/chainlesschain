@@ -11,12 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed - cc CLI 0.166.190 (candidate, 2026-12-17)
+### Fixed - cc CLI 0.166.190 (2026-12-17)
 
 - Explain missing named exports using complete reads of the authorized module. Preserve partial reads and search evidence during delivery.
 - Keep edit denials attached to the corresponding tool calls and preserve explicit file ranges after a read interruption.
 - Recheck a saved draft after it changes. Keep the newest verdict attached to that draft, and preserve non-finite numbers and signed zero in preflight diagnostics.
-- Pair CLI 0.166.190 with VS Code 0.37.226 and JetBrains 0.4.240 after publication checks.
+- Pair CLI 0.166.190 with VS Code 0.37.226 and JetBrains 0.4.240.
 
 ### Fixed - cc CLI 0.166.189 (2026-12-17)
 

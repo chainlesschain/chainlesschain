@@ -116,8 +116,8 @@ const items = english
     </p>
     <p class="mt-3 text-sm text-muted">
       {english
-        ? "An earlier CLI 0.166.189 candidate passed 40/45 VERIFY01 samples after corrections and retries, including 31/36 maintenance tasks and 9/9 first installations. Of the 43 attributable outcomes, 40 passed and three failed. Two samples were unresolved. These results apply only to that candidate."
-        : "此前的 CLI 0.166.189 候选包经纠正和补测后，VERIFY01 累计通过 40/45 项，其中维护任务 31/36、独立首次安装 9/9。43 个可归因结果中 40 个通过、3 个失败，另有 2 项待定。该成绩仅适用于当时的候选包。"}
+        ? "An earlier CLI 0.166.189 candidate passed 40/45 VERIFY01 samples after corrections and retries, including 31/36 maintenance tasks and 9/9 first installations. Of the 43 attributable outcomes, 40 passed and three failed. Two samples were unresolved. The five follow-ups passed independent acceptance across two sets of builds. This release includes their fixes. The preceding VERIFY01 candidate retains its 40/45 score."
+        : "此前的 CLI 0.166.189 候选包经纠正和补测后，VERIFY01 累计通过 40/45 项，其中维护任务 31/36、独立首次安装 9/9。43 个可归因结果中 40 个通过、3 个失败，另有 2 项待定。五项后续任务均已通过独立验收。本版包含对应修复。原 VERIFY01 候选包保留 40/45，后续通过回执对应两组构建。"}
       <a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>{english ? "Release scope ↗" : "本次发行范围 ↗"}</a>
     </p>
     <p class="mt-3 text-sm text-muted">

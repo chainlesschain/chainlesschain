@@ -4,17 +4,31 @@ ChainlessChain agent workspace for VS Code-compatible editors with streaming cha
 
 ## Release pairing
 
-Version **0.37.226** recommends CLI **`0.166.190`**. This candidate uses the updated named-import diagnostics and saved-draft verification in the paired CLI.
+Version **0.37.226** recommends CLI **`0.166.190`**. The Open VSX release is available. The paired CLI reports unresolved named imports and verifies updated drafts.
 
-Once this pairing is available, run `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`, restart the editor, and check `cc --version` and `cc doctor` in the integrated terminal. [Open VSX versions](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/versions)
+Run `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`, restart the editor, and check `cc --version` and `cc doctor` in the integrated terminal. [Open VSX versions](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/versions)
 
 ## Current release
+
+<!-- release226-status -->
+
+Open VSX version **0.37.226** pairs with public CLI `0.166.190`. Tag `ide-vscode-v0.37.226` identifies the verified extension.
+
+| Component                 | Current public status                           |
+| ------------------------- | ----------------------------------------------- |
+| VS Code extension         | **0.37.226**, verified on Open VSX              |
+| Recommended CLI           | **`chainlesschain@0.166.190`**, verified on npm |
+| Base bridge compatibility | `cc >= 0.162.190`                               |
+
+Install with `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. Using `@0.166.190` selects this pairing. [Download the verified VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.226/file/chainlesschain.chainlesschain-ide-0.37.226.vsix) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50002468878)
+
+### Previous verified release (0.37.225)
 
 <!-- release225-status -->
 
 Open VSX version **0.37.225** pairs with public CLI `0.166.189`. Tag `ide-vscode-v0.37.225` identifies the verified extension.
 
-| Component                 | Current public status                           |
+| Component                 | Verified pairing                                |
 | ------------------------- | ----------------------------------------------- |
 | VS Code extension         | **0.37.225**, verified on Open VSX              |
 | Recommended CLI           | **`chainlesschain@0.166.189`**, verified on npm |
