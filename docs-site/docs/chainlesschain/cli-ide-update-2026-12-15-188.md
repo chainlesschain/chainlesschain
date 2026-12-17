@@ -1,5 +1,7 @@
 # CLI 0.166.188 与 IDE 配套更新
 
+> 这是 0.166.188 的历史记录。[查看 0.166.189 的更新与验证范围](./cli-ide-update-2026-12-17-189)
+
 CLI **0.166.188** 已在 npm 公开。GitHub Actions 核验了下载包和来源签名，Linux 和 Windows 发布门禁已通过。由于 GitHub 托管 macOS runner 容量不足，CLI npm 发布的 macOS 检查已按流程延期。Agent Protocol **0.1.14** 和 Agent SDK **0.2.19** 沿用已验证的公开包。[CLI 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/49312126592) · [npm 回读](https://github.com/chainlesschain/chainlesschain/actions/runs/49312126592/artifacts/16791659469) · [发布门禁](https://github.com/chainlesschain/chainlesschain/actions/runs/49312126592/artifacts/16788419736)
 
 ## 安装

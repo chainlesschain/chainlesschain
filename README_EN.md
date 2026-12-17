@@ -2,11 +2,11 @@
 
 ## Current CLI / IDE release
 
-CLI **0.166.188** is available on npm and pairs with Open VSX **0.37.224** and JetBrains **0.4.238**, both publicly available. Install with `npm i -g chainlesschain@0.166.188 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`. Ordinary CLI tasks have no default model-turn cap. The agent takes authorized next steps and verifies the result. Explicit budgets and permissions still apply. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.188) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-15-188.html) · [Runtime design](https://design.chainlesschain.com/release-runtime-update-2026-12-15-188.html)
+CLI **0.166.189** pairs with Open VSX **0.37.225** and JetBrains **0.4.239**. Both extensions are available. Run `npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org`, restart the terminal or editor, then run `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.189) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html) · [Runtime design](https://design.chainlesschain.com/release-runtime-update-2026-12-17-189.html)
 
-CLI CI and Strict Sandbox passed on Linux and Windows for the exact release commit. The npm gate records the macOS capacity deferral. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**. [Release workflow](https://github.com/chainlesschain/chainlesschain/actions/runs/49312126592)
+The agent can resume large file reads after context compaction. Web Chat and Cowork keep unsent drafts in the current tab. CLI CI and CLI Strict Sandbox passed on Linux and Windows. The npm gate records the macOS checks deferred due to hosted runner availability. Automatic promotion remains on hold (**NOT_PAID_READY / NOT_ADMITTED / HOLD**). [Release record](https://github.com/chainlesschain/chainlesschain/actions/runs/49934269356)
 
-VERIFY01 updates the 36+9 tasks. A full model run on the revised tasks is pending. The historical CLI **0.166.186** run passed **38/44 scored samples (86.4%)** after two correction rounds. Maven rate limiting interrupted one additional sample. [Historical acceptance and attribution](docs/research/cli/evidence/release186-public/verify01-disposition.md)
+After corrections and a retry, an earlier VERIFY01 candidate passed 40 of 45 tasks, including 31 maintenance tasks and all nine first installations. That score applies only to the earlier candidate. Four more cases passed on one set of follow-up builds and the last case passed on another. Those fixes are reserved for the next release. No single build has a 45/45 result. [Earlier candidate results](https://github.com/longfa/chainlesschain/blob/a760aa77d02e5ecb3e62a5a7c2fca36781cdc277/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md)
 
 ## CLI 0.166.170 public pairing
 

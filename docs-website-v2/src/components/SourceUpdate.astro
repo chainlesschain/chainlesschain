@@ -6,15 +6,19 @@ const lk = releaseStatus.lkChannel;
 const solCoverage = releaseStatus.solTaskCoverage;
 const publicRetest = releaseStatus.verify01PublicRetest;
 const prereleaseRetest = releaseStatus.verify01PrereleaseRetest;
+const showVsCodeCandidate =
+  releaseStatus.vsCodeCandidateVersion !== releaseStatus.openVsxVersion;
 const showJetBrainsCandidate =
   releaseStatus.jetBrainsCandidateVersion !== releaseStatus.jetBrainsMarketplaceVersion;
-const jetBrainsPending = [
+const jetBrainsPending = showJetBrainsCandidate && [
   "pending-review",
   "pending-approval",
   "published-unverified",
   "uploaded_public_listing_pending",
   "uploaded-pending-review",
-].includes(releaseStatus.jetBrainsPublicationStatus);
+].includes(releaseStatus.jetBrainsCandidatePublicationStatus);
+const jetBrainsVersions =
+  "https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge/versions";
 const items = english
   ? [["Verified upgrade pairing", `Public CLI ${releaseStatus.recommendedCliVersion} and Open VSX ${releaseStatus.openVsxVersion}; restart the host and run Doctor after upgrading. JetBrains pairing follows its own channel status.`], ["LK model migration", "Use gpt-6.1-sol at https://api.vv666.ai/v1; https://api.lk666.ai is the manual backup. Same-family legacy aliases are normalized. Directory membership does not grant account access."], ["Self-evolution limits", "Complete runtime graphs, independent installer/pins, A/B/C evaluation and business effects remain incomplete. Automatic promotion remains HOLD."]]
   : [["已核对的配套升级", `CLI ${releaseStatus.recommendedCliVersion} 与 Open VSX ${releaseStatus.openVsxVersion} 已公开；升级后重启宿主并运行 Doctor。JetBrains 按自身渠道状态配对。`], ["LK 模型迁移", "使用 https://api.vv666.ai/v1 与 gpt-6.1-sol，https://api.lk666.ai 为手动备用地址。旧别名按同系列迁移，目录不等于账户权限。"], ["自进化边界", "完整运行时图、独立 installer/pins、A/B/C 评测与业务效果仍未完成，自动晋升保持 HOLD。"]];
@@ -30,14 +34,21 @@ const items = english
     </h2>
     <p class="mt-4 text-muted leading-relaxed max-w-4xl">
       {english
-        ? `CLI ${releaseStatus.recommendedCliVersion} is public through Actions OIDC, with an independently verified npm archive and signed provenance. The public Open VSX ${releaseStatus.openVsxVersion} download matches its official build byte for byte. JetBrains Marketplace lists ${releaseStatus.jetBrainsMarketplaceVersion} with CLI ${releaseStatus.jetBrainsPublicRecommendedCliVersion}. ${releaseStatus.productDownloadNoteEn}`
-        : `CLI ${releaseStatus.recommendedCliVersion} 已通过 Actions OIDC 发布，npm 下载包及签名来源已独立核验。Open VSX ${releaseStatus.openVsxVersion} 公开下载与正式制品逐字节一致。JetBrains 商店公开版为 ${releaseStatus.jetBrainsMarketplaceVersion}，推荐 CLI ${releaseStatus.jetBrainsPublicRecommendedCliVersion}。${releaseStatus.productDownloadNoteZh}`}
+        ? `CLI ${releaseStatus.recommendedCliVersion} was published via GitHub Actions OIDC. The npm archive and signed provenance were independently verified. Open VSX ${releaseStatus.openVsxVersion} recommends CLI ${releaseStatus.openVsxRecommendedCliVersion}. JetBrains Marketplace lists ${releaseStatus.jetBrainsMarketplaceVersion}, which recommends CLI ${releaseStatus.jetBrainsPublicRecommendedCliVersion}. ${releaseStatus.productDownloadNoteEn}`
+        : `CLI ${releaseStatus.recommendedCliVersion} 已通过 GitHub Actions OIDC 发布，npm 下载包及签名来源已独立核验。Open VSX 公开版 ${releaseStatus.openVsxVersion} 推荐 CLI ${releaseStatus.openVsxRecommendedCliVersion}。JetBrains 商店公开版 ${releaseStatus.jetBrainsMarketplaceVersion} 推荐 CLI ${releaseStatus.jetBrainsPublicRecommendedCliVersion}。${releaseStatus.productDownloadNoteZh}`}
     </p>
     <p class="mt-3 text-sm text-muted">
       {english ? releaseStatus.productCandidateStatusEn : releaseStatus.productCandidateStatusZh}
       {english ? " New native v6 creation/model drafts require matching newer desktop builds. " : " 新增原生 v6 创建/模型草稿需要匹配的新桌面构建。"}
       <a class="text-ember hover:underline" href="https://docs.chainlesschain.com/chainlesschain/installation.html">{english ? "Client download status ↗" : "客户端历史与下载状态 ↗"}</a>
     </p>
+    {showVsCodeCandidate && (
+      <p class="mt-3 text-sm text-muted">
+        {english
+          ? releaseStatus.vsCodeCandidateStatus
+          : `Open VSX ${releaseStatus.vsCodeCandidateVersion} 尚未上架。公开下载仍为 ${releaseStatus.openVsxVersion}。`}
+      </p>
+    )}
     {showJetBrainsCandidate && (
       <p class="mt-3 text-sm text-muted">
         {english
@@ -73,7 +84,7 @@ const items = english
     <aside id="sol-verification" class="mt-8 rounded-xl border border-line bg-paper p-6" aria-labelledby="sol-verification-title">
       <p class="font-mono text-sm text-ember">OpenAI / {solCoverage.model}</p>
       <h3 id="sol-verification-title" class="mt-2 text-2xl font-bold">
-        {english ? "Sol: all 36+9 tasks have accepted results" : "Sol：36+9 项任务累计全部通过"}
+        {english ? "Historical Sol results across versions" : "Sol 跨版本累计验收记录"}
       </h3>
       <dl class="mt-6 grid grid-cols-3 gap-4">
         <div>
@@ -105,19 +116,27 @@ const items = english
     </p>
     <p class="mt-3 text-sm text-muted">
       {english
-        ? `The latest complete VERIFY01 36+9 run used public CLI ${publicRetest.cliVersion}. Strict acceptance passed ${publicRetest.strictAccepted}/${publicRetest.total}, including ${publicRetest.maintenanceAccepted}/${publicRetest.maintenanceTotal} maintenance tasks and ${publicRetest.firstRunAccepted}/${publicRetest.firstRunTotal} independent first runs. Linux provided functional coverage for one sample scheduled on macOS. The full CLI ${releaseStatus.recommendedCliVersion} run is pending.`
-        : `最近一次完整 VERIFY01 36+9 实测使用公开版 CLI ${publicRetest.cliVersion}，严格通过 ${publicRetest.strictAccepted}/${publicRetest.total}，其中维护任务 ${publicRetest.maintenanceAccepted}/${publicRetest.maintenanceTotal}，独立首次安装 ${publicRetest.firstRunAccepted}/${publicRetest.firstRunTotal}。一项原定在 macOS 执行的样本由 Linux 功能补测。CLI ${releaseStatus.recommendedCliVersion} 全量实测待完成。`}
+        ? "An earlier CLI 0.166.189 candidate passed 40/45 VERIFY01 samples after corrections and retries, including 31/36 maintenance tasks and 9/9 first installations. Of the 43 attributable outcomes, 40 passed and three failed. Two samples were unresolved. These results apply only to that candidate."
+        : "此前的 CLI 0.166.189 候选包经纠正和补测后，VERIFY01 累计通过 40/45 项，其中维护任务 31/36、独立首次安装 9/9。43 个可归因结果中 40 个通过、3 个失败，另有 2 项待定。该成绩仅适用于当时的候选包。"}
+      <a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>{english ? "Release scope ↗" : "本次发行范围 ↗"}</a>
+    </p>
+    <p class="mt-3 text-sm text-muted">
+      {english
+        ? `The historical VERIFY01 run on public CLI ${publicRetest.cliVersion} passed strict acceptance for ${publicRetest.strictAccepted}/${publicRetest.total} samples, including ${publicRetest.maintenanceAccepted}/${publicRetest.maintenanceTotal} maintenance tasks and ${publicRetest.firstRunAccepted}/${publicRetest.firstRunTotal} independent first runs. Linux provided functional coverage for one sample scheduled on macOS.`
+        : `历史公开版 CLI ${publicRetest.cliVersion} 的 VERIFY01 严格验收通过 ${publicRetest.strictAccepted}/${publicRetest.total} 项，其中维护任务 ${publicRetest.maintenanceAccepted}/${publicRetest.maintenanceTotal}，独立首次安装 ${publicRetest.firstRunAccepted}/${publicRetest.firstRunTotal}。一项原定在 macOS 执行的样本由 Linux 功能补测。`}
       <a class="text-ember hover:underline" href={publicRetest.reportUrl}>{english ? "Sample results ↗" : "逐项结果 ↗"}</a>
     </p>
     <p class="mt-3 text-sm text-muted">
       {english
-        ? `The paid CLI ${prereleaseRetest.cliVersion} prerelease completed ${prereleaseRetest.completed}/${prereleaseRetest.total} samples with ${prereleaseRetest.strictAccepted} strict passes. Independent first runs passed ${prereleaseRetest.firstRunsStrictAccepted}/${prereleaseRetest.firstRunsCompleted}.`
-        : `CLI ${prereleaseRetest.cliVersion} 的付费预发布评测完成 ${prereleaseRetest.completed}/${prereleaseRetest.total} 项，严格通过 ${prereleaseRetest.strictAccepted} 项。独立首次运行通过 ${prereleaseRetest.firstRunsStrictAccepted}/${prereleaseRetest.firstRunsCompleted}。`}
+        ? `The historical paid prerelease evaluation of CLI ${prereleaseRetest.cliVersion} completed ${prereleaseRetest.completed}/${prereleaseRetest.total} samples with ${prereleaseRetest.strictAccepted} strict passes. Independent first runs passed ${prereleaseRetest.firstRunsStrictAccepted}/${prereleaseRetest.firstRunsCompleted}.`
+        : `历史预发布版 CLI ${prereleaseRetest.cliVersion} 的付费评测完成 ${prereleaseRetest.completed}/${prereleaseRetest.total} 项，严格通过 ${prereleaseRetest.strictAccepted} 项。独立首次运行通过 ${prereleaseRetest.firstRunsStrictAccepted}/${prereleaseRetest.firstRunsCompleted}。`}
       <a class="text-ember hover:underline" href={prereleaseRetest.evidence}>{english ? "Prerelease evidence ↗" : "预发布评测记录 ↗"}</a>
     </p>
     <p class="mt-3 text-sm text-muted">
-      {english ? releaseStatus.sourceMainStatus : "CLI 报告后台命令失败、退出码和可分页读取的输出，两个 IDE 插件在聊天面板显示失败信息。VERIFY01 可将失败草稿交回原入口修正一次，再独立验收。"}
-      <a class="text-ember hover:underline" href={publicRetest.repairUrl}>{english ? "Failure analysis ↗" : "失败复盘 ↗"}</a>
+      {english
+        ? "New VERIFY01 campaigns allow up to two corrections per sample. Each correction requires an independently confirmed failure of the preceding draft. External interruptions are retried separately."
+        : "新一轮 VERIFY01 允许每个样本最多纠正两次。只有前一稿经独立验收确认失败后，才会将该稿交回原入口纠正。外部中断单独补跑。"}
+      <a class="text-ember hover:underline" href={publicRetest.repairUrl}>{english ? "Historical failure analysis ↗" : "历史失败复盘 ↗"}</a>
     </p>
     <p class="mt-3 text-sm text-muted">
       {english
@@ -127,7 +146,7 @@ const items = english
     <div class="mt-6 flex flex-wrap gap-4">
       <a class="btn-ghost" href={`https://open-vsx.org/api/chainlesschain/chainlesschain-ide/${releaseStatus.openVsxVersion}/file/chainlesschain.chainlesschain-ide-${releaseStatus.openVsxVersion}.vsix`}>{english ? "Download VSIX" : "下载 VSIX"} {releaseStatus.openVsxVersion} ↗</a>
       <a class="btn-ghost" href={`https://plugins.jetbrains.com/plugin/download?rel=true&updateId=${releaseStatus.jetBrainsUpdateId}`}>{english ? "Download JetBrains plugin" : "下载 JetBrains 插件"} {releaseStatus.jetBrainsMarketplaceVersion} ↗</a>
-      {jetBrainsPending && <a class="btn-ghost" href={releaseStatus.jetBrainsCandidateArtifactsUrl}>{english ? "Official pending-review build" : "官方待审构建"} {releaseStatus.jetBrainsCandidateVersion} ↗</a>}
+      {jetBrainsPending && <a class="btn-ghost" href={jetBrainsVersions}>JetBrains {releaseStatus.jetBrainsCandidateVersion} {english ? "under review · View versions" : "审核中 · 查看商店版本"} ↗</a>}
       <a class="btn-ghost" href={releaseStatus.upgradeGuide}>{english ? "Upgrade guide ↗" : "升级指南 ↗"}</a>
       <a class="btn-ghost" href={releaseStatus.evolutionConfigurationGuide}>{english ? "Self-evolution settings ↗" : "自进化开关配置 ↗"}</a>
       <a class="btn-ghost" href={releaseStatus.recoveryGuide}>{english ? "Image budgets and recovery ↗" : "图片预算与恢复 ↗"}</a>

@@ -2,13 +2,13 @@
 
 ## CLI 0.166.189 and IDE pairing
 
-CLI **0.166.189** targets VS Code **0.37.225** and JetBrains **0.4.239**. Until the new packages are available, the verified public pairing is **0.166.188** with **0.37.224** and **0.4.238**. After the CLI appears on npm, install it with `npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org`, restart the IDE and run `cc doctor`. The IDE packages follow npm verification. JetBrains listing can take additional time.
+CLI **0.166.189** pairs with Open VSX **0.37.225** and JetBrains **0.4.239**. Both extensions are available. Run `npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org`, restart the IDE, then run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.189) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html)
 
 File searches and reads share Unicode cursors across context compaction. For UTF-16LE without a BOM, specify `encoding: "utf16le"`. Save a UTF-8 copy before editing. Web Chat and Cowork keep interrupted drafts in the current browser tab and never resend an uncertain submission automatically. Prompt hooks receive image types and byte sizes without attachment paths or contents.
 
-The preceding VERIFY01 candidate passed 31 of 36 maintenance tasks and all nine first installations, including one infrastructure retry. Five maintenance cases remain under investigation for a later version. These results apply to the earlier candidate and do not certify this build. The optional diagnostic request counter leaves ordinary Agent limits unchanged. Automatic Skill promotion remains on hold.
+After corrections and a retry, an earlier VERIFY01 candidate passed 40 of 45 tasks, including 31 maintenance tasks and all nine first installations. That score applies only to the earlier candidate. Four more cases passed on one set of follow-up builds and the last case passed on another. Those fixes are reserved for the next release. No single build has a 45/45 result. [Earlier candidate results](https://github.com/longfa/chainlesschain/blob/a760aa77d02e5ecb3e62a5a7c2fca36781cdc277/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md) Diagnostic request limits apply only to opted-in evaluations. Automatic Skill promotion remains on hold.
 
-## CLI 0.166.188 and IDE pairing
+## Previous CLI 0.166.188 and IDE pairing
 
 CLI **0.166.188** pairs with VS Code extension **0.37.224** and JetBrains plugin **0.4.238**. Install with `npm i -g chainlesschain@0.166.188 --registry https://registry.npmjs.org`, restart the host, and run `cc doctor`.
 
@@ -726,7 +726,7 @@ Explicit Linux durable permissions require administrator provisioning. Cross-pro
 
 ## Quick Start
 
-Once the paired CLI is published, install this version. For the previous verified release, use the pinned 0.166.188 command above.
+Install the pinned release and run the setup wizard.
 
 ```bash
 npm install -g chainlesschain@0.166.189 --registry https://registry.npmjs.org
