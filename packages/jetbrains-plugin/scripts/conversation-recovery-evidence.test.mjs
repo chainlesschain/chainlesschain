@@ -144,6 +144,9 @@ test("v2 proves Stop before init, late capability completion and cancelled draft
   assert.equal(verify(valid()).stopBeforeInit, undefined);
 });
 
+const stopInstance = "5948f465-7aaa-4b46-a472-1b1742881bd9";
+const earlierInstance = "8f9c1913-400b-40b0-b8b9-658ce7217e19";
+const laterInstance = "476023de-9b8b-48d8-9da4-86032b0755d9";
 function withContinuation() {
   const value = withStop(),
     { initial, restart, records } = value;
@@ -166,6 +169,7 @@ function withContinuation() {
     if (event.command) {
       event.at = at;
       event.processId = 400;
+      event.processInstanceId = stopInstance;
       records.push(structuredClone(event));
     } else {
       event.observedAt = at;
@@ -199,12 +203,14 @@ function withContinuation() {
     {
       direction: "out",
       processId: 400,
+      processInstanceId: stopInstance,
       at: "2026-09-27T00:00:00.775Z",
       event: { type: "system", subtype: "init", session_id: "session-D" },
     },
     {
       direction: "in",
       processId: 400,
+      processInstanceId: stopInstance,
       sessionId: "session-D",
       at: "2026-09-27T00:00:00.850Z",
       event: { type: "user", text: "journey:stop-after-cancel" },
@@ -212,6 +218,7 @@ function withContinuation() {
     {
       direction: "in",
       processId: 400,
+      processInstanceId: stopInstance,
       sessionId: "session-D",
       at: "2026-09-27T00:00:00.950Z",
       event: { type: "interrupt" },
@@ -219,6 +226,7 @@ function withContinuation() {
     {
       direction: "out",
       processId: 400,
+      processInstanceId: stopInstance,
       at: "2026-09-27T00:00:00.975Z",
       event: { type: "result", subtype: "interrupted", interrupted: true },
     },
@@ -230,6 +238,50 @@ test("v3 proves an explicit next send receives a soft first Stop on the same chi
   assert.equal(verify(withContinuation()).stopAfterCancelledPreparation, true);
   assert.equal(verify(withContinuation()).firstStopPreservesChild, true);
   assert.equal(verify(withStop()).firstStopPreservesChild, undefined);
+});
+
+function fixtureInit(
+  sessionId,
+  milliseconds,
+  processInstanceId = earlierInstance,
+) {
+  return {
+    direction: "out",
+    processId: 400,
+    processInstanceId,
+    at: new Date(
+      Date.parse("2026-09-27T00:00:00Z") + milliseconds,
+    ).toISOString(),
+    event: { type: "system", subtype: "init", session_id: sessionId },
+  };
+}
+
+test("v3 separates earlier and later sessions reusing the Stop fixture PID", () => {
+  const value = withContinuation();
+  const otherResult = (ms, instance) => ({
+    ...fixtureInit("unrelated", ms, instance),
+    event: { type: "result", subtype: "success" },
+  });
+  value.records.unshift(fixtureInit("earlier", 20));
+  // A previous agent can exit without a result, as in the Windows host trace.
+  assert.equal(verify(value).firstStopPreservesChild, true);
+  value.records.splice(1, 0, otherResult(50, earlierInstance));
+  value.records.push(
+    fixtureInit("later", 1100, laterInstance),
+    otherResult(1200, laterInstance),
+  );
+  assert.equal(verify(value).firstStopPreservesChild, true);
+});
+
+test("legacy v3 Stop evidence still requires a unique PID when UUIDs are absent", () => {
+  const value = withContinuation();
+  const { waiting, released } = value.initial.stopContinuation.preparation;
+  const other = fixtureInit("earlier", 20);
+  for (const item of [...value.records, waiting, released, other])
+    delete item.processInstanceId;
+  assert.equal(verify(value).firstStopPreservesChild, true);
+  value.records.unshift(other);
+  assert.throws(() => verify(value));
 });
 
 test("v3 associates fixture events with an observed descendant of a stable launcher", () => {
@@ -253,6 +305,80 @@ test("v3 associates fixture events with an observed descendant of a stable launc
 });
 
 for (const [name, change] of [
+  [
+    "a replay of the same session on an earlier process",
+    (v) => {
+      v.records.unshift({ ...fixtureInit("session-D", 20), processId: 401 });
+    },
+  ],
+  [
+    "an unrelated init during the live Stop fixture",
+    (v) => {
+      v.records.splice(-3, 0, fixtureInit("foreign", 820));
+    },
+  ],
+  [
+    "a duplicate init before the gate in the same session",
+    (v) => {
+      v.records.unshift(fixtureInit("session-D", 20, stopInstance));
+    },
+  ],
+  [
+    "a different fixture instance claiming the target session before the gate",
+    (v) => {
+      v.records.unshift(fixtureInit("session-D", 20));
+    },
+  ],
+  [
+    "an extra init with an unproven process identity",
+    (v) => {
+      v.records.unshift(fixtureInit("earlier", 20, "not-a-uuid"));
+    },
+  ],
+  [
+    "an interrupt without the observed process identity",
+    (v) => {
+      delete v.records.at(-2).processInstanceId;
+    },
+  ],
+  [
+    "a terminal result from a different fixture under the same PID",
+    (v) => {
+      v.records.at(-1).processInstanceId = earlierInstance;
+    },
+  ],
+  [
+    "a changed instance between waiting and release",
+    (v) => {
+      v.initial.stopContinuation.preparation.released.processInstanceId =
+        earlierInstance;
+      v.records.at(-5).processInstanceId = earlierInstance;
+    },
+  ],
+  [
+    "a result claiming another session on the same PID",
+    (v) => {
+      v.records.at(-1).event.session_id = "foreign";
+    },
+  ],
+  [
+    "an extra anonymous result after Stop without another init",
+    (v) => {
+      v.records.push({ ...v.records.at(-1), at: "2026-09-27T00:00:01.100Z" });
+    },
+  ],
+  [
+    "a foreign session with a missing epoch timestamp",
+    (v) => {
+      v.records.unshift({ ...fixtureInit("earlier", 20), at: undefined });
+    },
+  ],
+  [
+    "an init after the fixture was already observed ready",
+    (v) => {
+      v.records.at(-4).at = "2026-09-27T00:00:00.830Z";
+    },
+  ],
   [
     "missing continuation",
     (v) => {
