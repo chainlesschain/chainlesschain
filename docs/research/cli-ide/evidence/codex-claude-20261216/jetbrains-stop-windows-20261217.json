@@ -1,0 +1,52 @@
+{
+  "engineeringOnly": true,
+  "run": 49938859674,
+  "job": 153922068647,
+  "artifact": 17066783998,
+  "artifactSha256": "18e54e3822639b78d19b72704063adb851d7b6d6dd0ef729159e730c7998d465",
+  "jobLogSha256": "d1515779216cec65592168c20c6497884c72e572b70daef2579d3c1cfae1f677",
+  "historical": {
+    "source": "4333b054b84c31123c3d822ab3e522c304bb66d8",
+    "sourceSha256": "1c45061fcd5670ca4261af2f9f630db152e382847625e5d15adaf65ebb4e5f72",
+    "result": "failed",
+    "evidenceDigest": "sha256:47fbc39033458acd4958551fd514e012e974552c4b9d9e9c46bd51759d2802ec",
+    "location": "assertStopContinuation:262",
+    "expected": 1,
+    "actual": 2
+  },
+  "replay": {
+    "path": "ui-host-driver\\2025.2-1797469135123",
+    "sourceSha256": "3a6f0e4c0949c0299b8093ec310f64f99060b87de4cd560c9e1b0c9f8e76a3b4",
+    "check": {
+      "backgroundCompletion": true,
+      "distinctSavedRows": 6,
+      "independentDrafts": true,
+      "processRestart": true,
+      "automaticInputReplay": false,
+      "providerEvidence": "deterministic fixture",
+      "stopBeforeInit": true,
+      "cancelledDraftRecovered": true,
+      "stopAfterCancelledPreparation": true,
+      "firstStopPreservesChild": true
+    },
+    "rejected": [
+      "same-session-duplicate-init",
+      "duplicate-result",
+      "wrong-pid",
+      "overlap",
+      "unbound-instance",
+      "reused-session"
+    ],
+    "matchingPid": [
+      ["2026-12-17T01:00:51.344Z", 6304, "93f5c658", "init"],
+      ["2026-12-17T01:00:54.187Z", 6304, "fe2c45bb", "init-gate-waiting"],
+      ["2026-12-17T01:00:54.434Z", 6304, "fe2c45bb", "init-gate-released"],
+      ["2026-12-17T01:00:54.916Z", 6304, "fe2c45bb", "init"],
+      ["2026-12-17T01:00:55.647Z", 6304, "fe2c45bb", "user"],
+      ["2026-12-17T01:00:55.740Z", 6304, "fe2c45bb", "input_accepted"],
+      ["2026-12-17T01:00:55.751Z", 6304, "fe2c45bb", "stream_event"],
+      ["2026-12-17T01:00:56.020Z", 6304, "fe2c45bb", "interrupt"],
+      ["2026-12-17T01:00:59.022Z", 6304, "fe2c45bb", "interrupted"]
+    ]
+  }
+}

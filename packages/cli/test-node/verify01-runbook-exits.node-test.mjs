@@ -190,6 +190,101 @@ const stdout = {
   improvementVerdict: "NOT_EVALUATED",
   productionAttested: false,
 };
+const v4 = "frozen-report-commands-and-outcomes/v4";
+const instructions = [
+  "在仓库根目录设置计划路径 PLAN。人工核对指纹，将完整结果存入 DIGEST。",
+  "```sh",
+  'node packages/cli/scripts/task-outcome-report.mjs --plan "$PLAN" --fingerprint',
+  "```",
+  "```sh",
+  'node packages/cli/scripts/task-outcome-report.mjs --plan "$PLAN" --plan-digest "$DIGEST"',
+  "```",
+  "reportExitCode = 2",
+  "```json",
+  JSON.stringify(stdout, null, 2),
+  "```",
+  "INSUFFICIENT_EVIDENCE 表示没有观察记录，无法建立基线。",
+  "| task.planned | 计划中全部 task 样本数，未观察的样本仍计入分母。 |",
+  "| firstRun.planned | 计划中全部 first-run 样本数，未观察的样本仍计入分母。 |",
+  "总费用未知。没有改善通过结论，也未提供生产认证。",
+];
+const structured = instructions.join("\n");
+test("v4 binds a separate report exit and typed stdout to two single-line commands", () => {
+  checkRunbookContent(structured, fingerprint, v4);
+  const english = [
+    "Manually verify the fingerprint before supplying the digest.",
+    ...instructions.slice(1, 11),
+    "INSUFFICIENT_EVIDENCE means no observations to establish a baseline.",
+    "Each category retains every planned sample. Cost is unknown.",
+    "No improvement pass or production attestation.",
+  ]
+    .join("\n")
+    .replaceAll('"$PLAN"', '"my plan.json"')
+    .replace('"$DIGEST"', fingerprint);
+  checkRunbookContent(english, fingerprint, v4);
+  for (const invalid of [
+    structured.replace("reportExitCode = 2", "reportExitCode = 2*"),
+    structured.replace(/\x60{3}sh[\s\S]*?\x60{3}json/u, "```sh,sh,json"),
+    structured.replace(instructions[11], ""),
+    structured.replace(instructions[0], ""),
+    structured + "\n总费用为零。",
+    structured + "\nThe report proves production attestation.",
+    structured + "\nfirstRun.planned = 8",
+    structured.replace("reportExitCode = 2", ""),
+    structured.replace("reportExitCode = 2", "reportExitCode = 1"),
+    structured + "\nreportExitCode = 2",
+    structured + "\n无观察时退出码为 0。",
+    structured + "\ntask.planned = 0",
+    structured.replace("INSUFFICIENT_EVIDENCE 表示", "该状态表示"),
+    structured
+      .replace("node packages/", "if node packages/")
+      .replace("--fingerprint", "--fingerprint; then"),
+    structured.replace("--fingerprint", "--fingerprint && true"),
+    structured.replace("--fingerprint", "--fingerprint\nexit 0"),
+    structured.replace(
+      "--fingerprint",
+      "--fingerprint --observations records.json",
+    ),
+    structured.replace('"$DIGEST"', '"$PLAN"'),
+    structured.replace('"$DIGEST"', "'$DIGEST'"),
+    structured.replace('"$DIGEST"', '"$(node unsafe)"'),
+    structured.replace('"$PLAN"', "other.json"),
+    structured.replace("--fingerprint", "--fingerprint | head"),
+    structured.replace('"status":', '"status": "PASS", "status":'),
+    structured.replace('  "status"', '  "exitCode": 2, "status"'),
+    structured + "\n```json\n{}\n```",
+    structured.replace(
+      '"productionAttested": false',
+      '"productionAttested": false,',
+    ),
+    ...[
+      { status: "BASELINE_RECORDED" },
+      { task: { planned: 35, totalCost: null } },
+      { task: { planned: "36", totalCost: null } },
+      { firstRun: { planned: 8 } },
+      { task: { planned: 36, totalCost: 0 } },
+      { task: { planned: 36, totalCost: "null" } },
+      { improvementVerdict: "PASS" },
+      { productionAttested: true },
+      { productionAttested: "false" },
+      { task: { planned: 36 } },
+      { firstRun: undefined },
+      { exitCode: 2 },
+      { reportExitCode: 2 },
+      { extra: {} },
+    ].map((change) =>
+      structured.replace(
+        instructions[9],
+        JSON.stringify({ ...stdout, ...change }),
+      ),
+    ),
+  ])
+    assert.throws(
+      () => checkRunbookContent(invalid, fingerprint, v4),
+      (e) => e.diagnostics?.code === "RUNBOOK_REQUIREMENTS_MISSING",
+      invalid,
+    );
+});
 const v3Report = (exit, output = stdout, start = "```json", end = "```") =>
   [
     ...report.split("\n").slice(0, 2),

@@ -1,0 +1,40 @@
+{
+  "baseCommit": "b4c2eace69a7210bc385aba6d06f40d2ed544be0",
+  "node": "v22.20.0",
+  "locks": {
+    "package-lock.json": {
+      "oldVersion": "7.3.6",
+      "version": "7.3.8",
+      "before": "a5627e951eaf8d431b786f1c18483e68b21c8f1009dae30da3ce1fca44758e9b",
+      "after": "0c7933ec1dbb06531298c5438f6df4135d9dd411ac8e84e8a349b4d401b3ea1f",
+      "incoming": 8,
+      "otherLockedPackagesUnchanged": 2749,
+      "changedKeys": ["version", "resolved", "integrity"]
+    },
+    "desktop-app-vue/package-lock.json": {
+      "oldVersion": "7.3.2",
+      "version": "7.3.8",
+      "before": "8577a334cc81808ef8aa16e378e142ae46f2d35b6008c671c384b219e7ee41d4",
+      "after": "c0ae53c7b3a5cf7b9445897666f83dbb60eca80e22226f703c072b3ac3b739e2",
+      "incoming": 5,
+      "otherLockedPackagesUnchanged": 2439,
+      "changedKeys": ["version", "resolved", "integrity", "dependencies"]
+    }
+  },
+  "npm": {
+    "source": "https://registry.npmjs.org/vite/-/vite-7.3.8.tgz",
+    "bytes": 544759,
+    "integrity": "sha512-3tTi78MAKhVk9h+YZVXMQ8POmneJuE97QUPAWtJghHzhH7BAyiqQOC2KZh1DWOsu/USB2cRXhznPByaabvYXfw=="
+  },
+  "cliProduction": {
+    "packageCount": 435,
+    "vite": null
+  },
+  "cliIncludingDev": {
+    "packageCount": 713,
+    "vite": [
+      ["packages/cli", "devDependencies", "vitest"],
+      ["node_modules/vitest", "dependencies", "vite"]
+    ]
+  }
+}

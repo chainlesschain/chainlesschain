@@ -10,6 +10,7 @@ import {
   reviewDockerArgs,
   reviewEnvironment,
   reviewStageDeadline,
+  runReviewStage,
 } from "../../scripts/verify01-review-runtime.mjs";
 import { evalDigest } from "../../src/lib/eval/evidence.js";
 
@@ -45,6 +46,151 @@ vi.mock("node:child_process", async (importOriginal) => {
       return Buffer.from(`// synthetic Git support fixture ${index}\n`);
     },
   };
+});
+
+describe("SQLite prebuild setup", () => {
+  const ok = { status: 0, stdout: "", stderr: "" };
+  const timeout = {
+    status: 1,
+    stderr: "prebuild-install warn install Request timed out\n",
+  };
+  const probe = {
+    sha256: "b".repeat(64),
+    sqliteVerified: true,
+    packageFile: "/workspace/node_modules/better-sqlite3/package.json",
+  };
+
+  function setup(...results) {
+    // Exercise the Linux stage controller on every CI host with a fake Docker
+    // transport. No candidate, package installation or network is involved.
+    const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "sqlite-setup-"));
+    vi.stubGlobal(
+      "process",
+      Object.create(process, {
+        platform: { value: "linux" },
+        getuid: { value: () => 1001 },
+        getgid: { value: () => 1001 },
+      }),
+    );
+    try {
+      return runReviewStage(
+        workspace,
+        {
+          taskId: "verify-10",
+          imageId: "sha256:" + "a".repeat(64),
+          expectedFiles: ["candidate.test.js"],
+          baselineTests: [],
+        },
+        "setup",
+        {
+          execute(_command, args) {
+            if (args.includes("--version"))
+              return { ...ok, stdout: "v22.12.0" };
+            if (args.includes("npm") || args[0] === "rm") return ok;
+            return results.shift() ?? { ...ok, stdout: JSON.stringify(probe) };
+          },
+        },
+      );
+    } finally {
+      vi.unstubAllGlobals();
+      fs.rmSync(workspace, { recursive: true, force: true });
+    }
+  }
+
+  it("retains the timed-out install and retries only the locked download before the offline probe", () => {
+    const reset = {
+      status: 1,
+      stderr: "prebuild-install warn install read ECONNRESET\n",
+    };
+    const result = setup(timeout, reset, ok);
+    expect(result.pass).toBe(true);
+    expect(result.nativeDependency).toEqual(probe);
+    const [, npm, first, second, third, last] = result.executions;
+    expect(result.executions).toHaveLength(6);
+    expect(npm.command.slice(0, 2)).toEqual(["npm", "ci"]);
+    expect(first.command.at(-1)).toContain(
+      'resolve("prebuild-install/bin.js")',
+    );
+    expect([first, second, third].map((run) => run.stderr)).toEqual([
+      timeout.stderr,
+      reset.stderr,
+      "",
+    ]);
+    for (const run of [first, second, third]) {
+      expect(run.command).toEqual(first.command);
+      expect(run.setup).toBe(true);
+    }
+    expect(last.setup).toBe(false);
+    expect(last.command.at(-1)).toContain(
+      'Database=cliRequire("better-sqlite3")',
+    );
+    expect(result.tests).toEqual([]);
+  });
+
+  it.each([
+    "Request timed out",
+    "socket hang up",
+    "connect ETIMEDOUT 192.0.2.1:443",
+    "getaddrinfo EAI_AGAIN github.com",
+  ])(
+    "stops retrying after the first successful download following %s",
+    (message) => {
+      const result = setup(
+        { status: 1, stderr: `prebuild-install warn install ${message}\n` },
+        ok,
+      );
+      expect(result.pass).toBe(true);
+      expect(result.executions.map((run) => run.exitCode)).toEqual([
+        0, 0, 1, 0, 0,
+      ]);
+      expect(result.nativeDependency).toEqual(probe);
+    },
+  );
+
+  it("stops immediately if the next attempt reports a permanent error", () => {
+    const result = setup(timeout, {
+      status: 1,
+      stderr: "prebuild-install warn install bad archive\n",
+    });
+    expect(result.pass).toBe(false);
+    expect(result.executions).toHaveLength(4);
+    expect(result.executions.at(-1).stderr).toContain("bad archive");
+  });
+
+  it("stops after three transient failures and never retries the SQLite probe", () => {
+    const exhausted = setup(timeout, timeout, timeout);
+    expect(exhausted.pass).toBe(false);
+    expect(exhausted.executions).toHaveLength(5);
+    expect(exhausted.detail).toBe(
+      "locked SQLite native prebuild installation failed",
+    );
+    const failedProbe = setup(ok, timeout);
+    expect(failedProbe.pass).toBe(false);
+    expect(failedProbe.executions).toHaveLength(4);
+    expect(failedProbe.detail).toBe(
+      "installed SQLite native prebuild cannot execute",
+    );
+  });
+
+  it.each([
+    {
+      status: 1,
+      stderr: "prebuild-install warn install No prebuilt binaries found\n",
+    },
+    { status: 1, stderr: timeout.stderr + "checksum mismatch\n" },
+    { ...timeout, stdout: "unexpected output\n" },
+    { status: 1, stderr: "Request timed out\n" },
+    { ...timeout, status: 124 },
+    { ...timeout, signal: "SIGTERM" },
+    { ...timeout, error: new Error("ETIMEDOUT") },
+  ])("fails closed on other installation failures (%j)", (failure) => {
+    const result = setup(failure);
+    expect(result.pass).toBe(false);
+    expect(result.executions).toHaveLength(3);
+    expect(result.detail).toBe(
+      "locked SQLite native prebuild installation failed",
+    );
+  });
 });
 
 describe("operator acceptance pack", () => {

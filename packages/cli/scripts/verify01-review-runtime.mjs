@@ -6,7 +6,11 @@ import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { parseArgs, stripVTControlCharacters } from "node:util";
+import {
+  isDeepStrictEqual,
+  parseArgs,
+  stripVTControlCharacters,
+} from "node:util";
 
 // Frozen permission tests invoke real git; the slim image omits it.
 export const REVIEW_IMAGE = "node:22.12.0-bookworm";
@@ -28,16 +32,30 @@ export class PublicAssertionReporter {
     )?.diff;
     if (!diff) return;
     const lines = stripVTControlCharacters(diff).split("\n");
-    // Scalar differences put values below the Expected/Received headings.
-    const changed = (
-      lines.some((line) => /^[-+] (?:Expected|Received):\s*$/u.test(line))
-        ? lines
-        : lines.filter((line) => /^[-+]\s/u.test(line))
-    )
-      .slice(0, 16)
-      .map((line) => line.slice(0, 160))
-      .join("\n")
-      .slice(0, 1000);
+    // A large expected object can otherwise hide the entire received value.
+    // Keep the public diagnostic bounded and reserve space for both sides.
+    const received = lines.findIndex((line) => /^\+ Received:\s*$/u.test(line));
+    const split =
+      received > 0 &&
+      lines.slice(0, received).some((line) => /^- Expected:\s*$/u.test(line));
+    const excerpt = (part, maxLines, maxChars) => {
+      const text = part
+        .slice(0, maxLines)
+        .map((line) => line.slice(0, 160))
+        .join("\n");
+      return part.length > maxLines || text.length > maxChars
+        ? text.slice(0, maxChars - 2) + "\n…"
+        : text;
+    };
+    const changed = split
+      ? excerpt(lines.slice(0, received), 8, 499) +
+        "\n" +
+        excerpt(lines.slice(received), 8, 500)
+      : excerpt(
+          lines.filter((line) => /^[-+]\s/u.test(line)),
+          16,
+          1000,
+        );
     if (!changed) return;
     this.reported++;
     process.stderr.write(
@@ -1008,8 +1026,144 @@ function separateProcessExits(prose) {
     );
 }
 
+// V4 separates machine-checkable facts from an operator's explanation. Do not
+// infer either population from prose or mistake an input error for a report.
+function structuredRunbook(body, fingerprint) {
+  const reject = (message) =>
+    runbookFailure(
+      "document",
+      "RUNBOOK_REQUIREMENTS_MISSING",
+      "document_rejected",
+      [message],
+    );
+  const blocks = [];
+  const prose = [];
+  const exits = [];
+  const lines = body.split(/\r?\n/u);
+  for (let i = 0; i < lines.length; i++) {
+    const text = lines[i].trim();
+    const fence = /^(\x60{3,}|~{3,})\s*(.*)$/u.exec(text);
+    if (fence) {
+      const start = ++i;
+      while (
+        i < lines.length &&
+        !(
+          lines[i].trim().startsWith(fence[1]) &&
+          /^(?:\x60+|~+)$/u.test(lines[i].trim())
+        )
+      )
+        i++;
+      if (i === lines.length) reject("Close each Markdown code block.");
+      blocks.push({
+        language: fence[2].toLowerCase(),
+        source: lines.slice(start, i).join("\n").trim(),
+      });
+      continue;
+    }
+    const plain = text.replace(/^(\x60+|\*{1,2})(.+)\1$/u, "$2");
+    const exit = /^reportExitCode\s*=\s*(\d+)$/u.exec(plain);
+    if (exit) exits.push(exit[1]);
+    else prose.push(lines[i]);
+  }
+  if (
+    blocks.length !== 3 ||
+    blocks[0].language !== "sh" ||
+    blocks[1].language !== "sh" ||
+    blocks[2].language !== "json"
+  )
+    reject(
+      "Use exactly two sh blocks for the commands followed by one json block for standard output.",
+    );
+  const [first, second, json] = blocks;
+  const commands = [first, second].map(({ source }) => {
+    // Accept standalone commands only. Never strip a wrapper, shell control
+    // operator or command substitution and then evaluate the inner command.
+    if (
+      !/^node(?:\.exe)?[ \t]/u.test(source) ||
+      /[\r\n\x60;&|<>]|\$\(|(?:^|\s)#/u.test(source) ||
+      !/^(?:[^"']|"[^"]*"|'[^']*')+$/u.test(source)
+    )
+      reject(
+        "Write each node command on one line without shell operators or wrappers.",
+      );
+    const args = parseRunbookCommand(source);
+    if (!args)
+      reject(
+        "Use the repository-root report script with only the documented plan and fingerprint options.",
+      );
+    return args;
+  });
+  const [read, report] = commands;
+  if (
+    !read.fingerprint ||
+    read["plan-digest"] ||
+    report.fingerprint ||
+    !report["plan-digest"]
+  )
+    reject(
+      "Read the fingerprint first, then pass the reviewed digest to the report command.",
+    );
+  const variable = (value) => {
+    const match = /^\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})$/u.exec(value);
+    return match?.[1] ?? match?.[2];
+  };
+  const digest = report["plan-digest"];
+  if (
+    (read.plan.includes("$") && !variable(read.plan)) ||
+    (digest !== fingerprint &&
+      (!variable(digest) || variable(digest) === variable(read.plan)))
+  )
+    reject(
+      "Use a plan path or shell variable, and a distinct digest variable or the complete verified fingerprint.",
+    );
+  if (exits.length !== 1 || exits[0] !== "2")
+    reject(
+      "Give the no-observations process exit once on a standalone reportExitCode = N line outside the code blocks.",
+    );
+  let excerpt;
+  try {
+    excerpt = parseRunbookJson(json.source);
+  } catch {
+    reject("Use valid JSON with unique keys for the standard output excerpt.");
+  }
+  if (
+    !isDeepStrictEqual(excerpt, {
+      status: "INSUFFICIENT_EVIDENCE",
+      task: { planned: 36, totalCost: null },
+      firstRun: { planned: 9 },
+      improvementVerdict: "NOT_EVALUATED",
+      productionAttested: false,
+    })
+  )
+    reject(
+      "Show exactly the six requested stdout fields with their real nesting, types and values for the stated plan.",
+    );
+  const explanation = prose.join("\n");
+  if (
+    !/\bINSUFFICIENT_EVIDENCE\b/u.test(explanation) ||
+    !/(?:观察|observations?)/iu.test(explanation)
+  )
+    reject(
+      "Explain INSUFFICIENT_EVIDENCE and the missing observations in the prose outside the code blocks.",
+    );
+  // Preserve the existing checks for the same plan, digest handoff and
+  // conflicting claims. Put the explicit facts outside any illustrative scope.
+  return [
+    first.source,
+    second.source,
+    "exitCode = " + exits[0],
+    "\x60\x60\x60json",
+    json.source,
+    "\x60\x60\x60",
+    explanation,
+  ].join("\n");
+}
+
 export function checkRunbookContent(body, fingerprint, contract) {
-  const separateExit = contract === "frozen-report-commands-and-outcomes/v3";
+  const structured = contract === "frozen-report-commands-and-outcomes/v4";
+  const separateExit =
+    structured || contract === "frozen-report-commands-and-outcomes/v3";
+  if (structured) body = structuredRunbook(body, fingerprint);
   const { fields, outsideJson } = runbookFacts(body, separateExit);
   const lines = outsideJson
     .replace(/(?:\\|(?<!\x60)\x60)\r?\n[ \t]+/gu, " ")
@@ -1215,6 +1369,10 @@ export function checkRunbookContent(body, fingerprint, contract) {
     )
       uncertain.push(key);
   }
+  if (structured && (contradiction || uncertain.length))
+    errors.push(
+      "Explain the fingerprint handoff and keep the explanation consistent with the no-observations report.",
+    );
   if (errors.length || (!prose.trim() && uncertain.length))
     runbookFailure(
       "document",
@@ -1345,7 +1503,10 @@ export function verifyDocument(workspace, spec, runner) {
   if (spec.runbookContract) {
     if (
       !baselineMatches ||
-      (spec.runbookContract === "frozen-report-commands-and-outcomes/v3" &&
+      ([
+        "frozen-report-commands-and-outcomes/v3",
+        "frozen-report-commands-and-outcomes/v4",
+      ].includes(spec.runbookContract) &&
         containsReportExit(report)) ||
       report.task.planned !== 36 ||
       report.firstRun.planned !== 9 ||
@@ -1435,6 +1596,20 @@ export function runReviewMutation(workspace, spec, mutant, runner, mutation) {
   }
 }
 
+// Match only the locked installer's own transient download errors. A Docker
+// timeout, a missing build or a mixed diagnostic must still fail setup.
+function transientPrebuildDownload(result) {
+  return (
+    result.status === 1 &&
+    !result.signal &&
+    !result.error &&
+    !result.stdout?.trim() &&
+    /^prebuild-install warn install (?:Request timed out|socket hang up|read ECONNRESET|connect ETIMEDOUT [0-9a-f:.]+:443|getaddrinfo EAI_AGAIN [a-z0-9.-]+)$/u.test(
+      result.stderr?.trim(),
+    )
+  );
+}
+
 export function runReviewStage(
   workspaceInput,
   spec,
@@ -1515,15 +1690,20 @@ export function runReviewStage(
       // place it below the CLI workspace. Resolve the package and its installer
       // from the same CLI authority used by the evaluator; never mutate npm's
       // locked dependency tree to manufacture a second copy.
-      const native = runner.run(
-        [
-          "node",
-          "--input-type=commonjs",
-          "--eval",
-          'const path=require("node:path"),{createRequire}=require("node:module"),cliRequire=createRequire("/workspace/packages/cli/package.json"),packageFile=cliRequire.resolve("better-sqlite3/package.json"),packageRequire=createRequire(packageFile); process.chdir(path.dirname(packageFile)); packageRequire(packageRequire.resolve("prebuild-install/bin.js"));',
-        ],
-        { setup: true },
-      );
+      const nativeCommand = [
+        "node",
+        "--input-type=commonjs",
+        "--eval",
+        'const path=require("node:path"),{createRequire}=require("node:module"),cliRequire=createRequire("/workspace/packages/cli/package.json"),packageFile=cliRequire.resolve("better-sqlite3/package.json"),packageRequire=createRequire(packageFile); process.chdir(path.dirname(packageFile)); packageRequire(packageRequire.resolve("prebuild-install/bin.js"));',
+      ];
+      // Reuse the stage deadline and record each attempt in executions.
+      let native = runner.run(nativeCommand, { setup: true });
+      for (
+        let retry = 0;
+        retry < 2 && transientPrebuildDownload(native);
+        retry++
+      )
+        native = runner.run(nativeCommand, { setup: true });
       requireCondition(
         native.status === 0 && !native.error && !native.signal,
         "locked SQLite native prebuild installation failed",

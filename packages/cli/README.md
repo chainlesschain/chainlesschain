@@ -1,5 +1,9 @@
 # chainlesschain CLI
 
+## CLI 0.166.190 release candidate
+
+The candidate pairs with VS Code **0.37.226** and JetBrains **0.4.240**. It improves named-import diagnostics, reports denied edits against the corresponding tool calls, and checks the latest saved draft before delivery. Five VERIFY01 follow-ups passed independently across two sets of builds. See the release history below for the current public installation.
+
 ## CLI 0.166.189 and IDE pairing
 
 CLI **0.166.189** pairs with Open VSX **0.37.225** and JetBrains **0.4.239**. Both extensions are available. Run `npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org`, restart the IDE, then run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.189) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-189.html)

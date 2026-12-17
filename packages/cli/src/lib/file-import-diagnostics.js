@@ -1,14 +1,61 @@
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { parse } from "acorn";
 
 export const FILE_IMPORT_LIMITS = Object.freeze({
   contentBytes: 256 * 1024,
   references: 64,
   specifierChars: 512,
+  moduleBytes: 64 * 1024,
+  modulePages: 8,
+  moduleTokens: 16384,
+  exportNames: 128,
 });
 
 const JS_EXTENSION = /\.(?:js|mjs|cjs)$/;
+
+const nameDigest = (name) => createHash("sha256").update(name).digest("base64");
+
+// Only the small set of name digests outlives the already delivered text.
+// Reject the whole summary if even one declaration could hide another name.
+export function summarizeDirectExports(content) {
+  if (
+    typeof content !== "string" ||
+    Buffer.byteLength(content) > FILE_IMPORT_LIMITS.moduleBytes
+  )
+    return null;
+  try {
+    let tokens = 0;
+    const { body } = parse(content, {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      onToken(token) {
+        if (
+          ++tokens > FILE_IMPORT_LIMITS.moduleTokens ||
+          (token.type.label === "name" &&
+            ["module", "exports", "require"].includes(token.value))
+        )
+          throw new Error("Unsupported module");
+      },
+    });
+    const names = new Set();
+    for (const node of body) {
+      if (node.type === "ExportAllDeclaration") return null;
+      if (node.type !== "ExportNamedDeclaration") continue;
+      // This check intentionally does not trace local bindings or re-exports.
+      if (node.source || !node.declaration) return null;
+      for (const item of node.declaration.declarations ?? [node.declaration]) {
+        if (item.id?.type !== "Identifier") return null;
+        names.add(nameDigest(item.id.name));
+        if (names.size > FILE_IMPORT_LIMITS.exportNames) return null;
+      }
+    }
+    return names.size ? names : null;
+  } catch {
+    return null;
+  }
+}
 
 function inside(root, target) {
   const relative = path.relative(root, target);
@@ -24,7 +71,7 @@ function inside(root, target) {
 // target contents, enumerate directories, or include OS errors in feedback.
 // As with other path-based Node APIs, this is not atomic against directory
 // replacement by another process. The caller supplies its authorized root.
-function inspectPath(root, target) {
+function inspectPath(root, target, onFile) {
   if (!inside(root, target)) return "outside-workspace";
   const components = path
     .relative(root, target)
@@ -44,14 +91,16 @@ function inspectPath(root, target) {
       return "missing";
     }
     if (index === components.length - 1) {
-      return stat.isFile() ? "file" : "not-file";
+      if (!stat.isFile()) return "not-file";
+      onFile?.(stat);
+      return "file";
     }
   }
   return "not-file";
 }
 
-function inspectReference(root, target, kind) {
-  const state = inspectPath(root, target);
+function inspectReference(root, target, kind, onFile) {
+  const state = inspectPath(root, target, onFile);
   if (kind !== "require") return state;
   // CommonJS can load directories and append extensions even when a request
   // already has a suffix. Do not claim those uncertain cases are unresolved.
@@ -131,10 +180,14 @@ function collectReferences(ast) {
       typeof source.value === "string" &&
       /^\.{1,2}\//.test(source.value) &&
       JS_EXTENSION.test(source.value) &&
-      !/[\\%?#:\u0000-\u001f\u007f]/.test(source.value)
+      !/[\\%?#:]|\p{Cc}/u.test(source.value)
     ) {
       if (references.length < FILE_IMPORT_LIMITS.references) {
-        references.push({ source, kind });
+        const named =
+          node.type === "ImportDeclaration"
+            ? node.specifiers.filter((s) => s.type === "ImportSpecifier")
+            : [];
+        references.push({ source, kind, named });
       } else {
         truncated = true;
       }
@@ -166,6 +219,8 @@ export function collectFileImportDiagnostics(input) {
     diagnostics: [],
     checkedReferences: 0,
     uncheckedReferences: [],
+    checkedNamedImports: 0,
+    uncheckedNamedImports: 0,
     truncated: false,
   };
   const skip = (reason) => ({ ...result, reason });
@@ -204,23 +259,27 @@ export function collectFileImportDiagnostics(input) {
     const { references, uncertainRequire, truncated } = collectReferences(ast);
     result.status = "checked";
     result.truncated = truncated;
-    for (const { source, kind } of references) {
+    const warnings = [];
+    for (const { source, kind, named } of references) {
       const location = {
         specifier: source.value.slice(0, FILE_IMPORT_LIMITS.specifierChars),
         line: source.loc.start.line,
         column: source.loc.start.column + 1,
       };
       let state;
+      let exportHashes;
       if (source.value.length > FILE_IMPORT_LIMITS.specifierChars) {
         state = "specifier-limit";
       } else if (kind === "require" && uncertainRequire) {
         state = "uncertain-require";
       } else {
-        state = inspectReference(
-          root,
-          path.resolve(path.dirname(file), source.value),
-          kind,
-        );
+        const target = path.resolve(path.dirname(file), source.value);
+        state = inspectReference(root, target, kind, (stat) => {
+          // Reuse the final lstat. Never open an imported file or probe
+          // another path just to obtain name evidence.
+          if (named.length)
+            exportHashes = input.namedExportEvidence?.(target, stat);
+        });
       }
       if (state === "file" || state === "missing" || state === "not-file") {
         result.checkedReferences++;
@@ -237,7 +296,35 @@ export function collectFileImportDiagnostics(input) {
       } else {
         result.uncheckedReferences.push({ ...location, reason: state });
       }
+      for (const { imported } of named) {
+        if (
+          !exportHashes?.size ||
+          imported.type !== "Identifier" ||
+          imported.name === "default" ||
+          !/^[A-Za-z_$][\w$]{0,127}$/u.test(imported.name) ||
+          result.checkedNamedImports >= FILE_IMPORT_LIMITS.references
+        ) {
+          result.uncheckedNamedImports++;
+          continue;
+        }
+        result.checkedNamedImports++;
+        if (!exportHashes.has(nameDigest(imported.name))) {
+          warnings.push({
+            source: "relative-import",
+            code: "MISSING_NAMED_EXPORT",
+            severity: "warning",
+            filePath: file,
+            specifier: location.specifier,
+            name: imported.name,
+            line: imported.loc.start.line,
+            column: imported.loc.start.column + 1,
+            message: `No named export "${imported.name}" in the fully read version of ${JSON.stringify(location.specifier)}. Verify the imported name.`,
+          });
+        }
+      }
     }
+    // Preserve priority for path errors in the bounded tool response.
+    result.diagnostics.push(...warnings);
     return result;
   } catch {
     // Do not allow optional feedback to turn a completed mutation into failure.

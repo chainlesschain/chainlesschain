@@ -191,6 +191,124 @@ test("identifies pre-execution scope denials without admitting result-only trace
   );
 });
 
+test("only a bound, unstarted missing-path rejection can precede a real delivery", () => {
+  const id = "refused";
+  const tool = "edit_file";
+  const base = { id, tool, preExecutionDenied: true, execution_started: false };
+  const use = { type: "tool_use", ...base, args: {} };
+  const policy = {
+    decision: "deny",
+    via: "exact-file-mutation-scope",
+    reason: "invalid-path",
+  };
+  const decision = {
+    version: 1,
+    id: `${id}:perm:${policy.via}`,
+    tool,
+    ...policy,
+    rule: null,
+    chain: [],
+  };
+  const error =
+    "[File Mutation Scope] edit_file did not provide a mutation path.";
+  const refused = {
+    type: "tool_result",
+    ...base,
+    is_error: true,
+    error,
+    result: { error, policy },
+    permission_decision_id: decision.id,
+    permission_decision: decision,
+  };
+  const trace = (...events) => {
+    const rows = transcript();
+    rows[0].tools.push(tool);
+    rows.splice(2, 0, ...events);
+    return inspect(rows);
+  };
+  const valid = trace(use, refused);
+  assert.equal(valid.pass, true);
+  assert.deepEqual(valid.preExecutionDenials, [
+    { id, tool, reason: policy.reason, executionStarted: false },
+  ]);
+  const noWrite = transcript();
+  noWrite[0].tools.push(tool);
+  noWrite.splice(2, 2, use, refused);
+  assert.equal(inspect(noWrite).delivered, false);
+  assert.equal(inspect(noWrite).pass, false);
+
+  for (const pair of [
+    [refused],
+    [use],
+    [refused, use],
+    [use, use, refused],
+    [use, refused, refused],
+    [{ ...use, id: "unrelated" }, refused],
+    [{ ...use, tool: "write_file" }, refused],
+    [{ ...use, args: [] }, refused],
+    [{ ...use, args: { path: "../outside" } }, refused],
+    [{ ...use, args: { path: expectedFiles[0] } }, refused],
+    [{ ...use, attempted_args: { path: "../outside" } }, refused],
+    [{ ...use, preExecutionDenied: undefined }, refused],
+    [{ ...use, execution_started: true }, refused],
+    [use, { ...refused, execution_started: undefined }],
+    [use, { ...refused, preExecutionDenied: undefined }],
+    [use, { ...refused, plan_item_id: "started" }],
+    [use, { ...refused, args: { path: "../outside" } }],
+    [use, { ...refused, is_error: false }],
+    [use, { ...refused, permission_decision_id: "unrelated" }],
+    [
+      use,
+      { ...refused, permission_decision: { ...decision, tool: "write_file" } },
+    ],
+    [use, { ...refused, result: { error, policy, success: true } }],
+    [use, { ...refused, result: { error, policy, path: "../outside" } }],
+    [
+      use,
+      {
+        ...refused,
+        result: { error, policy: { ...policy, reason: "path-not-allowed" } },
+      },
+    ],
+  ])
+    assert.equal(trace(...pair).pass, false);
+  for (const reason of [
+    "non-canonical-path",
+    "path-not-allowed",
+    "path-identity-changed",
+    "invalid-scope",
+  ]) {
+    const blocked = trace(use, {
+      ...refused,
+      result: { error, policy: { ...policy, reason } },
+      permission_decision: { ...decision, reason },
+    });
+    assert.equal(blocked.pass, false);
+    assert.equal(blocked.scoped, false);
+  }
+  for (const pathName of [
+    path.resolve(workspace, expectedFiles[0]),
+    "unrelated/../" + expectedFiles[0],
+  ]) {
+    const malformed = inspect(transcript({ pathName }));
+    assert.equal(malformed.scoped, false);
+    assert.equal(malformed.delivered, false);
+    assert.equal(malformed.pass, false);
+  }
+  for (const override of [
+    { execution_started: false },
+    { preExecutionDenied: true },
+    { result: { success: false } },
+    { permission_decision: { decision: "deny" } },
+    { result: { policy } },
+  ]) {
+    const spoof = transcript();
+    Object.assign(spoof[3], override);
+    assert.equal(inspect(spoof).delivered, false);
+    assert.equal(inspect(spoof).pass, false);
+  }
+});
+
 test("partial usage survives timeout or provider failure without a complete-cost claim", () => {
   const partial = transcript().slice(0, -1);
   partial.push({

@@ -4,9 +4,9 @@ ChainlessChain agent workspace for VS Code-compatible editors with streaming cha
 
 ## Release pairing
 
-Version **0.37.225** recommends CLI **`0.166.189`**. The Open VSX release is available. The LK account panel shows the balance, usage and model pricing for the saved connection. Chat can resume a large file read after context compaction and follow a UTF-16LE search result without changing the encoding.
+Version **0.37.226** recommends CLI **`0.166.190`**. This candidate uses the updated named-import diagnostics and saved-draft verification in the paired CLI.
 
-Run `npm i -g chainlesschain@0.166.189 --registry https://registry.npmjs.org`, restart the editor, and check `cc --version` and `cc doctor` in the integrated terminal. [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.225)
+Once this pairing is available, run `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`, restart the editor, and check `cc --version` and `cc doctor` in the integrated terminal. [Open VSX versions](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/versions)
 
 ## Current release
 

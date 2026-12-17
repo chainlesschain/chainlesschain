@@ -5,7 +5,10 @@ import {
   hasTestFailureVerdict,
 } from "./diagnostic-excerpt.js";
 import { DIAGNOSTIC_WORKFLOW_GUIDANCE } from "./diagnostic-workflow.js";
-import { serializeRetainedContext } from "./retained-context-preview.js";
+import {
+  retainedContextText,
+  serializeRetainedContext,
+} from "./retained-context-preview.js";
 
 // Discovery and bookkeeping are useful, but are not evidence that the task
 // advanced. In particular, dispatching a child must not buy a fresh budget.
@@ -341,10 +344,14 @@ export class TaskProgressTracker {
 
     if (!failed && (tool === "search_files" || tool === "read_file")) {
       const evidence = result.content ?? result.matches ?? result.output;
-      const excerpt = boundedText(
-        typeof evidence === "string" ? evidence : JSON.stringify(evidence),
-        1000,
-      );
+      const text =
+        typeof evidence === "string" ? evidence : JSON.stringify(evidence);
+      // Slicing serialized matches breaks JSON and loses even the location
+      // during checkpoint projection. Bound the complete value instead.
+      const excerpt =
+        tool === "search_files" && Array.isArray(evidence) && text.length > 1000
+          ? retainedContextText(text, 1000)
+          : boundedText(text, 1000);
       if (excerpt) {
         const entry = {
           owner,
@@ -451,6 +458,10 @@ export class TaskProgressTracker {
   }
 
   get intervention() {
+    return this.interventionFor();
+  }
+
+  interventionFor({ fileDelivery = false } = {}) {
     const calls = this.explorationCalls;
     const elapsedMs = Math.max(0, this.now() - this.lastProgressAt);
     // Clock-only hints require several observations, so a slow first read or
@@ -469,8 +480,19 @@ export class TaskProgressTracker {
     const recoveryGuidance = recovery
       ? "During recovery, broad discovery stays paused until an actionable tool outcome. Another inspection, status query or failed command does not end recovery. "
       : "";
+    const key = `${this.epoch}:${stage}`;
+    if (fileDelivery)
+      return {
+        key,
+        recovery,
+        message,
+        guidance:
+          message +
+          " Compare the draft and current diagnostics with the requested behavior. If a change is justified, save the smallest authorized edit now. Verify saved changes where possible. " +
+          "Name the missing fact before another read. Avoid repeating searches for evidence already in view. Follow this turn's tool and cursor restrictions. Report unresolved issues and unverified checks.",
+      };
     return {
-      key: `${this.epoch}:${stage}`,
+      key,
       recovery,
       message,
       guidance:

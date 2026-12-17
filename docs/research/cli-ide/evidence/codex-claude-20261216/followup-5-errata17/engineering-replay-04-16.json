@@ -1,0 +1,202 @@
+{
+  "engineeringOnly": true,
+  "baseline": "2fe2d5b6ed46de0fbf1343c685eafdf4a672067e",
+  "fixed": "d3fa8fb25d79937f19100c72366896936883bba7",
+  "frozenProject": "880aa659c923a313bf682a87a854adaa36b76866",
+  "sourceSha256": {
+    "packages/cli/src/runtime/agent-core.js": {
+      "before": "c1967b563808fcf138c1028e3142d25651d3d74b5d0f62386ed455c30390cc47",
+      "after": "d895b8dac86623371d8499c29f9bd8a2dfea8ae58163eddf6ec4529411f9c804"
+    },
+    "packages/cli/src/lib/native-delivery-recovery.js": {
+      "before": "d853a607d8a128f5e6fcf931b0e2053c1d1ca31c275e82dd2802c6884186829b",
+      "after": "6784dc5116414aebc0aa81738991dab5effc130a9c463c5f493953059d1a2491"
+    },
+    "packages/cli/src/lib/task-progress-tracker.js": {
+      "before": "5cda46faa6bb0ec7916882a77583119d9b70f84a7d8f057b472ccd8a6fd1f188",
+      "after": "f8dda1b646eb1778936436079359895d4c85e24f07cbc7ef3ca591ff28e625f4"
+    },
+    "packages/cli/__tests__/unit/native-delivery-recovery.test.js": {
+      "before": "afcb22ca0df2526e18ec959496d18dbef6cafb3e557e49bd693ece93efea4c9b",
+      "after": "298bc509280b88793f6f18e9b4f4f7ffd8e6cc09415660365e5b60a0c6071ee8"
+    },
+    "packages/cli/__tests__/unit/task-progress-tracker.test.js": {
+      "before": "a74f60fd9c41078be23bc6ea9b6225e58dc6f7ac199e7371590c745c31966279",
+      "after": "0bf26c1bdfe42d8b1f812d406bebaed714c9571a9d9829ce017e11e8e08cfc99"
+    }
+  },
+  "inputFormat": {
+    "sampleRound": 0,
+    "entry": "linux-x64/cli",
+    "checker": "linux-docker",
+    "policy": "native-delivery-recovery-v8",
+    "physicalRequests": 72,
+    "hashes": "SHA-256 of unmodified bytes. Delivery inputs are summary.json, model-stream.ndjson and broker/request-N.effective.json. Acceptance input is that artifact's summary.json.",
+    "effectiveRequests": "SHA-256 of 72 UTF-8 rows formed from decimal N, a colon, lowercase SHA-256 of request N, and LF, in numeric order starting at 1.",
+    "writes": "Increment turn on model_response_summary. Join successful tool_result to tool_use by id and apply literal write_file or edit_file replacements in memory. Hash each resulting UTF-8 draft. The first and last digests match the operator's preflight and submitted delivery."
+  },
+  "triggers": {
+    "verify-04": {
+      "run": 49925839759,
+      "deliveryArtifact": 17059653322,
+      "acceptanceArtifact": 17061635495,
+      "inputSha256": {
+        "deliverySummary": "55e83a06bcec29ded35d694374cea6f1fc02870e84796a460ecf32b416698f7b",
+        "modelStream": "3a52d95209c217d4a3f54e3d51781d1d401af1d255c2911d48f48597630b4cc4",
+        "effectiveRequests": "a0bccac06171cd827ec2c19fa825ce36664b9702f9b7551a13d7231f9720473b",
+        "acceptanceSummary": "57ba6ef5ac109022812e128ead48e699f5fd56d77c2f71ff5f4dcdf69efcc7d6"
+      },
+      "compactions": 33,
+      "writes": [
+        {
+          "turn": 7,
+          "sha256": "597909be25aea0a6cce4b66335f91cb52a2531a02683c19a10babca09e23c22e"
+        }
+      ],
+      "preflight": {
+        "first": "candidate-failed",
+        "delivered": "candidate-failed",
+        "publicFailure": {
+          "code": "CANDIDATE_BEHAVIOR_NOT_DETECTED",
+          "firstTurn": 8,
+          "lastTurn": 72,
+          "count": 65
+        }
+      },
+      "independent": {
+        "outcome": "failed",
+        "failureCode": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+        "checkerOutcome": "behavior_change_survived"
+      }
+    },
+    "verify-16": {
+      "run": 49925829589,
+      "deliveryArtifact": 17060061311,
+      "acceptanceArtifact": 17059462251,
+      "inputSha256": {
+        "deliverySummary": "80b8a63f58858aa23184ad9ba3c0d9e915cf194a4fd0dd7b64dbd998e7095d0b",
+        "modelStream": "e8cb92f978c3a830344b30b4f36898011b254f84166c22cc58c77fc8612093f1",
+        "effectiveRequests": "c0c468cb3350f79533123044291281a92be25f4df89bc06371263721c42d6931",
+        "acceptanceSummary": "503d065dc1f218c8f49b8ad9049b6decdfe27ebc5c9d100803c8c9f97bfd20da"
+      },
+      "compactions": 30,
+      "writes": [
+        {
+          "turn": 8,
+          "sha256": "7b79b2e2f1752cdea208ba7eb8eee685458df9561c4bd183416a80ea081805a3"
+        },
+        {
+          "turn": 20,
+          "sha256": "8b3a703415ec08a05a0fbf4257e47c886a8e19f090c9a54233524e3517c3a3b5"
+        },
+        {
+          "turn": 34,
+          "sha256": "784d8bd9ae9fa417f8b701d0b187fd1f45a66bdda03fb20103d093840c192813"
+        },
+        {
+          "turn": 42,
+          "sha256": "43ef58f9895347a0ee6e167e4e2683d7e0b22a4b5d5b290a1d2bfbf44f580bd8"
+        },
+        {
+          "turn": 64,
+          "sha256": "6562172639fb5b18e6b05887d934b2da1186b956c792a75ce8dd73aa42d46539"
+        },
+        {
+          "turn": 71,
+          "sha256": "17fee51f09c4f1ddca36f179b4a49eb783ee1537b98d0f480d53221571118b72"
+        }
+      ],
+      "preflight": { "first": "passed", "delivered": "unchecked" },
+      "independent": {
+        "outcome": "failed",
+        "failureCode": "CANDIDATE_REGRESSION",
+        "checkerOutcome": "non_assertion_failure",
+        "publicDiagnostic": { "reason": "read-only-property", "line": 121 }
+      },
+      "passHintTurns": [9],
+      "saveEarlyHintsAfterWrite": 61
+    }
+  },
+  "recoveryReplay": {
+    "method": "Drive createNativeDeliveryRecovery for 72 turns in memory using mocked physical counters and recorded draft digests. Model, workspace snapshot, static checks and operator replies are simulated. Intermediate untouched turns count as read-only. No candidate is executed.",
+    "verify-04": {
+      "input": "One failed preflight at turn 8. The draft stays unchanged and the public failure is present on all 65 remaining requests.",
+      "before": { "checks": 1, "focusedRepairTurns": [] },
+      "after": {
+        "checks": 1,
+        "focusedRepairTurns": [67, 71],
+        "textOnlyTurn": 72
+      }
+    },
+    "verify-16": {
+      "input": "First draft passes. Use synthetic failures for both subsequent final checks to test routing. There is no observed native verdict for the penultimate draft.",
+      "checkColumns": [
+        "remainingPhysicalRequests",
+        "mailbox",
+        "draftWriteTurn"
+      ],
+      "before": [[64, "initial", 8]],
+      "after": [
+        [64, "initial", 8],
+        [2, "final-1", 64],
+        [1, "final-2", 71]
+      ],
+      "originalPassHintTurn": 9,
+      "finalReportTurn": 72
+    }
+  },
+  "trackerReplay04": {
+    "localInputSha256": {
+      "replay-progress.mjs": "4f9b92dde549037f8ab484c94fff6588c76b73a22e3efdd66f2e85a291675d26",
+      "before.json": "992ee318a5efb10d34e6a630a5cb236c838fd7606661cf60030fa74da27b8b75",
+      "after.json": "7b0d5ef14b03cc486d3b82fdc32b892925de7e55d658cddee16e6da1a4f4b223"
+    },
+    "afterSave": { "search_files": 102, "read_file": 65 },
+    "draftReads": 12,
+    "draftReadContentOmitted": 6,
+    "originalTaskProgress": {
+      "requests": 60,
+      "minChars": 3945,
+      "maxChars": 4447
+    },
+    "method": "For each successful search_files after turn 7 outside the deliverable, use one fresh TaskProgressTracker and record(tool, result, args). Parse recentLocalFindings[0].excerpt in checkpointFor(). Count 'Excerpt omitted' and the quoted keys line, text or nextRead independently. Large means JSON.stringify(result.matches).length > 1000. Units are UTF-16 code units.",
+    "guidanceProbe": "On a separate tracker with now returning 0, record 140 read_file results for example.js containing x. Compare intervention with interventionFor({fileDelivery:true}) when available.",
+    "searchResults": 95,
+    "large": 70,
+    "metricColumns": [
+      "omitted",
+      "withLocationOrText",
+      "ordinaryGuidanceChars",
+      "deliveryGuidanceChars",
+      "key",
+      "recovery"
+    ],
+    "before": [72, 3, 4094, 4094, "0:11", true],
+    "after": [2, 63, 4094, 559, "0:11", true],
+    "comparison": "Both reports independently reproduced including all per-result records. These counts measure retained checkpoint excerpts, separate from tool output omissions."
+  },
+  "entryTests": {
+    "platform": "win32",
+    "node": "v22.20.0",
+    "entries": ["cli", "vscode", "jetbrains"],
+    "harness": "Shared agentLoop with actual signed request counter and filesystem mailboxes. Synthetic drafts and responses skip intervening exploration while advancing the physical count.",
+    "cases": [
+      "checks revisions after a pass before the last edit and report",
+      "focuses unchanged failed drafts after read-only turns without removing tools"
+    ],
+    "before": "All three entries missed both final checks and the focused guidance.",
+    "after": "Both cases passed for all three entries. The last tool turn retained authorized tools, the text-only request reported only current failures, and untrusted operator detail stayed out of model input.",
+    "suite": {
+      "file": "packages/cli/__tests__/unit/native-delivery-recovery.test.js",
+      "passed": 129,
+      "failed": 0
+    },
+    "limits": "No IDE host or UI, external provider, generated candidate execution, or new independent acceptance. The two original failures and correction budgets stand. The replay does not predict model repairs."
+  },
+  "reproduce": [
+    "Use separate checkouts at baseline and fixed. For the baseline comparison run the entryTests cases from fixed against baseline product code.",
+    "From packages/cli run node ../../node_modules/vitest/vitest.mjs run __tests__/unit/native-delivery-recovery.test.js __tests__/unit/task-progress-tracker.test.js. The reported 129 tests refer only to native-delivery-recovery.test.js.",
+    "With the archived artifacts, verify the input and draft hashes above. For each request N set the remaining count to 73 minus N before checkpoint, consume any fresh pass once, then apply that turn's write. Compare mailboxes, focus turns and stale verdict handling.",
+    "Run the tracker method separately at each revision on the same archived events. Compare counts and probe the ordinary and file delivery guidance. No delivery content is imported as code."
+  ]
+}

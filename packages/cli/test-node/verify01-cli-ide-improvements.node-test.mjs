@@ -447,6 +447,105 @@ test("Vitest length diagnostics accept signed zero only in the assertion headlin
   }
 });
 
+test("Vitest scalar differences preserve non-finite numbers and signed zero at both preflight boundaries", () => {
+  const file = "tests/sample.test.js";
+  const paths = [{ path: file }];
+  const project = (headline, overrides) =>
+    candidateExecutionDiagnostic(
+      {
+        stage: "candidate-preflight",
+        failure: {
+          stage: "candidate",
+          code: "CANDIDATE_REGRESSION",
+          failedTests: [
+            {
+              outcome: "assertion_failure",
+              messages: [
+                `${headline}\r\n    at /workspace/${file}:29:8\nprivate stack`,
+              ],
+            },
+          ],
+        },
+        ...overrides,
+      },
+      [file],
+    );
+  const issue = { code: "CANDIDATE_ASSERTION_FAILED", path: file, line: 29 };
+  const base = { status: "candidate-failed", ...issue };
+  for (const difference of [
+    "expected NaN to be 5",
+    "expected -Infinity to be Infinity",
+    "expected +0 to be -0",
+    "expected -0 to be +0",
+    "expected 0 to be NaN",
+    "expected -0.125 to equal +0",
+    "expected undefined to equal true",
+  ]) {
+    const suffix = difference.includes(" to be ")
+      ? " // Object.is equality"
+      : "";
+    const result = project("AssertionError: " + difference + suffix);
+    assert.deepEqual(result, { ...base, difference });
+    assert.deepEqual(candidatePreflightIssue(result, paths), {
+      ...issue,
+      difference,
+    });
+    assert.ok(
+      candidatePreflightPrompt(candidatePreflightIssue(result, paths)).includes(
+        difference,
+      ),
+    );
+  }
+  for (const difference of [
+    "expected +123 to be 0",
+    "expected +00 to be 0",
+    "expected +Infinity to be 0",
+    "expected 'NaN' to be 0",
+    "expected NaN to be [private]",
+    "expected NaN to be close to 5",
+    "expected NaN to be 5 private",
+    "expected NaN to be 5 // Object.is equality private",
+    "expected NaN to be 5e10",
+    "expected NaN to be " + "9".repeat(60),
+    "expected NaN to be\n5",
+  ]) {
+    assert.deepEqual(project("AssertionError: " + difference), base);
+    assert.deepEqual(
+      candidatePreflightIssue({ ...base, difference }, paths),
+      issue,
+    );
+  }
+  const valid = "AssertionError: expected NaN to be 5";
+  for (const invalid of [
+    "TypeError: expected NaN to be 5",
+    "private\n" + valid,
+  ])
+    assert.deepEqual(project(invalid), base);
+  assert.equal(project(valid, { failedMutation: true }).status, "unavailable");
+  assert.equal(project(valid, { stage: "mutation" }).status, "unavailable");
+  assert.equal(
+    project(valid, {
+      failure: {
+        stage: "candidate",
+        code: "CANDIDATE_ASSERTION_FAILED",
+        fileFailures: [{ message: valid }],
+      },
+    }).difference,
+    undefined,
+  );
+  assert.equal(
+    candidatePreflightIssue(
+      {
+        ...base,
+        code: "CANDIDATE_BEHAVIOR_NOT_DETECTED",
+        difference: "expected NaN to be 5",
+      },
+      paths,
+    ).difference,
+    undefined,
+  );
+});
+
 test("execution diagnostics are bounded to the original candidate and require operator evidence", () => {
   const lengthDiagnostic = candidateExecutionDiagnostic(
     {

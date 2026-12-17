@@ -674,6 +674,81 @@ describe("read_file offset/limit line ranges", () => {
     );
   });
 
+  it("explains an oversized read during recovery and still permits an authorized edit and readback", async () => {
+    // A read of the last saved draft at offset 1, limit 85 used to be
+    // described as a lock on the entire tool. Keep the 80-line limit.
+    const draft = "draft.js";
+    writeFileSync(join(dir, draft), "const value = 1;");
+    for (let i = 0; i < 24; i++)
+      writeFileSync(join(dir, `source-${i}.js`), `export const value = ${i};`);
+    const followup = [
+      ["read_file", { path: draft, offset: 1, limit: 85 }],
+      ["read_file", { path: draft, offset: 1, limit: 80 }],
+      [
+        "edit_file",
+        { path: draft, old_string: "value = 1", new_string: "value = 2" },
+      ],
+      ["read_file", { path: draft, offset: 1, limit: 1 }],
+    ];
+    const results = [];
+    let index = 0;
+    for await (const event of agentLoop(
+      [
+        {
+          role: "user",
+          content: "Review sources, edit draft.js and read back the change",
+        },
+      ],
+      {
+        cwd: dir,
+        autoCompact: false,
+        contextMemorySkipPlanning: true,
+        chatFn: async (messages, options) => {
+          if (index === 24) expect(options.disabledTools).toContain("list_dir");
+          if (index === 25) {
+            const feedback = messages.find((m) => m.tool_call_id === "read-24");
+            expect(feedback?.content).toContain("limit exceeds 80 lines");
+            expect(feedback?.content).toContain("does not block edits");
+          }
+          const next =
+            index < 24
+              ? ["read_file", { path: `source-${index}.js` }]
+              : followup[index - 24];
+          if (!next)
+            return {
+              message: { role: "assistant", content: "Updated and checked" },
+            };
+          return {
+            message: {
+              role: "assistant",
+              tool_calls: [
+                {
+                  id: `read-${index++}`,
+                  type: "function",
+                  function: {
+                    name: next[0],
+                    arguments: JSON.stringify(next[1]),
+                  },
+                },
+              ],
+            },
+          };
+        },
+      },
+    )) {
+      if (event.type === "tool-result") results.push(event);
+    }
+    expect(results).toHaveLength(28);
+    expect(results[24]).toMatchObject({
+      execution_started: false,
+      preExecutionDenied: true,
+      result: { code: "CC_TOOL_RECOVERY_PAUSED" },
+    });
+    expect(results[25].result.content).toContain("value = 1");
+    expect(results[26].result.success).toBe(true);
+    expect(results[27].result.content).toContain("value = 2");
+  });
+
   it("planning between repeated EOF reads cannot evade the incomplete-task stop", async () => {
     let calls = 0;
     await expect(

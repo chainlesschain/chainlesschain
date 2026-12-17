@@ -10,6 +10,53 @@ const observe = (tracker, count) => {
 };
 
 describe("long-running task progress", () => {
+  it("retains a bounded search match without splitting its JSON or changing the source", () => {
+    const tracker = new TaskProgressTracker();
+    const nextRead = { path: "invoice.js", offset: 19, limit: 12 };
+    const match = {
+      line: 19,
+      column: 4,
+      offset: 172,
+      text: "calculateTotal",
+      context: "x".repeat(1200),
+      nextRead,
+    };
+    const matches = [match];
+    const original = JSON.stringify(matches);
+    tracker.record(
+      "search_files",
+      { matches },
+      {
+        path: nextRead.path,
+        pattern: match.text,
+      },
+    );
+    const checkpoint = tracker.checkpointFor();
+    expect(checkpoint.length).toBeLessThan(6200);
+    const [finding] = JSON.parse(checkpoint.split("\n")[1]).recentLocalFindings;
+    expect(finding.excerpt.length).toBeLessThanOrEqual(1000);
+    expect(JSON.parse(finding.excerpt)).toMatchObject({
+      preview: [{ line: 19, text: match.text, nextRead }],
+      _toolOutputPreview: { truncated: true, originalChars: original.length },
+    });
+    expect(JSON.stringify(matches)).toBe(original);
+  });
+
+  it("keeps small search results and read excerpts unchanged and fails closed on malformed evidence", () => {
+    const tracker = new TaskProgressTracker();
+    const matches = [{ line: 8, text: "value" }];
+    tracker.record("search_files", { matches });
+    tracker.record("read_file", { content: "a".repeat(1100) });
+    tracker.record("search_files", {
+      matches: [{ text: '{"secret":', context: "x".repeat(1400) }],
+    });
+    const checkpoint = tracker.checkpointFor();
+    const findings = JSON.parse(checkpoint.split("\n")[1]).recentLocalFindings;
+    expect(findings[0].excerpt).toBe(JSON.stringify(matches));
+    expect(findings[1].excerpt).toBe("a".repeat(1000));
+    expect(findings[2].excerpt).not.toContain("secret");
+  });
+
   it("bounds JSON-escaped failure evidence and does not mutate the retained originals", () => {
     const tracker = new TaskProgressTracker();
     for (let i = 0; i < 2; i++)
@@ -581,6 +628,33 @@ describe("long-running task progress", () => {
         intervention.guidance.includes("broad discovery stays paused"),
       ).toBe(recovery);
       expect(tracker.explorationCalls).toBe(count);
+    },
+  );
+
+  it.each([12, 31, 140])(
+    "keeps file-delivery guidance focused without changing recovery after %i calls",
+    (count) => {
+      const tracker = new TaskProgressTracker({ now: () => 0 });
+      expect(tracker.interventionFor({ fileDelivery: true })).toBeNull();
+      observe(tracker, count);
+      const ordinary = tracker.intervention;
+      const focused = tracker.interventionFor({ fileDelivery: true });
+      expect(focused).toEqual({ ...ordinary, guidance: expect.any(String) });
+      expect(focused.guidance.length).toBeLessThan(650);
+      expect(focused.guidance).toContain("authorized edit");
+      expect(focused.guidance).toContain("missing fact");
+      expect(focused.guidance).toContain("tool and cursor restrictions");
+      expect(focused.guidance).not.toMatch(
+        /workflow|monitoring|delegate|read_file|search_files|CI run|\bPR\b/i,
+      );
+      expect(tracker.interventionFor()).toEqual(ordinary);
+      expect(tracker.interventionFor({ fileDelivery: false })).toEqual(
+        ordinary,
+      );
+      expect(tracker.intervention.guidance).toContain("For monitoring");
+      expect(tracker.explorationCalls).toBe(count);
+      tracker.record("write_file", { success: true, path: "test.js" });
+      expect(tracker.interventionFor({ fileDelivery: true })).toBeNull();
     },
   );
 

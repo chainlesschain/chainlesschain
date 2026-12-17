@@ -32,6 +32,37 @@ test("scalar assertion feedback includes the values beneath Vitest's difference 
   assert.match(record[2], /Expected:\ntrue[\s\S]+Received:\nundefined/u);
 });
 
+test("a long expected object cannot hide the actual null prefix in public feedback", (t) => {
+  const diffs = [];
+  t.mock.method(process.stderr, "write", (text) => {
+    diffs.push(JSON.parse(text.slice("VERIFY01_PUBLIC_DIFF ".length))[2]);
+    return true;
+  });
+  const reporter = new PublicAssertionReporter();
+  const large = Array(32).fill("x".repeat(160)).join("\n");
+  for (const [expected, actual] of [
+    [large, "null"],
+    ["null", large],
+    [large, large],
+  ]) {
+    reporter.onTestCaseResult({
+      module: { moduleId: "history.test.js" },
+      fullName: "prefix",
+      result: () => ({
+        state: "failed",
+        errors: [
+          { diff: "- Expected:\n" + expected + "\n\n+ Received:\n" + actual },
+        ],
+      }),
+    });
+  }
+  assert.equal(diffs.length, 3);
+  assert.match(diffs[0], /\+ Received:\nnull$/u);
+  assert.match(diffs[1], /^- Expected:\nnull/u);
+  assert.ok(diffs.every((diff) => diff.length <= 1000));
+  assert.ok(diffs.slice(1).every((diff) => diff.includes("+ Received:\nx")));
+});
+
 test("public Vitest differences bind to the failing file and case and stay out of behavior controls", () => {
   const file = "/workspace/candidate.test.js",
     suite = "launch profile",

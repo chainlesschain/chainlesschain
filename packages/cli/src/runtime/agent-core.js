@@ -5164,6 +5164,7 @@ export async function _withPostEditDiagnostics(
   additionalDirectories,
   managedCheckpoint = false,
   writtenContent = null,
+  readFileLoopGuard = null,
 ) {
   // Parsing the bytes we just wrote is safe even when starting a language
   // server is forbidden. Feed definite local import mistakes back in the same
@@ -5176,8 +5177,9 @@ export async function _withPostEditDiagnostics(
             persisted: true,
             testsExecuted: false,
             relativeImports: "not-checked",
+            namedImports: "unverified",
             message:
-              "File saved. This file operation did not run tests. Any import feedback checks explicit JavaScript relative references only and does not establish test or task acceptance.",
+              "File saved. This file operation did not run tests. relativeImports checks paths only. For explicit relative JS imports, verify any unchecked names against the module's exports. Static feedback does not establish test or task acceptance.",
           },
         }
       : result;
@@ -5199,12 +5201,21 @@ export async function _withPostEditDiagnostics(
           filePath,
           content: writtenContent,
           workspaceRoot: root,
+          namedExportEvidence: (target, stat) =>
+            readFileLoopGuard?.namedExportEvidence?.(target, stat),
         });
         enriched = {
           ...enriched,
           validation: {
             ...enriched.validation,
             relativeImports: checked.status,
+            namedImports: !checked.checkedNamedImports
+              ? "unverified"
+              : checked.uncheckedNamedImports || checked.truncated
+                ? "partial"
+                : "checked",
+            checkedNamedImports: checked.checkedNamedImports,
+            uncheckedNamedImports: checked.uncheckedNamedImports,
             checkedReferences: checked.checkedReferences,
             uncheckedReferences: checked.uncheckedReferences.length,
             truncated: checked.truncated,
@@ -6151,7 +6162,7 @@ async function executeToolInner(
           return readFileLoopGuard
             ? readFileLoopGuard.read(
                 { ...args, encoding: decoded.encoding },
-                { filePath, fileVersion },
+                { filePath, fileVersion, toolCallId, device: fileStat.dev },
                 readPage,
                 (charOffset) => {
                   const prefix = render().slice(0, charOffset);
@@ -6230,6 +6241,7 @@ async function executeToolInner(
             additionalDirectories,
             managedCheckpoint || hermeticExecution,
             args.content,
+            readFileLoopGuard,
           ),
           filePath,
           cwd,
@@ -6443,6 +6455,7 @@ async function executeToolInner(
             additionalDirectories,
             managedCheckpoint || hermeticExecution,
             newContent,
+            readFileLoopGuard,
           ),
           filePath,
           cwd,
@@ -6547,6 +6560,7 @@ async function executeToolInner(
             additionalDirectories,
             managedCheckpoint || hermeticExecution,
             result.content,
+            readFileLoopGuard,
           ),
           filePath,
           cwd,
@@ -16717,7 +16731,9 @@ export async function* agentLoop(messages, options) {
                 issues: [correctionIssue],
                 prompt: `The revised files still failed preflight: ${JSON.stringify(correctionIssue)}. Check the public evidence before editing. Independent acceptance is pending.`,
               }
-            : undefined;
+            : draftFeedback?.passed
+              ? draftFeedback
+              : undefined;
         }
         if (correctionIssue) {
           yield {
@@ -17501,7 +17517,7 @@ export async function* agentLoop(messages, options) {
         yield* nativeDeliveryRecovery.observeBudget(remainingTurns);
       checkpoint = await checkDelivery();
       if (checkpoint) {
-        const { prompt, ...evidence } = checkpoint;
+        const { prompt, feedbackPrompt, ...evidence } = checkpoint;
         const reminder = markRuntimeOnlySessionMessage({
           role: "user",
           content: prompt,
@@ -17509,9 +17525,19 @@ export async function* agentLoop(messages, options) {
         if (
           checkpoint.kind === "physical-delivery-checkpoint" ||
           checkpoint.kind === "physical-final-status"
-        )
+        ) {
           physicalReminder = reminder;
-        else if (checkpoint.issues?.length) {
+          // Keep the result separate from the budget notice. An IDE can
+          // replace the draft between this event and dispatch to the model.
+          if (checkpoint.issues?.length && feedbackPrompt) {
+            draftFeedback = {
+              files: checkpoint.files,
+              issues: checkpoint.issues,
+              prompt: feedbackPrompt,
+            };
+            correctionIssue = null;
+          }
+        } else if (checkpoint.issues?.length) {
           draftFeedback = checkpoint;
           correctionIssue = null;
         } else appendMessages(reminder);
@@ -17542,7 +17568,10 @@ export async function* agentLoop(messages, options) {
           "Repeated web/log, PR or policy-rejected requests made no progress. Use retained evidence; the repeating tool is paused for one model turn.",
       };
     }
-    const progressIntervention = taskProgressTracker.intervention;
+    const progressIntervention =
+      deliveryState && typeof taskProgressTracker.interventionFor === "function"
+        ? taskProgressTracker.interventionFor({ fileDelivery: true })
+        : taskProgressTracker.intervention;
     const newProgressIntervention =
       progressIntervention &&
       progressIntervention.key !== lastTaskProgressIntervention;
@@ -17690,7 +17719,9 @@ export async function* agentLoop(messages, options) {
       }
     }
     let dispatchReminder = physicalReminder;
+    let revisionStatus;
     const passedDraft = nativeDeliveryRecovery?.takePassedDraft?.();
+    if (!deliveryState && draftFeedback?.passed) draftFeedback = undefined;
     if (deliveryState && passedDraft) {
       draftFeedback = {
         files: passedDraft,
@@ -17705,6 +17736,17 @@ export async function* agentLoop(messages, options) {
       if (!(await nativeDeliveryRecovery.matchesDraft(draftFeedback.files))) {
         draftFeedback = undefined;
         correctionIssue = null;
+      } else if (draftFeedback.passed && !passedDraft) {
+        // A pinned repair request can still describe an older failure. Keep
+        // the checked status in this turn's budget hint, without repeating
+        // the original notification or persisting it in the transcript.
+        revisionStatus =
+          "Preflight passed for this revision. Earlier draft feedback applies only to those drafts.";
+        if (physicalReminder)
+          dispatchReminder = markRuntimeOnlySessionMessage({
+            role: "user",
+            content: physicalReminder.content + "\n" + revisionStatus,
+          });
       } else if (!correctionIssue) {
         const diagnostic =
           !draftFeedback.passed && deliveryState.remainingPhysicalRequests === 1
@@ -17716,7 +17758,6 @@ export async function* agentLoop(messages, options) {
             .filter(Boolean)
             .join("\n"),
         });
-        if (draftFeedback.passed) draftFeedback = undefined;
       }
     }
     if (dispatchReminder) callMessages = [...callMessages, dispatchReminder];
@@ -17746,7 +17787,12 @@ export async function* agentLoop(messages, options) {
               `At the start of this turn, ${remaining} physical requests remain including this one. Retries count. ` +
               (remaining === 2
                 ? "This is the last opportunity to use tools. Make any supported edits now. The next request is for reporting only."
-                : "Save a usable draft early and reserve time to verify it."),
+                : revisionStatus
+                  ? revisionStatus +
+                    " Independent acceptance is pending. Finish if all requirements are covered."
+                  : hasFileContentChanges
+                    ? "Check the saved work against each requirement. A check applies only to the revision it examined. Finish when the work is complete."
+                    : "Save a usable draft early and reserve time to verify it."),
           },
         ];
         contextMemoryTrustedSystemIndexes.push(callMessages.length - 1);
@@ -19338,7 +19384,18 @@ export async function* agentLoop(messages, options) {
           ? {
               success: false,
               code: TOOL_RECOVERY_PAUSED_CODE,
-              error: `${toolName} is paused for loop recovery and was not executed. Use retained findings for an authorized action or report the specific blocker; do not repeat or disguise this call.`,
+              error:
+                toolName === "read_file" &&
+                taskRecoveryTurn &&
+                !readToolRecoveryPaused &&
+                !pausedTools.has(toolName)
+                  ? "This read_file request was not executed during loop recovery. " +
+                    (Number.isSafeInteger(toolArgs?.limit) &&
+                    toolArgs.limit > 80
+                      ? "The requested limit exceeds 80 lines. "
+                      : "") +
+                    "Follow the last page cursor or request an unreviewed section with explicit offset and limit (1–80 lines). This refusal does not block edits. Use retained evidence for authorized changes with the tools offered, then verify the saved file."
+                  : `${toolName} is paused for loop recovery and was not executed. Use retained findings for an authorized action or report the specific blocker; do not repeat or disguise this call.`,
               ...(searchReadRecoveryHint &&
               toolName === "read_file" &&
               typeof toolArgs?.path === "string"
@@ -19373,7 +19430,11 @@ export async function* agentLoop(messages, options) {
         );
         const preExecutionDenied =
           earlyAuthorityDenial.code === TOOL_RECOVERY_PAUSED_CODE ||
-          earlyAuthorityDenial.code === "CC_PLAN_TOOL_ARGS_NOT_APPROVED";
+          earlyAuthorityDenial.code === "CC_PLAN_TOOL_ARGS_NOT_APPROVED" ||
+          (GUARDED_FILE_MUTATION_TOOLS.has(toolName) &&
+            EXACT_FILE_MUTATION_SCOPE_TOOL_NAMES.has(toolName) &&
+            earlyAuthorityDenial.policy?.decision === "deny" &&
+            earlyAuthorityDenial.policy.via === "exact-file-mutation-scope");
         if (preExecutionDenied) {
           // Declare the rejected request without an execution/ledger boundary
           // or its arguments. Consumers can pair the refusal by provider ID.
