@@ -1,0 +1,109 @@
+{
+  "scope": "JetBrains model menu, native UI test driver only",
+  "original": {
+    "repository": "chainlesschain/chainlesschain",
+    "pr": 635,
+    "runId": "49949750229",
+    "jobId": "153968561789",
+    "artifactId": "17073001022",
+    "url": "https://github.com/chainlesschain/chainlesschain/actions/runs/49949750229/job/153968561789",
+    "artifactSha256": "f40f9afa6440c6e22f322cb1e28c5c255656729e50152b92712d79436df781c6",
+    "commit": "9f55af4557ae026a3ad553b13460f367fe988a5d",
+    "host": {
+      "name": "jetbrains",
+      "version": "2026.2.0.1",
+      "operatingSystem": "win32",
+      "architecture": "arm64",
+      "transport": "local-ide-bridge"
+    },
+    "extensionVersion": "0.4.239",
+    "cliVersion": "0.166.189",
+    "result": "failed",
+    "evidenceComplete": true,
+    "evidenceDigest": "sha256:5dbda24db1d14463cb9b9e03377220236d26b7161c5020d247e09b80406cd35e",
+    "fileSha256": {
+      "jetbrains-windows-2026.2.0.1/diagnostics/009-fake-cli-protocol.jsonl": "10c54f5fb9db717f60fc335d1ddfff3c181d41e784939e32c4fa9b6aede25ad6",
+      "jetbrains-windows-2026.2.0.1/diagnostics/029-host-capture-restart_idea-002.log.bin": "284a1930eefb5cb585ed334d4d519b3174acf27251eac5b766388508fcec06b9",
+      "jetbrains-windows-2026.2.0.1/diagnostics/052-chat-control-journey-1797473794126.png": "749d11cf11d0bdb996bf4c4ab75a4ecb77a80dac5777cf4645c61fb4f8ca4135",
+      "jetbrains-windows-2026.2.0.1/diagnostics/053-chat-control-journey-1797473794126.swing.json.bin": "5d4fa87d6aa642467ff0ad07c0594c8f881038012fb60ef75cb4d2cdf4d7c93d",
+      "jetbrains-windows-2026.2.0.1/journey-evidence.json": "19988a737d8056ff60e5c8e163de0340d3f8897058e9bf6af0af5570435c8c95",
+      "runner-diagnostics/chainlesschain-windows-gui-guard.log": "b7a82ac205767ed2d657c48943f59bad8f01ecfd7ca5729967ebd78a1ed77eaa"
+    }
+  },
+  "observed": [
+    "Initial configure, saved-connection test and reopen completed before restart. No restart model probe was sent.",
+    "2026-12-17T02:16:34.080Z Windows guard recorded termination of a WSL update process. Failure screenshot 052 shows the WSL terminal covering the IDE.",
+    "2026-12-17T02:16:34.133Z restart idea.log (029) reported Model menu is not showing. Job log at 02:16:34.188Z reported the same error. IdeUiSmokeTest.openModelForm:378 was the activation RPC after a separate popup lookup.",
+    "2026-12-17T02:16:35.089Z complete Swing snapshot 053 contained the enabled model button but no popup or model form."
+  ],
+  "diagnosis": "A temporary popup could disappear between Remote Robot lookup and dispatch. Desktop interference coincided with this failure. The specific cause of dismissal on the ARM64 host is unproven.",
+  "localReplay": {
+    "host": "Windows x64, offscreen real Swing menu + modal dialog, controlled ApplicationManager queue",
+    "rhino": {
+      "version": "1.7.15",
+      "robotServer": "0.11.23",
+      "sha256": "2427fdcbc149ca0a25ccfbb7c71b01f39ad42708773a47816cd2342861766b63"
+    },
+    "before": {
+      "runtime": "Zulu 17.0.18",
+      "method": "Insert the following local case before the cancelled-menu test in a temporary copy of the original fixture. The original driver script is unchanged.",
+      "fixtureAddition": "        run(\"PR 635 menu selected then dismissed before activation RPC\", f -> {\n            MenuPopup menu = new MenuPopup(f.frame);\n            check(menu.popup.isShowing(), \"Robot lookup requires showing\");\n            check(menu.popup.getComponentCount() > 0, \"Robot lookup needs item\");\n            javax.swing.MenuSelectionManager.defaultManager().clearSelectedPath();\n            check(!menu.popup.isShowing(), \"dismissal must hide this exact menu\");\n            check(menu.popup.getComponentCount() > 0, \"menu still has an item\");\n            expectFailure(() -> f.eval(menu.popup, ModelMenuScripts.activateFirst()), \"Model menu is not showing\");\n            equal(0, menu.actions);\n            equal(0, ApplicationManager.getApplication().pendingCount());\n        });\n",
+      "patchedFixtureLfSha256": "a00970e5c5e8c9a4536c214ff7faae3d61da7469b36d243c29c4ee57f3634d81",
+      "observed": "Model menu is not showing",
+      "nativeActions": 0,
+      "pendingActions": 0,
+      "passedIncludingExpectedFailure": 22
+    },
+    "after": {
+      "method": "One deferred EDT task clicks the original button, binds the visible selected popup to its invoker, and dispatches the enabled native menu action. The driver observes the action and requires a visible LlmConnectionPanel with its saved-model control enabled.",
+      "runtimes": [
+        {
+          "runtime": "Zulu 17.0.18",
+          "passed": 23,
+          "failed": 0
+        },
+        {
+          "runtime": "JetBrains Runtime 21.0.3+13-509.4",
+          "passed": 23,
+          "failed": 0
+        }
+      ],
+      "positiveControl": {
+        "menuOpens": 1,
+        "nativeActions": 1,
+        "visibleModalDialogs": 1,
+        "menuVisibleAtAction": false,
+        "queuedAfter": 0
+      },
+      "negativeControls": [
+        "duplicate scheduling rejected",
+        "disabled item",
+        "cancelled popup",
+        "foreign invoker",
+        "hidden button",
+        "missing native action"
+      ],
+      "uiTestSourcesCompiledWithJavac17": 16,
+      "hostDriverNodeTestsPassed": 33
+    },
+    "commands": [
+      "node packages/jetbrains-plugin/scripts/run-popup-enter-regression.mjs --java-home <JDK-or-JBR> --rhino-jar <robot-server-lib>/rhino-1.7.15.jar",
+      "node --test packages/jetbrains-plugin/scripts/run-ui-host-journey.test.mjs"
+    ],
+    "fileSha256Lf": {
+      "packages/jetbrains-plugin/src/uiTest/java/com/chainlesschain/ide/uitest/IdeUiSmokeTest.java": {
+        "before": "4b2a799b9ee009848eab19edd01dcf38c1c139240c358a92c486a0b3d68efaa9",
+        "after": "84798a44febe9c3d495603b3c4c7e40bcd541b8d1316e739d3ef0e723889b05f"
+      },
+      "packages/jetbrains-plugin/src/uiTest/java/com/chainlesschain/ide/uitest/ModelMenuScripts.java": {
+        "before": "d089ce80169d3753652d8dda28e6634a5f203886e0de6cceb793bc203ac56cd8",
+        "after": "ba038a50a52f375b24997ff3038b8ff4b374202defbd02750f88638fd6dcc48c"
+      },
+      "packages/jetbrains-plugin/scripts/fixtures/popup-enter/com/chainlesschain/ide/uitest/PopupEnterRegression.java": {
+        "before": "213a3065330879d3b2f87d8529b2f63ac4cb14e541b2671b71c64a84102f6e46",
+        "after": "ea5523f3473c4cd3248fff0c0c82550f87ebc5d0713263e7992c8e8cc835c704"
+      }
+    }
+  },
+  "limits": "Engineering replay only. No hosted rerun, no physical mouse or WSL injection, no ARM64 or full IDE result. The original failed verdict is unchanged."
+}
