@@ -69,6 +69,8 @@ Linux CLI 首装交付使用了错误的相对导入。Vitest 能指出无法解
 
 第一轮纠正将 Anthropic 型号传给 OpenAI 的计价表，同时从聚合金额摘要读取仅在模型行提供的 `matched`。使用 LK 与 OpenAI 价表共有的 `gpt-6.1-terra` 单独核查，LK 离线账单保留净额 100 算力与退款 15 算力。两组各两次请求，各类 token 总数相同，重新分配用量后只有第二组跨阶梯。按内置费率独立计算，与聚合接口金额一致。固定未缓存输入并增加 1 个缓存 token 时，单次用量由 272,000 跨到 272,001。计价及模型定向回归共 38 项通过。[候选首轮纠正](https://github.com/longfa/chainlesschain/actions/runs/50065481799/job/154370368794)
 
+候选包的 Linux CLI 首装已在第二轮原生纠正后通过独立验收，候选预检和文件范围检查均通过。复核回执与修复包清单摘要一致。本次是定向回放，公开版结算仍为 42/45。[候选第二轮独立验收](https://github.com/longfa/chainlesschain/actions/runs/50065481799/job/154377591459)
+
 对照公开接口也复现了几处草稿假设差异。分段记忆提交的记录版本和存储版本独立递增，本地复现分别为 2 和 3。VS Code 的草稿图片视图返回数据和大小，磁盘文件名由存储层保管。分支历史投影已通过回调提供会话限定的能力，草稿再次包装该能力后触发了应有的校验。
 
 Windows 锁冲突复现也用本地安装的候选 CLI 回放成功。候选打包源为 `3b4a79bacf64566756d58f11f7edea47002fbee4`，本地压缩包 SHA-256 为 `7403a83beea7a6444915072caf0b0e591d465b952cd4144a4e8aef16016d5c44`。安装后核对了执行模块的摘要。随后从同一提交完成 GitHub Actions 的三包构建，验证了归档和包内容摘要，托管 CLI 的执行模块与本地回放用的模块一致。候选回放与已发布包的 36+9 分数分别记录。[托管候选工件](https://github.com/longfa/chainlesschain/actions/runs/50057125579/artifacts/17121181594) · [候选场次清单](../../../cli/verify01-package-sets/2026-12-17-lk-candidate190-native-root-fixes-v8.json) · [Windows CLI 回放](https://github.com/longfa/chainlesschain/actions/runs/50062333997)
