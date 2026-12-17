@@ -102,6 +102,12 @@ Linux CLI 首装首轮草稿给 `claude-sonnet-4-5` 手工设置了 200,000 toke
 
 修订 19 的 `verify-10` 首轮草稿在初始状态中写入五条记录却断言只有四条。原 Windows CLI 入口纠正后通过独立验收，实际击中四项索引与分页变异，包括按文件名和大小误复用索引、缓存漏项及不足一页的末页漏项。[首轮回执](https://github.com/longfa/chainlesschain/actions/runs/50100555527/artifacts/17138667684) · [第一次纠正通过](https://github.com/longfa/chainlesschain/actions/runs/50100555527/artifacts/17141711853)
 
+修订 19 的 Linux CLI 首装第一次纠正将计费用量放在 `assistant` 事件顶层，`aggregateUsage` 没有接收记录，后续读取了缺失的模型行。工程回放用同一模型和 token 用量验证了输入差异。原草稿形状的调用数为 0，使用 `token_usage` 与 `data.usage` 的调用数为 1，冻结费率成功匹配。[第一次纠正回执](https://github.com/longfa/chainlesschain/actions/runs/50102897696/artifacts/17144940296)
+
+CLI `0.166.191`、VS Code `0.37.227` 和 JetBrains `0.4.241` 的候选工件已从同一提交构建并核对摘要。十三个公开 npm 依赖包的源码树、版本和归档摘要已核验。新版候选另有 Linux CLI 首装独立运行，发布仍取决于最后一个失败槽位的结果和正式发布门禁。[新版候选清单](../../../cli/verify01-package-sets/2026-12-18-lk-candidate191-errata19-v8.json) · [候选构建](https://github.com/longfa/chainlesschain/actions/runs/50108669735) · [新版首装](https://github.com/longfa/chainlesschain/actions/runs/50113546545)
+
+新版候选的第一次 CLI CI 在审计 Windows 原子写入重试和原生验收独立回执绑定时，发现两项源码摘要沿用了旧版本。复核代码差异后更新了两项摘要和审查理由。本地同一审计命令重新识别了全部 88 个候选源码文件，分类完整。此记录只绑定审查后的源码字节。发布门禁另由 GitHub Actions 裁决。[第一次 CLI CI 审计](https://github.com/longfa/chainlesschain/actions/runs/50108656602/job/154503076352)
+
 ## 同期 JetBrains 宿主回归
 
 Linux 上的 IntelliJ IDEA 2025.2 宿主测试在两阶段启动之间等待会话 ID 落盘失败。JetBrains 可能合并同一项目的异步 Save All 请求，调用返回时还无法确认会话已落盘。测试改用平台在关闭项目时使用的同步设置保存路径，显式检查保存结果与磁盘上的会话 ID，再运行重启后的会话恢复验证。首次修正还暴露了 Java 泛型推断导致的字符数组转换错误，已改为按对象读取保存状态。提交 `28d02d5734a064f80261217130792a807ada2db4` 的原宿主复测通过。[原失败](https://github.com/chainlesschain/chainlesschain/actions/runs/50033186116/job/154240766407) · [复测](https://github.com/longfa/chainlesschain/actions/runs/50043346693/job/154271359231)
