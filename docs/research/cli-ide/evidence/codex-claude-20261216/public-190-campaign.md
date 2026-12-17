@@ -89,6 +89,19 @@ Windows 锁冲突复现也用本地安装的候选 CLI 回放成功。候选打�
 
 Linux CLI 首装首轮草稿给 `claude-sonnet-4-5` 手工设置了 200,000 token 阈值，并绕过 `aggregateUsage` 自行建立分桶。冻结费率中的该型号没有长上下文阶梯。工程回放通过 `lookupRate` 核对费率，并验证 `aggregateUsage` 与 `priceRollup` 对两组相同总输入、不同请求级阶梯的结果。修订 19 把公开调用链同时写入 `verify-04` 和对应的 Linux CLI 首装，保留原有独立计价控制。[独立验收](https://github.com/longfa/chainlesschain/actions/runs/50091651826/artifacts/17134368523)
 
+### 候选包定向验收
+
+使用构建 `50087161544` 的同一套候选安装包。修订 18 共复验四个槽位，首轮 1/4，通过后剩三项进入第一次纠正并通过 1/3，第二次纠正 0/2，累计 2/4。未通过的两项均有独立测试回执，无外部中断计入这些分母。[候选包清单](../../../cli/verify01-package-sets/2026-12-17-lk-candidate190-errata18-v8.json)
+
+| 样本                         | 原生执行宿主与入口            | 修订 18 的最终结果                                                                                                                                                                                                                                                    |
+| ---------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify-09`                  | Windows JetBrains，替代 macOS | 首轮草稿多期待两条不在保留前缀中的消息。第一次纠正通过，击中四项来源与前缀变异。[独立验收](https://github.com/longfa/chainlesschain/actions/runs/50091637193/artifacts/17140610619)                                                                                   |
+| `first-run-darwin-jetbrains` | Windows JetBrains，替代 macOS | 首轮通过，击中同一组四项变异。[独立验收](https://github.com/longfa/chainlesschain/actions/runs/50091637193/artifacts/17136293405)                                                                                                                                     |
+| `verify-10`                  | Windows CLI                   | 第二次纠正仍将新增的无进程记录预期为 `running`，分页实际返回 `lost`。[第二次纠正](https://github.com/longfa/chainlesschain/actions/runs/50091611873/artifacts/17138292510) · [修订 19 复跑](https://github.com/longfa/chainlesschain/actions/runs/50100555527)        |
+| `first-run-linux-cli`        | Linux CLI                     | 第二次纠正读取了用量归一化未提供的字段，计价也用了不符合公开返回结构的断言。[第二次纠正](https://github.com/longfa/chainlesschain/actions/runs/50091651826/artifacts/17138703054) · [修订 19 复跑](https://github.com/longfa/chainlesschain/actions/runs/50102897696) |
+
+修订 19 的 `verify-10` 首轮草稿在初始状态中写入五条记录却断言只有四条。原 Windows CLI 入口纠正后通过独立验收，实际击中四项索引与分页变异，包括按文件名和大小误复用索引、缓存漏项及不足一页的末页漏项。[首轮回执](https://github.com/longfa/chainlesschain/actions/runs/50100555527/artifacts/17138667684) · [第一次纠正通过](https://github.com/longfa/chainlesschain/actions/runs/50100555527/artifacts/17141711853)
+
 ## 同期 JetBrains 宿主回归
 
 Linux 上的 IntelliJ IDEA 2025.2 宿主测试在两阶段启动之间等待会话 ID 落盘失败。JetBrains 可能合并同一项目的异步 Save All 请求，调用返回时还无法确认会话已落盘。测试改用平台在关闭项目时使用的同步设置保存路径，显式检查保存结果与磁盘上的会话 ID，再运行重启后的会话恢复验证。首次修正还暴露了 Java 泛型推断导致的字符数组转换错误，已改为按对象读取保存状态。提交 `28d02d5734a064f80261217130792a807ada2db4` 的原宿主复测通过。[原失败](https://github.com/chainlesschain/chainlesschain/actions/runs/50033186116/job/154240766407) · [复测](https://github.com/longfa/chainlesschain/actions/runs/50043346693/job/154271359231)

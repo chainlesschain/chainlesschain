@@ -4,9 +4,7 @@ ChainlessChain agent workspace for VS Code-compatible editors with streaming cha
 
 ## Release pairing
 
-Version **0.37.226** recommends CLI **`0.166.190`**. The Open VSX release is available. The paired CLI reports unresolved named imports and verifies updated drafts.
-
-Run `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`, restart the editor, and check `cc --version` and `cc doctor` in the integrated terminal. [Open VSX versions](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/versions)
+Version **0.37.227** recommends CLI **`0.166.191`**. This release candidate displays canonical context digest errors in draft preflight.
 
 ## Current release
 

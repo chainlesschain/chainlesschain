@@ -1,5 +1,9 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
+## [0.37.227] - Candidate
+
+- Show canonical context digest failures in draft preflight and recommend CLI 0.166.191.
+
 ## [0.37.226] - 2026-12-17
 
 - Recommend CLI 0.166.190 for named-import diagnostics and verification of updated drafts.

@@ -2,9 +2,7 @@
 
 ## Release compatibility
 
-Plugin **0.4.240** recommends `chainlesschain@0.166.190`. The paired CLI reports denied edits and verifies the latest saved draft.
-
-Run `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`, restart the IDE, and check `cc --version` and `cc doctor` in the integrated terminal. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge/versions)
+Plugin **0.4.241** recommends `chainlesschain@0.166.191`. This release candidate displays canonical context digest errors in draft preflight.
 
 ## Verified Marketplace pairing on 2026-12-17
 

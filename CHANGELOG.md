@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - cc CLI 0.166.191 (candidate, 2026-12-18)
+
+- Retry an authorized atomic replacement after a transient Windows sharing violation. Recheck the file and staged bytes before each retry and preserve concurrent edits.
+- Show unresolved relative imports, canonical context digest failures, and numeric comparisons in saved-draft verification feedback.
+- Pair CLI 0.166.191 with VS Code 0.37.227 and JetBrains 0.4.241 after publication checks.
+
 ### Fixed - cc CLI 0.166.190 (2026-12-17)
 
 - Explain missing named exports using complete reads of the authorized module. Preserve partial reads and search evidence during delivery.
