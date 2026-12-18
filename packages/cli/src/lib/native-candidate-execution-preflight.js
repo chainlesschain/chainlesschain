@@ -21,6 +21,8 @@ const diagnostics = Object.freeze({
 });
 
 const executionHints = Object.freeze({
+  "import-not-callable":
+    "The test called an imported value that is missing or not callable. Read its import statement and the target module's actual exports before changing the test.",
   "method-not-callable":
     "A method called by the implementation was missing or not callable. Trace the indicated call into the source and check that the injected fixture implements the methods actually invoked.",
   "authenticated-dispatch-required":
@@ -33,6 +35,8 @@ const executionHints = Object.freeze({
     "The fixture assigned to a getter-only property. Check the public setup or injection API for the object under test.",
   "context-item-digest-mismatch":
     "The context item failed canonical validation before the behavior under test ran. If the changed fixture should be valid, omit its stale item digest and normalize it again with the public API.",
+  "context-source-digest-invalid":
+    "Context normalization rejected the source reference digest's format. If the test needs a different but well-formed source digest, use a complete sha256: digest and normalize the item's own digest separately.",
 });
 
 // Plain decimal Number output uses at most 21 integer digits or 25 characters
@@ -42,8 +46,11 @@ const assertionNumber =
 const assertionPrimitive = /^(?:true|false|null|undefined)$/u;
 function isScalarDifference(text) {
   if (typeof text !== "string" || text.length > 100) return false;
+  const unary = /^expected (\S{1,25}) to be (?:truthy|falsy)$/u.exec(text);
+  if (unary)
+    return assertionNumber.test(unary[1]) || assertionPrimitive.test(unary[1]);
   const pair =
-    /^expected (\S{1,25}) to (be|equal|be (?:greater|less) than(?: or equal to)?) (\S{1,25})$/u.exec(
+    /^expected (\S{1,25}) to (be|equal|be close to|be (?:greater|less) than(?: or equal to)?) (\S{1,25})$/u.exec(
       text,
     );
   if (!pair) return false;

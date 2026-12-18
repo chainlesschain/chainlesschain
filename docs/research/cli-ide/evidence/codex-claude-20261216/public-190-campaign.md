@@ -126,6 +126,28 @@ Linux CLI `verify-04` 的第二次纠正稿调用了未导出的 `aggregateSessi
 
 旧提交的 Windows 第 6 个单测分片中，Skill Registry 的 `after-pointer` 测试触发 90 秒门槛，记录耗时约 118 秒。本地同配置复跑分片通过 2,526 项，跳过 3 项。测试现用独立的初始化预算准备真实持久化存储，事务提前失败时返回实际错误，且始终等事务清理完成。修正后的专项测试 8/8 通过。修订提交仅包含验收笔记和测试修改，发布门禁重新绑定该提交。[原超时日志](https://github.com/chainlesschain/chainlesschain/actions/runs/50120276753/job/154569579960) · [新 CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/50188463233) · [新 CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/50188463289)
 
+## 首轮复盘与下一轮修订
+
+首轮得分为 35/45。逐份回看九个最终通过的纠正稿，并对照原先的独立失败判定。
+
+| 样本                         | 最终通过的纠正确认了什么                                                                                                                                                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `verify-01`                  | 固定同一 provider 和模型后只换端点，分别核对 `official-model-docs` 与该夹具的 `provider-default`。早先两个草稿轮流假定了默认窗口和旧目录来源。 [通过稿](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17158048122) |
+| `verify-03`                  | 使用模型目录记录核对基础费率，分别验证实际计价和 LK 已折扣的单价。 [通过稿](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17158794398)                                                                             |
+| `verify-06`                  | 保留真实 `addTask` 调用链，使用路由器公开的入站错误，并独立断言两个副作用均未发生。 [通过稿](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17153424174)                                                            |
+| `verify-18`                  | 通过公开接口实际登记 PID 和未结算的进程树关闭证据。 [通过稿](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17157990749)                                                                                            |
+| `verify-28`                  | 定位真正的问题字段，检查空占位选项、声明顺序及原生复选框值。 [通过稿](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17156782696)                                                                                   |
+| `verify-35`                  | 核对备用后端返回的实际字段，同时保留准入失败禁止回退的对照。 [通过稿](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17155849231)                                                                                   |
+| `first-run-win32-vscode`     | 价格核对来自目录，能力查询只断言其投影字段。 [通过稿](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17154259028)                                                                                                   |
+| `first-run-win32-jetbrains`  | 分别核对日期别名及 Ark 第三方反例，按实际费率返回结构断言。 [通过稿](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17158244087)                                                                                    |
+| `first-run-darwin-jetbrains` | 从另一合法记录取不同的来源摘要，重新归一化条目后才核对前缀拒绝。 [通过稿](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159815817)                                                                               |
+
+共同缺陷出在候选预检。Vitest 将导入调用转换成运行时表达式，旧过滤器只识别实现内部的普通方法调用。它把 `verify-04` 的错误简化成一条无法定位原因的行号；来源摘要格式错误以及近似金额和真假断言也失去了可操作信息。用原始回执通过同一分类器回放后，CLI 能给出导出检查和来源摘要格式提示，两个 IDE 能显示同样的分类，近似金额与真假断言保留安全的标量差异。检查继续限定在候选路径和公开错误种类。 [原始失败与修订 19 汇总](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
+
+失败交付的最后一次纠正使用了全部 72 次物理请求，其中 95 次文件读取、89 次搜索，发生了 29 次上下文压缩。提供商规划证据把 LK 自定义连接的 32,768 token 标为 `generic-default`，该数值是本地回退估算。当前记录还缺 LK 对该端点和型号的明确窗口上限。 [原生交付轨迹](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17158484742)
+
+修订 20 明确上述任务实际依赖的公开接口、字段和夹具前提，并将问题修订应用到复用任务的首装样本。独立验收规格、行为变异和交付路径与修订 19 相同。首轮达到 45/45 需要一份新运行的独立回执。 [题目修订 20](../../../cli/verify01-project-revisions/2026-12-18-lk-task-edition-2-errata-20.json)
+
 ## 同期 JetBrains 宿主回归
 
 Linux 上的 IntelliJ IDEA 2025.2 宿主测试在两阶段启动之间等待会话 ID 落盘失败。JetBrains 可能合并同一项目的异步 Save All 请求，调用返回时还无法确认会话已落盘。测试改用平台在关闭项目时使用的同步设置保存路径，显式检查保存结果与磁盘上的会话 ID，再运行重启后的会话恢复验证。首次修正还暴露了 Java 泛型推断导致的字符数组转换错误，已改为按对象读取保存状态。提交 `28d02d5734a064f80261217130792a807ada2db4` 的原宿主复测通过。[原失败](https://github.com/chainlesschain/chainlesschain/actions/runs/50033186116/job/154240766407) · [复测](https://github.com/longfa/chainlesschain/actions/runs/50043346693/job/154271359231)

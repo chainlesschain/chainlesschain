@@ -23,6 +23,8 @@ class ChatEventsTest {
                 {"CANDIDATE_EXECUTION_FAILED", "spy-target-missing", "The object has no property matching the spy target."},
                 {"CANDIDATE_EXECUTION_FAILED", "read-only-property", "The fixture assigned to a getter-only property."},
                 {"CANDIDATE_EXECUTION_FAILED", "context-item-digest-mismatch", "The context item's digest does not match its canonical content."},
+                {"CANDIDATE_EXECUTION_FAILED", "import-not-callable", "The test called an import that is not callable. Check the target module's exports."},
+                {"CANDIDATE_EXECUTION_FAILED", "context-source-digest-invalid", "The source reference needs a well-formed sha256: digest."},
                 {"CANDIDATE_EXECUTION_FAILED", "method-not-callable", "Check that the fixture implements the methods called by the source."},
                 {"CANDIDATE_EXECUTION_FAILED", "authenticated-dispatch-required", "The dispatch requires an authenticated composition."},
                 {"CANDIDATE_ASSERTION_FAILED", "spy-required", ""},

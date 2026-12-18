@@ -22,6 +22,7 @@ import {
   NATIVE_TASK_ERRATA_17,
   NATIVE_TASK_ERRATA_18,
   NATIVE_TASK_ERRATA_19,
+  NATIVE_TASK_ERRATA_20,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -40,6 +41,7 @@ export {
   NATIVE_TASK_ERRATA_17,
   NATIVE_TASK_ERRATA_18,
   NATIVE_TASK_ERRATA_19,
+  NATIVE_TASK_ERRATA_20,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -334,6 +336,36 @@ const taskErrata19 = {
     "分页会根据进程和心跳重新判定运行状态。可使用已结束的状态记录，使持久状态和分页状态一致；若使用运行中记录，按公开行为计算预期显示状态。模拟原地修改时直接更新临时状态文件内容，保留原文件身份。生产状态写入接口会原子替换文件。",
 };
 
+const taskErrata20 = {
+  ...taskErrata19,
+  "verify-01":
+    taskErrata19["verify-01"] +
+    "先固定两个调用中的相同 provider 和型号，再按各自分支核对窗口来源。自定义网关可得到带估算标记的旧目录或提供方默认窗口。由所选型号的实际登记决定来源，两个端点的认证状态应明确区分。",
+  "verify-02":
+    taskErrata19["verify-02"] +
+    "公开能力查询只返回其公开投影字段。价格留在目录或计价接口中。最大输入量等可选字段按各型号是否有明确记录分别核对。",
+  "verify-03":
+    taskErrata19["verify-03"] +
+    "分别使用能力目录、费率查找和费用估算的实际返回字段。LK 账单夹具中的输入和输出单价已经应用折扣，预期值取构造的单价。Ark 第三方反例须核对末段型号属于未受支持的第三方家族。",
+  "verify-04":
+    "选 LK 目录与冻结阶梯价表共有的型号。用离线 LK usage 响应调用 normalizeLkAccountPart，核对完整型号、算力单位、已扣实额及退款。分别断言金额，允许其余未设置的计数字段按接口返回空值。\n" +
+    "另用冻结的美元费率验证同一型号的逐请求计价。用 llm-pricing.js 导出的 lookupRate 确认 terms.longContext，并依据返回的 threshold、inputMultiplier 和 outputMultiplier 独立计算费用。调用 session-usage.js 导出的 aggregateUsage，将请求用量置于逐个 token_usage 事件的 data.usage，再将聚合结果交给 llm-pricing.js 的 priceRollup。用模型行的匹配标记和计费调用数量确认数据实际进入计价。保持两组请求数及各 token 分量总数分别相同，至少一组同时有阶梯两侧的请求，保持服务档、区域和其他计价条件相同。用另一对单次请求验证缓存输入使其跨过边界，输入各分量只计一次，两个对照均不预填计算结果。按所选模型的条款设置缓存写入时长分量。所有数据离线构造。",
+  "verify-06":
+    taskErrata19["verify-06"] +
+    "核对 addTask 真正调用的准入错误。若拒绝来自路由器，以该调用点的公开错误为准；保留对分解和通知均未发生的独立断言。",
+  "verify-09":
+    taskErrata19["verify-09"] +
+    "失配的来源摘要仍使用完整的 sha256: 格式，可从另一原始位置选取已确认不同的合法摘要。来源格式校验和条目完整性校验均须先通过。",
+  "verify-18":
+    revisedRequirements["verify-18"] +
+    "通过实际所有权登记接口提供进程 ID 及未结算的进程树关闭证据。先验证无未确认记录时可通过，再验证登记成功、根进程退出后仍拒绝，并核对持久观察。",
+  "verify-28":
+    "延迟恢复返回时保留新的表单输入，并对照未编辑表单接受同一有效恢复值。验证 select 和 checkbox 按 schema 声明顺序渲染及保留选项顺序。识别实际问题字段，区分表单辅助控件、未选中的空占位项和 schema 下的选项。按实际 DOM 行为核对复选值。",
+  "verify-35":
+    revisedRequirements["verify-35"] +
+    "按公开返回值逐字段比较备用后端结果。保留其业务内容和附加字段，允许投影生成不同的 JavaScript 对象引用。",
+};
+
 const additionalSources15 = {
   "verify-01": ["llm-channel-presets.js", "lk-model-catalog.json"],
   "verify-02": ["lk-model-catalog.json"],
@@ -362,6 +394,7 @@ export function isUnattendedTaskErrata(errata) {
     NATIVE_TASK_ERRATA_17,
     NATIVE_TASK_ERRATA_18,
     NATIVE_TASK_ERRATA_19,
+    NATIVE_TASK_ERRATA_20,
   ].includes(errata);
 }
 
@@ -406,6 +439,7 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_17, taskErrata17],
   [NATIVE_TASK_ERRATA_18, taskErrata18],
   [NATIVE_TASK_ERRATA_19, taskErrata19],
+  [NATIVE_TASK_ERRATA_20, taskErrata20],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
@@ -417,7 +451,8 @@ function applyNativeTaskEdition(task, errata) {
   const settingsAndRunbookErrata =
     errata === NATIVE_TASK_ERRATA_17 ||
     errata === NATIVE_TASK_ERRATA_18 ||
-    errata === NATIVE_TASK_ERRATA_19;
+    errata === NATIVE_TASK_ERRATA_19 ||
+    errata === NATIVE_TASK_ERRATA_20;
   if (settingsAndRunbookErrata && task.id === "verify-16")
     task.sourcePaths.push("packages/cli/src/lib/settings-loader.cjs");
   const lkBilling = [
@@ -426,6 +461,7 @@ function applyNativeTaskEdition(task, errata) {
     NATIVE_TASK_ERRATA_17,
     NATIVE_TASK_ERRATA_18,
     NATIVE_TASK_ERRATA_19,
+    NATIVE_TASK_ERRATA_20,
   ].includes(errata);
   if (lkBilling)
     for (const file of additionalSources15[task.id] ?? [])

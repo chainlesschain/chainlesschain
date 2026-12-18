@@ -30,6 +30,7 @@ import {
   NATIVE_TASK_ERRATA_17,
   NATIVE_TASK_ERRATA_18,
   NATIVE_TASK_ERRATA_19,
+  NATIVE_TASK_ERRATA_20,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -1413,6 +1414,46 @@ test("each errata changes only its selected assignments and first runs and keeps
     changedNineteen.map(({ id }) => id),
     ["verify-04", "verify-10", "first-run-linux-cli"],
   );
+  const errataTwenty = loadNativeProjectRevision({
+    ...options,
+    revisionFile:
+      root +
+      "/verify01-project-revisions/2026-12-18-lk-task-edition-2-errata-20.json",
+  });
+  const specsTwenty = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_20,
+  );
+  assert.deepEqual(specsTwenty, specsNineteen);
+  assert.deepEqual(allocation(errataTwenty), allocation(errataNineteen));
+  assert.notEqual(errataTwenty.planDigest, errataNineteen.planDigest);
+  const revisedIds = errataTwenty.plan.samples
+    .filter(({ taskId }) => {
+      const before = errataNineteen.catalog.tasks.find(
+        ({ id }) => id === taskId,
+      );
+      const after = errataTwenty.catalog.tasks.find(({ id }) => id === taskId);
+      assert.deepEqual(before.expectedFiles, after.expectedFiles);
+      return before.prompt !== after.prompt;
+    })
+    .map(({ id }) => id);
+  assert.deepEqual(revisedIds, [
+    "verify-01",
+    "verify-02",
+    "verify-03",
+    "verify-04",
+    "verify-06",
+    "verify-09",
+    "verify-18",
+    "verify-28",
+    "verify-35",
+    "first-run-win32-cli",
+    "first-run-win32-vscode",
+    "first-run-win32-jetbrains",
+    "first-run-linux-cli",
+    "first-run-linux-jetbrains",
+    "first-run-darwin-jetbrains",
+  ]);
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
@@ -1430,6 +1471,7 @@ test("each errata changes only its selected assignments and first runs and keeps
     [errataSeventeen, ["--edition-two-errata-seventeen"]],
     [errataEighteen, ["--edition-two-errata-eighteen"]],
     [errataNineteen, ["--edition-two-errata-nineteen"]],
+    [errataTwenty, ["--edition-two-errata-twenty"]],
   ]) {
     const output = fixture(t).file;
     const generated = spawnSync(

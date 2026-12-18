@@ -25,6 +25,7 @@ import {
   NATIVE_TASK_ERRATA_17,
   NATIVE_TASK_ERRATA_18,
   NATIVE_TASK_ERRATA_19,
+  NATIVE_TASK_ERRATA_20,
   isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
@@ -685,6 +686,15 @@ guidanceByErrata.set(NATIVE_TASK_ERRATA_19, {
   },
 });
 
+const guidanceErrata19 = guidanceByErrata.get(NATIVE_TASK_ERRATA_19);
+guidanceByErrata.set(NATIVE_TASK_ERRATA_20, {
+  ...guidanceErrata19,
+  "verify-04": {
+    behaviorReplay:
+      "Confirm a working offline LK charge and refund case and a priced single token_usage event first. Check the exact usage fields consumed by aggregateUsage in session-usage.js and verify priceRollup matched and priced its model row. Then vary only raw request input components to compare the long-context tiers at equal aggregate usage.",
+  },
+});
+
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
   if (!lkFollowupBudgets(manifest, provider)) return "";
   const updated = guidanceByErrata.get(manifest.cohort?.taskErrata)?.[taskId];
@@ -875,6 +885,7 @@ if (
       "edition-two-errata-seventeen": { type: "boolean", default: false },
       "edition-two-errata-eighteen": { type: "boolean", default: false },
       "edition-two-errata-nineteen": { type: "boolean", default: false },
+      "edition-two-errata-twenty": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -903,6 +914,7 @@ if (
     "edition-two-errata-seventeen": NATIVE_TASK_ERRATA_17,
     "edition-two-errata-eighteen": NATIVE_TASK_ERRATA_18,
     "edition-two-errata-nineteen": NATIVE_TASK_ERRATA_19,
+    "edition-two-errata-twenty": NATIVE_TASK_ERRATA_20,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");

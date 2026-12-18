@@ -37,6 +37,16 @@ test("the chat panel shows public preflight reasons for the matching failure typ
     ],
     [
       "CANDIDATE_EXECUTION_FAILED",
+      "import-not-callable",
+      "The test called an import that is not callable. Check the target module's exports.",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
+      "context-source-digest-invalid",
+      "The source reference needs a well-formed sha256: digest.",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
       "method-not-callable",
       "Check that the fixture implements the methods called by the source.",
     ],

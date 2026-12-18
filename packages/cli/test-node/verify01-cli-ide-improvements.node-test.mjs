@@ -255,6 +255,8 @@ test("signed draft feedback covers the public task while historical prompts stay
 test("public candidate fixture errors release only a fixed reason with a matching stack", () => {
   const file = "tests/example.test.js";
   const candidateFrame = `    at myFixture (/workspace/${file}:35:21)`;
+  const imported =
+    "TypeError: (0 , __vite_ssr_import_2__.candidateSecret) is not a function";
   const method = "TypeError: this.receiver.candidateSecret is not a function";
   const sourceFrame =
     "    at Service.execute (/workspace/packages/cli/src/lib/service.js:225:10)";
@@ -276,6 +278,15 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     "    at kernelError (/workspace/packages/context-memory-kernel/lib/errors.js:15:10)";
   const normalizeFrame =
     "    at normalizeContextItem (/workspace/packages/context-memory-kernel/lib/contracts.js:292:11)";
+  const sourceDigest = "ContextMemoryKernelError: sourceRef.digest must be ";
+  const invalidArgumentFrame =
+    "    at invalidArgument (/workspace/packages/context-memory-kernel/lib/errors.js:19:10)";
+  const boundedStringFrame =
+    "    at boundedString (/workspace/packages/context-memory-kernel/lib/contracts.js:45:11)";
+  const digestFrame =
+    "    at digestValue (/workspace/packages/context-memory-kernel/lib/contracts.js:57:18)";
+  const referenceFrame =
+    "    at normalizeSourceRef (/workspace/packages/context-memory-kernel/lib/contracts.js:121:53)";
   const original = (messages, outcome = "non_assertion_failure") => ({
     stage: "candidate-preflight",
     failure: {
@@ -298,9 +309,35 @@ test("public candidate fixture errors release only a fixed reason with a matchin
       "spy-required",
     ],
     [[getter, candidateFrame], "read-only-property"],
+    [[imported, candidateFrame], "import-not-callable"],
     [
       [contextDigest, kernelFrame, normalizeFrame, candidateFrame],
       "context-item-digest-mismatch",
+    ],
+    [
+      [
+        sourceDigest + "a string between 71 and 71 characters",
+        kernelFrame,
+        invalidArgumentFrame,
+        boundedStringFrame,
+        digestFrame,
+        referenceFrame,
+        normalizeFrame,
+        candidateFrame,
+      ],
+      "context-source-digest-invalid",
+    ],
+    [
+      [
+        sourceDigest + "a sha256 digest",
+        kernelFrame,
+        invalidArgumentFrame,
+        digestFrame,
+        referenceFrame,
+        normalizeFrame,
+        candidateFrame,
+      ],
+      "context-source-digest-invalid",
     ],
     [
       [method, sourceFrame, "    at /workspace/tests/example.test.js:35:21"],
@@ -339,6 +376,11 @@ test("public candidate fixture errors release only a fixed reason with a matchin
         /candidateSecret|service\.js|Service\.execute/u,
       );
     }
+    if (reason === "import-not-callable") {
+      const prompt = candidatePreflightPrompt(safe);
+      assert.match(prompt, /target module's actual exports/u);
+      assert.doesNotMatch(prompt, /candidateSecret|__vite_ssr_import_2__/u);
+    }
     for (const code of [
       "CANDIDATE_ASSERTION_FAILED",
       "CANDIDATE_BEHAVIOR_NOT_DETECTED",
@@ -359,6 +401,10 @@ test("public candidate fixture errors release only a fixed reason with a matchin
   }
   for (const lines of [
     [spy, candidateFrame],
+    [imported, sourceFrame, candidateFrame],
+    [imported + " suffix", candidateFrame],
+    [imported, candidateFrame.replace(file, "private.js")],
+    [sourceDigest + "a sha256 digest", kernelFrame, candidateFrame],
     [method, candidateFrame],
     [method, sourceFrame.replace("src/", "hidden/"), candidateFrame],
     [method, sourceFrame, sourceFrame, candidateFrame],
@@ -556,14 +602,20 @@ test("Vitest scalar differences preserve numeric comparisons at both preflight b
     "expected 0 to be NaN",
     "expected -0.125 to equal +0",
     "expected undefined to equal true",
+    "expected undefined to be truthy",
+    "expected 1 to be falsy",
+    "expected 2 to be close to 0.8",
+    "expected NaN to be close to 5",
     "expected 0 to be greater than 0",
     "expected 1 to be greater than or equal to 2",
     "expected 2 to be less than 1",
     "expected -2 to be less than or equal to -4",
   ]) {
-    const suffix = /^expected \S+ to be \S+$/u.test(difference)
-      ? " // Object.is equality"
-      : "";
+    const suffix = difference.includes(" to be close to ")
+      ? ", received difference is 1.2, but expected 5e-13"
+      : /^expected \S+ to be (?!truthy$|falsy$)\S+$/u.test(difference)
+        ? " // Object.is equality"
+        : "";
     const result = project("AssertionError: " + difference + suffix);
     assert.deepEqual(result, { ...base, difference });
     assert.deepEqual(candidatePreflightIssue(result, paths), {
@@ -582,7 +634,9 @@ test("Vitest scalar differences preserve numeric comparisons at both preflight b
     "expected +Infinity to be 0",
     "expected 'NaN' to be 0",
     "expected NaN to be [private]",
-    "expected NaN to be close to 5",
+    "expected undefined to be close to 5",
+    "expected private to be truthy",
+    "expected true to be falsy private",
     "expected undefined to be greater than 0",
     "expected 2 to be less than 5 private",
     "expected 0 to be greater than 0 // Object.is equality",

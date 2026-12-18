@@ -30,10 +30,12 @@ public final class ChatEvents {
             "unexpected-resolution", "The promise resolved when rejection was expected.",
             "unexpected-rejection", "The promise rejected when resolution was expected.");
     private static final Map<String, String> PREFLIGHT_FIXTURE_REASONS = Map.of(
+            "import-not-callable", "The test called an import that is not callable. Check the target module's exports.",
             "spy-required", "The spy assertion received an ordinary function.",
             "spy-target-missing", "The object has no property matching the spy target.",
             "read-only-property", "The fixture assigned to a getter-only property.",
             "context-item-digest-mismatch", "The context item's digest does not match its canonical content.",
+            "context-source-digest-invalid", "The source reference needs a well-formed sha256: digest.",
             "method-not-callable", "Check that the fixture implements the methods called by the source.",
             "authenticated-dispatch-required", "The dispatch requires an authenticated composition.");
     private static final Set<String> PERSISTENCE_CODES = Set.of(

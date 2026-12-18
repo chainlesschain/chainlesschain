@@ -65,6 +65,13 @@ function fixtureDiagnostic(message, files) {
     reason = "read-only-property";
     callSites = frames.slice(0, 1); // The candidate assignment itself must throw.
   } else if (
+    /^TypeError: \(0\s*,\s*__vite_ssr_import_\d{1,6}__\.[A-Za-z_$][\w$]{0,127}\) is not a function$/u.test(
+      headline,
+    )
+  ) {
+    reason = "import-not-callable";
+    callSites = frames.slice(0, 1);
+  } else if (
     /^TypeError: [A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*){1,8} is not a function$/u.test(
       headline,
     ) &&
@@ -87,6 +94,32 @@ function fixtureDiagnostic(message, files) {
   ) {
     reason = "context-item-digest-mismatch";
     callSites = frames.slice(2, 3);
+  } else if (
+    /^ContextMemoryKernelError: sourceRef\.digest must be (?:a string between 71 and 71 characters|a sha256 digest)$/u.test(
+      headline,
+    ) &&
+    /^\s*at kernelError \((?:file:\/\/)?\/workspace\/packages\/context-memory-kernel\/lib\/errors\.js:\d+:\d+\)$/u.test(
+      frames[0],
+    ) &&
+    /^\s*at invalidArgument \((?:file:\/\/)?\/workspace\/packages\/context-memory-kernel\/lib\/errors\.js:\d+:\d+\)$/u.test(
+      frames[1],
+    )
+  ) {
+    const digestFrame = headline.endsWith("characters") ? 3 : 2;
+    if (
+      !/^\s*at digestValue \((?:file:\/\/)?\/workspace\/packages\/context-memory-kernel\/lib\/contracts\.js:\d+:\d+\)$/u.test(
+        frames[digestFrame],
+      ) ||
+      !/^\s*at normalizeSourceRef \((?:file:\/\/)?\/workspace\/packages\/context-memory-kernel\/lib\/contracts\.js:\d+:\d+\)$/u.test(
+        frames[digestFrame + 1],
+      ) ||
+      !/^\s*at normalizeContextItem \((?:file:\/\/)?\/workspace\/packages\/context-memory-kernel\/lib\/contracts\.js:\d+:\d+\)$/u.test(
+        frames[digestFrame + 2],
+      )
+    )
+      return null;
+    reason = "context-source-digest-invalid";
+    callSites = frames.slice(digestFrame + 3, digestFrame + 4);
   } else return null;
   for (const frame of callSites) {
     const site =
@@ -165,8 +198,8 @@ export function candidateExecutionDiagnostic(receipt, files) {
     unresolvedImport && files.includes(unresolvedImport[2])
       ? unresolvedImport[2]
       : undefined;
-  // Strip only Vitest's equality wrapper. candidatePreflightIssue validates
-  // the entire remaining line here and again when reading the mailbox.
+  // Strip Vitest's equality and precision wrappers. candidatePreflightIssue
+  // validates the entire remaining line here and again at the mailbox.
   const prefix = "AssertionError: ";
   const literalDifference =
     diagnosticCode === "CANDIDATE_ASSERTION_FAILED" &&
@@ -176,6 +209,10 @@ export function candidateExecutionDiagnostic(receipt, files) {
       ? headline
           .slice(prefix.length)
           .replace(/( to be \S+) \/\/ Object\.is equality$/u, "$1")
+          .replace(
+            /( to be close to \S+), received difference is \S+, but expected \S+$/u,
+            "$1",
+          )
       : undefined;
   const candidate = {
     status: "candidate-failed",

@@ -27,12 +27,20 @@ const PREFLIGHT_PROMISE_REASONS = new Map([
 ]);
 const PREFLIGHT_EXECUTION_REASONS = new Map([
   ...PREFLIGHT_PROMISE_REASONS,
+  [
+    "import-not-callable",
+    "The test called an import that is not callable. Check the target module's exports.",
+  ],
   ["spy-required", "The spy assertion received an ordinary function."],
   ["spy-target-missing", "The object has no property matching the spy target."],
   ["read-only-property", "The fixture assigned to a getter-only property."],
   [
     "context-item-digest-mismatch",
     "The context item's digest does not match its canonical content.",
+  ],
+  [
+    "context-source-digest-invalid",
+    "The source reference needs a well-formed sha256: digest.",
   ],
   [
     "method-not-callable",
