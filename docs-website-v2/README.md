@@ -2,7 +2,7 @@
 
 ## 当前公开版本（2026-12-18）
 
-CLI **0.166.191**、Open VSX **0.37.227** 和 JetBrains **0.4.241** 均已公开。中英文首页与 CLI 页面提供核验后的下载和独立任务验收记录。桌面与移动端的独立版本为 **v5.0.3.145**。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-191.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-18-191.html)
+CLI **0.166.192**、Open VSX **0.37.228** 和 JetBrains **0.4.242** 均已公开。中英文首页与 CLI 页面提供核验后的下载和独立任务验收记录。桌面与移动端的独立版本为 **v5.0.3.145**。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-192.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-18-192.html)
 
 ## 2026-12-10 网站与文档同步
 

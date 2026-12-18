@@ -1,8 +1,8 @@
 {
   "tag": "v5.0.3.145",
   "productVersion": "v5.0.3.145",
-  "fetchedAt": "2026-12-14T22:53:13.805Z",
-  "cliVersion": "0.166.191",
+  "fetchedAt": "2026-12-18T18:16:08.106Z",
+  "cliVersion": "0.166.192",
   "sizes": {
     "android-arm64-v8a": {
       "name": "app-arm64-v8a-release.apk",

@@ -4,21 +4,25 @@ ChainlessChain agent workspace for VS Code-compatible editors with streaming cha
 
 ## Release pairing
 
-Version **0.37.228** recommends CLI **`0.166.192`**. This candidate displays missing return fields and invalid LK pricing response diagnostics during draft preflight.
+Version **0.37.228** recommends CLI **`0.166.192`**. It displays missing return fields and invalid LK pricing response diagnostics during draft preflight.
 
 ## Current release
 
-<!-- release227-status -->
+<!-- release228-status -->
 
-Open VSX version **0.37.227** pairs with public CLI `0.166.191`. Tag `ide-vscode-v0.37.227` identifies the verified extension.
+Open VSX version **0.37.228** pairs with public CLI `0.166.192`. Tag `ide-vscode-v0.37.228` identifies the verified extension.
 
 | Component                 | Current public status                           |
 | ------------------------- | ----------------------------------------------- |
-| VS Code extension         | **0.37.227**, verified on Open VSX              |
-| Recommended CLI           | **`chainlesschain@0.166.191`**, verified on npm |
+| VS Code extension         | **0.37.228**, verified on Open VSX              |
+| Recommended CLI           | **`chainlesschain@0.166.192`**, verified on npm |
 | Base bridge compatibility | `cc >= 0.162.190`                               |
 
-Install with `npm i -g chainlesschain@0.166.191 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. Using `@0.166.191` selects this pairing. [Download the verified VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.227/file/chainlesschain.chainlesschain-ide-0.37.227.vsix) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50213775909)
+Install with `npm i -g chainlesschain@0.166.192 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. Using `@0.166.192` selects this pairing. [Download the verified VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.228/file/chainlesschain.chainlesschain-ide-0.37.228.vsix) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50348316704)
+
+### Previous verified release (0.37.227)
+
+Open VSX **0.37.227** pairs with public CLI **0.166.191**. [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50213775909)
 
 ### Previous verified release (0.37.226)
 

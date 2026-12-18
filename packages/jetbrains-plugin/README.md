@@ -2,9 +2,13 @@
 
 ## Release compatibility
 
-Plugin **0.4.242** recommends `chainlesschain@0.166.192`. This candidate displays missing return fields and invalid LK pricing response diagnostics during draft preflight.
+Plugin **0.4.242** recommends `chainlesschain@0.166.192`. It displays missing return fields and invalid LK pricing response diagnostics during draft preflight.
 
-## Verified Marketplace pairing on 2026-12-18
+## Verified Marketplace pairing on 2026-12-19
+
+JetBrains **0.4.242** pairs with public CLI **0.166.192**. The release passed the required host checks. [Download plugin](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239200) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50348427738)
+
+## Previous public release 0.4.241
 
 JetBrains **0.4.241** pairs with public CLI **0.166.191**. All six tested IDE and operating system combinations passed. [Download plugin](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1238862) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50213776127)
 

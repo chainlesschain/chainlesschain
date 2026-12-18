@@ -2,7 +2,7 @@
 
 ## 当前公开版本（2026-12-18）
 
-CLI **0.166.191**、Open VSX **0.37.227** 和 JetBrains **0.4.241** 均已公开。运行时设计对应发布提交，说明 Windows 原子替换、授权读取证据和草稿预检，并列出已提交的后续预检修复。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-191.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-18-191.html)
+CLI **0.166.192**、Open VSX **0.37.228** 和 JetBrains **0.4.242** 均已公开。运行时设计对应发布提交，说明 结果形状和 LK 计价预检，以及审批独立验收。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-192.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-18-192.html)
 
 ## 2026-12-10 网站与文档同步
 
