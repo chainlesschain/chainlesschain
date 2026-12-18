@@ -1,0 +1,44 @@
+{
+  "observedAt": "2026-12-18T03:22:01.872Z",
+  "repository": "chainlesschain/chainlesschain",
+  "cli": {
+    "version": "0.166.191",
+    "source": "0ad3cbaa61e3212a8160daf178c73042b2cdbbd0",
+    "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.191.tgz",
+    "integrity": "sha512-wOUflG/rY6FmvBNSoZ0esu1cG8RuH0IyXOuuPRbBTEsZJOKoX77m70j+hofhoUw+s05yIIXauuiWy5a6d65yzg==",
+    "archiveSha256": "64c951f9db2ec1c5b4a8308719077282358fb56ba2f8de7361cc60026ba9c209",
+    "archiveBytes": 9811487,
+    "status": "verified-public",
+    "tag": "v-npm-0-166-191",
+    "publishRun": 50210625422,
+    "provenance": "chainlesschain-npm-provenance.json",
+    "gateEvidence": "cli-release-gate.json"
+  },
+  "ide": {
+    "vscode": {
+      "version": "0.37.227",
+      "source": "0ad3cbaa61e3212a8160daf178c73042b2cdbbd0",
+      "tag": "ide-vscode-v0.37.227",
+      "channel": "open-vsx",
+      "status": "verified-public",
+      "recommendedCli": "0.166.191",
+      "publishRun": 50213775909,
+      "public": {
+        "downloadUrl": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.227/file/chainlesschain.chainlesschain-ide-0.37.227.vsix",
+        "archiveSha256": "040357f00354dc83f649c45c132a57ec2141065f2016ebbb5cbd50e59b75c191",
+        "bytes": 803081,
+        "officialArchiveByteIdentical": true,
+        "contentSha256": "6f6d256753bacecfd34824f84ebc7115d889f81bc996eb0ae1c6a1cbc695bd31"
+      }
+    },
+    "jetbrains": {
+      "version": "0.4.241",
+      "source": "0ad3cbaa61e3212a8160daf178c73042b2cdbbd0",
+      "tag": "ide-jetbrains-v0.4.241",
+      "channel": "jetbrains",
+      "recommendedCli": "0.166.191",
+      "publishRun": 50213776127,
+      "status": "release-in-progress"
+    }
+  }
+}

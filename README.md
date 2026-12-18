@@ -2,6 +2,12 @@
 
 ## 当前 CLI / IDE 公开版本
 
+CLI **0.166.191** 和 Open VSX **0.37.227** 已公开。运行 `npm i -g chainlesschain@0.166.191 --registry https://registry.npmjs.org`，重启终端或编辑器，再运行 `cc doctor`。配套 JetBrains **0.4.241** 的发布正在执行。 [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.191) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.227) · [升级指南](docs-site/docs/chainlesschain/cli-ide-update-2026-12-18-191.md)
+
+本版处理 Windows 文件短暂占用后的安全重试，完善相对导入和草稿预检反馈。Linux、Windows 和 macOS 的 CLI CI 及 Strict Sandbox 全部通过，npm 安装与来源签名已验证。VERIFY01 候选首轮 35/45，第二次纠正后 44/45。自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。 [发布记录](https://github.com/chainlesschain/chainlesschain/actions/runs/50210625422) · [独立验收](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
+
+## CLI 0.166.190 的公开配对
+
 CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。两个插件均已公开，可直接下载。运行 `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`，重启终端或编辑器，再运行 `cc doctor`。[npm](https://www.npmjs.com/package/chainlesschain/v/0.166.190) · [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-190.html)
 
 本版完善命名导入诊断和写入拒绝提示。启用签名预检的 VERIFY01 任务会核对变更后的草稿。三个包来自同一发布提交。CLI 的 Linux 与 Windows 检查通过，macOS 延期已留档。两款插件通过完整平台检查。自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。[发布源码 `bdba779cf3`](https://github.com/chainlesschain/chainlesschain/commit/bdba779cf3644753250d4c46a2368df1488cf6f9) · [三渠道下载核验](docs/research/cli/evidence/release190-public/publication.json)

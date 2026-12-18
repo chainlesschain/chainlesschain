@@ -4,9 +4,23 @@ ChainlessChain agent workspace for VS Code-compatible editors with streaming cha
 
 ## Release pairing
 
-Version **0.37.227** recommends CLI **`0.166.191`**. This release candidate displays canonical context digest errors in draft preflight.
+Version **0.37.227** recommends CLI **`0.166.191`**. It displays canonical context digest errors in draft preflight. [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.227)
 
 ## Current release
+
+<!-- release227-status -->
+
+Open VSX version **0.37.227** pairs with public CLI `0.166.191`. Tag `ide-vscode-v0.37.227` identifies the verified extension.
+
+| Component                 | Current public status                           |
+| ------------------------- | ----------------------------------------------- |
+| VS Code extension         | **0.37.227**, verified on Open VSX              |
+| Recommended CLI           | **`chainlesschain@0.166.191`**, verified on npm |
+| Base bridge compatibility | `cc >= 0.162.190`                               |
+
+Install with `npm i -g chainlesschain@0.166.191 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. Using `@0.166.191` selects this pairing. [Download the verified VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.227/file/chainlesschain.chainlesschain-ide-0.37.227.vsix) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50213775909)
+
+### Previous verified release (0.37.226)
 
 <!-- release226-status -->
 

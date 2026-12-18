@@ -4,7 +4,7 @@ layout: home
 hero:
   name: ChainlessChain
   text: 去中心化个人 AI 管理平台
-  tagline: "CLI 0.166.190 文件诊断与交付恢复"
+  tagline: "CLI 0.166.191 Windows 写入恢复与草稿诊断"
   image:
     src: /logo.png
     alt: ChainlessChain Logo
@@ -23,7 +23,7 @@ features:
   - icon: 📄
     title: CLI 与 IDE 升级指南
     details: "安装配套插件，查看命名导入提示、写入授权和大文件续读的用法。"
-    link: /chainlesschain/cli-ide-update-2026-12-17-190
+    link: /chainlesschain/cli-ide-update-2026-12-18-191
   - icon: 🔗
     title: CLI / IDE 与桌面目标草稿
     details: "在 CLI 或 IDE 继续桌面目标草稿时，使用匹配的客户端构建并完成显式授权和原生确认。"
@@ -74,8 +74,8 @@ features:
     link: /chainlesschain/desktop-model-governance
   - icon: 🧑‍💻
     title: CLI 和 IDE 配套版本
-    details: "配套插件为 Open VSX 0.37.226 和 JetBrains 0.4.240。两个插件均已公开，可直接下载。"
-    link: /chainlesschain/cli-ide-update-2026-12-17-190
+    details: "配套插件为 Open VSX 0.37.227 和 JetBrains 0.4.241。查看升级指南获取商店状态和下载链接。"
+    link: /chainlesschain/cli-ide-update-2026-12-18-191
   - icon: 🔐
     title: 安全优先
     details: 本地优先、权限控制、会话恢复、Process Broker、跨平台沙箱与加密配置清单共同保护 Agent 执行边界。
@@ -100,11 +100,11 @@ features:
   </div>
 </div>
 
-## 当前公开版本（2026-12-17）
+## 当前公开版本（2026-12-18）
 
-CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。升级指南说明如何升级插件、核对导入警告并找回未发送的草稿。[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-190.html) · [三渠道下载核验](https://github.com/longfa/chainlesschain/blob/3f5491ef090b20759470b64c3cb09fbadc5bb453/docs/research/cli/evidence/release190-public/publication.json)
+CLI **0.166.191** 已在 npm 公开，配套 Open VSX **0.37.227** 和 JetBrains **0.4.241**。升级指南包含商店状态、Windows 短暂写入冲突恢复和草稿预检说明。 [升级指南](./chainlesschain/cli-ide-update-2026-12-18-191) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-18-191.html)
 
-此前 VERIFY01 完整候选通过 40/45，独立首装通过 9/9。五项跟进分两组构建通过独立验收，修复随 0.166.190 发布。[验收回执](https://github.com/longfa/chainlesschain/blob/3f5491ef090b20759470b64c3cb09fbadc5bb453/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md#五项独立复测和共用运行时修复)
+VERIFY01 候选首轮通过 35/45，两次纠正后通过 44/45，其中独立首装 9/9。 [验收回执](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
 
 ## 历史发行与源码核对（2026-11-21）
 

@@ -1,10 +1,12 @@
 # chainlesschain CLI
 
-## CLI 0.166.191 release candidate
+## CLI 0.166.191 and IDE pairing
 
-This candidate pairs with VS Code **0.37.227** and JetBrains **0.4.241**. It retries transient Windows write conflicts and reports relative import failures, canonical context digest errors, and numeric comparisons during saved-draft verification.
+CLI **0.166.191** and Open VSX **0.37.227** are available. Run `npm i -g chainlesschain@0.166.191 --registry https://registry.npmjs.org`, restart the host, then run `cc --version` and `cc doctor`. The paired JetBrains **0.4.241** release is in progress. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.191) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.227) · [Upgrade guide](../../docs-site/docs/chainlesschain/cli-ide-update-2026-12-18-191.md)
 
-## CLI 0.166.190 and IDE pairing
+This release retries transient Windows write conflicts and reports relative import failures, canonical context digest errors, and numeric comparisons during saved-draft verification. CLI CI and Strict Sandbox passed on Linux, Windows, and macOS. Opted-in VERIFY01 diagnostics retain their own request and time limits and require independent acceptance. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**. [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50210625422) · [Runtime design](../../docs/design/release-runtime-update-2026-12-18-191.md)
+
+## Previous CLI 0.166.190 and IDE pairing
 
 CLI **0.166.190** pairs with Open VSX **0.37.226** and JetBrains **0.4.240**. Both extensions are available. Run `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`, restart the host, and check `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.190) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html)
 

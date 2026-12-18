@@ -2,6 +2,12 @@
 
 ## Current CLI / IDE release
 
+CLI **0.166.191** and Open VSX **0.37.227** are available. Run `npm i -g chainlesschain@0.166.191 --registry https://registry.npmjs.org`, restart the terminal or editor, and run `cc doctor`. The paired JetBrains **0.4.241** release is in progress. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.191) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.227) · [Upgrade guide](docs-site/docs/chainlesschain/cli-ide-update-2026-12-18-191.md)
+
+This release retries transient Windows write conflicts and improves relative import and draft preflight feedback. CLI CI and Strict Sandbox passed on Linux, Windows, and macOS. npm installation and signed provenance were verified. The VERIFY01 candidate scored 35/45 on the first pass and 44/45 after two correction rounds. Automatic promotion remains on hold (**NOT_PAID_READY / NOT_ADMITTED / HOLD**). [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50210625422) · [Independent acceptance](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
+
+## CLI 0.166.190 public pairing
+
 CLI **0.166.190** pairs with Open VSX **0.37.226** and JetBrains **0.4.240**. Both extensions are available. Run `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`, restart the terminal or editor, and run `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.190) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html) · [Runtime design](https://design.chainlesschain.com/release-runtime-update-2026-12-17-190.html)
 
 The CLI improves named-import diagnostics and reports which tool call was denied a write. VERIFY01 tasks with signed preflight enabled recheck changed drafts. All three packages come from the same release commit. The CLI gates passed on Linux and Windows with a documented macOS deferral. Both IDE extensions passed their full platform checks. Automatic promotion remains on hold (**NOT_PAID_READY / NOT_ADMITTED / HOLD**). [Release source `bdba779cf3`](https://github.com/chainlesschain/chainlesschain/commit/bdba779cf3644753250d4c46a2368df1488cf6f9) · [Download verification](docs/research/cli/evidence/release190-public/publication.json)

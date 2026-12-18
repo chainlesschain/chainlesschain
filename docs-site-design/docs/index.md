@@ -4,7 +4,7 @@ layout: home
 hero:
   name: ChainlessChain
   text: 系统设计文档
-  tagline: "CLI 0.166.190 文件证据与草稿预检"
+  tagline: "CLI 0.166.191 Windows 写入恢复与草稿诊断"
   image:
     src: /logo.png
     alt: ChainlessChain Logo
@@ -23,7 +23,7 @@ features:
   - icon: 📄
     title: 文件诊断与草稿版本
     details: "命名导入诊断复用授权读取。签名预检按草稿内容绑定结果，交付前核对新版本。"
-    link: /release-runtime-update-2026-12-17-190
+    link: /release-runtime-update-2026-12-18-191
   - icon: 🏢
     title: 组织目标、授权记忆与站内通知（主线）
     details: 历史产品 .140 已包含显式巡检、多级审批、独立验收、共享记忆与授权通知；当前 .145 独立发行，记忆不自动注入模型。
@@ -94,11 +94,11 @@ features:
   </div>
 </div>
 
-## 当前运行时与发行（2026-12-17）
+## 当前运行时与发行（2026-12-18）
 
-CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。设计说明覆盖文件读取的授权证据、写入拒绝的归属和草稿预检的版本绑定。[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-190.html) · [三渠道下载核验](https://github.com/longfa/chainlesschain/blob/3f5491ef090b20759470b64c3cb09fbadc5bb453/docs/research/cli/evidence/release190-public/publication.json)
+CLI **0.166.191** 已在 npm 公开，配套 Open VSX **0.37.227** 和 JetBrains **0.4.241**。设计说明覆盖 Windows 文件写入恢复、文件来源证据和草稿预检。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-191.html) · [运行时设计](./release-runtime-update-2026-12-18-191)
 
-此前 VERIFY01 完整候选通过 40/45，独立首装通过 9/9。五项跟进分两组构建通过独立验收，修复随 0.166.190 发布。[验收回执](https://github.com/longfa/chainlesschain/blob/3f5491ef090b20759470b64c3cb09fbadc5bb453/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md#五项独立复测和共用运行时修复)
+VERIFY01 候选首轮通过 35/45，两次纠正后通过 44/45，其中独立首装 9/9。 [验收回执](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
 
 ## 历史发行与源码核对（2026-11-21）
 

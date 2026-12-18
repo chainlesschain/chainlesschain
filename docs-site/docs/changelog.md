@@ -1,5 +1,9 @@
 # 更新日志
 
+## 2026-12-18 CLI 0.166.191 与 IDE 配套更新
+
+CLI **0.166.191** 已在 npm 公开，配套 Open VSX **0.37.227** 和 JetBrains **0.4.241**。本版改进 Windows 文件短暂占用时的写入恢复、相对导入提示和草稿预检。 [升级指南](./chainlesschain/cli-ide-update-2026-12-18-191)
+
 ## 2026-12-17 CLI 0.166.190 与 IDE 配套更新
 
 CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。两个插件均已公开，可直接下载。文件读取和搜索结果可供后续工具继续使用。CLI 核对最新草稿并保留带符号的零和非有限数等预检诊断。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html)

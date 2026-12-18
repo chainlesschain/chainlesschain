@@ -137,6 +137,10 @@ export default defineConfig({
             link: "/modules/110-agent-platform-release-boundaries",
           },
           {
+            text: "CLI .191 Windows 写入恢复与草稿诊断",
+            link: "/release-runtime-update-2026-12-18-191",
+          },
+          {
             text: "CLI .190 草稿校验与文件诊断",
             link: "/release-runtime-update-2026-12-17-190",
           },
