@@ -25,6 +25,7 @@ import {
   NATIVE_TASK_ERRATA_20,
   NATIVE_TASK_ERRATA_21,
   NATIVE_TASK_ERRATA_22,
+  NATIVE_TASK_ERRATA_23,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -46,6 +47,7 @@ export {
   NATIVE_TASK_ERRATA_20,
   NATIVE_TASK_ERRATA_21,
   NATIVE_TASK_ERRATA_22,
+  NATIVE_TASK_ERRATA_23,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -398,6 +400,16 @@ const taskErrata22 = {
     "可选 select 的空占位项只显示在 DOM 中。提交时省略这个字段；显式选择有效选项后在提交对象中核对其值。另核对已勾选项和延迟草稿覆盖对照。",
 };
 
+const taskErrata23 = {
+  ...taskErrata22,
+  "verify-09":
+    taskErrata22["verify-09"] +
+    "回退凭据的 sourceMessageCount 是压缩后的可见消息数。branchPrefix 和 rewind 的 count 是各自调用时原始历史序号的上界。回退位置以 rewind 的返回值核对。若在回退后检查完整的保留前缀，传入回退位置作为新的历史序号上界，完整前缀的 cutoff 取这个上界。",
+  "verify-28":
+    taskErrata22["verify-28"] +
+    "结构化问题的消息须带 elicitation: true。草稿字段描述与 schema 使用同一声明顺序，分别核对字段行和行内控件。数组枚举的每个选项各渲染一个 checkbox，布尔字段另有自己的 checkbox。",
+};
+
 const additionalSources15 = {
   "verify-01": ["llm-channel-presets.js", "lk-model-catalog.json"],
   "verify-02": ["lk-model-catalog.json"],
@@ -429,6 +441,7 @@ export function isUnattendedTaskErrata(errata) {
     NATIVE_TASK_ERRATA_20,
     NATIVE_TASK_ERRATA_21,
     NATIVE_TASK_ERRATA_22,
+    NATIVE_TASK_ERRATA_23,
   ].includes(errata);
 }
 
@@ -476,6 +489,7 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_20, taskErrata20],
   [NATIVE_TASK_ERRATA_21, taskErrata21],
   [NATIVE_TASK_ERRATA_22, taskErrata22],
+  [NATIVE_TASK_ERRATA_23, taskErrata23],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
@@ -487,6 +501,7 @@ function applyNativeTaskEdition(task, errata) {
   const revisedDraftPersistence = [
     NATIVE_TASK_ERRATA_21,
     NATIVE_TASK_ERRATA_22,
+    NATIVE_TASK_ERRATA_23,
   ].includes(errata);
   if (revisedDraftPersistence && task.id === "verify-27")
     task.sourcePaths.push("packages/vscode-extension/src/chat/draft-store.js");
@@ -507,6 +522,7 @@ function applyNativeTaskEdition(task, errata) {
     NATIVE_TASK_ERRATA_20,
     NATIVE_TASK_ERRATA_21,
     NATIVE_TASK_ERRATA_22,
+    NATIVE_TASK_ERRATA_23,
   ].includes(errata);
   if (lkBilling)
     for (const file of additionalSources15[task.id] ?? [])

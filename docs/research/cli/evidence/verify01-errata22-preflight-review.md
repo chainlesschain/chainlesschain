@@ -45,3 +45,9 @@ Linux CLI 在首次交付前收到计价桶数量和金额差异提示，最终�
 | 第二轮修正 |        0/2 |        1/3 |
 
 三个复跑样本全部计分，外部中断和待验收均为 0。
+
+## 第 23 版修订
+
+重新运行 `verify-28` 第二轮的原交付时，Vitest 报告 `Toppings` 和 `Confirmed` 的位置互换。公共差异报告删掉了中间的 `Confirmed`，回执只剩一行删除和一行新增，两行都是 `Toppings`。这一格式化规则由 CLI、VS Code 和 JetBrains 的独立验收共用。第 23 版保留差异行相邻的上下文。用原交付再次回放，反馈显示了字段的移动，原实现上的断言仍判失败。 [触发回执](https://github.com/longfa/chainlesschain/actions/runs/50399653819)
+
+`verify-09` 的题面区分压缩后可见消息数、当前历史序号上界和 `rewind` 返回的截断位置。`verify-28` 明确结构化表单标志、字段顺序以及枚举选项对应的独立控件。对应首次安装的 JetBrains 样本使用同一份修订题面。验收沿用原登记的行为检查。在冻结源码上，修正后的工程稿通过 3 项原实现用例，检测到了两题的全部 5 个行为更改。 [题目登记](../verify01-project-revisions/2026-12-19-lk-task-edition-2-errata-23.json) · [包组合](../verify01-package-sets/2026-12-19-lk-public192-errata23-v8.json)

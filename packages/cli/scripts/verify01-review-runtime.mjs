@@ -23,6 +23,7 @@ const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 // reporter runs only on the public source and never supplies a test verdict.
 export class PublicAssertionReporter {
   reported = 0;
+  includeContext = false;
   onTestCaseResult(test) {
     if (this.reported >= 12) return;
     const failure = test.result();
@@ -47,15 +48,18 @@ export class PublicAssertionReporter {
         ? text.slice(0, maxChars - 2) + "\n…"
         : text;
     };
+    const change = (line) => /^[-+]\s/u.test(line);
+    const changedLines = lines.filter(
+      (line, index) =>
+        change(line) ||
+        (this.includeContext &&
+          (change(lines[index - 1] ?? "") || change(lines[index + 1] ?? ""))),
+    );
     const changed = split
       ? excerpt(lines.slice(0, received), 8, 499) +
         "\n" +
         excerpt(lines.slice(received), 8, 500)
-      : excerpt(
-          lines.filter((line) => /^[-+]\s/u.test(line)),
-          16,
-          1000,
-        );
+      : excerpt(changedLines, 16, 1000);
     if (!changed) return;
     this.reported++;
     process.stderr.write(
@@ -668,7 +672,7 @@ function controller(workspace, spec, execute = spawnSync, externalDeadline) {
       const reporter = "public-assertion-reporter.mjs";
       fs.writeFileSync(
         path.join(control, reporter),
-        `import { stripVTControlCharacters } from "node:util";\nexport default ${PublicAssertionReporter.toString()}\n`,
+        `import { stripVTControlCharacters } from "node:util";\nexport default class extends ${PublicAssertionReporter.toString()} { includeContext = ${spec.publicDiffContext === true}; }\n`,
       );
       reporters.push(`--reporter=/review/${reporter}`);
     }

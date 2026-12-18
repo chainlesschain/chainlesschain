@@ -21,6 +21,7 @@ export const NATIVE_TASK_ERRATA_19 = "native-maintenance-36plus9/v2-errata-19";
 export const NATIVE_TASK_ERRATA_20 = "native-maintenance-36plus9/v2-errata-20";
 export const NATIVE_TASK_ERRATA_21 = "native-maintenance-36plus9/v2-errata-21";
 export const NATIVE_TASK_ERRATA_22 = "native-maintenance-36plus9/v2-errata-22";
+export const NATIVE_TASK_ERRATA_23 = "native-maintenance-36plus9/v2-errata-23";
 
 export const VERIFY01_REVIEW_SPECS = [
   {
@@ -792,6 +793,10 @@ export function reviewSpecsForTaskEdition(edition, errata) {
   if (edition === undefined) return VERIFY01_REVIEW_SPECS;
   if (edition !== NATIVE_TASK_EDITION_2)
     throw new Error("unknown review task edition");
+  if (errata === NATIVE_TASK_ERRATA_23)
+    return reviewSpecsForTaskEdition(edition, NATIVE_TASK_ERRATA_22).map(
+      (spec) => ({ ...spec, publicDiffContext: true }),
+    );
   if ([NATIVE_TASK_ERRATA_21, NATIVE_TASK_ERRATA_22].includes(errata))
     return reviewSpecsForTaskEdition(edition, NATIVE_TASK_ERRATA_20).map(
       (spec) =>

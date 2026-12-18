@@ -28,6 +28,7 @@ import {
   NATIVE_TASK_ERRATA_20,
   NATIVE_TASK_ERRATA_21,
   NATIVE_TASK_ERRATA_22,
+  NATIVE_TASK_ERRATA_23,
   isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
@@ -713,6 +714,10 @@ guidanceByErrata.set(
   NATIVE_TASK_ERRATA_22,
   guidanceByErrata.get(NATIVE_TASK_ERRATA_21),
 );
+guidanceByErrata.set(
+  NATIVE_TASK_ERRATA_23,
+  guidanceByErrata.get(NATIVE_TASK_ERRATA_22),
+);
 
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
   if (!lkFollowupBudgets(manifest, provider)) return "";
@@ -907,6 +912,7 @@ if (
       "edition-two-errata-twenty": { type: "boolean", default: false },
       "edition-two-errata-twenty-one": { type: "boolean", default: false },
       "edition-two-errata-twenty-two": { type: "boolean", default: false },
+      "edition-two-errata-twenty-three": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -938,6 +944,7 @@ if (
     "edition-two-errata-twenty": NATIVE_TASK_ERRATA_20,
     "edition-two-errata-twenty-one": NATIVE_TASK_ERRATA_21,
     "edition-two-errata-twenty-two": NATIVE_TASK_ERRATA_22,
+    "edition-two-errata-twenty-three": NATIVE_TASK_ERRATA_23,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");
