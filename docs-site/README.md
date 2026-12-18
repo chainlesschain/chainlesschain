@@ -2,7 +2,7 @@
 
 ## 当前公开版本（2026-12-18）
 
-CLI **0.166.191** 已在 npm 公开，配套 Open VSX **0.37.227** 和 JetBrains **0.4.241**。升级指南说明安装、商店状态、Windows 写入恢复和草稿预检。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-191.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-18-191.html)
+CLI **0.166.191**、Open VSX **0.37.227** 和 JetBrains **0.4.241** 均已公开。升级指南提供安装与下载入口，并说明 Windows 写入恢复和草稿预检。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-191.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-18-191.html)
 
 ## 2026-12-10 网站与文档同步
 

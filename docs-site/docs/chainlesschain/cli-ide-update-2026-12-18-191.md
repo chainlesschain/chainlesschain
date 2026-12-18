@@ -1,6 +1,6 @@
 # CLI 0.166.191 与 IDE 升级指南
 
-CLI **0.166.191** 已在 npm 公开。Open VSX **0.37.227** 已可下载，配套 JetBrains **0.4.241** 的发布正在执行。 [npm 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/50210625422) · [下载 VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.227/file/chainlesschain.chainlesschain-ide-0.37.227.vsix) · [Open VSX 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/50213775909) · [JetBrains 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/50213776127)
+CLI **0.166.191**、Open VSX **0.37.227** 和 JetBrains **0.4.241** 均已公开。两款插件推荐 CLI 0.166.191。 [npm 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/50210625422) · [下载 VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.227/file/chainlesschain.chainlesschain-ide-0.37.227.vsix) · [下载 JetBrains 插件](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1238862)
 
 ## 安装
 
@@ -21,5 +21,7 @@ cc doctor
 ## 验证和限制
 
 CLI CI 和 CLI Strict Sandbox 的 Linux、Windows、macOS 检查全部通过。npm 发布校验了签名溯源、归档字节和公开依赖安装。 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/50188452004) · [Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/50188451910)
+
+两款 IDE 插件均通过完整平台检查。Open VSX 下载与正式 VSIX 逐字节一致，JetBrains 商店 ZIP 内的两个插件文件与正式上传包一致。 [Open VSX 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/50213775909) · [JetBrains 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/50213776127)
 
 该系列候选的独立 VERIFY01 首轮为 35/45，两次纠正后为 44/45，其中独立首装 9/9。自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。 [独立评分](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-18-191.html)

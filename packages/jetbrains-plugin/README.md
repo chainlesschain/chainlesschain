@@ -2,9 +2,13 @@
 
 ## Release compatibility
 
-Plugin **0.4.241** recommends `chainlesschain@0.166.191`. This release candidate displays canonical context digest errors in draft preflight.
+Plugin **0.4.241** recommends `chainlesschain@0.166.191`. It displays canonical context digest errors in draft preflight.
 
-## Verified Marketplace pairing on 2026-12-17
+## Verified Marketplace pairing on 2026-12-18
+
+JetBrains **0.4.241** pairs with public CLI **0.166.191**. All six tested IDE and operating system combinations passed. [Download plugin](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1238862) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50213776127)
+
+## Previous public release 0.4.240
 
 JetBrains **0.4.240** pairs with public CLI **0.166.190**. [Download plugin](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1238345) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50002617892)
 

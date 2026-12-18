@@ -1,6 +1,6 @@
 # Changelog — ChainlessChain IDE Bridge (JetBrains)
 
-## [0.4.241] - Candidate
+## [0.4.241] - 2026-12-18
 
 - Show canonical context digest failures in draft preflight and recommend CLI 0.166.191.
 

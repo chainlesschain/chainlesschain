@@ -1,5 +1,5 @@
 {
-  "observedAt": "2026-12-18T03:22:01.872Z",
+  "observedAt": "2026-12-18T04:02:55.655Z",
   "repository": "chainlesschain/chainlesschain",
   "cli": {
     "version": "0.166.191",
@@ -38,7 +38,23 @@
       "channel": "jetbrains",
       "recommendedCli": "0.166.191",
       "publishRun": 50213776127,
-      "status": "release-in-progress"
+      "status": "verified-public",
+      "artifactId": 17193212519,
+      "uploadAttempt": 1,
+      "marketplaceUploaded": true,
+      "uploadJob": "https://github.com/chainlesschain/chainlesschain/actions/runs/50213776127/job/154884724639",
+      "public": {
+        "updateId": 1238862,
+        "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1238862",
+        "approved": true,
+        "listed": true,
+        "archiveSha256": "3caf99cf7842a1db9728c5162a53509f101052fee297ac84324ca00ddbaa96cf",
+        "bytes": 1655502,
+        "officialArchiveSha256": "b331cb50d1e11e5f8b265cbfd0bdf3fc13bf0f38820b8ccdadc4c3e592f76ec8",
+        "officialArchiveBytes": 1649842,
+        "matchingOfficialFiles": 2,
+        "addedMarketplaceFiles": []
+      }
     }
   }
 }

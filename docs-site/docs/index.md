@@ -74,7 +74,7 @@ features:
     link: /chainlesschain/desktop-model-governance
   - icon: 🧑‍💻
     title: CLI 和 IDE 配套版本
-    details: "配套插件为 Open VSX 0.37.227 和 JetBrains 0.4.241。查看升级指南获取商店状态和下载链接。"
+    details: "Open VSX 0.37.227 和 JetBrains 0.4.241 均已公开，推荐配套 CLI 0.166.191。"
     link: /chainlesschain/cli-ide-update-2026-12-18-191
   - icon: 🔐
     title: 安全优先

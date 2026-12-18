@@ -2,7 +2,7 @@
 
 ## Current CLI / IDE release
 
-CLI **0.166.191** and Open VSX **0.37.227** are available. Run `npm i -g chainlesschain@0.166.191 --registry https://registry.npmjs.org`, restart the terminal or editor, and run `cc doctor`. The paired JetBrains **0.4.241** release is in progress. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.191) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.227) · [Upgrade guide](docs-site/docs/chainlesschain/cli-ide-update-2026-12-18-191.md)
+CLI **0.166.191**, Open VSX **0.37.227**, and JetBrains **0.4.241** are available. Run `npm i -g chainlesschain@0.166.191 --registry https://registry.npmjs.org`, restart the terminal or editor, and run `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.191) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.227) · [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1238862) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-191.html)
 
 This release retries transient Windows write conflicts and improves relative import and draft preflight feedback. CLI CI and Strict Sandbox passed on Linux, Windows, and macOS. npm installation and signed provenance were verified. The VERIFY01 candidate scored 35/45 on the first pass and 44/45 after two correction rounds. Automatic promotion remains on hold (**NOT_PAID_READY / NOT_ADMITTED / HOLD**). [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50210625422) · [Independent acceptance](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
 

@@ -96,7 +96,7 @@ features:
 
 ## 当前运行时与发行（2026-12-18）
 
-CLI **0.166.191** 已在 npm 公开，配套 Open VSX **0.37.227** 和 JetBrains **0.4.241**。设计说明覆盖 Windows 文件写入恢复、文件来源证据和草稿预检。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-191.html) · [运行时设计](./release-runtime-update-2026-12-18-191)
+CLI **0.166.191**、Open VSX **0.37.227** 和 JetBrains **0.4.241** 均已公开。设计说明覆盖 Windows 文件写入恢复、文件来源证据和草稿预检。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-191.html) · [运行时设计](./release-runtime-update-2026-12-18-191)
 
 VERIFY01 候选首轮通过 35/45，两次纠正后通过 44/45，其中独立首装 9/9。 [验收回执](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
 

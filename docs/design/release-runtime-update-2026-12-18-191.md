@@ -13,3 +13,9 @@ Windows 并发使用文件时可能短暂拒绝原子替换。写入重试复核
 ## 发布证据
 
 CLI CI 和 CLI Strict Sandbox 的 Linux、Windows、macOS 均已通过。npm 使用 GitHub Actions OIDC 发布并验证公开归档、来源签名和依赖安装。自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。 [npm 发布凭据](https://github.com/chainlesschain/chainlesschain/actions/runs/50210625422)
+
+IDE 门禁覆盖三个操作系统。JetBrains 对 IntelliJ 2024.2 和 2025.2 分别执行真实会话、恢复和停止测试。公开安装包已核对。 [Open VSX](https://github.com/chainlesschain/chainlesschain/actions/runs/50213775909) · [JetBrains](https://github.com/chainlesschain/chainlesschain/actions/runs/50213776127)
+
+## 后续候选
+
+后续提交 `0785ec6a58` 将 Vitest 的导入不可调用和来源摘要格式错误映射为 CLI 与 IDE 可识别的诊断，并保留金额近似比较和真假断言的差异。`99f0493269` 保存了冻结源码回放与费率单位说明，下一轮独立验收用于测量首轮表现。 [后续代码](https://github.com/longfa/chainlesschain/commit/0785ec6a5809377de1795e1e3e1bdbf331dc1faa) · [新一轮 36+9](https://github.com/longfa/chainlesschain/actions/runs/50214438289)
