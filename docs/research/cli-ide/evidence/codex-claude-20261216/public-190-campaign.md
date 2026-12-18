@@ -104,13 +104,27 @@ Linux CLI 首装首轮草稿给 `claude-sonnet-4-5` 手工设置了 200,000 toke
 
 修订 19 的 Linux CLI 首装第一次纠正将计费用量放在 `assistant` 事件顶层，`aggregateUsage` 没有接收记录，后续读取了缺失的模型行。工程回放用同一模型和 token 用量验证了输入差异。原草稿形状的调用数为 0，使用 `token_usage` 与 `data.usage` 的调用数为 1，冻结费率成功匹配。[第一次纠正回执](https://github.com/longfa/chainlesschain/actions/runs/50102897696/artifacts/17144940296)
 
-CLI `0.166.191`、VS Code `0.37.227` 和 JetBrains `0.4.241` 的候选工件已从同一提交构建并核对摘要。十三个公开 npm 依赖包的源码树、版本和归档摘要已核验。新版候选另有 Linux CLI 首装独立运行，发布仍取决于最后一个失败槽位的结果和正式发布门禁。[新版候选清单](../../../cli/verify01-package-sets/2026-12-18-lk-candidate191-errata19-v8.json) · [候选构建](https://github.com/longfa/chainlesschain/actions/runs/50108669735) · [新版首装](https://github.com/longfa/chainlesschain/actions/runs/50113546545)
+CLI `0.166.191`、VS Code `0.37.227` 和 JetBrains `0.4.241` 的候选工件已从同一提交构建并核对摘要。十三个公开 npm 依赖包的源码树、版本和归档摘要已核验。新版候选另有 Linux CLI 首装独立运行。[新版候选清单](../../../cli/verify01-package-sets/2026-12-18-lk-candidate191-errata19-v8.json) · [候选构建](https://github.com/longfa/chainlesschain/actions/runs/50108669735) · [新版首装](https://github.com/longfa/chainlesschain/actions/runs/50113546545)
 
 新版候选的第一次 CLI CI 在审计 Windows 原子写入重试和原生验收独立回执绑定时，发现两项源码摘要沿用了旧版本。复核代码差异后更新了两项摘要和审查理由。本地同一审计命令重新识别了全部 88 个候选源码文件，分类完整。此记录只绑定审查后的源码字节。发布门禁另由 GitHub Actions 裁决。[第一次 CLI CI 审计](https://github.com/longfa/chainlesschain/actions/runs/50108656602/job/154503076352)
 
 修订 19 的原 Linux CLI 首装在第二次纠正后通过独立验收，检出两项请求级计价变异与四项 LK 账单变异。至此，公开版未通过的三个槽位均有修复候选的独立通过回执。[Linux CLI 通过回执](https://github.com/longfa/chainlesschain/actions/runs/50102897696/artifacts/17145442672)
 
 `0.166.191` 的同槽位单独抽样仍失败。第二次纠正稿把实际未越过阈值的一组请求预期为越过阈值，并从阶梯条款读取未定义的 `multiplier`，导致预期金额为 `NaN`。`0.166.191` 的完整 36+9 另行运行并保留原始结果。发布按指定提交的正式门禁执行，36+9 的通过率作为能力验收记录留档。[新版首装回执](https://github.com/longfa/chainlesschain/actions/runs/50113546545/artifacts/17149725639) · [新版完整 36+9](https://github.com/longfa/chainlesschain/actions/runs/50117061035) · [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/50120276753) · [CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/50120289054)
+
+## 0.166.191 完整候选验收
+
+| 轮次       | 当轮通过 | 累计通过       | 外部中断 | 待验收 |
+| ---------- | -------- | -------------- | -------- | ------ |
+| 首轮       | 35/45    | 35/45（77.8%） | 0        | 0      |
+| 第一次纠正 | 4/10     | 39/45（86.7%） | 0        | 0      |
+| 第二次纠正 | 5/6      | 44/45（97.8%） | 0        | 0      |
+
+最终为常规 35/36、首装 9/9。45 个槽位各计一次，macOS 替代槽位按报告保留原任务和实际宿主绑定。独立报告绑定候选包集合和任务修订 19，原公开版成绩仍按各自回执复现。[全量独立验收与回执摘要](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
+
+Linux CLI `verify-04` 的第二次纠正稿调用了未导出的 `aggregateSessionUsage`，两条计价断言在进入金额比较前即失败。独立复现使用 `session-usage.js` 的 `aggregateUsage` 和 `llm-pricing.js` 的 `priceRollup`，结果匹配冻结价表。该样本的独立失败回执摘要为 `sha256:227be4fd904458743a9b769146d44ab6e37af5ac7ba713f01b257be2372e4ee0`，保留两次纠正后的得分。[独立验收报告](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
+
+旧提交的 Windows 第 6 个单测分片中，Skill Registry 的 `after-pointer` 测试触发 90 秒门槛，记录耗时约 118 秒。本地同配置复跑分片通过 2,526 项，跳过 3 项。测试现用独立的初始化预算准备真实持久化存储，事务提前失败时返回实际错误，且始终等事务清理完成。修正后的专项测试 8/8 通过。修订提交仅包含验收笔记和测试修改，发布门禁重新绑定该提交。[原超时日志](https://github.com/chainlesschain/chainlesschain/actions/runs/50120276753/job/154569579960) · [新 CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/50188463233) · [新 CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/50188463289)
 
 ## 同期 JetBrains 宿主回归
 
