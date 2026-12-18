@@ -24,6 +24,7 @@ import {
   NATIVE_TASK_ERRATA_19,
   NATIVE_TASK_ERRATA_20,
   NATIVE_TASK_ERRATA_21,
+  NATIVE_TASK_ERRATA_22,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -44,6 +45,7 @@ export {
   NATIVE_TASK_ERRATA_19,
   NATIVE_TASK_ERRATA_20,
   NATIVE_TASK_ERRATA_21,
+  NATIVE_TASK_ERRATA_22,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -383,6 +385,19 @@ const taskErrata21 = {
     "精确重发恢复持久化字段。分别验证请求、会话、schema 不匹配时不恢复字段。使用宿主创建的有效 DraftStore 存储键（例如 crypto.randomUUID()）。同一次重载复用该键，通过 register 和 save 保存实际字段，并从已成功持久化的有效记录出发，每次只改请求、会话或 schema 中的一项。",
 };
 
+const taskErrata22 = {
+  ...taskErrata21,
+  "verify-04":
+    taskErrata21["verify-04"] +
+    "单独交付缓存边界断言。选择冻结阶梯阈值，保持未缓存输入和输出不变，仅改变已缓存输入，使两次真实请求的计价输入分别等于阈值和比阈值多一。核对聚合中的缓存分量和两次最终计价。多请求阶梯对照也须保留，两类对照应用到独立首次安装。",
+  "verify-09":
+    taskErrata21["verify-09"] +
+    "compact 只更新已验证的历史状态，返回 undefined。核对完整前缀时先调用 branchPrefix，再通过 rewind 的截断位置或拒绝结果判断失配。成功的 rewind 会把状态更新为保留前缀；每个对照应从各自的同一权威快照开始。",
+  "verify-28":
+    taskErrata21["verify-28"] +
+    "可选 select 的空占位项只显示在 DOM 中。提交时省略这个字段；显式选择有效选项后在提交对象中核对其值。另核对已勾选项和延迟草稿覆盖对照。",
+};
+
 const additionalSources15 = {
   "verify-01": ["llm-channel-presets.js", "lk-model-catalog.json"],
   "verify-02": ["lk-model-catalog.json"],
@@ -413,6 +428,7 @@ export function isUnattendedTaskErrata(errata) {
     NATIVE_TASK_ERRATA_19,
     NATIVE_TASK_ERRATA_20,
     NATIVE_TASK_ERRATA_21,
+    NATIVE_TASK_ERRATA_22,
   ].includes(errata);
 }
 
@@ -459,6 +475,7 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_19, taskErrata19],
   [NATIVE_TASK_ERRATA_20, taskErrata20],
   [NATIVE_TASK_ERRATA_21, taskErrata21],
+  [NATIVE_TASK_ERRATA_22, taskErrata22],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
@@ -467,14 +484,18 @@ function applyNativeTaskEdition(task, errata) {
   if (unattended) task.taskErrata = errata;
   if (additionalSourcePaths[task.id])
     task.sourcePaths.push(...additionalSourcePaths[task.id]);
-  if (errata === NATIVE_TASK_ERRATA_21 && task.id === "verify-27")
+  const revisedDraftPersistence = [
+    NATIVE_TASK_ERRATA_21,
+    NATIVE_TASK_ERRATA_22,
+  ].includes(errata);
+  if (revisedDraftPersistence && task.id === "verify-27")
     task.sourcePaths.push("packages/vscode-extension/src/chat/draft-store.js");
   const settingsAndRunbookErrata =
     errata === NATIVE_TASK_ERRATA_17 ||
     errata === NATIVE_TASK_ERRATA_18 ||
     errata === NATIVE_TASK_ERRATA_19 ||
     errata === NATIVE_TASK_ERRATA_20 ||
-    errata === NATIVE_TASK_ERRATA_21;
+    revisedDraftPersistence;
   if (settingsAndRunbookErrata && task.id === "verify-16")
     task.sourcePaths.push("packages/cli/src/lib/settings-loader.cjs");
   const lkBilling = [
@@ -485,6 +506,7 @@ function applyNativeTaskEdition(task, errata) {
     NATIVE_TASK_ERRATA_19,
     NATIVE_TASK_ERRATA_20,
     NATIVE_TASK_ERRATA_21,
+    NATIVE_TASK_ERRATA_22,
   ].includes(errata);
   if (lkBilling)
     for (const file of additionalSources15[task.id] ?? [])
