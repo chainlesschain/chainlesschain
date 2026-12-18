@@ -26,6 +26,7 @@ import {
   NATIVE_TASK_ERRATA_18,
   NATIVE_TASK_ERRATA_19,
   NATIVE_TASK_ERRATA_20,
+  NATIVE_TASK_ERRATA_21,
   isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
@@ -695,6 +696,18 @@ guidanceByErrata.set(NATIVE_TASK_ERRATA_20, {
   },
 });
 
+guidanceByErrata.set(NATIVE_TASK_ERRATA_21, {
+  ...guidanceByErrata.get(NATIVE_TASK_ERRATA_20),
+  "verify-07": {
+    behaviorReplay:
+      "Seed enough messages for multiple pages and a short oldest page. Partition the independently seeded sequence from its newest end for before navigation, then compare the complete sequence. Derive forward pages separately from subsequent appends.",
+  },
+  "verify-19": {
+    behaviorReplay:
+      "Follow the stdin protocol and its approval_request and approval_resolved events. An interrupted turn can return false at the blocked callback without a normal result payload. An async input generator can mark consumption of the stale decision before yielding the new request's valid decision.",
+  },
+});
+
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
   if (!lkFollowupBudgets(manifest, provider)) return "";
   const updated = guidanceByErrata.get(manifest.cohort?.taskErrata)?.[taskId];
@@ -886,6 +899,7 @@ if (
       "edition-two-errata-eighteen": { type: "boolean", default: false },
       "edition-two-errata-nineteen": { type: "boolean", default: false },
       "edition-two-errata-twenty": { type: "boolean", default: false },
+      "edition-two-errata-twenty-one": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -915,6 +929,7 @@ if (
     "edition-two-errata-eighteen": NATIVE_TASK_ERRATA_18,
     "edition-two-errata-nineteen": NATIVE_TASK_ERRATA_19,
     "edition-two-errata-twenty": NATIVE_TASK_ERRATA_20,
+    "edition-two-errata-twenty-one": NATIVE_TASK_ERRATA_21,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");

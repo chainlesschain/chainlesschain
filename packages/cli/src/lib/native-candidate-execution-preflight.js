@@ -35,6 +35,10 @@ const executionHints = Object.freeze({
     "The fixture tried to install a spy on a property that the supplied object or function does not have. Check the public API of the receiver at the indicated call site.",
   "read-only-property":
     "The fixture assigned to a getter-only property. Check the public setup or injection API for the object under test.",
+  "lk-account-response-argument":
+    "LK normalization rejected the response argument. Call normalizeLkAccountPart(kind, data) with the response object as the second argument.",
+  "lk-pricing-response-shape":
+    "LK normalization rejected the pricing response. Check that the response object contains a channel_groups array before asserting normalized prices.",
   "context-item-digest-mismatch":
     "The context item failed canonical validation before the behavior under test ran. If the changed fixture should be valid, omit its stale item digest and normalize it again with the public API.",
   "context-source-digest-invalid":

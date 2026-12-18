@@ -289,6 +289,8 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     "    at digestValue (/workspace/packages/context-memory-kernel/lib/contracts.js:57:18)";
   const referenceFrame =
     "    at normalizeSourceRef (/workspace/packages/context-memory-kernel/lib/contracts.js:121:53)";
+  const lkFrame =
+    "    at normalizeLkAccountPart (/workspace/packages/cli/src/lib/lk-account-api.cjs:35:11)";
   const original = (messages, outcome = "non_assertion_failure") => ({
     stage: "candidate-preflight",
     failure: {
@@ -311,6 +313,14 @@ test("public candidate fixture errors release only a fixed reason with a matchin
       "spy-required",
     ],
     [[getter, candidateFrame], "read-only-property"],
+    [
+      ["Error: Invalid account response", lkFrame, candidateFrame],
+      "lk-account-response-argument",
+    ],
+    [
+      ["Error: Invalid pricing response", lkFrame, candidateFrame],
+      "lk-pricing-response-shape",
+    ],
     [[imported, candidateFrame], "import-not-callable"],
     [[missingReceiver, candidateFrame], "property-receiver-missing"],
     [
@@ -406,6 +416,23 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     ])
       assert.deepEqual(project(other), { status: "unavailable" });
   }
+  const mixed = original([
+    "Error: Invalid account response",
+    lkFrame,
+    candidateFrame,
+  ]);
+  mixed.failure.failedTests.unshift(
+    ...original(
+      ["AssertionError: expected false to be true", candidateFrame],
+      "assertion_failure",
+    ).failure.failedTests,
+  );
+  assert.equal(project(mixed).reason, "lk-account-response-argument");
+  assert.equal(
+    project(original(["Error: Invalid account response", candidateFrame]))
+      .reason,
+    undefined,
+  );
   for (const lines of [
     [spy, candidateFrame],
     [imported, sourceFrame, candidateFrame],

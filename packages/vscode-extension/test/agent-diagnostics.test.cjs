@@ -69,6 +69,16 @@ test("the chat panel shows public preflight reasons for the matching failure typ
       "The test read a property of a null or undefined value. Check the lookup or fixture.",
     ],
     ["CANDIDATE_ASSERTION_FAILED", "property-receiver-missing", ""],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
+      "lk-account-response-argument",
+      "Pass the LK response object as the second argument to normalizeLkAccountPart(kind, data).",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
+      "lk-pricing-response-shape",
+      "The LK pricing response needs a channel_groups array.",
+    ],
     ["TEST_LOAD_FAILED", "unexpected-resolution", ""],
     ["CANDIDATE_EXECUTION_FAILED", "private runner text", ""],
   ];

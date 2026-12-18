@@ -65,6 +65,16 @@ function fixtureDiagnostic(message, files) {
     reason = "read-only-property";
     callSites = frames.slice(0, 1); // The candidate assignment itself must throw.
   } else if (
+    /^Error: Invalid (?:account|pricing) response$/u.test(headline) &&
+    /^\s*at (?:Module\.)?normalizeLkAccountPart \((?:file:\/\/)?\/workspace\/packages\/cli\/src\/lib\/lk-account-api\.cjs:\d+:\d+\)$/u.test(
+      frames[0],
+    )
+  ) {
+    reason = headline.includes("pricing")
+      ? "lk-pricing-response-shape"
+      : "lk-account-response-argument";
+    callSites = frames.slice(1, 2);
+  } else if (
     /^TypeError: \(0\s*,\s*__vite_ssr_import_\d{1,6}__\.[A-Za-z_$][\w$]{0,127}\) is not a function$/u.test(
       headline,
     )
@@ -169,7 +179,19 @@ export function candidateExecutionDiagnostic(receipt, files) {
   )
     return unreadable;
   const { code, failedTests, fileFailures } = failure;
-  const test = failedTests?.[0];
+  // An earlier assertion can hide a later fixture error with an actionable
+  // candidate call site. Report the actionable failure first.
+  const actionable =
+    code === "CANDIDATE_REGRESSION"
+      ? failedTests
+          ?.filter((test) => test.outcome === "non_assertion_failure")
+          .map((test) => ({
+            test,
+            issue: fixtureDiagnostic(test.messages?.[0] || "", files),
+          }))
+          .find(({ issue }) => issue)
+      : undefined;
+  const test = actionable?.test ?? failedTests?.[0];
   const diagnosticCode =
     code === "CANDIDATE_REGRESSION"
       ? test?.outcome === "assertion_failure"
@@ -237,10 +259,7 @@ export function candidateExecutionDiagnostic(receipt, files) {
     path: importSite ?? location?.[1] ?? files[0],
     ...(!importSite && location ? { line: Number(location[2]) } : {}),
     ...(importSite ? { importSpecifier: unresolvedImport[1] } : {}),
-    ...(code === "CANDIDATE_REGRESSION" &&
-    test?.outcome === "non_assertion_failure"
-      ? fixtureDiagnostic(test.messages?.[0] || "", files)
-      : {}),
+    ...actionable?.issue,
     ...(literalDifference ? { difference: literalDifference } : {}),
     ...(length
       ? { lengths: { expected: Number(length[1]), actual: Number(length[2]) } }

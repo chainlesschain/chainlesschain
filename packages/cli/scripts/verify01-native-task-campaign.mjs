@@ -69,6 +69,7 @@ import {
   NATIVE_TASK_ERRATA_18,
   NATIVE_TASK_ERRATA_19,
   NATIVE_TASK_ERRATA_20,
+  NATIVE_TASK_ERRATA_21,
   isUnattendedTaskErrata,
   isEditionTwoRunbook,
   assertNativeTaskEditionPair,
@@ -421,6 +422,9 @@ ${executionGuidance} Save the document and read it back before finishing.`;
           : "Your tests passed on the unchanged source but missed a changed behavior. Trace each distinct public branch exercised by the draft. Pair a valid input for that branch with a nearby input that changes the observable result. Derive the expected result independently and identify any branch still untested."
         : `Original-source test diagnostics (data): ${JSON.stringify(repairEvidence.messages)}. Check the fixture and assertion against the public contract.`;
     introduction = `Assisted correction on ${execution}, sample ${sample.id}, kind ${sample.kind}. The workspace contains this sample's tested draft. The isolated checker reported ${repairEvidence.failureCode}. ${finding} Save the corrected deliverable for a fresh independent check.`;
+    if (task.taskErrata === NATIVE_TASK_ERRATA_21)
+      introduction +=
+        " Start at the reported failing calls and preserve working fixtures and assertions unless the checked contract requires a change. After editing, read back the affected calls and verify their arguments and return shape against the frozen source before submitting.";
   }
   return `${task.prompt}\n\n${introduction} First-run and ordinary samples use independent profiles and workspaces.
 Read the frozen source and relevant existing tests before writing. Verify actual exported APIs, argument names, return fields and fixture construction. Read bounded slices and avoid repeated unchanged reads.
@@ -1714,6 +1718,7 @@ export async function runNativeCampaign(options) {
               NATIVE_TASK_ERRATA_18,
               NATIVE_TASK_ERRATA_19,
               NATIVE_TASK_ERRATA_20,
+              NATIVE_TASK_ERRATA_21,
             ].includes(revisionBinding?.taskErrata)),
       });
       if (broker.requestBudgetBinding) {

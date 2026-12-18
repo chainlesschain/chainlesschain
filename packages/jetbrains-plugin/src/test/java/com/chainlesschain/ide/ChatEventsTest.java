@@ -33,6 +33,8 @@ class ChatEventsTest {
                 {"CANDIDATE_EXECUTION_FAILED", "length-property-missing", ""},
                 {"CANDIDATE_EXECUTION_FAILED", "property-receiver-missing", "The test read a property of a null or undefined value. Check the lookup or fixture."},
                 {"CANDIDATE_ASSERTION_FAILED", "property-receiver-missing", ""},
+                {"CANDIDATE_EXECUTION_FAILED", "lk-account-response-argument", "Pass the LK response object as the second argument to normalizeLkAccountPart(kind, data)."},
+                {"CANDIDATE_EXECUTION_FAILED", "lk-pricing-response-shape", "The LK pricing response needs a channel_groups array."},
                 {"TEST_LOAD_FAILED", "unexpected-resolution", ""},
                 {"CANDIDATE_EXECUTION_FAILED", "private runner text", ""}
         };

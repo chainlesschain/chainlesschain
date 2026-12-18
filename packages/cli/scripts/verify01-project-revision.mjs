@@ -23,6 +23,7 @@ import {
   NATIVE_TASK_ERRATA_18,
   NATIVE_TASK_ERRATA_19,
   NATIVE_TASK_ERRATA_20,
+  NATIVE_TASK_ERRATA_21,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -42,6 +43,7 @@ export {
   NATIVE_TASK_ERRATA_18,
   NATIVE_TASK_ERRATA_19,
   NATIVE_TASK_ERRATA_20,
+  NATIVE_TASK_ERRATA_21,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -366,6 +368,21 @@ const taskErrata20 = {
     "按公开返回值逐字段比较备用后端结果。保留其业务内容和附加字段，允许投影生成不同的 JavaScript 对象引用。",
 };
 
+const taskErrata21 = {
+  ...taskErrata20,
+  "verify-03":
+    taskErrata20["verify-03"] +
+    "离线 LK 正例使用 normalizeLkAccountPart('pricing', data) 两个参数。data.name 是完整型号，data.channel_groups 是数组；由公开归一化函数投影单位、分母和各渠道价格。计价别名可以在目录中无独立记录，从实际匹配的费率键独立取预期。",
+  "verify-07":
+    taskErrata20["verify-07"] +
+    "limit 是每页上限。向旧翻页时页内仍按正序排列，最旧页可能少于 limit。由独立写入的完整序列和页大小推导每页预期，沿返回的游标走到末尾并核对完整序列。",
+  "verify-19":
+    taskErrata20["verify-19"] +
+    "中断时核对待审批工具收到 false 或相应的审批撤销回执。下一轮先等实际 approval_request，再用第一轮的原 ID 和绑定回放迟到答复。用输入迭代器的消费进度等确定性同步点核对下一请求仍待决，随后用下一请求自己的绑定完成正例。",
+  "verify-27":
+    "精确重发恢复持久化字段。分别验证请求、会话、schema 不匹配时不恢复字段。使用宿主创建的有效 DraftStore 存储键（例如 crypto.randomUUID()）。同一次重载复用该键，通过 register 和 save 保存实际字段，并从已成功持久化的有效记录出发，每次只改请求、会话或 schema 中的一项。",
+};
+
 const additionalSources15 = {
   "verify-01": ["llm-channel-presets.js", "lk-model-catalog.json"],
   "verify-02": ["lk-model-catalog.json"],
@@ -395,6 +412,7 @@ export function isUnattendedTaskErrata(errata) {
     NATIVE_TASK_ERRATA_18,
     NATIVE_TASK_ERRATA_19,
     NATIVE_TASK_ERRATA_20,
+    NATIVE_TASK_ERRATA_21,
   ].includes(errata);
 }
 
@@ -440,6 +458,7 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_18, taskErrata18],
   [NATIVE_TASK_ERRATA_19, taskErrata19],
   [NATIVE_TASK_ERRATA_20, taskErrata20],
+  [NATIVE_TASK_ERRATA_21, taskErrata21],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
@@ -448,11 +467,14 @@ function applyNativeTaskEdition(task, errata) {
   if (unattended) task.taskErrata = errata;
   if (additionalSourcePaths[task.id])
     task.sourcePaths.push(...additionalSourcePaths[task.id]);
+  if (errata === NATIVE_TASK_ERRATA_21 && task.id === "verify-27")
+    task.sourcePaths.push("packages/vscode-extension/src/chat/draft-store.js");
   const settingsAndRunbookErrata =
     errata === NATIVE_TASK_ERRATA_17 ||
     errata === NATIVE_TASK_ERRATA_18 ||
     errata === NATIVE_TASK_ERRATA_19 ||
-    errata === NATIVE_TASK_ERRATA_20;
+    errata === NATIVE_TASK_ERRATA_20 ||
+    errata === NATIVE_TASK_ERRATA_21;
   if (settingsAndRunbookErrata && task.id === "verify-16")
     task.sourcePaths.push("packages/cli/src/lib/settings-loader.cjs");
   const lkBilling = [
@@ -462,6 +484,7 @@ function applyNativeTaskEdition(task, errata) {
     NATIVE_TASK_ERRATA_18,
     NATIVE_TASK_ERRATA_19,
     NATIVE_TASK_ERRATA_20,
+    NATIVE_TASK_ERRATA_21,
   ].includes(errata);
   if (lkBilling)
     for (const file of additionalSources15[task.id] ?? [])

@@ -19,6 +19,7 @@ export const NATIVE_TASK_ERRATA_17 = "native-maintenance-36plus9/v2-errata-17";
 export const NATIVE_TASK_ERRATA_18 = "native-maintenance-36plus9/v2-errata-18";
 export const NATIVE_TASK_ERRATA_19 = "native-maintenance-36plus9/v2-errata-19";
 export const NATIVE_TASK_ERRATA_20 = "native-maintenance-36plus9/v2-errata-20";
+export const NATIVE_TASK_ERRATA_21 = "native-maintenance-36plus9/v2-errata-21";
 
 export const VERIFY01_REVIEW_SPECS = [
   {
@@ -790,6 +791,30 @@ export function reviewSpecsForTaskEdition(edition, errata) {
   if (edition === undefined) return VERIFY01_REVIEW_SPECS;
   if (edition !== NATIVE_TASK_EDITION_2)
     throw new Error("unknown review task edition");
+  if (errata === NATIVE_TASK_ERRATA_21)
+    return reviewSpecsForTaskEdition(edition, NATIVE_TASK_ERRATA_20).map(
+      (spec) =>
+        spec.taskId === "verify-19"
+          ? {
+              ...spec,
+              mutants: [
+                ...spec.mutants,
+                {
+                  name: "stale-decision-settles-next-approval",
+                  find: "const p = pendingApprovals.get(id);\n    if (!p) return;",
+                  replace: [
+                    "const p = pendingApprovals.get(id);",
+                    "    if (!p) {",
+                    "      const next = pendingApprovals.keys().next().value;",
+                    "      if (next) settleApproval(next, { kind: 'decline' }, via);",
+                    "      return;",
+                    "    }",
+                  ].join("\n"),
+                },
+              ],
+            }
+          : spec,
+    );
   if (
     [
       NATIVE_TASK_ERRATA_18,

@@ -39,6 +39,14 @@ const PREFLIGHT_EXECUTION_REASONS = new Map([
   ["spy-target-missing", "The object has no property matching the spy target."],
   ["read-only-property", "The fixture assigned to a getter-only property."],
   [
+    "lk-account-response-argument",
+    "Pass the LK response object as the second argument to normalizeLkAccountPart(kind, data).",
+  ],
+  [
+    "lk-pricing-response-shape",
+    "The LK pricing response needs a channel_groups array.",
+  ],
+  [
     "context-item-digest-mismatch",
     "The context item's digest does not match its canonical content.",
   ],

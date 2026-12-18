@@ -31,6 +31,7 @@ import {
   NATIVE_TASK_ERRATA_18,
   NATIVE_TASK_ERRATA_19,
   NATIVE_TASK_ERRATA_20,
+  NATIVE_TASK_ERRATA_21,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -1454,6 +1455,57 @@ test("each errata changes only its selected assignments and first runs and keeps
     "first-run-linux-jetbrains",
     "first-run-darwin-jetbrains",
   ]);
+  const errataTwentyOne = loadNativeProjectRevision({
+    ...options,
+    revisionFile:
+      root +
+      "/verify01-project-revisions/2026-12-18-lk-task-edition-2-errata-21.json",
+  });
+  assert.deepEqual(allocation(errataTwentyOne), allocation(errataTwenty));
+  assert.notEqual(errataTwentyOne.planDigest, errataTwenty.planDigest);
+  const specsTwentyOne = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_21,
+  );
+  for (const spec of specsTwentyOne) {
+    const before = specsTwenty.find(({ taskId }) => taskId === spec.taskId);
+    if (spec.taskId === "verify-19") {
+      assert.equal(
+        spec.mutants.at(-1).name,
+        "stale-decision-settles-next-approval",
+      );
+      assert.deepEqual({ ...spec, mutants: spec.mutants.slice(0, -1) }, before);
+    } else assert.deepEqual(spec, before);
+  }
+  const clarified = new Map([
+    [
+      "verify-03",
+      /normalizeLkAccountPart\('pricing', data\).*data\.channel_groups/u,
+    ],
+    ["verify-07", /最旧页可能少于 limit/u],
+    ["verify-19", /approval_request.*输入迭代器的消费进度/u],
+    ["verify-27", /crypto\.randomUUID\(\).*通过 register 和 save/u],
+  ]);
+  assert.deepEqual(
+    errataTwentyOne.plan.samples
+      .filter(({ taskId }) => clarified.has(taskId))
+      .map(({ id }) => id),
+    [
+      "verify-03",
+      "verify-07",
+      "verify-19",
+      "verify-27",
+      "first-run-win32-jetbrains",
+      "first-run-darwin-cli",
+    ],
+  );
+  for (const after of errataTwentyOne.catalog.tasks) {
+    const before = errataTwenty.catalog.tasks.find(({ id }) => id === after.id);
+    assert.deepEqual(after.expectedFiles, before.expectedFiles);
+    if (clarified.has(after.id))
+      assert.match(after.prompt, clarified.get(after.id));
+    else assert.equal(after.prompt, before.prompt);
+  }
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
