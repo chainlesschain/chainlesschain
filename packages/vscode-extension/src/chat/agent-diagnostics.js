@@ -28,6 +28,10 @@ const PREFLIGHT_PROMISE_REASONS = new Map([
 const PREFLIGHT_EXECUTION_REASONS = new Map([
   ...PREFLIGHT_PROMISE_REASONS,
   [
+    "property-receiver-missing",
+    "The test read a property of a null or undefined value. Check the lookup or fixture.",
+  ],
+  [
     "import-not-callable",
     "The test called an import that is not callable. Check the target module's exports.",
   ],
@@ -49,6 +53,13 @@ const PREFLIGHT_EXECUTION_REASONS = new Map([
   [
     "authenticated-dispatch-required",
     "The dispatch requires an authenticated composition.",
+  ],
+]);
+const PREFLIGHT_ASSERTION_REASONS = new Map([
+  ...PREFLIGHT_PROMISE_REASONS,
+  [
+    "length-property-missing",
+    "The value has no length property. Check the return shape and intended collection or count.",
   ],
 ]);
 const PROVIDER_STREAM_REASONS = {
@@ -175,7 +186,7 @@ function candidateCheckNotice(event) {
   if (issue.code === "CANDIDATE_EXECUTION_FAILED")
     explanation = PREFLIGHT_EXECUTION_REASONS.get(issue.reason);
   if (issue.code === "CANDIDATE_ASSERTION_FAILED")
-    explanation = PREFLIGHT_PROMISE_REASONS.get(issue.reason);
+    explanation = PREFLIGHT_ASSERTION_REASONS.get(issue.reason);
   const detail =
     issue.code === "CANDIDATE_ASSERTION_FAILED" &&
     [lengths?.expected, lengths?.actual].every(

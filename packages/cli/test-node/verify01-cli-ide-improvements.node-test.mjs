@@ -257,6 +257,8 @@ test("public candidate fixture errors release only a fixed reason with a matchin
   const candidateFrame = `    at myFixture (/workspace/${file}:35:21)`;
   const imported =
     "TypeError: (0 , __vite_ssr_import_2__.candidateSecret) is not a function";
+  const missingReceiver =
+    "TypeError: Cannot read properties of undefined (reading 'candidateSecret')";
   const method = "TypeError: this.receiver.candidateSecret is not a function";
   const sourceFrame =
     "    at Service.execute (/workspace/packages/cli/src/lib/service.js:225:10)";
@@ -310,6 +312,11 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     ],
     [[getter, candidateFrame], "read-only-property"],
     [[imported, candidateFrame], "import-not-callable"],
+    [[missingReceiver, candidateFrame], "property-receiver-missing"],
+    [
+      [missingReceiver.replace("undefined", "null"), candidateFrame],
+      "property-receiver-missing",
+    ],
     [
       [contextDigest, kernelFrame, normalizeFrame, candidateFrame],
       "context-item-digest-mismatch",
@@ -404,6 +411,8 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     [imported, sourceFrame, candidateFrame],
     [imported + " suffix", candidateFrame],
     [imported, candidateFrame.replace(file, "private.js")],
+    [missingReceiver, sourceFrame, candidateFrame],
+    [missingReceiver + " suffix", candidateFrame],
     [sourceDigest + "a sha256 digest", kernelFrame, candidateFrame],
     [method, candidateFrame],
     [method, sourceFrame.replace("src/", "hidden/"), candidateFrame],
@@ -456,7 +465,7 @@ test("public candidate fixture errors release only a fixed reason with a matchin
   );
 });
 
-test("Vitest length diagnostics accept signed zero only in the assertion headline", () => {
+test("Vitest length diagnostics distinguish the wrong value shape from numeric lengths", () => {
   const file = "tests/example.test.js";
   const project = (headline) =>
     candidateExecutionDiagnostic(
@@ -510,10 +519,25 @@ test("Vitest length diagnostics accept signed zero only in the assertion headlin
     "AssertionError: other failure\n" + message(1, "+0"),
     message(1, "\n+0"),
     message(1, "+0") + " private suffix",
-    "AssertionError: expected undefined to be close to +0",
   ]) {
     assert.deepEqual(project(header), base);
   }
+  const missingLength =
+    "AssertionError: expected { candidateSecret: true } to have property 'length'";
+  const matcherFrame =
+    "    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1389:20)";
+  assert.deepEqual(project(missingLength), base);
+  const issue = project(`${missingLength}\n${matcherFrame}`);
+  assert.deepEqual(issue, { ...base, reason: "length-property-missing" });
+  const feedback = candidatePreflightPrompt(issue);
+  assert.match(feedback, /intended collection or count field/u);
+  assert.doesNotMatch(feedback, /candidateSecret/u);
+  assert.equal(
+    candidatePreflightIssue({ ...issue, code: "CANDIDATE_EXECUTION_FAILED" }, [
+      { path: file },
+    ]).reason,
+    undefined,
+  );
 });
 
 test("preflight names the unresolved relative import in the candidate file", () => {
@@ -605,6 +629,7 @@ test("Vitest scalar differences preserve numeric comparisons at both preflight b
     "expected undefined to be truthy",
     "expected 1 to be falsy",
     "expected 2 to be close to 0.8",
+    "expected undefined to be close to 1.632252",
     "expected NaN to be close to 5",
     "expected 0 to be greater than 0",
     "expected 1 to be greater than or equal to 2",
@@ -634,7 +659,8 @@ test("Vitest scalar differences preserve numeric comparisons at both preflight b
     "expected +Infinity to be 0",
     "expected 'NaN' to be 0",
     "expected NaN to be [private]",
-    "expected undefined to be close to 5",
+    "expected null to be close to 5",
+    "expected undefined to be close to undefined",
     "expected private to be truthy",
     "expected true to be falsy private",
     "expected undefined to be greater than 0",

@@ -23,6 +23,8 @@ const diagnostics = Object.freeze({
 const executionHints = Object.freeze({
   "import-not-callable":
     "The test called an imported value that is missing or not callable. Read its import statement and the target module's actual exports before changing the test.",
+  "property-receiver-missing":
+    "The test read a property of a null or undefined value. Check the lookup or fixture that produced the value at the indicated call site.",
   "method-not-callable":
     "A method called by the implementation was missing or not callable. Trace the indicated call into the source and check that the injected fixture implements the methods actually invoked.",
   "authenticated-dispatch-required":
@@ -37,6 +39,16 @@ const executionHints = Object.freeze({
     "The context item failed canonical validation before the behavior under test ran. If the changed fixture should be valid, omit its stale item digest and normalize it again with the public API.",
   "context-source-digest-invalid":
     "Context normalization rejected the source reference digest's format. If the test needs a different but well-formed source digest, use a complete sha256: digest and normalize the item's own digest separately.",
+});
+
+const assertionHints = Object.freeze({
+  "length-property-missing":
+    "The value checked by the length assertion does not have a length property. Verify the actual return shape and check the intended collection or count field.",
+});
+
+const hintsByCode = Object.freeze({
+  CANDIDATE_ASSERTION_FAILED: assertionHints,
+  CANDIDATE_EXECUTION_FAILED: executionHints,
 });
 
 // Plain decimal Number output uses at most 21 integer digits or 25 characters
@@ -55,6 +67,12 @@ function isScalarDifference(text) {
     );
   if (!pair) return false;
   const [, actual, comparison, expected] = pair;
+  if (comparison === "be close to") {
+    return (
+      (assertionNumber.test(actual) || actual === "undefined") &&
+      assertionNumber.test(expected)
+    );
+  }
   const ordered = comparison !== "be" && comparison !== "equal";
   return [actual, expected].every(
     (value) =>
@@ -90,12 +108,9 @@ export function candidatePreflightIssue(response, files) {
     code: response.code,
     path: response.path,
     ...(response.line === undefined ? {} : { line: response.line }),
-    ...((response.code === "CANDIDATE_EXECUTION_FAILED" &&
-      typeof response.reason === "string" &&
-      Object.hasOwn(executionHints, response.reason)) ||
-    (["CANDIDATE_ASSERTION_FAILED", "CANDIDATE_EXECUTION_FAILED"].includes(
-      response.code,
-    ) &&
+    ...(typeof response.reason === "string" &&
+    Object.hasOwn(hintsByCode, response.code) &&
+    (Object.hasOwn(hintsByCode[response.code], response.reason) ||
       ["unexpected-resolution", "unexpected-rejection"].includes(
         response.reason,
       ))
@@ -190,12 +205,12 @@ export async function confirmCandidateCorrection(directory, files, signal) {
 }
 
 export function candidatePreflightPrompt(issue, { incremental = false } = {}) {
+  const hints = hintsByCode[issue.code];
   const hint =
     issue.code === "TEST_LOAD_FAILED" && issue.importSpecifier
       ? " Resolve the reported relative import from the indicated test file."
-      : issue.code === "CANDIDATE_EXECUTION_FAILED" &&
-          Object.hasOwn(executionHints, issue.reason)
-        ? ` ${executionHints[issue.reason]}`
+      : hints && Object.hasOwn(hints, issue.reason)
+        ? ` ${hints[issue.reason]}`
         : issue.code === "CANDIDATE_BEHAVIOR_NOT_DETECTED"
           ? (incremental
               ? " Compare each requirement in the public task with an actual assertion in the saved draft. Add a missing case before refining existing ones. For each independent behavior, contrast a working fixture with a single deliberate change."

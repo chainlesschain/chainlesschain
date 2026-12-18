@@ -150,6 +150,12 @@ Linux CLI `verify-04` 的第二次纠正稿调用了未导出的 `aggregateSessi
 
 修订 20 明确上述任务实际依赖的公开接口、字段和夹具前提，并将问题修订应用到复用任务的首装样本。独立验收规格、行为变异和交付路径与修订 19 相同。首轮达到 45/45 需要一份新运行的独立回执。 [题目修订 20](../../../cli/verify01-project-revisions/2026-12-18-lk-task-edition-2-errata-20.json)
 
+### 修订 20 的独立首轮
+
+新候选首轮为 **28/45（62.2%）**，其中常规任务 25/36、首装 3/9。45 项均已计分，外部中断和待计分均为 0。实际原生宿主分数为 Windows 9/15、Linux 11/15、macOS 8/15。上轮使用 15 个替代宿主。直接比较宿主与入口一致的 30 个槽位，修订 19 首轮通过 23/30，修订 20 首轮通过 20/30。 [本轮与独立回执](https://github.com/longfa/chainlesschain/actions/runs/50214438289) · [首轮收集与纠正计划](https://github.com/longfa/chainlesschain/actions/runs/50214438289/job/154941953754)
+
+在原始 `verify-04` 草稿中，聚合和计价接口的导入及调用都已执行。草稿将 `{ total, byModel }` 聚合对象直接传给长度断言，预检只给了失败行号。`verify-03` 在精确型号查询返回空值后读取 `pricing`，Linux CLI 首装的计价断言拿到 `undefined`。使用原始独立回执复现三处丢失的原因。共用预检现能区分没有 `length` 的值、空值属性访问和缺失的数字结果。CLI、VS Code 和 JetBrains 会显示相应类别，反馈不包含测试数据中的属性名、原始对象或私有调用栈。该工程复放与本轮原生独立结果分别记录。
+
 ## 同期 JetBrains 宿主回归
 
 Linux 上的 IntelliJ IDEA 2025.2 宿主测试在两阶段启动之间等待会话 ID 落盘失败。JetBrains 可能合并同一项目的异步 Save All 请求，调用返回时还无法确认会话已落盘。测试改用平台在关闭项目时使用的同步设置保存路径，显式检查保存结果与磁盘上的会话 ID，再运行重启后的会话恢复验证。首次修正还暴露了 Java 泛型推断导致的字符数组转换错误，已改为按对象读取保存状态。提交 `28d02d5734a064f80261217130792a807ada2db4` 的原宿主复测通过。[原失败](https://github.com/chainlesschain/chainlesschain/actions/runs/50033186116/job/154240766407) · [复测](https://github.com/longfa/chainlesschain/actions/runs/50043346693/job/154271359231)

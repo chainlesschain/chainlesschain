@@ -29,6 +29,10 @@ class ChatEventsTest {
                 {"CANDIDATE_EXECUTION_FAILED", "authenticated-dispatch-required", "The dispatch requires an authenticated composition."},
                 {"CANDIDATE_ASSERTION_FAILED", "spy-required", ""},
                 {"CANDIDATE_ASSERTION_FAILED", "context-item-digest-mismatch", ""},
+                {"CANDIDATE_ASSERTION_FAILED", "length-property-missing", "The value has no length property. Check the return shape and intended collection or count."},
+                {"CANDIDATE_EXECUTION_FAILED", "length-property-missing", ""},
+                {"CANDIDATE_EXECUTION_FAILED", "property-receiver-missing", "The test read a property of a null or undefined value. Check the lookup or fixture."},
+                {"CANDIDATE_ASSERTION_FAILED", "property-receiver-missing", ""},
                 {"TEST_LOAD_FAILED", "unexpected-resolution", ""},
                 {"CANDIDATE_EXECUTION_FAILED", "private runner text", ""}
         };

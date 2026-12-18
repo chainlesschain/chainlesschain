@@ -30,6 +30,7 @@ public final class ChatEvents {
             "unexpected-resolution", "The promise resolved when rejection was expected.",
             "unexpected-rejection", "The promise rejected when resolution was expected.");
     private static final Map<String, String> PREFLIGHT_FIXTURE_REASONS = Map.of(
+            "property-receiver-missing", "The test read a property of a null or undefined value. Check the lookup or fixture.",
             "import-not-callable", "The test called an import that is not callable. Check the target module's exports.",
             "spy-required", "The spy assertion received an ordinary function.",
             "spy-target-missing", "The object has no property matching the spy target.",
@@ -212,6 +213,8 @@ public final class ChatEvents {
             String explanation = PREFLIGHT_PROMISE_REASONS.get(category);
             if (explanation == null && "CANDIDATE_EXECUTION_FAILED".equals(code))
                 explanation = PREFLIGHT_FIXTURE_REASONS.get(category);
+            if ("CANDIDATE_ASSERTION_FAILED".equals(code) && "length-property-missing".equals(category))
+                explanation = "The value has no length property. Check the return shape and intended collection or count.";
             if (explanation != null) detail = " " + explanation;
         }
         if ("CANDIDATE_ASSERTION_FAILED".equals(code) && issue.get("lengths") instanceof Map<?, ?> lengths

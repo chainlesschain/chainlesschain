@@ -72,6 +72,13 @@ function fixtureDiagnostic(message, files) {
     reason = "import-not-callable";
     callSites = frames.slice(0, 1);
   } else if (
+    /^TypeError: Cannot read properties of (?:null|undefined) \(reading '[^'\r\n]{1,128}'\)$/u.test(
+      headline,
+    )
+  ) {
+    reason = "property-receiver-missing";
+    callSites = frames.slice(0, 1);
+  } else if (
     /^TypeError: [A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*){1,8} is not a function$/u.test(
       headline,
     ) &&
@@ -214,6 +221,16 @@ export function candidateExecutionDiagnostic(receipt, files) {
             "$1",
           )
       : undefined;
+  const missingLength =
+    diagnosticCode === "CANDIDATE_ASSERTION_FAILED" &&
+    test?.outcome === "assertion_failure" &&
+    location &&
+    /^AssertionError: expected .{1,320} to have property 'length'$/u.test(
+      headline,
+    ) &&
+    /^\s*at Proxy\.<anonymous> \(file:\/\/\/workspace\/node_modules\/@vitest\/expect\/dist\/index\.js:\d+:\d+\)$/u.test(
+      message.split(/\r?\n/u, 2)[1],
+    );
   const candidate = {
     status: "candidate-failed",
     code: diagnosticCode,
@@ -228,6 +245,7 @@ export function candidateExecutionDiagnostic(receipt, files) {
     ...(length
       ? { lengths: { expected: Number(length[1]), actual: Number(length[2]) } }
       : {}),
+    ...(missingLength ? { reason: "length-property-missing" } : {}),
     ...(/^Error: promise rejected .* instead of resolving$/u.test(headline)
       ? { reason: "unexpected-rejection" }
       : /^Error: promise resolved .* instead of rejecting$/u.test(headline)
