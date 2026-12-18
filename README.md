@@ -4,7 +4,7 @@
 
 CLI **0.166.192**、Open VSX **0.37.228** 和 JetBrains **0.4.242** 均已公开。运行 `npm i -g chainlesschain@0.166.192 --registry https://registry.npmjs.org`，重启终端或编辑器，再运行 `cc doctor`。 [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.192) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.228) · [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239200) · [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-192.html)
 
-本版处理 Windows 文件短暂占用后的安全重试，完善相对导入和草稿预检反馈。Linux、Windows 和 macOS 的 CLI CI 及 Strict Sandbox 全部通过，npm 安装与来源签名已验证。VERIFY01 候选首轮 35/45，第二次纠正后 44/45。自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。 [发布记录](https://github.com/chainlesschain/chainlesschain/actions/runs/50210625422) · [独立验收](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
+本版改进草稿预检的结果字段和 LK 计价夹具诊断。CLI CI 与 Strict Sandbox 在 Linux 和 Windows 通过，npm 门禁记录了 macOS 托管容量延期。两款 IDE 插件均通过完整宿主门禁。VERIFY01 首轮独立验收通过 28/45，第一轮修正后通过 37/45，第二轮后通过 42/45。自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。 [发布记录](https://github.com/chainlesschain/chainlesschain/actions/runs/50316157020) · [独立验收](https://github.com/longfa/chainlesschain/actions/runs/50311584890)
 
 ## CLI 0.166.190 的公开配对
 
