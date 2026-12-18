@@ -81,6 +81,49 @@ test("public statuses do not require a pending artifact", () => {
   }
 });
 
+test("binds the published 0.166.192 workflow and marketplace readbacks", () => {
+  const proof = JSON.parse(
+    fs.readFileSync(
+      new URL(
+        "../../../docs/research/cli/evidence/release192-public/publication.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  const source = "57a3932083cc833e619948e4c66712e3ed64adca";
+  const manifest = {
+    versions: { cli: "0.166.192", vscode: "0.37.228", jetbrains: "0.4.242" },
+    releaseSourceCommits: { cli: source, openVsx: source, jetbrains: source },
+  };
+  assert.equal(
+    verifyPublicGeneratorPairing(manifest, proof).distribution,
+    "public",
+  );
+
+  for (const change of [
+    ({ vscode }) => {
+      vscode.run.conclusion = "failure";
+    },
+    ({ vscode }) => {
+      vscode.run.headBranch = "main";
+    },
+    ({ vscode }) => {
+      vscode.public.localArchiveSha256 = "0".repeat(64);
+    },
+    ({ jetbrains }) => {
+      jetbrains.public.approved = false;
+    },
+    ({ jetbrains }) => {
+      jetbrains.run.headSha = "0".repeat(40);
+    },
+  ]) {
+    const rejected = structuredClone(proof);
+    change(rejected.ide);
+    assert.throws(() => verifyPublicGeneratorPairing(manifest, rejected));
+  }
+});
+
 test("historical public proof may omit run identity while artifact retains strict binding", () => {
   const { manifest, proof } = fixture();
   proof.ide.jetbrains.status = "verified-public";

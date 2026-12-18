@@ -21,7 +21,10 @@ import {
   reviewTestSupport,
   runReviewStage,
 } from "./verify01-review-runtime.mjs";
-import { reviewSpecsForTaskEdition } from "./verify01-review-specs.mjs";
+import {
+  NATIVE_TASK_ERRATA_22,
+  reviewSpecsForTaskEdition,
+} from "./verify01-review-specs.mjs";
 
 const executeFile = promisify(execFile);
 const worker = fileURLToPath(import.meta.url);
@@ -346,6 +349,24 @@ export async function copyPreflightCandidates(
   }
 }
 
+export function candidatePreflightBehaviorSpec(
+  taskId,
+  taskEdition,
+  taskErrata,
+) {
+  const review = reviewSpecsForTaskEdition(taskEdition, taskErrata).find(
+    (entry) => entry.taskId === taskId,
+  );
+  assert.ok(review?.sourcePath && review.mutants?.length);
+  return {
+    sourcePath: review.sourcePath,
+    mutants:
+      taskErrata === NATIVE_TASK_ERRATA_22
+        ? review.mutants
+        : review.mutants.slice(0, 1),
+  };
+}
+
 /** Prepare dependencies before opening the mailbox or running any candidate. */
 export function startNativeCandidatePreflight({
   scratch,
@@ -383,19 +404,13 @@ export function startNativeCandidatePreflight({
   try {
     fs.mkdirSync(frozen);
     extract(frozen);
-    const review = checkBehavior
-      ? reviewSpecsForTaskEdition(taskEdition, taskErrata).find(
-          (entry) => entry.taskId === taskId,
-        )
-      : null;
-    if (checkBehavior) assert.ok(review?.sourcePath && review.mutants?.[0]);
     const spec = {
       taskId,
       expectedFiles: files,
       baselineTests: [],
       imageId,
-      ...(review
-        ? { sourcePath: review.sourcePath, mutants: [review.mutants[0]] }
+      ...(checkBehavior
+        ? candidatePreflightBehaviorSpec(taskId, taskEdition, taskErrata)
         : {}),
       testSupport: reviewTestSupport((file) =>
         fs.readFileSync(path.join(frozen, file)),

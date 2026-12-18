@@ -16,15 +16,51 @@ import { assessNativeGeneration } from "../scripts/verify01-native-task-checker.
 import { inspectNativeCandidate } from "../src/lib/native-candidate-static-preflight.js";
 import {
   candidateExecutionDiagnostic,
+  candidatePreflightBehaviorSpec,
   copyPreflightCandidates,
   deliveredPreflightStatus,
 } from "../scripts/verify01-native-candidate-preflight.mjs";
+import {
+  NATIVE_TASK_EDITION_2,
+  NATIVE_TASK_ERRATA_21,
+  NATIVE_TASK_ERRATA_22,
+  reviewSpecsForTaskEdition,
+} from "../scripts/verify01-review-specs.mjs";
 import {
   candidatePreflightIssue,
   candidatePreflightPrompt,
   requestCandidatePreflight,
 } from "../src/lib/native-candidate-execution-preflight.js";
 import { createHash } from "node:crypto";
+
+test("new draft preflight includes the later cached-input control for the Linux CLI first run", () => {
+  const taskId = "verify-04";
+  const later = candidatePreflightBehaviorSpec(
+    taskId,
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_22,
+  );
+  const acceptance = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_22,
+  ).find((spec) => spec.taskId === taskId);
+  assert.deepEqual(later, {
+    sourcePath: acceptance.sourcePath,
+    mutants: acceptance.mutants,
+  });
+  assert.equal(
+    later.mutants[1].name,
+    "drop-cache-tokens-from-request-threshold",
+  );
+  assert.deepEqual(
+    candidatePreflightBehaviorSpec(
+      taskId,
+      NATIVE_TASK_EDITION_2,
+      NATIVE_TASK_ERRATA_21,
+    ),
+    { sourcePath: later.sourcePath, mutants: later.mutants.slice(0, 1) },
+  );
+});
 
 test("a preflight pass covers only the precise files present in the delivery", () => {
   const files = (digest) => [{ path: "test.js", digest }];
