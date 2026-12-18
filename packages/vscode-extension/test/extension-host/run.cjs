@@ -39,6 +39,10 @@ const {
 const { runElectronMainHostJourney } = require("./electron-main-journey.cjs");
 const { collectLoopbackDiagnostic } = require("./loopback-diagnostic.cjs");
 const {
+  downloadAndUnzipVSCode,
+  runVSCodeCommand,
+} = require("./electron-tool.cjs");
+const {
   resolveConfiguredRuntime,
   runConfiguredVsCodeCommand,
 } = require("./configured-runtime.cjs");
@@ -1646,8 +1650,7 @@ async function main() {
   let evidenceError = null;
   let vscodeExecutablePath = null;
   try {
-    const { downloadAndUnzipVSCode, runTests, runVSCodeCommand } =
-      requireTestElectron();
+    const { runTests } = requireTestElectron();
     const runCommand = configuredRuntime
       ? (args) => runConfiguredVsCodeCommand(configuredRuntime, args)
       : (args) => runVSCodeCommand(args, downloadOptions);

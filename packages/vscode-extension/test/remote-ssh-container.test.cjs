@@ -426,6 +426,72 @@ test("container startup failure remains the original failure without another pul
   assert.equal(observation.fallbackReason, null);
 });
 
+test("an aborted VS Code download releases its extractor before retry", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-electron-download-"));
+  const preload = path.join(root, "fixture.cjs");
+  const extractorPid = path.join(root, "extractor-pid");
+  t.after(() => {
+    fs.rmSync(preload, { force: true });
+    fs.rmSync(extractorPid, { force: true });
+    fs.rmdirSync(root);
+  });
+  fs.writeFileSync(
+    preload,
+    `
+    const { spawn } = require("node:child_process");
+    const Module = require("node:module");
+    const load = Module._load;
+    Module._load = function (id, ...args) {
+      if (id !== "@vscode/test-electron") return load.call(this, id, ...args);
+      return {
+        async downloadAndUnzipVSCode({ version, extractorPid }) {
+          if (version !== "interrupted") return "/verified/code";
+          const extractor = spawn(process.execPath, ["-e", "process.stdin.resume();"], {
+            stdio: ["pipe", "ignore", "ignore"],
+          });
+          await require("node:events").once(extractor, "spawn");
+          require("node:fs").writeFileSync(extractorPid, String(extractor.pid));
+          throw new Error("aborted", { cause: Object.assign(new Error("reset"), { code: "ECONNRESET" }) });
+        },
+        async runVSCodeCommand(args) { return { stdout: args.join(" "), stderr: "" }; },
+      };
+    };
+  `,
+  );
+  const worker = require.resolve("./extension-host/electron-tool.cjs");
+  const actual = spawnSync(
+    process.execPath,
+    [
+      "--require",
+      preload,
+      "-e",
+      `
+    const assert = require("node:assert/strict");
+    const { readFileSync } = require("node:fs");
+    const { setTimeout: wait } = require("node:timers/promises");
+    const electron = require(${JSON.stringify(worker)});
+    const extractorPid = ${JSON.stringify(extractorPid)};
+    const exists = (pid) => {
+      try { process.kill(pid, 0); return true; }
+      catch (error) { if (error.code === "ESRCH") return false; throw error; }
+    };
+    (async () => {
+      await assert.rejects(electron.downloadAndUnzipVSCode({ version: "interrupted", extractorPid }),
+        (error) => error.message === "aborted" && error.cause.code === "ECONNRESET");
+      const pid = Number(readFileSync(extractorPid, "utf8"));
+      for (let tries = 0; tries < 50 && exists(pid); tries++) await wait(20);
+      assert.ok(!exists(pid), "extractor remained running after worker exit");
+      assert.equal(await electron.downloadAndUnzipVSCode({ version: "stable" }), "/verified/code");
+      assert.deepEqual(await electron.runVSCodeCommand(["--version"]), { stdout: "--version", stderr: "" });
+    })().catch((error) => { console.error(error); process.exitCode = 1; });
+  `,
+    ],
+    { timeout: 8000, encoding: "utf8" },
+  );
+  assert.ifError(actual.error);
+  assert.equal(actual.status, 0, actual.stderr);
+});
+
 test("Remote-SSH supply-chain identity pins both transport and install bytes", () => {
   assert.deepEqual(runner.PINNED_REMOTE_SSH, {
     id: "ms-vscode-remote.remote-ssh",
