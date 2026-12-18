@@ -1,5 +1,9 @@
 # chainlesschain CLI
 
+## CLI 0.166.192 release candidate
+
+This candidate pairs with VS Code **0.37.228** and JetBrains **0.4.242**. During opted-in draft preflight, it explains missing return fields and invalid LK pricing fixtures at the failing call. Preflight checks the saved draft in an isolated Linux checker and reports bounded diagnostics. Independent acceptance still runs separately. The current verified installation instructions are below.
+
 ## CLI 0.166.191 and IDE pairing
 
 CLI **0.166.191** pairs with Open VSX **0.37.227** and JetBrains **0.4.241**. All three are available. Run `npm i -g chainlesschain@0.166.191 --registry https://registry.npmjs.org`, restart the host, then run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.191) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.227) · [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1238862) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-191.html)

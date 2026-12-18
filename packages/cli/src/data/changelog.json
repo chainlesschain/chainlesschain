@@ -3,6 +3,19 @@
   "releases": [
     {
       "productVersion": null,
+      "cliVersion": "0.166.192",
+      "cliVersions": ["0.166.192"],
+      "date": "2026-12-18",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.192 (candidate, 2026-12-18)",
+          "body": "- Show missing return fields and invalid LK pricing fixture arguments at the failing call during saved-draft verification.\n- Verify that a late approval reply cannot settle the next request. Clarify valid inputs for pricing, transcript pagination, and draft recovery regressions.\n- Pair CLI 0.166.192 with VS Code 0.37.228 and JetBrains 0.4.242 after publication checks."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
       "cliVersion": "0.166.191",
       "cliVersions": ["0.166.191"],
       "date": "2026-12-18",

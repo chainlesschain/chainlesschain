@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - cc CLI 0.166.192 (candidate, 2026-12-18)
+
+- Show missing return fields and invalid LK pricing fixture arguments at the failing call during saved-draft verification.
+- Verify that a late approval reply cannot settle the next request. Clarify valid inputs for pricing, transcript pagination, and draft recovery regressions.
+- Pair CLI 0.166.192 with VS Code 0.37.228 and JetBrains 0.4.242 after publication checks.
+
 ### Fixed - cc CLI 0.166.191 (candidate, 2026-12-18)
 
 - Retry an authorized atomic replacement after a transient Windows sharing violation. Recheck the file and staged bytes before each retry and preserve concurrent edits.

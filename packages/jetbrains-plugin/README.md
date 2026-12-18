@@ -2,7 +2,7 @@
 
 ## Release compatibility
 
-Plugin **0.4.241** recommends `chainlesschain@0.166.191`. It displays canonical context digest errors in draft preflight.
+Plugin **0.4.242** recommends `chainlesschain@0.166.192`. This candidate displays missing return fields and invalid LK pricing response diagnostics during draft preflight.
 
 ## Verified Marketplace pairing on 2026-12-18
 

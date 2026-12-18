@@ -4,7 +4,7 @@ ChainlessChain agent workspace for VS Code-compatible editors with streaming cha
 
 ## Release pairing
 
-Version **0.37.227** recommends CLI **`0.166.191`**. It displays canonical context digest errors in draft preflight. [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.227)
+Version **0.37.228** recommends CLI **`0.166.192`**. This candidate displays missing return fields and invalid LK pricing response diagnostics during draft preflight.
 
 ## Current release
 
