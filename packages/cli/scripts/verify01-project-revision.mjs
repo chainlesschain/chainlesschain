@@ -349,7 +349,7 @@ const taskErrata20 = {
     "分别使用能力目录、费率查找和费用估算的实际返回字段。LK 账单夹具中的输入和输出单价已经应用折扣，预期值取构造的单价。Ark 第三方反例须核对末段型号属于未受支持的第三方家族。",
   "verify-04":
     "选 LK 目录与冻结阶梯价表共有的型号。用离线 LK usage 响应调用 normalizeLkAccountPart，核对完整型号、算力单位、已扣实额及退款。分别断言金额，允许其余未设置的计数字段按接口返回空值。\n" +
-    "另用冻结的美元费率验证同一型号的逐请求计价。用 llm-pricing.js 导出的 lookupRate 确认 terms.longContext，并依据返回的 threshold、inputMultiplier 和 outputMultiplier 独立计算费用。调用 session-usage.js 导出的 aggregateUsage，将请求用量置于逐个 token_usage 事件的 data.usage，再将聚合结果交给 llm-pricing.js 的 priceRollup。用模型行的匹配标记和计费调用数量确认数据实际进入计价。保持两组请求数及各 token 分量总数分别相同，至少一组同时有阶梯两侧的请求，保持服务档、区域和其他计价条件相同。用另一对单次请求验证缓存输入使其跨过边界，输入各分量只计一次，两个对照均不预填计算结果。按所选模型的条款设置缓存写入时长分量。所有数据离线构造。",
+    "另用冻结的美元费率验证同一型号的逐请求计价。llm-pricing.js 的 lookupRate 返回每百万 token 的 in 和 out 基础费率，以及 terms 中的缓存和长上下文倍率。依据所选模型的条款和阈值独立计算费用。调用 session-usage.js 导出的 aggregateUsage，将请求用量置于逐个 token_usage 事件的 data.usage，再将聚合结果交给 llm-pricing.js 的 priceRollup。用模型行的匹配标记和计费调用数量确认数据实际进入计价。保持两组请求数及各 token 分量总数分别相同，至少一组同时有阶梯两侧的请求，保持服务档、区域和其他计价条件相同。用另一对单次请求验证缓存输入使其跨过边界，输入各分量只计一次，两个对照均不预填计算结果。按所选模型的条款设置缓存写入时长分量。所有数据离线构造。",
   "verify-06":
     taskErrata19["verify-06"] +
     "核对 addTask 真正调用的准入错误。若拒绝来自路由器，以该调用点的公开错误为准；保留对分解和通知均未发生的独立断言。",

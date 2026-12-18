@@ -146,6 +146,8 @@ Linux CLI `verify-04` 的第二次纠正稿调用了未导出的 `aggregateSessi
 
 失败交付的最后一次纠正使用了全部 72 次物理请求，其中 95 次文件读取、89 次搜索，发生了 29 次上下文压缩。提供商规划证据把 LK 自定义连接的 32,768 token 标为 `generic-default`，该数值是本地回退估算。当前记录还缺 LK 对该端点和型号的明确窗口上限。 [原生交付轨迹](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17158484742)
 
+将 `verify-04` 原稿放回同一冻结源码的独立目录，工程回放复现了两条导入失败。仅换成实际导出的 `aggregateUsage` 后，两个金额预期仍为 `NaN`。原稿从查价结果读取了未返回的每 token 费率字段。按公开的每百万 token `in`、`out` 和缓存倍率独立计算后，原稿的三个场景均通过本地回放。原交付及其 44/45 独立成绩保持原样。 [原始交付](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17158484742)
+
 修订 20 明确上述任务实际依赖的公开接口、字段和夹具前提，并将问题修订应用到复用任务的首装样本。独立验收规格、行为变异和交付路径与修订 19 相同。首轮达到 45/45 需要一份新运行的独立回执。 [题目修订 20](../../../cli/verify01-project-revisions/2026-12-18-lk-task-edition-2-errata-20.json)
 
 ## 同期 JetBrains 宿主回归
