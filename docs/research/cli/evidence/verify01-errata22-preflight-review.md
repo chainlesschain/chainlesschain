@@ -13,3 +13,19 @@ Linux 样本复现了预检的通用覆盖缺口。检查器只选择第一个�
 原始第二轮 Linux 草稿按回执中的摘要回放。未改实现上 5 项通过，首个对照能触发断言失败，新增的后续检查发现了它遗漏的缓存分量。改好的夹具通过 6 项断言，能识别该题登记的 6 个独立行为更改。两项 Windows 交付的工程回放确认公开契约分别是更新后通过 `rewind` 核验和省略未选中的可选字段。新的题目修订覆盖对应首次安装样本。 [题目登记](../verify01-project-revisions/2026-12-19-lk-task-edition-2-errata-22.json)
 
 公开包的验证入口原来只读取扁平的 IDE 发布记录。用 0.166.192 的实际嵌套工作流与回读记录复现了读取失败。现在可绑定两种记录，同时校验版本、源码、标签、工作流结果和公开包证据。新一轮可用发布源绑定的三款公开包原生执行。 [包组合](../verify01-package-sets/2026-12-19-lk-public192-errata22-v8.json) · [发布回执](./release192-public/publication.json)
+
+## 三个样本的原生复跑
+
+`v2-errata-22` 使用 CLI 0.166.192、Open VSX 0.37.228、JetBrains 0.4.242。三项首次独立验收全部计分，通过 1/3。Windows JetBrains 恢复了一次提供方请求并完成交付。三个样本在上一题版的首轮都未通过。36+9 历史评分按各题版回执复现。
+
+| 样本及原生入口                                      | 首次独立验收                              | 回执                                                                            |
+| --------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------- |
+| `first-run-linux-cli`，Linux CLI                    | 通过，4 个候选用例检测了 6 个登记行为更改 | [`f4f1ca50`](https://github.com/longfa/chainlesschain/actions/runs/50399639723) |
+| `verify-28`，Windows CLI                            | 失败，启用结构化表单后查询不存在的文本框  | [`9f7934fc`](https://github.com/longfa/chainlesschain/actions/runs/50399653819) |
+| `verify-09`，Windows JetBrains，替代计划 macOS 宿主 | 失败，压缩后的回退凭据用了压缩前的消息数  | [`9f163c63`](https://github.com/longfa/chainlesschain/actions/runs/50399646313) |
+
+Linux CLI 在首次交付前收到计价桶数量和金额差异提示，最终保存稿通过完整预检并提交独立验收。首次交付的摘要 `sha256:2a70c0c8f381babdc76f9912869d76c429c89a728ccadd6d161288a41a12aabf` 与通过预检的稿件一致。两项 Windows 运行记录的执行预检状态为 `unsupported-host`。
+
+`verify-28` 第一轮修正改用正确的控件时丢掉了 `elicitation` 标志，回执摘要以 `c985de06` 开头。第二轮恢复标志，却更换了 schema 顺序，预期标签和草稿字段表没有跟随这次更改，回执摘要以 `30d53934` 开头。工程回放对齐三处声明后通过 2 项用例，能够检测迟到快照覆盖用户输入。正式记录为两轮修正后仍失败。 [Windows CLI 工作流](https://github.com/longfa/chainlesschain/actions/runs/50399653819)
+
+`verify-09` 工程回放核对了压缩后可见消息数与原始历史序号上界两个量。前者进入回退凭据，后者用于校验保留条目对应的历史位置。工程稿通过正常来源对照，忽略来源摘要的行为更改触发了断言失败。 [Windows JetBrains 工作流](https://github.com/longfa/chainlesschain/actions/runs/50399646313)
