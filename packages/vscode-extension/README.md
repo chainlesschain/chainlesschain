@@ -4,7 +4,7 @@ ChainlessChain agent workspace for VS Code-compatible editors with streaming cha
 
 ## Release pairing
 
-Version **0.37.228** recommends CLI **`0.166.192`**. It displays missing return fields and invalid LK pricing response diagnostics during draft preflight.
+Version **0.37.229** recommends CLI **`0.166.193`** and retains the established bridge compatibility.
 
 ## Current release
 

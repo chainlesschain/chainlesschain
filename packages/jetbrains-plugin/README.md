@@ -2,7 +2,7 @@
 
 ## Release compatibility
 
-Plugin **0.4.242** recommends `chainlesschain@0.166.192`. It displays missing return fields and invalid LK pricing response diagnostics during draft preflight.
+Plugin **0.4.243** recommends `chainlesschain@0.166.193` and retains the established bridge compatibility.
 
 ## Verified Marketplace pairing on 2026-12-19
 

@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - cc CLI 0.166.193 (candidate, 2026-12-19)
+
+- Keep surrounding assertion lines in the shared VERIFY01 checker feedback so users and agents can see reordered fields.
+- Clarify the history rewind and structured form contracts. Authorized campaigns can use up to three independently checked corrections.
+- Pair CLI 0.166.193 with Open VSX 0.37.229 and JetBrains 0.4.243 after publication checks.
+
 ### Fixed - cc CLI 0.166.192 (candidate, 2026-12-18)
 
 - Show missing return fields and invalid LK pricing fixture arguments at the failing call during saved-draft verification.

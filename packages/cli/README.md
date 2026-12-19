@@ -1,5 +1,9 @@
 # chainlesschain CLI
 
+## CLI 0.166.193 release pairing
+
+The release candidate pairs CLI **0.166.193** with Open VSX **0.37.229** and JetBrains **0.4.243**. Install the CLI after publication with `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org`, restart the host, then run `cc --version` and `cc doctor`. The shared VERIFY01 checker retains nearby assertion lines in its feedback. VERIFY01 campaigns require explicit authorization and record independent acceptance by round. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
+
 ## CLI 0.166.192 and IDE pairing
 
 CLI **0.166.192** pairs with Open VSX **0.37.228** and JetBrains **0.4.242**. Run `npm i -g chainlesschain@0.166.192 --registry https://registry.npmjs.org`, restart the host, then run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.192) · [Open VSX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.228/file/chainlesschain.chainlesschain-ide-0.37.228.vsix) · [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239200) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-192.html)

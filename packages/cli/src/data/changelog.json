@@ -3,6 +3,19 @@
   "releases": [
     {
       "productVersion": null,
+      "cliVersion": "0.166.193",
+      "cliVersions": ["0.166.193"],
+      "date": "2026-12-19",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.193 (candidate, 2026-12-19)",
+          "body": "- Keep surrounding assertion lines in the shared VERIFY01 checker feedback so users and agents can see reordered fields.\n- Clarify the history rewind and structured form contracts. Authorized campaigns can use up to three independently checked corrections.\n- Pair CLI 0.166.193 with Open VSX 0.37.229 and JetBrains 0.4.243 after publication checks."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
       "cliVersion": "0.166.192",
       "cliVersions": ["0.166.192"],
       "date": "2026-12-18",
