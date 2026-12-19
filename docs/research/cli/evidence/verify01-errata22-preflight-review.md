@@ -51,3 +51,27 @@ Linux CLI 在首次交付前收到计价桶数量和金额差异提示，最终�
 重新运行 `verify-28` 第二轮的原交付时，Vitest 报告 `Toppings` 和 `Confirmed` 的位置互换。公共差异报告删掉了中间的 `Confirmed`，回执只剩一行删除和一行新增，两行都是 `Toppings`。这一格式化规则由 CLI、VS Code 和 JetBrains 的独立验收共用。第 23 版保留差异行相邻的上下文。用原交付再次回放，反馈显示了字段的移动，原实现上的断言仍判失败。 [触发回执](https://github.com/longfa/chainlesschain/actions/runs/50399653819)
 
 `verify-09` 的题面区分压缩后可见消息数、当前历史序号上界和 `rewind` 返回的截断位置。`verify-28` 明确结构化表单标志、字段顺序以及枚举选项对应的独立控件。对应首次安装的 JetBrains 样本使用同一份修订题面。验收沿用原登记的行为检查。在冻结源码上，修正后的工程稿通过 3 项原实现用例，检测到了两题的全部 5 个行为更改。 [题目登记](../verify01-project-revisions/2026-12-19-lk-task-edition-2-errata-23.json) · [包组合](../verify01-package-sets/2026-12-19-lk-public192-errata23-v8.json)
+
+第 23 版使用同一组公开包定向复跑。三项均完成首次独立验收，首轮得分为 2/3。
+
+| 样本与原生入口                                     | 首轮独立验收                     | 回执                                                                            |
+| -------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------- |
+| `verify-09`，Windows JetBrains 替代计划 macOS 宿主 | 通过，2 个用例检出 4 个行为更改  | [`23acc94e`](https://github.com/longfa/chainlesschain/actions/runs/50412342683) |
+| `first-run-darwin-jetbrains`，Linux JetBrains 替代 | 通过，2 个用例检出 4 个行为更改  | [`5c41af48`](https://github.com/longfa/chainlesschain/actions/runs/50412342686) |
+| `verify-28`，Windows CLI                           | 失败，可选字段预期与 schema 不符 | [`58c187e0`](https://github.com/longfa/chainlesschain/actions/runs/50412342709) |
+
+Linux JetBrains 做首次交付前，预检在第 27 行发现 `compact` 的入参结构错误。按预检摘要回放初稿复现了两个 `map` 调用错误。Agent 将投影后的消息放进 `messages`，将规范条目放进 `canonical.outputItems`，同一原生运行里的预检复查通过。正式提交的摘要 `sha256:3bff056f99bd8a089a890af3a64e299b006b587c8d336975e3cc1bf77b917c3d` 与成功的预检复查一致。
+
+Windows 表单首轮把 schema 里的两个可选选项组当成一必填一可选，独立验收显示漏算了 `speed` 的空占位项，且错误期待未选择的 `speed` 出现在提交对象中。按真实 schema 和 DOM 控件数修正工程稿后，两项用例通过，迟到快照覆盖用户输入仍触发断言失败。 [Windows CLI 工作流](https://github.com/longfa/chainlesschain/actions/runs/50412342709)
+
+第一轮原生修正收到相邻差异行和原稿调用点，修正了空占位和提交对象断言。独立验收随后发现控件总数断言仍把结构化表单里不存在的辅助输入框计入，预期 7 个而实际有 6 个。回执为 `sha256:5eefaceb6a10a5bf79f98ef2667f64db7c271cff3416b329134492da46948006`，原交付稿回放复现了该差异。 [第一轮独立验收](https://github.com/longfa/chainlesschain/actions/runs/50412342709)
+
+第二轮原生修正按实际渲染的 schema 控件核对数量和顺序，保留了占位项和提交行为的断言。独立验收通过全部 14 项基线、2 项候选用例及迟到快照行为对照。回执为 `sha256:b410a299a0447656c6fb0a34c607ae808fdff87b5cdd826ed3683e8782fc5adc`，绑定首轮和第一轮修正的失败回执。 [第二轮独立验收](https://github.com/longfa/chainlesschain/actions/runs/50412342709/job/155562090634)
+
+| 第 23 版定向复跑 | 本阶段通过 | 累计通过 |
+| ---------------- | ---------: | -------: |
+| 首轮             |        2/3 |      2/3 |
+| 第一轮修正       |        0/1 |      2/3 |
+| 第二轮修正       |        1/1 |      3/3 |
+
+三个定向样本全部计分，外部中断和待验收均为 0。两个 Windows 原生入口的隔离预检状态为 `unsupported-host`。
