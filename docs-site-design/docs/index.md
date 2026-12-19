@@ -4,7 +4,7 @@ layout: home
 hero:
   name: ChainlessChain
   text: 系统设计文档
-  tagline: "CLI 0.166.192 草稿反馈与独立验收"
+  tagline: "CLI 0.166.193 断言反馈与独立验收"
   image:
     src: /logo.png
     alt: ChainlessChain Logo
@@ -21,9 +21,9 @@ hero:
 
 features:
   - icon: 📄
-    title: 文件诊断与草稿版本
-    details: "命名导入诊断复用授权读取。签名预检按草稿内容绑定结果，交付前核对新版本。"
-    link: /release-runtime-update-2026-12-18-192
+    title: 断言反馈与修正轮次
+    details: "共用检查器保留断言差异附近的内容。明确授权的评估最多可进行三次独立验收后的修正。"
+    link: /release-runtime-update-2026-12-19-193
   - icon: 🏢
     title: 组织目标、授权记忆与站内通知（主线）
     details: 历史产品 .140 已包含显式巡检、多级审批、独立验收、共享记忆与授权通知；当前 .145 独立发行，记忆不自动注入模型。
@@ -96,7 +96,7 @@ features:
 
 ## 当前运行时与发行（2026-12-18）
 
-CLI **0.166.192**、Open VSX **0.37.228** 和 JetBrains **0.4.242** 均已公开。设计说明覆盖 草稿诊断及独立验收。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-192.html) · [运行时设计](./release-runtime-update-2026-12-18-192)
+CLI **0.166.193**、Open VSX **0.37.229** 和 JetBrains **0.4.243** 均已公开。设计说明记录共用检查器如何保留断言上下文，以及桌面 **v5.0.3.147** 的发行顺序和资产核验。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-19-193.html) · [运行时设计](./release-runtime-update-2026-12-19-193)
 
 VERIFY01 候选首轮通过 35/45，两次纠正后通过 44/45，其中独立首装 9/9。 [验收回执](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
 

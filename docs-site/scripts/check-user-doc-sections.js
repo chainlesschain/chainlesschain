@@ -35,6 +35,7 @@ const shortReleaseGuides = new Set([
   "cli-ide-update-2026-12-17-190.md",
   "cli-ide-update-2026-12-18-191.md",
   "cli-ide-update-2026-12-18-192.md",
+  "cli-ide-update-2026-12-19-193.md",
   "cli-ide-update-2026-12-17-189.md",
 ]);
 const releaseGuideSections = ["安装", "运行时变化"].map((name) => ({

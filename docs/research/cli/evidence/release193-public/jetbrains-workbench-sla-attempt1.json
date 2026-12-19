@@ -44,6 +44,20 @@
       "afterCommandP95Ms": 477
     }
   ],
-  "finding": "The 2025.2 slowdown spans preview, command and observation. The runtime path and the SLA scenario were unchanged between the two release commits. The runner image changed; these runs do not isolate the image as the cause.",
+  "matchedRerun": {
+    "workflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/50439803895/attempts/2",
+    "job": "https://github.com/chainlesschain/chainlesschain/actions/runs/50439803895/job/155644860608",
+    "sameReleaseCommit": true,
+    "ide": "2025.2",
+    "runnerImage": "20261215.0925.1",
+    "endToEndP50Ms": 896,
+    "endToEndP95Ms": 1309,
+    "samplesAtOrAboveThreshold": 0,
+    "previewP95Ms": 449,
+    "commandP95Ms": 277,
+    "afterCommandP95Ms": 577,
+    "conclusion": "success"
+  },
+  "finding": "The 2025.2 slowdown spans preview, command and observation. The runtime path and SLA scenario were unchanged between releases. The retry passed at the same commit on a separate host with the same runner image, so the evidence does not attribute the first failure to an image or product regression.",
   "validationDefect": "The SLA exception discarded the combined Workbench phase receipt even when the measurement was structurally valid. The follow-up keeps the evidence and preserves the same failure threshold."
 }

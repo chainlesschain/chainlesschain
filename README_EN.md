@@ -2,6 +2,14 @@
 
 ## Current CLI / IDE release
 
+CLI **0.166.193**, Open VSX **0.37.229**, and JetBrains **0.4.243** are available. Run `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org`, restart the terminal or editor, and run `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.193) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.229) · [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-19-193.html)
+
+CLI CI and CLI Strict Sandbox passed on Linux, Windows and macOS. VERIFY01 preserves assertion context, clarifies history rewind and structured form tasks, and supports up to three corrections with explicit authorization. This release ran no full 36+9 campaign. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**. [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50438030909)
+
+Desktop **v5.0.3.147** is available for Windows, macOS and Linux. Mobile downloads use **v5.0.3.145**. [Desktop release](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.147) · [Mobile release](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.145)
+
+## CLI 0.166.192 public pairing
+
 CLI **0.166.192**, Open VSX **0.37.228**, and JetBrains **0.4.242** are available. Run `npm i -g chainlesschain@0.166.192 --registry https://registry.npmjs.org`, restart the terminal or editor, and run `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.192) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.228) · [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239200) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-192.html)
 
 This release improves draft preflight diagnostics for missing result fields and LK pricing fixtures. CLI CI and CLI Strict Sandbox passed on Linux and Windows, with macOS hosted capacity deferred in the npm gate. Both IDE extensions passed their full host matrices. VERIFY01 independent acceptance recorded 28/45 on the first pass, 37/45 after the first correction, and 42/45 after the second. Automatic promotion remains on hold (**NOT_PAID_READY / NOT_ADMITTED / HOLD**). [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50316157020) · [Independent acceptance](https://github.com/longfa/chainlesschain/actions/runs/50311584890)

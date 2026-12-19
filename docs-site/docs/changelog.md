@@ -1,5 +1,9 @@
 # 更新日志
 
+## 2026-12-19 CLI 0.166.193、IDE 插件与桌面版
+
+CLI **0.166.193**、Open VSX **0.37.229** 和 JetBrains **0.4.243** 共用保留断言上下文的 VERIFY01 验收反馈。已授权的 36+9 评估最多允许三轮独立验收后的修正。桌面版 **v5.0.3.147** 提供 Windows、macOS 和 Linux 安装包。 [升级指南](./chainlesschain/cli-ide-update-2026-12-19-193)
+
 ## 2026-12-19 CLI 0.166.192 与 IDE 配套更新
 
 CLI **0.166.192**、Open VSX **0.37.228** 和 JetBrains **0.4.242** 均已公开。本版改进草稿返回值和 LK 计价夹具的诊断。 [升级指南](./chainlesschain/cli-ide-update-2026-12-18-192)

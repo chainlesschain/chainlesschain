@@ -4,7 +4,7 @@ layout: home
 hero:
   name: ChainlessChain
   text: 去中心化个人 AI 管理平台
-  tagline: "CLI 0.166.192 草稿反馈与独立验收"
+  tagline: "CLI 0.166.193、IDE 插件和桌面版"
   image:
     src: /logo.png
     alt: ChainlessChain Logo
@@ -22,8 +22,8 @@ hero:
 features:
   - icon: 📄
     title: CLI 与 IDE 升级指南
-    details: "安装配套插件，查看命名导入提示、写入授权和大文件续读的用法。"
-    link: /chainlesschain/cli-ide-update-2026-12-18-192
+    details: "获取配套插件和客户端，了解验收反馈与评估授权。"
+    link: /chainlesschain/cli-ide-update-2026-12-19-193
   - icon: 🔗
     title: CLI / IDE 与桌面目标草稿
     details: "在 CLI 或 IDE 继续桌面目标草稿时，使用匹配的客户端构建并完成显式授权和原生确认。"
@@ -74,8 +74,8 @@ features:
     link: /chainlesschain/desktop-model-governance
   - icon: 🧑‍💻
     title: CLI 和 IDE 配套版本
-    details: "Open VSX 0.37.228 和 JetBrains 0.4.242 均已公开，推荐配套 CLI 0.166.192。"
-    link: /chainlesschain/cli-ide-update-2026-12-18-192
+    details: "Open VSX 0.37.229 和 JetBrains 0.4.243 推荐配套 CLI 0.166.193。"
+    link: /chainlesschain/cli-ide-update-2026-12-19-193
   - icon: 🔐
     title: 安全优先
     details: 本地优先、权限控制、会话恢复、Process Broker、跨平台沙箱与加密配置清单共同保护 Agent 执行边界。
@@ -102,7 +102,7 @@ features:
 
 ## 当前公开版本（2026-12-18）
 
-CLI **0.166.192** 已在 npm 公开，配套 Open VSX **0.37.228** 和 JetBrains **0.4.242**。升级指南包含商店状态、草稿预检和独立验收说明。 [升级指南](./chainlesschain/cli-ide-update-2026-12-18-192) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-18-192.html)
+CLI **0.166.193** 配套 Open VSX **0.37.229** 和 JetBrains **0.4.243**。桌面版为 **v5.0.3.147**，移动端使用 **v5.0.3.145**。升级指南提供各渠道下载和 VERIFY01 验收记录。 [升级指南](./chainlesschain/cli-ide-update-2026-12-19-193) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-19-193.html)
 
 VERIFY01 候选首轮通过 35/45，两次纠正后通过 44/45，其中独立首装 9/9。 [验收回执](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
 

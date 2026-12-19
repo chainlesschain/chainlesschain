@@ -39,8 +39,7 @@ const items = english
     </p>
     <p class="mt-3 text-sm text-muted">
       {english ? releaseStatus.productCandidateStatusEn : releaseStatus.productCandidateStatusZh}
-      {english ? " New native v6 creation/model drafts require matching newer desktop builds. " : " 新增原生 v6 创建/模型草稿需要匹配的新桌面构建。"}
-      <a class="text-ember hover:underline" href="https://docs.chainlesschain.com/chainlesschain/installation.html">{english ? "Client download status ↗" : "客户端历史与下载状态 ↗"}</a>
+      <a class="text-ember hover:underline" href="https://docs.chainlesschain.com/chainlesschain/installation.html">{english ? "Client downloads ↗" : "客户端下载 ↗"}</a>
     </p>
     {showVsCodeCandidate && (
       <p class="mt-3 text-sm text-muted">
@@ -113,6 +112,12 @@ const items = english
       {english
         ? `Public .138 retest: 2/4 accepted. verify-08 and verify-36 passed candidate tests but exhausted 20/20 author turns before review. All 80/80 physical requests have complete usage records. Sol original frozen-project history ${releaseStatus.cumulativeAcceptedDeliveries}/${releaseStatus.totalTaskSamples}, previous .137 0/5 and the image follow-up 0/1 retain separate scopes. Accepted samples are skipped in later retests; engineering checks and publication add no model acceptance.`
         : `公开 .138 四项复验 2/4：verify-08、verify-36 的候选测试通过，但作者阶段 20/20 轮耗尽，未进入审阅，仍失败。80/80 个物理请求用量完整。Sol 原冻结项目历史 ${releaseStatus.cumulativeAcceptedDeliveries}/${releaseStatus.totalTaskSamples}、前轮 .137 的 0/5 与图像专项 0/1 分别保留；已通过项后续跳过，工程检查与发布不增加模型通过数。`}
+    </p>
+    <p class="mt-3 text-sm text-muted">
+      {english
+        ? "The three targeted VERIFY01 samples scored 2/3 on the first pass and 3/3 after two corrections. Windows isolated preflight remains unavailable. The full 36+9 campaign requires explicit authorization and was not run for this release."
+        : "VERIFY01 三个定向样本首轮通过 2/3，第二轮修正后累计通过 3/3。Windows 隔离预检暂不可用。完整 36+9 评估需单独授权，本次发布未运行。"}
+      <a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>{english ? "Upgrade and acceptance notes ↗" : "升级与验收说明 ↗"}</a>
     </p>
     <p class="mt-3 text-sm text-muted">
       {english

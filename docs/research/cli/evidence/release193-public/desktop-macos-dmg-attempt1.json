@@ -12,5 +12,10 @@
   "validatedLabels": [
     "ChainlessChain 5.0.3-alpha.147",
     "ChainlessChain 5.0.3-alpha.147-arm64"
-  ]
+  ],
+  "correctedRelease": {
+    "source": "1fb18134dddf9b60b10ed955b9f266aaae547051",
+    "workflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/50452267550",
+    "supersededRetry": "https://github.com/chainlesschain/chainlesschain/actions/runs/50447148252/attempts/2"
+  }
 }

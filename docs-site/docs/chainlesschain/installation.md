@@ -1,6 +1,6 @@
 # ChainlessChain 安装部署
 
-> CLI **0.166.192** 配对 Open VSX **0.37.228** 和 JetBrains **0.4.242**。各插件的下载状态见升级指南。客户端 **v5.0.3.145** 由官方仓库独立发行。 [IDE 配对与商店状态](./cli-ide-update-2026-12-18-192) · [客户端下载](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.145)
+> CLI **0.166.193** 配对 Open VSX **0.37.229** 和 JetBrains **0.4.243**。桌面客户端为 **v5.0.3.147**，移动客户端为 **v5.0.3.145**。 [IDE 配对与商店状态](./cli-ide-update-2026-12-19-193) · [桌面下载](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.147) · [移动下载](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.145)
 
 > **2026-11-09 历史核对**：当时公开组合为 CLI **0.166.145**、Open VSX **0.37.181**、JetBrains **0.4.198**，两款 IDE 推荐 CLI .145；产品 **v5.0.3.145** 独立发行。以下 .145 文件名、系统要求与旧门禁记录保留历史范围，不证明当前旧下载源仍可用。
 
@@ -8,7 +8,7 @@
 
 终端 Agent 使用 npm CLI，浏览器工作台由 `cc ui` 启动，IDE 插件安装后连接 CLI。桌面与移动端按操作系统和架构选择独立安装包。仅使用 CLI 和云端模型时，可直接配置模型并开始使用。
 
-[系统概述](./overview) · [本轮升级指南](./cli-ide-update-2026-12-18-192) · [配置说明](./configuration)
+[系统概述](./overview) · [本轮升级指南](./cli-ide-update-2026-12-19-193) · [配置说明](./configuration)
 
 ## 核心特性
 
@@ -49,11 +49,11 @@ Android / iOS 要求按历史产品 .145 的发行源码核对，不能从源码
 ```bash
 node --version
 npm --version
-npm i -g chainlesschain@0.166.192 --registry https://registry.npmjs.org
+npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org
 cc --version
 ```
 
-安装后应显示 `0.166.192`。若 `cc` 指向系统 C 编译器或另一个工具，使用完整命令 `chainlesschain --version`，并核对 npm 全局可执行目录是否在当前终端的 PATH 中。
+安装后应显示 `0.166.193`。若 `cc` 指向系统 C 编译器或另一个工具，使用完整命令 `chainlesschain --version`，并核对 npm 全局可执行目录是否在当前终端的 PATH 中。
 
 ### 2. 初始化 CLI
 
@@ -79,42 +79,42 @@ cc ui
 
 ## PC 端安装
 
-客户端 **v5.0.3.145** 的 Windows、macOS 和 Linux 安装包由官方 GitHub 仓库提供。 [官方发行文件](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.145) · [官网桌面下载](https://www.chainlesschain.com/desktop)
+客户端 **v5.0.3.147** 的 Windows、macOS 和 Linux 安装包由官方 GitHub 仓库提供。 [官方发行文件](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.147) · [官网桌面下载](https://www.chainlesschain.com/desktop)
 
 按系统和架构对照下列文件名选择安装包。
 
 | 平台                | 该版本资产示例                                          | 安装方式                           |
 | ------------------- | ------------------------------------------------------- | ---------------------------------- |
-| Windows             | `ChainlessChain-Setup-5.0.3-alpha.145.exe`              | 运行安装程序，按向导完成安装       |
-| Windows Portable    | `ChainlessChain-Portable-5.0.3-alpha.145.exe`           | 使用便携版本，按其数据目录说明运行 |
-| macOS Apple Silicon | `ChainlessChain-5.0.3-alpha.145-arm64.dmg`              | 打开 DMG 并复制应用到 Applications |
-| macOS Intel         | `ChainlessChain-5.0.3-alpha.145.dmg`                    | 选择与 CPU 架构匹配的资产          |
-| Linux AppImage      | `ChainlessChain-5.0.3-alpha.145.AppImage`               | 赋予执行权限后运行                 |
-| Debian / Ubuntu     | `chainlesschain-desktop-vue_5.0.3-alpha.145_amd64.deb`  | 用系统包管理器安装本地 DEB         |
-| RPM 系统            | `chainlesschain-desktop-vue-5.0.3-alpha.145.x86_64.rpm` | 用对应系统包管理器安装本地 RPM     |
+| Windows             | `ChainlessChain-Setup-5.0.3-alpha.147.exe`              | 运行安装程序，按向导完成安装       |
+| Windows Portable    | `ChainlessChain-Portable-5.0.3-alpha.147.exe`           | 使用便携版本，按其数据目录说明运行 |
+| macOS Apple Silicon | `ChainlessChain-5.0.3-alpha.147-arm64.dmg`              | 打开 DMG 并复制应用到 Applications |
+| macOS Intel         | `ChainlessChain-5.0.3-alpha.147.dmg`                    | 选择与 CPU 架构匹配的资产          |
+| Linux AppImage      | `ChainlessChain-5.0.3-alpha.147.AppImage`               | 赋予执行权限后运行                 |
+| Debian / Ubuntu     | `chainlesschain-desktop-vue_5.0.3-alpha.147_amd64.deb`  | 用系统包管理器安装本地 DEB         |
+| RPM 系统            | `chainlesschain-desktop-vue-5.0.3-alpha.147.x86_64.rpm` | 用对应系统包管理器安装本地 RPM     |
 
-GitHub 发行标签为 `v5.0.3.145`，同一发行的桌面文件名包含 `5.0.3-alpha.145`。
+GitHub 发行标签为 `v5.0.3.147`，桌面文件名包含 `5.0.3-alpha.147`。
 
-仅对已持有并核验的历史 Linux 本地文件，在保存资产的目录执行：
+在保存已下载 Linux 文件的目录执行对应命令。
 
 ```bash
-chmod +x ChainlessChain-5.0.3-alpha.145.AppImage
-./ChainlessChain-5.0.3-alpha.145.AppImage
+chmod +x ChainlessChain-5.0.3-alpha.147.AppImage
+./ChainlessChain-5.0.3-alpha.147.AppImage
 
 # 或安装已下载的 Debian 资产
-sudo apt install ./chainlesschain-desktop-vue_5.0.3-alpha.145_amd64.deb
+sudo apt install ./chainlesschain-desktop-vue_5.0.3-alpha.147_amd64.deb
 ```
 
-首次启动按应用界面完成身份、存储和模型配置。原生创建、目标移交及模型草稿等新入口仍要求匹配的桌面实现，不能只凭 CLI .156 安装成功认定现有客户端具备这些能力。
+首次启动按应用界面完成身份、存储和模型配置。原生创建、目标移交与模型草稿使用对应桌面入口和授权流程。 [桌面目标草稿](./goal-drafts-current)
 
 ## IDE 插件安装
 
 | IDE                | 配套插件版本          | 商店入口                                                                              |
 | ------------------ | --------------------- | ------------------------------------------------------------------------------------- |
-| VS Code 兼容编辑器 | Open VSX **0.37.228** | [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.228) |
-| JetBrains          | **0.4.242**           | [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239200)  |
+| VS Code 兼容编辑器 | Open VSX **0.37.229** | [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.229) |
+| JetBrains          | **0.4.243**           | [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330)  |
 
-Open VSX **0.37.228** 和 JetBrains **0.4.242** 的推荐 CLI 版本均为 **0.166.192**。各插件的下载状态见升级指南。 [IDE 指南](./ide-plugin) · [商店状态](./cli-ide-update-2026-12-18-192)
+Open VSX **0.37.229** 和 JetBrains **0.4.243** 的推荐 CLI 版本均为 **0.166.193**。 [IDE 指南](./ide-plugin) · [商店状态](./cli-ide-update-2026-12-19-193)
 
 ## 移动端安装
 
@@ -176,12 +176,12 @@ CLI 默认配置在 `~/.chainlesschain/config.json`；桌面端还存在 Electro
 ### 更新到本页核对的 CLI 版本
 
 ```bash
-npm i -g chainlesschain@0.166.192 --registry https://registry.npmjs.org
+npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org
 chainlesschain --version
 chainlesschain doctor
 ```
 
-按[配套 IDE 发布状态](./cli-ide-update-2026-12-18-192)核对商店版本，升级后重启聊天宿主。桌面与移动客户端通过各自的安装包独立升级。
+按配套 IDE 发布状态核对商店版本，升级后重启聊天宿主。桌面与移动客户端通过各自的安装包独立升级。 [配套 IDE 发布状态](./cli-ide-update-2026-12-19-193)
 
 ### 安装后检查模型配置
 

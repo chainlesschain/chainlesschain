@@ -2,23 +2,23 @@
 
 ChainlessChain agent workspace for VS Code-compatible editors with streaming chat, inline assistance, governed review, sessions, automation, and a localhost MCP bridge.
 
-## Release pairing
-
-Version **0.37.229** recommends CLI **`0.166.193`** and retains the established bridge compatibility.
-
 ## Current release
 
-<!-- release228-status -->
+<!-- release229-status -->
 
-Open VSX version **0.37.228** pairs with public CLI `0.166.192`. Tag `ide-vscode-v0.37.228` identifies the verified extension.
+Open VSX version **0.37.229** pairs with public CLI `0.166.193`. Tag `ide-vscode-v0.37.229` identifies the verified extension.
 
 | Component                 | Current public status                           |
 | ------------------------- | ----------------------------------------------- |
-| VS Code extension         | **0.37.228**, verified on Open VSX              |
-| Recommended CLI           | **`chainlesschain@0.166.192`**, verified on npm |
+| VS Code extension         | **0.37.229**, verified on Open VSX              |
+| Recommended CLI           | **`chainlesschain@0.166.193`**, verified on npm |
 | Base bridge compatibility | `cc >= 0.162.190`                               |
 
-Install with `npm i -g chainlesschain@0.166.192 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. Using `@0.166.192` selects this pairing. [Download the verified VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.228/file/chainlesschain.chainlesschain-ide-0.37.228.vsix) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50348316704)
+Install with `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. [Download the verified VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.229/file/chainlesschain.chainlesschain-ide-0.37.229.vsix) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50439804128)
+
+### Previous verified release (0.37.228)
+
+Open VSX **0.37.228** pairs with public CLI **0.166.192**. [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50348316704)
 
 ### Previous verified release (0.37.227)
 
