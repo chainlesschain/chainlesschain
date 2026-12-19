@@ -638,7 +638,7 @@ export function verifyWorkbenchFixtureLedger(tracePath, readinessSamples) {
   };
 }
 
-export function verifyWorkbenchVisibilityMetrics(metricsPath) {
+export function verifyWorkbenchVisibilityMetrics(metricsPath, recordSummary) {
   if (!existsSync(metricsPath)) {
     throw new Error("Workbench visibility metrics are missing");
   }
@@ -765,12 +765,15 @@ export function verifyWorkbenchVisibilityMetrics(metricsPath) {
   const sorted = samples
     .map((sample) => sample.latencyMs)
     .sort((left, right) => left - right);
+  const p95LatencyMs = sorted[Math.ceil(sorted.length * 0.95) - 1];
+  const slaPassed = p95LatencyMs < WORKBENCH_NEEDS_INPUT_SLA_MS;
   const summary = {
     samples: samples.length,
     minLatencyMs: sorted[0],
     maxLatencyMs: sorted[sorted.length - 1],
-    p95LatencyMs: sorted[Math.ceil(sorted.length * 0.95) - 1],
+    p95LatencyMs,
     thresholdMs: WORKBENCH_NEEDS_INPUT_SLA_MS,
+    slaPassed,
     readinessSamples: readiness.length,
     readinessMinimumSamples: WORKBENCH_READINESS_MINIMUM_SAMPLES,
     readinessMaximumSamples: WORKBENCH_READINESS_MAXIMUM_SAMPLES,
@@ -787,7 +790,8 @@ export function verifyWorkbenchVisibilityMetrics(metricsPath) {
     runnerImageOS: process.env.ImageOS || null,
     runnerImageVersion: process.env.ImageVersion || null,
   };
-  if (summary.p95LatencyMs >= WORKBENCH_NEEDS_INPUT_SLA_MS) {
+  recordSummary?.(summary);
+  if (!slaPassed) {
     throw new Error(
       `Workbench metrics violate the needs_input visibility P95 SLA: ${JSON.stringify(summary)}`,
     );
@@ -1385,30 +1389,31 @@ export async function runJourney(options) {
       const rewindCoverage = verifyRewindFixtureLedger(fixtureTracePath);
       const modelConfigurationCoverage =
         verifyModelConfigurationFixtureLedger(fixtureTracePath);
-      const visibilitySummary = verifyWorkbenchVisibilityMetrics(metricsPath);
-      const workbenchCoverage = verifyWorkbenchFixtureLedger(
-        fixtureTracePath,
-        visibilitySummary.readinessSamples,
-      );
-      writeFileSync(
-        path.join(logRoot, "workbench-host-phases.json"),
-        `${JSON.stringify(
-          {
-            phases: hostPhases,
-            rewindCoverage,
-            modelConfigurationCoverage,
-            workbenchCoverage,
-            visibilitySummary: {
-              ...visibilitySummary,
-              measurementStartedAt: hostPhases[0]?.startedAt,
-              measurementCompletedAt: hostPhases[0]?.completedAt,
+      verifyWorkbenchVisibilityMetrics(metricsPath, (visibilitySummary) => {
+        const workbenchCoverage = verifyWorkbenchFixtureLedger(
+          fixtureTracePath,
+          visibilitySummary.readinessSamples,
+        );
+        writeFileSync(
+          path.join(logRoot, "workbench-host-phases.json"),
+          `${JSON.stringify(
+            {
+              phases: hostPhases,
+              rewindCoverage,
+              modelConfigurationCoverage,
+              workbenchCoverage,
+              visibilitySummary: {
+                ...visibilitySummary,
+                measurementStartedAt: hostPhases[0]?.startedAt,
+                measurementCompletedAt: hostPhases[0]?.completedAt,
+              },
             },
-          },
-          null,
-          2,
-        )}\n`,
-        { encoding: "utf8", mode: 0o600, flag: "wx" },
-      );
+            null,
+            2,
+          )}\n`,
+          { encoding: "utf8", mode: 0o600, flag: "wx" },
+        );
+      });
     }
     result = "passed";
   } catch (error) {
