@@ -39,8 +39,7 @@ const items = english
     </p>
     <p class="mt-3 text-sm text-muted">
       {english ? releaseStatus.productCandidateStatusEn : releaseStatus.productCandidateStatusZh}
-      {english ? " New native v6 creation/model drafts require matching newer desktop builds. " : " 新增原生 v6 创建/模型草稿需要匹配的新桌面构建。"}
-      <a class="text-ember hover:underline" href="https://docs.chainlesschain.com/chainlesschain/installation.html">{english ? "Client download status ↗" : "客户端历史与下载状态 ↗"}</a>
+      <a class="text-ember hover:underline" href="https://docs.chainlesschain.com/chainlesschain/installation.html">{english ? "Client downloads ↗" : "客户端下载 ↗"}</a>
     </p>
     {showVsCodeCandidate && (
       <p class="mt-3 text-sm text-muted">
@@ -116,9 +115,15 @@ const items = english
     </p>
     <p class="mt-3 text-sm text-muted">
       {english
-        ? "The preceding CLI 0.166.189 candidate passed 40/45 VERIFY01 tasks, including 31/36 maintenance tasks and all nine independent first installations. Of 43 scored outcomes, 40 passed and three failed. Two tasks were unresolved. The five follow-ups passed independently across two sets of builds, and their fixes shipped in CLI 0.166.190."
-        : "CLI 0.166.189 候选在 VERIFY01 完整轮次通过 40/45，其中维护任务 31/36，独立首装 9/9。43 个可计分结果中 40 个通过、3 个失败，另有 2 项待定。五项跟进分两组构建通过独立验收，修复已随 CLI 0.166.190 发布。"}
-      <a class="text-ember hover:underline" href={releaseStatus.followUpEvidence}>{english ? "Acceptance receipts ↗" : "验收回执 ↗"}</a>
+        ? `The three targeted VERIFY01 samples scored ${releaseStatus.verify01Targeted.firstPass} on the first pass and ${releaseStatus.verify01Targeted.afterSecondCorrection} after two corrections. Windows isolated preflight remains unavailable. The full 36+9 campaign requires explicit authorization and was not run for this release.`
+        : `VERIFY01 三个定向样本首轮通过 ${releaseStatus.verify01Targeted.firstPass}，第二轮修正后累计通过 ${releaseStatus.verify01Targeted.afterSecondCorrection}。Windows 隔离预检暂不可用。完整 36+9 评估需单独授权，本次发布未运行。`}
+      <a class="text-ember hover:underline" href={releaseStatus.verify01Targeted.evidence}>{english ? "Targeted acceptance receipts ↗" : "定向验收回执 ↗"}</a>
+    </p>
+    <p class="mt-3 text-sm text-muted">
+      {english
+        ? "The CLI 0.166.191 candidate scored 35/45 on the first pass, 39/45 after one correction and 44/45 after two. All 45 were scored. Independent first installations passed 9/9."
+        : "CLI 0.166.191 候选的 VERIFY01 首轮通过 35/45，第一次纠正后为 39/45，第二次纠正后为 44/45。45 项全部完成计分，独立首装通过 9/9。"}
+      <a class="text-ember hover:underline" href="https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870">{english ? "Historical acceptance receipts ↗" : "历史验收回执 ↗"}</a>
     </p>
     <p class="mt-3 text-sm text-muted">
       {english

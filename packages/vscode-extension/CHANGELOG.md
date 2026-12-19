@@ -1,5 +1,17 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
+## [0.37.229] - 2026-12-19
+
+- Align the recommended CLI with 0.166.193 and retain the established bridge compatibility.
+
+## [0.37.228] - 2026-12-18
+
+- Explain missing return fields and invalid LK pricing responses in draft preflight. Recommend CLI 0.166.192.
+
+## [0.37.227] - 2026-12-18
+
+- Show canonical context digest failures in draft preflight and recommend CLI 0.166.191.
+
 ## [0.37.226] - 2026-12-17
 
 - Recommend CLI 0.166.190 for named-import diagnostics and verification of updated drafts.

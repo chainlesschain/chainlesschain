@@ -1,6 +1,10 @@
 # Session-Core 会话运行时共享包
 
-> 当前公开版本 **0.3.25**（2026-11-05 核对），配套 CLI **0.166.142**。本次增加事务目标事件账本、独立历史授权与签名游标，详见[升级指南](./cli-ide-update-2026-11-05-142)。原生历史入口需要匹配的新版桌面客户端，候选 v5.0.3.145 尚在发行构建中。
+<!-- current-public-release -->
+
+当前 CLI 配套 Session Core 版本见 [发行凭证](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release193-public/workspace-child-readback.json)。
+
+> 历史公开版本 **0.3.25**（2026-11-05 核对），配套 CLI **0.166.142**。本次增加事务目标事件账本、独立历史授权与签名游标，详见[升级指南](./cli-ide-update-2026-11-05-142)。原生历史入口需要匹配的新版桌面客户端，候选 v5.0.3.145 尚在发行构建中。
 >
 > 下方 **v0.3.0 / 22 模块 / 452 测试** 为 2026-04-16 的历史基础范围，不代表当前包的完整模块或测试总量。
 >

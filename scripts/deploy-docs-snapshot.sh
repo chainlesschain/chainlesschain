@@ -7,6 +7,8 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 server="${DOCS_DEPLOY_SERVER:-root@47.111.5.128}"
 source_head="$(git -C "$repo_root" rev-parse HEAD)"
 test -z "$(git -C "$repo_root" status --porcelain)" || { echo "Commit documentation changes before deploying" >&2; exit 1; }
+node "$repo_root/packages/jetbrains-plugin/scripts/verify-release-metadata.mjs"
+node "$repo_root/scripts/check-docs-release-pages.mjs"
 stamp="$(date -u +%Y%m%d-%H%M%S)-${source_head:0:10}-docs"
 work_dir="$(mktemp -d "${TMPDIR:-/tmp}/chainlesschain-docs-$stamp.XXXXXX")"
 manifest="$work_dir/manifest.tsv"
@@ -18,12 +20,12 @@ printf 'Deployment stamp: %s\nSource commit: %s\nLocal evidence: %s\n' "$stamp" 
 
 for site in docs design www; do
   case "$site" in
-    docs) dist="$repo_root/docs-site/docs/.vitepress/dist"; minimum=600; required="chainlesschain/cli-ide-update-2026-12-17-190.html" ;;
-    design) dist="$repo_root/docs-site-design/docs/.vitepress/dist"; minimum=250; required="release-runtime-update-2026-12-17-190.html" ;;
+    docs) dist="$repo_root/docs-site/docs/.vitepress/dist"; minimum=600; required="chainlesschain/cli-ide-update-2026-12-19-193.html" ;;
+    design) dist="$repo_root/docs-site-design/docs/.vitepress/dist"; minimum=250; required="release-runtime-update-2026-12-19-193.html" ;;
     www) dist="$repo_root/docs-website-v2/dist"; minimum=18; required="index.html" ;;
   esac
   test -f "$dist/index.html" && test -f "$dist/$required"
-  for value in 0.166.190 0.37.226 0.4.240 VERIFY01 NOT_PAID_READY; do
+  for value in 0.166.193 0.37.229 0.4.243 VERIFY01 NOT_PAID_READY; do
     grep -Fq "$value" "$dist/$required"
   done
   case "$site" in
@@ -34,7 +36,12 @@ for site in docs design www; do
   file_count="$(find "$dist" -type f | wc -l | tr -d ' ')"
   test "$html_count" -ge "$minimum"
   if [ "$site" = www ]; then
+    grep -Fq 'v5.0.3.147' "$dist/index.html"
     grep -Fq 'v5.0.3.145' "$dist/index.html"
+    for prefix in '' en/; do
+      grep -Fq 'releases/download/v5.0.3.147/' "$dist/${prefix}desktop/index.html"
+      grep -Fq 'releases/download/v5.0.3.145/' "$dist/${prefix}mobile/index.html"
+    done
     grep -Fq '8 万+' "$dist/index.html"
     grep -Fq '80K+' "$dist/en/index.html"
   fi
@@ -133,16 +140,21 @@ while IFS=$'\t' read -r site sha html files; do
   test "$(find "$stage" -type f -name '*.html' | wc -l)" -eq "$html"
   test "$(find "$stage" -type f | wc -l)" -eq "$files"
   case "$site" in
-    docs) required="$stage/chainlesschain/cli-ide-update-2026-12-17-190.html"; test -f "$stage/chainlesschain/agent-input-and-recovery.html" ;;
-    design) required="$stage/release-runtime-update-2026-12-17-190.html" ;;
+    docs) required="$stage/chainlesschain/cli-ide-update-2026-12-19-193.html"; test -f "$stage/chainlesschain/agent-input-and-recovery.html" ;;
+    design) required="$stage/release-runtime-update-2026-12-19-193.html" ;;
     www)
       required="$stage/index.html"
+      grep -Fq 'v5.0.3.147' "$required"
       grep -Fq 'v5.0.3.145' "$required"
+      for locale_prefix in '' en/; do
+        grep -Fq 'releases/download/v5.0.3.147/' "$stage/${locale_prefix}desktop/index.html"
+        grep -Fq 'releases/download/v5.0.3.145/' "$stage/${locale_prefix}mobile/index.html"
+      done
       grep -Fq '8 万+' "$required"
       grep -Fq '80K+' "$stage/en/index.html"
       ;;
   esac
-  for value in 0.166.190 0.37.226 0.4.240 VERIFY01 NOT_PAID_READY; do
+  for value in 0.166.193 0.37.229 0.4.243 VERIFY01 NOT_PAID_READY; do
     grep -Fq "$value" "$required"
   done
   # Keep operational files, old pages, and hashed assets still used by cached HTML.
@@ -177,14 +189,15 @@ for site in "${staged[@]}"; do
   test -f "$live/index.html"
   echo "LIVE $site; rollback directory: $backup"
 done
-curl --resolve docs.chainlesschain.com:443:127.0.0.1 -fsSL --max-time 30 https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html -o "$prefix-origin-docs.html"
-curl --resolve design.chainlesschain.com:443:127.0.0.1 -fsSL --max-time 30 https://design.chainlesschain.com/release-runtime-update-2026-12-17-190.html -o "$prefix-origin-design.html"
+curl --resolve docs.chainlesschain.com:443:127.0.0.1 -fsSL --max-time 30 https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-19-193.html -o "$prefix-origin-docs.html"
+curl --resolve design.chainlesschain.com:443:127.0.0.1 -fsSL --max-time 30 https://design.chainlesschain.com/release-runtime-update-2026-12-19-193.html -o "$prefix-origin-design.html"
 curl --resolve www.chainlesschain.com:443:127.0.0.1 -fsSL --max-time 30 https://www.chainlesschain.com/ -o "$prefix-origin-www.html"
 for site in docs design www; do
-  for value in 0.166.190 0.37.226 0.4.240 VERIFY01 NOT_PAID_READY; do
+  for value in 0.166.193 0.37.229 0.4.243 VERIFY01 NOT_PAID_READY; do
     grep -Fq "$value" "$prefix-origin-$site.html"
   done
 done
+grep -Fq 'v5.0.3.147' "$prefix-origin-www.html"
 grep -Fq 'v5.0.3.145' "$prefix-origin-www.html"
 grep -Fq '8 万+' "$prefix-origin-www.html"
 trap - EXIT

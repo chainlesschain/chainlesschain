@@ -1,5 +1,9 @@
 # 基于U盾和SIMKey的个人移动AI管理系统
 
+<!-- current-public-release -->
+
+以下为 2026-01-17 的基础架构快照。当前 CLI 与 IDE 的会话、权限和验收实现见 [CLI Runtime](./cli-runtime-current.md)。
+
 ## 系统设计文档 v2.14 (更新至 v0.25.0 实际实现状态)
 
 **文档版本**: 2.14

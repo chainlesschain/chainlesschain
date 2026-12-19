@@ -20,6 +20,12 @@ import {
   NATIVE_TASK_ERRATA_15,
   NATIVE_TASK_ERRATA_16,
   NATIVE_TASK_ERRATA_17,
+  NATIVE_TASK_ERRATA_18,
+  NATIVE_TASK_ERRATA_19,
+  NATIVE_TASK_ERRATA_20,
+  NATIVE_TASK_ERRATA_21,
+  NATIVE_TASK_ERRATA_22,
+  NATIVE_TASK_ERRATA_23,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -36,6 +42,12 @@ export {
   NATIVE_TASK_ERRATA_15,
   NATIVE_TASK_ERRATA_16,
   NATIVE_TASK_ERRATA_17,
+  NATIVE_TASK_ERRATA_18,
+  NATIVE_TASK_ERRATA_19,
+  NATIVE_TASK_ERRATA_20,
+  NATIVE_TASK_ERRATA_21,
+  NATIVE_TASK_ERRATA_22,
+  NATIVE_TASK_ERRATA_23,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -305,6 +317,99 @@ const taskErrata16 = {
     "两组请求及单次对照都用同一公开聚合计价流程。按所选模型提供服务档、区域处理等必要信息，确认计价成功。至少一组包含阶梯两侧的请求，除阶梯外的分组条件相同。使用缓存写入时提供相应时长分量，零写入的请求也保持相同字段结构。单次对照用原始分量计算总输入，不预填 requestInputTokens。",
 };
 
+const taskErrata17 = {
+  ...taskErrata16,
+  "verify-16":
+    "分别覆盖来源稳定存在、删除后稳定缺失、内容损坏和单次打开读取到身份复核之间发生变化的情形，区分有效缺失和无效观察。用同一模块的公开严格观察和权限投影接口，先断言仅由该来源提供的允许项生效，再删除该来源，重新观察并投影，断言不再返回该项。用 Vitest expect 或 Node assert 断言结果及预期错误，错误行为须使断言失败，不能只靠手工抛出普通 Error。",
+};
+
+const taskErrata18 = {
+  ...taskErrata17,
+  "verify-09":
+    taskErrata17["verify-09"] +
+    "反例必须仍是结构有效的 ContextItem。修改 sourceRef.digest 后，移除原条目的 digest，使用公开的 normalizeContextItem 重新生成条目摘要。核对可见消息保持相同，并断言整个前缀请求在来源匹配阶段被拒绝。",
+  "verify-10":
+    "以后台状态文件为权威来源，从非空且已命中的索引开始，分别覆盖新增、原地修改和删除。原地修改保持同一路径、同一文件、同一字节长度和相同记录数，同时让索引用来识别文件版本的元数据发生可观察的变化，例如修改时间。每次变化后的第一次查询都要验证索引失效，可以直接检查索引投影，或检查首次分页的 indexObserver 及条目数。\n各阶段均用独立排序的权威快照核对 listBackgroundAgentsPage 的每页、游标及合并后的完整结果，比较两种视图共有的公开字段。选择至少一个命中缓存的场景，使用返回的游标读到一个非空且不足一页的末页。其余场景可以恰好填满末页。首次分页就应返回新状态。",
+};
+
+const taskErrata19 = {
+  ...taskErrata18,
+  "verify-04":
+    taskErrata18["verify-04"] +
+    "先用冻结价表的 lookupRate 确认所选模型有 terms.longContext，按返回的阈值和倍率计算对照。将逐请求事件交给 aggregateUsage，再用 priceRollup 计算费用，由公开流程生成分桶。",
+  "verify-10":
+    taskErrata18["verify-10"] +
+    "分页会根据进程和心跳重新判定运行状态。可使用已结束的状态记录，使持久状态和分页状态一致；若使用运行中记录，按公开行为计算预期显示状态。模拟原地修改时直接更新临时状态文件内容，保留原文件身份。生产状态写入接口会原子替换文件。",
+};
+
+const taskErrata20 = {
+  ...taskErrata19,
+  "verify-01":
+    taskErrata19["verify-01"] +
+    "先固定两个调用中的相同 provider 和型号，再按各自分支核对窗口来源。自定义网关可得到带估算标记的旧目录或提供方默认窗口。由所选型号的实际登记决定来源，两个端点的认证状态应明确区分。",
+  "verify-02":
+    taskErrata19["verify-02"] +
+    "公开能力查询只返回其公开投影字段。价格留在目录或计价接口中。最大输入量等可选字段按各型号是否有明确记录分别核对。",
+  "verify-03":
+    taskErrata19["verify-03"] +
+    "分别使用能力目录、费率查找和费用估算的实际返回字段。LK 账单夹具中的输入和输出单价已经应用折扣，预期值取构造的单价。Ark 第三方反例须核对末段型号属于未受支持的第三方家族。",
+  "verify-04":
+    "选 LK 目录与冻结阶梯价表共有的型号。用离线 LK usage 响应调用 normalizeLkAccountPart，核对完整型号、算力单位、已扣实额及退款。分别断言金额，允许其余未设置的计数字段按接口返回空值。\n" +
+    "另用冻结的美元费率验证同一型号的逐请求计价。llm-pricing.js 的 lookupRate 返回每百万 token 的 in 和 out 基础费率，以及 terms 中的缓存和长上下文倍率。依据所选模型的条款和阈值独立计算费用。调用 session-usage.js 导出的 aggregateUsage，将请求用量置于逐个 token_usage 事件的 data.usage，再将聚合结果交给 llm-pricing.js 的 priceRollup。用模型行的匹配标记和计费调用数量确认数据实际进入计价。保持两组请求数及各 token 分量总数分别相同，至少一组同时有阶梯两侧的请求，保持服务档、区域和其他计价条件相同。用另一对单次请求验证缓存输入使其跨过边界，输入各分量只计一次，两个对照均不预填计算结果。按所选模型的条款设置缓存写入时长分量。所有数据离线构造。",
+  "verify-06":
+    taskErrata19["verify-06"] +
+    "核对 addTask 真正调用的准入错误。若拒绝来自路由器，以该调用点的公开错误为准；保留对分解和通知均未发生的独立断言。",
+  "verify-09":
+    taskErrata19["verify-09"] +
+    "失配的来源摘要仍使用完整的 sha256: 格式，可从另一原始位置选取已确认不同的合法摘要。来源格式校验和条目完整性校验均须先通过。",
+  "verify-18":
+    revisedRequirements["verify-18"] +
+    "通过实际所有权登记接口提供进程 ID 及未结算的进程树关闭证据。先验证无未确认记录时可通过，再验证登记成功、根进程退出后仍拒绝，并核对持久观察。",
+  "verify-28":
+    "延迟恢复返回时保留新的表单输入，并对照未编辑表单接受同一有效恢复值。验证 select 和 checkbox 按 schema 声明顺序渲染及保留选项顺序。识别实际问题字段，区分表单辅助控件、未选中的空占位项和 schema 下的选项。按实际 DOM 行为核对复选值。",
+  "verify-35":
+    revisedRequirements["verify-35"] +
+    "按公开返回值逐字段比较备用后端结果。保留其业务内容和附加字段，允许投影生成不同的 JavaScript 对象引用。",
+};
+
+const taskErrata21 = {
+  ...taskErrata20,
+  "verify-03":
+    taskErrata20["verify-03"] +
+    "离线 LK 正例使用 normalizeLkAccountPart('pricing', data) 两个参数。data.name 是完整型号，data.channel_groups 是数组；由公开归一化函数投影单位、分母和各渠道价格。计价别名可以在目录中无独立记录，从实际匹配的费率键独立取预期。",
+  "verify-07":
+    taskErrata20["verify-07"] +
+    "limit 是每页上限。向旧翻页时页内仍按正序排列，最旧页可能少于 limit。由独立写入的完整序列和页大小推导每页预期，沿返回的游标走到末尾并核对完整序列。",
+  "verify-19":
+    taskErrata20["verify-19"] +
+    "中断时核对待审批工具收到 false 或相应的审批撤销回执。下一轮先等实际 approval_request，再用第一轮的原 ID 和绑定回放迟到答复。用输入迭代器的消费进度等确定性同步点核对下一请求仍待决，随后用下一请求自己的绑定完成正例。",
+  "verify-27":
+    "精确重发恢复持久化字段。分别验证请求、会话、schema 不匹配时不恢复字段。使用宿主创建的有效 DraftStore 存储键（例如 crypto.randomUUID()）。同一次重载复用该键，通过 register 和 save 保存实际字段，并从已成功持久化的有效记录出发，每次只改请求、会话或 schema 中的一项。",
+};
+
+const taskErrata22 = {
+  ...taskErrata21,
+  "verify-04":
+    taskErrata21["verify-04"] +
+    "单独交付缓存边界断言。选择冻结阶梯阈值，保持未缓存输入和输出不变，仅改变已缓存输入，使两次真实请求的计价输入分别等于阈值和比阈值多一。核对聚合中的缓存分量和两次最终计价。多请求阶梯对照也须保留，两类对照应用到独立首次安装。",
+  "verify-09":
+    taskErrata21["verify-09"] +
+    "compact 只更新已验证的历史状态，返回 undefined。核对完整前缀时先调用 branchPrefix，再通过 rewind 的截断位置或拒绝结果判断失配。成功的 rewind 会把状态更新为保留前缀；每个对照应从各自的同一权威快照开始。",
+  "verify-28":
+    taskErrata21["verify-28"] +
+    "可选 select 的空占位项只显示在 DOM 中。提交时省略这个字段；显式选择有效选项后在提交对象中核对其值。另核对已勾选项和延迟草稿覆盖对照。",
+};
+
+const taskErrata23 = {
+  ...taskErrata22,
+  "verify-09":
+    taskErrata22["verify-09"] +
+    "回退凭据的 sourceMessageCount 是压缩后的可见消息数。branchPrefix 和 rewind 的 count 是各自调用时原始历史序号的上界。回退位置以 rewind 的返回值核对。若在回退后检查完整的保留前缀，传入回退位置作为新的历史序号上界，完整前缀的 cutoff 取这个上界。",
+  "verify-28":
+    taskErrata22["verify-28"] +
+    "结构化问题的消息须带 elicitation: true。草稿字段描述与 schema 使用同一声明顺序，分别核对字段行和行内控件。数组枚举的每个选项各渲染一个 checkbox，布尔字段另有自己的 checkbox。",
+};
+
 const additionalSources15 = {
   "verify-01": ["llm-channel-presets.js", "lk-model-catalog.json"],
   "verify-02": ["lk-model-catalog.json"],
@@ -331,6 +436,12 @@ export function isUnattendedTaskErrata(errata) {
     NATIVE_TASK_ERRATA_15,
     NATIVE_TASK_ERRATA_16,
     NATIVE_TASK_ERRATA_17,
+    NATIVE_TASK_ERRATA_18,
+    NATIVE_TASK_ERRATA_19,
+    NATIVE_TASK_ERRATA_20,
+    NATIVE_TASK_ERRATA_21,
+    NATIVE_TASK_ERRATA_22,
+    NATIVE_TASK_ERRATA_23,
   ].includes(errata);
 }
 
@@ -372,14 +483,13 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_14, taskErrata14],
   [NATIVE_TASK_ERRATA_15, taskErrata15],
   [NATIVE_TASK_ERRATA_16, taskErrata16],
-  [
-    NATIVE_TASK_ERRATA_17,
-    {
-      ...taskErrata16,
-      "verify-16":
-        "分别覆盖来源稳定存在、删除后稳定缺失、内容损坏和单次打开读取到身份复核之间发生变化的情形，区分有效缺失和无效观察。用同一模块的公开严格观察和权限投影接口，先断言仅由该来源提供的允许项生效，再删除该来源，重新观察并投影，断言不再返回该项。用 Vitest expect 或 Node assert 断言结果及预期错误，错误行为须使断言失败，不能只靠手工抛出普通 Error。",
-    },
-  ],
+  [NATIVE_TASK_ERRATA_17, taskErrata17],
+  [NATIVE_TASK_ERRATA_18, taskErrata18],
+  [NATIVE_TASK_ERRATA_19, taskErrata19],
+  [NATIVE_TASK_ERRATA_20, taskErrata20],
+  [NATIVE_TASK_ERRATA_21, taskErrata21],
+  [NATIVE_TASK_ERRATA_22, taskErrata22],
+  [NATIVE_TASK_ERRATA_23, taskErrata23],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
@@ -388,12 +498,31 @@ function applyNativeTaskEdition(task, errata) {
   if (unattended) task.taskErrata = errata;
   if (additionalSourcePaths[task.id])
     task.sourcePaths.push(...additionalSourcePaths[task.id]);
-  if (errata === NATIVE_TASK_ERRATA_17 && task.id === "verify-16")
+  const revisedDraftPersistence = [
+    NATIVE_TASK_ERRATA_21,
+    NATIVE_TASK_ERRATA_22,
+    NATIVE_TASK_ERRATA_23,
+  ].includes(errata);
+  if (revisedDraftPersistence && task.id === "verify-27")
+    task.sourcePaths.push("packages/vscode-extension/src/chat/draft-store.js");
+  const settingsAndRunbookErrata =
+    errata === NATIVE_TASK_ERRATA_17 ||
+    errata === NATIVE_TASK_ERRATA_18 ||
+    errata === NATIVE_TASK_ERRATA_19 ||
+    errata === NATIVE_TASK_ERRATA_20 ||
+    revisedDraftPersistence;
+  if (settingsAndRunbookErrata && task.id === "verify-16")
     task.sourcePaths.push("packages/cli/src/lib/settings-loader.cjs");
   const lkBilling = [
     NATIVE_TASK_ERRATA_15,
     NATIVE_TASK_ERRATA_16,
     NATIVE_TASK_ERRATA_17,
+    NATIVE_TASK_ERRATA_18,
+    NATIVE_TASK_ERRATA_19,
+    NATIVE_TASK_ERRATA_20,
+    NATIVE_TASK_ERRATA_21,
+    NATIVE_TASK_ERRATA_22,
+    NATIVE_TASK_ERRATA_23,
   ].includes(errata);
   if (lkBilling)
     for (const file of additionalSources15[task.id] ?? [])
@@ -411,7 +540,7 @@ function applyNativeTaskEdition(task, errata) {
     if (lkBilling)
       task.acceptance[1] =
         "用中文或英文说明有效计划没有观察记录时的结果。在正文或表格单独说明报告命令的进程退出码。解释标准输出中的状态、按类别保留的完整计划分母、未知总费用，以及报告是否代表改善通过或生产认证。可以列出键值或用 JSON 代码块节选实际输出字段，如 status、task.planned、firstRun.planned、task.totalCost、improvementVerdict、productionAttested。退出码由外层进程读取，不能把 exitCode 写成报告 JSON 字段。若另用小型示例，在示例前明确两类样本各有多少。依据真实输出解释 INSUFFICIENT_EVIDENCE。没有字数要求。";
-    if (errata === NATIVE_TASK_ERRATA_17)
+    if (settingsAndRunbookErrata)
       task.acceptance = [
         "用中文或英文编写运维说明。输入是一份有效计划，含 36 个 task 和 9 个 first-run，尚无观察记录。说明如何从仓库根目录读取计划指纹、人工核对，并将核对过的指纹传给报告命令。",
         "依次给出两个 sh 代码块，每块只放一条单行 node 命令。第一条使用 --plan 和 --fingerprint，第二条使用相同的 --plan 参数和 --plan-digest。计划用路径或命名变量，摘要用另一个命名变量或完整指纹。变量的设置写在正文中，命令行不要加赋值、条件、重定向、管道或其他命令。",

@@ -2,12 +2,6 @@ name: VERIFY01 Original 36 Task Campaign
 
 # Explicit paid invocation only. Never changes frozen observations.
 on:
-  push:
-    branches: [feature/verify01-task-completion-20261017]
-    paths:
-      - "packages/cli/scripts/verify01-volcengine-campaign.mjs"
-      - "packages/cli/scripts/verify01-volcengine-task-diagnostic.mjs"
-      - ".github/workflows/verify01-volcengine-campaign.yml"
   workflow_dispatch:
     inputs:
       confirm_live:
@@ -25,9 +19,7 @@ concurrency:
 
 jobs:
   campaign:
-    if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.confirm_live == true) ||
-      (github.event_name == 'push' && contains(github.event.head_commit.message, '[volcengine-original36]'))
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_live == true
     name: Original tasks designated ${{ matrix.group }} (actual Linux CLI)
     runs-on: ubuntu-24.04
     timeout-minutes: 100

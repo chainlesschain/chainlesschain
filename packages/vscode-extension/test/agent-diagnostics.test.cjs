@@ -32,6 +32,21 @@ test("the chat panel shows public preflight reasons for the matching failure typ
     ],
     [
       "CANDIDATE_EXECUTION_FAILED",
+      "context-item-digest-mismatch",
+      "The context item's digest does not match its canonical content.",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
+      "import-not-callable",
+      "The test called an import that is not callable. Check the target module's exports.",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
+      "context-source-digest-invalid",
+      "The source reference needs a well-formed sha256: digest.",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
       "method-not-callable",
       "Check that the fixture implements the methods called by the source.",
     ],
@@ -41,6 +56,29 @@ test("the chat panel shows public preflight reasons for the matching failure typ
       "The dispatch requires an authenticated composition.",
     ],
     ["CANDIDATE_ASSERTION_FAILED", "spy-required", ""],
+    ["CANDIDATE_ASSERTION_FAILED", "context-item-digest-mismatch", ""],
+    [
+      "CANDIDATE_ASSERTION_FAILED",
+      "length-property-missing",
+      "The value has no length property. Check the return shape and intended collection or count.",
+    ],
+    ["CANDIDATE_EXECUTION_FAILED", "length-property-missing", ""],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
+      "property-receiver-missing",
+      "The test read a property of a null or undefined value. Check the lookup or fixture.",
+    ],
+    ["CANDIDATE_ASSERTION_FAILED", "property-receiver-missing", ""],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
+      "lk-account-response-argument",
+      "Pass the LK response object as the second argument to normalizeLkAccountPart(kind, data).",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
+      "lk-pricing-response-shape",
+      "The LK pricing response needs a channel_groups array.",
+    ],
     ["TEST_LOAD_FAILED", "unexpected-resolution", ""],
     ["CANDIDATE_EXECUTION_FAILED", "private runner text", ""],
   ];

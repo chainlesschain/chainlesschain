@@ -61,6 +61,7 @@ import { resolveLlmConnection } from "../lib/llm-connection-resolution.js";
  */
 
 import fs from "fs";
+import { setTimeout as delay } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 import { isUtf8 } from "node:buffer";
 import {
@@ -1571,6 +1572,8 @@ const EXACT_FILE_MUTATION_RENAME_STABLE_STATE_FIELDS = Object.freeze([
   "size",
   "mtimeNs",
 ]);
+const WINDOWS_FILE_REPLACE_RETRY_MS = [25, 75, 200, 500, 1000];
+const WINDOWS_FILE_REPLACE_LOCK_ERRORS = new Set(["EPERM", "EACCES", "EBUSY"]);
 const NORMALIZED_EXACT_FILE_MUTATION_SCOPES = new WeakSet();
 const EXACT_FILE_MUTATION_SCOPE_STATES = new WeakMap();
 const WINDOWS_RESERVED_PATH_SEGMENT =
@@ -4533,11 +4536,12 @@ export function writeFileVerified(filePath, content, fsImpl = fs) {
   return { size: actual };
 }
 
-function writeFileVerifiedWithinExactScope(
+async function writeFileVerifiedWithinExactScope(
   fileMutationScope,
   requestedPath,
   content,
   cwd,
+  signal,
 ) {
   let scope;
   let relativePath;
@@ -4568,6 +4572,7 @@ function writeFileVerifiedWithinExactScope(
   let temporaryIdentity;
   let replacementCommitted = false;
   try {
+    signal?.throwIfAborted();
     // Never truncate the bound inode: it may be renamed outside the authorized
     // worktree after the guard. Stage new bytes in the same verified directory
     // and replace only the authorized pathname atomically. A concurrent rename
@@ -4618,28 +4623,50 @@ function writeFileVerifiedWithinExactScope(
       throw new Error("staged write verification failed");
     }
 
-    // Revalidate both the original binding and the staged pathname immediately
-    // before the atomic replacement. O_EXCL plus the descriptor/path identity
-    // comparison prevents a pre-created alias from being substituted here.
-    verifyExactBindingState(scope, binding);
-    const stagedPath = lstatIdentity(temporaryPath);
-    const stagedPathMatches =
-      process.platform === "win32"
-        ? pathMatchesOpenedFileIdentitySync(temporaryPath, staged, {
-            stateFields: EXACT_FILE_MUTATION_OPENED_STATE_FIELDS,
-          })
-        : sameFilesystemIdentity(stagedPath.identity, stagedIdentity, {
-            content: true,
-          });
-    if (
-      !stagedPath.stats.isFile() ||
-      stagedPath.stats.nlink !== 1n ||
-      !stagedPathMatches
-    ) {
-      throw new Error("staged file path changed identity or content");
+    for (let attempt = 0; ; attempt++) {
+      signal?.throwIfAborted();
+      // Keep one staged file across Windows sharing violations. Recheck the
+      // original bytes and both path identities before each atomic replacement.
+      const current = verifyExactBindingState(scope, binding);
+      if (
+        !sameFilesystemIdentity(current.fileIdentity, source.identity, {
+          content: true,
+        })
+      ) {
+        throw new Error("source file changed while staging replacement");
+      }
+      const stagedPath = lstatIdentity(temporaryPath);
+      const stagedPathMatches =
+        process.platform === "win32"
+          ? pathMatchesOpenedFileIdentitySync(temporaryPath, staged, {
+              stateFields: EXACT_FILE_MUTATION_OPENED_STATE_FIELDS,
+            })
+          : sameFilesystemIdentity(stagedPath.identity, stagedIdentity, {
+              content: true,
+            });
+      if (
+        !stagedPath.stats.isFile() ||
+        stagedPath.stats.nlink !== 1n ||
+        !stagedPathMatches
+      ) {
+        throw new Error("staged file path changed identity or content");
+      }
+      try {
+        fs.renameSync(temporaryPath, binding.absolutePath);
+        break;
+      } catch (error) {
+        const waitMs = WINDOWS_FILE_REPLACE_RETRY_MS[attempt];
+        if (
+          process.platform !== "win32" ||
+          waitMs === undefined ||
+          !WINDOWS_FILE_REPLACE_LOCK_ERRORS.has(error.code)
+        ) {
+          throw error;
+        }
+        await delay(waitMs, undefined, { signal: signal ?? undefined });
+      }
     }
 
-    fs.renameSync(temporaryPath, binding.absolutePath);
     replacementCommitted = true;
     temporaryPath = undefined;
 
@@ -6222,11 +6249,12 @@ async function executeToolInner(
         fs.mkdirSync(dir, { recursive: true });
       }
       const wrote = fileMutationScope
-        ? writeFileVerifiedWithinExactScope(
+        ? await writeFileVerifiedWithinExactScope(
             fileMutationScope,
             args.path,
             args.content,
             cwd,
+            signal,
           )
         : writeFileVerified(filePath, args.content);
       if (wrote.error) return attachDescriptor(wrote);
@@ -6431,11 +6459,12 @@ async function executeToolInner(
         });
       }
       const wrote = fileMutationScope
-        ? writeFileVerifiedWithinExactScope(
+        ? await writeFileVerifiedWithinExactScope(
             fileMutationScope,
             args.path,
             newContent,
             cwd,
+            signal,
           )
         : writeFileVerified(filePath, newContent);
       if (wrote.error) return attachDescriptor(wrote);
@@ -6535,11 +6564,12 @@ async function executeToolInner(
         });
       }
       const wrote = fileMutationScope
-        ? writeFileVerifiedWithinExactScope(
+        ? await writeFileVerifiedWithinExactScope(
             fileMutationScope,
             args.path,
             result.content,
             cwd,
+            signal,
           )
         : writeFileVerified(filePath, result.content);
       if (wrote.error) return attachDescriptor(wrote);

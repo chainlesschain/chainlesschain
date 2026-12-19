@@ -1,0 +1,68 @@
+{
+  "checkedAt": "2026-12-18T04:06:52.501Z",
+  "sourceHeadCommit": "ebd88bc379e8332e04b5879d91661ca09fbb85d8",
+  "manifests": {
+    "design": {
+      "schema": "chainlesschain.site-deployment/v1",
+      "stamp": "20261218-040527-ebd88bc379-docs",
+      "sourceHeadCommit": "ebd88bc379e8332e04b5879d91661ca09fbb85d8",
+      "sourceStatus": "clean-commit",
+      "site": "design",
+      "archiveSha256": "4356074667340c3ceb2975cb64a5f96aff0dbf297db150aac3d012dd8c0dc2dd",
+      "newHtmlPages": 380,
+      "newFiles": 1167
+    },
+    "docs": {
+      "schema": "chainlesschain.site-deployment/v1",
+      "stamp": "20261218-040527-ebd88bc379-docs",
+      "sourceHeadCommit": "ebd88bc379e8332e04b5879d91661ca09fbb85d8",
+      "sourceStatus": "clean-commit",
+      "site": "docs",
+      "archiveSha256": "c81fad221bd768544a777ed034ba37780de6aea374969800778872c0711a7069",
+      "newHtmlPages": 755,
+      "newFiles": 2293
+    },
+    "www": {
+      "schema": "chainlesschain.site-deployment/v1",
+      "stamp": "20261218-040527-ebd88bc379-docs",
+      "sourceHeadCommit": "ebd88bc379e8332e04b5879d91661ca09fbb85d8",
+      "sourceStatus": "clean-commit",
+      "site": "www",
+      "archiveSha256": "b67d3619bfd146dab8122dce4d89d19aa4dd4c42b37ef8c12e25acb43c01d214",
+      "newHtmlPages": 20,
+      "newFiles": 46
+    }
+  },
+  "checks": [
+    {
+      "url": "https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-191.html",
+      "bytes": 278355,
+      "sha256": "6c2a9ca35110f9f473adcb8032683c3f7182e2215a150f23478bdd9c37e032a6"
+    },
+    {
+      "url": "https://design.chainlesschain.com/release-runtime-update-2026-12-18-191.html",
+      "bytes": 181234,
+      "sha256": "a8df642b6973d2c46dad41d95e1826d56cc471179f3bb2af3f08ca7bced806a2"
+    },
+    {
+      "url": "https://www.chainlesschain.com/",
+      "bytes": 69527,
+      "sha256": "1aac7d83846a75abf2647330ff6b89be018bf1944bfcbe59d7b18dd6f09e08c0"
+    },
+    {
+      "url": "https://www.chainlesschain.com/en/",
+      "bytes": 69028,
+      "sha256": "dfc20fb3dff2b882610e7779e119d647b3a25c5a184eb6d6fe28a49db8ff36d4"
+    },
+    {
+      "url": "https://www.chainlesschain.com/cli/",
+      "bytes": 128472,
+      "sha256": "99c47eddba5c975cb47a59ee3e4406c50df21b7ae532c7d1caeb3ad0a9caad5b"
+    },
+    {
+      "url": "https://www.chainlesschain.com/en/cli/",
+      "bytes": 130573,
+      "sha256": "e78fb2d9d9b5a6819751241da1ff587d47a09f0dee9e2c463cf0bee37a8e73f4"
+    }
+  ]
+}

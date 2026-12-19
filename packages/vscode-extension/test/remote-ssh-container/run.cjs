@@ -10,6 +10,10 @@ const { spawnSync } = require("node:child_process");
 const { pathToFileURL } = require("node:url");
 const { retryTransientNetworkOperation } = require("../extension-host/run.cjs");
 const {
+  downloadAndUnzipVSCode,
+  runVSCodeCommand,
+} = require("../extension-host/electron-tool.cjs");
+const {
   resolveUbuntuAptHosts,
   ubuntuAptDockerArgs,
 } = require("../../../../scripts/lib/ubuntu-apt-dns.cjs");
@@ -978,11 +982,7 @@ async function main() {
       diagnostics,
     );
 
-    const {
-      downloadAndUnzipVSCode,
-      runTests,
-      runVSCodeCommand,
-    } = require("@vscode/test-electron");
+    const { runTests } = require("@vscode/test-electron");
     const vscodeOptions = { version: options.vscodeVersion };
     const vscodeExecutablePath = await retryTransientNetworkOperation(
       () => downloadAndUnzipVSCode(vscodeOptions),

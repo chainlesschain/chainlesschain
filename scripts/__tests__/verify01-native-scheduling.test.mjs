@@ -128,3 +128,62 @@ test("higher parallelism is limited to offline Linux acceptance", () => {
     } else assert.equal(limit, "9");
   }
 });
+
+test("an original delivery can resume from a separately bound first-pass checker", (t) => {
+  const script = workflow.match(
+    /node --input-type=module <<'NODE'\n([\s\S]*?)\n          NODE/u,
+  )?.[1];
+  assert.ok(script);
+  const dir = mkdtempSync(join(tmpdir(), "cc-repair-checker-"));
+  t.after(() => rmSync(dir, { force: true, recursive: true }));
+  const output = join(dir, "matrix.txt");
+  const env = {
+    PATH: process.env.PATH,
+    ...(process.platform === "win32"
+      ? { SystemRoot: process.env.SystemRoot }
+      : {}),
+    NATIVE_PROVIDER: "lk",
+    LK_CREDENTIAL_PRESENT: "true",
+    HOST_SELECTION: "linux",
+    ENTRY_SELECTION: "cli",
+    SAMPLE_SELECTION: "verify-04",
+    RESUME_ROUND: "1",
+    REPAIR_RUN: "123",
+    REPAIR_COMMIT: "a".repeat(40),
+    REPAIR_FULL_DELIVERY: "true",
+    REPAIR_CHECKER_RUN: "124",
+    REPAIR_CHECKER_COMMIT: "b".repeat(40),
+    PACKAGE_SET_SELECTION: "latest",
+    NATIVE_PACKAGE_SET_FILE:
+      "docs/research/cli/verify01-package-sets/2026-12-17-lk-public190-errata17-v8.json",
+    NATIVE_PROJECT_REVISION_FILE:
+      "docs/research/cli/verify01-project-revisions/2026-12-17-lk-task-edition-2-errata-17.json",
+    GITHUB_OUTPUT: output,
+  };
+  const validate = (overrides = {}) =>
+    spawnSync(process.execPath, ["--input-type=module", "-e", script], {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...env, ...overrides },
+    });
+  const run = validate();
+  assert.equal(run.status, 0, run.stderr);
+  const matrix = readFileSync(output, "utf8");
+  const { include } = JSON.parse(/^matrix=(.+)$/mu.exec(matrix)[1]);
+  assert.deepEqual(
+    include.map(({ cell_id }) => cell_id),
+    ["linux-cli-verify-04"],
+  );
+  assert.match(matrix, /^verified_repair=false$/mu);
+  for (const overrides of [
+    { REPAIR_CHECKER_COMMIT: "" },
+    { REPAIR_CHECKER_RUN: "123" },
+    { RESUME_ROUND: "2" },
+    { REPAIR_FULL_DELIVERY: "false" },
+  ]) {
+    assert.match(
+      validate(overrides).stderr,
+      /A separate checker requires its run and commit/,
+    );
+  }
+});

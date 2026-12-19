@@ -1,5 +1,7 @@
 package com.chainlesschain.ide;
 
+import static java.util.Map.entry;
+
 import com.chainlesschain.agent.protocol.generated.AgentStreamEventType;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
@@ -29,12 +31,18 @@ public final class ChatEvents {
     private static final Map<String, String> PREFLIGHT_PROMISE_REASONS = Map.of(
             "unexpected-resolution", "The promise resolved when rejection was expected.",
             "unexpected-rejection", "The promise rejected when resolution was expected.");
-    private static final Map<String, String> PREFLIGHT_FIXTURE_REASONS = Map.of(
-            "spy-required", "The spy assertion received an ordinary function.",
-            "spy-target-missing", "The object has no property matching the spy target.",
-            "read-only-property", "The fixture assigned to a getter-only property.",
-            "method-not-callable", "Check that the fixture implements the methods called by the source.",
-            "authenticated-dispatch-required", "The dispatch requires an authenticated composition.");
+    private static final Map<String, String> PREFLIGHT_FIXTURE_REASONS = Map.ofEntries(
+            entry("property-receiver-missing", "The test read a property of a null or undefined value. Check the lookup or fixture."),
+            entry("import-not-callable", "The test called an import that is not callable. Check the target module's exports."),
+            entry("spy-required", "The spy assertion received an ordinary function."),
+            entry("spy-target-missing", "The object has no property matching the spy target."),
+            entry("read-only-property", "The fixture assigned to a getter-only property."),
+            entry("context-item-digest-mismatch", "The context item's digest does not match its canonical content."),
+            entry("context-source-digest-invalid", "The source reference needs a well-formed sha256: digest."),
+            entry("method-not-callable", "Check that the fixture implements the methods called by the source."),
+            entry("authenticated-dispatch-required", "The dispatch requires an authenticated composition."),
+            entry("lk-account-response-argument", "Pass the LK response object as the second argument to normalizeLkAccountPart(kind, data)."),
+            entry("lk-pricing-response-shape", "The LK pricing response needs a channel_groups array."));
     private static final Set<String> PERSISTENCE_CODES = Set.of(
             "CC_SESSION_PERSISTENCE_FAILED", "CC_SESSION_TOOL_ROUND_PERSISTENCE_FAILED",
             "SESSION_REVISION_STALE", "CC_COMPACTION_REVISION_STALE", "CC_COMPACTION_SETTLEMENT_FAILED");
@@ -209,6 +217,8 @@ public final class ChatEvents {
             String explanation = PREFLIGHT_PROMISE_REASONS.get(category);
             if (explanation == null && "CANDIDATE_EXECUTION_FAILED".equals(code))
                 explanation = PREFLIGHT_FIXTURE_REASONS.get(category);
+            if ("CANDIDATE_ASSERTION_FAILED".equals(code) && "length-property-missing".equals(category))
+                explanation = "The value has no length property. Check the return shape and intended collection or count.";
             if (explanation != null) detail = " " + explanation;
         }
         if ("CANDIDATE_ASSERTION_FAILED".equals(code) && issue.get("lengths") instanceof Map<?, ?> lengths

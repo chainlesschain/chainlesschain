@@ -1,0 +1,73 @@
+{
+  "schema": 2,
+  "package": "chainlesschain",
+  "version": "0.166.192",
+  "commit": "57a3932083cc833e619948e4c66712e3ed64adca",
+  "workflowRun": "https://github.com/chainlesschain/chainlesschain/actions/runs/50316157020",
+  "artifact": "chainlesschain-0.166.192.tgz",
+  "bytes": 9812289,
+  "sha256": "ce8a32da30d39089fd78e45137aea472a5018b4fc1d69fa112b316e509d9e352",
+  "sha512": "3e4255651c3ad9c62e22a9e7b9f7e6a1849a0822fd90129cc45bc2885b7a6c332e8a3e165ce2e2e6d121bf82503a975a524c52c607dd8ff144d1fde4e9d4770b",
+  "createdAt": "2026-12-18T17:01:43.280Z",
+  "provenance": "npm --provenance",
+  "releaseIdentity": {
+    "packageJson": {
+      "path": "package/package.json",
+      "bytes": 7576,
+      "sha256": "a5e9ea3303108e4db05bbaeca40d9fc7d13165f99b69a92c34e67e1fd601e641",
+      "name": "chainlesschain",
+      "version": "0.166.192"
+    },
+    "changelog": {
+      "path": "package/src/data/changelog.json",
+      "bytes": 448043,
+      "sha256": "b186cd59957cb4e905ae94df461d96a04f4d254810d6d7c6e10ea9998e8d1fa7",
+      "cliVersion": "0.166.192"
+    }
+  },
+  "webPanel": {
+    "index": "package/src/assets/web-panel/index.html",
+    "indexBytes": 661,
+    "indexSha256": "2c47dd7754e93d5b434ca489495b7be31c6f63eefe31fb53cdb225d5e8a59984",
+    "assets": [
+      {
+        "path": "package/src/assets/web-panel/assets/icons-C2goEWF3.js",
+        "bytes": 208741
+      },
+      {
+        "path": "package/src/assets/web-panel/assets/index-CfX1DEtk.css",
+        "bytes": 7215
+      },
+      {
+        "path": "package/src/assets/web-panel/assets/index-DL3NYUw8.js",
+        "bytes": 418968
+      },
+      {
+        "path": "package/src/assets/web-panel/assets/vendor-BDeKBo93.js",
+        "bytes": 107773
+      }
+    ]
+  },
+  "linuxSubreapers": [
+    {
+      "schema": "chainlesschain.linux-subreaper-artifact/v1",
+      "platform": "linux",
+      "arch": "x64",
+      "sourceDigest": "sha256:e920e24b4a79121484f2e8e97886755f88eaa1af93b55326dfa68c7a7f571424",
+      "imageDigest": "sha256:051b817c5f4e4849a98c55f64d1ee8dee980ec92decc23c2829b9bce217a8d47",
+      "bytes": 934112,
+      "linkage": "static",
+      "commit": "57a3932083cc833e619948e4c66712e3ed64adca"
+    },
+    {
+      "schema": "chainlesschain.linux-subreaper-artifact/v1",
+      "platform": "linux",
+      "arch": "arm64",
+      "sourceDigest": "sha256:e920e24b4a79121484f2e8e97886755f88eaa1af93b55326dfa68c7a7f571424",
+      "imageDigest": "sha256:16ff827519e6490dd0ce67527e304942f028f422151a3fcf1eab5300415382c7",
+      "bytes": 778904,
+      "linkage": "static",
+      "commit": "57a3932083cc833e619948e4c66712e3ed64adca"
+    }
+  ]
+}

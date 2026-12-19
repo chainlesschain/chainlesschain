@@ -4,7 +4,7 @@ layout: home
 hero:
   name: ChainlessChain
   text: 系统设计文档
-  tagline: "CLI 0.166.190 文件证据与草稿预检"
+  tagline: "架构、运行时与发行证据"
   image:
     src: /logo.png
     alt: ChainlessChain Logo
@@ -21,16 +21,16 @@ hero:
 
 features:
   - icon: 📄
-    title: 文件诊断与草稿版本
-    details: "命名导入诊断复用授权读取。签名预检按草稿内容绑定结果，交付前核对新版本。"
-    link: /release-runtime-update-2026-12-17-190
+    title: 断言反馈与修正轮次
+    details: "共用检查器保留断言差异附近的内容。明确授权的评估最多可进行三次独立验收后的修正。"
+    link: /cli-runtime-current
   - icon: 🏢
     title: 组织目标、授权记忆与站内通知（主线）
-    details: 历史产品 .140 已包含显式巡检、多级审批、独立验收、共享记忆与授权通知；当前 .145 独立发行，记忆不自动注入模型。
+    details: 组织目标的显式巡检、多级审批、独立验收、共享记忆和授权通知设计。
     link: /governance-runtime-update-2026-10-08
   - icon: 🎯
     title: 持久项目目标与独立验收（主线）
-    details: 历史产品 .140 包含个人与组织目标、原生动作、独立验收、记忆面板和站内通知；当前 .145 按独立发行证据核验。
+    details: 个人与组织目标、原生动作、独立验收、记忆面板和站内通知的架构边界。
     link: /project-goals-rrsi-update-2026-10-07
   - icon: 🧪
     title: RRSI 五池与质量回执（主线）
@@ -94,11 +94,13 @@ features:
   </div>
 </div>
 
-## 当前运行时与发行（2026-12-17）
+## 当前运行时与发行
 
-CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。设计说明覆盖文件读取的授权证据、写入拒绝的归属和草稿预检的版本绑定。[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-190.html) · [三渠道下载核验](https://github.com/longfa/chainlesschain/blob/3f5491ef090b20759470b64c3cb09fbadc5bb453/docs/research/cli/evidence/release190-public/publication.json)
+<!-- current-public-release -->
 
-此前 VERIFY01 完整候选通过 40/45，独立首装通过 9/9。五项跟进分两组构建通过独立验收，修复随 0.166.190 发布。[验收回执](https://github.com/longfa/chainlesschain/blob/3f5491ef090b20759470b64c3cb09fbadc5bb453/docs/research/cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md#五项独立复测和共用运行时修复)
+第 23 版定向复跑首轮通过 **2/3**，第二轮修正后累计 **3/3**。CLI 0.166.193 的发布门禁独立于授权的 36+9 任务评估。 [定向复跑与验收记录](https://github.com/longfa/chainlesschain/blob/1cb770ce3ca8cd880875dc5db57c8530e066eeb1/docs/research/cli/evidence/verify01-errata22-preflight-review.md)
+
+历史 CLI 0.166.191 候选首轮通过 35/45，两次修正后通过 44/45，其中独立首装 9/9。 [历史验收回执](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
 
 ## 历史发行与源码核对（2026-11-21）
 

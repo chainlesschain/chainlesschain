@@ -785,6 +785,30 @@ test("rejects a measurement that starts before the quiescence proof", (t) => {
   );
 });
 
+test("records the validated Workbench summary before failing the P95 gate", (t) => {
+  const samples = measuredRecords();
+  for (const sample of samples.slice(-6)) sample.latencyMs = 2_128;
+  const metricsPath = writeMetrics(t, [
+    ...readinessRecords(),
+    quiescenceRecord(),
+    ...samples,
+  ]);
+
+  const summaries = [];
+  assert.throws(
+    () =>
+      verifyWorkbenchVisibilityMetrics(metricsPath, (summary) =>
+        summaries.push(summary),
+      ),
+    /needs_input visibility P95 SLA/,
+  );
+  assert.equal(summaries.length, 1);
+  assert.equal(summaries[0].p95LatencyMs, 2_128);
+  assert.equal(summaries[0].thresholdMs, 2_000);
+  assert.equal(summaries[0].slaPassed, false);
+  assert.equal(summaries[0].samples, 100);
+});
+
 test("rejects readiness records that continue after the stable condition", (t) => {
   const metricsPath = writeMetrics(t, [
     ...readinessRecords(WORKBENCH_READINESS_MINIMUM_SAMPLES + 1),

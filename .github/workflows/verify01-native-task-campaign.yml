@@ -1,16 +1,12 @@
 name: VERIFY01 Native 36 Plus 9 Task Campaign
 
-# Register on the evaluation branch; paid execution requires workflow_dispatch.
+# Optional evaluation. Dispatch only for a user-authorized campaign.
 
 on:
-  push:
-    branches: [feature/verify01-task-completion-20261017]
-    paths:
-      - .github/workflows/verify01-native-task-campaign.yml
   workflow_dispatch:
     inputs:
       confirm_live:
-        description: "Run original 36 project tasks plus nine independent first runs through public native CLI and IDEs"
+        description: "Confirm the user authorized this optional VERIFY01 campaign"
         type: boolean
         required: true
         default: false
@@ -77,7 +73,7 @@ on:
         required: false
         default: false
       require_perfect:
-        description: "Fail the exact prerelease candidate check unless all 45 independent slots pass"
+        description: "Fail this optional prerelease campaign unless all 45 independent slots pass"
         type: boolean
         required: false
         default: false
@@ -101,10 +97,18 @@ on:
       repair_existing_round:
         description: "Correction to resume from verified artifacts of the immediately preceding delivery"
         type: choice
-        options: ["1", "2"]
+        options: ["1", "2", "3"]
         default: "1"
       repair_existing_commit:
-        description: "Exact source commit for both the original delivery and its independent checker"
+        description: "Exact source commit of the delivery to correct"
+        type: string
+        default: ""
+      repair_existing_checker_run:
+        description: "Optional acceptance-only run for an original full-campaign delivery"
+        type: string
+        default: ""
+      repair_existing_checker_commit:
+        description: "Exact source commit of the acceptance-only checker"
         type: string
         default: ""
       repair_existing_full_delivery:
@@ -123,7 +127,7 @@ env:
     ${{ inputs.package_set_file ||
     (inputs.provider == 'lk' && inputs.package_set == 'latest' && inputs.accept_existing_run == '' &&
     ((inputs.repair_existing_run == '' &&
-    'docs/research/cli/verify01-package-sets/2026-12-14-lk-public185-task-edition-2-errata-8.json') ||
+    'docs/research/cli/verify01-package-sets/2026-12-19-lk-public192-errata23-v8-three-corrections.json') ||
     'docs/research/cli/verify01-package-sets/2026-12-12-lk-public185-task-edition-2-errata-2.json')) ||
     (inputs.package_set != 'prerelease' && 'docs/research/cli/verify01-package-sets/2026-10-18-latest.json') || '' }}
   NATIVE_PROJECT_REVISION_FILE: >-
@@ -131,7 +135,10 @@ env:
     (inputs.provider == 'lk' && inputs.accept_existing_run == '' &&
     (inputs.package_set == 'latest' || inputs.package_set == 'prerelease') &&
     (((inputs.package_set == 'latest' && inputs.package_set_file == '' && inputs.repair_existing_run == '') ||
-    inputs.package_set_file == 'docs/research/cli/verify01-package-sets/2026-12-14-lk-public185-task-edition-2-errata-8.json')
+    inputs.package_set_file == 'docs/research/cli/verify01-package-sets/2026-12-19-lk-public192-errata23-v8-three-corrections.json' ||
+    inputs.package_set_file == 'docs/research/cli/verify01-package-sets/2026-12-19-lk-public192-errata23-v8.json')
+    && 'docs/research/cli/verify01-project-revisions/2026-12-19-lk-task-edition-2-errata-23.json' ||
+    inputs.package_set_file == 'docs/research/cli/verify01-package-sets/2026-12-14-lk-public185-task-edition-2-errata-8.json'
     && 'docs/research/cli/verify01-project-revisions/2026-12-14-lk-task-edition-2-errata-8.json' ||
     ((inputs.package_set == 'latest' && inputs.package_set_file == '') ||
     inputs.package_set_file == 'docs/research/cli/verify01-package-sets/2026-12-12-lk-public185-task-edition-2-errata-2.json' ||
@@ -157,6 +164,7 @@ jobs:
       acceptance_matrix: ${{ steps.select.outputs.acceptance_matrix }}
       verified_repair: ${{ steps.select.outputs.verified_repair }}
       second_repair: ${{ steps.select.outputs.second_repair }}
+      third_repair: ${{ steps.select.outputs.third_repair }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -232,6 +240,8 @@ jobs:
           RESUME_ROUND: ${{ inputs.repair_existing_round }}
           REPAIR_RUN: ${{ inputs.repair_existing_run }}
           REPAIR_COMMIT: ${{ inputs.repair_existing_commit }}
+          REPAIR_CHECKER_RUN: ${{ inputs.repair_existing_checker_run }}
+          REPAIR_CHECKER_COMMIT: ${{ inputs.repair_existing_checker_commit }}
           REPAIR_FULL_DELIVERY: ${{ inputs.repair_existing_full_delivery && 'true' || 'false' }}
           SAMPLE_SELECTION: ${{ inputs.sample_ids }}
           PACKAGE_SET_SELECTION: ${{ inputs.package_set || 'latest' }}
@@ -260,6 +270,13 @@ jobs:
             if (!!run !== !!commit || (run && (!/^[1-9][0-9]+$/.test(run) || !/^[a-f0-9]{40}$/.test(commit)))) throw new Error("paired exact delivery run and commit required");
             const repairRun = process.env.REPAIR_RUN, repairCommit = process.env.REPAIR_COMMIT;
             if (!!repairRun !== !!repairCommit || (repairRun && (!/^[1-9][0-9]+$/.test(repairRun) || !/^[a-f0-9]{40}$/.test(repairCommit)))) throw new Error("paired original run and exact repair source commit required");
+            const checkerRun = process.env.REPAIR_CHECKER_RUN, checkerCommit = process.env.REPAIR_CHECKER_COMMIT;
+            if (!!checkerRun !== !!checkerCommit ||
+                (checkerRun && (!/^[1-9][0-9]+$/.test(checkerRun) || !/^[a-f0-9]{40}$/.test(checkerCommit) ||
+                  !repairRun || checkerRun === repairRun || process.env.REPAIR_FULL_DELIVERY !== "true" ||
+                  process.env.RESUME_ROUND !== "1" || process.env.SUBSTITUTE_MACOS === "true"))) {
+              throw new Error("A separate checker requires its run and commit and an original full-campaign first correction");
+            }
             if (process.env.REPAIR_FULL_DELIVERY === "true" && !repairRun) throw new Error("full repair draft selection requires an original run");
             const packageSet = process.env.PACKAGE_SET_SELECTION || "latest";
             if (!["latest", "frozen", "prerelease"].includes(packageSet)) throw new Error("unknown package set");
@@ -386,17 +403,18 @@ jobs:
                  entries[0] !== "jetbrains" || ids?.length !== 1 || ids[0] !== LK_LINUX_JETBRAINS_RETRY_SAMPLE ||
                  substituteMacos || run || repairRun)) throw new Error("The LK request-exhaustion retry is bound to the Linux JetBrains first run");
             const verifiedRepair = !run && provider === "lk" && JSON.parse(packageBinding.bytes.toString("utf8")).lkFollowup?.promptPolicy === LK_VERIFIED_REPAIR_POLICY;
+            const maxCorrections = verifiedRepair ? (nativeManifest.lkFollowup.maxCandidateCorrections ?? 1) : 0;
             if (repairRun && (!verifiedRepair || !ids || rows.length !== 1 || run)) throw new Error("resuming correction requires explicit samples, their original execution host and entry, and the LK verified repair profile");
             if (substituteMacos && process.env.REPAIR_FULL_DELIVERY === "true") {
-              if (!candidate || ids.length !== 1 || repairCommit !== process.env.GITHUB_SHA || nativeManifest.lkFollowup.maxCandidateCorrections !== 2) throw new Error("Full substitute recovery requires the same LK candidate campaign and a single interrupted sample");
+              if (!candidate || ids.length !== 1 || repairCommit !== process.env.GITHUB_SHA || maxCorrections < 2) throw new Error("Full substitute recovery requires the same LK candidate campaign and a single interrupted sample");
               const {substitutedCampaignCells} = await import("./packages/cli/scripts/verify01-native-acceptance-report.mjs");
               const cell = substitutedCampaignCells(packageBinding, project.plan, project.revisionBinding).get(ids[0]);
               if (!cell?.substitute_platform || cell.group !== rows[0].group) throw new Error("Full substitute recovery must retain the original execution host and entry");
             }
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `verified_repair=${verifiedRepair && !repairRun}\n`);
-            const twoRounds = verifiedRepair && JSON.parse(packageBinding.bytes.toString("utf8")).lkFollowup.maxCandidateCorrections === 2;
-            if (process.env.RESUME_ROUND === "2" && !(twoRounds && repairRun)) throw new Error("second correction resume requires a two-round profile and the preceding correction run");
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `second_repair=${twoRounds}\n`);
+            const resumeRound = Number(process.env.RESUME_ROUND || 1);
+            if (resumeRound !== 1 && (!repairRun || ![2, 3].includes(resumeRound) || resumeRound > maxCorrections)) throw new Error("resuming a later correction requires an authorized correction round and the preceding correction run");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `second_repair=${maxCorrections >= 2}\nthird_repair=${maxCorrections >= 3}\n`);
             const lkFollowup = provider === "lk" && Boolean(JSON.parse(packageBinding.bytes.toString("utf8")).lkFollowup);
             if (lkFollowup) {
               const {nativeExecutionBudgets} = await import("./packages/cli/scripts/verify01-native-execution-budgets.mjs");
@@ -570,7 +588,7 @@ jobs:
         if: ${{ always() && steps.native-gradle-bootstrap.outcome != '' && steps.native-gradle-bootstrap.outcome != 'skipped' }}
         uses: actions/upload-artifact@v6
         with:
-          name: verify01-native-gradle-${{ env.REPAIR_ROUND == '2' && 'repair2-' || env.VERIFIED_REPAIR == 'true' && 'repair-' || '' }}${{ matrix.cell_id || matrix.group }}-${{ github.run_attempt }}
+          name: verify01-native-gradle-${{ env.REPAIR_ROUND == '3' && 'repair3-' || env.REPAIR_ROUND == '2' && 'repair2-' || env.VERIFIED_REPAIR == 'true' && 'repair-' || '' }}${{ matrix.cell_id || matrix.group }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/verify01-native-gradle/
           if-no-files-found: error
           retention-days: 14
@@ -623,7 +641,7 @@ jobs:
         if: env.VERIFIED_REPAIR == 'true'
         uses: actions/download-artifact@v7
         with:
-          name: verify01-native-${{ env.REPAIR_ROUND == '2' && 'repair-' || '' }}${{ inputs.sample_ids != '' && !inputs.repair_existing_full_delivery && 'subset-delivery' || 'delivery' }}-${{ matrix.cell_id }}-${{ inputs.repair_existing_commit || github.sha }}
+          name: verify01-native-${{ env.REPAIR_ROUND == '3' && 'repair2-' || env.REPAIR_ROUND == '2' && 'repair-' || '' }}${{ inputs.sample_ids != '' && !inputs.repair_existing_full_delivery && 'subset-delivery' || 'delivery' }}-${{ matrix.cell_id }}-${{ inputs.repair_existing_commit || github.sha }}
           path: ${{ runner.temp }}/tested-draft/delivery
           github-token: ${{ github.token }}
           run-id: ${{ inputs.repair_existing_run || github.run_id }}
@@ -631,10 +649,10 @@ jobs:
         if: env.VERIFIED_REPAIR == 'true'
         uses: actions/download-artifact@v7
         with:
-          name: verify01-native-${{ env.REPAIR_ROUND == '2' && 'repair-' || '' }}${{ inputs.sample_ids != '' && !inputs.repair_existing_full_delivery && 'subset-acceptance' || 'acceptance' }}-${{ matrix.cell_id }}-${{ inputs.repair_existing_commit || github.sha }}
+          name: verify01-native-${{ env.REPAIR_ROUND == '3' && 'repair2-' || env.REPAIR_ROUND == '2' && 'repair-' || '' }}${{ inputs.sample_ids != '' && !inputs.repair_existing_full_delivery && 'subset-acceptance' || 'acceptance' }}-${{ matrix.cell_id }}-${{ inputs.repair_existing_checker_commit || inputs.repair_existing_commit || github.sha }}
           path: ${{ runner.temp }}/tested-draft/acceptance
           github-token: ${{ github.token }}
-          run-id: ${{ inputs.repair_existing_run || github.run_id }}
+          run-id: ${{ inputs.repair_existing_checker_run || inputs.repair_existing_run || github.run_id }}
       - name: Retrieve original full LK substitution report
         if: inputs.repair_existing_full_delivery && inputs.substitute_macos
         uses: actions/download-artifact@v7
@@ -657,7 +675,7 @@ jobs:
         if: inputs.repair_existing_full_delivery && inputs.substitute_macos && matrix.entry == 'jetbrains'
         uses: actions/download-artifact@v7
         with:
-          name: verify01-native-gradle-${{ env.REPAIR_ROUND == '2' && 'repair2-' || 'repair-' }}${{ matrix.cell_id }}-${{ steps.original-lk.outputs.attempt }}
+          name: verify01-native-gradle-${{ env.REPAIR_ROUND == '3' && 'repair3-' || env.REPAIR_ROUND == '2' && 'repair2-' || 'repair-' }}${{ matrix.cell_id }}-${{ steps.original-lk.outputs.attempt }}
           path: ${{ runner.temp }}/tested-draft/gradle
           github-token: ${{ github.token }}
           run-id: ${{ inputs.repair_existing_run }}
@@ -692,6 +710,7 @@ jobs:
           NATIVE_ENTRY: ${{ matrix.entry }}
           EXECUTION_SOURCE_SHA: ${{ github.sha }}
           REPAIR_SOURCE_SHA: ${{ inputs.repair_existing_commit }}
+          REPAIR_CHECKER_SHA: ${{ inputs.repair_existing_checker_commit }}
           NATIVE_SAMPLES: ${{ matrix.sample_ids || inputs.sample_ids }}
           SUBSTITUTE_MACOS: ${{ matrix.substitute_platform && 'true' || 'false' }}
           FETCH_DIAGNOSTICS: ${{ inputs.fetch_diagnostics && 'true' || 'false' }}
@@ -702,6 +721,9 @@ jobs:
             repair=(--repair-input "$RUNNER_TEMP/tested-draft" --repair-round "${REPAIR_ROUND:-1}")
             if [[ -n "$REPAIR_SOURCE_SHA" ]]; then
               repair+=(--repair-source-sha "$REPAIR_SOURCE_SHA")
+            fi
+            if [[ -n "$REPAIR_CHECKER_SHA" ]]; then
+              repair+=(--repair-checker-sha "$REPAIR_CHECKER_SHA")
             fi
           else
             repair=()
@@ -741,7 +763,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: verify01-native-${{ env.REPAIR_ROUND == '2' && 'repair2-' || env.VERIFIED_REPAIR == 'true' && 'repair-' || '' }}${{ inputs.sample_ids != '' && 'subset-delivery' || 'delivery' }}-${{ matrix.cell_id || matrix.group }}-${{ github.sha }}
+          name: verify01-native-${{ env.REPAIR_ROUND == '3' && 'repair3-' || env.REPAIR_ROUND == '2' && 'repair2-' || env.VERIFIED_REPAIR == 'true' && 'repair-' || '' }}${{ inputs.sample_ids != '' && 'subset-delivery' || 'delivery' }}-${{ matrix.cell_id || matrix.group }}-${{ github.sha }}
           path: ${{ runner.temp }}/verify01-native-tasks/
           include-hidden-files: true
           if-no-files-found: warn
@@ -784,7 +806,7 @@ jobs:
           retention-days: 14
 
   collect_native_acceptance:
-    needs: [validate, generate, accept, plan_verified_repair, accept_repair, plan_second_repair, accept_second_repair]
+    needs: [validate, generate, accept, plan_verified_repair, accept_repair, plan_second_repair, accept_second_repair, plan_third_repair, accept_third_repair]
     if: >-
       always() && needs.validate.result == 'success' &&
       (inputs.provider == 'lk' || inputs.provider == 'openai') &&
@@ -820,6 +842,11 @@ jobs:
         with:
           pattern: verify01-native-repair2-acceptance-*-${{ github.sha }}
           path: ${{ runner.temp }}/native-second-repair-artifacts
+      - uses: actions/download-artifact@v7
+        if: needs.plan_third_repair.result == 'success' && needs.plan_third_repair.outputs.count != '0'
+        with:
+          pattern: verify01-native-repair3-acceptance-*-${{ github.sha }}
+          path: ${{ runner.temp }}/native-third-repair-artifacts
       - name: Aggregate all 45 samples including failures and missing evidence
         env:
           VERIFIED_REPAIR: ${{ needs.validate.outputs.verified_repair }}
@@ -827,6 +854,9 @@ jobs:
           SECOND_REPAIR: ${{ needs.validate.outputs.second_repair }}
           SECOND_REPAIR_IDS: ${{ needs.plan_second_repair.outputs.sample_ids }}
           SECOND_PLAN_RESULT: ${{ needs.plan_second_repair.result }}
+          THIRD_REPAIR: ${{ needs.validate.outputs.third_repair }}
+          THIRD_REPAIR_IDS: ${{ needs.plan_third_repair.outputs.sample_ids }}
+          THIRD_PLAN_RESULT: ${{ needs.plan_third_repair.result }}
           REPAIR_PLAN_RESULT: ${{ needs.plan_verified_repair.result }}
           REQUIRE_PERFECT: ${{ inputs.require_perfect && 'true' || 'false' }}
           SUBSTITUTE_MACOS: ${{ inputs.substitute_macos && 'true' || 'false' }}
@@ -841,6 +871,11 @@ jobs:
             if [[ -n "$REPAIR_IDS" ]]; then test "$SECOND_PLAN_RESULT" = 'success'; fi
             mkdir -p "$RUNNER_TEMP/native-second-repair-artifacts"
             extra+=(--second-repair-dir "$RUNNER_TEMP/native-second-repair-artifacts" --second-repair-ids "$SECOND_REPAIR_IDS")
+          fi
+          if [[ "$THIRD_REPAIR" == 'true' ]]; then
+            if [[ -n "$SECOND_REPAIR_IDS" ]]; then test "$THIRD_PLAN_RESULT" = 'success'; fi
+            mkdir -p "$RUNNER_TEMP/native-third-repair-artifacts"
+            extra+=(--third-repair-dir "$RUNNER_TEMP/native-third-repair-artifacts" --third-repair-ids "$THIRD_REPAIR_IDS")
           fi
           if [[ "$REQUIRE_PERFECT" == 'true' ]]; then
             extra+=(--require-complete-pass)
@@ -889,7 +924,7 @@ jobs:
           --legacy-peer-deps --no-audit --no-fund
       - uses: actions/download-artifact@v7
         with:
-          name: verify01-native-${{ env.REPAIR_ROUND == '2' && 'repair2-' || env.VERIFIED_REPAIR == 'true' && 'repair-' || '' }}${{ inputs.sample_ids != '' && !inputs.accept_existing_full_delivery && 'subset-delivery' || 'delivery' }}-${{ matrix.cell_id || matrix.group }}-${{ inputs.accept_existing_commit || github.sha }}
+          name: verify01-native-${{ env.REPAIR_ROUND == '3' && 'repair3-' || env.REPAIR_ROUND == '2' && 'repair2-' || env.VERIFIED_REPAIR == 'true' && 'repair-' || '' }}${{ inputs.sample_ids != '' && !inputs.accept_existing_full_delivery && 'subset-delivery' || 'delivery' }}-${{ matrix.cell_id || matrix.group }}-${{ inputs.accept_existing_commit || github.sha }}
           path: ${{ runner.temp }}/native-delivery
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: ${{ inputs.accept_existing_run || github.run_id }}
@@ -926,7 +961,11 @@ jobs:
         env:
           EXECUTION_SOURCE_SHA: ${{ inputs.accept_existing_commit || github.sha }}
           CHECKER_SOURCE_SHA: ${{ github.sha }}
-          ALLOW_TESTED_DRAFT: ${{ needs.validate.outputs.verified_repair == 'true' && (env.VERIFIED_REPAIR != 'true' || env.REPAIR_ROUND != '2' && needs.validate.outputs.second_repair == 'true') }}
+          ALLOW_TESTED_DRAFT: >-
+            ${{ needs.validate.outputs.verified_repair == 'true' &&
+                (env.VERIFIED_REPAIR != 'true' ||
+                 (env.REPAIR_ROUND || '1') == '1' && needs.validate.outputs.second_repair == 'true' ||
+                 env.REPAIR_ROUND == '2' && needs.validate.outputs.third_repair == 'true') }}
           NATIVE_SAMPLES: ${{ matrix.sample_ids || inputs.sample_ids }}
           SUBSTITUTE_PLATFORM: ${{ matrix.substitute_platform || '' }}
         shell: bash
@@ -958,7 +997,7 @@ jobs:
                 import {canContinueRejectedDraft} from "./packages/cli/scripts/verify01-native-verified-repair.mjs";
                 const directory = process.argv[1];
                 const report = JSON.parse(fs.readFileSync(path.join(directory, "summary.json"), "utf8"));
-                const nextRound = process.env.VERIFIED_REPAIR === "true" ? 2 : 1;
+                const nextRound = process.env.VERIFIED_REPAIR === "true" ? Number(process.env.REPAIR_ROUND || 1) + 1 : 1;
                 if (!report.finishedAt || !canContinueRejectedDraft(directory, report, nextRound)) process.exit(1);
                 console.log("Tested draft rejected. The correction planner will check this receipt.");
               ' "$RUNNER_TEMP/native-acceptance"
@@ -967,7 +1006,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: verify01-native-${{ env.REPAIR_ROUND == '2' && 'repair2-' || env.VERIFIED_REPAIR == 'true' && 'repair-' || '' }}${{ inputs.sample_ids != '' && 'subset-acceptance' || 'acceptance' }}-${{ matrix.cell_id || matrix.group }}-${{ github.sha }}
+          name: verify01-native-${{ env.REPAIR_ROUND == '3' && 'repair3-' || env.REPAIR_ROUND == '2' && 'repair2-' || env.VERIFIED_REPAIR == 'true' && 'repair-' || '' }}${{ inputs.sample_ids != '' && 'subset-acceptance' || 'acceptance' }}-${{ matrix.cell_id || matrix.group }}-${{ github.sha }}
           path: ${{ runner.temp }}/native-acceptance/
           include-hidden-files: true
           if-no-files-found: warn
@@ -1004,7 +1043,7 @@ jobs:
         run: >-
           node packages/cli/scripts/verify01-native-verified-repair.mjs "$RUNNER_TEMP/first-pass"
           "verify01-native-${{ env.PREVIOUS_PREFIX }}${{ inputs.sample_ids != '' && 'subset-acceptance' || 'acceptance' }}"
-          "${{ env.PREVIOUS_PREFIX == 'repair-' && '2' || '1' }}"
+          "${{ env.NEXT_ROUND || '1' }}"
 
   repair:
     needs: plan_verified_repair
@@ -1046,6 +1085,7 @@ jobs:
     env:
       PLANNER_MATRIX: ${{ needs.plan_verified_repair.outputs.matrix }}
       PREVIOUS_PREFIX: 'repair-'
+      NEXT_ROUND: '2'
     steps: *plan_repair_steps
 
   second_repair:
@@ -1077,4 +1117,49 @@ jobs:
     env:
       VERIFIED_REPAIR: 'true'
       REPAIR_ROUND: '2'
+    steps: *native_acceptance_steps
+
+  plan_third_repair:
+    needs: [validate, plan_second_repair, accept_second_repair]
+    if: ${{ !cancelled() && needs.validate.outputs.third_repair == 'true' && needs.plan_second_repair.result == 'success' && needs.plan_second_repair.outputs.count != '0' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+      sample_ids: ${{ steps.plan.outputs.sample_ids }}
+    env:
+      PLANNER_MATRIX: ${{ needs.plan_second_repair.outputs.matrix }}
+      PREVIOUS_PREFIX: 'repair2-'
+      NEXT_ROUND: '3'
+    steps: *plan_repair_steps
+
+  third_repair:
+    needs: plan_third_repair
+    if: ${{ !cancelled() && needs.plan_third_repair.result == 'success' && needs.plan_third_repair.outputs.count != '0' }}
+    name: Third native correction of ${{ matrix.cell_id }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 145
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix: ${{ fromJSON(needs.plan_third_repair.outputs.matrix) }}
+    env:
+      VERIFIED_REPAIR: 'true'
+      REPAIR_ROUND: '3'
+      GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-native-tasks
+    steps: *native_generation_steps
+
+  accept_third_repair:
+    needs: [validate, plan_third_repair, third_repair]
+    if: ${{ !cancelled() && needs.plan_third_repair.result == 'success' && needs.plan_third_repair.outputs.count != '0' }}
+    name: Independent acceptance of third correction for ${{ matrix.cell_id }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 115
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ inputs.require_perfect && inputs.substitute_macos && inputs.provider == 'lk' && 15 || 9 }}
+      matrix: ${{ fromJSON(needs.plan_third_repair.outputs.matrix) }}
+    env:
+      VERIFIED_REPAIR: 'true'
+      REPAIR_ROUND: '3'
     steps: *native_acceptance_steps

@@ -21,7 +21,11 @@ import {
   reviewTestSupport,
   runReviewStage,
 } from "./verify01-review-runtime.mjs";
-import { reviewSpecsForTaskEdition } from "./verify01-review-specs.mjs";
+import {
+  NATIVE_TASK_ERRATA_22,
+  NATIVE_TASK_ERRATA_23,
+  reviewSpecsForTaskEdition,
+} from "./verify01-review-specs.mjs";
 
 const executeFile = promisify(execFile);
 const worker = fileURLToPath(import.meta.url);
@@ -65,6 +69,30 @@ function fixtureDiagnostic(message, files) {
     reason = "read-only-property";
     callSites = frames.slice(0, 1); // The candidate assignment itself must throw.
   } else if (
+    /^Error: Invalid (?:account|pricing) response$/u.test(headline) &&
+    /^\s*at (?:Module\.)?normalizeLkAccountPart \((?:file:\/\/)?\/workspace\/packages\/cli\/src\/lib\/lk-account-api\.cjs:\d+:\d+\)$/u.test(
+      frames[0],
+    )
+  ) {
+    reason = headline.includes("pricing")
+      ? "lk-pricing-response-shape"
+      : "lk-account-response-argument";
+    callSites = frames.slice(1, 2);
+  } else if (
+    /^TypeError: \(0\s*,\s*__vite_ssr_import_\d{1,6}__\.[A-Za-z_$][\w$]{0,127}\) is not a function$/u.test(
+      headline,
+    )
+  ) {
+    reason = "import-not-callable";
+    callSites = frames.slice(0, 1);
+  } else if (
+    /^TypeError: Cannot read properties of (?:null|undefined) \(reading '[^'\r\n]{1,128}'\)$/u.test(
+      headline,
+    )
+  ) {
+    reason = "property-receiver-missing";
+    callSites = frames.slice(0, 1);
+  } else if (
     /^TypeError: [A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*){1,8} is not a function$/u.test(
       headline,
     ) &&
@@ -75,6 +103,44 @@ function fixtureDiagnostic(message, files) {
     // Only a direct candidate call into project source. Keep identifiers private.
     reason = "method-not-callable";
     callSites = frames.slice(1, 2);
+  } else if (
+    headline ===
+      "ContextMemoryKernelError: ContextItem digest does not match canonical content" &&
+    /^\s*at kernelError \((?:file:\/\/)?\/workspace\/packages\/context-memory-kernel\/lib\/errors\.js:\d+:\d+\)$/u.test(
+      frames[0],
+    ) &&
+    /^\s*at normalizeContextItem \((?:file:\/\/)?\/workspace\/packages\/context-memory-kernel\/lib\/contracts\.js:\d+:\d+\)$/u.test(
+      frames[1],
+    )
+  ) {
+    reason = "context-item-digest-mismatch";
+    callSites = frames.slice(2, 3);
+  } else if (
+    /^ContextMemoryKernelError: sourceRef\.digest must be (?:a string between 71 and 71 characters|a sha256 digest)$/u.test(
+      headline,
+    ) &&
+    /^\s*at kernelError \((?:file:\/\/)?\/workspace\/packages\/context-memory-kernel\/lib\/errors\.js:\d+:\d+\)$/u.test(
+      frames[0],
+    ) &&
+    /^\s*at invalidArgument \((?:file:\/\/)?\/workspace\/packages\/context-memory-kernel\/lib\/errors\.js:\d+:\d+\)$/u.test(
+      frames[1],
+    )
+  ) {
+    const digestFrame = headline.endsWith("characters") ? 3 : 2;
+    if (
+      !/^\s*at digestValue \((?:file:\/\/)?\/workspace\/packages\/context-memory-kernel\/lib\/contracts\.js:\d+:\d+\)$/u.test(
+        frames[digestFrame],
+      ) ||
+      !/^\s*at normalizeSourceRef \((?:file:\/\/)?\/workspace\/packages\/context-memory-kernel\/lib\/contracts\.js:\d+:\d+\)$/u.test(
+        frames[digestFrame + 1],
+      ) ||
+      !/^\s*at normalizeContextItem \((?:file:\/\/)?\/workspace\/packages\/context-memory-kernel\/lib\/contracts\.js:\d+:\d+\)$/u.test(
+        frames[digestFrame + 2],
+      )
+    )
+      return null;
+    reason = "context-source-digest-invalid";
+    callSites = frames.slice(digestFrame + 3, digestFrame + 4);
   } else return null;
   for (const frame of callSites) {
     const site =
@@ -117,7 +183,19 @@ export function candidateExecutionDiagnostic(receipt, files) {
   )
     return unreadable;
   const { code, failedTests, fileFailures } = failure;
-  const test = failedTests?.[0];
+  // An earlier assertion can hide a later fixture error with an actionable
+  // candidate call site. Report the actionable failure first.
+  const actionable =
+    code === "CANDIDATE_REGRESSION"
+      ? failedTests
+          ?.filter((test) => test.outcome === "non_assertion_failure")
+          .map((test) => ({
+            test,
+            issue: fixtureDiagnostic(test.messages?.[0] || "", files),
+          }))
+          .find(({ issue }) => issue)
+      : undefined;
+  const test = actionable?.test ?? failedTests?.[0];
   const diagnosticCode =
     code === "CANDIDATE_REGRESSION"
       ? test?.outcome === "assertion_failure"
@@ -144,34 +222,53 @@ export function candidateExecutionDiagnostic(receipt, files) {
   const location = [
     ...message.matchAll(/\/workspace\/([^\n():]+):(\d+)(?::\d+)?/gu),
   ].find((match) => files.includes(match[1]));
-  // Strip only Vitest's equality wrapper. candidatePreflightIssue validates
-  // the entire remaining line here and again when reading the mailbox.
+  const unresolvedImport =
+    diagnosticCode === "TEST_LOAD_FAILED" &&
+    /^(?:Error: )?Cannot find module ['"]([^'"\r\n]+)['"] imported from (?:file:\/\/)?\/workspace\/([^\r\n]+)$/u.exec(
+      headline,
+    );
+  const importSite =
+    unresolvedImport && files.includes(unresolvedImport[2])
+      ? unresolvedImport[2]
+      : undefined;
+  // Strip Vitest's equality and precision wrappers. candidatePreflightIssue
+  // validates the entire remaining line here and again at the mailbox.
   const prefix = "AssertionError: ";
-  let literalDifference =
+  const literalDifference =
     diagnosticCode === "CANDIDATE_ASSERTION_FAILED" &&
     test?.outcome === "assertion_failure" &&
     test.messages?.[0] === message &&
     headline.startsWith(prefix)
-      ? headline.slice(prefix.length)
+      ? headline
+          .slice(prefix.length)
+          .replace(/( to be \S+) \/\/ Object\.is equality$/u, "$1")
+          .replace(
+            /( to be close to \S+), received difference is \S+, but expected \S+$/u,
+            "$1",
+          )
       : undefined;
-  if (literalDifference?.includes(" to be "))
-    literalDifference = literalDifference.replace(
-      / \/\/ Object\.is equality$/u,
-      "",
+  const missingLength =
+    diagnosticCode === "CANDIDATE_ASSERTION_FAILED" &&
+    test?.outcome === "assertion_failure" &&
+    location &&
+    /^AssertionError: expected .{1,320} to have property 'length'$/u.test(
+      headline,
+    ) &&
+    /^\s*at Proxy\.<anonymous> \(file:\/\/\/workspace\/node_modules\/@vitest\/expect\/dist\/index\.js:\d+:\d+\)$/u.test(
+      message.split(/\r?\n/u, 2)[1],
     );
   const candidate = {
     status: "candidate-failed",
     code: diagnosticCode,
-    path: location?.[1] ?? files[0],
-    ...(location ? { line: Number(location[2]) } : {}),
-    ...(code === "CANDIDATE_REGRESSION" &&
-    test?.outcome === "non_assertion_failure"
-      ? fixtureDiagnostic(test.messages?.[0] || "", files)
-      : {}),
+    path: importSite ?? location?.[1] ?? files[0],
+    ...(!importSite && location ? { line: Number(location[2]) } : {}),
+    ...(importSite ? { importSpecifier: unresolvedImport[1] } : {}),
+    ...actionable?.issue,
     ...(literalDifference ? { difference: literalDifference } : {}),
     ...(length
       ? { lengths: { expected: Number(length[1]), actual: Number(length[2]) } }
       : {}),
+    ...(missingLength ? { reason: "length-property-missing" } : {}),
     ...(/^Error: promise rejected .* instead of resolving$/u.test(headline)
       ? { reason: "unexpected-rejection" }
       : /^Error: promise resolved .* instead of rejecting$/u.test(headline)
@@ -253,6 +350,24 @@ export async function copyPreflightCandidates(
   }
 }
 
+export function candidatePreflightBehaviorSpec(
+  taskId,
+  taskEdition,
+  taskErrata,
+) {
+  const review = reviewSpecsForTaskEdition(taskEdition, taskErrata).find(
+    (entry) => entry.taskId === taskId,
+  );
+  assert.ok(review?.sourcePath && review.mutants?.length);
+  return {
+    sourcePath: review.sourcePath,
+    mutants: [NATIVE_TASK_ERRATA_22, NATIVE_TASK_ERRATA_23].includes(taskErrata)
+      ? review.mutants
+      : review.mutants.slice(0, 1),
+    ...(review.publicDiffContext ? { publicDiffContext: true } : {}),
+  };
+}
+
 /** Prepare dependencies before opening the mailbox or running any candidate. */
 export function startNativeCandidatePreflight({
   scratch,
@@ -290,19 +405,13 @@ export function startNativeCandidatePreflight({
   try {
     fs.mkdirSync(frozen);
     extract(frozen);
-    const review = checkBehavior
-      ? reviewSpecsForTaskEdition(taskEdition, taskErrata).find(
-          (entry) => entry.taskId === taskId,
-        )
-      : null;
-    if (checkBehavior) assert.ok(review?.sourcePath && review.mutants?.[0]);
     const spec = {
       taskId,
       expectedFiles: files,
       baselineTests: [],
       imageId,
-      ...(review
-        ? { sourcePath: review.sourcePath, mutants: [review.mutants[0]] }
+      ...(checkBehavior
+        ? candidatePreflightBehaviorSpec(taskId, taskEdition, taskErrata)
         : {}),
       testSupport: reviewTestSupport((file) =>
         fs.readFileSync(path.join(frozen, file)),

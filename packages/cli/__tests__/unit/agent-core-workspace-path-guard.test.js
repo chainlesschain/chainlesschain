@@ -578,6 +578,103 @@ describe("agent workspace path guard", () => {
   );
 
   it.runIf(process.platform === "win32")(
+    "retries a locked atomic replacement using the same bound staging file",
+    async () => {
+      const relativePath = "sharing-violation.txt";
+      const target = path.join(workspace, relativePath);
+      fs.writeFileSync(target, "old", "utf8");
+      const scope = normalizeExactFileMutationScope(
+        {
+          exact: true,
+          worktreeRoot: canonicalRealpath(workspace),
+          allowedPaths: [relativePath],
+        },
+        { cwd: workspace },
+      );
+      const originalRename = fs.renameSync.bind(fs);
+      const stagedPaths = [];
+      const rename = vi
+        .spyOn(fs, "renameSync")
+        .mockImplementation((from, to) => {
+          if (to === scope.bindings[0].absolutePath) {
+            stagedPaths.push(from);
+            if (stagedPaths.length === 1) {
+              throw Object.assign(new Error("sharing violation"), {
+                code: "EPERM",
+              });
+            }
+          }
+          originalRename(from, to);
+        });
+      try {
+        const result = await executeTool(
+          "edit_file",
+          { path: relativePath, old_string: "old", new_string: "updated" },
+          { cwd: workspace, hermeticExecution: true, fileMutationScope: scope },
+        );
+        expect(result.success).toBe(true);
+        expect(stagedPaths).toEqual([stagedPaths[0], stagedPaths[0]]);
+        expect(fs.readFileSync(target, "utf8")).toBe("updated");
+        expect(
+          fs
+            .readdirSync(workspace)
+            .some((name) => name.startsWith(".chainlesschain-fix-")),
+        ).toBe(false);
+      } finally {
+        rename.mockRestore();
+      }
+    },
+  );
+
+  it.runIf(process.platform === "win32")(
+    "preserves another editor's change during a replacement retry",
+    async () => {
+      const relativePath = "edited-during-retry.txt";
+      const target = path.join(workspace, relativePath);
+      fs.writeFileSync(target, "old", "utf8");
+      const scope = normalizeExactFileMutationScope(
+        {
+          exact: true,
+          worktreeRoot: canonicalRealpath(workspace),
+          allowedPaths: [relativePath],
+        },
+        { cwd: workspace },
+      );
+      const originalRename = fs.renameSync.bind(fs);
+      let attempts = 0;
+      const rename = vi
+        .spyOn(fs, "renameSync")
+        .mockImplementation((from, to) => {
+          if (to === scope.bindings[0].absolutePath && ++attempts === 1) {
+            fs.writeFileSync(
+              target,
+              "another editor's updated content",
+              "utf8",
+            );
+            throw Object.assign(new Error("sharing violation"), {
+              code: "EPERM",
+            });
+          }
+          originalRename(from, to);
+        });
+      try {
+        const result = await executeTool(
+          "write_file",
+          { path: relativePath, content: "agent replacement" },
+          { cwd: workspace, hermeticExecution: true, fileMutationScope: scope },
+        );
+        expect(result.policy?.reason).toBe("bound-write-failed");
+        expect(attempts).toBe(1);
+        expect(fs.readFileSync(target, "utf8")).toBe(
+          "another editor's updated content",
+        );
+      } finally {
+        rename.mockRestore();
+      }
+    },
+  );
+
+  it.runIf(process.platform === "win32")(
     "rejects a real staging-path replacement under the Windows projection bridge",
     async () => {
       const target = path.join(workspace, "windows-stage-race.txt");

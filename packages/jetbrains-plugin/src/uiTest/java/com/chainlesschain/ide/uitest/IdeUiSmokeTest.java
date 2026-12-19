@@ -319,9 +319,8 @@ final class IdeUiSmokeTest {
     }
 
     private static void saveProjectBeforeRestart(ComponentFixture frame) throws Exception {
-        // The driver terminates the sandbox process tree between phases. Use
-        // the IDE's normal Save All action first, so this verifies a saved
-        // project reopening instead of depending on an autosave timer.
+        // The driver stops the process tree between phases. Flush settings through
+        // the same platform path as a normal project close before restarting it.
         Object sessionIdsValue = frame.callJs(
                 "Packages.com.intellij.ide.util.PropertiesComponent.getInstance(component.getProject())"
                         + ".getValue('chainlesschain.chat.sessionIds');");
@@ -331,25 +330,42 @@ final class IdeUiSmokeTest {
         Object projectPathValue = frame.callJs("component.getProject().getBasePath();");
         String projectPath = String.valueOf(projectPathValue);
         Path workspace = Paths.get(projectPath, ".idea", "workspace.xml");
-        // Remote Robot's EDT dispatch does not acquire the write-intent lock
-        // required by 2025.2. Dispatch through the platform, as normal actions do.
-        frame.runJs("importClass(com.intellij.openapi.application.ApplicationManager);"
-                + "importClass(java.lang.Runnable);"
-                + "const target = component;"
-                + "ApplicationManager.getApplication().invokeLater(new Runnable({run:function(){"
-                + "const manager = Packages.com.intellij.openapi.actionSystem.ActionManager.getInstance();"
-                + "manager.tryToExecute(manager.getAction('SaveAll'), null, target, null, true);"
-                + "}}));", true);
+        frame.runJs("""
+                const root = component.getRootPane();
+                const project = component.getProject();
+                const key = 'chainlesschain.uiSmoke.projectSave';
+                root.putClientProperty(key, 'pending');
+                Packages.com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(
+                    new java.lang.Runnable({run: function () {
+                        try {
+                            // An asynchronous Save All request can be coalesced
+                            // with an already queued settings save.
+                            const saved = Packages.com.intellij.ide.SaveAndSyncHandler.getInstance()
+                                .saveSettingsUnderModalProgress(project);
+                            root.putClientProperty(key, saved ? 'saved' : 'save rejected');
+                        } catch (error) {
+                            root.putClientProperty(key, 'save failed: ' + String(error));
+                        }
+                    }}));
+                """, true);
         long deadline = System.nanoTime() + FIND_BUDGET.toNanos();
+        String state = "pending";
         while (System.nanoTime() < deadline) {
-            if (Files.isRegularFile(workspace)
+            Object saveState = frame.callJs(
+                    "component.getRootPane().getClientProperty('chainlesschain.uiSmoke.projectSave');", true);
+            state = String.valueOf(saveState);
+            if (!"pending".equals(state) && !"saved".equals(state)) {
+                throw new AssertionError("Project settings save did not complete: " + state);
+            }
+            if ("saved".equals(state) && Files.isRegularFile(workspace)
                     && Files.readString(workspace).contains(sessionIds)) {
                 System.out.println("[ui-smoke] saved project conversation IDs before IDE restart");
                 return;
             }
             Thread.sleep(200);
         }
-        throw new AssertionError("Save All did not persist conversation resume IDs before IDE restart");
+        throw new AssertionError("Project settings save (" + state
+                + ") did not persist conversation resume IDs before IDE restart");
     }
 
     private static ComponentFixture namedModelField(RemoteRobot robot, String name) {

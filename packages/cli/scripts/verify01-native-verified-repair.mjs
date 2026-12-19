@@ -1075,17 +1075,20 @@ function precedesCorrection(report, nextRound) {
   const prior = report.samples[0].verifiedRepair;
   if (nextRound === 1)
     return !report.verifiedRepair && !prior && (report.repairRound ?? 1) === 1;
+  const previousRound = nextRound - 1;
+  const isDigest = (value) => /^sha256:[a-f0-9]{64}$/u.test(value);
   return (
-    nextRound === 2 &&
+    [2, 3].includes(nextRound) &&
     report.verifiedRepair === true &&
-    (report.repairRound ?? 1) === 1 &&
-    (prior?.repairRound ?? 1) === 1 &&
-    /^sha256:[a-f0-9]{64}$/u.test(prior?.checkReceiptDigest) &&
-    /^sha256:[a-f0-9]{64}$/u.test(prior?.sourceSummaryDigest)
+    (report.repairRound ?? 1) === previousRound &&
+    (prior?.repairRound ?? 1) === previousRound &&
+    isDigest(prior?.checkReceiptDigest) &&
+    isDigest(prior?.sourceSummaryDigest) &&
+    (previousRound === 1 || isDigest(prior.firstPassCheckReceiptDigest))
   );
 }
 
-/** A first correction can seed a second one. A second correction is terminal. */
+/** Check the independently rejected predecessor for the requested correction. */
 export function canContinueRejectedDraft(directory, report, nextRound) {
   if (!precedesCorrection(report, nextRound)) return false;
   const [row] = report.samples;
@@ -1126,7 +1129,7 @@ export function testedDraft({
   assert.equal(acceptance.acceptanceHost, "linux-docker");
   assert.equal(acceptance.sourceSummaryDigest, digest(sourceBytes));
   assert.equal(acceptance.deliverySourceCommit, source);
-  assert.ok([1, 2].includes(repairRound), "invalid correction round");
+  assert.ok([1, 2, 3].includes(repairRound), "invalid correction round");
   for (const record of [acceptance, delivery]) {
     assert.equal(
       record.executionSourceCommit,
@@ -1143,9 +1146,11 @@ export function testedDraft({
     assert.equal(record.samples[0].taskId, task.id);
     assert.ok(
       precedesCorrection(record, repairRound),
-      repairRound === 1
-        ? "only first-pass drafts are eligible"
-        : "second correction requires a first correction bound to its predecessor",
+      [
+        "only first-pass drafts are eligible",
+        "second correction requires a first correction bound to its predecessor",
+        "third correction requires a second correction bound to its predecessors",
+      ][repairRound - 1],
     );
   }
   const [row] = acceptance.samples;
@@ -1195,10 +1200,13 @@ export function testedDraft({
   return {
     files,
     evidence: {
-      ...(repairRound === 2
+      ...(repairRound > 1
         ? {
             repairRound,
-            firstPassCheckReceiptDigest: row.verifiedRepair.checkReceiptDigest,
+            firstPassCheckReceiptDigest:
+              repairRound === 2
+                ? row.verifiedRepair.checkReceiptDigest
+                : row.verifiedRepair.firstPassCheckReceiptDigest,
           }
         : {}),
       sourceSummaryDigest: acceptance.sourceSummaryDigest,

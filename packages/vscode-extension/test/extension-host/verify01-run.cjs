@@ -11,6 +11,10 @@ const assert = require("node:assert/strict");
 const { createHash, randomBytes } = require("node:crypto");
 const { parseArgs } = require("node:util");
 const { spawn, spawnSync } = require("node:child_process");
+const {
+  downloadAndUnzipVSCode,
+  runVSCodeCommand,
+} = require("./electron-tool.cjs");
 
 // Only the keyless diagnostic parent supplies IPC plus this explicit marker.
 // Sharing its POSIX group gives the independent outer deadline a complete
@@ -170,10 +174,6 @@ async function main(argv = process.argv.slice(2)) {
     flag: "wx",
     mode: 0o600,
   });
-  const {
-    downloadAndUnzipVSCode,
-    runVSCodeCommand,
-  } = require("@vscode/test-electron");
   const {
     launchManagedExtensionHost,
     buildHostDomRelayLaunchArgs,

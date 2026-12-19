@@ -6,6 +6,22 @@
 
 [拒收、恢复和授权范围补测](https://github.com/longfa/chainlesschain/commit/87277ed3176fa538f4fbfbb4007c3def3b1546be)覆盖了重连、错误和授权持久化失败。Web 与会话协议首批修复见 [`d1f6ddd481`](https://github.com/longfa/chainlesschain/commit/d1f6ddd48172eec7b0ef3e777da27aafb23d2fcd)。CLI 和双 IDE 回放、分页、提示词钩子、评测策略见 [`c6ca9f2543`](https://github.com/longfa/chainlesschain/commit/c6ca9f2543626f7abfa337534ec609aade5398dd)。[旧配对的构建](https://github.com/longfa/chainlesschain/actions/runs/49685439368)沿用已上架的 IDE 版号。确认新版配对后已取消该排队构建，未用它计分。
 
+## CLI 0.166.190 配套发布
+
+五项跟进已分别通过独立验收。CLI 0.166.190、VS Code 0.37.226 和 JetBrains 0.4.240 的候选源码绑定在 [bdba779cf3](https://github.com/chainlesschain/chainlesschain/commit/bdba779cf3644753250d4c46a2368df1488cf6f9)。Windows 本地 CLI 测试通过 430 项，跳过 1 项。IDE 配对与诊断测试通过 108 项，跳过 3 项。已下载并验证 13 个依赖子包，锁定版本、源码树和注册表归档均匹配。
+
+[CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/49977840402)和[严格沙箱](https://github.com/chainlesschain/chainlesschain/actions/runs/49977841046)检查同一发布提交。按允许的容量例外，这两个 npm 发布检查使用 Linux 和 Windows，并记录 macOS 延期。两款 IDE 的正式发布检查覆盖完整宿主矩阵。
+
+CLI 0.166.190 已通过 [GitHub OIDC 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/49998879009)。[npm 门禁凭据](../../cli/evidence/release190-public/cli-release-gate.json)记录 CLI CI 55 项通过、3 项跳过，严格沙箱 4 项通过、1 项跳过。[公开安装](../../cli/evidence/release190-public/npm-install.json)首次下载遇到网络重置。干净目录重试后核对 446 项锁定依赖，10 个直接子包锁定版本及 13 个[公开依赖归档](../../cli/evidence/release190-public/child-packages.json)。CLI 版本、会话模块和 Core DB 冒烟通过。[已发布包的来源](../../cli/evidence/release190-public/chainlesschain-npm-provenance.json)与发布提交一致。
+
+CLI 归档及安装回读通过后，启动 [VS Code 0.37.226](https://github.com/chainlesschain/chainlesschain/actions/runs/50002468878) 和 [JetBrains 0.4.240](https://github.com/chainlesschain/chainlesschain/actions/runs/50002617892) 的正式标签作业。[上游源码 PR #637](https://github.com/chainlesschain/chainlesschain/pull/637)使用同一发布提交。
+
+Open VSX **0.37.226** 已公开。VSIX 字节与标签构建完全一致。JetBrains **0.4.240** 的 Windows、Linux 与 macOS 六个真实宿主均通过。首次打包在 Gradle 配置时三次收到 Maven Central HTTP 429，尚未上传，保留[原尝试凭据](https://github.com/chainlesschain/chainlesschain/actions/runs/50002617892/artifacts/17102165906)。第二次仅重试失败作业。构建、兼容性检查、上传及商店公开验证通过。Marketplace 的 [0.4.240 下载包](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1238345)与正式构建的插件文件内容一致。[三渠道凭据](../../cli/evidence/release190-public/publication.json)记录版本、提交、工件、哈希和公开地址。本次 VS Code 渠道是 Open VSX。
+
+源码 [PR #637](https://github.com/chainlesschain/chainlesschain/pull/637) 的 Linux 综合测试在桌面端企业测试准备阶段超时。两次失败涉及不同用例，发布提交未改桌面端树。Windows 本地回放 4 组共 196 项全部通过。原 Linux 作业的正式重试也通过，六项必需检查通过后已合并，源码树一致。
+
+[用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html)、[运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-17-190.html)和[官网](https://www.chainlesschain.com/)已部署。[三站回读](../../cli/evidence/release190-public/sites.json)核对了 6 个公开页面、3 份部署记录和交流二维码。用户文档 753 页、设计 331 页、官网 20 页。两个插件版本元数据、376 份用户文档结构、22 项更新记录测试和 TypeScript 检查均通过。[上游文档 PR #639](https://github.com/chainlesschain/chainlesschain/pull/639)已设置通过必需检查后自动合并。
+
 ## 当前进度
 
 **本轮已确认通过 40/45（88.9%）。** 常规 31/36，首次安装 9/9。可归因 43 项中 40 项通过、3 项失败，通过率 93.0%，另有 2 项待定。[逐轮结果和触发证据](#12-月-17-日发布分工与五项跟进)单列外部中断和同配置补测。按 12 月 17 日用户调整，先发布已验证的改动，余下五项进入后续版本。CLI 0.166.189、Open VSX 0.37.225 和 JetBrains 0.4.239 均已公开，已下载并核对[发布凭据](../../cli/evidence/release189-public/publication.json)。下一版的[五项独立复测](#五项独立复测和共用运行时修复)在同一组包上通过 4/5，04 在后续包单独复测通过。按问题 ID 追踪已结案 5 项，剩余 0 项。

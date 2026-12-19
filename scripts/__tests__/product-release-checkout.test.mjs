@@ -99,6 +99,40 @@ test("restores product identity between the CLI exact-SHA gate and IDE prerequis
     ]);
 });
 
+test("manual desktop release still requires all three desktop platform gates", () => {
+  assert.equal(
+    workflow.on.workflow_dispatch.inputs.desktop_only.default,
+    false,
+  );
+  for (const platform of ["android", "ios"])
+    assert.match(
+      workflow.jobs[`build-${platform}`].if,
+      /!inputs\.desktop_only/u,
+    );
+  const create = workflow.jobs["create-release"];
+  for (const platform of ["windows", "macos", "linux"]) {
+    assert.ok(create.needs.includes(`build-${platform}`));
+    assert.ok(
+      create.if.includes(`needs.build-${platform}.result == 'success'`),
+    );
+  }
+  assert.match(
+    create.if,
+    /inputs\.desktop_only.*needs\.build-android\.result == 'skipped'.*needs\.build-ios\.result == 'skipped'/u,
+  );
+  assert.match(
+    create.if,
+    /!inputs\.desktop_only.*needs\.build-android\.result == 'success'.*needs\.build-ios\.result == 'success'/u,
+  );
+  const finalize = workflow.jobs["finalize-release"].steps.find(
+    ({ name }) => name === "Publish draft release",
+  );
+  assert.match(
+    finalize.run,
+    /verify-product-release-assets\.cjs remote\s+\\\n[^]*?"\$PRODUCT_RELEASE_SCOPE"/u,
+  );
+});
+
 test("real detached checkout reads the product IDE pairing after verifying the earlier CLI source", (t) => {
   const f = fixture(t);
   assert.equal(

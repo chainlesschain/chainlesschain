@@ -1,6 +1,10 @@
 # CLI Runtime 当前架构与实现
 
-## 2026-12-13 当前 CLI 与 IDE 配套运行时
+<!-- current-public-release -->
+
+共用 VERIFY01 检查器保留差异行上下文。经明确授权的评估使用供应商上下文上限，区分首轮、最多三轮修正和外部中断。JetBrains 宿主回执保留分阶段延迟，桌面发行分别核验 Windows、Linux 和 macOS 的资产与更新清单。
+
+## 2026-12-13 历史 CLI 与 IDE 配套运行时
 
 CLI **0.166.186** 配对 Open VSX **0.37.222** 和 JetBrains **0.4.236**。源码搜索可分页，VERIFY01 会核对最近修改的草稿并独立验收修正版。[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-13-186.html) · [验收与缺陷回放](../research/cli/evidence/release186-public/verify01-disposition.md)
 
@@ -18,7 +22,7 @@ CLI **0.166.181** 与 Open VSX **0.37.217** 已公开。JetBrains **0.4.231** �
 
 发行限制为 `NOT_PAID_READY`、`NOT_ADMITTED` 和自动晋升 `HOLD`。 [运行时设计](./release-runtime-update-2026-12-08-181) · [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-08-181.html)
 
-## 2026-11-15 当前公开范围与 LK 渠道
+## 2026-11-15 历史公开范围与 LK 渠道
 
 CLI **0.166.150**、Open VSX **0.37.189**、JetBrains **0.4.204** 已从准确源码 `b2af25c65d34f1ee34cdddf308b5a8e57bb4f198` 公开核验，两款 IDE 推荐 CLI .150。CLI、cc ui、IDE 支持 LK 主备字母域名、共用 Key、各渠道（含火山）保存并切回恢复。197 项目录中的 83 项对话模型按协议进入聊天选择器；媒体模型仍为目录参考。LK 动态价格、余额、Key 额度与真实 API 账单使用平台算力；账单没有 Token 数。桌面源码支持账户查询，公开 PC/mobile 安装包仍为 **v5.0.3.145**。[本轮设计与发行回执](./release-runtime-update-2026-11-15-150.md)。
 

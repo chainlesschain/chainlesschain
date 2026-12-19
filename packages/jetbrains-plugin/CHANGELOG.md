@@ -1,5 +1,17 @@
 # Changelog — ChainlessChain IDE Bridge (JetBrains)
 
+## [0.4.243] - 2026-12-19
+
+- Align the recommended CLI with 0.166.193 and retain the established bridge compatibility.
+
+## [0.4.242] - 2026-12-18
+
+- Explain missing return fields and invalid LK pricing responses in draft preflight. Recommend CLI 0.166.192.
+
+## [0.4.241] - 2026-12-18
+
+- Show canonical context digest failures in draft preflight and recommend CLI 0.166.191.
+
 ## [0.4.240] - 2026-12-17
 
 - Recommend CLI 0.166.190 for clearer recovery after denied edits and verification of updated drafts.

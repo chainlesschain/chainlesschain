@@ -16,15 +16,51 @@ import { assessNativeGeneration } from "../scripts/verify01-native-task-checker.
 import { inspectNativeCandidate } from "../src/lib/native-candidate-static-preflight.js";
 import {
   candidateExecutionDiagnostic,
+  candidatePreflightBehaviorSpec,
   copyPreflightCandidates,
   deliveredPreflightStatus,
 } from "../scripts/verify01-native-candidate-preflight.mjs";
+import {
+  NATIVE_TASK_EDITION_2,
+  NATIVE_TASK_ERRATA_21,
+  NATIVE_TASK_ERRATA_22,
+  reviewSpecsForTaskEdition,
+} from "../scripts/verify01-review-specs.mjs";
 import {
   candidatePreflightIssue,
   candidatePreflightPrompt,
   requestCandidatePreflight,
 } from "../src/lib/native-candidate-execution-preflight.js";
 import { createHash } from "node:crypto";
+
+test("new draft preflight includes the later cached-input control for the Linux CLI first run", () => {
+  const taskId = "verify-04";
+  const later = candidatePreflightBehaviorSpec(
+    taskId,
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_22,
+  );
+  const acceptance = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_22,
+  ).find((spec) => spec.taskId === taskId);
+  assert.deepEqual(later, {
+    sourcePath: acceptance.sourcePath,
+    mutants: acceptance.mutants,
+  });
+  assert.equal(
+    later.mutants[1].name,
+    "drop-cache-tokens-from-request-threshold",
+  );
+  assert.deepEqual(
+    candidatePreflightBehaviorSpec(
+      taskId,
+      NATIVE_TASK_EDITION_2,
+      NATIVE_TASK_ERRATA_21,
+    ),
+    { sourcePath: later.sourcePath, mutants: later.mutants.slice(0, 1) },
+  );
+});
 
 test("a preflight pass covers only the precise files present in the delivery", () => {
   const files = (digest) => [{ path: "test.js", digest }];
@@ -255,6 +291,10 @@ test("signed draft feedback covers the public task while historical prompts stay
 test("public candidate fixture errors release only a fixed reason with a matching stack", () => {
   const file = "tests/example.test.js";
   const candidateFrame = `    at myFixture (/workspace/${file}:35:21)`;
+  const imported =
+    "TypeError: (0 , __vite_ssr_import_2__.candidateSecret) is not a function";
+  const missingReceiver =
+    "TypeError: Cannot read properties of undefined (reading 'candidateSecret')";
   const method = "TypeError: this.receiver.candidateSecret is not a function";
   const sourceFrame =
     "    at Service.execute (/workspace/packages/cli/src/lib/service.js:225:10)";
@@ -270,6 +310,23 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     "    at assert (file:///workspace/node_modules/@vitest/spy/dist/index.js:279:9)";
   const spyOnFrame =
     "    at Object.spyOn (file:///workspace/node_modules/@vitest/spy/dist/index.js:194:2)";
+  const contextDigest =
+    "ContextMemoryKernelError: ContextItem digest does not match canonical content";
+  const kernelFrame =
+    "    at kernelError (/workspace/packages/context-memory-kernel/lib/errors.js:15:10)";
+  const normalizeFrame =
+    "    at normalizeContextItem (/workspace/packages/context-memory-kernel/lib/contracts.js:292:11)";
+  const sourceDigest = "ContextMemoryKernelError: sourceRef.digest must be ";
+  const invalidArgumentFrame =
+    "    at invalidArgument (/workspace/packages/context-memory-kernel/lib/errors.js:19:10)";
+  const boundedStringFrame =
+    "    at boundedString (/workspace/packages/context-memory-kernel/lib/contracts.js:45:11)";
+  const digestFrame =
+    "    at digestValue (/workspace/packages/context-memory-kernel/lib/contracts.js:57:18)";
+  const referenceFrame =
+    "    at normalizeSourceRef (/workspace/packages/context-memory-kernel/lib/contracts.js:121:53)";
+  const lkFrame =
+    "    at normalizeLkAccountPart (/workspace/packages/cli/src/lib/lk-account-api.cjs:35:11)";
   const original = (messages, outcome = "non_assertion_failure") => ({
     stage: "candidate-preflight",
     failure: {
@@ -292,6 +349,49 @@ test("public candidate fixture errors release only a fixed reason with a matchin
       "spy-required",
     ],
     [[getter, candidateFrame], "read-only-property"],
+    [
+      ["Error: Invalid account response", lkFrame, candidateFrame],
+      "lk-account-response-argument",
+    ],
+    [
+      ["Error: Invalid pricing response", lkFrame, candidateFrame],
+      "lk-pricing-response-shape",
+    ],
+    [[imported, candidateFrame], "import-not-callable"],
+    [[missingReceiver, candidateFrame], "property-receiver-missing"],
+    [
+      [missingReceiver.replace("undefined", "null"), candidateFrame],
+      "property-receiver-missing",
+    ],
+    [
+      [contextDigest, kernelFrame, normalizeFrame, candidateFrame],
+      "context-item-digest-mismatch",
+    ],
+    [
+      [
+        sourceDigest + "a string between 71 and 71 characters",
+        kernelFrame,
+        invalidArgumentFrame,
+        boundedStringFrame,
+        digestFrame,
+        referenceFrame,
+        normalizeFrame,
+        candidateFrame,
+      ],
+      "context-source-digest-invalid",
+    ],
+    [
+      [
+        sourceDigest + "a sha256 digest",
+        kernelFrame,
+        invalidArgumentFrame,
+        digestFrame,
+        referenceFrame,
+        normalizeFrame,
+        candidateFrame,
+      ],
+      "context-source-digest-invalid",
+    ],
     [
       [method, sourceFrame, "    at /workspace/tests/example.test.js:35:21"],
       "method-not-callable",
@@ -329,6 +429,11 @@ test("public candidate fixture errors release only a fixed reason with a matchin
         /candidateSecret|service\.js|Service\.execute/u,
       );
     }
+    if (reason === "import-not-callable") {
+      const prompt = candidatePreflightPrompt(safe);
+      assert.match(prompt, /target module's actual exports/u);
+      assert.doesNotMatch(prompt, /candidateSecret|__vite_ssr_import_2__/u);
+    }
     for (const code of [
       "CANDIDATE_ASSERTION_FAILED",
       "CANDIDATE_BEHAVIOR_NOT_DETECTED",
@@ -347,8 +452,31 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     ])
       assert.deepEqual(project(other), { status: "unavailable" });
   }
+  const mixed = original([
+    "Error: Invalid account response",
+    lkFrame,
+    candidateFrame,
+  ]);
+  mixed.failure.failedTests.unshift(
+    ...original(
+      ["AssertionError: expected false to be true", candidateFrame],
+      "assertion_failure",
+    ).failure.failedTests,
+  );
+  assert.equal(project(mixed).reason, "lk-account-response-argument");
+  assert.equal(
+    project(original(["Error: Invalid account response", candidateFrame]))
+      .reason,
+    undefined,
+  );
   for (const lines of [
     [spy, candidateFrame],
+    [imported, sourceFrame, candidateFrame],
+    [imported + " suffix", candidateFrame],
+    [imported, candidateFrame.replace(file, "private.js")],
+    [missingReceiver, sourceFrame, candidateFrame],
+    [missingReceiver + " suffix", candidateFrame],
+    [sourceDigest + "a sha256 digest", kernelFrame, candidateFrame],
     [method, candidateFrame],
     [method, sourceFrame.replace("src/", "hidden/"), candidateFrame],
     [method, sourceFrame, sourceFrame, candidateFrame],
@@ -357,6 +485,19 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     [spy + " suffix", matcherFrame, candidateFrame],
     [spy, matcherFrame, "not a frame: " + candidateFrame],
     [getter, candidateFrame.replace(file, "private.js"), candidateFrame],
+    [contextDigest, normalizeFrame, candidateFrame],
+    [
+      contextDigest,
+      kernelFrame,
+      normalizeFrame.replace("/lib/", "/test/"),
+      candidateFrame,
+    ],
+    [
+      contextDigest,
+      kernelFrame,
+      normalizeFrame,
+      candidateFrame.replace(file, "private.js"),
+    ],
     ["Error: " + getter, candidateFrame],
     [missing, candidateFrame],
     [
@@ -387,7 +528,7 @@ test("public candidate fixture errors release only a fixed reason with a matchin
   );
 });
 
-test("Vitest length diagnostics accept signed zero only in the assertion headline", () => {
+test("Vitest length diagnostics distinguish the wrong value shape from numeric lengths", () => {
   const file = "tests/example.test.js";
   const project = (headline) =>
     candidateExecutionDiagnostic(
@@ -441,13 +582,81 @@ test("Vitest length diagnostics accept signed zero only in the assertion headlin
     "AssertionError: other failure\n" + message(1, "+0"),
     message(1, "\n+0"),
     message(1, "+0") + " private suffix",
-    "AssertionError: expected undefined to be close to +0",
   ]) {
     assert.deepEqual(project(header), base);
   }
+  const missingLength =
+    "AssertionError: expected { candidateSecret: true } to have property 'length'";
+  const matcherFrame =
+    "    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1389:20)";
+  assert.deepEqual(project(missingLength), base);
+  const issue = project(`${missingLength}\n${matcherFrame}`);
+  assert.deepEqual(issue, { ...base, reason: "length-property-missing" });
+  const feedback = candidatePreflightPrompt(issue);
+  assert.match(feedback, /intended collection or count field/u);
+  assert.doesNotMatch(feedback, /candidateSecret/u);
+  assert.equal(
+    candidatePreflightIssue({ ...issue, code: "CANDIDATE_EXECUTION_FAILED" }, [
+      { path: file },
+    ]).reason,
+    undefined,
+  );
 });
 
-test("Vitest scalar differences preserve non-finite numbers and signed zero at both preflight boundaries", () => {
+test("preflight names the unresolved relative import in the candidate file", () => {
+  const file = "packages/cli/__tests__/verify-followup-04.test.js";
+  const other = "packages/cli/__tests__/other.test.js";
+  const paths = [other, file];
+  const diagnostic = (specifier, importer = file) =>
+    candidateExecutionDiagnostic(
+      {
+        stage: "candidate-preflight",
+        failure: {
+          stage: "candidate",
+          code: "TEST_LOAD_FAILED",
+          fileFailures: [
+            {
+              message: `Cannot find module '${specifier}' imported from /workspace/${importer}`,
+            },
+          ],
+        },
+      },
+      paths,
+    );
+  const importSpecifier = "../../src/lib/lk-account-api.cjs";
+  const { status, ...expected } = diagnostic(importSpecifier);
+  assert.equal(status, "candidate-failed");
+  assert.deepEqual(expected, {
+    code: "TEST_LOAD_FAILED",
+    path: file,
+    importSpecifier,
+  });
+  const issue = candidatePreflightIssue({ status, ...expected }, [
+    { path: file },
+  ]);
+  assert.deepEqual(issue, expected);
+  assert.match(candidatePreflightPrompt(issue), /relative import/);
+  assert.equal(
+    diagnostic(importSpecifier, "src/private.js").importSpecifier,
+    undefined,
+  );
+  for (const hidden of [
+    "/tmp/secret.js",
+    "@private/package",
+    "../mod.js?token=example",
+  ]) {
+    assert.equal(diagnostic(hidden).importSpecifier, undefined);
+    assert.equal(
+      candidatePreflightIssue(
+        { status, ...expected, importSpecifier: hidden },
+        [{ path: file }],
+      ).importSpecifier,
+      undefined,
+    );
+  }
+});
+
+test("Vitest scalar differences preserve numeric comparisons at both preflight boundaries", () => {
   const file = "tests/sample.test.js";
   const paths = [{ path: file }];
   const project = (headline, overrides) =>
@@ -480,10 +689,21 @@ test("Vitest scalar differences preserve non-finite numbers and signed zero at b
     "expected 0 to be NaN",
     "expected -0.125 to equal +0",
     "expected undefined to equal true",
+    "expected undefined to be truthy",
+    "expected 1 to be falsy",
+    "expected 2 to be close to 0.8",
+    "expected undefined to be close to 1.632252",
+    "expected NaN to be close to 5",
+    "expected 0 to be greater than 0",
+    "expected 1 to be greater than or equal to 2",
+    "expected 2 to be less than 1",
+    "expected -2 to be less than or equal to -4",
   ]) {
-    const suffix = difference.includes(" to be ")
-      ? " // Object.is equality"
-      : "";
+    const suffix = difference.includes(" to be close to ")
+      ? ", received difference is 1.2, but expected 5e-13"
+      : /^expected \S+ to be (?!truthy$|falsy$)\S+$/u.test(difference)
+        ? " // Object.is equality"
+        : "";
     const result = project("AssertionError: " + difference + suffix);
     assert.deepEqual(result, { ...base, difference });
     assert.deepEqual(candidatePreflightIssue(result, paths), {
@@ -502,7 +722,13 @@ test("Vitest scalar differences preserve non-finite numbers and signed zero at b
     "expected +Infinity to be 0",
     "expected 'NaN' to be 0",
     "expected NaN to be [private]",
-    "expected NaN to be close to 5",
+    "expected null to be close to 5",
+    "expected undefined to be close to undefined",
+    "expected private to be truthy",
+    "expected true to be falsy private",
+    "expected undefined to be greater than 0",
+    "expected 2 to be less than 5 private",
+    "expected 0 to be greater than 0 // Object.is equality",
     "expected NaN to be 5 private",
     "expected NaN to be 5 // Object.is equality private",
     "expected NaN to be 5e10",

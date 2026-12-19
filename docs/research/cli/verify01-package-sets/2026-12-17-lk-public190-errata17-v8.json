@@ -1,0 +1,90 @@
+{
+  "schema": "chainlesschain.native-package-set/v1",
+  "resolvedAt": "2026-12-17T10:11:20.902Z",
+  "versions": {
+    "cli": "0.166.190",
+    "vscode": "0.37.226",
+    "jetbrains": "0.4.240",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "nativeDeliveryRecovery": "native-delivery-recovery-v8",
+  "cohort": {
+    "id": "lk-sol62-36plus9-provider-context-unattended-v1",
+    "provider": "lk",
+    "model": "gpt-6.2-sol",
+    "endpoint": "https://api.vv666.ai/v1/chat/completions",
+    "executionId": "lk-sol62-public190-errata17-v8",
+    "taskEdition": "native-maintenance-36plus9/v2",
+    "taskReviewDigest": "sha256:cf3e1eb96bd6f638de8724f98e80f8b8b66633c3cc9fe88d2c280e83c5a1bb5d",
+    "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+    "parentProjectCommit": "b2aa3aba082873570e85dce39b00754e5504ff37",
+    "projectSelection": "docs/research/cli/verify01-project-revisions/2026-12-17-lk-task-edition-2-errata-17.json",
+    "samples": 45,
+    "ordinaryTasks": 36,
+    "independentFirstRuns": 9,
+    "historicalScoresUnchanged": true,
+    "formalObservation": false,
+    "taskErrata": "native-maintenance-36plus9/v2-errata-17"
+  },
+  "lkFollowup": {
+    "id": "lk-sol62-36plus9-provider-context-unattended-v1",
+    "baselineRunId": 46228995428,
+    "baselineSource": "f23fe0c07e06866d93b1f9f89c92987c0f27040f",
+    "promptPolicy": "source-verified-candidate-repair-v12",
+    "budgets": {
+      "modelTurns": 0,
+      "physicalRequests": 72,
+      "outputTokens": 10240,
+      "ordinaryDeadlineMs": 3600000,
+      "firstRunDeadlineMs": 5400000,
+      "providerRetries": 1
+    },
+    "maxCandidateCorrections": 2,
+    "failureFeedbackPolicy": "public-failure-callsites-v3"
+  },
+  "diagnosticExecution": {
+    "contextPolicy": "provider"
+  },
+  "releaseSourceCommits": {
+    "cli": "bdba779cf3644753250d4c46a2368df1488cf6f9",
+    "openVsx": "bdba779cf3644753250d4c46a2368df1488cf6f9",
+    "jetbrains": "bdba779cf3644753250d4c46a2368df1488cf6f9"
+  },
+  "publicGeneratorProof": {
+    "path": "docs/research/cli/evidence/release190-public/publication.json",
+    "digest": "sha256:09f74cd027accbff49c7209c60991c89ea63d963243a65bd67121843ed45c914"
+  },
+  "publicReadbackEvidence": [
+    {
+      "path": "docs/research/cli/evidence/release190-public/publication.json",
+      "sha256": "09f74cd027accbff49c7209c60991c89ea63d963243a65bd67121843ed45c914"
+    }
+  ],
+  "expectedPublicArtifacts": {
+    "cli": {
+      "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.190.tgz",
+      "integrity": "sha512-Rh9Y1SGWFfVFc+Lb/Nj/SiW9L+vkWZ7FPRx6hLDSNe1Hf5bKgBg0QaFPPYlr5Qh56IOrqxDBs0g5eUYW9xcHwg=="
+    },
+    "vscode": {
+      "sha256": "005f9e1b426160d49802f2cd252ee48b39e8dec3ee98d5b0da93d3950d2365d0",
+      "recommendedCli": "0.166.190"
+    },
+    "jetbrains": {
+      "sha256": "e7d2536863c266f983ebbdae48c5275db4c1835d86ad368c31f0c2ac3aa5f6ab",
+      "recommendedCli": "0.166.190"
+    }
+  },
+  "origin": {
+    "jetbrains": {
+      "updateId": 1238345,
+      "file": "32208/1238345/chainlesschain-ide-bridge-0.4.240.zip"
+    }
+  },
+  "publicArtifacts": {
+    "jetbrains": {
+      "digest": "sha256:e7d2536863c266f983ebbdae48c5275db4c1835d86ad368c31f0c2ac3aa5f6ab",
+      "bytes": 1655611
+    }
+  }
+}

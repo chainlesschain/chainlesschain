@@ -1,0 +1,224 @@
+{
+  "kind": "post-publication-npm-registry-readback",
+  "startedAt": "2026-12-17T07:35:59.480Z",
+  "registry": "https://registry.npmjs.org",
+  "source": "bdba779cf3644753250d4c46a2368df1488cf6f9",
+  "version": "0.166.190",
+  "workflow": ".github/workflows/npm-publish.yml",
+  "repository": "https://github.com/chainlesschain/chainlesschain",
+  "node": "v22.20.0",
+  "npm": "10.9.3",
+  "latest": "0.166.190",
+  "provenance": {
+    "schema": 1,
+    "verifiedAt": "2026-12-17T07:36:05.704Z",
+    "verifier": "Offline @sigstore/verify with npm-bundled root and keys, plus pinned release statement validator",
+    "package": "chainlesschain",
+    "version": "0.166.190",
+    "sha512": "461f58d5219615f54573e2dbfcd8ff4a25bd2febe4599ec53d1c7a84b0d235ed477f96ca80183441a14f3d896be50879e883abab10c1b34839794616f71707c2",
+    "repository": "https://github.com/chainlesschain/chainlesschain",
+    "workflow": ".github/workflows/npm-publish.yml",
+    "ref": "refs/tags/v-npm-0-166-190",
+    "commit": "bdba779cf3644753250d4c46a2368df1488cf6f9",
+    "builder": "https://github.com/actions/runner/github-hosted",
+    "invocationId": "https://github.com/chainlesschain/chainlesschain/actions/runs/49998879009/attempts/1",
+    "runId": 49998879009,
+    "attempt": 1,
+    "anchorMode": "exact-release",
+    "trustedRootSha256": "f44a1b88128e55ebfb62189becbc0fa48d4ec9915c65ac54ba0e46a008b12d5b",
+    "certificateSAN": "https://github.com/chainlesschain/chainlesschain/.github/workflows/npm-publish.yml@refs/tags/v-npm-0-166-190",
+    "certificateCommit": "bdba779cf3644753250d4c46a2368df1488cf6f9",
+    "certificateIssuer": "https://token.actions.githubusercontent.com",
+    "npmSignatureKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+    "npmPublishAttestationKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+  },
+  "cli": {
+    "version": "0.166.190",
+    "source": "bdba779cf3644753250d4c46a2368df1488cf6f9",
+    "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.190.tgz",
+    "integrity": "sha512-Rh9Y1SGWFfVFc+Lb/Nj/SiW9L+vkWZ7FPRx6hLDSNe1Hf5bKgBg0QaFPPYlr5Qh56IOrqxDBs0g5eUYW9xcHwg==",
+    "archiveSha256": "eb4287223eb00370baace246323b51b54e570d0bdece69dba0a67adf32c7e86b",
+    "archiveBytes": 9810530,
+    "provenanceRun": 49998879009,
+    "provenanceAttempt": 1,
+    "gitHead": null
+  },
+  "archive": {
+    "sourceDigests": {
+      "src/runtime/agent-core.js": "536b48de5127f6fb221a39d8aea30ad9b865f2c36b282297983cf911637c1c74",
+      "bin/chainlesschain.js": "32339064da330222d3f1129c201a5e9473441ed3d12b4758193696d3c3565547",
+      "src/lib/file-import-diagnostics.js": "bf8d7be48b8d3a769da5b9a8a6d47d5e4d7082fbf73e19e6ed4d56b075bcd026",
+      "src/runtime/headless-runner.js": "5aa0caeb8636cad6a23dd8cd388efbcf916c0c94aae63c5c2841d2772e2491b1",
+      "src/runtime/headless-stream.js": "4a5b2a19971323df983d57b90a847b23b5ea3648fc82ea7691971fa57ae61ba5",
+      "src/lib/native-candidate-execution-preflight.js": "227c8a7efda329f3cb5ac9e8445c3e27b4ecdb1e743ee5ee8a144741f338c8b6",
+      "src/lib/native-delivery-recovery.js": "6784dc5116414aebc0aa81738991dab5effc130a9c463c5f493953059d1a2491",
+      "src/lib/read-file-loop-guard.js": "77e149e26afffdaa82b46ff472964dfe84ad58baf535372450d74c3df98f3503",
+      "scripts/postinstall.mjs": "44f51ceaa11f3b8e9542395ecd53fa9034cb19997ec7b93e9fd4b808378920e0"
+    },
+    "fileCount": 1919,
+    "unpackedBytes": 40271837
+  },
+  "childReceiptSha256": "e2106c3ca82bc0b7af597aeee8fb4c4e8c3f56048b4087c94c23add44a3f5337",
+  "children": [
+    {
+      "name": "@chainlesschain/agent-protocol",
+      "version": "0.1.14",
+      "tarball": "https://registry.npmjs.org/@chainlesschain/agent-protocol/-/agent-protocol-0.1.14.tgz",
+      "integrity": "sha512-G0iyV65cgMEerWppJDA4j1aMICiHX9mPKb4snH6Bzh3oDMd0tjRoWSIEQ5kQzW8gbHtoBX/xvG6p6of1CwNZRQ==",
+      "archiveSha256": "b634ea57c2286f6472c6cb908dfe9de8cc257ee4982e886060fea4395188fb81",
+      "archiveBytes": 43817,
+      "direct": false,
+      "signatureKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+    },
+    {
+      "name": "@chainlesschain/core-env",
+      "version": "0.1.2",
+      "tarball": "https://registry.npmjs.org/@chainlesschain/core-env/-/core-env-0.1.2.tgz",
+      "integrity": "sha512-H5BwptqoaVqAnlGKubyYMHc5WNlSrctZag/0VU30FwHpkeNqS43CTr9tsOCSO8+KCdWe2eko1Zr8BFeF2svj0Q==",
+      "archiveSha256": "5f99ffa9db042d7dc1e6a097215c82c5367dad82741d14e8c9165b785e5e07a3",
+      "archiveBytes": 2600,
+      "direct": true,
+      "signatureKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+    },
+    {
+      "name": "@chainlesschain/core-mtc",
+      "version": "0.2.3",
+      "tarball": "https://registry.npmjs.org/@chainlesschain/core-mtc/-/core-mtc-0.2.3.tgz",
+      "integrity": "sha512-xm6gZoJ8HqOFih1b5RlNPyQWNGRxokWq/hsV1oVTuCnNsxRmihTrxx40h10APiOKtKYPAEFDvMHcBfTEsB5tlA==",
+      "archiveSha256": "6887d3385a3662ab33478cbe66364a5dec20273047179ef6ba123332b501ea23",
+      "archiveBytes": 38297,
+      "direct": true,
+      "signatureKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+    },
+    {
+      "name": "@chainlesschain/core-multisig",
+      "version": "0.1.4",
+      "tarball": "https://registry.npmjs.org/@chainlesschain/core-multisig/-/core-multisig-0.1.4.tgz",
+      "integrity": "sha512-5YSmIQa1DRZYnCOeByb0Z8+vcrL8Qg62AMciK6YJQYwrjEiFwtdjhQ3GbQCcpepW1CvtGDiwrdyG5ufBYDwLxg==",
+      "archiveSha256": "605136fb8b17a2832eb31db09c0668adfeb5a930994bf3e85a94573f266d4be5",
+      "archiveBytes": 13952,
+      "direct": true,
+      "signatureKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+    },
+    {
+      "name": "@chainlesschain/core-settlement",
+      "version": "0.1.2",
+      "tarball": "https://registry.npmjs.org/@chainlesschain/core-settlement/-/core-settlement-0.1.2.tgz",
+      "integrity": "sha512-8TAd6OKka+UgrOHwX6wHSIU6bxcVtGhnj33G5X2nqPLefITff1r4kXeBneoRmmyk5EyYlj+4QwL4jDEhEblJVg==",
+      "archiveSha256": "cf3d25fc3807fd789cab95a87bcd52e8013529c24a54724d2c8526fbf085b699",
+      "archiveBytes": 9031,
+      "direct": false,
+      "signatureKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+    },
+    {
+      "name": "@chainlesschain/shared-logger",
+      "version": "0.1.1",
+      "tarball": "https://registry.npmjs.org/@chainlesschain/shared-logger/-/shared-logger-0.1.1.tgz",
+      "integrity": "sha512-owHSbZT79tYkkZEgaMoP5iuS6iuNqzmyya/TIp6ChFlQ7Ws87oBN0xlBlV1mo6cxpge/5jDMDLgH1TCzy0ZhHg==",
+      "archiveSha256": "e2380a41c10555101c8443242be7f68dec04decf2454d491d72e094076635bfd",
+      "archiveBytes": 4058,
+      "direct": true,
+      "signatureKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+    },
+    {
+      "name": "@chainlesschain/core-config",
+      "version": "0.1.2",
+      "tarball": "https://registry.npmjs.org/@chainlesschain/core-config/-/core-config-0.1.2.tgz",
+      "integrity": "sha512-6Qc4oxojh4G5OindihhupQDlEvHij9kOEkxLoqZEt/V4HTCOpaDFJUkIq1zzTrgm/qdEBpgq1L4Jlwm6s74Hpg==",
+      "archiveSha256": "922f8641b73531e53d0980ffdbe057e999da2d59bca0be987c4e76ca21e44632",
+      "archiveBytes": 3991,
+      "direct": true,
+      "signatureKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+    },
+    {
+      "name": "@chainlesschain/core-db",
+      "version": "0.1.5",
+      "tarball": "https://registry.npmjs.org/@chainlesschain/core-db/-/core-db-0.1.5.tgz",
+      "integrity": "sha512-3vjD+llIhaNAe4ePYP+fySOPCgHBwJzMIo5tdVkJ7uI2ngTrK2VkODvvPXVskjUN5+2uTQH/RMWGre+OaNquiA==",
+      "archiveSha256": "0e17729db9336476b7523af6819991884f54c4675cf1f2dd42eaae6e46c73752",
+      "archiveBytes": 10302,
+      "direct": true,
+      "signatureKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+    },
+    {
+      "name": "@chainlesschain/core-infra",
+      "version": "0.1.1",
+      "tarball": "https://registry.npmjs.org/@chainlesschain/core-infra/-/core-infra-0.1.1.tgz",
+      "integrity": "sha512-DwhqG9zLbPPcKVo68QBEVLboRjXUA71u+rX86MHIBMmOr/8NabrisEsnr3AJ61FkFjdVDSVUxEk6XDoAwOMLpA==",
+      "archiveSha256": "09d2f7982172430f401257cd5f5d5fa8006c2e25a59f5741e489333e2061e155",
+      "archiveBytes": 3482,
+      "direct": true,
+      "signatureKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+    },
+    {
+      "name": "@chainlesschain/session-core",
+      "version": "0.3.27",
+      "tarball": "https://registry.npmjs.org/@chainlesschain/session-core/-/session-core-0.3.27.tgz",
+      "integrity": "sha512-FHg7tjqsRtwdUMaZ+Grd5peFzaXmCzbZMioTfn/Xhy3OOfoFEVl2rybTdYXSYH6yUsWPp8acsubeQejcE2pdSg==",
+      "archiveSha256": "cabc0792335ae3c424b5080f5575a8083e063de3ae70921435a5d18099b9f0cb",
+      "archiveBytes": 332929,
+      "direct": true,
+      "signatureKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+    },
+    {
+      "name": "@chainlesschain/context-memory-kernel",
+      "version": "0.1.12",
+      "tarball": "https://registry.npmjs.org/@chainlesschain/context-memory-kernel/-/context-memory-kernel-0.1.12.tgz",
+      "integrity": "sha512-Q0OCkJwJYgPxmUqpBTU3OdVpqlSoXtep8Q9b2dngYXRMSrBbxCqqafCZqi8/9PdEsRWnelwRAJjlF5rhiAHDKg==",
+      "archiveSha256": "94d4bc51838d9d8178c216daaa48394b153d4e0aca3c46c9eafc8343f7df5b4a",
+      "archiveBytes": 52880,
+      "direct": true,
+      "signatureKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+    },
+    {
+      "name": "@chainlesschain/agent-sdk",
+      "version": "0.2.19",
+      "tarball": "https://registry.npmjs.org/@chainlesschain/agent-sdk/-/agent-sdk-0.2.19.tgz",
+      "integrity": "sha512-JlfdRWZQacVuSXt8DMkgcVIDLdYYSIZovsE4/Sar4yluTrejmgeqBFsEu8HbwCnQoARnWBivq35pLNNnvXvmXA==",
+      "archiveSha256": "be8854d681f1cf66878e620350537d4f6334704569dfedd1829ff17929ce0975",
+      "archiveBytes": 91310,
+      "direct": false,
+      "signatureKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+    },
+    {
+      "name": "@chainlesschain/personal-data-hub",
+      "version": "0.4.66",
+      "tarball": "https://registry.npmjs.org/@chainlesschain/personal-data-hub/-/personal-data-hub-0.4.66.tgz",
+      "integrity": "sha512-RPcCHVIWcy0ytI+XtbrIxFVCJ8IJCvfKoF0ukI27iTypLv3kcGUX7PuVGH1KAg+F1C9rbRHozzGGPIw+FEt13Q==",
+      "archiveSha256": "df8f29ab65a7a38802b213a759e67538db1c5136e4fddabad8df4bcc157da6fc",
+      "archiveBytes": 891631,
+      "direct": true,
+      "signatureKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+    }
+  ],
+  "install": {
+    "lockSha256": "3a0d4c58ace21099599611fc0c1fd5fdfaefa5b2e2b5a87da2a6cb01d058669d",
+    "lockEntries": 446,
+    "registryAndSha512Checked": 446,
+    "installedPackages": 446,
+    "childPinsVerified": 10,
+    "internalPackages": [
+      "@chainlesschain/context-memory-kernel",
+      "@chainlesschain/core-config",
+      "@chainlesschain/core-db",
+      "@chainlesschain/core-env",
+      "@chainlesschain/core-infra",
+      "@chainlesschain/core-mtc",
+      "@chainlesschain/core-multisig",
+      "@chainlesschain/personal-data-hub",
+      "@chainlesschain/session-core",
+      "@chainlesschain/shared-logger"
+    ],
+    "cliSource": "public-npm-registry-lock",
+    "installScriptsDisabled": true,
+    "smoke": {
+      "versionOutput": "0.166.190",
+      "protocolVersion": 1,
+      "sessionCoreModules": 2,
+      "coreDb": "Installed Core DB SQL.js unprefixed named parameter binding passed"
+    }
+  },
+  "status": "verified-public",
+  "completedAt": "2026-12-17T07:37:02.901Z",
+  "limits": "Local public npm readback only. Offline Sigstore trust roots from installed npm. No hosted CI or release gate, no IDE release, no optional native build or model call."
+}

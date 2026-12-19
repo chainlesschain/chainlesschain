@@ -25,9 +25,11 @@ const AGENT_PROTOCOL_VERSION = releaseStatus.agentProtocolVersion;
 const VSCODE_VERSION = releaseStatus.openVsxVersion;
 const JETBRAINS_VERSION = releaseStatus.jetBrainsMarketplaceVersion;
 const OPEN_VSX_DOWNLOADS = releaseStatus.openVsxDownloadsDisplayEn;
-const ANDROID_TAG = releaseSizes.tag || PRODUCT_VERSION;
+const DESKTOP_TAG = releaseSizes.tag || PRODUCT_VERSION;
+const DESKTOP_RELEASE_URL = `https://github.com/chainlesschain/chainlesschain/releases/tag/${DESKTOP_TAG}`;
+const ANDROID_TAG = releaseSizes.mobileTag || DESKTOP_TAG;
 const DOWNLOAD_VERSION = releaseSizes.productVersion || PRODUCT_VERSION;
-const ANDROID_VERSION = DOWNLOAD_VERSION;
+const ANDROID_VERSION = releaseSizes.mobileProductVersion || DOWNLOAD_VERSION;
 const ANDROID_RELEASE_URL = `https://github.com/chainlesschain/chainlesschain/releases/tag/${ANDROID_TAG}`;
 const androidArm64 = releaseStatus.nativeDownloadsAvailable ? releaseSizes.sizes['android-arm64-v8a'] : null;
 const androidUniversal = releaseStatus.nativeDownloadsAvailable ? releaseSizes.sizes['android-universal'] : null;
@@ -150,14 +152,14 @@ const badges = [
         </div>
 
         <p class="animate-fade-in-delay-3 mt-5 text-sm text-muted max-w-3xl">
-          <a class="font-semibold text-ember hover:underline" href={releaseStatus.followUpEvidence}>Five VERIFY01 follow-ups passed and their fixes shipped →</a>
-          <span class="block mt-1">The follow-ups used two sets of builds. The preceding full candidate scored 40/45 overall and 9/9 on independent first installations.</span>
+          <a class="font-semibold text-ember hover:underline" href={releaseStatus.verify01Targeted.evidence}>View the targeted VERIFY01 retest →</a>
+          <span class="block mt-1">The three targeted samples passed {releaseStatus.verify01Targeted.firstPass} on the first attempt and {releaseStatus.verify01Targeted.afterSecondCorrection} after the second correction.</span>
         </p>
         <p class="animate-fade-in-delay-3 mt-5 text-sm text-muted max-w-3xl">
           {releaseStatus.sourceMainStatus} <a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>Upgrade guide →</a>
         </p>
         <p class="mt-3 text-xs text-muted leading-relaxed max-w-3xl">
-          Open VSX {VSCODE_VERSION} recommends CLI {releaseStatus.openVsxRecommendedCliVersion}. JetBrains {JETBRAINS_VERSION} recommends CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}. <a class="text-ember hover:underline" href={releaseStatus.releaseEvidence}>Download verification</a>. The upstream GitHub repository provides the <a class="text-ember hover:underline" href={ANDROID_RELEASE_URL}>{releaseStatus.productVersion} native client release</a>. Release source {SOURCE_HEAD_COMMIT}.
+          Open VSX {VSCODE_VERSION} recommends CLI {releaseStatus.openVsxRecommendedCliVersion}. JetBrains {JETBRAINS_VERSION} recommends CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}. <a class="text-ember hover:underline" href={releaseStatus.releaseEvidence}>Download verification</a>. The upstream GitHub repository provides <a class="text-ember hover:underline" href={DESKTOP_RELEASE_URL}>desktop {DOWNLOAD_VERSION}</a> and <a class="text-ember hover:underline" href={ANDROID_RELEASE_URL}>mobile {ANDROID_VERSION}</a>. CLI release source {SOURCE_HEAD_COMMIT}.
         </p>
 
         <div class="animate-fade-in-delay-3 mt-14 pt-8 border-t border-line flex flex-wrap gap-x-8 gap-y-3">
@@ -724,7 +726,7 @@ const badges = [
       <div class="max-w-3xl mb-14">
         <div class="chip mb-6">Downloads</div>
         <h2 class="text-display-md md:text-5xl leading-tight">Same source, every target · mainline {SOURCE_PRODUCT_VERSION}</h2>
-        <p class="mt-4 text-muted">{releaseStatus.nativeDownloadsAvailable ? "Current downloadable Desktop and Android build:" : "Last verified historical native-client release:"} {DOWNLOAD_VERSION}</p>
+        <p class="mt-4 text-muted">{releaseStatus.nativeDownloadsAvailable ? "Desktop download " : "Last verified desktop release "}{DOWNLOAD_VERSION}{releaseStatus.nativeDownloadsAvailable && ` · Mobile ${ANDROID_VERSION}`}</p>
         {!releaseStatus.nativeDownloadsAvailable && <p class="mt-3 text-sm text-muted">{releaseStatus.productDownloadNoteEn}</p>}
       </div>
       <div class="grid md:grid-cols-3 gap-6">
@@ -738,9 +740,9 @@ const badges = [
           <div class="font-mono text-xs text-muted mb-3">DESKTOP · {DOWNLOAD_VERSION}</div>
           <h3 class="font-display text-2xl mb-3">Desktop App</h3>
           <div class="flex flex-wrap gap-2 mb-4">
-            {releaseStatus.nativeDownloadsAvailable && (<a href={ANDROID_RELEASE_URL} target="_blank" rel="noopener" class="chip hover:bg-ember hover:text-cream transition-colors">Windows</a>)}
-            {releaseStatus.nativeDownloadsAvailable && (<a href={ANDROID_RELEASE_URL} target="_blank" rel="noopener" class="chip hover:bg-ember hover:text-cream transition-colors">macOS</a>)}
-            {releaseStatus.nativeDownloadsAvailable && (<a href={ANDROID_RELEASE_URL} target="_blank" rel="noopener" class="chip hover:bg-ember hover:text-cream transition-colors">Linux</a>)}
+            {releaseStatus.nativeDownloadsAvailable && (<a href={DESKTOP_RELEASE_URL} target="_blank" rel="noopener" class="chip hover:bg-ember hover:text-cream transition-colors">Windows</a>)}
+            {releaseStatus.nativeDownloadsAvailable && (<a href={DESKTOP_RELEASE_URL} target="_blank" rel="noopener" class="chip hover:bg-ember hover:text-cream transition-colors">macOS</a>)}
+            {releaseStatus.nativeDownloadsAvailable && (<a href={DESKTOP_RELEASE_URL} target="_blank" rel="noopener" class="chip hover:bg-ember hover:text-cream transition-colors">Linux</a>)}
           </div>
           <p class="text-sm text-muted">Electron 39 · Vue 3.4 · 146 skills</p>
         </div>

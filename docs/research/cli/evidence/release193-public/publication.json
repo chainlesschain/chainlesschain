@@ -1,0 +1,88 @@
+{
+  "repository": "chainlesschain/chainlesschain",
+  "desktop": {
+    "version": "v5.0.3.147",
+    "source": "1fb18134dddf9b60b10ed955b9f266aaae547051",
+    "runId": 50452267550,
+    "attempt": 1,
+    "runUrl": "https://github.com/chainlesschain/chainlesschain/actions/runs/50452267550",
+    "releaseId": 488857099,
+    "url": "https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.147",
+    "publishedAt": "2026-12-19T07:01:41Z",
+    "immutable": true,
+    "assetCount": 17,
+    "scope": "desktop",
+    "receipt": "desktop-release-assets.json",
+    "macOSPackagingEvidence": "desktop-macos-dmg-attempt1.json"
+  },
+  "mobileDownloads": {
+    "version": "v5.0.3.145",
+    "url": "https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.145",
+    "assetCount": 5
+  },
+  "cli": {
+    "source": "0b6134d0c07a497120f62da1dea2e02c5fe8766d",
+    "cliRun": 50438030909,
+    "cliTag": "v-npm-0-166-193",
+    "version": "0.166.193",
+    "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.193.tgz",
+    "integrity": "sha512-/zenzwjc5Zbfg5PuD7/Oqp/X0HKbiunQOfRWtGXgcVCgzAU0o/4g3qxYpLl9gJR16LgjpSYNv8oBICZC40VQWg==",
+    "archiveBytes": 9812485,
+    "archiveSha256": "0fdcd1b869c9df00e5363f7defe4e6986ed41ac1e8fe2dbe3554ffe88b34f64d",
+    "status": "verified-public"
+  },
+  "workspacePackages": {
+    "publishedVersionsReused": 13,
+    "readback": "workspace-child-readback.json"
+  },
+  "ide": {
+    "vscode": {
+      "run": {
+        "conclusion": "success",
+        "databaseId": 50439804128,
+        "headBranch": "ide-vscode-v0.37.229",
+        "headSha": "0b6134d0c07a497120f62da1dea2e02c5fe8766d",
+        "status": "completed",
+        "url": "https://github.com/chainlesschain/chainlesschain/actions/runs/50439804128"
+      },
+      "public": {
+        "channel": "open-vsx",
+        "endpoint": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide",
+        "status": "ready",
+        "version": "0.37.229",
+        "latest": "0.37.229",
+        "downloadable": true,
+        "listed": true,
+        "registryArchiveSha256": "a04e55abb310b2cea5cd0721b1c5c3cc6cd7a30585f48fa78689f4fc2bd688db",
+        "localArchiveSha256": "a04e55abb310b2cea5cd0721b1c5c3cc6cd7a30585f48fa78689f4fc2bd688db",
+        "contentSha256": "55ceba0ea2513252e568a4913bad95c4c3c536452bfc495d8f728faa4ddfb6d4"
+      }
+    },
+    "jetbrains": {
+      "run": {
+        "attempt": 2,
+        "conclusion": "success",
+        "databaseId": 50439803895,
+        "headBranch": "ide-jetbrains-v0.4.243",
+        "headSha": "0b6134d0c07a497120f62da1dea2e02c5fe8766d",
+        "status": "completed",
+        "url": "https://github.com/chainlesschain/chainlesschain/actions/runs/50439803895/attempts/2"
+      },
+      "public": {
+        "status": "verified-public",
+        "version": "0.4.243",
+        "updateId": 1239330,
+        "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330",
+        "approved": true,
+        "listed": true,
+        "archiveSha256": "fb01cf7c20931c049a651dfffb865a78681ba014f13162df5f5848926525e472",
+        "bytes": 1655568,
+        "officialArchiveSha256": "641ec3fe51835d885a744173da31c631f653c8c00ba0d022598a448524fad2fa",
+        "officialArchiveBytes": 1649908,
+        "matchingOfficialFiles": 2,
+        "addedMarketplaceFiles": []
+      },
+      "hostPerformanceEvidence": "jetbrains-workbench-sla-attempt1.json"
+    }
+  }
+}

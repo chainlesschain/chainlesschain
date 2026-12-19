@@ -1,10 +1,15 @@
 import { defineConfig } from "vitepress";
+import {
+  configureCurrentRelease,
+  currentRelease,
+} from "../../../scripts/docs-current-release.mjs";
 
 export default defineConfig({
   title: "ChainlessChain 设计文档",
   description: "去中心化个人AI管理系统 — 系统架构与模块设计文档（面向开发者）",
   lang: "zh-CN",
   ignoreDeadLinks: true,
+  markdown: { config: configureCurrentRelease },
 
   head: [
     // Umami self-hosted analytics (data stays on our server; /u/ → 127.0.0.1:3017)
@@ -52,6 +57,7 @@ export default defineConfig({
     nav: [
       { text: "首页", link: "/" },
       { text: "系统总览", link: "/system-design-main" },
+      { text: "当前发行设计", link: currentRelease.designGuide },
       {
         text: "模块设计",
         items: [
@@ -135,6 +141,10 @@ export default defineConfig({
           {
             text: "Agent Platform 发布与证据边界 (110) ⭐NEW",
             link: "/modules/110-agent-platform-release-boundaries",
+          },
+          {
+            text: "CLI .191 Windows 写入恢复与草稿诊断",
+            link: "/release-runtime-update-2026-12-18-191",
           },
           {
             text: "CLI .190 草稿校验与文件诊断",
@@ -358,6 +368,13 @@ export default defineConfig({
                   text: "CLI Runtime 当前实现与公开发行",
                   link: "/cli-runtime-current",
                 },
+                { text: "当前发行设计", link: currentRelease.designGuide },
+              ],
+            },
+            {
+              text: "2026 年 11 月发行记录",
+              collapsed: true,
+              items: [
                 {
                   text: "11-15：CLI .150 / LK 渠道与公开发行",
                   link: "/release-runtime-update-2026-11-15-150",

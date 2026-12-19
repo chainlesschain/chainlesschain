@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "version": "v5.0.3.147",
+  "sourceSha": "1fb18134dddf9b60b10ed955b9f266aaae547051",
+  "linuxName": "chainlesschain-desktop-vue",
+  "scope": "desktop",
+  "required": [
+    "ChainlessChain-Setup-5.0.3-alpha.147.exe",
+    "ChainlessChain-Setup-5.0.3-alpha.147.exe.blockmap",
+    "ChainlessChain-Portable-5.0.3-alpha.147.exe",
+    "latest.yml",
+    "ChainlessChain-5.0.3-alpha.147.dmg",
+    "ChainlessChain-5.0.3-alpha.147.dmg.blockmap",
+    "ChainlessChain-5.0.3-alpha.147-arm64.dmg",
+    "ChainlessChain-5.0.3-alpha.147-arm64.dmg.blockmap",
+    "ChainlessChain-5.0.3-alpha.147-mac.zip",
+    "ChainlessChain-5.0.3-alpha.147-mac.zip.blockmap",
+    "ChainlessChain-5.0.3-alpha.147-arm64-mac.zip",
+    "ChainlessChain-5.0.3-alpha.147-arm64-mac.zip.blockmap",
+    "latest-mac.yml",
+    "ChainlessChain-5.0.3-alpha.147.AppImage",
+    "chainlesschain-desktop-vue_5.0.3-alpha.147_amd64.deb",
+    "chainlesschain-desktop-vue-5.0.3-alpha.147.x86_64.rpm",
+    "latest-linux.yml"
+  ],
+  "assets": [
+    {
+      "name": "ChainlessChain-5.0.3-alpha.147-arm64-mac.zip",
+      "size": 643873814,
+      "sha256": "583811f4eb45108ecb84d877a4fc90bf38519d13391e79918debe02c7be9ff4f",
+      "sha512": "/A58a1NGN0Hdt6JHBevcQNquG7u+pSe+E1lUaIIxYxLpLWikbVPr1C8dX+H1PiST4wcwIQO12y9CIN4v48sjOQ=="
+    },
+    {
+      "name": "ChainlessChain-5.0.3-alpha.147-arm64-mac.zip.blockmap",
+      "size": 647945,
+      "sha256": "c4cd08aa9beb84540c83fce18541d9d319b5e4ade6d4ad8d0d3e8a623824e576",
+      "sha512": "7vYr6aFUjl5tYgyeIepTJ+I1tUO4ltuVE6vp9IcUDpjEGSK2/ZfrFp16VYlHaaoffCIIJtQPblgXJqsjdrEjVw=="
+    },
+    {
+      "name": "ChainlessChain-5.0.3-alpha.147-arm64.dmg",
+      "size": 658564703,
+      "sha256": "9900492d1eceae7026ff2fc0365707f9a720e7efb82c9afb26f3a94859f8b32d",
+      "sha512": "gSoijKOGg82ZgNiEF9Cinv95zdl/eLh/bSpyMIN3tp5XCcmScnRwxHLULL0npmDLTUiwq2eKqMuQYL8rzxcuEA=="
+    },
+    {
+      "name": "ChainlessChain-5.0.3-alpha.147-arm64.dmg.blockmap",
+      "size": 680158,
+      "sha256": "ba47da06c6f1d33948ed364bf1b07e15edd8a5e1999097e92d1fd2d6a4cd9ecd",
+      "sha512": "B8hcU/c4AM9pCxi8XTEOQn66lZYh9G/qBYzOJuSNKa5XQyl4grcmmdGLhZMdOMtnK6CbqN66AQH+pvpEe0+qXg=="
+    },
+    {
+      "name": "ChainlessChain-5.0.3-alpha.147-mac.zip",
+      "size": 649343848,
+      "sha256": "dd645a90b756c49a19a285887a9b14203b1657442c0cffbda4440c94d18e9deb",
+      "sha512": "TYHAQHrM9zm5ghsDGXVVw9ln40z2CI3O/INKEnX3303fAlME7DB+Cp2pTnzQb2gVU0E7+KL+OpMpMT0p5dyLfw=="
+    },
+    {
+      "name": "ChainlessChain-5.0.3-alpha.147-mac.zip.blockmap",
+      "size": 653073,
+      "sha256": "b0059e1552e7664ff8fd732abd50aa0ddb208d0ba41ef1fdc4a0aca4db35eabd",
+      "sha512": "FHuzs3IWfuVCCIbow0ThWEG/9tjvisO+OJvh8PUm/TA4N7EE14QxvpNSfCHDbioGsUIaVKqK7ZGl9wPP8V47MQ=="
+    },
+    {
+      "name": "ChainlessChain-5.0.3-alpha.147.AppImage",
+      "size": 900528218,
+      "sha256": "e34e8d937f440ca9a504d039ebeca29e34b9ee6b685efe7117eb4ea50b4f1e6c",
+      "sha512": "/sSgmJow99gRnfHNMv11zMF4Rh1upgGNAIqTU0q5w/lWLMpnEmgwU96L+RI/AB5zQfdjWsjtrSyU79uCHzNXAg=="
+    },
+    {
+      "name": "ChainlessChain-5.0.3-alpha.147.dmg",
+      "size": 664162400,
+      "sha256": "5f57a924f3dd52ebb11302a481b40b5fd0d9d6c291d2d26c4b3d5f00c71a995f",
+      "sha512": "mtWACNhfdt4XFtKULPCCiRVz0Sq3IPLJ0A6QeQfB3FEDO+OZwzcCSYyP26FYbfXpk2R2scMKAbJFFLwJWcOOKg=="
+    },
+    {
+      "name": "ChainlessChain-5.0.3-alpha.147.dmg.blockmap",
+      "size": 690371,
+      "sha256": "ade006321899e55479f3da7490937537c5bd8bf00d56a42d46a7ff6bb94440f8",
+      "sha512": "kJgVOuCgwlILzDN4sghOKWqWBLOJRaOxHSoR6P3oQxi10VLStsHiAKHH3KQlid5CqdDcPM5rm0JiT8iSMbYWcg=="
+    },
+    {
+      "name": "chainlesschain-desktop-vue_5.0.3-alpha.147_amd64.deb",
+      "size": 475756348,
+      "sha256": "dea20f8e95e869699a349ff275dd7bf3b71c79b461d957827ebcc4d3bf413b00",
+      "sha512": "keahSLlwFWEiDovdr2HvFdIkgErCzTTLzwl64bBf6ujcd2S46/D33o2JK9dXCmolsNfza6aAZuNWLCZjXLyS4g=="
+    },
+    {
+      "name": "chainlesschain-desktop-vue-5.0.3-alpha.147.x86_64.rpm",
+      "size": 474208609,
+      "sha256": "72c5ed4bb910d528edb81e73164d9bc9b3bd28197f5364683722a2e679222734",
+      "sha512": "V/Yql8DfI10Izvza7gd8Q3gVJfUEyw8BzphU+PCHOEnQhF9+mvJEgN/l4cPpCSqOnGLgYInt2J2XWEbf/RB0/A=="
+    },
+    {
+      "name": "ChainlessChain-Portable-5.0.3-alpha.147.exe",
+      "size": 529011747,
+      "sha256": "c6e85fdd840d238c0e225bfdb636cf766eca7f090375785cedb7ea0922c10159",
+      "sha512": "W85ZkrxgdTkkJGt12rZ5sQu0tM/j1vnszlqv9nsluqZBGgDa2jaoRELs5p0FNIlgEh2l6uNeUkRfKE2/na4QLw=="
+    },
+    {
+      "name": "ChainlessChain-Setup-5.0.3-alpha.147.exe",
+      "size": 529331379,
+      "sha256": "305fb89e458bda9588d5c662ad59d9e00d9a244e967547b3db26401da39dc173",
+      "sha512": "jSFvjdUQDyjf9ZItbxs/vwHJZ8VHqNx3jWs7WRNojm8V4Ga3qPtT9u2pOvESz3XIzaXuDh59d7jU1JkpHjtSzQ=="
+    },
+    {
+      "name": "ChainlessChain-Setup-5.0.3-alpha.147.exe.blockmap",
+      "size": 523049,
+      "sha256": "2606e277d4f378f18fb1744d9ddfcee51b177ed00d069e9dd5842fb7860d8311",
+      "sha512": "r6yt4SXS5i/+l+zsR7fdTqDmigvf1uKNPEdr+ujAStL2kTeV+hWz8gOin3Bv8hVyJuQDCRkZXPTTbSqH8hRovg=="
+    },
+    {
+      "name": "latest-linux.yml",
+      "size": 777,
+      "sha256": "8ebd0498c701340633692be1e9ab73a4492ed090cc6985e0e620c60ccfce5e91",
+      "sha512": "B4Jne7g/SAeuUyT9M6QGwDdIHVxDwuPRNZrhTY4bbr68zbgIoqiIS2ddpwB3cRBlZe51VDImMs+x8AsLwSHc8A=="
+    },
+    {
+      "name": "latest-mac.yml",
+      "size": 894,
+      "sha256": "5049b73dc7be2b1be410684dafd3dab9043cd879cde2876c0f51ae10315f647b",
+      "sha512": "p9bDPpH+t3Z5IdTUz3mJy9DKK8Uizu2/GjzvfarrXBkOqINxU0TvCBgxFZAdBMeN+A5xnbV26IzinUMgyPIYCA=="
+    },
+    {
+      "name": "latest.yml",
+      "size": 387,
+      "sha256": "4c9e4778c20265edd0d05b0a6b6dda5f45bb1243377a9b1b4ed1fb4c09f2004c",
+      "sha512": "V7uBHmnIfno26A2b2IwiNzov61ZL71pZYdYyum2Q9hVEagz62qO0Kc4g/KrTUO+7OYbnzbfJ+gTves5jzmikPQ=="
+    }
+  ]
+}

@@ -19,9 +19,63 @@ import {
   VERSIONS,
 } from "../scripts/verify01-native-task-campaign.mjs";
 import {
+  installLockedReviewDependencies,
   reviewDockerArgs,
   reviewEnvironment,
 } from "../scripts/verify01-review-runtime.mjs";
+
+test("locked review setup retries a temporary npm cache collision once", () => {
+  const cache = "/mounted-checker/npm-cache";
+  const collision = {
+    status: 239,
+    stderr: [
+      "npm error code EEXIST",
+      "npm error syscall open",
+      "npm error path /tmp/npm-cache/_cacache/tmp/b816f712",
+      "npm error errno -17",
+    ].join("\n"),
+  };
+  const installed = { status: 0 };
+  const calls = [];
+  const runner = (first, second) => ({
+    run(command, options) {
+      calls.push({ command, options });
+      return calls.length === 1 ? first : second;
+    },
+  });
+  assert.equal(
+    installLockedReviewDependencies(runner(collision, installed), cache),
+    installed,
+  );
+  assert.deepEqual(
+    calls.map(({ options }) => options),
+    [{ setup: true, npmCacheDir: cache }, { setup: true }],
+  );
+  assert.ok(calls[0].command.includes("--prefer-offline"));
+  assert.ok(!calls[1].command.includes("--prefer-offline"));
+  assert.ok(calls.every(({ command }) => command.includes("--ignore-scripts")));
+  calls.length = 0;
+  const unrelated = {
+    ...collision,
+    stderr: collision.stderr.replace(
+      "/tmp/npm-cache/_cacache/tmp/b816f712",
+      "/workspace/package-lock.json",
+    ),
+  };
+  assert.equal(
+    installLockedReviewDependencies(runner(unrelated, installed), cache),
+    unrelated,
+  );
+  assert.equal(calls.length, 1);
+  calls.length = 0;
+  assert.throws(
+    () => installLockedReviewDependencies(runner(collision, collision), cache),
+    (error) =>
+      error.diagnostics?.stage === "infrastructure" &&
+      error.diagnostics.code === "RUNBOOK_CHECKER_INTERRUPTED",
+  );
+  assert.equal(calls.length, 2);
+});
 
 test("checker subprocesses keep the mounted Linux temporary directory", () => {
   const env = reviewEnvironment({

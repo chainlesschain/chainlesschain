@@ -3,6 +3,45 @@
   "releases": [
     {
       "productVersion": null,
+      "cliVersion": "0.166.193",
+      "cliVersions": ["0.166.193"],
+      "date": "2026-12-19",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.193 (candidate, 2026-12-19)",
+          "body": "- Keep surrounding assertion lines in the shared VERIFY01 checker feedback so users and agents can see reordered fields.\n- Clarify the history rewind and structured form contracts. Authorized campaigns can use up to three independently checked corrections.\n- Pair CLI 0.166.193 with Open VSX 0.37.229 and JetBrains 0.4.243 after publication checks."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
+      "cliVersion": "0.166.192",
+      "cliVersions": ["0.166.192"],
+      "date": "2026-12-18",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.192 (candidate, 2026-12-18)",
+          "body": "- Show missing return fields and invalid LK pricing fixture arguments at the failing call during saved-draft verification.\n- Verify that a late approval reply cannot settle the next request. Clarify valid inputs for pricing, transcript pagination, and draft recovery regressions.\n- Pair CLI 0.166.192 with VS Code 0.37.228 and JetBrains 0.4.242 after publication checks."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
+      "cliVersion": "0.166.191",
+      "cliVersions": ["0.166.191"],
+      "date": "2026-12-18",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.191 (candidate, 2026-12-18)",
+          "body": "- Retry an authorized atomic replacement after a transient Windows sharing violation. Recheck the file and staged bytes before each retry and preserve concurrent edits.\n- Show unresolved relative imports, canonical context digest failures, and numeric comparisons in saved-draft verification feedback.\n- Pair CLI 0.166.191 with VS Code 0.37.227 and JetBrains 0.4.241 after publication checks."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
       "cliVersion": "0.166.190",
       "cliVersions": ["0.166.190"],
       "date": "2026-12-17",

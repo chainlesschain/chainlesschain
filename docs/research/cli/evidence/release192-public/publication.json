@@ -1,0 +1,65 @@
+{
+  "observedAt": "2026-12-18T18:15:22.354Z",
+  "repository": "chainlesschain/chainlesschain",
+  "cli": {
+    "repository": "chainlesschain/chainlesschain",
+    "source": "57a3932083cc833e619948e4c66712e3ed64adca",
+    "cliRun": 50316157020,
+    "cliTag": "v-npm-0-166-192",
+    "version": "0.166.192",
+    "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.192.tgz",
+    "integrity": "sha512-PkJVZRw62cYuIqnnuffmoYSaCCL9kBKcxFvCiFt6bDMuij4WXOLi5tEhv4JQOpdaUkxSxgfdj/FE0f3k6dR3Cw==",
+    "archiveBytes": 9812289,
+    "archiveSha256": "ce8a32da30d39089fd78e45137aea472a5018b4fc1d69fa112b316e509d9e352",
+    "status": "verified-public"
+  },
+  "ide": {
+    "vscode": {
+      "run": {
+        "conclusion": "success",
+        "databaseId": 50348316704,
+        "headBranch": "ide-vscode-v0.37.228",
+        "headSha": "57a3932083cc833e619948e4c66712e3ed64adca",
+        "status": "completed",
+        "url": "https://github.com/chainlesschain/chainlesschain/actions/runs/50348316704"
+      },
+      "public": {
+        "channel": "open-vsx",
+        "endpoint": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide",
+        "status": "ready",
+        "version": "0.37.228",
+        "latest": "0.37.228",
+        "downloadable": true,
+        "listed": true,
+        "registryArchiveSha256": "7716c5e6dd6b0db19d3046b1e618f3ca8e093c430e0f88295dc36c346161dfd2",
+        "localArchiveSha256": "7716c5e6dd6b0db19d3046b1e618f3ca8e093c430e0f88295dc36c346161dfd2",
+        "contentSha256": "9ac6594e65ebefd0a290724bf5477350b8cdfb0f1cc43f707e47ba42c901c427"
+      }
+    },
+    "jetbrains": {
+      "run": {
+        "conclusion": "success",
+        "databaseId": 50348427738,
+        "headBranch": "ide-jetbrains-v0.4.242",
+        "headSha": "57a3932083cc833e619948e4c66712e3ed64adca",
+        "status": "completed",
+        "url": "https://github.com/chainlesschain/chainlesschain/actions/runs/50348427738"
+      },
+      "public": {
+        "status": "verified-public",
+        "version": "0.4.242",
+        "updateId": 1239200,
+        "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239200",
+        "approved": true,
+        "listed": true,
+        "archiveSha256": "aec265837b6a97c3cf8b81499bc779efe0b98700825758451b256348749274b9",
+        "bytes": 1655548,
+        "officialArchiveSha256": "35f97c62d936f3fc7431b80eee7e3ba23af766e838292f15a320934abb7c0902",
+        "officialArchiveBytes": 1649888,
+        "matchingOfficialFiles": 2,
+        "addedMarketplaceFiles": []
+      },
+      "attempt": 1
+    }
+  }
+}

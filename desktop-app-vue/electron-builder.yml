@@ -140,7 +140,8 @@ mac:
 # icon + background removed — files do not exist in repo. electron-builder
 # uses sane defaults (the app icon for the DMG icon, a plain background).
 dmg:
-  title: ${productName} ${version}
+  # Both architectures may be mounted together on the packaging runner.
+  title: ${productName} ${version}${arch}
   contents:
     - x: 410
       y: 150

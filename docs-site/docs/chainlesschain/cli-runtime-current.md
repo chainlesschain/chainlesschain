@@ -1,6 +1,16 @@
 # CLI Runtime 当前公开实现与历史记录
 
-## 当前公开版本与源码核对（2026-12-17）
+<!-- current-public-release -->
+
+本轮的独立验收保留断言差异附近的内容。获授权的 36+9 评估记录首轮结果，每次修正都由同一入口提交并重新验收，最多三次。
+
+## CLI 0.166.191 历史发行（2026-12-18）
+
+CLI **0.166.191** 已在 npm 公开，配套 Open VSX **0.37.227** 和 JetBrains **0.4.241**。本版完善 Windows 写入重试、相对导入诊断和草稿预检。 [安装与商店状态](./cli-ide-update-2026-12-18-191)
+
+Linux、Windows 和 macOS 的 CLI CI 与 CLI Strict Sandbox 均通过。npm 已验证来源签名、归档字节和公开安装。 [发布源码](https://github.com/chainlesschain/chainlesschain/commit/0ad3cbaa61e3212a8160daf178c73042b2cdbbd0) · [发布证据](https://github.com/chainlesschain/chainlesschain/actions/runs/50210625422)
+
+## CLI 0.166.190 公开版（2026-12-17）
 
 CLI **0.166.190** 配套 Open VSX **0.37.226** 和 JetBrains **0.4.240**。本版完善相对导入诊断、写入拒绝提示和 VERIFY01 草稿预检。升级指南也介绍如何继续读取大文件，以及在 Web 聊天和 Cowork 中找回未发出的草稿。[安装与恢复](./cli-ide-update-2026-12-17-190)
 

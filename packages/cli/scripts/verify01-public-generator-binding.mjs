@@ -11,10 +11,40 @@ const legacyPath =
 const digest = (bytes) =>
   `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
+function verifiedIdeRelease(record, name) {
+  if (record?.run === undefined && record?.public === undefined) return record;
+  const { run, public: readback } = record;
+  assert.equal(run?.status, "completed", `${name} release run is incomplete`);
+  assert.equal(run.conclusion, "success", `${name} release run failed`);
+  assert.ok(Number.isSafeInteger(run.databaseId) && run.databaseId > 0);
+  assert.equal(readback?.listed, true, `${name} listing is unverified`);
+  assert.equal(run.headBranch, `ide-${name}-v${readback.version}`);
+  if (name === "vscode") {
+    assert.equal(readback.channel, "open-vsx");
+    assert.equal(readback.status, "ready");
+    assert.equal(readback.downloadable, true);
+    assert.match(readback.registryArchiveSha256 ?? "", /^[a-f0-9]{64}$/u);
+    assert.equal(readback.registryArchiveSha256, readback.localArchiveSha256);
+  } else {
+    assert.equal(readback.status, "verified-public");
+    assert.equal(readback.approved, true);
+    assert.match(readback.archiveSha256 ?? "", /^[a-f0-9]{64}$/u);
+    assert.ok(Number.isSafeInteger(readback.matchingOfficialFiles));
+    assert.ok(readback.matchingOfficialFiles > 0);
+  }
+  return {
+    version: readback.version,
+    source: run.headSha,
+    status: "verified-public",
+    runId: run.databaseId,
+    tag: run.headBranch,
+  };
+}
+
 export function verifyPublicGeneratorPairing(manifest, proof) {
   const cli = proof?.cli;
-  const vscode = proof?.ide?.vscode;
-  const jetbrains = proof?.ide?.jetbrains;
+  const vscode = verifiedIdeRelease(proof?.ide?.vscode, "vscode");
+  const jetbrains = verifiedIdeRelease(proof?.ide?.jetbrains, "jetbrains");
   assert.equal(cli?.status, "verified-public", "CLI must be verified public");
   assert.ok(
     publicStatuses.includes(vscode?.status) ||

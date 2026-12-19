@@ -1,6 +1,24 @@
 # chainlesschain CLI
 
-## CLI 0.166.190 and IDE pairing
+## Current CLI 0.166.193
+
+CLI **0.166.193** is available on npm and pairs with Open VSX **0.37.229** and JetBrains **0.4.243**. Install with `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org`, restart the host, then run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.193) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.229) · [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330) · [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50438030909)
+
+The shared VERIFY01 checker retains nearby assertion lines in its feedback. Campaigns require explicit authorization and record first-pass acceptance and up to three independently checked corrections. Both CLI release gates passed on Linux, Windows and macOS. The release ran no full VERIFY01 campaign. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**. [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-19-193.html) · [Runtime design](../../docs/design/release-runtime-update-2026-12-19-193.md)
+
+## CLI 0.166.192 and IDE pairing
+
+CLI **0.166.192** pairs with Open VSX **0.37.228** and JetBrains **0.4.242**. Run `npm i -g chainlesschain@0.166.192 --registry https://registry.npmjs.org`, restart the host, then run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.192) · [Open VSX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.228/file/chainlesschain.chainlesschain-ide-0.37.228.vsix) · [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239200) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-192.html)
+
+This release explains return shapes and LK pricing fixture inputs in opted-in draft preflight. The isolated checker has bounded execution and request budgets. VERIFY01 scores use independent acceptance of the delivered candidate. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**. [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50316157020) · [Runtime design](../../docs/design/release-runtime-update-2026-12-18-192.md)
+
+## Previous CLI 0.166.191 and IDE pairing
+
+CLI **0.166.191** pairs with Open VSX **0.37.227** and JetBrains **0.4.241**. All three are available. Run `npm i -g chainlesschain@0.166.191 --registry https://registry.npmjs.org`, restart the host, then run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.191) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.227) · [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1238862) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-18-191.html)
+
+This release retries transient Windows write conflicts and reports relative import failures, canonical context digest errors, and numeric comparisons during saved-draft verification. CLI CI and Strict Sandbox passed on Linux, Windows, and macOS. Opted-in VERIFY01 diagnostics retain their own request and time limits and require independent acceptance. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**. [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50210625422) · [Runtime design](../../docs/design/release-runtime-update-2026-12-18-191.md)
+
+## Previous CLI 0.166.190 and IDE pairing
 
 CLI **0.166.190** pairs with Open VSX **0.37.226** and JetBrains **0.4.240**. Both extensions are available. Run `npm i -g chainlesschain@0.166.190 --registry https://registry.npmjs.org`, restart the host, and check `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.190) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-17-190.html)
 

@@ -63,6 +63,49 @@ test("a long expected object cannot hide the actual null prefix in public feedba
   assert.ok(diffs.slice(1).every((diff) => diff.includes("+ Received:\nx")));
 });
 
+test("public diffs retain the unchanged neighbor needed to explain a moved field", (t) => {
+  const diffs = [];
+  t.mock.method(process.stderr, "write", (text) => {
+    diffs.push(JSON.parse(text.slice("VERIFY01_PUBLIC_DIFF ".length))[2]);
+    return true;
+  });
+  const testCase = {
+    module: { moduleId: "form.test.js" },
+    fullName: "renders fields in declaration order",
+    result: () => ({
+      state: "failed",
+      errors: [
+        {
+          diff: [
+            "- Expected",
+            "+ Received",
+            "",
+            "  [",
+            '    "Flavor",',
+            '-   "Toppings",',
+            '    "Confirmed",',
+            '+   "Toppings",',
+            "  ]",
+          ].join("\n"),
+        },
+      ],
+    }),
+  };
+  new PublicAssertionReporter().onTestCaseResult(testCase);
+  const withContext = new PublicAssertionReporter();
+  withContext.includeContext = true;
+  withContext.onTestCaseResult(testCase);
+  assert.equal(
+    diffs[0],
+    '- Expected\n+ Received\n-   "Toppings",\n+   "Toppings",',
+  );
+  assert.match(
+    diffs[1],
+    /-   "Toppings",\n    "Confirmed",\n\+   "Toppings",/u,
+  );
+  assert.ok(diffs[1].length <= 1000);
+});
+
 test("public Vitest differences bind to the failing file and case and stay out of behavior controls", () => {
   const file = "/workspace/candidate.test.js",
     suite = "launch profile",

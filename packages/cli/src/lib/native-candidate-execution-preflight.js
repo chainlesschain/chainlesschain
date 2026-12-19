@@ -21,6 +21,10 @@ const diagnostics = Object.freeze({
 });
 
 const executionHints = Object.freeze({
+  "import-not-callable":
+    "The test called an imported value that is missing or not callable. Read its import statement and the target module's actual exports before changing the test.",
+  "property-receiver-missing":
+    "The test read a property of a null or undefined value. Check the lookup or fixture that produced the value at the indicated call site.",
   "method-not-callable":
     "A method called by the implementation was missing or not callable. Trace the indicated call into the source and check that the injected fixture implements the methods actually invoked.",
   "authenticated-dispatch-required":
@@ -31,16 +35,64 @@ const executionHints = Object.freeze({
     "The fixture tried to install a spy on a property that the supplied object or function does not have. Check the public API of the receiver at the indicated call site.",
   "read-only-property":
     "The fixture assigned to a getter-only property. Check the public setup or injection API for the object under test.",
+  "lk-account-response-argument":
+    "LK normalization rejected the response argument. Call normalizeLkAccountPart(kind, data) with the response object as the second argument.",
+  "lk-pricing-response-shape":
+    "LK normalization rejected the pricing response. Check that the response object contains a channel_groups array before asserting normalized prices.",
+  "context-item-digest-mismatch":
+    "The context item failed canonical validation before the behavior under test ran. If the changed fixture should be valid, omit its stale item digest and normalize it again with the public API.",
+  "context-source-digest-invalid":
+    "Context normalization rejected the source reference digest's format. If the test needs a different but well-formed source digest, use a complete sha256: digest and normalize the item's own digest separately.",
+});
+
+const assertionHints = Object.freeze({
+  "length-property-missing":
+    "The value checked by the length assertion does not have a length property. Verify the actual return shape and check the intended collection or count field.",
+});
+
+const hintsByCode = Object.freeze({
+  CANDIDATE_ASSERTION_FAILED: assertionHints,
+  CANDIDATE_EXECUTION_FAILED: executionHints,
 });
 
 // Plain decimal Number output uses at most 21 integer digits or 25 characters
 // including a sign and leading fractional zeros. Vitest spells positive zero +0.
-const assertionScalar =
-  /^(?:true|false|null|undefined|NaN|-?Infinity|\+0|-?(?:0|[1-9]\d{0,20})(?:\.\d+)?)$/u;
+const assertionNumber =
+  /^(?:NaN|-?Infinity|\+0|-?(?:0|[1-9]\d{0,20})(?:\.\d+)?)$/u;
+const assertionPrimitive = /^(?:true|false|null|undefined)$/u;
 function isScalarDifference(text) {
   if (typeof text !== "string" || text.length > 100) return false;
-  const pair = /^expected (\S{1,25}) to (?:be|equal) (\S{1,25})$/u.exec(text);
-  return pair && assertionScalar.test(pair[1]) && assertionScalar.test(pair[2]);
+  const unary = /^expected (\S{1,25}) to be (?:truthy|falsy)$/u.exec(text);
+  if (unary)
+    return assertionNumber.test(unary[1]) || assertionPrimitive.test(unary[1]);
+  const pair =
+    /^expected (\S{1,25}) to (be|equal|be close to|be (?:greater|less) than(?: or equal to)?) (\S{1,25})$/u.exec(
+      text,
+    );
+  if (!pair) return false;
+  const [, actual, comparison, expected] = pair;
+  if (comparison === "be close to") {
+    return (
+      (assertionNumber.test(actual) || actual === "undefined") &&
+      assertionNumber.test(expected)
+    );
+  }
+  const ordered = comparison !== "be" && comparison !== "equal";
+  return [actual, expected].every(
+    (value) =>
+      assertionNumber.test(value) ||
+      (!ordered && assertionPrimitive.test(value)),
+  );
+}
+
+function isRelativeImport(specifier) {
+  return (
+    typeof specifier === "string" &&
+    specifier.length <= 180 &&
+    /^(?:\.{1,2}\/)+(?:[A-Za-z0-9_][\w.-]*\/)*[A-Za-z0-9_][\w.-]*$/u.test(
+      specifier,
+    )
+  );
 }
 
 export function candidatePreflightIssue(response, files) {
@@ -60,12 +112,9 @@ export function candidatePreflightIssue(response, files) {
     code: response.code,
     path: response.path,
     ...(response.line === undefined ? {} : { line: response.line }),
-    ...((response.code === "CANDIDATE_EXECUTION_FAILED" &&
-      typeof response.reason === "string" &&
-      Object.hasOwn(executionHints, response.reason)) ||
-    (["CANDIDATE_ASSERTION_FAILED", "CANDIDATE_EXECUTION_FAILED"].includes(
-      response.code,
-    ) &&
+    ...(typeof response.reason === "string" &&
+    Object.hasOwn(hintsByCode, response.code) &&
+    (Object.hasOwn(hintsByCode[response.code], response.reason) ||
       ["unexpected-resolution", "unexpected-rejection"].includes(
         response.reason,
       ))
@@ -85,6 +134,10 @@ export function candidatePreflightIssue(response, files) {
     ...(response.code === "CANDIDATE_ASSERTION_FAILED" &&
     isScalarDifference(response.difference)
       ? { difference: response.difference }
+      : {}),
+    ...(response.code === "TEST_LOAD_FAILED" &&
+    isRelativeImport(response.importSpecifier)
+      ? { importSpecifier: response.importSpecifier }
       : {}),
   };
 }
@@ -156,16 +209,18 @@ export async function confirmCandidateCorrection(directory, files, signal) {
 }
 
 export function candidatePreflightPrompt(issue, { incremental = false } = {}) {
+  const hints = hintsByCode[issue.code];
   const hint =
-    issue.code === "CANDIDATE_EXECUTION_FAILED" &&
-    Object.hasOwn(executionHints, issue.reason)
-      ? ` ${executionHints[issue.reason]}`
-      : issue.code === "CANDIDATE_BEHAVIOR_NOT_DETECTED"
-        ? (incremental
-            ? " Compare each requirement in the public task with an actual assertion in the saved draft. Add a missing case before refining existing ones. For each independent behavior, contrast a working fixture with a single deliberate change."
-            : " Build a working positive fixture and one distinct negative control from the public task.") +
-          " Compute expected results independently from the implementation under test and verify that the inputs produce observably different outcomes."
-        : "";
+    issue.code === "TEST_LOAD_FAILED" && issue.importSpecifier
+      ? " Resolve the reported relative import from the indicated test file."
+      : hints && Object.hasOwn(hints, issue.reason)
+        ? ` ${hints[issue.reason]}`
+        : issue.code === "CANDIDATE_BEHAVIOR_NOT_DETECTED"
+          ? (incremental
+              ? " Compare each requirement in the public task with an actual assertion in the saved draft. Add a missing case before refining existing ones. For each independent behavior, contrast a working fixture with a single deliberate change."
+              : " Build a working positive fixture and one distinct negative control from the public task.") +
+            " Compute expected results independently from the implementation under test and verify that the inputs produce observably different outcomes."
+          : "";
   const action = incremental
     ? "Save each confirmed fix as soon as the evidence supports it. You can edit the current draft incrementally within the same write scope and remaining budget."
     : "Check the indicated file and fix confirmed test issues once within the same write scope and remaining budget.";

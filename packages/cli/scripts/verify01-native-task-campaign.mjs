@@ -66,6 +66,12 @@ import {
   NATIVE_TASK_ERRATA_15,
   NATIVE_TASK_ERRATA_16,
   NATIVE_TASK_ERRATA_17,
+  NATIVE_TASK_ERRATA_18,
+  NATIVE_TASK_ERRATA_19,
+  NATIVE_TASK_ERRATA_20,
+  NATIVE_TASK_ERRATA_21,
+  NATIVE_TASK_ERRATA_22,
+  NATIVE_TASK_ERRATA_23,
   isUnattendedTaskErrata,
   isEditionTwoRunbook,
   assertNativeTaskEditionPair,
@@ -418,6 +424,15 @@ ${executionGuidance} Save the document and read it back before finishing.`;
           : "Your tests passed on the unchanged source but missed a changed behavior. Trace each distinct public branch exercised by the draft. Pair a valid input for that branch with a nearby input that changes the observable result. Derive the expected result independently and identify any branch still untested."
         : `Original-source test diagnostics (data): ${JSON.stringify(repairEvidence.messages)}. Check the fixture and assertion against the public contract.`;
     introduction = `Assisted correction on ${execution}, sample ${sample.id}, kind ${sample.kind}. The workspace contains this sample's tested draft. The isolated checker reported ${repairEvidence.failureCode}. ${finding} Save the corrected deliverable for a fresh independent check.`;
+    if (
+      [
+        NATIVE_TASK_ERRATA_21,
+        NATIVE_TASK_ERRATA_22,
+        NATIVE_TASK_ERRATA_23,
+      ].includes(task.taskErrata)
+    )
+      introduction +=
+        " Start at the reported failing calls and preserve working fixtures and assertions unless the checked contract requires a change. After editing, read back the affected calls and verify their arguments and return shape against the frozen source before submitting.";
   }
   return `${task.prompt}\n\n${introduction} First-run and ordinary samples use independent profiles and workspaces.
 Read the frozen source and relevant existing tests before writing. Verify actual exported APIs, argument names, return fields and fixture construction. Read bounded slices and avoid repeated unchanged reads.
@@ -430,7 +445,7 @@ For each independent validation condition, construct an admissible positive cont
 Before finishing, audit your selected independent conditions against the actual source. Explain which positive/negative controls cover each condition and explicitly identify any uncovered condition; do not infer coverage from a rejection that another guard can cause.
 If an intended behavioral assertion exposes a defect in the frozen implementation, keep that assertion and explain the implementation defect in your final response; distinguish it from a test assumption or fixture error.
 Source and existing tests are read-only. Describe implementation defects in your final response instead of modifying source. Only six file tools are available; no shell, code execution, MCP or network tools. Do not inspect node_modules or paths outside the project.
-An independent checker runs ${unattended ? "existing regressions, delivered tests and behavioral coverage checks" : "baseline, candidate and behavioral coverage tests"} later in network-disabled Linux Docker. Native generation does not imply native test execution. Do not claim tests passed.${verifiedRepairPolicy ? (maxCandidateCorrections === 2 ? " The operator checks each saved delivery independently. This sample allows up to two same-entry corrections, each after a failed check of the immediately preceding delivery." : " The operator runs the saved tests for every host on the unchanged source and behavioral controls. A failed draft is eligible for one same-entry correction using its execution results.") : ""}
+An independent checker runs ${unattended ? "existing regressions, delivered tests and behavioral coverage checks" : "baseline, candidate and behavioral coverage tests"} later in network-disabled Linux Docker. Native generation does not imply native test execution. Do not claim tests passed.${verifiedRepairPolicy ? (maxCandidateCorrections > 1 ? ` The operator checks each saved delivery independently. This sample allows up to ${maxCandidateCorrections === 3 ? "three" : "two"} same-entry corrections, each after a failed check of the immediately preceding delivery.` : " The operator runs the saved tests for every host on the unchanged source and behavioral controls. A failed draft is eligible for one same-entry correction using its execution results.") : ""}
 ${executionGuidance} Write early enough to read back the completed deliverable, then finish with a concise account and limitations.${followupGuidance}`;
 }
 
@@ -901,6 +916,7 @@ export async function runNativeCampaign(options) {
     reviewChanges = false,
     repairInput,
     repairSourceSha,
+    repairCheckerSha,
     repairRound = 1,
     provider = DIAGNOSTIC.provider,
   } = options;
@@ -927,7 +943,9 @@ export async function runNativeCampaign(options) {
     packageManifest?.lkFollowup?.maxCandidateCorrections ?? 1;
   assert.ok(
     repairRound === 1 ||
-      (repairRound === 2 && repairInput && maxCandidateCorrections === 2),
+      ([2, 3].includes(repairRound) &&
+        repairInput &&
+        repairRound <= maxCandidateCorrections),
     "correction round outside the selected profile",
   );
   if (repairInput)
@@ -938,6 +956,13 @@ export async function runNativeCampaign(options) {
   if (repairSourceSha !== undefined) {
     assert.ok(repairInput, "repair source requires a tested draft");
     assert.match(repairSourceSha, /^[a-f0-9]{40}$/u);
+  }
+  if (repairCheckerSha !== undefined) {
+    assert.ok(
+      repairInput && repairSourceSha && repairRound === 1,
+      "separate checker source requires an exact first-pass delivery source",
+    );
+    assert.match(repairCheckerSha, /^[a-f0-9]{40}$/u);
   }
   const recoveryBinding = nativeSampleRecoveryBinding(
     packageManifest,
@@ -1239,13 +1264,13 @@ export async function runNativeCampaign(options) {
             ? "new-openai-provider-diagnostic"
             : "volcengine-native-diagnostic")),
     ...(repairInput ? { verifiedRepair: true } : {}),
-    ...(repairRound === 2 ? { repairRound } : {}),
+    ...(repairRound > 1 ? { repairRound } : {}),
     executionIdentityDigest: hash(
       JSON.stringify({
         sourceSha,
         taskPlanDigest: planDigest,
         ...(repairInput ? { verifiedRepair: true } : {}),
-        ...(repairRound === 2 ? { repairRound } : {}),
+        ...(repairRound > 1 ? { repairRound } : {}),
         versions,
         packageSetDigest: packageSetDigest || null,
         modelTransport: summary.modelTransport,
@@ -1430,6 +1455,7 @@ export async function runNativeCampaign(options) {
           acceptanceDir: path.join(repairInput, "acceptance"),
           repairRound,
           source: repairSourceSha ?? sourceSha,
+          checkerSource: repairCheckerSha,
           projectCommit,
           planDigest,
           packageSetDigest,
@@ -1444,6 +1470,8 @@ export async function runNativeCampaign(options) {
           fs.writeFileSync(path.join(workspace, file), bytes);
         row.verifiedRepair = draft.evidence;
         if (repairSourceSha) row.verifiedRepair.sourceCommit = repairSourceSha;
+        if (repairCheckerSha)
+          row.verifiedRepair.checkerSourceCommit = repairCheckerSha;
       }
       if (!cliPath) {
         const start = stamp();
@@ -1657,7 +1685,7 @@ export async function runNativeCampaign(options) {
                   packageManifest.lkFollowup?.promptPolicy,
                 ),
                 checkFinalDraft:
-                  verifiedRepairPolicy && maxCandidateCorrections === 2,
+                  verifiedRepairPolicy && maxCandidateCorrections > 1,
                 extract: (target) =>
                   extractNativeArchive(archive, target, deadline),
               });
@@ -1697,6 +1725,12 @@ export async function runNativeCampaign(options) {
               NATIVE_TASK_ERRATA_15,
               NATIVE_TASK_ERRATA_16,
               NATIVE_TASK_ERRATA_17,
+              NATIVE_TASK_ERRATA_18,
+              NATIVE_TASK_ERRATA_19,
+              NATIVE_TASK_ERRATA_20,
+              NATIVE_TASK_ERRATA_21,
+              NATIVE_TASK_ERRATA_22,
+              NATIVE_TASK_ERRATA_23,
             ].includes(revisionBinding?.taskErrata)),
       });
       if (broker.requestBudgetBinding) {
@@ -1958,7 +1992,7 @@ export async function runNativeCampaign(options) {
           if (
             candidatePreflight &&
             row.candidatePreflight &&
-            maxCandidateCorrections === 2
+            maxCandidateCorrections > 1
           ) {
             const { deliveredPreflightStatus } =
               await import("./verify01-native-candidate-preflight.mjs");
@@ -2039,6 +2073,7 @@ if (
       "confirm-live": { type: "boolean" },
       "repair-input": { type: "string" },
       "repair-source-sha": { type: "string" },
+      "repair-checker-sha": { type: "string" },
       "repair-round": { type: "string" },
       samples: { type: "string" },
       "substitute-macos": { type: "boolean", default: false },
@@ -2056,6 +2091,7 @@ if (
     confirmLive: values["confirm-live"],
     repairInput: values["repair-input"],
     repairSourceSha: values["repair-source-sha"],
+    repairCheckerSha: values["repair-checker-sha"],
     repairRound: Number(values["repair-round"] ?? 1),
     sampleIds: parseNativeSampleIds(values.samples),
     substituteMacos: values["substitute-macos"],

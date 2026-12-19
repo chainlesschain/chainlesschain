@@ -23,6 +23,12 @@ import {
   NATIVE_TASK_ERRATA_15,
   NATIVE_TASK_ERRATA_16,
   NATIVE_TASK_ERRATA_17,
+  NATIVE_TASK_ERRATA_18,
+  NATIVE_TASK_ERRATA_19,
+  NATIVE_TASK_ERRATA_20,
+  NATIVE_TASK_ERRATA_21,
+  NATIVE_TASK_ERRATA_22,
+  NATIVE_TASK_ERRATA_23,
   isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
@@ -283,7 +289,7 @@ export function lkFollowupBudgets(manifest, provider) {
   if (profile.maxCandidateCorrections !== undefined) {
     assert.equal(profile.promptPolicy, LK_VERIFIED_REPAIR_POLICY);
     assert.ok(
-      [1, 2].includes(profile.maxCandidateCorrections),
+      [1, 2, 3].includes(profile.maxCandidateCorrections),
       "invalid candidate correction limit",
     );
   }
@@ -654,6 +660,65 @@ guidanceByErrata.set(
   guidanceByErrata.get(NATIVE_TASK_ERRATA_16),
 );
 
+const guidanceErrata17 = guidanceByErrata.get(NATIVE_TASK_ERRATA_17);
+guidanceByErrata.set(NATIVE_TASK_ERRATA_18, {
+  ...guidanceErrata17,
+  "verify-09": {
+    behaviorReplay:
+      guidanceErrata17["verify-09"].behaviorReplay +
+      " Remove the original item digest before normalizing the changed fixture. Verify that its visible message is unchanged and that the history check rejects the resulting source mismatch.",
+  },
+  "verify-10": {
+    behaviorReplay:
+      "Check the first index lookup after each change. Compare each page with the ordered public fields in the authoritative snapshot. Use a returned cursor on at least one cache hit to reach a nonempty partial final page. Other results may end on a full page.",
+  },
+});
+
+const guidanceErrata18 = guidanceByErrata.get(NATIVE_TASK_ERRATA_18);
+guidanceByErrata.set(NATIVE_TASK_ERRATA_19, {
+  ...guidanceErrata18,
+  "verify-04": {
+    behaviorReplay:
+      guidanceErrata18["verify-04"].behaviorReplay +
+      " Confirm the selected model has a long-context tier in lookupRate. Read its actual terms and price aggregateUsage's output without supplying precomputed pricing buckets.",
+  },
+  "verify-10": {
+    behaviorReplay:
+      guidanceErrata18["verify-10"].behaviorReplay +
+      " Use terminal fixtures or account for the list's process and heartbeat reconciliation. Change the existing file's bytes to exercise same-file invalidation.",
+  },
+});
+
+const guidanceErrata19 = guidanceByErrata.get(NATIVE_TASK_ERRATA_19);
+guidanceByErrata.set(NATIVE_TASK_ERRATA_20, {
+  ...guidanceErrata19,
+  "verify-04": {
+    behaviorReplay:
+      "Confirm a working offline LK charge and refund case and a priced single token_usage event first. Check the exact usage fields consumed by aggregateUsage in session-usage.js and verify priceRollup matched and priced its model row. Then vary only raw request input components to compare the long-context tiers at equal aggregate usage.",
+  },
+});
+
+guidanceByErrata.set(NATIVE_TASK_ERRATA_21, {
+  ...guidanceByErrata.get(NATIVE_TASK_ERRATA_20),
+  "verify-07": {
+    behaviorReplay:
+      "Seed enough messages for multiple pages and a short oldest page. Partition the independently seeded sequence from its newest end for before navigation, then compare the complete sequence. Derive forward pages separately from subsequent appends.",
+  },
+  "verify-19": {
+    behaviorReplay:
+      "Follow the stdin protocol and its approval_request and approval_resolved events. An interrupted turn can return false at the blocked callback without a normal result payload. An async input generator can mark consumption of the stale decision before yielding the new request's valid decision.",
+  },
+});
+
+guidanceByErrata.set(
+  NATIVE_TASK_ERRATA_22,
+  guidanceByErrata.get(NATIVE_TASK_ERRATA_21),
+);
+guidanceByErrata.set(
+  NATIVE_TASK_ERRATA_23,
+  guidanceByErrata.get(NATIVE_TASK_ERRATA_22),
+);
+
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
   if (!lkFollowupBudgets(manifest, provider)) return "";
   const updated = guidanceByErrata.get(manifest.cohort?.taskErrata)?.[taskId];
@@ -842,6 +907,12 @@ if (
       "edition-two-errata-fifteen": { type: "boolean", default: false },
       "edition-two-errata-sixteen": { type: "boolean", default: false },
       "edition-two-errata-seventeen": { type: "boolean", default: false },
+      "edition-two-errata-eighteen": { type: "boolean", default: false },
+      "edition-two-errata-nineteen": { type: "boolean", default: false },
+      "edition-two-errata-twenty": { type: "boolean", default: false },
+      "edition-two-errata-twenty-one": { type: "boolean", default: false },
+      "edition-two-errata-twenty-two": { type: "boolean", default: false },
+      "edition-two-errata-twenty-three": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -868,6 +939,12 @@ if (
     "edition-two-errata-fifteen": NATIVE_TASK_ERRATA_15,
     "edition-two-errata-sixteen": NATIVE_TASK_ERRATA_16,
     "edition-two-errata-seventeen": NATIVE_TASK_ERRATA_17,
+    "edition-two-errata-eighteen": NATIVE_TASK_ERRATA_18,
+    "edition-two-errata-nineteen": NATIVE_TASK_ERRATA_19,
+    "edition-two-errata-twenty": NATIVE_TASK_ERRATA_20,
+    "edition-two-errata-twenty-one": NATIVE_TASK_ERRATA_21,
+    "edition-two-errata-twenty-two": NATIVE_TASK_ERRATA_22,
+    "edition-two-errata-twenty-three": NATIVE_TASK_ERRATA_23,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");

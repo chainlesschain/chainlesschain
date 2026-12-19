@@ -1,10 +1,15 @@
 import { defineConfig } from "vitepress";
+import {
+  configureCurrentRelease,
+  currentRelease,
+} from "../../../scripts/docs-current-release.mjs";
 
 export default defineConfig({
   title: "ChainlessChain 文档",
   description: "去中心化个人AI管理系统和U盾/SIMKey厂家管理平台完整文档",
   lang: "zh-CN",
   ignoreDeadLinks: true,
+  markdown: { config: configureCurrentRelease },
 
   head: [
     ["meta", { charset: "utf-8" }],
@@ -60,7 +65,7 @@ export default defineConfig({
           { text: "厂家管理系统", link: "/manufacturer/overview" },
           {
             text: "当前安装与升级",
-            link: "/chainlesschain/cli-ide-update-2026-12-17-190",
+            link: currentRelease.userGuide,
           },
         ],
       },

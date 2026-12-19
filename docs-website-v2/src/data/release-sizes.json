@@ -1,8 +1,10 @@
 {
-  "tag": "v5.0.3.145",
-  "productVersion": "v5.0.3.145",
-  "fetchedAt": "2026-12-14T22:53:13.805Z",
-  "cliVersion": "0.166.190",
+  "tag": "v5.0.3.147",
+  "productVersion": "v5.0.3.147",
+  "fetchedAt": "2026-12-19T07:02:36.495Z",
+  "cliVersion": "0.166.193",
+  "mobileTag": "v5.0.3.145",
+  "mobileProductVersion": "v5.0.3.145",
   "sizes": {
     "android-arm64-v8a": {
       "name": "app-arm64-v8a-release.apk",
@@ -24,45 +26,45 @@
       "bytes": 344316033,
       "label": "328 MB"
     },
-    "mac-arm64": {
-      "name": "ChainlessChain-5.0.3-alpha.145-arm64.dmg",
-      "bytes": 657430952,
-      "label": "627 MB"
-    },
-    "linux-appimage": {
-      "name": "ChainlessChain-5.0.3-alpha.145.AppImage",
-      "bytes": 891972912,
-      "label": "851 MB"
-    },
-    "mac-intel": {
-      "name": "ChainlessChain-5.0.3-alpha.145.dmg",
-      "bytes": 663020502,
-      "label": "632 MB"
-    },
-    "linux-rpm": {
-      "name": "chainlesschain-desktop-vue-5.0.3-alpha.145.x86_64.rpm",
-      "bytes": 473713837,
-      "label": "452 MB"
-    },
-    "linux-deb": {
-      "name": "chainlesschain-desktop-vue_5.0.3-alpha.145_amd64.deb",
-      "bytes": 468539584,
-      "label": "447 MB"
-    },
-    "win-portable": {
-      "name": "ChainlessChain-Portable-5.0.3-alpha.145.exe",
-      "bytes": 527954005,
-      "label": "503 MB"
-    },
-    "win-setup": {
-      "name": "ChainlessChain-Setup-5.0.3-alpha.145.exe",
-      "bytes": 528273694,
-      "label": "504 MB"
-    },
     "ios-ipa": {
       "name": "ChainlessChain.ipa",
       "bytes": 9720961,
       "label": "9 MB"
+    },
+    "mac-arm64": {
+      "name": "ChainlessChain-5.0.3-alpha.147-arm64.dmg",
+      "bytes": 658564703,
+      "label": "628 MB"
+    },
+    "linux-appimage": {
+      "name": "ChainlessChain-5.0.3-alpha.147.AppImage",
+      "bytes": 900528218,
+      "label": "859 MB"
+    },
+    "mac-intel": {
+      "name": "ChainlessChain-5.0.3-alpha.147.dmg",
+      "bytes": 664162400,
+      "label": "633 MB"
+    },
+    "linux-rpm": {
+      "name": "chainlesschain-desktop-vue-5.0.3-alpha.147.x86_64.rpm",
+      "bytes": 474208609,
+      "label": "452 MB"
+    },
+    "linux-deb": {
+      "name": "chainlesschain-desktop-vue_5.0.3-alpha.147_amd64.deb",
+      "bytes": 475756348,
+      "label": "454 MB"
+    },
+    "win-portable": {
+      "name": "ChainlessChain-Portable-5.0.3-alpha.147.exe",
+      "bytes": 529011747,
+      "label": "505 MB"
+    },
+    "win-setup": {
+      "name": "ChainlessChain-Setup-5.0.3-alpha.147.exe",
+      "bytes": 529331379,
+      "label": "505 MB"
     }
   }
 }

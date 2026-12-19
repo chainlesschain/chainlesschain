@@ -1,6 +1,12 @@
 # Agent Platform 发布与升级指南
 
-> CLI **0.166.190** 配对 Open VSX **0.37.226** 和 JetBrains **0.4.240**。两个插件均已公开，可直接下载。 [本轮升级与恢复](./cli-ide-update-2026-12-17-190)
+<!-- current-public-release -->
+
+本轮核验了 CLI 的 Linux、Windows 和 macOS 门禁、双 IDE 公开下载和桌面资产。13 个工作区 npm 子包沿用已核验版本。完整 36+9 按需授权，发布流程默认关闭。
+
+## CLI 0.166.191（2026-12-18）
+
+Linux、Windows 和 macOS 的两项 CLI 发布门禁均通过。VERIFY01 候选独立首轮为 35/45，第二次纠正后为 44/45，首装 9/9。自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。 [正式 npm 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/50210625422) · [独立验收](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
 
 ## CLI 0.166.190（2026-12-17）
 

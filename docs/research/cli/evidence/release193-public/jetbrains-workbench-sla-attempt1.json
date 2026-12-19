@@ -1,0 +1,63 @@
+{
+  "workflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/50439803895/attempts/1",
+  "failedJob": "https://github.com/chainlesschain/chainlesschain/actions/runs/50439803895/job/155633286422",
+  "source": "0b6134d0c07a497120f62da1dea2e02c5fe8766d",
+  "measurement": "Installed JetBrains plugin Workbench dispatch to visible needs_input, loopback fixture",
+  "thresholdMsExclusive": 2000,
+  "samplesPerComparison": 100,
+  "phaseJoin": "Each measured Remote Robot observation was paired with its preceding dispatch timing event from the same host, in order, after the recorded readiness samples. The interval after the command includes projection refresh and Remote Robot observation.",
+  "comparisons": [
+    {
+      "release": "0.4.242",
+      "workflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/50348427738/attempts/1",
+      "ide": "2025.2",
+      "runnerImage": "20261207.0896.2",
+      "endToEndP50Ms": 973,
+      "endToEndP95Ms": 1447,
+      "samplesAtOrAboveThreshold": 2,
+      "previewP95Ms": 508,
+      "commandP95Ms": 364,
+      "afterCommandP95Ms": 609
+    },
+    {
+      "release": "0.4.243",
+      "workflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/50439803895/attempts/1",
+      "ide": "2025.2",
+      "runnerImage": "20261215.0925.1",
+      "endToEndP50Ms": 1433,
+      "endToEndP95Ms": 2128,
+      "samplesAtOrAboveThreshold": 7,
+      "previewP95Ms": 764,
+      "commandP95Ms": 498,
+      "afterCommandP95Ms": 746
+    },
+    {
+      "release": "0.4.243",
+      "workflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/50439803895/attempts/1",
+      "ide": "2024.2",
+      "runnerImage": "20261207.0896.2",
+      "endToEndP50Ms": 833,
+      "endToEndP95Ms": 986,
+      "samplesAtOrAboveThreshold": 0,
+      "previewP95Ms": 212,
+      "commandP95Ms": 176,
+      "afterCommandP95Ms": 477
+    }
+  ],
+  "matchedRerun": {
+    "workflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/50439803895/attempts/2",
+    "job": "https://github.com/chainlesschain/chainlesschain/actions/runs/50439803895/job/155644860608",
+    "sameReleaseCommit": true,
+    "ide": "2025.2",
+    "runnerImage": "20261215.0925.1",
+    "endToEndP50Ms": 896,
+    "endToEndP95Ms": 1309,
+    "samplesAtOrAboveThreshold": 0,
+    "previewP95Ms": 449,
+    "commandP95Ms": 277,
+    "afterCommandP95Ms": 577,
+    "conclusion": "success"
+  },
+  "finding": "The 2025.2 slowdown spans preview, command and observation. The runtime path and SLA scenario were unchanged between releases. The retry passed at the same commit on a separate host with the same runner image, so the evidence does not attribute the first failure to an image or product regression.",
+  "validationDefect": "The SLA exception discarded the combined Workbench phase receipt even when the measurement was structurally valid. The follow-up keeps the evidence and preserves the same failure threshold."
+}

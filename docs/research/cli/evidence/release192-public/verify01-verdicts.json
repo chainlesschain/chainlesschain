@@ -1,0 +1,541 @@
+{
+  "runUrl": "https://github.com/longfa/chainlesschain/actions/runs/50311584890",
+  "runAttempt": 1,
+  "reportDigest": "sha256:6da6a6bfe3c058320d4942c6b50d8c1cad64fd41e040723ce391e3c3a754ac57",
+  "taskEdition": "native-maintenance-36plus9/v2",
+  "specsDigest": "sha256:b16199e6bfa0945dba74fca77ecc3ace1fa3ca54b65014d0cbfeb2f2c4f58c55",
+  "planDigest": "sha256:d8e9a5ea852ec42769c587ed96191f1e1e4f131899dacd25c265d14c27d423a4",
+  "source": "15b1b08b4e82fc69fc5143b40b447830f4611772",
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "packageSetDigest": "sha256:285169fb67c844185fe54b442250710c7e8c26b31b1cfa27cbf0eb51463c5483",
+  "formalSample": false,
+  "firstPass": {
+    "scoring": {
+      "passed": 28,
+      "failed": 17,
+      "scored": 45,
+      "external": 0,
+      "pending": 0,
+      "rate": 0.6222222222222222
+    },
+    "verdicts": [
+      {
+        "sampleId": "verify-01",
+        "taskId": "verify-01",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:cfe9183afab906d9f4498005763caa173f81e7237640954517567ae6cfcd6564"
+      },
+      {
+        "sampleId": "verify-02",
+        "taskId": "verify-02",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:8366857490f9508211909e0285cf3c1b3114a080329529605a6409d90c2c2829",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-03",
+        "taskId": "verify-03",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:7dcf343009d82dcf43522fcddb0488cc2e78820dfcd844499fe53ac9a0e9435a",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-04",
+        "taskId": "verify-04",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:f85005f6533a5aa002835644ae0301ed296f28974d22caf6a78859e7be4b715f",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-05",
+        "taskId": "verify-05",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:88fc95bf3e4820a9f8a8d77abe507ac0272ab8730c2aa3dc095f82f6217966a6"
+      },
+      {
+        "sampleId": "verify-06",
+        "taskId": "verify-06",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:681b27d4d5184b7722d7c217c373d0a7e70f1d77a09c046428eb4172b28a2952",
+        "diagnosticCode": "TEST_LOAD_FAILED"
+      },
+      {
+        "sampleId": "verify-07",
+        "taskId": "verify-07",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:a03e2f68ef2a5c69f1e9897b42d9c0716156d0dbee7406130b3f7886e1972e46"
+      },
+      {
+        "sampleId": "verify-08",
+        "taskId": "verify-08",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:d36d4cd4af464137a23e19a09de1d72fa7f17d12bde4f2da3ecce262ad25f372"
+      },
+      {
+        "sampleId": "verify-09",
+        "taskId": "verify-09",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:54a3259803f9fd756a2cb30cdbd9bec5c54431865c84b3bf5540e28ab5744eed",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-10",
+        "taskId": "verify-10",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:49f3e14f814ba930168e134ee64effa1c58e7355c3427cba0256d8b7e0b0e241"
+      },
+      {
+        "sampleId": "verify-11",
+        "taskId": "verify-11",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:c2023e602009c51eec821fbf185a5afae43e39aa47e62930b97d577fc19aa4d1",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-12",
+        "taskId": "verify-12",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:e93f573a0d897fcc2c8bb49ce3412ed4ebf70d77abb1e7e07485d5ba7b8c308d",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-13",
+        "taskId": "verify-13",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:ea02de62413d9d5c5e5f81bbb1dba950e8e896840c132f724c7ef6d9429b0701"
+      },
+      {
+        "sampleId": "verify-14",
+        "taskId": "verify-14",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:89c6a92136bb7bd6b787e2e454513f9097c0b25332866bfa006184d473f153dd"
+      },
+      {
+        "sampleId": "verify-15",
+        "taskId": "verify-15",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:92b5a67c67c35ee6675f5bc70904f0d9f2c1bf807124492aff221d2852117030"
+      },
+      {
+        "sampleId": "verify-16",
+        "taskId": "verify-16",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:8eef099a935de937861eb47343ddcb51bc5dade0ae80730dcb7b2bc1401b299b"
+      },
+      {
+        "sampleId": "verify-17",
+        "taskId": "verify-17",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:dd921449233bcc97fb54dce41f784a93333230d7f99bf5215e263a652083f4b7"
+      },
+      {
+        "sampleId": "verify-18",
+        "taskId": "verify-18",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:be5638592969d3a3cc9c899f689792462acc1f61205709f3f976ea4d751e2da8"
+      },
+      {
+        "sampleId": "verify-19",
+        "taskId": "verify-19",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:3421017e2b2e76bf903545cbe6e9f05112e7516ec58944e4ac751a14e0354af8"
+      },
+      {
+        "sampleId": "verify-20",
+        "taskId": "verify-20",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:118e26bfb2a99f35918718d7f8ae68953957e1ee8fb9dd8aac720de69f91d845"
+      },
+      {
+        "sampleId": "verify-21",
+        "taskId": "verify-21",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:628512b7705c5b463aa80b51b8fb11711143f5504b53f3847158afdd71234e84",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-22",
+        "taskId": "verify-22",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:23b56a986f9e5a723a8560c47b45220be8c99c707197d5abbb382438d51a8201"
+      },
+      {
+        "sampleId": "verify-23",
+        "taskId": "verify-23",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:cc5620c5b77da0b434e485426cc3c3978456f965d1e1e586aa990cd4d57698ba",
+        "diagnosticCode": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+      },
+      {
+        "sampleId": "verify-24",
+        "taskId": "verify-24",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:f821b4bec830ad260f19251ddc4a5ae46579ad50efb7c8d3b40f5cc8c25dd7ee"
+      },
+      {
+        "sampleId": "verify-25",
+        "taskId": "verify-25",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:b2a1b7b6f29e3b635884ed1a00dea4c6a92c57aa3f2d5041bb779e5faaeca693"
+      },
+      {
+        "sampleId": "verify-26",
+        "taskId": "verify-26",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:2312a386d1b88031f8799fadf042638a62e2caf65eb03e7d92b38d11328f47a8"
+      },
+      {
+        "sampleId": "verify-27",
+        "taskId": "verify-27",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:7333f06a6d84529eb32e9c064c94920e90b1da2f94a2256dd9d6ded40ffd6793",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-28",
+        "taskId": "verify-28",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:8e042311d91e7c529a733a900e890f8a05e6689d7df3299d36f7b8f800802b3c",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-29",
+        "taskId": "verify-29",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:47803475330f7358ad104b9124d31642e78909c1b49f8d300731029dedb35141"
+      },
+      {
+        "sampleId": "verify-30",
+        "taskId": "verify-30",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:de59a6f49876de0cb10307e9762eba3a9553a021229c6ba392ea1feba39053a0",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-31",
+        "taskId": "verify-31",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:731c625c45c470a1660d82305ed1efabc24fcc27abf44db11ca468d5841d7a14"
+      },
+      {
+        "sampleId": "verify-32",
+        "taskId": "verify-32",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:a7e567f45c9a83ee1d50442899d4923da78f33a7377ee79b9238231b457a26c9"
+      },
+      {
+        "sampleId": "verify-33",
+        "taskId": "verify-33",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:02711ce556867785b7e97661d985adeb8c945175ae0f9e61f3c349690907caee"
+      },
+      {
+        "sampleId": "verify-34",
+        "taskId": "verify-34",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:e7a41b9896c26dd87aa32f6e8ab6b9f280873953a3ae78945740255f7691f4d8"
+      },
+      {
+        "sampleId": "verify-35",
+        "taskId": "verify-35",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:4165ed6fbc7accd96e1a538256a98a3c54b7263f0f76a6b49517f80876405343"
+      },
+      {
+        "sampleId": "verify-36",
+        "taskId": "verify-36",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:21a614272c074fb4b985a05e9df97c63b02a3ba5b60d752d5f402f27c0d3b367"
+      },
+      {
+        "sampleId": "first-run-win32-cli",
+        "taskId": "verify-01",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:0efa4833cf745c3ccf9e973f5ca83abd2ccab2eb91ecc75bdbc6fd7ac0ba5a26"
+      },
+      {
+        "sampleId": "first-run-win32-vscode",
+        "taskId": "verify-02",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:82e393c91984273b095ec62f9bdde19b904e59215453c3c0308df73f7a7c5352"
+      },
+      {
+        "sampleId": "first-run-win32-jetbrains",
+        "taskId": "verify-03",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:acaa5781e95ca7a84d3d581a559bd95097a9e3caa4170401f71195c86debbf76",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "first-run-linux-cli",
+        "taskId": "verify-04",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:099d10eb101747d7b28bddb4fffb3dd6528db1a34e993d918b4732ee90124943",
+        "diagnosticCode": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+      },
+      {
+        "sampleId": "first-run-linux-vscode",
+        "taskId": "verify-05",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:9ad5d9b8c09841751db1d9ef9d4d0edb96faef4c28e81b5157ac5e3109847428"
+      },
+      {
+        "sampleId": "first-run-linux-jetbrains",
+        "taskId": "verify-06",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:f8597a4d72043bb168620768488277cfb0003b6b0e75982760c99357e0445430",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "first-run-darwin-cli",
+        "taskId": "verify-07",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:25182f5ed108bc0fb4d57ee5cbee4ee61845561991a3608c716bc27c22ea8439"
+      },
+      {
+        "sampleId": "first-run-darwin-vscode",
+        "taskId": "verify-08",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:d30722672cbc8abce4783d72ed4c1b3ea46fadf696b0a7d1e8cbf4c633a93ea5",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "first-run-darwin-jetbrains",
+        "taskId": "verify-09",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:14bb731a9807370a71d6bd13389c1ba0f9f10aa4f246df8d3eef393222a6bca2",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      }
+    ]
+  },
+  "firstCorrection": {
+    "scoring": {
+      "passed": 9,
+      "failed": 8,
+      "scored": 17,
+      "external": 0,
+      "pending": 0,
+      "rate": 0.5294117647058824
+    },
+    "cumulative": {
+      "passed": 37,
+      "failed": 8,
+      "scored": 45,
+      "external": 0,
+      "pending": 0,
+      "rate": 0.8222222222222222
+    },
+    "verdicts": [
+      {
+        "sampleId": "verify-02",
+        "taskId": "verify-02",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:678a9ce37340ac55b4a4c15d5a409a000474e45747944cf4ac9d7583e4dd5db9",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-03",
+        "taskId": "verify-03",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:1b1b5441f5d550785358771a5f8610fdf273444dccc132dea46da3d682c8ecf8"
+      },
+      {
+        "sampleId": "verify-04",
+        "taskId": "verify-04",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:30bd75f0205800a680b36870a304cf282a0c09353e8444259cb4c8674d955d7a",
+        "diagnosticCode": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+      },
+      {
+        "sampleId": "verify-06",
+        "taskId": "verify-06",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:b9cc5a7f42b9101dff00b9ba73379c799a601797b363d30cff8a820562ffc02a",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-09",
+        "taskId": "verify-09",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:d53cce9ee79c189590f59a289aef750d84244ef1f9a421a3698539418a3db6c1",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-11",
+        "taskId": "verify-11",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:e94dca5335d28f165b5cfde8310cd9d11146b904a494d97776fe67cbb798c417"
+      },
+      {
+        "sampleId": "verify-12",
+        "taskId": "verify-12",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:8b88952252b4003137a68adc1156b87aa0187d2b9c8503c3c8a4822f7addb394"
+      },
+      {
+        "sampleId": "verify-21",
+        "taskId": "verify-21",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:3482b5262c693ee91b5efdb13f0dff4cc7afc0c862d10158aa15d2f33eeb50f1",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-23",
+        "taskId": "verify-23",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:0a0ad6e79016bf06badf053fbf1a06bbc7b931ee95a6c4b9a845c0f2d5f0dea5"
+      },
+      {
+        "sampleId": "verify-27",
+        "taskId": "verify-27",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:907b5e21159ae47e43ebbb694bde3bf50421a5b377e27918d99ba68b9c34f420"
+      },
+      {
+        "sampleId": "verify-28",
+        "taskId": "verify-28",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:9775e401b91b1d5011b0ba26137e476d748736fb8be0bc203917b5e97d78b738",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-30",
+        "taskId": "verify-30",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:d0a585198e23d0c9ff768cfeaeee1b12cf286499eb82f9ea3ab2980e997e3d91",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "first-run-win32-jetbrains",
+        "taskId": "verify-03",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:072af1eb6ed2edef192e4d843c1b6c5867c2866dff7eff75b1e9ffdb4294805d"
+      },
+      {
+        "sampleId": "first-run-linux-cli",
+        "taskId": "verify-04",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:8f2ca6c8c9a351a9575ac603d24a30c1f20dff2b16d90d14130d2da4d120ce1b",
+        "diagnosticCode": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+      },
+      {
+        "sampleId": "first-run-linux-jetbrains",
+        "taskId": "verify-06",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:5b61fa95e9b83982e256679b1b69cd8ea86bf96e3151fbae176146692f43d415"
+      },
+      {
+        "sampleId": "first-run-darwin-vscode",
+        "taskId": "verify-08",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:91e185d510dedac5b88d47a9ae9b3acc75beea19dc8c74af3d54e12dff9bc85d"
+      },
+      {
+        "sampleId": "first-run-darwin-jetbrains",
+        "taskId": "verify-09",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:43820765989fd50510d46215c9e2e7e3cf95676eb78a4a14e6aeffc75838f65f"
+      }
+    ]
+  },
+  "secondCorrection": {
+    "scoring": {
+      "passed": 5,
+      "failed": 3,
+      "scored": 8,
+      "external": 0,
+      "pending": 0,
+      "rate": 0.625
+    },
+    "cumulative": {
+      "passed": 42,
+      "failed": 3,
+      "scored": 45,
+      "external": 0,
+      "pending": 0,
+      "rate": 0.9333333333333333
+    },
+    "verdicts": [
+      {
+        "sampleId": "verify-02",
+        "taskId": "verify-02",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:79ead93531a1490a09daf1dd7507dd124e13104799b94f358c6c588c93b86a1e"
+      },
+      {
+        "sampleId": "verify-04",
+        "taskId": "verify-04",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:79d3862db52d919aa6545d6466a526678878ffb9ca5da9f8a3463b561a02025c"
+      },
+      {
+        "sampleId": "verify-06",
+        "taskId": "verify-06",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:48599704a4d953082d1da24fe198c92df2e260855c3c984d1b7fdf208db3decc"
+      },
+      {
+        "sampleId": "verify-09",
+        "taskId": "verify-09",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:2b5961f2f644fc8e856d3831fd44920f438f90eb6436d885606664931f812348",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-21",
+        "taskId": "verify-21",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:c658742773ed7320bd156e7783a61f8dea8c8e56a704ae665d52366e7c949883"
+      },
+      {
+        "sampleId": "verify-28",
+        "taskId": "verify-28",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:07185c6be0cb4e3dd0b853454c2a3ebe851404da616e10d144460959777cf304",
+        "diagnosticCode": "CANDIDATE_REGRESSION"
+      },
+      {
+        "sampleId": "verify-30",
+        "taskId": "verify-30",
+        "outcome": "passed",
+        "checkReceiptDigest": "sha256:100b4b57d67da4fc826579e41f633ec65f18e5557a83d67d88b45ae9a502b7f8"
+      },
+      {
+        "sampleId": "first-run-linux-cli",
+        "taskId": "verify-04",
+        "outcome": "failed",
+        "checkReceiptDigest": "sha256:d709735c584f3901ca912f0574c784ca5cf391eace8e78ae22136d667681bad3",
+        "diagnosticCode": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+      }
+    ]
+  },
+  "engineeringReplay": {
+    "runtimeSource": "57a3932083cc833e619948e4c66712e3ed64adca",
+    "replays": [
+      {
+        "sampleId": "verify-09",
+        "candidate": "packages/cli/__tests__/verify-followup-09.test.js",
+        "originalCandidateDigest": "sha256:28950a65cd5d0bd554ebbb43ecea4a4a5f084f3c6d323112eb211db48a0eb12f",
+        "revisedCandidateDigest": "sha256:a5b8289487d79a5972e5333a9282137502bca520ca0c1b83ac07270f77ffbab3",
+        "passedAssertions": 1,
+        "failureAfterBehaviorChange": "accepts matching origins and rejects one retained item's changed source digest"
+      },
+      {
+        "sampleId": "verify-28",
+        "candidate": "packages/vscode-extension/__tests__/verify-followup-28.test.js",
+        "originalCandidateDigest": "sha256:c3af0bf9e675f3680d5b597c820ebc8d2466ccd1782e170acdef7a4caca548d0",
+        "revisedCandidateDigest": "sha256:beec0396d2eca57065807b4f82fa1d2a2cfe12a800a492d6074a55819dc2ebbe",
+        "passedAssertions": 4,
+        "failureAfterBehaviorChange": "preserves a newer local edit while accepting the same valid snapshot in an untouched form"
+      },
+      {
+        "sampleId": "first-run-linux-cli",
+        "candidate": "packages/cli/__tests__/verify-followup-04.test.js",
+        "originalCandidateDigest": "sha256:d98e7c7765f1f15b9b1b22d1cb509108376e201075708a3cddca0f8e427a9c44",
+        "revisedCandidateDigest": "sha256:8d716578e24ab4b68b55657af85a36926a4c78f0d8ca3713749c951511868409",
+        "passedAssertions": 6,
+        "failureAfterBehaviorChange": "includes cached input when a normalized request crosses the long-context threshold"
+      }
+    ]
+  }
+}
