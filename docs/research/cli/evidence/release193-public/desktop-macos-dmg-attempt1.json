@@ -16,6 +16,8 @@
   "correctedRelease": {
     "source": "1fb18134dddf9b60b10ed955b9f266aaae547051",
     "workflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/50452267550",
-    "supersededRetry": "https://github.com/chainlesschain/chainlesschain/actions/runs/50447148252/attempts/2"
+    "macOSJob": "https://github.com/chainlesschain/chainlesschain/actions/runs/50452267550/job/155673681083",
+    "supersededRetry": "https://github.com/chainlesschain/chainlesschain/actions/runs/50447148252/attempts/2",
+    "result": "Both architectures passed packaging and differential-update verification. An image detach briefly remained busy and Electron Builder's internal retry recovered. The public release has all 17 verified desktop assets."
   }
 }

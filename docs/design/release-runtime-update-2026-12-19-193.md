@@ -18,4 +18,4 @@ Vitest 的原始差异显示 `Toppings` 和 `Confirmed` 互换。旧格式化逻
 
 桌面 **v5.0.3.147** 的来源为 `1fb18134dddf9b60b10ed955b9f266aaae547051`。桌面发布需先核验公开 npm 与两款插件，再构建 Windows、Linux 和 macOS，并核验正式发行文件和自动更新清单。移动下载继续使用 **v5.0.3.145**。网站分别解析桌面和移动的版本与下载地址。 [桌面发布工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/50452267550) · [桌面发行](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.147) · [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-19-193.html)
 
-macOS 的 Intel 与 Apple Silicon 打包使用不同的映像卷名，避免并行处理时共享挂载路径。打包失败时记录磁盘可用空间和挂载状态，仍要求两套 DMG、ZIP 及更新文件通过校验。 [原始失败和修复证据](https://github.com/longfa/chainlesschain/blob/1fb18134dddf9b60b10ed955b9f266aaae547051/docs/research/cli/evidence/release193-public/desktop-macos-dmg-attempt1.json)
+macOS 的 Intel 与 Apple Silicon 打包使用不同的映像卷名，避免并行处理时共享挂载路径。成功的发布运行仍有一次卸载暂时繁忙，打包工具重试后恢复。两套 DMG、ZIP 及更新文件均通过校验。打包失败时会记录磁盘可用空间和挂载状态。 [原始失败和复测记录](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release193-public/desktop-macos-dmg-attempt1.json)
