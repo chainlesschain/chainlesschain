@@ -1,8 +1,8 @@
 # ChainlessChain IDE Bridge (JetBrains)
 
-## Current Marketplace pairing
+## Release compatibility
 
-JetBrains **0.4.243** recommends `chainlesschain@0.166.193`. Install the pairing, restart the IDE, and run `cc doctor`. [Marketplace download](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50439803895/attempts/2)
+Plugin **0.4.243** recommends `chainlesschain@0.166.193`. Install the pairing, restart the IDE, and run `cc doctor`. [Marketplace download](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50439803895/attempts/2)
 
 ## Previous public release 0.4.242
 
