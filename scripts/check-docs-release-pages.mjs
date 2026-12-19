@@ -59,13 +59,25 @@ async function fetchPublic(host, pathname) {
 
 async function checkPublicCommit(host) {
   if (!publicCommit) return;
-  const manifest = JSON.parse(await fetchPublic(host, "/deployment-source.json"));
+  const manifest = JSON.parse(
+    await fetchPublic(host, "/deployment-source.json"),
+  );
   assert.equal(manifest.sourceHeadCommit, publicCommit, host);
 }
 
 for (const { site, host, pages, guide } of [
-  { site: "docs-site", host: "docs.chainlesschain.com", pages: userPages, guide: currentRelease.userGuide },
-  { site: "docs-site-design", host: "design.chainlesschain.com", pages: designPages, guide: currentRelease.designGuide },
+  {
+    site: "docs-site",
+    host: "docs.chainlesschain.com",
+    pages: userPages,
+    guide: currentRelease.userGuide,
+  },
+  {
+    site: "docs-site-design",
+    host: "design.chainlesschain.com",
+    pages: designPages,
+    guide: currentRelease.designGuide,
+  },
 ]) {
   const dist = new URL(`../${site}/docs/.vitepress/dist/`, import.meta.url);
   await checkPublicCommit(host);
@@ -75,12 +87,23 @@ for (const { site, host, pages, guide } of [
     const html = await readFile(new URL(file, dist), "utf8");
     const current = html.match(/当前公开版本为 CLI .*?<\/p>/)?.[0];
     assert.ok(current, `${host}${page} is missing the current release summary`);
-    for (const version of Object.values(currentRelease).filter((value) => !value.startsWith("/"))) {
-      assert.ok(current.includes(version), `${host}${page} is missing ${version}`);
+    for (const version of Object.values(currentRelease).filter(
+      (value) => !value.startsWith("/"),
+    )) {
+      assert.ok(
+        current.includes(version),
+        `${host}${page} is missing ${version}`,
+      );
     }
-    assert.ok(html.includes(`href="${guide}.html"`), `${host}${page} is missing the current navigation link`);
+    assert.ok(
+      html.includes(`href="${guide}.html"`),
+      `${host}${page} is missing the current navigation link`,
+    );
     if (publicCommit) {
-      assert.ok((await fetchPublic(host, page)) === html, `${host}${page} differs from the built page`);
+      assert.ok(
+        (await fetchPublic(host, page)) === html,
+        `${host}${page} differs from the built page`,
+      );
     }
   }
   console.log(`${host}: ${pages.length} current release pages verified`);
@@ -92,21 +115,42 @@ const websiteDist = new URL("../docs-website-v2/dist/", import.meta.url);
 for (const locale of ["", "en/"]) {
   for (const page of ["", "cli/", "ide/", "desktop/", "mobile/", "web/"]) {
     const pathname = `/${locale}${page}`;
-    const html = await readFile(new URL(`${locale}${page}index.html`, websiteDist), "utf8");
-    assert.ok(html.includes(currentRelease.cli), `${website}${pathname} is missing the current CLI version`);
+    const html = await readFile(
+      new URL(`${locale}${page}index.html`, websiteDist),
+      "utf8",
+    );
+    assert.ok(
+      html.includes(currentRelease.cli),
+      `${website}${pathname} is missing the current CLI version`,
+    );
     if (page === "desktop/" || page === "mobile/") {
-      const version = page === "desktop/" ? currentRelease.desktop : currentRelease.mobile;
-      assert.ok(html.includes(`/releases/download/${version}/`), `${website}${pathname} has stale installers`);
+      const version =
+        page === "desktop/" ? currentRelease.desktop : currentRelease.mobile;
+      assert.ok(
+        html.includes(`/releases/download/${version}/`),
+        `${website}${pathname} has stale installers`,
+      );
     }
     if (["", "cli/", "ide/"].includes(page)) {
-      assert.ok(html.includes(status.verify01Targeted.evidence), `${website}${pathname} is missing the targeted evidence`);
+      assert.ok(
+        html.includes(status.verify01Targeted.evidence),
+        `${website}${pathname} is missing the targeted evidence`,
+      );
     }
     if (page === "ide/") {
-      const gateStatus = locale ? status.npmLatestGateStatus : status.npmLatestGateStatusZh;
-      assert.ok(html.includes(gateStatus), `${website}${pathname} has a stale gate description`);
+      const gateStatus = locale
+        ? status.npmLatestGateStatus
+        : status.npmLatestGateStatusZh;
+      assert.ok(
+        html.includes(gateStatus),
+        `${website}${pathname} has a stale gate description`,
+      );
     }
     if (publicCommit) {
-      assert.ok((await fetchPublic(website, pathname)) === html, `${website}${pathname} differs from the built page`);
+      assert.ok(
+        (await fetchPublic(website, pathname)) === html,
+        `${website}${pathname} differs from the built page`,
+      );
     }
   }
 }
