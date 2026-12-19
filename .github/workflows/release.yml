@@ -25,6 +25,15 @@ on:
         required: false
         type: boolean
         default: false
+      desktop_only:
+        description: "Build and publish the Windows, macOS, and Linux desktop clients"
+        required: false
+        type: boolean
+        default: false
+
+env:
+  PRODUCT_RELEASE_SCOPE: ${{ inputs.desktop_only && 'desktop' || 'full' }}
+  PRODUCT_RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
 
 jobs:
   # Product releases consume the separately authorized npm release only.
@@ -894,6 +903,7 @@ jobs:
   # 两路径均**无 mask**：失败就真失败（前 16 iter 收口的教训）。
   build-ios:
     needs: [publish-deps]
+    if: ${{ !inputs.desktop_only }}
     # Avoid the arm64 hosted pool's capacity constraint; Xcode cross-compiles iOS.
     runs-on: macos-15-intel
     timeout-minutes: 60
@@ -1122,6 +1132,7 @@ jobs:
   # Build for Android
   build-android:
     needs: [publish-deps]
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -1270,8 +1281,11 @@ jobs:
   # Create GitHub Release
   create-release:
     needs: [build-windows, build-macos, build-linux, build-android, build-ios]
-    # Immutable product releases require every desktop and mobile producer.
-    if: ${{ always() && !cancelled() && needs.build-windows.result == 'success' && needs.build-linux.result == 'success' && needs.build-macos.result == 'success' && needs.build-android.result == 'success' && needs.build-ios.result == 'success' }}
+    if: >-
+      ${{ always() && !cancelled() && needs.build-windows.result == 'success' &&
+          needs.build-linux.result == 'success' && needs.build-macos.result == 'success' &&
+          (inputs.desktop_only && needs.build-android.result == 'skipped' && needs.build-ios.result == 'skipped' ||
+           !inputs.desktop_only && needs.build-android.result == 'success' && needs.build-ios.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       # `contents: write` for `gh release create` (required).
@@ -1325,12 +1339,7 @@ jobs:
 
       - name: Get version
         id: version
-        run: |
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            echo "VERSION=${{ inputs.version }}" >> $GITHUB_OUTPUT
-          else
-            echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-          fi
+        run: echo "VERSION=$PRODUCT_RELEASE_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Generate changelog
         id: changelog
@@ -1356,6 +1365,23 @@ jobs:
 
           CHANGELOG=$(git log ${RANGE} --pretty=format:"- %s (%h)" --no-merges || echo "Initial release")
 
+          MOBILE_INSTALLATION=""
+          MOBILE_REQUIREMENTS=""
+          if [[ "$PRODUCT_RELEASE_SCOPE" == full ]]; then
+            MOBILE_INSTALLATION=$(cat <<'MOBILE'
+          #### Android
+          - `app-arm64-v8a-release.apk` - Modern 64-bit devices (recommended)
+          - `app-armeabi-v7a-release.apk` - Older 32-bit devices
+          - `app-universal-release.apk` - All architectures (larger, direct install)
+          - `app-release.aab` - Android App Bundle (Google Play Store)
+
+          #### iOS
+          - `ChainlessChain.ipa` - iOS App (Ad-hoc distribution, signed builds only)
+          MOBILE
+            )
+            MOBILE_REQUIREMENTS=$'\n- **Android**: Android 8.0 (API 26) or higher\n- **iOS**: iOS 15.0+ (iPhone/iPad)'
+          fi
+
           cat > release-notes.md << EOF
           ## ChainlessChain ${VERSION}
 
@@ -1380,22 +1406,13 @@ jobs:
           - \`chainlesschain-desktop-vue_${ELECTRON_VER}_amd64.deb\` - Debian/Ubuntu package
           - \`chainlesschain-desktop-vue-${ELECTRON_VER}.x86_64.rpm\` - Fedora/RHEL package
 
-          #### Android
-          - \`app-arm64-v8a-release.apk\` - Modern 64-bit devices (recommended)
-          - \`app-armeabi-v7a-release.apk\` - Older 32-bit devices
-          - \`app-universal-release.apk\` - All architectures (larger, direct install)
-          - \`app-release.aab\` - Android App Bundle (Google Play Store)
-
-          #### iOS
-          - \`ChainlessChain.ipa\` - iOS App (Ad-hoc distribution, signed builds only)
+          ${MOBILE_INSTALLATION}
 
           ### System Requirements
 
           - **Windows**: Windows 10/11 (x64)
           - **macOS**: macOS 10.15+ (Intel & Apple Silicon)
-          - **Linux**: Ubuntu 20.04+ / Fedora 34+ / Arch Linux (x64)
-          - **Android**: Android 8.0 (API 26) or higher
-          - **iOS**: iOS 15.0+ (iPhone/iPad)
+          - **Linux**: Ubuntu 20.04+ / Fedora 34+ / Arch Linux (x64)${MOBILE_REQUIREMENTS}
 
           ### Notes
 
@@ -1471,30 +1488,11 @@ jobs:
           fi
           [ $fail -eq 0 ] || exit 1
 
-          # Artifact upload success does not prove that every release target exists.
-          ELECTRON_VER=$(node -p "require('./desktop-app-vue/package.json').version")
-          LINUX_NAME=$(node -p "require('./desktop-app-vue/package.json').name")
-          for required in \
-            "ChainlessChain-Setup-$ELECTRON_VER.exe" \
-            "ChainlessChain-Portable-$ELECTRON_VER.exe" \
-            "ChainlessChain-$ELECTRON_VER.dmg" \
-            "ChainlessChain-$ELECTRON_VER-arm64.dmg" \
-            "ChainlessChain-$ELECTRON_VER.AppImage" \
-            "${LINUX_NAME}_${ELECTRON_VER}_amd64.deb" \
-            "${LINUX_NAME}-${ELECTRON_VER}.x86_64.rpm" \
-            latest.yml latest-mac.yml latest-linux.yml \
-            app-arm64-v8a-release.apk app-armeabi-v7a-release.apk \
-            app-universal-release.apk app-release.aab ChainlessChain.ipa; do
-            if [ ! -s "release-assets/$required" ]; then
-              echo "::error::Missing or empty required product asset: $required"
-              exit 1
-            fi
-          done
           node desktop-app-vue/scripts/verify-release-artifacts.js --dir release-assets
 
           NODE_PATH="$RUNNER_TEMP/product-release-verifier/node_modules" \
             node scripts/verify-product-release-assets.cjs local release-assets \
-              "${{ steps.version.outputs.VERSION }}" "$GITHUB_SHA" product-release-assets.json
+              "$PRODUCT_RELEASE_VERSION" "$GITHUB_SHA" product-release-assets.json "$PRODUCT_RELEASE_SCOPE"
 
       - name: Upload exact release asset integrity receipt
         uses: actions/upload-artifact@v6
@@ -1593,6 +1591,16 @@ jobs:
         with:
           node-version: "22.14.0"
           registry-url: "https://registry.npmjs.org"
+
+      - name: Bind the requested product version to the selected commit
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const version = process.env.PRODUCT_RELEASE_VERSION;
+          assert.match(version ?? '', /^v\d+\.\d+\.\d+\.\d+$/);
+          assert.equal(version, require('./package.json').productVersion);
+          assert.equal(version.slice(1).replace(/\.(\d+)$/, '-alpha.$1'), require('./desktop-app-vue/package.json').version);
+          NODE
 
       - name: Enable npm attestation verification
         run: |
@@ -1746,10 +1754,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Checkout main
+      - name: Checkout exact product source
         uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -1790,7 +1798,7 @@ jobs:
   # update-changelog all succeed. Skip when user explicitly wanted a
   # draft (workflow_dispatch with inputs.draft=true).
   finalize-release:
-    # create-release already requires all five signed platform producers.
+    # create-release already requires all producers in the selected scope.
     needs: [create-release, verify-cli-release, update-changelog]
     if: ${{ always() && !cancelled() && needs.create-release.result == 'success' && needs.verify-cli-release.result == 'success' && needs.update-changelog.result == 'success' }}
     runs-on: ubuntu-latest
@@ -1811,12 +1819,7 @@ jobs:
 
       - name: Resolve version
         id: version
-        run: |
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            echo "VERSION=${{ inputs.version }}" >> $GITHUB_OUTPUT
-          else
-            echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-          fi
+        run: echo "VERSION=$PRODUCT_RELEASE_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Skip finalize when user requested draft
         id: skip
@@ -1846,7 +1849,7 @@ jobs:
           fi
           node scripts/verify-product-release-assets.cjs remote \
             product-release-receipt/product-release-assets.json \
-            product-release-public-readback.json "$VERSION" "$GITHUB_SHA"
+            product-release-public-readback.json "$VERSION" "$GITHUB_SHA" "$PRODUCT_RELEASE_SCOPE"
           # Idempotent: only flip on draft. On a post-finalize rerun (state 3
           # in create-release), the release is already published — any edit
           # would fail under GitHub's immutable-releases feature.
@@ -1862,7 +1865,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$VERSION" > product-release-final-readback.json
           node scripts/verify-product-release-assets.cjs remote \
             product-release-receipt/product-release-assets.json \
-            product-release-final-readback.json "$VERSION" "$GITHUB_SHA"
+            product-release-final-readback.json "$VERSION" "$GITHUB_SHA" "$PRODUCT_RELEASE_SCOPE"
           node -e 'const r=require("./product-release-final-readback.json"); if (r.draft || !r.immutable) throw new Error("Product release is not publicly finalized and immutable")'
           echo "🔗 https://github.com/${{ github.repository }}/releases/tag/${VERSION}"
 

@@ -18,12 +18,12 @@ const desktop = "5.0.3-alpha.140";
 const sourceSha = "a".repeat(40);
 const linuxName = "chainlesschain-desktop-vue";
 
-function fixture(t) {
+function fixture(t, scope = "full") {
   const directory = fs.mkdtempSync(
     path.join(os.tmpdir(), "product-release-assets-"),
   );
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  for (const name of requiredAssets(version, sourceSha, linuxName)) {
+  for (const name of requiredAssets(version, sourceSha, linuxName, scope)) {
     fs.writeFileSync(path.join(directory, name), `fixture ${name}\n`);
   }
   const files = {
@@ -89,6 +89,31 @@ test("complete desktop/mobile assets bind metadata and remote upload digests", (
       .verifiedAssets,
     22,
   );
+});
+
+test("desktop publication requires every desktop updater and excludes mobile assets", (t) => {
+  const directory = fixture(t, "desktop");
+  const desktopOnly = () =>
+    verifyLocalAssets(directory, version, sourceSha, linuxName, "desktop");
+  const receipt = desktopOnly();
+  assert.equal(receipt.scope, "desktop");
+  assert.equal(receipt.assets.length, 17);
+  assert.equal(
+    verifyRemoteAssets(receipt, remote(receipt), version, sourceSha, "desktop")
+      .verifiedAssets,
+    17,
+  );
+  assert.throws(() => local(directory), /Missing product asset: app-/);
+  assert.throws(
+    () => verifyRemoteAssets(receipt, remote(receipt), version, sourceSha),
+    /scope mismatch/,
+  );
+  const mobile = path.join(directory, "app-release.aab");
+  fs.writeFileSync(mobile, "mobile payload");
+  assert.throws(desktopOnly, /Unexpected product asset: app-release.aab/);
+  fs.unlinkSync(mobile);
+  fs.unlinkSync(path.join(directory, "latest-mac.yml"));
+  assert.throws(desktopOnly, /Missing product asset: latest-mac.yml/);
 });
 
 for (const name of [

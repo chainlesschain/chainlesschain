@@ -12,9 +12,13 @@ function releaseIdentity(version, sourceSha) {
   return version.slice(1).replace(/\.(\d+)$/, "-alpha.$1");
 }
 
-function requiredAssets(version, sourceSha, linuxName) {
+function requiredAssets(version, sourceSha, linuxName, scope = "full") {
   const desktop = releaseIdentity(version, sourceSha);
   assert.match(linuxName, /^[a-z0-9-]+$/, "Invalid Linux package name");
+  assert.ok(
+    ["full", "desktop"].includes(scope),
+    "Invalid product release scope",
+  );
   const windows = `ChainlessChain-Setup-${desktop}.exe`;
   const macIntel = `ChainlessChain-${desktop}.dmg`;
   const macArm = `ChainlessChain-${desktop}-arm64.dmg`;
@@ -36,18 +40,28 @@ function requiredAssets(version, sourceSha, linuxName) {
     `${linuxName}_${desktop}_amd64.deb`,
     `${linuxName}-${desktop}.x86_64.rpm`,
     "latest-linux.yml",
-    "app-arm64-v8a-release.apk",
-    "app-armeabi-v7a-release.apk",
-    "app-universal-release.apk",
-    "app-release.aab",
-    "ChainlessChain.ipa",
+    ...(scope === "full"
+      ? [
+          "app-arm64-v8a-release.apk",
+          "app-armeabi-v7a-release.apk",
+          "app-universal-release.apk",
+          "app-release.aab",
+          "ChainlessChain.ipa",
+        ]
+      : []),
   ];
 }
 
-function verifyLocalAssets(directory, version, sourceSha, linuxName) {
+function verifyLocalAssets(
+  directory,
+  version,
+  sourceSha,
+  linuxName,
+  scope = "full",
+) {
   const yaml = require("yaml");
   const desktop = releaseIdentity(version, sourceSha);
-  const required = requiredAssets(version, sourceSha, linuxName);
+  const required = requiredAssets(version, sourceSha, linuxName, scope);
   const allowed = new Set(required);
   const entries = fs.readdirSync(directory, { withFileTypes: true });
   const assets = entries
@@ -147,16 +161,35 @@ function verifyLocalAssets(directory, version, sourceSha, linuxName) {
       `${name}: legacy update hash mismatch`,
     );
   }
-  return { schema: 1, version, sourceSha, linuxName, required, assets };
+  return {
+    schema: 1,
+    version,
+    sourceSha,
+    linuxName,
+    ...(scope === "desktop" ? { scope } : {}),
+    required,
+    assets,
+  };
 }
 
-function verifyRemoteAssets(receipt, release, version, sourceSha) {
+function verifyRemoteAssets(
+  receipt,
+  release,
+  version,
+  sourceSha,
+  scope = "full",
+) {
   releaseIdentity(version, sourceSha);
   assert.equal(receipt.schema, 1, "Unsupported asset receipt");
   assert.equal(receipt.version, version, "Receipt version mismatch");
   assert.equal(receipt.sourceSha, sourceSha, "Receipt source mismatch");
+  assert.equal(
+    receipt.scope ?? "full",
+    scope,
+    "Receipt release scope mismatch",
+  );
   assert.equal(release.tag_name, version, "Release tag mismatch");
-  const required = requiredAssets(version, sourceSha, receipt.linuxName);
+  const required = requiredAssets(version, sourceSha, receipt.linuxName, scope);
   const expected = new Map(receipt.assets.map((asset) => [asset.name, asset]));
   assert.equal(
     expected.size,
@@ -165,6 +198,7 @@ function verifyRemoteAssets(receipt, release, version, sourceSha) {
   );
   for (const name of required)
     assert.ok(expected.has(name), `Incomplete asset receipt: ${name}`);
+  assert.equal(expected.size, required.length, "Unexpected asset in receipt");
   assert.equal(
     release.assets.length,
     expected.size,
@@ -204,15 +238,21 @@ function verifyRemoteAssets(receipt, release, version, sourceSha) {
 if (require.main === module) {
   const [mode, ...args] = process.argv.slice(2);
   if (mode === "local") {
-    const [directory, version, sourceSha, output] = args;
+    const [directory, version, sourceSha, output, scope] = args;
     const linuxName = require("../desktop-app-vue/package.json").name;
-    const receipt = verifyLocalAssets(directory, version, sourceSha, linuxName);
+    const receipt = verifyLocalAssets(
+      directory,
+      version,
+      sourceSha,
+      linuxName,
+      scope,
+    );
     fs.writeFileSync(output, `${JSON.stringify(receipt, null, 2)}\n`);
     console.log(
       `Verified complete product release: ${receipt.assets.length} assets`,
     );
   } else if (mode === "remote") {
-    const [input, second, version, sourceSha] = args;
+    const [input, second, version, sourceSha, scope] = args;
     const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
     console.log(
       JSON.stringify(
@@ -221,12 +261,13 @@ if (require.main === module) {
           readJson(second),
           version,
           sourceSha,
+          scope,
         ),
       ),
     );
   } else {
     throw new Error(
-      "Usage: verify-product-release-assets.cjs local <dir> <version> <sha> <receipt> | remote <receipt> <release> <version> <sha>",
+      "Usage: verify-product-release-assets.cjs local <dir> <version> <sha> <receipt> [scope] | remote <receipt> <release> <version> <sha> [scope]",
     );
   }
 }
