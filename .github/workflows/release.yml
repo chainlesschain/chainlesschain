@@ -621,11 +621,21 @@ jobs:
         working-directory: desktop-app-vue
         # Main, renderer, panel and CLI dependencies were already prepared.
         # Reinstalling CLI dependencies here would replace the universal natives.
-        run: npx electron-builder --mac --config electron-builder.yml --publish never
+        shell: bash
+        run: |
+          if npx electron-builder --mac --config electron-builder.yml --publish never; then
+            exit 0
+          else
+            status=$?
+            df -h "$PWD" "${TMPDIR:-/tmp}" || true
+            hdiutil info || true
+            exit "$status"
+          fi
         env:
           CHAINLESSCHAIN_DISABLE_NATIVE_DB: "1"
           SKIP_BACKEND_CHECK: "true"
           NODE_OPTIONS: "--max-old-space-size=4096"
+          DEBUG_DMG: "true"
           # Unsigned CI build by default. Add APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD
           # / APPLE_TEAM_ID secrets later to enable signing + notarization.
           CSC_IDENTITY_AUTO_DISCOVERY: "false"

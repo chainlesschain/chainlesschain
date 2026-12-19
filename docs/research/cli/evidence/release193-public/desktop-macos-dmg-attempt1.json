@@ -1,0 +1,16 @@
+{
+  "version": "v5.0.3.147",
+  "workflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/50447148252/attempts/1",
+  "failedJob": "https://github.com/chainlesschain/chainlesschain/actions/runs/50447148252/job/155657528409",
+  "source": "c32c7ca957bc21adee2dd2df4e7f352322e72650",
+  "observed": [
+    "The Intel DMG's repeated hdiutil detach calls exited 16 (resource busy).",
+    "Electron Builder began the arm64 DMG after the Intel image remained mounted. The repeated arm64 hdiutil create calls exited 1, and quiet mode suppressed their diagnostic text.",
+    "The two targets render the same DMG volume name in the initial release configuration. Electron Builder 25.1.8 can execute target jobs for both architectures concurrently and addresses the mounted image by its volume name."
+  ],
+  "correction": "Use Electron Builder's architecture suffix to keep the two mounted volumes distinct. Enable detailed disk-image errors and record local disk capacity and mounted images on packaging failure. Both architectures still need their DMG, ZIP, blockmaps and installer-update metadata.",
+  "validatedLabels": [
+    "ChainlessChain 5.0.3-alpha.147",
+    "ChainlessChain 5.0.3-alpha.147-arm64"
+  ]
+}
