@@ -57,6 +57,44 @@ function classify(name) {
   return null;
 }
 
+function isMobileAsset(kind) {
+  return kind === "ios-ipa" || kind.startsWith("android-");
+}
+
+function hasDesktopAssets(release) {
+  return (release.assets || []).some(({ name }) => {
+    const kind = classify(name);
+    return kind && !isMobileAsset(kind);
+  });
+}
+
+export function releaseAssetSizes(release, cached) {
+  const sizes = {};
+  for (const asset of release.assets || []) {
+    const kind = classify(asset.name);
+    if (kind && !sizes[kind]) {
+      sizes[kind] = {
+        name: asset.name,
+        bytes: asset.size,
+        label: fmtSize(asset.size),
+      };
+    }
+  }
+  if (Object.keys(sizes).some(isMobileAsset)) return { sizes };
+
+  const mobileTag = cached?.mobileTag || cached?.tag;
+  const mobile = Object.entries(cached?.sizes ?? {}).filter(([kind]) =>
+    isMobileAsset(kind),
+  );
+  if (!mobileTag || !mobile.length) return { sizes };
+  return {
+    mobileTag,
+    mobileProductVersion:
+      cached.mobileProductVersion || cached.productVersion || mobileTag,
+    sizes: { ...Object.fromEntries(mobile), ...sizes },
+  };
+}
+
 async function readCache() {
   try {
     return JSON.parse(await fs.readFile(OUT, "utf-8"));
@@ -96,8 +134,7 @@ function pickDesktopRelease(releases) {
     // published ones), so a stale draft with desktop assets would otherwise be
     // picked over the real latest published release. Mirror /releases/latest.
     if (r.draft || r.prerelease) continue;
-    const hits = (r.assets || []).filter((a) => classify(a.name));
-    if (hits.length > 0) return r;
+    if (hasDesktopAssets(r)) return r;
   }
   return null;
 }
@@ -137,7 +174,7 @@ async function fetchByProductVersion() {
   }
   if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
   const rel = await res.json();
-  if (rel.draft || !(rel.assets || []).some((a) => classify(a.name))) {
+  if (rel.draft || rel.prerelease || !hasDesktopAssets(rel)) {
     console.warn(
       `[fetch-release-sizes] ${tag} has no desktop assets yet; falling back to list`,
     );
@@ -150,6 +187,7 @@ async function fetchByProductVersion() {
 }
 
 async function main() {
+  const cached = await readCache();
   let data;
   try {
     data = await fetchByProductVersion();
@@ -169,7 +207,6 @@ async function main() {
     }
   } catch (err) {
     console.warn(`[fetch-release-sizes] fetch failed: ${err.message}`);
-    const cached = await readCache();
     if (cached && cached.tag && !cached.tag.startsWith("internal-binaries-")) {
       console.warn(
         `[fetch-release-sizes] keeping cache (tag=${cached.tag}, fetchedAt=${cached.fetchedAt})`,
@@ -191,29 +228,21 @@ async function main() {
     return;
   }
 
-  const sizes = {};
-  for (const a of data.assets || []) {
-    const c = classify(a.name);
-    if (c && !sizes[c]) {
-      sizes[c] = { name: a.name, bytes: a.size, label: fmtSize(a.size) };
-    }
-  }
+  const downloads = releaseAssetSizes(data, cached);
+  const { sizes } = downloads;
 
   // Published npm CLI version for the homepage header. Fall back to the prior
   // cached value if npm is unreachable, so a transient registry blip doesn't
   // blank the chip.
-  let cliVersion = await fetchPublishedCliVersion();
-  if (!cliVersion) {
-    const prev = await readCache();
-    cliVersion = (prev && prev.cliVersion) || null;
-  }
+  const cliVersion =
+    (await fetchPublishedCliVersion()) || cached?.cliVersion || null;
 
   const out = {
     tag: data.tag_name,
     productVersion: inferProductVersion(data.assets) || data.tag_name,
     fetchedAt: new Date().toISOString(),
     cliVersion,
-    sizes,
+    ...downloads,
   };
   await fs.mkdir(path.dirname(OUT), { recursive: true });
   await fs.writeFile(OUT, JSON.stringify(out, null, 2) + "\n");
@@ -225,7 +254,12 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error("[fetch-release-sizes] fatal:", err);
-  process.exit(1);
-});
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  main().catch((err) => {
+    console.error("[fetch-release-sizes] fatal:", err);
+    process.exit(1);
+  });
+}
