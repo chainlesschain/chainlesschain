@@ -120,6 +120,136 @@ test("complete report binds samples, source, package identities and receipt byte
   );
 });
 
+test("third-round acceptance requires the selected profile and binds both predecessor receipts", (t) => {
+  const f = fixture(t);
+  f.summary.verifiedRepair = true;
+  f.summary.repairRound = 3;
+  f.row.verifiedRepair = {
+    repairRound: 3,
+    checkReceiptDigest: "second correction receipt",
+    firstPassCheckReceiptDigest: "first pass receipt",
+  };
+  f.save();
+  const options = { ...f.options, assisted: true, repairRound: 3 };
+  const profile = (maximum) =>
+    Buffer.from(
+      JSON.stringify({ lkFollowup: { maxCandidateCorrections: maximum } }),
+    );
+  options.packages.bytes = profile(2);
+  assert.throws(() => collectNativeAcceptance(options), /three-round profile/);
+  options.packages.bytes = profile(3);
+  const [row] = collectNativeAcceptance(options).samples;
+  assert.equal(row.precedingCheckReceiptDigest, "second correction receipt");
+  assert.equal(row.firstPassCheckReceiptDigest, "first pass receipt");
+  assert.equal(row.outcome, "passed");
+  assert.throws(
+    () => collectNativeAcceptance({ ...options, repairRound: 2 }),
+    /unexpected correction round/,
+  );
+});
+
+test("the report command scores each of three corrections without changing the first-pass score", (t) => {
+  const repository = fileURLToPath(new URL("../../../", import.meta.url));
+  const packageFile =
+    "docs/research/cli/verify01-package-sets/2026-12-19-lk-public192-errata23-v8-three-corrections.json";
+  const packages = loadNativePackageSet(path.join(repository, packageFile));
+  const revisionFile = JSON.parse(packages.bytes).cohort.projectSelection;
+  const { plan, planDigest, revisionBinding } =
+    loadAcceptanceProject(revisionFile);
+  const sampleId = "verify-28";
+  const attempts = Array.from({ length: 4 }, () => fixture(t, sampleId));
+  const { source } = attempts[0].options;
+  let firstReceipt;
+  let priorReceipt;
+  for (const [round, f] of attempts.entries()) {
+    Object.assign(f.summary, {
+      projectCommit: plan.commitSha,
+      planDigest,
+      projectRevision: revisionBinding,
+      taskEdition: revisionBinding.taskEdition,
+      specsDigest: revisionBinding.taskReviewDigest,
+      versions: packages.versions,
+      packageSetDigest: packages.packageSetDigest,
+    });
+    Object.assign(f.row, {
+      versions: packages.versions,
+      packageSetDigest: packages.packageSetDigest,
+      sourceScopePassed: true,
+    });
+    if (round) {
+      f.summary.verifiedRepair = true;
+      if (round > 1) f.summary.repairRound = round;
+      f.row.verifiedRepair = {
+        checkReceiptDigest: priorReceipt,
+        ...(round > 1
+          ? { repairRound: round, firstPassCheckReceiptDigest: firstReceipt }
+          : {}),
+      };
+    }
+    const pass = round === 3;
+    const failure = { stage: "candidate", code: "CANDIDATE_REGRESSION" };
+    const bytes = JSON.stringify({
+      taskId: sampleId,
+      stage: "check",
+      round,
+      pass,
+      ...(!pass ? { failure } : {}),
+    });
+    fs.writeFileSync(path.join(f.root, f.row.check.receiptPath), bytes);
+    priorReceipt = "sha256:" + createHash("sha256").update(bytes).digest("hex");
+    if (!round) firstReceipt = priorReceipt;
+    Object.assign(f.row.check, {
+      pass,
+      receiptDigest: priorReceipt,
+      ...(!pass ? { failure } : {}),
+    });
+    f.row.passed = f.row.candidateAcceptancePassed = pass;
+    f.save();
+  }
+  const output = path.join(attempts[0].inputDir, "results");
+  const result = spawnSync(
+    process.execPath,
+    [
+      "packages/cli/scripts/verify01-native-acceptance-report.mjs",
+      "--input-dir",
+      attempts[0].root,
+      "--source",
+      source,
+      "--project-revision-file",
+      revisionFile,
+      "--package-set-file",
+      packageFile,
+      "--sample-ids",
+      sampleId,
+      "--output-dir",
+      output,
+      "--repair-dir",
+      attempts[1].root,
+      "--repair-ids",
+      sampleId,
+      "--second-repair-dir",
+      attempts[2].root,
+      "--second-repair-ids",
+      sampleId,
+      "--third-repair-dir",
+      attempts[3].root,
+      "--third-repair-ids",
+      sampleId,
+    ],
+    { cwd: repository, encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /After third correction: 1\/1/u);
+  const report = JSON.parse(
+    fs.readFileSync(path.join(output, "results.json"), "utf8"),
+  );
+  assert.equal(report.scoring.passed, 0);
+  assert.equal(report.verifiedRepair.afterFirstCorrectionScoring.passed, 0);
+  assert.equal(report.verifiedRepair.afterSecondCorrectionScoring.passed, 0);
+  assert.equal(report.verifiedRepair.afterThirdCorrectionScoring.passed, 1);
+  assert.deepEqual(report.verifiedRepair.thirdCorrected, [sampleId]);
+});
+
 test("v8 measures first changed drafts and exhausted attempts separately from scoring", (t) => {
   const f = fixture(t);
   const policy = {
@@ -1083,6 +1213,47 @@ test("neither correction can turn an interrupted or unclassified predecessor int
   );
   const verifiedRepair = verifiedRepairOutcome(first, round(repair), last);
   assert.ok(hasCompleteNativePass({ ...first, verifiedRepair }));
+  const second = {
+    ...repair,
+    checkReceiptDigest: "second-repair",
+    precedingCheckReceiptDigest: "repair",
+  };
+  const third = round({
+    ...pass,
+    precedingCheckReceiptDigest: "second-repair",
+  });
+  const three = verifiedRepairOutcome(
+    first,
+    round(repair),
+    round(second),
+    third,
+  );
+  assert.equal(three.firstPassPassed, 44);
+  assert.equal(three.afterFirstCorrectionScoring.passed, 44);
+  assert.equal(three.afterSecondCorrectionScoring.passed, 44);
+  assert.equal(three.thirdCorrectionScoring.passed, 1);
+  assert.equal(three.afterThirdCorrectionScoring.passed, 45);
+  assert.equal(three.passedAfterRepair, 45);
+  assert.ok(hasCompleteNativePass({ ...first, verifiedRepair: three }));
+  assert.throws(
+    () => verifiedRepairOutcome(first, round(repair), round(second), last),
+    /third correction belongs to another draft/,
+  );
+  assert.throws(
+    () => verifiedRepairOutcome(first, round(repair), undefined, third),
+    /missing second correction report/,
+  );
+  for (const ineligible of [
+    { ...second, passed: true, outcome: "passed" },
+    { ...second, outcome: "external" },
+    { ...second, outcome: "unresolved" },
+    { ...second, correctionEligible: false },
+  ])
+    assert.throws(
+      () =>
+        verifiedRepairOutcome(first, round(repair), round(ineligible), third),
+      /unexpected third correction/,
+    );
 });
 
 test("a scored delivery failure with no independent rejection cannot seed a correction", (t) => {

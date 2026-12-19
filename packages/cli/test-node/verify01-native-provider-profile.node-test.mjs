@@ -424,6 +424,8 @@ test("LK workflow dispatch selects the registered project and requires an explic
     ),
   );
   assert.equal(defaults.package_set, "latest");
+  assert.equal(defaults.confirm_live, "false");
+  assert.match(workflow, /^on:\r?\n  workflow_dispatch:/mu);
   assert.equal(defaults.package_set_file, "");
   assert.equal(defaults.project_revision_file, "");
   assert.equal(defaults.accept_existing_run, "");
@@ -440,6 +442,8 @@ test("LK workflow dispatch selects the registered project and requires an explic
     packageDir + "2026-12-12-lk-public185-task-edition-2-errata-2.json";
   const unattendedPublic =
     packageDir + "2026-12-14-lk-public185-task-edition-2-errata-8.json";
+  const threeCorrections =
+    packageDir + "2026-12-19-lk-public192-errata23-v8-three-corrections.json";
   const candidateFile = publicFile.replace("public185", "candidate185");
   const releaseFile = publicFile.replace("public185", "release186");
   const olderPublic = publicFile.replace("errata-2", "errata-1");
@@ -465,6 +469,8 @@ test("LK workflow dispatch selects the registered project and requires an explic
     const revisionFile = evaluate("NATIVE_PROJECT_REVISION_FILE");
     assert.equal(packageFile, expectedPackage);
     assert.equal(revisionFile, expectedRevision);
+    const output = path.join(folder, "output");
+    fs.writeFileSync(output, "");
     const result = spawnSync(
       process.execPath,
       ["--input-type=module", "-e", selector],
@@ -483,20 +489,55 @@ test("LK workflow dispatch selects the registered project and requires an explic
           LK_CREDENTIAL_PRESENT: "true",
           DELIVERY_RUN: inputs.accept_existing_run,
           DELIVERY_COMMIT: inputs.accept_existing_commit,
-          GITHUB_OUTPUT: path.join(folder, "output"),
+          GITHUB_OUTPUT: output,
           FRESH_VOLCENGINE_ROUND: "false",
-          REPAIR_RUN: "",
-          REPAIR_COMMIT: "",
-          RESUME_ROUND: "1",
+          REPAIR_RUN: inputs.repair_existing_run || "",
+          REPAIR_COMMIT: inputs.repair_existing_commit || "",
+          RESUME_ROUND: choices.repair_existing_round || "1",
         },
       },
     );
     if (error) {
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, error);
-    } else assert.equal(result.status, 0, result.stderr);
+    } else {
+      assert.equal(result.status, 0, result.stderr);
+      const enabled =
+        !inputs.accept_existing_run && packageFile === threeCorrections;
+      assert.match(
+        fs.readFileSync(output, "utf8"),
+        new RegExp(`^third_repair=${enabled}$`, "mu"),
+      );
+    }
   }
-  check({}, unattendedPublic, projectFor(unattendedPublic));
+  check({}, threeCorrections, projectFor(threeCorrections));
+  const twoCorrections = threeCorrections.replace("-three-corrections", "");
+  check(
+    { package_set_file: twoCorrections },
+    twoCorrections,
+    projectFor(twoCorrections),
+  );
+  const resumeThird = {
+    repair_existing_run: "48946792192",
+    repair_existing_commit: "8c6a0e1f8475fe41386fb1b08b95856bbbd6eb15",
+    repair_existing_round: "3",
+  };
+  check(
+    { ...resumeThird, package_set_file: threeCorrections },
+    threeCorrections,
+    projectFor(threeCorrections),
+  );
+  check(
+    { ...resumeThird, package_set_file: twoCorrections },
+    twoCorrections,
+    projectFor(twoCorrections),
+    /resuming a later correction requires an authorized correction round/,
+  );
+  check(
+    { package_set_file: unattendedPublic },
+    unattendedPublic,
+    projectFor(unattendedPublic),
+  );
   check({ package_set_file: publicFile }, publicFile, projectFor(publicFile));
   check(
     { package_set: "prerelease", package_set_file: candidateFile },

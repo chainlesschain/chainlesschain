@@ -289,7 +289,7 @@ export function lkFollowupBudgets(manifest, provider) {
   if (profile.maxCandidateCorrections !== undefined) {
     assert.equal(profile.promptPolicy, LK_VERIFIED_REPAIR_POLICY);
     assert.ok(
-      [1, 2].includes(profile.maxCandidateCorrections),
+      [1, 2, 3].includes(profile.maxCandidateCorrections),
       "invalid candidate correction limit",
     );
   }

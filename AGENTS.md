@@ -37,6 +37,8 @@
 
 The primary purpose of the VERIFY01 36+9 campaign is to find reproducible problems and improve ChainlessChain. For each confirmed issue, record the triggering sample and evidence, fix the cause, and rerun the trigger. When infrastructure or a provider blocks a sample, record the failing stage and error.
 
+Run a VERIFY01 36+9 campaign only with explicit user authorization for that campaign. Dispatch authorized campaigns manually with `confirm_live=true`. CLI and IDE publication use their configured release gates independently of these optional campaigns.
+
 When a VERIFY01 question is ambiguous or contradicts the frozen public behavior, correct the registered question directly and align any affected checker. Apply the revision to the corresponding first-install sample. Keep prior task text, acceptance receipts and scores reproducible under their original identity.
 
 Fix reproduced CLI and IDE defects in the component that owns the behavior. Replay the triggering input through each affected entry. Record engineering replays alongside the independent native verdict for the original delivery.
@@ -47,7 +49,7 @@ For CLI and IDE tasks, let a demonstrated need use an already authorized capabil
 
 For new VERIFY01 36+9 campaigns, use the provider's context limit. Omit the separate diagnostic context-token ceiling, and retain per-request token usage and provider errors in the evidence. Keep historical profiles reproducible.
 
-For new VERIFY01 36+9 campaigns, allow up to two candidate corrections per sample. Each correction requires an attributable failure from independent acceptance of the immediately preceding delivery. Give the same native entry that verified draft and its bound checker feedback, then independently check the corrected delivery. Stop correcting a sample when it passes. Preserve the first-pass score and report each correction round separately. Record and retry infrastructure or provider interruptions independently of the candidate correction.
+For new VERIFY01 36+9 campaigns, allow up to three candidate corrections per sample. Each correction requires an attributable failure from independent acceptance of the immediately preceding delivery. Give the same native entry that verified draft and its bound checker feedback, then independently check the corrected delivery. Stop correcting a sample when it passes. Preserve the first-pass score and report each correction round separately. Record and retry infrastructure or provider interruptions independently of the candidate correction.
 
 ## npm Release Validation
 

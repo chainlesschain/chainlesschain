@@ -41,6 +41,15 @@ const INSTALL_INTERRUPTION_CODES = new Set([
   "npm-network-read-timeout",
 ]);
 
+function assertThirdCorrectionProfile(packages) {
+  const manifest = JSON.parse(packages.bytes?.toString("utf8") ?? "{}");
+  assert.equal(
+    manifest.lkFollowup?.maxCandidateCorrections,
+    3,
+    "third correction requires a three-round profile",
+  );
+}
+
 function isExternalProviderFailure(broker) {
   if (!broker) return false;
   if (
@@ -234,7 +243,7 @@ export function assertInterruptedSubstituteRepair({
   assert.equal(run.event, "workflow_dispatch");
   assert.equal(run.status, "completed");
   assert.equal(run.conclusion, "failure");
-  assert.ok([1, 2].includes(round));
+  assert.ok([1, 2, 3].includes(round));
   const { plan, revisionBinding } = project;
   const cells = substitutedCampaignCells(packages, plan, revisionBinding);
   const cell = cells.get(sampleId);
@@ -252,21 +261,26 @@ export function assertInterruptedSubstituteRepair({
     report.samples.map((row) => row.sampleId),
     plan.samples.map((sample) => sample.id),
   );
-  const first = report.samples.find((row) => row.sampleId === sampleId);
-  const repair = report.verifiedRepair.repairs.find(
-    (row) => row.sampleId === sampleId,
-  );
-  const second = report.verifiedRepair.secondRepairs.find(
-    (row) => row.sampleId === sampleId,
-  );
-  const prior = round === 1 ? first : repair;
-  const interrupted = round === 1 ? repair : second;
+  const attempts = [
+    report.samples,
+    report.verifiedRepair.repairs,
+    report.verifiedRepair.secondRepairs,
+    report.verifiedRepair.thirdRepairs,
+  ].map((rows) => rows?.find((row) => row.sampleId === sampleId));
+  const [first, firstRepair] = attempts;
+  const prior = attempts[round - 1];
+  const interrupted = attempts[round];
   assert.ok(
     first.outcome === "failed" && prior?.outcome === "failed" && interrupted,
   );
-  if (round === 1) assert.ok(!second);
-  else
+  assert.ok(attempts.slice(round + 1).every((attempt) => !attempt));
+  if (round > 1)
     assert.equal(prior.firstPassCheckReceiptDigest, first.checkReceiptDigest);
+  if (round === 3)
+    assert.equal(
+      prior.precedingCheckReceiptDigest,
+      firstRepair?.checkReceiptDigest,
+    );
   const inputDir = path.join(directory, "acceptance");
   const original = collectNativeAcceptance({
     inputDir,
@@ -275,7 +289,8 @@ export function assertInterruptedSubstituteRepair({
     plan,
     revisionBinding,
     sampleIds: [sampleId],
-    assisted: round === 2,
+    assisted: round > 1,
+    ...(round > 1 ? { repairRound: round - 1 } : {}),
     substituteMacos: true,
   });
   assert.deepEqual(original.samples[0], prior);
@@ -298,7 +313,7 @@ export function assertInterruptedSubstituteRepair({
         interrupted.firstPassCheckReceiptDigest,
         first.checkReceiptDigest,
       );
-    if (round === 2 && interrupted.precedingCheckReceiptDigest)
+    if (round > 1 && interrupted.precedingCheckReceiptDigest)
       assert.equal(
         interrupted.precedingCheckReceiptDigest,
         prior.checkReceiptDigest,
@@ -320,6 +335,10 @@ export function collectNativeAcceptance({
 }) {
   assert.match(source, /^[a-f0-9]{40}$/u);
   assert.match(deliverySource, /^[a-f0-9]{40}$/u);
+  if (repairRound === 3) {
+    assert.ok(assisted);
+    assertThirdCorrectionProfile(packages);
+  }
   const cells = substituteMacos
     ? substitutedCampaignCells(packages, plan, revisionBinding)
     : null;
@@ -548,10 +567,10 @@ export function collectNativeAcceptance({
         ...(assisted
           ? {
               firstPassCheckReceiptDigest:
-                repairRound === 2
+                repairRound > 1
                   ? row.verifiedRepair?.firstPassCheckReceiptDigest
                   : row.verifiedRepair?.checkReceiptDigest,
-              ...(repairRound === 2
+              ...(repairRound > 1
                 ? {
                     precedingCheckReceiptDigest:
                       row.verifiedRepair?.checkReceiptDigest,
@@ -626,14 +645,21 @@ export function verifiedRepairOutcome(
   firstPass,
   corrections,
   secondCorrections,
+  thirdCorrections,
 ) {
   // Only an entirely pre-scoring receipt chain can omit outcome. A partial
   // modern report must never infer candidate failure from a receipt alone.
-  const legacy = ![firstPass, corrections, secondCorrections].some(
-    (report) =>
-      report?.scoring ||
-      report?.samples.some((row) => Object.hasOwn(row, "outcome")),
+  assert.ok(
+    !thirdCorrections || secondCorrections,
+    "missing second correction report",
   );
+  const legacy =
+    !thirdCorrections &&
+    ![firstPass, corrections, secondCorrections].some(
+      (report) =>
+        report?.scoring ||
+        report?.samples.some((row) => Object.hasOwn(row, "outcome")),
+    );
   const rejected = (prior) =>
     prior?.passed === false &&
     !prior.missing &&
@@ -674,19 +700,24 @@ export function verifiedRepairOutcome(
   };
   result.firstCorrectionScoring = scoreRound(corrections.samples);
   result.afterFirstCorrectionScoring = scoreRound([...latest.values()]);
-  if (secondCorrections) {
+  let previousRound = corrections;
+  for (const [ordinal, priorOrdinal, currentRound] of [
+    ["second", "First", secondCorrections],
+    ["third", "Second", thirdCorrections],
+  ]) {
+    if (!currentRound) continue;
     const previous = new Map(
-      corrections.samples.map((row) => [row.sampleId, row]),
+      previousRound.samples.map((row) => [row.sampleId, row]),
     );
-    const secondPassed = [];
-    for (const row of secondCorrections.samples) {
+    const passed = [];
+    for (const row of currentRound.samples) {
       if (row.missing) continue;
       const prior = previous.get(row.sampleId);
       assert.ok(
         rejected(prior) &&
           prior.firstPassCheckReceiptDigest ===
             original.get(row.sampleId)?.checkReceiptDigest,
-        "unexpected second correction",
+        `unexpected ${ordinal} correction`,
       );
       if (
         !row.precedingCheckReceiptDigest &&
@@ -697,23 +728,27 @@ export function verifiedRepairOutcome(
       assert.equal(
         row.precedingCheckReceiptDigest,
         prior.checkReceiptDigest,
-        "second correction belongs to another draft",
+        `${ordinal} correction belongs to another draft`,
       );
       assert.equal(
         row.firstPassCheckReceiptDigest,
         original.get(row.sampleId).checkReceiptDigest,
       );
-      if (row.passed) secondPassed.push(row.sampleId);
+      if (row.passed) passed.push(row.sampleId);
       if (row.outcome === "passed" || row.outcome === "failed")
         latest.set(row.sampleId, row);
     }
-    result.passedAfterFirstCorrection = result.passedAfterRepair;
-    result.secondCorrected = secondPassed;
-    result.secondRepairs = secondCorrections.samples;
-    result.secondCorrectionScoring = scoreRound(secondCorrections.samples);
-    result.afterSecondCorrectionScoring = scoreRound([...latest.values()]);
-    result.passedAfterRepair += secondPassed.length;
-    result.repairsComplete &&= secondCorrections.complete;
+    const capitalized = ordinal === "second" ? "Second" : "Third";
+    result[`passedAfter${priorOrdinal}Correction`] = result.passedAfterRepair;
+    result[`${ordinal}Corrected`] = passed;
+    result[`${ordinal}Repairs`] = currentRound.samples;
+    result[`${ordinal}CorrectionScoring`] = scoreRound(currentRound.samples);
+    result[`after${capitalized}CorrectionScoring`] = scoreRound([
+      ...latest.values(),
+    ]);
+    result.passedAfterRepair += passed.length;
+    result.repairsComplete &&= currentRound.complete;
+    previousRound = currentRound;
   }
   return result;
 }
@@ -721,6 +756,7 @@ export function verifiedRepairOutcome(
 export function hasCompleteNativePass(report) {
   const corrections = report.verifiedRepair;
   const score =
+    corrections?.afterThirdCorrectionScoring ??
     corrections?.afterSecondCorrectionScoring ??
     corrections?.afterFirstCorrectionScoring ??
     report.scoring;
@@ -768,6 +804,8 @@ if (
       "repair-ids": { type: "string" },
       "second-repair-dir": { type: "string" },
       "second-repair-ids": { type: "string" },
+      "third-repair-dir": { type: "string" },
+      "third-repair-ids": { type: "string" },
       "project-revision-file": { type: "string" },
       "require-complete-pass": { type: "boolean" },
       "substitute-macos": { type: "boolean" },
@@ -801,6 +839,13 @@ if (
       attempt: Number(process.env.GITHUB_RUN_ATTEMPT),
     };
   }
+  if (values["third-repair-dir"]) {
+    assert.ok(
+      values["repair-dir"] && values["second-repair-dir"],
+      "third correction requires the two preceding correction reports",
+    );
+    assertThirdCorrectionProfile(options.packages);
+  }
   if (values["repair-dir"]) {
     function collectRound(prefix, repairRound) {
       const sampleIds =
@@ -822,6 +867,7 @@ if (
       values["second-repair-dir"]
         ? collectRound("second-repair", 2)
         : undefined,
+      values["third-repair-dir"] ? collectRound("third-repair", 3) : undefined,
     );
   }
   fs.mkdirSync(values["output-dir"], { recursive: true });
@@ -836,6 +882,9 @@ if (
     ? `After first correction: ${formatScore(report.verifiedRepair.afterFirstCorrectionScoring)}.\n` +
       (report.verifiedRepair.secondRepairs
         ? `After second correction: ${formatScore(report.verifiedRepair.afterSecondCorrectionScoring)}.\n`
+        : "") +
+      (report.verifiedRepair.thirdRepairs
+        ? `After third correction: ${formatScore(report.verifiedRepair.afterThirdCorrectionScoring)}.\n`
         : "") +
       `Correction evidence complete: ${report.verifiedRepair.repairsComplete}.\n`
     : "";

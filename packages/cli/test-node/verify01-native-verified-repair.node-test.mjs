@@ -1821,7 +1821,7 @@ test("manual CLI correction requires both the budget-exhausted process and indep
     /second correction requires/,
   );
   assert.throws(
-    () => testedDraft({ ...finished.options, repairRound: 3 }),
+    () => testedDraft({ ...finished.options, repairRound: 4 }),
     /invalid correction round/,
   );
 });
@@ -1909,8 +1909,8 @@ test("a corrected result must be bound to its failed first-pass receipt", () => 
   );
 });
 for (const stage of ["candidate", "document"])
-  test(`a second ${stage} correction loads only the independently rejected first correction and stops at two`, (t) => {
-    const { options, row } = fixture(t, stage);
+  test(`later ${stage} corrections require the immediately preceding independent rejection`, (t) => {
+    const { options, row, cell } = fixture(t, stage);
     assert.throws(() => testedDraft({ ...options, repairRound: 2 }));
     const firstPass = testedDraft(options).evidence;
     const read = (dir) =>
@@ -1939,11 +1939,40 @@ for (const stage of ["candidate", "document"])
     );
     assert.equal(evidence.checkReceiptDigest, row.check.receiptDigest);
     assert.throws(() => testedDraft({ ...options, repairRound: 3 }));
-    delivery.repairRound = 2;
+    const second = {
+      ...evidence,
+      checkReceiptDigest: hash("second seed rejection"),
+    };
+    delivery.repairRound = acceptance.repairRound = 2;
+    row.verifiedRepair = delivery.samples[0].verifiedRepair = second;
+    write(options.acceptanceDir, `${row.sampleId}/result.json`, row);
     bind();
     assert.throws(
       () => testedDraft({ ...options, repairRound: 2 }),
       /requires a first correction/,
+    );
+    assert.deepEqual(
+      repairMatrix([cell], options.acceptanceDir, "repair2", options.source, 3)
+        .include,
+      [cell],
+    );
+    const third = testedDraft({ ...options, repairRound: 3 }).evidence;
+    assert.equal(third.repairRound, 3);
+    assert.equal(
+      third.firstPassCheckReceiptDigest,
+      firstPass.checkReceiptDigest,
+    );
+    assert.equal(third.checkReceiptDigest, row.check.receiptDigest);
+    assert.equal(
+      canContinueRejectedDraft(options.acceptanceDir, acceptance, 4),
+      false,
+    );
+    delete second.firstPassCheckReceiptDigest;
+    write(options.acceptanceDir, `${row.sampleId}/result.json`, row);
+    bind();
+    assert.throws(
+      () => testedDraft({ ...options, repairRound: 3 }),
+      /requires a second correction/,
     );
   });
 test("two-round results preserve first pass, bind consecutive checks and reject corrections after a pass", () => {

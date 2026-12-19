@@ -445,7 +445,7 @@ For each independent validation condition, construct an admissible positive cont
 Before finishing, audit your selected independent conditions against the actual source. Explain which positive/negative controls cover each condition and explicitly identify any uncovered condition; do not infer coverage from a rejection that another guard can cause.
 If an intended behavioral assertion exposes a defect in the frozen implementation, keep that assertion and explain the implementation defect in your final response; distinguish it from a test assumption or fixture error.
 Source and existing tests are read-only. Describe implementation defects in your final response instead of modifying source. Only six file tools are available; no shell, code execution, MCP or network tools. Do not inspect node_modules or paths outside the project.
-An independent checker runs ${unattended ? "existing regressions, delivered tests and behavioral coverage checks" : "baseline, candidate and behavioral coverage tests"} later in network-disabled Linux Docker. Native generation does not imply native test execution. Do not claim tests passed.${verifiedRepairPolicy ? (maxCandidateCorrections === 2 ? " The operator checks each saved delivery independently. This sample allows up to two same-entry corrections, each after a failed check of the immediately preceding delivery." : " The operator runs the saved tests for every host on the unchanged source and behavioral controls. A failed draft is eligible for one same-entry correction using its execution results.") : ""}
+An independent checker runs ${unattended ? "existing regressions, delivered tests and behavioral coverage checks" : "baseline, candidate and behavioral coverage tests"} later in network-disabled Linux Docker. Native generation does not imply native test execution. Do not claim tests passed.${verifiedRepairPolicy ? (maxCandidateCorrections > 1 ? ` The operator checks each saved delivery independently. This sample allows up to ${maxCandidateCorrections === 3 ? "three" : "two"} same-entry corrections, each after a failed check of the immediately preceding delivery.` : " The operator runs the saved tests for every host on the unchanged source and behavioral controls. A failed draft is eligible for one same-entry correction using its execution results.") : ""}
 ${executionGuidance} Write early enough to read back the completed deliverable, then finish with a concise account and limitations.${followupGuidance}`;
 }
 
@@ -943,7 +943,9 @@ export async function runNativeCampaign(options) {
     packageManifest?.lkFollowup?.maxCandidateCorrections ?? 1;
   assert.ok(
     repairRound === 1 ||
-      (repairRound === 2 && repairInput && maxCandidateCorrections === 2),
+      ([2, 3].includes(repairRound) &&
+        repairInput &&
+        repairRound <= maxCandidateCorrections),
     "correction round outside the selected profile",
   );
   if (repairInput)
@@ -1262,13 +1264,13 @@ export async function runNativeCampaign(options) {
             ? "new-openai-provider-diagnostic"
             : "volcengine-native-diagnostic")),
     ...(repairInput ? { verifiedRepair: true } : {}),
-    ...(repairRound === 2 ? { repairRound } : {}),
+    ...(repairRound > 1 ? { repairRound } : {}),
     executionIdentityDigest: hash(
       JSON.stringify({
         sourceSha,
         taskPlanDigest: planDigest,
         ...(repairInput ? { verifiedRepair: true } : {}),
-        ...(repairRound === 2 ? { repairRound } : {}),
+        ...(repairRound > 1 ? { repairRound } : {}),
         versions,
         packageSetDigest: packageSetDigest || null,
         modelTransport: summary.modelTransport,
@@ -1683,7 +1685,7 @@ export async function runNativeCampaign(options) {
                   packageManifest.lkFollowup?.promptPolicy,
                 ),
                 checkFinalDraft:
-                  verifiedRepairPolicy && maxCandidateCorrections === 2,
+                  verifiedRepairPolicy && maxCandidateCorrections > 1,
                 extract: (target) =>
                   extractNativeArchive(archive, target, deadline),
               });
@@ -1990,7 +1992,7 @@ export async function runNativeCampaign(options) {
           if (
             candidatePreflight &&
             row.candidatePreflight &&
-            maxCandidateCorrections === 2
+            maxCandidateCorrections > 1
           ) {
             const { deliveredPreflightStatus } =
               await import("./verify01-native-candidate-preflight.mjs");
