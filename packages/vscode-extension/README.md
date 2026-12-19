@@ -14,7 +14,7 @@ Open VSX version **0.37.229** pairs with public CLI `0.166.193`. Tag `ide-vscode
 | Recommended CLI           | **`chainlesschain@0.166.193`**, verified on npm |
 | Base bridge compatibility | `cc >= 0.162.190`                               |
 
-Install with `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. [Download the verified VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.229/file/chainlesschain.chainlesschain-ide-0.37.229.vsix) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50439804128)
+Install with `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. Using `@0.166.193` selects this pairing. [Download the verified VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.229/file/chainlesschain.chainlesschain-ide-0.37.229.vsix) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50439804128)
 
 ### Previous verified release (0.37.228)
 
