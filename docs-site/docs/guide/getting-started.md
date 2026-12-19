@@ -1,6 +1,6 @@
 # 快速开始
 
-> CLI **0.166.185** 已公开并完成下载核验。配套的 Open VSX **0.37.221** 和 JetBrains **0.4.235** 的商店状态见升级指南。 [IDE 配对与安装](../chainlesschain/cli-ide-update-2026-12-12-185)
+<!-- current-public-release -->
 
 > 2026-10-16 历史公开版本：CLI **0.166.103**、Open VSX **0.37.148**、JetBrains **0.4.165**；两个 IDE 均推荐 CLI `.103`。Session Core **0.3.19**、Kernel **0.1.10**、PDH **0.4.65**，原生产品 **v5.0.3.140** 独立发行。正式预算 **NOT_PAID_READY**，36+9 **NOT_RUN（0/36、0/9）**。 见[升级与故障排查](../chainlesschain/cli-ide-update-2026-10-16)。以下带日期的早期记录保留历史范围。
 
@@ -10,15 +10,15 @@
 
 ## 安装 CLI 与 Web 面板（推荐）
 
-安装固定公开版本，配置自己的模型连接，然后启动本机 Web 面板：
+安装 npm 当前公开版本，配置自己的模型连接，然后启动本机 Web 面板。
 
 ```bash
-npm i -g chainlesschain@0.166.185 --registry https://registry.npmjs.org
+npm i -g chainlesschain@latest --registry https://registry.npmjs.org
 cc setup --skip-download --skip-services
 cc ui
 ```
 
-这里使用 `cc setup` 的显式跳过选项，不依赖桌面下载或 Docker 后端。按向导填写实际可访问的模型、端点和凭证，`cc ui` 地址以终端输出为准；可运行 `cc --version` 和 `cc doctor` 核对版本与环境。CLI 不等于桌面安装包，当前也不能依赖向导下载旧客户端。详见 [安装与诊断](/chainlesschain/installation) 和 [CLI 命令行工具](/chainlesschain/cli)。
+按向导填写可访问的模型、端点和凭据。`cc ui` 的打开地址以终端输出为准，使用 `cc --version` 和 `cc doctor` 核对版本与环境。桌面安装包可从 [各平台安装](/chainlesschain/installation) 下载。 [CLI 命令行工具](/chainlesschain/cli)
 
 ## 前置要求
 
@@ -37,7 +37,7 @@ cc ui
 
 ## 从源码开发 ChainlessChain 个人AI系统
 
-以下流程面向当前仓库开发构建。当前发行版本与安装方式见 [升级指南](../chainlesschain/cli-ide-update-2026-12-12-185)。
+以下流程面向当前仓库开发构建。当前发行版本与安装方式见 [当前安装与升级](../chainlesschain/agent-platform-release)。
 
 ### 1. 克隆项目
 

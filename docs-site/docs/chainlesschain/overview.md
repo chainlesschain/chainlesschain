@@ -1,6 +1,10 @@
 # ChainlessChain 系统概述
 
-## 当前发行核对（2026-11-15）
+<!-- current-public-release -->
+
+从 [安装指南](./installation) 获取桌面和移动安装包，或从 [快速开始](../guide/getting-started) 配置 CLI 与本机 Web 面板。编辑器内安装、授权和会话恢复见 [IDE 插件指南](./ide-plugin)。
+
+## 历史发行核对（2026-11-15）
 
 CLI **0.166.150** 已通过 [GitHub Actions OIDC 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/43642085522)，准确源码的完整 CLI CI / Strict Sandbox、公开包字节及签名来源均已核验。Open VSX **0.37.189** 已公开且与正式 VSIX 一致；JetBrains **0.4.204** 已公开核验。两款插件推荐 CLI **0.166.150**。
 
@@ -17,7 +21,7 @@ CLI **0.166.150** 已通过 [GitHub Actions OIDC 发布](https://github.com/chai
 
 Session Core **0.3.27**、Agent Protocol **0.1.13**、Agent SDK **0.2.18**、Context/Memory Kernel **0.1.12** 保持原版本。
 
-## 近期能力与交付边界
+## 2026-11-15 能力与交付边界
 
 | 能力                   | 当前状态                                             | 如何使用或判断                                                                                             |
 | ---------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |

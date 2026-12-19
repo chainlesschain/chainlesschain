@@ -475,7 +475,7 @@ const packs = [
           175 条顶层命令，覆盖从知识库到链上治理的完整生命周期。零 GUI 依赖，纯文本输入输出，可管道可脚本可 CI。
         </p>
         <p class="mt-4 text-sm text-muted max-w-3xl">
-          npm latest 为 Agent Platform <strong class="text-ink">{NPM_LATEST_CLI_VERSION}</strong>，标签 <code class="font-mono">{CLI_RELEASE_TAG}</code> 对应提交 <code class="font-mono">{CLI_RELEASE_COMMIT}</code>。运行 <code>cc agent</code> 打开全屏终端，任务期间可继续编辑输入、排队发送消息并用 <code>/model</code> 切换下一轮模型。新交互会话默认批准常规工具，可用 <code>/permissions strict</code> 恢复逐项确认。公开版 CLI {CLI_VERSION} 增加恢复会话执行范围检查、授权与读取共享 10 秒期限、可取消读取和历史错误详情；Esc 可中断当前轮次。自动晋升保持 HOLD。TypeScript Agent SDK 为 {AGENT_SDK_VERSION}。
+          npm latest 为 Agent Platform <strong class="text-ink">{NPM_LATEST_CLI_VERSION}</strong>，标签 <code class="font-mono">{CLI_RELEASE_TAG}</code> 对应提交 <code class="font-mono">{CLI_RELEASE_COMMIT}</code>。运行 <code>cc agent</code> 打开全屏终端，任务期间可继续编辑输入、排队发送消息并用 <code>/model</code> 切换下一轮模型。新交互会话默认批准常规工具，可用 <code>/permissions strict</code> 恢复逐项确认。CLI {CLI_VERSION} 支持恢复会话执行范围检查、授权与读取共享 10 秒期限、可取消读取和历史错误详情；Esc 可中断当前轮次。自动晋升保持 HOLD。TypeScript Agent SDK 为 {AGENT_SDK_VERSION}。
         </p>
 
         <!-- Install tabs -->
@@ -512,7 +512,7 @@ const packs = [
       <p class="mt-5 text-lg text-muted leading-relaxed">Agent 可在上下文压缩后沿游标继续读取大文件。遇到相对命名导入问题时，CLI 使用已有的完整授权读取记录给出诊断。写入被拒绝时，可找到对应的工具调用。</p>
       <p class="mt-5 text-lg text-muted leading-relaxed">CLI 在记忆容量、字节与权限修订上限处拒绝变更并保留既有状态。Open VSX {releaseStatus.openVsxVersion} 推荐 CLI {releaseStatus.openVsxRecommendedCliVersion}，图片保存与确认绑定每次页面执行；重载或重启后先检查恢复内容，再明确发送。JetBrains {releaseStatus.jetBrainsMarketplaceVersion} 已公开，推荐 CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}。</p>
       <p class="mt-4 text-muted leading-relaxed">公开 CLI {CLI_VERSION} 已包含有界 Memory v2、索引分页、冻结项目评估与 Linux cgroup2 恢复，来自准确发行提交 {CLI_RELEASE_COMMIT}。双 IDE 显式协议/UI 采集与身份诊断已随配对公开版发行；CLI {CLI_VERSION} 已包含数据投影恢复、回执维护与离线风险/任务描述预览；产品 v5.0.3.140 已包含个人项目的原生确认、受控任务动作与目标验收；组织共享目标、记忆面板和通知已进入产品 .140；后续 Windows 胶囊仅为实验。Linux 持久权限需管理员配置，撤销按 100 ms 轮询；Docker 整包验收仍待完成。</p>
-      <p class="mt-4 text-muted leading-relaxed">启用签名预检的 VERIFY01 任务会按当前文件内容重新核对修改后的草稿。五项后续任务分两组构建通过，原候选的完整轮次为 40/45。 <a class="text-ember hover:underline" href={releaseStatus.followUpEvidence}>查看验收回执</a></p>
+      <p class="mt-4 text-muted leading-relaxed">VERIFY01 预检会按当前文件内容重新核对修改后的草稿，独立验收反馈保留断言差异上下文。三个定向样本首轮通过 {releaseStatus.verify01Targeted.firstPass}，第二轮修正后累计通过 {releaseStatus.verify01Targeted.afterSecondCorrection}。完整评估需单独授权。 <a class="text-ember hover:underline" href={releaseStatus.verify01Targeted.evidence}>查看验收回执</a></p>
       <a class="btn-ghost mt-4" href="https://docs.chainlesschain.com/chainlesschain/agent-platform-release.html">版本与升级步骤 ↗</a>
     </div>
   </section>

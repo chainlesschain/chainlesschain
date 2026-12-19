@@ -1,6 +1,8 @@
 # 112 受治理的 Skill 自进化设计
 
-> 2026-11-19 当前核对：CLI **0.166.156**、Open VSX **0.37.192** 和 JetBrains **0.4.207** 已公开，两款 IDE 均推荐 CLI `.156`，发行源码为 `a8cae89288d3a6119b152e04b750e10d726a5c5f`。本次文档按源码 `8c937cbe9bc4b82f87479c124375401fa2fb3a72` 核对，不将相同版本字段当作相同发行 tree。PC/mobile 最后已核验的历史客户端为 **v5.0.3.145**，当前下载源暂不可用；**NOT_PAID_READY / NOT_ADMITTED / HOLD** 保留。[运行时设计与公开证据](../release-runtime-update-2026-11-19-156.md)。
+<!-- current-public-release -->
+
+> 2026-11-19 历史核对：CLI **0.166.156**、Open VSX **0.37.192** 和 JetBrains **0.4.207** 已公开，两款 IDE 均推荐 CLI `.156`，发行源码为 `a8cae89288d3a6119b152e04b750e10d726a5c5f`。本次文档按源码 `8c937cbe9bc4b82f87479c124375401fa2fb3a72` 核对，不将相同版本字段当作相同发行 tree。PC/mobile 最后已核验的历史客户端为 **v5.0.3.145**，当前下载源暂不可用；**NOT_PAID_READY / NOT_ADMITTED / HOLD** 保留。[运行时设计与公开证据](../release-runtime-update-2026-11-19-156.md)。
 
 LK 渠道配置、模型目录和只读账户查询属于模型接入层，不新增本模块的 Eval、review、promotion 或 release authority。主备 `api.vv666.ai / api.lk666.ai` 共用 LK 渠道凭证身份，其它端点保持凭证隔离；202 项目录中 86 项对话模型按协议筛选，精确旧别名迁移不跨模型替换。目录继续声明 `runtimeVerified:false / accountVerified:false`，余额、Key 额度、动态价格与 API 账单以算力计量，账单不提供 Token 数，也不自动成为一次运行的计费或效果证据。
 

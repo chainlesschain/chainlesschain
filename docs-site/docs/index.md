@@ -4,7 +4,7 @@ layout: home
 hero:
   name: ChainlessChain
   text: 去中心化个人 AI 管理平台
-  tagline: "CLI 0.166.193、IDE 插件和桌面版"
+  tagline: "CLI、IDE 插件和客户端的安装与使用"
   image:
     src: /logo.png
     alt: ChainlessChain Logo
@@ -23,7 +23,7 @@ features:
   - icon: 📄
     title: CLI 与 IDE 升级指南
     details: "获取配套插件和客户端，了解验收反馈与评估授权。"
-    link: /chainlesschain/cli-ide-update-2026-12-19-193
+    link: /chainlesschain/agent-platform-release
   - icon: 🔗
     title: CLI / IDE 与桌面目标草稿
     details: "在 CLI 或 IDE 继续桌面目标草稿时，使用匹配的客户端构建并完成显式授权和原生确认。"
@@ -34,11 +34,11 @@ features:
     link: /chainlesschain/agent-input-and-recovery
   - icon: 🏢
     title: 组织目标、授权记忆与站内通知（主线）
-    details: 历史产品 .140 已包含显式巡检、多级审批、独立验收、共享记忆与授权通知；当前 .145 独立发行，记忆不自动注入模型。
+    details: 查看显式巡检、多级审批、独立验收、共享记忆和授权通知的使用范围。
     link: /chainlesschain/organization-project-current
   - icon: 🎯
     title: 持久项目目标与独立验收（主线）
-    details: 历史产品 .140 包含个人目标、巡检、动作、独立验收、记忆面板和站内通知；当前 .145 按独立发行证据核验。
+    details: 查看个人目标、巡检、原生动作、独立验收和授权记忆的操作流程。
     link: /chainlesschain/project-goals-current
   - icon: 🧪
     title: RRSI 五池与质量回执（主线）
@@ -72,10 +72,6 @@ features:
     title: Desktop 模型与 Skill 治理
     details: 模型、Volcengine 与 Secure Storage IPC 绑定主进程身份和固定用途；密钥文件原子提交、认证恢复并执行有界备份保留。
     link: /chainlesschain/desktop-model-governance
-  - icon: 🧑‍💻
-    title: CLI 和 IDE 配套版本
-    details: "Open VSX 0.37.229 和 JetBrains 0.4.243 推荐配套 CLI 0.166.193。"
-    link: /chainlesschain/cli-ide-update-2026-12-19-193
   - icon: 🔐
     title: 安全优先
     details: 本地优先、权限控制、会话恢复、Process Broker、跨平台沙箱与加密配置清单共同保护 Agent 执行边界。
@@ -84,7 +80,8 @@ features:
     details: 公开版支持规范化实体与投影意图同事务保存、KG/BM25 独立确认、分批恢复与退休临时 consumer 回执维护；未知运行投递仍受保护，当前宿主没有连接向量目的地。
   - icon: 🧪
     title: 发布证据分层
-    details: "CLI 与 IDE 的精确提交门禁、公共制品回读、模型任务验收具有不同证据范围。客户端公开版仍为 .145，.146 的 Android bundle 对齐与整体发行仍待完成；完整 native review 保持 NOT_ADMITTED。"
+    details: "查阅 CLI、IDE、桌面与移动渠道的发行证据，以及独立的模型任务验收记录。"
+    link: /chainlesschain/cli-runtime-current
 ---
 
 ## 开发者微信群
@@ -100,11 +97,13 @@ features:
   </div>
 </div>
 
-## 当前公开版本（2026-12-18）
+## 当前公开版本
 
-CLI **0.166.193** 配套 Open VSX **0.37.229** 和 JetBrains **0.4.243**。桌面版为 **v5.0.3.147**，移动端使用 **v5.0.3.145**。升级指南提供各渠道下载和 VERIFY01 验收记录。 [升级指南](./chainlesschain/cli-ide-update-2026-12-19-193) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-19-193.html)
+<!-- current-public-release -->
 
-VERIFY01 候选首轮通过 35/45，两次纠正后通过 44/45，其中独立首装 9/9。 [验收回执](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
+最近三个定向样本首轮通过 **2/3**，第二轮修正后累计 **3/3**。CLI 0.166.193 发布流程未启动完整 36+9。 [定向复跑与验收记录](https://github.com/longfa/chainlesschain/blob/1cb770ce3ca8cd880875dc5db57c8530e066eeb1/docs/research/cli/evidence/verify01-errata22-preflight-review.md)
+
+历史 CLI 0.166.191 候选首轮通过 35/45，两次修正后通过 44/45，其中独立首装 9/9。 [历史验收回执](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
 
 ## 历史发行与源码核对（2026-11-21）
 

@@ -1,8 +1,8 @@
 # 交互式配置向导 (setup)
 
-## LK 渠道与账户查询（2026-11-19）
+<!-- current-public-release -->
 
-CLI **0.166.191** 配对 Open VSX **0.37.227** 和 JetBrains **0.4.241**。各插件的下载状态见升级指南。 [IDE 配对与商店状态](./cli-ide-update-2026-12-18-191)
+## LK 渠道与账户查询
 
 通过 `cc setup --skip-download --skip-services`、`cc ui` 的 LLM 配置或 IDE「配置大模型 / Configure LLM」选择 LK，再选择协议、端点和模型。主地址为 `https://api.vv666.ai`，备用为 `https://api.lk666.ai`，主备手动切换；LK 三种对话协议可恢复已保存的 LK Key。OpenAI 兼容连接使用 `https://api.vv666.ai/v1` 和 `gpt-6.1-sol`，不要填写具体 `/chat/completions` 请求路径。
 
@@ -12,7 +12,7 @@ CLI **0.166.191** 配对 Open VSX **0.37.227** 和 JetBrains **0.4.241**。各�
 
 `cc llm account` 查询动态分组价格、余额、Key 额度、用量与实际 API 账单；`cc llm account --days 7 --scope user --limit 20 --offset 0 --json` 读取全部 Key 的 API 用量并分页。Web 和 IDE 账户刷新复用已保存的 LK 连接。账单单位为平台算力，没有 Token 数；本地 Token 估算单独显示，退款计入净额，Key 限额 0 表示不限额。
 
-CLI 随附更新的 Web 面板；桌面源码的连接和账户设置与 CLI 分开保存。最后已核验历史客户端为 **v5.0.3.145**，当前旧安装包源返回 404，本轮不发布新的 PC/mobile 安装包。
+CLI 和桌面应用分别保存连接与账户设置。只配置 CLI 和 Web 面板时使用上述跳过选项。 [桌面与移动安装](./installation)
 
 <!-- docs-code-git-sync-2026-10-28 -->
 

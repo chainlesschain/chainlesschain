@@ -1,8 +1,10 @@
 # CLI 与 IDE 自进化开关配置
 
+<!-- current-public-release -->
+
 ## 概述
 
-当前公开版本为 CLI **0.166.128**、Open VSX **0.37.166** 与 JetBrains **0.4.183**，两个 IDE 均推荐 `.128`；移动/PC 安装包 [v5.0.3.143](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.143) 已公开，五平台构建、22 个资产与三套桌面更新元数据已核验。以下开关自 `.127` 提供并在 `.128` 保留，默认行为不变；Microsoft Marketplace 仍未发布。
+2026-10-28 的发行记录为 CLI **0.166.128**、Open VSX **0.37.166** 与 JetBrains **0.4.183**，两个 IDE 均推荐 `.128`；移动/PC 安装包 [v5.0.3.143](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.143) 已公开，五平台构建、22 个资产与三套桌面更新元数据已核验。以下开关自 `.127` 提供并在 `.128` 保留，默认行为不变；Microsoft Marketplace 仍未发布。
 
 ## 核心特性
 

@@ -33,7 +33,7 @@ const install = `npm i -g chainlesschain@${cliVersion}\ncc ui\n\n# http://localh
     <div class="absolute inset-0 bg-grid-paper opacity-60 pointer-events-none"></div>
     <div class="container-wide relative pt-20 pb-16 md:pt-28 md:pb-20">
       <div class="max-w-4xl">
-        <div class="flex flex-wrap gap-3 mb-7"><span class="chip">{content.name} · {version}</span><span class="chip">{en ? 'Updated 2026-11-19' : '更新于 2026-11-19'}</span></div>
+        <div class="flex flex-wrap gap-3 mb-7"><span class="chip">{content.name} · {version}</span><span class="chip">{en ? 'Release verified' : '发行核验'} {releaseStatus.checkedAt}</span></div>
         <h1 class="font-display text-5xl md:text-7xl leading-[1.12]">{content.title}</h1>
         <p class="mt-8 text-xl text-muted leading-relaxed max-w-3xl">{content.intro}</p>
         <div class="mt-10 flex flex-wrap gap-3"><a class="btn-ember" href={product === 'web' ? '#start' : '#download'}>{nativeUnavailable ? (en ? 'View download status' : '查看下载状态') : content.primary} ↓</a><a class="btn-ghost" href={doc}>{content.secondary}</a></div>
@@ -48,7 +48,7 @@ const install = `npm i -g chainlesschain@${cliVersion}\ncc ui\n\n# http://localh
       {product === 'mobile' ? <MobileFeatureMap lang={lang} /> : (
         <figure class="border border-line rounded-2xl overflow-hidden shadow-xl bg-paper">
           <img src={`/screenshots/panel-${heroRoute}-20261028-${lang}.png`} alt={captions[heroRoute]} width="1440" height="960" loading="eager" class="block w-full h-auto" />
-          <figcaption class="px-5 py-4 border-t border-line text-sm text-muted">{captions[heroRoute]} · {en ? 'Captured 2026-10-28 from the current shared Web Shell' : '2026-10-28 当前共享 Web Shell 实拍'}</figcaption>
+          <figcaption class="px-5 py-4 border-t border-line text-sm text-muted">{captions[heroRoute]} · {en ? 'Web Shell screenshot from 2026-10-28' : '2026-10-28 Web Shell 实拍'}</figcaption>
         </figure>
       )}
       <p class="mt-5 text-sm text-muted leading-relaxed max-w-4xl">{content.privacy}</p>
@@ -64,7 +64,7 @@ const install = `npm i -g chainlesschain@${cliVersion}\ncc ui\n\n# http://localh
     </div>
   </section>
 
-  {product !== 'mobile' && <section class="py-16 md:py-24"><div class="container-wide"><h2 class="font-display text-3xl md:text-4xl mb-9">{en ? 'Explore the current interface' : '看看当前界面'}</h2><div class="grid md:grid-cols-2 gap-6">{gallery.filter(route=>route!==heroRoute).map(route=>(<figure class="rounded-xl overflow-hidden border border-line bg-paper"><a href={`/screenshots/panel-${route}-20261028-${lang}.png`} target="_blank" rel="noopener"><img src={`/screenshots/panel-${route}-20261028-${lang}.png`} alt={captions[route]} width="1440" height={route === 'evolution-settings' ? 520 : 960} loading="lazy" class="w-full h-auto" /></a><figcaption class="p-4 text-sm text-muted">{captions[route]}</figcaption></figure>))}</div><p class="mt-5 text-xs text-muted">{en ? 'Fresh isolated profile, with no seeded conversations or model requests. Some modules currently retain Chinese labels.' : '隔离配置下的新工作区，未填充演示对话，也未发出模型请求。'}</p></div></section>}
+  {product !== 'mobile' && <section class="py-16 md:py-24"><div class="container-wide"><h2 class="font-display text-3xl md:text-4xl mb-9">{en ? 'Web Shell interface examples' : 'Web Shell 界面示例'}</h2><div class="grid md:grid-cols-2 gap-6">{gallery.filter(route=>route!==heroRoute).map(route=>(<figure class="rounded-xl overflow-hidden border border-line bg-paper"><a href={`/screenshots/panel-${route}-20261028-${lang}.png`} target="_blank" rel="noopener"><img src={`/screenshots/panel-${route}-20261028-${lang}.png`} alt={captions[route]} width="1440" height={route === 'evolution-settings' ? 520 : 960} loading="lazy" class="w-full h-auto" /></a><figcaption class="p-4 text-sm text-muted">{captions[route]}</figcaption></figure>))}</div><p class="mt-5 text-xs text-muted">{en ? 'Fresh isolated profile, with no seeded conversations or model requests. Some modules currently retain Chinese labels.' : '隔离配置下的新工作区，未填充演示对话，也未发出模型请求。'}</p></div></section>}
 
   <section id={product === 'web' ? 'start' : 'download'} class="py-20 md:py-24 scroll-mt-24">
     <div class="container-wide">

@@ -8,6 +8,7 @@
   "npmLatestReleaseTag": "v-npm-0-166-193",
   "npmLatestReleaseCommit": "0b6134d0c07a497120f62da1dea2e02c5fe8766d",
   "npmLatestGateStatus": "CLI CI and CLI Strict Sandbox passed on Linux, Windows and macOS on the exact release commit.",
+  "npmLatestGateStatusZh": "CLI CI 与 CLI Strict Sandbox 均在同一发行提交上通过 Linux、Windows 和 macOS 检查。",
   "cliReleaseGateConclusion": "success",
   "sourceCandidateCommit": "0b6134d0c07a497120f62da1dea2e02c5fe8766d",
   "sourceHeadCommit": "0b6134d0c07a497120f62da1dea2e02c5fe8766d",
@@ -74,7 +75,11 @@
   "totalTaskSamples": 45,
   "remainingUnaccepted": 4,
   "releaseEvidence": "https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release193-public/publication.json",
-  "followUpEvidence": "https://github.com/longfa/chainlesschain/actions/runs/50311584890",
+  "verify01Targeted": {
+    "firstPass": "2/3",
+    "afterSecondCorrection": "3/3",
+    "evidence": "https://github.com/longfa/chainlesschain/blob/1cb770ce3ca8cd880875dc5db57c8530e066eeb1/docs/research/cli/evidence/verify01-errata22-preflight-review.md"
+  },
   "taskEvidence": "https://github.com/chainlesschain/chainlesschain/blob/df9295e33ad04aec0aa74cab4dd242766d5556a4/docs/research/cli/verify01-36-plus-9-task-list.md",
   "sourceSnapshotStatus": "CLI 0.166.193 is available on npm. Open VSX 0.37.229 and JetBrains 0.4.243 are available.",
   "currentReleaseModelTaskRetest": "OFFLINE_REGRESSION_ONLY",

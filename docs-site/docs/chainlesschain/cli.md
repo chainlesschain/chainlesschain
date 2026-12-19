@@ -1,54 +1,8 @@
 # CLI 命令行工具
 
-## CLI 0.166.154 release candidate (2026-11-16)
+<!-- current-public-release -->
 
-Candidate 0.166.154 fixes the bounded recovery guard so repeated large stdout/stderr from check_shell cannot bypass the six-batch no-progress backstop. Publication requires exact-source CLI CI and Strict Sandbox matrices, Actions OIDC and public readback. The paired IDE candidates are VS Code 0.37.191 and JetBrains 0.4.206. [Release scope and status](./cli-ide-update-2026-11-16-154).
-
-## 当前发行核对（2026-11-15）
-
-CLI **0.166.150** 已通过 [GitHub Actions OIDC 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/43642085522)，准确源码的完整 CLI CI / Strict Sandbox、公开包字节及签名来源均已核验。Open VSX **0.37.189** 已公开且与正式 VSIX 一致；JetBrains **0.4.204** 已公开核验。两款插件推荐 CLI **0.166.150**。
-
-安装 `npm i -g chainlesschain@0.166.150 --registry https://registry.npmjs.org`，重启宿主后运行 `cc --version`、`cc doctor`。在 `cc setup`、`cc ui` 或 IDE「配置大模型」选择 LK 渠道；已保存渠道（含火山）的 Key 会在切回时恢复，LK 主备和协议共用 Key。账户入口可刷新动态价格、余额、Key 额度和实际 API 账单，金额单位为“算力”，与本地 Token 估算分开展示。
-
-[本轮安装、渠道状态与使用限制](./cli-ide-update-2026-11-14-150)。桌面源码已支持加密连接历史和账户查询，PC/mobile 公开安装包仍为 **v5.0.3.145**。Microsoft Marketplace 未由本批标签发布；既有生产权限和自动晋升边界保持。
-
-## 历史发行核对（2026-11-14）
-
-CLI **0.166.149** 已通过 [GitHub Actions OIDC 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/43475425890)。准确源码 `168a3d561b5a16e9d27b060944c63b2264c99df0` 的 CLI CI **76/76**、Strict Sandbox **6/6** 全部通过，官方来源与归档验证成功，独立公开下载与正式制品逐字节一致。
-
-安装：`npm i -g chainlesschain@0.166.149 --registry https://registry.npmjs.org`，重启宿主后运行 `cc --version`、`cc doctor`。新版本加强保留历史的原始 catalog/head 目录边界重验，持久化格式和签名保持兼容。自动晋升仍 **HOLD**，生产权限与运行时证据仍未具备，本轮没有新增模型任务验收。
-
-Open VSX **0.37.188** 已公开并通过完整宿主门禁和公开字节回读，推荐 CLI **0.166.149**。JetBrains **0.4.203** 推荐同一 CLI，已通过完整正式门禁并上传，待商店审核及公开下载核验；当前已核验公开 JetBrains **0.4.202** 推荐 CLI **0.166.148**。Protocol **0.1.13**、Agent SDK **0.2.18**、Memory Kernel **0.1.12**、Session Core **0.3.27** 保持原版本。Microsoft Marketplace 本轮仍不发布，PC/mobile 公开版仍为 **v5.0.3.145**。见[当前安装与升级指南](./cli-ide-update-2026-11-13-149)。
-
-## 历史公开发行（2026-11-10）
-
-CLI **0.166.146**、Protocol **0.1.13**、Agent SDK **0.2.18** 和 Memory Kernel **0.1.12** 已通过 [GitHub Actions OIDC 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/42758119265)，公开 npm 版本已核验。发行源码为 `daafda2cf7790580467dae8ce006ceaa1285d3b4`；官方工作流已完成准确源码门禁、公开字节与来源验证、仅 registry 的子包依赖安装。Session Core 保持 **0.3.27**。
-
-配套 Open VSX **0.37.185** 与 JetBrains **0.4.199** 均已公开核验，两端推荐 CLI **0.166.146**。VS Code 兼容编辑器可通过 Open VSX 或版本化 VSIX 安装；Microsoft Marketplace 仍未发布。PC/mobile **v5.0.3.146** 尚未完整发行，公开客户端仍为 **v5.0.3.145**；Android 内置 CLI 版本对齐和全部产品资产核验完成前，不推荐 .146 客户端下载。IDE 发布、其他平台构建成功或 Android bundle 刷新任务启动，都不等于客户端已公开。
-
-安装公开 CLI：`npm i -g chainlesschain@0.166.146 --registry https://registry.npmjs.org`，重启 CLI / IDE 宿主后运行 `cc --version`、`cc doctor`。[11-10 安装与升级指南](./cli-ide-update-2026-11-10-146)列出渠道、准确源码和客户端限制。本次发行不扩大多语质量、完整生命周期或付费准入结论；**NOT_PAID_READY / NOT_ADMITTED / HOLD** 保留。
-
-## 历史公开组合与主线核对（2026-11-09）
-
-公开组合 **CLI 0.166.145 / Session Core 0.3.27 / Open VSX 0.37.181 / JetBrains 0.4.198**，两款 IDE 推荐 CLI .145。Open VSX 下载突破 **7 万+**（项目方确认）。PC/mobile 仍为 **v5.0.3.145**；源码产品 .146 与 VS Code .182 不作为已发布下载推荐。
-
-主线 `c34a664f42` 完善模型实际输入诊断、REPL 恢复、MCP Tasks、Memory、宿主故障定位和持久计费窗口。它们按各自源码及证据范围判断，不全部归入公开 .145。CLI .145 已含 `goal transfer-to-project`；原生导入需匹配新桌面并显式确认。发行源 CLI CI **75 成功、1 跳过** / Strict Sandbox **6 成功**；文档更新不新增模型任务验收。**NOT_PAID_READY / NOT_ADMITTED / HOLD** 保留，历史 **2/4** 等成绩不合并为当前版本成绩。
-
-[当前升级指南](./cli-ide-update-2026-11-09-145)。以下日期与版本段落保留历史范围。
-
-> 当前核对（2026-11-06）：CLI **0.166.143**、Session Core **0.3.26** 已公开，准确提交三平台门禁、OIDC 发布及独立字节/签名来源回读均通过。Open VSX **0.37.179** 已公开且制品一致；JetBrains **0.4.196** 已获批且可下载，627 个原始 payload 文件与官方构建一致。两端均推荐 CLI `.143`；渠道状态见[升级指南](./cli-ide-update-2026-11-06-143)。本次不发布 PC/移动端。后文带日期段落保留历史范围，Microsoft Marketplace 仍未发布。
-
-> 2026-10-18 实时核对：npm CLI **0.166.106**、Open VSX **0.37.151** 已公开，Open VSX 推荐 CLI `.106`，发行提交 `dca47fd91a`。JetBrains 当前已核验公开 **0.4.167**，仍推荐 CLI `.105`；`.168` 的公开上架与下载待核验。公开 `.105/.150/.167` 任务补测已收齐生成与独立验收各 **20/20**，新增 **6** 项候选及全流程通过；跨版本累计候选合格交付 **31/45**（普通 **26/36**、首次 **5/9**），剩余 **14** 项。`.106/.151/.168` 新轮模型补测尚未运行，累计覆盖不等于新版单轮成功率。Microsoft Marketplace 未发布。
-
-当前安装：`npm i -g chainlesschain@0.166.143 --registry https://registry.npmjs.org`。升级后重启宿主，运行 Doctor 核对实际 CLI。详见[本轮升级指南](./cli-ide-update-2026-11-06-143)。
-
-以下带日期的发布和验收记录为历史快照。
-
-> 2026-10-16 当前公开版本：CLI **0.166.103**、Open VSX **0.37.148**、JetBrains **0.4.165**；两个 IDE 均推荐 CLI `.103`。Session Core **0.3.19**、Kernel **0.1.10**、PDH **0.4.65**，原生产品 **v5.0.3.140** 独立发行。正式预算 **NOT_PAID_READY**，36+9 **NOT_RUN（0/36、0/9）**。 见[升级与故障排查](./cli-ide-update-2026-10-16)。以下带日期的早期记录保留历史范围。
-
-> 2026-10-13：CLI **0.166.100** 与 Open VSX **0.37.144** 已公开，发行源码 `6a8db627c8`，文档核对主线 `283634169a`。JetBrains **0.4.162** 已上传，公开上架与下载待核验；已核验公开 **0.4.161** 推荐 CLI `.99`。Session Core **0.3.19**、Kernel **0.1.9**、SDK **0.2.14**、PDH **0.4.64** 与产品 **v5.0.3.140** 保持独立版本。 参见[本轮升级与诊断](./cli-ide-update-2026-10-13)。正式 36+9 保持 **NOT_RUN**，完整 native review 为 **NOT_ADMITTED**，自动晋升 **HOLD**；预算 PR #436 未进入本次发行，仍为 **NOT_PAID_READY**。
-
-> 2026-10-07 历史公开 CLI **0.166.91**（发行提交 `23afea300b`），Open VSX **0.37.136**、JetBrains **0.4.154**（IDE 发行提交 `5b78b8d828`），均推荐 CLI 0.166.91。Session Core **0.3.16**、PDH **0.4.64** 先行 OIDC 发布并下载核验。新增桌面目标/RRSI 按 `36ca503291` 主线源码范围理解，不在公开 CLI/IDE 或 v5.0.3.138 安装包内；详见[发布指南](./agent-platform-release)。
+[安装 CLI](./installation#安装-cli-与-web-面板) · [命令与权限](./cli-agent) · [IDE 配对](./ide-plugin)
 
 ## 概述
 
@@ -662,3 +616,53 @@ chainlesschain services logs
 npm uninstall -g chainlesschain   # 同时移除 cc、clc、clchain 别名
 rm -rf ~/.chainlesschain
 ```
+
+## CLI 0.166.154 历史候选（2026-11-16）
+
+Candidate 0.166.154 fixes the bounded recovery guard so repeated large stdout/stderr from check_shell cannot bypass the six-batch no-progress backstop. Publication requires exact-source CLI CI and Strict Sandbox matrices, Actions OIDC and public readback. The paired IDE candidates are VS Code 0.37.191 and JetBrains 0.4.206. [Release scope and status](./cli-ide-update-2026-11-16-154).
+
+## 历史发行核对（2026-11-15）
+
+CLI **0.166.150** 已通过 [GitHub Actions OIDC 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/43642085522)，准确源码的完整 CLI CI / Strict Sandbox、公开包字节及签名来源均已核验。Open VSX **0.37.189** 已公开且与正式 VSIX 一致；JetBrains **0.4.204** 已公开核验。两款插件推荐 CLI **0.166.150**。
+
+安装 `npm i -g chainlesschain@0.166.150 --registry https://registry.npmjs.org`，重启宿主后运行 `cc --version`、`cc doctor`。在 `cc setup`、`cc ui` 或 IDE「配置大模型」选择 LK 渠道；已保存渠道（含火山）的 Key 会在切回时恢复，LK 主备和协议共用 Key。账户入口可刷新动态价格、余额、Key 额度和实际 API 账单，金额单位为“算力”，与本地 Token 估算分开展示。
+
+[本轮安装、渠道状态与使用限制](./cli-ide-update-2026-11-14-150)。桌面源码已支持加密连接历史和账户查询，PC/mobile 公开安装包仍为 **v5.0.3.145**。Microsoft Marketplace 未由本批标签发布；既有生产权限和自动晋升边界保持。
+
+## 历史发行核对（2026-11-14）
+
+CLI **0.166.149** 已通过 [GitHub Actions OIDC 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/43475425890)。准确源码 `168a3d561b5a16e9d27b060944c63b2264c99df0` 的 CLI CI **76/76**、Strict Sandbox **6/6** 全部通过，官方来源与归档验证成功，独立公开下载与正式制品逐字节一致。
+
+安装：`npm i -g chainlesschain@0.166.149 --registry https://registry.npmjs.org`，重启宿主后运行 `cc --version`、`cc doctor`。新版本加强保留历史的原始 catalog/head 目录边界重验，持久化格式和签名保持兼容。自动晋升仍 **HOLD**，生产权限与运行时证据仍未具备，本轮没有新增模型任务验收。
+
+Open VSX **0.37.188** 已公开并通过完整宿主门禁和公开字节回读，推荐 CLI **0.166.149**。JetBrains **0.4.203** 推荐同一 CLI，已通过完整正式门禁并上传，待商店审核及公开下载核验；当前已核验公开 JetBrains **0.4.202** 推荐 CLI **0.166.148**。Protocol **0.1.13**、Agent SDK **0.2.18**、Memory Kernel **0.1.12**、Session Core **0.3.27** 保持原版本。Microsoft Marketplace 本轮仍不发布，PC/mobile 公开版仍为 **v5.0.3.145**。见[当前安装与升级指南](./cli-ide-update-2026-11-13-149)。
+
+## 历史公开发行（2026-11-10）
+
+CLI **0.166.146**、Protocol **0.1.13**、Agent SDK **0.2.18** 和 Memory Kernel **0.1.12** 已通过 [GitHub Actions OIDC 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/42758119265)，公开 npm 版本已核验。发行源码为 `daafda2cf7790580467dae8ce006ceaa1285d3b4`；官方工作流已完成准确源码门禁、公开字节与来源验证、仅 registry 的子包依赖安装。Session Core 保持 **0.3.27**。
+
+配套 Open VSX **0.37.185** 与 JetBrains **0.4.199** 均已公开核验，两端推荐 CLI **0.166.146**。VS Code 兼容编辑器可通过 Open VSX 或版本化 VSIX 安装；Microsoft Marketplace 仍未发布。PC/mobile **v5.0.3.146** 尚未完整发行，公开客户端仍为 **v5.0.3.145**；Android 内置 CLI 版本对齐和全部产品资产核验完成前，不推荐 .146 客户端下载。IDE 发布、其他平台构建成功或 Android bundle 刷新任务启动，都不等于客户端已公开。
+
+安装公开 CLI：`npm i -g chainlesschain@0.166.146 --registry https://registry.npmjs.org`，重启 CLI / IDE 宿主后运行 `cc --version`、`cc doctor`。[11-10 安装与升级指南](./cli-ide-update-2026-11-10-146)列出渠道、准确源码和客户端限制。本次发行不扩大多语质量、完整生命周期或付费准入结论；**NOT_PAID_READY / NOT_ADMITTED / HOLD** 保留。
+
+## 历史公开组合与主线核对（2026-11-09）
+
+公开组合 **CLI 0.166.145 / Session Core 0.3.27 / Open VSX 0.37.181 / JetBrains 0.4.198**，两款 IDE 推荐 CLI .145。Open VSX 下载突破 **7 万+**（项目方确认）。PC/mobile 仍为 **v5.0.3.145**；源码产品 .146 与 VS Code .182 不作为已发布下载推荐。
+
+主线 `c34a664f42` 完善模型实际输入诊断、REPL 恢复、MCP Tasks、Memory、宿主故障定位和持久计费窗口。它们按各自源码及证据范围判断，不全部归入公开 .145。CLI .145 已含 `goal transfer-to-project`；原生导入需匹配新桌面并显式确认。发行源 CLI CI **75 成功、1 跳过** / Strict Sandbox **6 成功**；文档更新不新增模型任务验收。**NOT_PAID_READY / NOT_ADMITTED / HOLD** 保留，历史 **2/4** 等成绩不合并为当前版本成绩。
+
+[当前升级指南](./cli-ide-update-2026-11-09-145)。以下日期与版本段落保留历史范围。
+
+> 当前核对（2026-11-06）：CLI **0.166.143**、Session Core **0.3.26** 已公开，准确提交三平台门禁、OIDC 发布及独立字节/签名来源回读均通过。Open VSX **0.37.179** 已公开且制品一致；JetBrains **0.4.196** 已获批且可下载，627 个原始 payload 文件与官方构建一致。两端均推荐 CLI `.143`；渠道状态见[升级指南](./cli-ide-update-2026-11-06-143)。本次不发布 PC/移动端。后文带日期段落保留历史范围，Microsoft Marketplace 仍未发布。
+
+> 2026-10-18 实时核对：npm CLI **0.166.106**、Open VSX **0.37.151** 已公开，Open VSX 推荐 CLI `.106`，发行提交 `dca47fd91a`。JetBrains 当前已核验公开 **0.4.167**，仍推荐 CLI `.105`；`.168` 的公开上架与下载待核验。公开 `.105/.150/.167` 任务补测已收齐生成与独立验收各 **20/20**，新增 **6** 项候选及全流程通过；跨版本累计候选合格交付 **31/45**（普通 **26/36**、首次 **5/9**），剩余 **14** 项。`.106/.151/.168` 新轮模型补测尚未运行，累计覆盖不等于新版单轮成功率。Microsoft Marketplace 未发布。
+
+当前安装：`npm i -g chainlesschain@0.166.143 --registry https://registry.npmjs.org`。升级后重启宿主，运行 Doctor 核对实际 CLI。详见[本轮升级指南](./cli-ide-update-2026-11-06-143)。
+
+以下带日期的发布和验收记录为历史快照。
+
+> 2026-10-16 当前公开版本：CLI **0.166.103**、Open VSX **0.37.148**、JetBrains **0.4.165**；两个 IDE 均推荐 CLI `.103`。Session Core **0.3.19**、Kernel **0.1.10**、PDH **0.4.65**，原生产品 **v5.0.3.140** 独立发行。正式预算 **NOT_PAID_READY**，36+9 **NOT_RUN（0/36、0/9）**。 见[升级与故障排查](./cli-ide-update-2026-10-16)。以下带日期的早期记录保留历史范围。
+
+> 2026-10-13：CLI **0.166.100** 与 Open VSX **0.37.144** 已公开，发行源码 `6a8db627c8`，文档核对主线 `283634169a`。JetBrains **0.4.162** 已上传，公开上架与下载待核验；已核验公开 **0.4.161** 推荐 CLI `.99`。Session Core **0.3.19**、Kernel **0.1.9**、SDK **0.2.14**、PDH **0.4.64** 与产品 **v5.0.3.140** 保持独立版本。 参见[本轮升级与诊断](./cli-ide-update-2026-10-13)。正式 36+9 保持 **NOT_RUN**，完整 native review 为 **NOT_ADMITTED**，自动晋升 **HOLD**；预算 PR #436 未进入本次发行，仍为 **NOT_PAID_READY**。
+
+> 2026-10-07 历史公开 CLI **0.166.91**（发行提交 `23afea300b`），Open VSX **0.37.136**、JetBrains **0.4.154**（IDE 发行提交 `5b78b8d828`），均推荐 CLI 0.166.91。Session Core **0.3.16**、PDH **0.4.64** 先行 OIDC 发布并下载核验。新增桌面目标/RRSI 按 `36ca503291` 主线源码范围理解，不在公开 CLI/IDE 或 v5.0.3.138 安装包内；详见[发布指南](./agent-platform-release)。

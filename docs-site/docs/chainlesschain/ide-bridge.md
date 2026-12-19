@@ -1,8 +1,8 @@
 # IDE 桥接（IDE Bridge）
 
-## LK 渠道与账户查询（2026-11-19）
+<!-- current-public-release -->
 
-CLI **0.166.191** 配对 Open VSX **0.37.227** 和 JetBrains **0.4.241**。各插件的下载状态见升级指南。 [IDE 配对与商店状态](./cli-ide-update-2026-12-18-191)
+## LK 渠道与账户查询
 
 从 Open VSX **0.37.199** 和 JetBrains **0.4.214** 起，新聊天默认自动批准常规工具调用。用 `/normal` 切换到常规确认。组织策略、显式拒绝规则和计划批准范围继续生效。
 
@@ -160,8 +160,8 @@ Activity Bar → **ChainlessChain IDE → Chat**:不开终端直接和 agent 对
 **1. 安装/升级 `cc` CLI**(实时感知/diff 审批需 ≥ 0.162.39):
 
 ```bash
-npm i -g chainlesschain@0.166.191 --registry https://registry.npmjs.org
-cc --version          # 0.166.191
+npm i -g chainlesschain@latest --registry https://registry.npmjs.org
+cc --version
 cc ide --help         # 确认有 ide 子命令
 ```
 

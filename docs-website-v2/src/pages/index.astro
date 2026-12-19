@@ -149,8 +149,8 @@ const badges = [
         </div>
 
         <p class="animate-fade-in-delay-3 mt-5 text-sm text-muted max-w-3xl">
-          <a class="font-semibold text-ember hover:underline" href={releaseStatus.followUpEvidence}>VERIFY01 五项跟进均已通过，修复随本版发布 →</a>
-          <span class="block mt-1">五项通过回执来自两组构建。上一轮完整候选为 40/45，独立首装 9/9。</span>
+          <a class="font-semibold text-ember hover:underline" href={releaseStatus.verify01Targeted.evidence}>查看 VERIFY01 定向复跑 →</a>
+          <span class="block mt-1">三个定向样本首轮通过 {releaseStatus.verify01Targeted.firstPass}，第二轮修正后累计通过 {releaseStatus.verify01Targeted.afterSecondCorrection}。</span>
         </p>
         <p class="animate-fade-in-delay-3 mt-5 text-sm text-muted max-w-3xl">
           {releaseStatus.sourceMainStatusZh} <a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>查看升级指南 →</a>

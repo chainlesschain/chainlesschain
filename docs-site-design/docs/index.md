@@ -4,7 +4,7 @@ layout: home
 hero:
   name: ChainlessChain
   text: 系统设计文档
-  tagline: "CLI 0.166.193 断言反馈与独立验收"
+  tagline: "架构、运行时与发行证据"
   image:
     src: /logo.png
     alt: ChainlessChain Logo
@@ -23,14 +23,14 @@ features:
   - icon: 📄
     title: 断言反馈与修正轮次
     details: "共用检查器保留断言差异附近的内容。明确授权的评估最多可进行三次独立验收后的修正。"
-    link: /release-runtime-update-2026-12-19-193
+    link: /cli-runtime-current
   - icon: 🏢
     title: 组织目标、授权记忆与站内通知（主线）
-    details: 历史产品 .140 已包含显式巡检、多级审批、独立验收、共享记忆与授权通知；当前 .145 独立发行，记忆不自动注入模型。
+    details: 组织目标的显式巡检、多级审批、独立验收、共享记忆和授权通知设计。
     link: /governance-runtime-update-2026-10-08
   - icon: 🎯
     title: 持久项目目标与独立验收（主线）
-    details: 历史产品 .140 包含个人与组织目标、原生动作、独立验收、记忆面板和站内通知；当前 .145 按独立发行证据核验。
+    details: 个人与组织目标、原生动作、独立验收、记忆面板和站内通知的架构边界。
     link: /project-goals-rrsi-update-2026-10-07
   - icon: 🧪
     title: RRSI 五池与质量回执（主线）
@@ -94,11 +94,13 @@ features:
   </div>
 </div>
 
-## 当前运行时与发行（2026-12-18）
+## 当前运行时与发行
 
-CLI **0.166.193**、Open VSX **0.37.229** 和 JetBrains **0.4.243** 均已公开。设计说明记录共用检查器如何保留断言上下文，以及桌面 **v5.0.3.147** 的发行顺序和资产核验。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-19-193.html) · [运行时设计](./release-runtime-update-2026-12-19-193)
+<!-- current-public-release -->
 
-VERIFY01 候选首轮通过 35/45，两次纠正后通过 44/45，其中独立首装 9/9。 [验收回执](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
+第 23 版定向复跑首轮通过 **2/3**，第二轮修正后累计 **3/3**。CLI 0.166.193 的发布门禁独立于授权的 36+9 任务评估。 [定向复跑与验收记录](https://github.com/longfa/chainlesschain/blob/1cb770ce3ca8cd880875dc5db57c8530e066eeb1/docs/research/cli/evidence/verify01-errata22-preflight-review.md)
+
+历史 CLI 0.166.191 候选首轮通过 35/45，两次修正后通过 44/45，其中独立首装 9/9。 [历史验收回执](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
 
 ## 历史发行与源码核对（2026-11-21）
 

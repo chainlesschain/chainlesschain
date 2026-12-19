@@ -1,6 +1,8 @@
 # Agent Platform 发布与升级指南
 
-> CLI **0.166.191** 已在 npm 公开，配套 Open VSX **0.37.227** 和 JetBrains **0.4.241**。 [本轮升级与商店状态](./cli-ide-update-2026-12-18-191)
+<!-- current-public-release -->
+
+本轮核验了 CLI 的 Linux、Windows 和 macOS 门禁、双 IDE 公开下载和桌面资产。13 个工作区 npm 子包沿用已核验版本。完整 36+9 按需授权，发布流程默认关闭。
 
 ## CLI 0.166.191（2026-12-18）
 

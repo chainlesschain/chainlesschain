@@ -1,6 +1,6 @@
 # ChainlessChain 安装部署
 
-> CLI **0.166.193** 配对 Open VSX **0.37.229** 和 JetBrains **0.4.243**。桌面客户端为 **v5.0.3.147**，移动客户端为 **v5.0.3.145**。 [IDE 配对与商店状态](./cli-ide-update-2026-12-19-193) · [桌面下载](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.147) · [移动下载](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.145)
+<!-- current-public-release -->
 
 > **2026-11-09 历史核对**：当时公开组合为 CLI **0.166.145**、Open VSX **0.37.181**、JetBrains **0.4.198**，两款 IDE 推荐 CLI .145；产品 **v5.0.3.145** 独立发行。以下 .145 文件名、系统要求与旧门禁记录保留历史范围，不证明当前旧下载源仍可用。
 
@@ -63,7 +63,7 @@ cc doctor
 cc config validate
 ```
 
-按向导选择实际可访问的模型服务、API 模型 ID 和该服务的凭据。向导的 `--skip-download` 跳过桌面二进制下载，`--skip-services` 跳过 Docker 配置。当前旧客户端源不可用，请保留这两个选项；若直接运行 `cc setup`，应拒绝桌面下载提示。配置修改与密钥输入详见[配置说明](./configuration)。
+按向导选择实际可访问的模型服务、API 模型 ID 和该服务的凭据。只使用 CLI 与 Web 面板时，`--skip-download` 跳过桌面二进制下载，`--skip-services` 跳过 Docker 配置。桌面安装使用下方的正式发行文件。 [配置说明](./configuration)
 
 ### 3. 打开需要的工作入口
 

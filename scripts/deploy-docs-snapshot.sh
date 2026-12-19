@@ -7,6 +7,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 server="${DOCS_DEPLOY_SERVER:-root@47.111.5.128}"
 source_head="$(git -C "$repo_root" rev-parse HEAD)"
 test -z "$(git -C "$repo_root" status --porcelain)" || { echo "Commit documentation changes before deploying" >&2; exit 1; }
+node "$repo_root/scripts/check-docs-release-pages.mjs"
 stamp="$(date -u +%Y%m%d-%H%M%S)-${source_head:0:10}-docs"
 work_dir="$(mktemp -d "${TMPDIR:-/tmp}/chainlesschain-docs-$stamp.XXXXXX")"
 manifest="$work_dir/manifest.tsv"

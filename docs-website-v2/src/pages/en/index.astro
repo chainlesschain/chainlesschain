@@ -152,8 +152,8 @@ const badges = [
         </div>
 
         <p class="animate-fade-in-delay-3 mt-5 text-sm text-muted max-w-3xl">
-          <a class="font-semibold text-ember hover:underline" href={releaseStatus.followUpEvidence}>Five VERIFY01 follow-ups passed and their fixes shipped →</a>
-          <span class="block mt-1">The follow-ups used two sets of builds. The preceding full candidate scored 40/45 overall and 9/9 on independent first installations.</span>
+          <a class="font-semibold text-ember hover:underline" href={releaseStatus.verify01Targeted.evidence}>View the targeted VERIFY01 retest →</a>
+          <span class="block mt-1">The three targeted samples passed {releaseStatus.verify01Targeted.firstPass} on the first attempt and {releaseStatus.verify01Targeted.afterSecondCorrection} after the second correction.</span>
         </p>
         <p class="animate-fade-in-delay-3 mt-5 text-sm text-muted max-w-3xl">
           {releaseStatus.sourceMainStatus} <a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>Upgrade guide →</a>

@@ -1,6 +1,8 @@
 # 受治理的 Skill 自进化
 
-> 2026-11-15 当前 CLI **0.166.150** 与 Open VSX **0.37.189** 已公开核验；JetBrains **0.4.204** 已公开核验，推荐 CLI .150。LK 渠道、动态账户查询和各渠道凭证保留见[安装与使用说明](./cli-ide-update-2026-11-14-150)。既有自进化授权及自动晋升边界保持。
+<!-- current-public-release -->
+
+自动晋升状态为 **HOLD**。开启自进化和确认单次执行的入口见 [自进化配置](./self-evolution-configuration)。
 
 > 2026-11-14 历史快照：当时 CLI：**0.166.149** 已完成全平台门禁、Actions OIDC 发布和公开归档回读。保留历史的原始目录边界检查已加强；完整运行时 producer/storage graph、独立 installer/pins、A/B/C 评测及自动晋升仍未完成。生产权限与运行时证据仍未具备，**NOT_PAID_READY / NOT_ADMITTED / HOLD** 保持。本轮没有新增模型任务验收，IDE .188/.203 的发布状态以[当前升级指南](./cli-ide-update-2026-11-13-149)为准。
 

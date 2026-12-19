@@ -1,8 +1,8 @@
 # IDE 插件使用指南（VS Code / JetBrains）
 
-## 当前公开版本（2026-12-17）
+<!-- current-public-release -->
 
-CLI **0.166.191** 配套 Open VSX **0.37.227** 和 JetBrains **0.4.241**。各插件的下载状态见升级指南。 [IDE 配对与商店状态](./cli-ide-update-2026-12-18-191)
+## 编辑器内的模型配置与会话恢复
 
 VS Code 的 LK「价格与账单」面板使用已保存的连接查询模型计价、账户余额和实际用量。报价和账单使用算力，本地 Token 估算单独显示。刷新前可在大模型配置页核对渠道和当前模型。[LK 账户配置](./cli-setup)
 
@@ -19,7 +19,7 @@ LK 使用 `https://api.vv666.ai` 主地址和 `https://api.lk666.ai` 手动备�
 
 [本轮安装与故障排查](./cli-ide-update-2026-11-21-159) · [设计与发行边界](https://design.chainlesschain.com/release-runtime-update-2026-11-21-159.html)。后续带日期记录保留各自历史范围。
 
-## 历史：当前发行核对（2026-11-15）
+## 历史发行核对（2026-11-15）
 
 CLI **0.166.150** 已通过 [GitHub Actions OIDC 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/43642085522)，准确源码的完整 CLI CI / Strict Sandbox、公开包字节及签名来源均已核验。Open VSX **0.37.189** 已公开且与正式 VSIX 一致；JetBrains **0.4.204** 已公开核验。两款插件推荐 CLI **0.166.150**。
 
@@ -130,7 +130,7 @@ ChainlessChain IDE 插件是 `cc` CLI 在编辑器内的完整工作台，由两
 
 ## 长任务、大文件与聚焦恢复
 
-配套 CLI 0.166.191 的普通交互和无人值守任务默认不限模型轮次。IDE 的显式轮次、费用和会话设置继续生效。在集成终端也可以直接提交普通任务。
+普通交互和无人值守任务默认不限模型轮次。IDE 的显式轮次、费用和会话设置继续生效。在集成终端也可以直接提交普通任务。
 
 ```bash
 cc agent -p "逐个检查模块并更新迁移说明"
@@ -151,8 +151,8 @@ VS Code / VSCodium 扩展 `0.37.118` 支持 `chainlesschain.chat.maxTurns`。默
 ### 1. 安装 / 升级 `cc` CLI
 
 ```bash
-npm i -g chainlesschain@0.166.191 --registry https://registry.npmjs.org # Node ≥ 22.12.0
-cc --version                # 0.166.191
+npm i -g chainlesschain@latest --registry https://registry.npmjs.org # Node ≥ 22.12.0
+cc --version
 cc ide --help               # 确认有 ide 子命令
 ```
 

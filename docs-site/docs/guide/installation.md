@@ -1,5 +1,9 @@
 # 桌面版安装指南
 
+<!-- current-public-release -->
+
+本页介绍 Windows 安装和首次启动。macOS、Linux 与移动端的安装包和系统要求见 [各平台安装](../chainlesschain/installation)。
+
 本页解释 ChainlessChain 桌面版（Windows/macOS/Linux）安装与首次启动过程中的关键时间点和行为，帮助你**判断"正在工作"还是"卡住了"**。
 
 > 太长不看：**首次安装预计 15–25 分钟**，**首次启动预计 30–60 秒**，**点关闭按钮 X 默认最小化到系统托盘**（应用没退出，右下角找图标）。这些都是当前正常表现，不是 bug。
