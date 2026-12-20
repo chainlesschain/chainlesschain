@@ -11174,7 +11174,11 @@ export function toolResultForModel(tool, result, messages) {
     readAt: result.toolTelemetryRecord?.timestamp,
     ...(result.range ? { range: result.range } : {}),
     ...(result.nextRead ? { nextRead: result.nextRead } : {}),
-    hint: "This unchanged file page is already present in the earlier tool result. Use that content to continue the task. For more content, use nextRead or search_files for a different section; do not repeat this same read.",
+    ...(result.readProgress?.nextReadPaused
+      ? { readProgress: result.readProgress, hint: result.hint }
+      : {
+          hint: "This unchanged file page is already present in the earlier tool result. Use that content to continue the task. For more content, use nextRead or search_files for a different section; do not repeat this same read.",
+        }),
   });
 }
 
@@ -19431,7 +19435,7 @@ export async function* agentLoop(messages, options) {
                     toolArgs.limit > 80
                       ? "The requested limit exceeds 80 lines. "
                       : "") +
-                    "Follow the last page cursor or request an unreviewed section with explicit offset and limit (1–80 lines). This refusal does not block edits. Use retained evidence for authorized changes with the tools offered, then verify the saved file."
+                    "Do not repeat a paused cursor. Request an unreviewed section with explicit offset and limit (1–80 lines). This refusal does not block edits. Use retained evidence for authorized changes with the tools offered, then verify the saved file."
                   : `${toolName} is paused for loop recovery and was not executed. Use retained findings for an authorized action or report the specific blocker; do not repeat or disguise this call.`,
               ...(searchReadRecoveryHint &&
               toolName === "read_file" &&

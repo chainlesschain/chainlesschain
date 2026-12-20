@@ -1193,6 +1193,21 @@ export class ReadFileLoopGuard {
     // Later model calls receive the retained index once as source data; do
     // not also repeat it in every page's content.
     if (hadOutline) delete page.outline;
+    // Preserve the exact page boundary, including truncated restored pages.
+    // A position in an already delivered version is not always an admissible
+    // review. Do not recommend a cursor that recovery would reject.
+    if (
+      allRead &&
+      !newContent &&
+      page.nextRead &&
+      !this.canContinue(filePath, page.nextRead)
+    ) {
+      return {
+        ...page,
+        readProgress: { newContent: false, nextReadPaused: true },
+        hint: "This version was already delivered. nextRead marks the page boundary but this read would be paused during recovery. Use visible evidence or a focused search for a missing detail.",
+      };
+    }
     return { ...page, readProgress: { newContent: !withheld && newContent } };
   }
 
@@ -1463,7 +1478,7 @@ export class ReadFileLoopGuard {
     return entries.length
       ? READ_PROGRESS_HEADER +
           serializeRetainedContext(entries, 6000) +
-          "\nContinue with nextRead. reachedEnd means full coverage, not task completion. Use the findings or search for specific missing details instead of restarting the scan."
+          "\nUse nextRead for unfinished scans. reachedEnd means full coverage, not task completion. Use the findings or search for specific missing details instead of restarting the scan."
       : null;
   }
 

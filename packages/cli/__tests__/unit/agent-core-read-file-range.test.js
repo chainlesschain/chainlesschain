@@ -709,6 +709,9 @@ describe("read_file offset/limit line ranges", () => {
             const feedback = messages.find((m) => m.tool_call_id === "read-24");
             expect(feedback?.content).toContain("limit exceeds 80 lines");
             expect(feedback?.content).toContain("does not block edits");
+            expect(feedback?.content).not.toContain(
+              "Follow the last page cursor",
+            );
           }
           const next =
             index < 24
@@ -1712,6 +1715,25 @@ describe("read_file offset/limit line ranges", () => {
     expect(next.content.startsWith(largeLines[visible.range.endLine])).toBe(
       true,
     );
+  });
+
+  it("preserves the cursor warning when collapsing a duplicate page", async () => {
+    const first = await read({ offset: 1, limit: 5 });
+    const visible = toolResultForModel("read_file", first, []);
+    const paused = {
+      ...first,
+      readProgress: { newContent: false, nextReadPaused: true },
+      hint: "This cursor is paused during recovery.",
+    };
+    const duplicate = toolResultForModel("read_file", paused, [
+      { role: "tool", tool_call_id: "read-1", content: visible },
+    ]);
+    expect(JSON.parse(duplicate)).toMatchObject({
+      alreadyRead: true,
+      nextRead: first.nextRead,
+      hint: paused.hint,
+      readProgress: paused.readProgress,
+    });
   });
 
   it("does not reinject an unchanged page, but rereads after edits or compaction", async () => {

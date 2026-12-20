@@ -1607,6 +1607,63 @@ describe("ReadFileLoopGuard recovery", () => {
       batch({ offset: 1, limit }, content);
     expect(guard.canContinue(file, { offset: 2, limit: 1 })).toBe(false);
   });
+  it.each([
+    { lines: 117, limit: 58, end: 58, maxChars: 20000 },
+    { lines: 241, limit: 80, end: 57, maxChars: 2048 + 2 + 57 * 52 },
+  ])(
+    "does not recommend a blocked cursor after restoring lines 1–$end",
+    ({ lines, limit, end, maxChars }) => {
+      const { guard, read } = fixture({ maxChars: 20000 });
+      const source = Array(lines).fill("x".repeat(50)).join("\n");
+      const file = "/work/report.md";
+      const show = (page) => {
+        guard.observeVisibleMessages([{ role: "tool", content: page }]);
+        guard.observeVisibleMessages([]);
+      };
+      guard.observeVisibleMessages([]);
+      const args = { offset: 1, limit, encoding: "utf8" };
+      show(read({ ...args, limit: lines }, source));
+      show(read({ offset: 60, limit: 24 }, source));
+      show(read({ offset: 84, limit: 24 }, source));
+
+      const restored = read(args, source, "v1", maxChars);
+      const next = { ...args, path: file, offset: end + 1, fileVersion: "v1" };
+      expect(restored).toMatchObject({
+        range: { startLine: 1, endLine: end },
+        readRecovery: { action: "context-restore" },
+        readProgress: { newContent: false },
+      });
+      expect(guard.canContinue(file, next)).toBe(false);
+      expect(restored.nextRead).toMatchObject(next);
+      expect(restored.readProgress.nextReadPaused).toBe(true);
+      expect(restored.hint).toContain("paused during recovery");
+      show(restored);
+      expect(guard.canContinue(file, next)).toBe(false);
+
+      const fresh = read(args, source, "v2", maxChars);
+      expect(fresh.nextRead).toMatchObject({ ...next, fileVersion: "v2" });
+      expect(fresh.readProgress.nextReadPaused).toBeUndefined();
+      show(fresh);
+      expect(guard.canContinue(file, fresh.nextRead)).toBe(true);
+    },
+  );
+
+  it("keeps the cursor for an independent review after full delivery", () => {
+    const { guard, read } = fixture({ maxChars: 20000 });
+    const show = (page) => {
+      guard.observeVisibleMessages([{ role: "tool", content: page }]);
+      guard.observeVisibleMessages([]);
+    };
+    guard.observeVisibleMessages([]);
+    show(read());
+    show(read({ offset: 25, limit: 5 }));
+    show(read({ offset: 31, limit: 5 }));
+    const restored = read({ offset: 1, limit: 5, encoding: "utf8" });
+    expect(restored.nextRead).toMatchObject({ offset: 6, limit: 5 });
+    expect(guard.canContinue(restored.path, restored.nextRead)).toBe(true);
+    expect(restored.readProgress.nextReadPaused).toBeUndefined();
+  });
+
   it("admits a bounded target section in a new file during task recovery", () => {
     const guard = new ReadFileLoopGuard();
     const file = "/work/referenced-implementation.md";
