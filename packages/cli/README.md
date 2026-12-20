@@ -1,6 +1,16 @@
 # chainlesschain CLI
 
-## Current CLI 0.166.194
+## CLI 0.166.195
+
+Install with `npm i -g chainlesschain@0.166.195 --registry https://registry.npmjs.org`. Use Node.js 22.12.0 or later, then run `cc --version` and `cc doctor`. [npm release](https://www.npmjs.com/package/chainlesschain/v/0.166.195)
+
+Read progress and duplicate page summaries suggest a continuation only when they have a usable cursor. Creating a wallet requires a nonempty passphrase. The terminal prompts with masked input, and automation can supply it through `--password-stdin`. The built-in Web3 skill templates load correctly and reject credential options when they have no private input channel.
+
+Open VSX **0.37.230** and the uploaded JetBrains **0.4.244** recommend CLI **0.166.194**. The latest verified Marketplace download, JetBrains **0.4.243**, recommends CLI **0.166.193**. A configured external CLI can use **0.166.195** with the existing protocol. Restart the IDE after changing the CLI. [IDE installation and compatibility](https://docs.chainlesschain.com/chainlesschain/ide-plugin.html)
+
+The release uses the project's GitHub Actions CLI CI and CLI Strict Sandbox gates. VERIFY01 uses separate authorization and independent acceptance. Its errata 25 retest of `verify-08` passed on the first correction with the earlier repair candidate. Pagination changes made after that candidate were validated with recorded inputs and process tests. Automatic promotion remains on hold (**NOT_PAID_READY / NOT_ADMITTED / HOLD**). [Retest and fixes](../../docs/research/cli-ide/evidence/codex-claude-20261220/subset-review.md)
+
+## CLI 0.166.194 and IDE pairing
 
 CLI **0.166.194** is available on npm and pairs with Open VSX **0.37.230**. For the CLI or VS Code extension, run `npm i -g chainlesschain@0.166.194 --registry https://registry.npmjs.org`, restart your terminal or editor, then run `cc --version` and `cc doctor`. Microsoft Marketplace has no release for this version. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.194) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.230) · [npm publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50594801631) · [Open VSX publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977097) · [CLI and IDE source `f303342f7a`](https://github.com/chainlesschain/chainlesschain/commit/f303342f7ad0e421e8334459bfd29cdb337fd2c1)
 
