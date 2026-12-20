@@ -1138,6 +1138,7 @@ public final class IntellijEditorFacade implements EditorFacade, AutoCloseable {
             r.put("outcome", outcome);
             r.put("written", written);
             r.put("count", written.size());
+            r.put("selected", written.size() + skippedConflicts.size() + failedOperations.size());
             r.put("appliedOperations", appliedOperations);
             if (!skippedConflicts.isEmpty()) {
                 r.put("skippedConflicts", skippedConflicts);
@@ -1246,19 +1247,8 @@ public final class IntellijEditorFacade implements EditorFacade, AutoCloseable {
             FileDocumentManager.getInstance().saveDocument(doc);
         });
         if (!requireSaved) return text;
-        if (FileDocumentManager.getInstance().isDocumentUnsaved(doc)) {
-            throw new IllegalStateException("The IDE could not save the reviewed file");
-        }
-        try {
-            String saved = Files.readString(Path.of(vf.getPath()), StandardCharsets.UTF_8);
-            String documentText = saved.startsWith("\uFEFF") ? saved.substring(1) : saved;
-            if (!doc.getText().equals(documentText.replace("\r\n", "\n").replace('\r', '\n'))) {
-                throw new IllegalStateException("The saved file differs from the IDE document");
-            }
-            return saved;
-        } catch (IOException e) {
-            throw new IllegalStateException("The IDE could not verify the saved file", e);
-        }
+        return DiffApplyGuard.verifySaved(Path.of(vf.getPath()), doc.getText(),
+                FileDocumentManager.getInstance().isDocumentUnsaved(doc));
     }
 
     private static boolean supportsPosixModeChanges() {
@@ -1337,7 +1327,7 @@ public final class IntellijEditorFacade implements EditorFacade, AutoCloseable {
                 applyModeChange(file.path, file.newMode);
                 return file.path;
             case "modify":
-                applyToFile(vf, file.modifiedText);
+                applyToFile(vf, file.modifiedText, true);
                 return file.path;
             default:
                 throw new IllegalStateException(

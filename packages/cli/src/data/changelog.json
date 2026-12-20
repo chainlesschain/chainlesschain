@@ -3,6 +3,19 @@
   "releases": [
     {
       "productVersion": null,
+      "cliVersion": "0.166.194",
+      "cliVersions": ["0.166.194"],
+      "date": "2026-12-20",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.194 (candidate, 2026-12-20)",
+          "body": "- Apply Git path filters to new files and report incomplete reviews. Keep invalid drafts out of PR comments.\n- Match concurrent tool results to their calls, preserve versioned read positions across compaction, and recover temporary MCP discovery failures between turns.\n- Refresh documented Claude model limits and endpoint retirement notices. Pair CLI 0.166.194 with Open VSX 0.37.230 and JetBrains 0.4.244 after publication checks."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
       "cliVersion": "0.166.193",
       "cliVersions": ["0.166.193"],
       "date": "2026-12-19",

@@ -2601,17 +2601,18 @@ watch(
   },
 );
 
+// Consume each push before Vue batches updates. The history length stops
+// changing at 500, while its last event continues to advance.
 watch(
-  () => codingAgentStore.events.length,
-  async () => {
-    const latestEvent =
-      codingAgentStore.events[codingAgentStore.events.length - 1];
+  () => codingAgentStore.events.at(-1),
+  async (latestEvent) => {
     if (!latestEvent) {
       return;
     }
 
     await handleCodingAgentEvent(latestEvent);
   },
+  { flush: "sync" },
 );
 
 // Phase J+: fire a one-shot toast every time a *new* approval-denied event

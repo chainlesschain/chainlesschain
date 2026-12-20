@@ -133,6 +133,7 @@ import {
   readHeadlessMcpConfigErrors,
 } from "./mcp-config.js";
 import { maybeApplyToolSearch } from "./mcp-tool-search.js";
+import { retryMcpStartup } from "./mcp-startup-retry.js";
 import {
   STREAM_PROTOCOL_VERSION,
   computePolicyDigest,
@@ -6013,6 +6014,8 @@ async function runAgentHeadlessStreamInWorkspace(
           options.deliveryPaths,
           turnSignal,
         );
+      } else if (mcp) {
+        await retryMcpStartup(mcp, { signal: turnSignal });
       }
       outcome = await runTurn(
         messages,

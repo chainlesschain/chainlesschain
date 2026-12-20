@@ -1,12 +1,16 @@
 package com.chainlesschain.ide;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * {@link DiffApplyGuard} — optimistic-concurrency + binary guards for the
@@ -14,6 +18,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * vscode-ext-diff-apply-guard.test.js): keep the semantics aligned.
  */
 class DiffApplyGuardTest {
+    @Test
+    void saveRequiresCleanBufferAndMatchingDisk(@TempDir Path root) throws Exception {
+        Path target = root.resolve("review.txt");
+        String disk = "\uFEFFfirst\r\nsecond\r\n";
+        Files.writeString(target, disk);
+        String document = "first\nsecond\n";
+        assertEquals(disk, DiffApplyGuard.verifySaved(target, document, false));
+        assertThrows(IllegalStateException.class,
+                () -> DiffApplyGuard.verifySaved(target, document, true));
+        assertThrows(IllegalStateException.class,
+                () -> DiffApplyGuard.verifySaved(target, "new", false));
+        assertThrows(IllegalStateException.class,
+                () -> DiffApplyGuard.verifySaved(root.resolve("missing"), document, false));
+    }
+
 
     // ---- safeToApply (optimistic concurrency) ----
 

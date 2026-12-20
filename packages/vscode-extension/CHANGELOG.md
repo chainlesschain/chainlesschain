@@ -1,5 +1,10 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
+## [0.37.230] - 2026-12-20
+
+- Count verified saves in multi-file reviews and preserve unsaved buffers when a save fails.
+- Pass the requested review scope to chat. Recommend CLI 0.166.194.
+
 ## [0.37.229] - 2026-12-19
 
 - Align the recommended CLI with 0.166.193 and retain the established bridge compatibility.

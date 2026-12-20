@@ -7,6 +7,7 @@ import {
   createDirectorySearchFixture,
   createFileContinuationFixture,
   createOverlapReadFixture,
+  createReadProgressFixture,
   createSearchCompactionFixture,
   createSearchRecoveryFixture,
   createSingleReadFixture,
@@ -14,6 +15,7 @@ import {
 } from "./_helpers/stream-file-continuation.js";
 
 it.each([
+  ["compacted line 101 and search coverage", true, createReadProgressFixture],
   [
     "file-only tool guidance and current read versions",
     true,

@@ -1,6 +1,9 @@
 package com.chainlesschain.ide;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
  * Pure safety guards for applying a reviewed diff back to disk. SDK-free so
@@ -24,6 +27,23 @@ import java.nio.charset.StandardCharsets;
  * in sync.
  */
 public final class DiffApplyGuard {
+
+    /** IntelliJ strips the BOM and exposes normalized LF in a Document. */
+    public static String verifySaved(Path path, String documentText, boolean unsaved) {
+        if (unsaved) {
+            throw new IllegalStateException("The IDE could not save the reviewed file");
+        }
+        try {
+            String saved = Files.readString(path, StandardCharsets.UTF_8);
+            String text = saved.startsWith("\uFEFF") ? saved.substring(1) : saved;
+            if (!documentText.equals(text.replace("\r\n", "\n").replace('\r', '\n'))) {
+                throw new IllegalStateException("The saved file differs from the IDE document");
+            }
+            return saved;
+        } catch (IOException e) {
+            throw new IllegalStateException("The IDE could not verify the saved file", e);
+        }
+    }
 
     /** Result {@code reason} when a drifted disk blocks the apply. */
     public static final String REASON_DISK_DRIFTED = "disk-drifted";

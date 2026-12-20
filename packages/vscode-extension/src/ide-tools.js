@@ -382,8 +382,10 @@ function buildIdeTools(editor, options = {}) {
               "the user sees the whole changeset at once and can Accept all, " +
               "pick a subset, or Reject. `files` is a list of " +
               "{ path, modifiedText, originalText? } (originalText defaults to " +
-              "the file on disk). Accepted files are written for you. Returns " +
-              "{ outcome:'accepted'|'rejected', applied?, total?, files? }.",
+              "the file on disk). Check selected against applied, which counts " +
+              "confirmed writes. Returns { outcome:'accepted'|'partial'|'rejected', " +
+              "selected?, applied?, total?, files?, appliedOperations?, failedOperations? }. " +
+              "changedOnSave marks content altered on save.",
             inputSchema: {
               type: "object",
               properties: {

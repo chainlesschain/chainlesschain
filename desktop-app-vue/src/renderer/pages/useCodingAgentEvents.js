@@ -1,4 +1,8 @@
 import { message as antMessage } from "ant-design-vue";
+import {
+  pairToolEvent,
+  finishToolRows,
+} from "../../../../packages/web-panel/src/shared/tool-event-pairing.mjs";
 import { createLogger } from "@/utils/logger";
 
 /**
@@ -15,7 +19,7 @@ import { createLogger } from "@/utils/logger";
  *  - codingAgentStore, currentCodingAgentSessionId
  *  - messages: 聊天消息列表 ref (事件处理就地改它)
  *  - activeConversationId
- *  - agentMessageByRequestId: requestId → 助手消息 的映射 ref
+ *  - agentMessageByRequestId: [sessionId, requestId] → 助手消息 的映射 ref
  *  - processedCodingAgentEventIds: 已处理事件 id 的 Set (去重)
  *  - isThinking: 思考态 ref
  */
@@ -34,18 +38,34 @@ export function useCodingAgentEvents({
   const findMessageById = (messageId) =>
     messages.value.find((message) => message.id === messageId);
 
-  const getPendingAgentMessage = (requestId) => {
+  const requestKey = (requestId, sessionId) =>
+    JSON.stringify([sessionId || currentCodingAgentSessionId.value, requestId]);
+  const getPendingAgentMessage = (requestId, sessionId) => {
     if (!requestId) {
       return null;
     }
-    const messageId = agentMessageByRequestId.value[requestId];
+    const messageId =
+      agentMessageByRequestId.value[requestKey(requestId, sessionId)];
     return messageId ? findMessageById(messageId) : null;
   };
 
   const ensurePendingAgentMessage = (requestId, sessionId) => {
-    const existingMessage = getPendingAgentMessage(requestId);
+    const existingMessage = getPendingAgentMessage(requestId, sessionId);
     if (existingMessage) {
       return existingMessage;
+    }
+    // A replay after assistant.final no longer has a pending mapping. Reuse
+    // the original message so the same call ID still settles only once.
+    const previous =
+      requestId &&
+      messages.value.findLast(
+        (message) =>
+          message.role === "assistant" &&
+          message.requestId === requestId &&
+          message.sessionId === sessionId,
+      );
+    if (previous) {
+      return previous;
     }
 
     const assistantMessage = {
@@ -65,79 +85,76 @@ export function useCodingAgentEvents({
     if (requestId) {
       agentMessageByRequestId.value = {
         ...agentMessageByRequestId.value,
-        [requestId]: assistantMessage.id,
+        [requestKey(requestId, sessionId)]: assistantMessage.id,
       };
     }
     return assistantMessage;
   };
 
-  const clearPendingAgentMessage = (requestId) => {
-    if (!requestId || !agentMessageByRequestId.value[requestId]) {
+  const clearPendingAgentMessage = (requestId, sessionId) => {
+    if (
+      !requestId ||
+      !agentMessageByRequestId.value[requestKey(requestId, sessionId)]
+    ) {
       return;
     }
 
     const nextMapping = { ...agentMessageByRequestId.value };
-    delete nextMapping[requestId];
+    delete nextMapping[requestKey(requestId, sessionId)];
     agentMessageByRequestId.value = nextMapping;
   };
 
-  const createAgentStep = (event) => ({
-    id: `step-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    status: "running",
-    name: event.payload.display || event.payload.tool || "Tool execution",
-    title: event.payload.display || event.payload.tool || "Tool execution",
-    tool: event.payload.tool || "",
-    description: event.payload.display || "",
-    params: event.payload.args || {},
-    result: null,
-    error: null,
-    startedAt: event.timestamp,
-    logs: [
-      {
-        timestamp: event.timestamp,
-        level: "info",
-        message: `Executing ${event.payload.tool || "tool"}`,
-      },
-    ],
-  });
-
-  const getLatestRunningStep = (assistantMessage, toolName) => {
-    if (!assistantMessage?.steps?.length) {
-      return null;
-    }
-
-    for (
-      let index = assistantMessage.steps.length - 1;
-      index >= 0;
-      index -= 1
-    ) {
-      const step = assistantMessage.steps[index];
-      if (step.tool === toolName && step.status === "running") {
-        return step;
-      }
-    }
-
-    return null;
-  };
-
-  const finalizeAgentSteps = (assistantMessage) => {
-    if (!assistantMessage?.steps?.length) {
+  const applyToolEvent = (event) => {
+    const assistantMessage = ensurePendingAgentMessage(
+      event.requestId,
+      event.sessionId,
+    );
+    const paired = pairToolEvent(assistantMessage.steps, event);
+    if (!paired) {
       return;
     }
-
-    assistantMessage.steps.forEach((step) => {
-      if (step.status === "running") {
-        step.status = "completed";
-        step.logs = [
-          ...(step.logs || []),
-          {
-            timestamp: new Date().toISOString(),
-            level: "success",
-            message: "Step completed",
-          },
-        ];
-      }
+    const { row, fields, input } = paired;
+    const step = row || {
+      id: event.eventId || event.id,
+      name: event.payload.display || fields.tool,
+      title: event.payload.display || fields.tool,
+      description: event.payload.display || "",
+      params: input ?? {},
+      result: null,
+      error: null,
+      startedAt: event.timestamp,
+      logs: [],
+    };
+    Object.assign(step, fields);
+    if (row && step.startedAt) {
+      step.duration =
+        new Date(event.timestamp).getTime() -
+        new Date(step.startedAt).getTime();
+    }
+    const failed = step.status === "failed";
+    step.logs.push({
+      timestamp: event.timestamp,
+      level: failed
+        ? "error"
+        : step.status === "completed"
+          ? "success"
+          : "info",
+      message: failed
+        ? `Tool failed: ${step.error}`
+        : `${step.tool}: ${step.status}`,
     });
+    if (!row) {
+      assistantMessage.steps.push(step);
+    }
+    if (
+      event.type === "tool-blocked" ||
+      (event.type === "tool.call.failed" && event.payload.reason)
+    ) {
+      if (!assistantMessage.content) {
+        assistantMessage.content = `Blocked ${step.tool}. Review the plan and approve it before continuing.`;
+      }
+      antMessage.warning(event.payload.reason || `${step.tool} was blocked`);
+    }
   };
 
   const persistAssistantMessage = async (assistantMessage) => {
@@ -150,7 +167,7 @@ export function useCodingAgentEvents({
     }
 
     try {
-      await window.electronAPI.conversation.addMessage(
+      await globalThis.window.electronAPI.conversation.addMessage(
         activeConversationId.value,
         {
           role: "assistant",
@@ -166,63 +183,48 @@ export function useCodingAgentEvents({
   };
 
   const handleCodingAgentEvent = async (event) => {
-    if (!event?.id || processedCodingAgentEventIds.has(event.id)) {
-      return;
-    }
-
-    processedCodingAgentEventIds.add(event.id);
-
+    const eventId = event?.eventId || event?.id;
     if (
-      event.sessionId &&
-      event.sessionId !== currentCodingAgentSessionId.value
+      !eventId ||
+      (event.sessionId && event.sessionId !== currentCodingAgentSessionId.value)
     ) {
       return;
     }
+    const key = JSON.stringify([
+      event.sessionId || currentCodingAgentSessionId.value,
+      event.requestId,
+      eventId,
+    ]);
+    if (processedCodingAgentEventIds.has(key)) {
+      return;
+    }
+    processedCodingAgentEventIds.add(key);
 
     switch (event.type) {
-      case "tool.call.started":
-      case "tool-executing": {
-        const assistantMessage = ensurePendingAgentMessage(
-          event.requestId,
-          event.sessionId,
-        );
-        assistantMessage.steps = [
-          ...(assistantMessage.steps || []),
-          createAgentStep(event),
-        ];
-        break;
-      }
-      case "tool.call.completed":
-      case "tool-result": {
-        const assistantMessage = ensurePendingAgentMessage(
-          event.requestId,
-          event.sessionId,
-        );
-        const step = getLatestRunningStep(assistantMessage, event.payload.tool);
-        if (step) {
-          step.status = event.payload.error ? "failed" : "completed";
-          step.result = event.payload.error
-            ? step.result
-            : event.payload.result;
-          step.error = event.payload.error || null;
-          step.logs = [
-            ...(step.logs || []),
-            {
-              timestamp: event.timestamp,
-              level: event.payload.error ? "error" : "success",
-              message: event.payload.error
-                ? `Tool failed: ${event.payload.error}`
-                : "Tool completed",
-            },
-          ];
-          if (step.startedAt) {
-            step.duration =
-              new Date(event.timestamp).getTime() -
-              new Date(step.startedAt).getTime();
+      case "runtime.server.stopped":
+      case "server-stopped": {
+        // Retain pending mappings. A reconnect can still report the original
+        // invocation's real result and must not start another invocation.
+        for (const id of Object.values(agentMessageByRequestId.value)) {
+          const message = findMessageById(id);
+          if (message?.sessionId === currentCodingAgentSessionId.value) {
+            finishToolRows(message.steps, true);
+            isThinking.value = false;
           }
         }
         break;
       }
+      case "tool.call.started":
+      case "tool-executing":
+      case "tool.call.completed":
+      case "tool-result":
+      case "tool.call.failed":
+      case "tool-blocked":
+      case "tool-error":
+      case "tool.call.skipped":
+      case "tool-skipped":
+        applyToolEvent(event);
+        break;
       case "plan.approval_required":
       case "plan-ready": {
         const assistantMessage = ensurePendingAgentMessage(
@@ -258,53 +260,20 @@ export function useCodingAgentEvents({
         antMessage.success("High-risk execution confirmed.");
         break;
       }
-      case "tool.call.failed":
-      case "tool-blocked": {
-        const assistantMessage = ensurePendingAgentMessage(
-          event.requestId,
+      case "session.interrupted":
+      case "session-interrupted": {
+        const requestId = event.payload.interruptedRequestId || event.requestId;
+        const assistantMessage = getPendingAgentMessage(
+          requestId,
           event.sessionId,
         );
-        const toolName = event.payload.toolName || "tool";
-        let step = getLatestRunningStep(assistantMessage, toolName);
-
-        if (!step) {
-          step = {
-            id: `step-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-            status: "failed",
-            name: toolName,
-            title: toolName,
-            tool: toolName,
-            description:
-              event.payload.reason ||
-              "Blocked by coding-agent permission policy",
-            params: {},
-            result: null,
-            error:
-              event.payload.reason ||
-              "Blocked by coding-agent permission policy",
-            startedAt: event.timestamp,
-            logs: [],
-          };
-          assistantMessage.steps = [...(assistantMessage.steps || []), step];
+        if (!assistantMessage) {
+          break;
         }
-
-        step.status = "failed";
-        step.error =
-          event.payload.reason || "Blocked by coding-agent permission policy";
-        step.logs = [
-          ...(step.logs || []),
-          {
-            timestamp: event.timestamp,
-            level: "warning",
-            message: event.payload.reason || `${toolName} was blocked`,
-          },
-        ];
-
-        if (!assistantMessage.content) {
-          assistantMessage.content = `Blocked ${toolName}. Review the plan and approve it before continuing.`;
-        }
-
-        antMessage.warning(event.payload.reason || `${toolName} was blocked`);
+        finishToolRows(assistantMessage.steps, true);
+        isThinking.value = false;
+        await persistAssistantMessage(assistantMessage);
+        clearPendingAgentMessage(requestId, event.sessionId);
         break;
       }
       case "assistant.final":
@@ -316,10 +285,10 @@ export function useCodingAgentEvents({
         assistantMessage.content =
           event.payload.content || assistantMessage.content || "已完成";
         assistantMessage.timestamp = Date.now();
-        finalizeAgentSteps(assistantMessage);
+        finishToolRows(assistantMessage.steps);
         isThinking.value = false;
         await persistAssistantMessage(assistantMessage);
-        clearPendingAgentMessage(event.requestId);
+        clearPendingAgentMessage(event.requestId, event.sessionId);
         break;
       }
       case "command-response": {
@@ -402,17 +371,10 @@ export function useCodingAgentEvents({
           ? `抱歉，Agent 执行失败：${event.payload.message}`
           : "抱歉，Agent 执行失败。";
         assistantMessage.timestamp = Date.now();
-        const failedStep = getLatestRunningStep(
-          assistantMessage,
-          assistantMessage.steps?.[assistantMessage.steps.length - 1]?.tool,
-        );
-        if (failedStep) {
-          failedStep.status = "failed";
-          failedStep.error = event.payload.message || "Unknown error";
-        }
+        finishToolRows(assistantMessage.steps, true);
         isThinking.value = false;
         await persistAssistantMessage(assistantMessage);
-        clearPendingAgentMessage(event.requestId);
+        clearPendingAgentMessage(event.requestId, event.sessionId);
         antMessage.error(event.payload.message || "Coding agent error");
         break;
       }

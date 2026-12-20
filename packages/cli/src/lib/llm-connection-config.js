@@ -1,4 +1,6 @@
 import { BUILT_IN_PROVIDERS } from "./llm-providers.js";
+import { resolveModelCapabilityProfile } from "./model-capabilities.js";
+import { checkModelDeprecation } from "./model-deprecation.js";
 import { createHash } from "node:crypto";
 import { normalizeOllamaBaseUrl } from "./ollama-base-url.js";
 import {
@@ -187,10 +189,36 @@ export function readLlmConnection() {
   const current =
     loadConfig({ resolveSecrets: false, failIfUnavailable: true }).llm || {};
   const provider = current.provider || "ollama";
+  const baseUrl =
+    current.baseUrl || BUILT_IN_PROVIDERS[provider]?.baseUrl || "";
+  let capabilities;
+  try {
+    const target = { provider, model: current.model, baseUrl };
+    const profile = resolveModelCapabilityProfile(target);
+    const notice = checkModelDeprecation(current.model, target);
+    capabilities = {
+      contextWindowTokens: profile.contextWindowTokens,
+      windowSource: profile.windowSource,
+      advertisedMaxOutputTokens: profile.advertisedMaxOutputTokens,
+      runtimeVerified: false,
+      ...(notice
+        ? {
+            retirement: {
+              state: notice.state,
+              retiredAt: notice.retiredAt,
+              service: notice.service,
+            },
+          }
+        : {}),
+    };
+  } catch {
+    // Allow the user to repair a saved model that fails validation.
+  }
   return {
     provider,
     model: current.model || "",
-    baseUrl: current.baseUrl || BUILT_IN_PROVIDERS[provider]?.baseUrl || "",
+    baseUrl,
+    capabilities,
     visionModel: current.visionModel || "",
     hasKey: Boolean(current.apiKey || current.apiKeyHelper),
     temperature: current.temperature ?? 0.7,

@@ -1722,6 +1722,8 @@ export class WSAgentHandler {
               if (strictUsageTelemetry) beginToolUsage(event);
               this.interaction.emit("tool-executing", {
                 requestId,
+                turn_id: event.turn_id,
+                tool_use_id: event.tool_use_id,
                 tool: event.tool,
                 args: event.args,
                 display: formatToolArgs(event.tool, event.args),
@@ -1769,6 +1771,8 @@ export class WSAgentHandler {
               if (strictUsageTelemetry) settleToolUsage(event);
               this.interaction.emit("tool-result", {
                 requestId,
+                turn_id: event.turn_id,
+                tool_use_id: event.tool_use_id,
                 tool: event.tool,
                 result: event.result,
                 error: event.error,

@@ -134,6 +134,64 @@ export function reviewEnvironment(input = process.env) {
   return result;
 }
 
+export function localPreflightHost(platform = process.platform, home) {
+  if (platform === "linux") return "unix:///var/run/docker.sock";
+  if (platform === "win32") return "npipe:////./pipe/dockerDesktopLinuxEngine";
+  requireCondition(platform === "darwin", "unsupported local Docker host");
+  // Use Docker Desktop's per-user Unix socket, not a Docker context or the
+  // optional /var/run symlink. HOME may belong to an isolated CLI profile.
+  const directory = home ?? os.userInfo().homedir;
+  requireCondition(path.posix.isAbsolute(directory), "invalid Desktop home");
+  return "unix://" + path.posix.join(directory, ".docker/run/docker.sock");
+}
+
+// Candidate preflight has no remote executor. Bind every operation (including
+// cleanup) to the same local engine, independent of the user's Docker context.
+export function localPreflightDocker(
+  command,
+  args,
+  options,
+  spawn = spawnSync,
+) {
+  requireCondition(command === "docker", "expected a Docker operation");
+  const host = localPreflightHost();
+  const desktopCli = {
+    win32: "C:/Program Files/Docker/Docker/resources/bin/docker.exe",
+    darwin: "/Applications/Docker.app/Contents/Resources/bin/docker",
+  }[process.platform];
+  const env = reviewEnvironment(options.env);
+  delete env.DOCKER_CONTEXT;
+  delete env.DOCKER_HOST;
+  if (args[0] === "run") args = ["run", "--pull=never", ...args.slice(1)];
+  const binary = desktopCli && fs.existsSync(desktopCli) ? desktopCli : command;
+  return spawn(binary, ["--host", host, ...args], { ...options, env });
+}
+
+// Executed only in the pinned Linux image, before installing dependencies or
+// running a test. An unavailable /proc or ambiguous mount fails closed.
+export function checkPreflightGuest(
+  { uid, gid, interfaces, status, mounts },
+  operator,
+) {
+  if (
+    uid !== operator.uid ||
+    gid !== operator.gid ||
+    interfaces.length !== 1 ||
+    interfaces[0] !== "lo" ||
+    !/^CapEff:\s*0+$/mu.test(status) ||
+    !/^NoNewPrivs:\s*1$/mu.test(status)
+  )
+    throw new Error("unexpected Docker guest identity or network");
+  for (const target of ["/", "/workspace", "/review"]) {
+    const matching = mounts
+      .split("\n")
+      .map((row) => row.split(" "))
+      .filter((fields) => fields[4] === target);
+    if (matching.length !== 1 || !matching[0][5].split(",").includes("ro"))
+      throw new Error("missing read-only guest mount");
+  }
+}
+
 export function reviewDockerArgs({
   workspace,
   control,
@@ -556,7 +614,7 @@ export function reviewStageDeadline(now, externalDeadline) {
   return deadline;
 }
 
-function controller(workspace, spec, execute = spawnSync, externalDeadline) {
+function controller(workspace, spec, execute, externalDeadline, operator) {
   const deadline = reviewStageDeadline(Date.now(), externalDeadline);
   // This is not the task's review root and is never mounted writable in a test.
   const control = fs.mkdtempSync(
@@ -583,8 +641,8 @@ function controller(workspace, spec, execute = spawnSync, externalDeadline) {
         setup,
         command,
         imageId: spec.imageId,
-        uid: process.getuid(),
-        gid: process.getgid(),
+        uid: operator.uid,
+        gid: operator.gid,
         timeoutMs,
         npmCacheDir,
       }),
@@ -1667,23 +1725,128 @@ export function installLockedReviewDependencies(runner, npmCacheDir) {
   return result;
 }
 
+function reviewOperator() {
+  if (process.platform === "win32") return { uid: 1000, gid: 1000 };
+  const operator = { uid: process.getuid(), gid: process.getgid() };
+  // macOS bind mounts retain the operator's file ownership, including 0600 files.
+  requireCondition(
+    process.platform !== "darwin" || operator.uid !== 0,
+    "Docker Desktop preflight requires an unprivileged operator",
+  );
+  return operator;
+}
+
+function verifyRuntime(runner, operator, candidateOnly) {
+  const version = runner.run(["node", "--version"]);
+  requireCondition(
+    version.status === 0 && version.stdout.trim() === "v22.12.0",
+    "pinned acceptance image does not supply Node 22.12.0",
+  );
+  if (!candidateOnly) return;
+  const probe = runner.run([
+    "node",
+    "--input-type=commonjs",
+    "--eval",
+    `const fs=require("node:fs"); (${checkPreflightGuest.toString()})({
+      uid:process.getuid(),gid:process.getgid(),
+      interfaces:Object.keys(require("node:os").networkInterfaces()),
+      status:fs.readFileSync("/proc/self/status","utf8"),
+      mounts:fs.readFileSync("/proc/self/mountinfo","utf8")
+    },${JSON.stringify(operator)})`,
+  ]);
+  requireCondition(
+    probe.status === 0 && !probe.error && !probe.signal,
+    "candidate preflight guest isolation is unconfirmed",
+  );
+}
+
+// Exercises the same controller and guest checks without project files,
+// dependency setup, candidate code, or a native acceptance verdict.
+export function smokeLocalPreflight(imageId, deadline) {
+  const operator = reviewOperator();
+  const workspace = fs.mkdtempSync(
+    path.join(os.tmpdir(), "cc-preflight-smoke-"),
+  );
+  let runner;
+  try {
+    runner = controller(
+      workspace,
+      { imageId },
+      localPreflightDocker,
+      deadline,
+      operator,
+    );
+    verifyRuntime(runner, operator, true);
+    fs.writeFileSync(path.join(runner.control, "marker"), "probe", {
+      mode: 0o600,
+    });
+    fs.writeFileSync(
+      path.join(workspace, "probe.test.cjs"),
+      `
+      const test = require("node:test");
+      const assert = require("node:assert/strict");
+      const fs = require("node:fs");
+      test("offline preflight", () => {
+        assert.equal(fs.readFileSync("/review/marker", "utf8"), "probe");
+        for (const dir of ["/workspace", "/review"]) {
+          assert.throws(() => fs.writeFileSync(dir + "/write", "blocked"), {code: "EROFS"});
+        }
+        fs.writeFileSync("/tmp/probe", "ok");
+        assert.equal(process.env.DOCKER_HOST, undefined);
+      });`,
+      { mode: 0o600 },
+    );
+    const result = runner.run([
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "probe.test.cjs",
+    ]);
+    requireCondition(
+      result.status === 0 &&
+        !result.error &&
+        !result.signal &&
+        /^# pass 1$/mu.test(result.stdout),
+      "offline preflight mount smoke failed",
+    );
+    return { node: "v22.12.0", operator, executions: runner.executions.length };
+  } finally {
+    runner?.close();
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+}
+
 export function runReviewStage(
   workspaceInput,
   spec,
   stage,
-  { execute = spawnSync, deadline } = {},
+  { execute = spawnSync, deadline, candidateOnly = false } = {},
 ) {
   const workspace = fs.realpathSync(workspaceInput);
   requireCondition(
     stage === "setup" || stage === "check" || stage === "candidate-preflight",
     "unknown review stage",
   );
+  // Desktop support is limited to local preflight. The independent acceptance
+  // pack still requires a Linux operator, including during setup.
+  const desktopPreflight =
+    ["win32", "darwin"].includes(process.platform) &&
+    candidateOnly === true &&
+    stage !== "check" &&
+    spec.baselineTests?.length === 0;
   requireCondition(
-    process.platform === "linux",
+    process.platform === "linux" || desktopPreflight,
     "this Docker acceptance pack supports Linux strata only; native IDE/Windows/macOS reviews remain separate",
   );
   requireCondition(/^verify-\d{2}$/u.test(spec.taskId), "unknown review task");
-  const runner = controller(workspace, spec, execute, deadline);
+  const operator = reviewOperator();
+  const runner = controller(
+    workspace,
+    spec,
+    candidateOnly ? localPreflightDocker : execute,
+    deadline,
+    operator,
+  );
   const receipt = {
     scope: "verify01-operator-acceptance",
     taskId: spec.taskId,
@@ -1693,17 +1856,13 @@ export function runReviewStage(
     isolation: "docker",
     imageReference: REVIEW_IMAGE,
     imageId: spec.imageId,
-    operator: { uid: process.getuid(), gid: process.getgid() },
+    operator,
     tests: [],
     mutations: [],
     executions: runner.executions,
   };
   try {
-    const version = runner.run(["node", "--version"]);
-    requireCondition(
-      version.status === 0 && version.stdout.trim() === "v22.12.0",
-      "pinned acceptance image does not supply Node 22.12.0",
-    );
+    verifyRuntime(runner, operator, candidateOnly);
     if (stage === "setup") {
       requireCondition(
         spec.expectedFiles.every(

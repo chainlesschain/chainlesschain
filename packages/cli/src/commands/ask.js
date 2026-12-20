@@ -167,7 +167,7 @@ export async function queryLLM(
     try {
       const { maybeWarnDeprecatedModel } =
         await import("../lib/model-deprecation.js");
-      maybeWarnDeprecatedModel({ model });
+      maybeWarnDeprecatedModel({ model, provider, baseUrl: options.baseUrl });
     } catch {
       /* fail-open: a deprecation notice must never affect the query */
     }

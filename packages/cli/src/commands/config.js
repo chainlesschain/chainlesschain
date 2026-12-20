@@ -500,7 +500,12 @@ export function registerConfigCommand(program) {
         try {
           const { maybeWarnDeprecatedModel } =
             await import("../lib/model-deprecation.js");
-          maybeWarnDeprecatedModel({ model: value });
+          const llm = loadConfig({ resolveSecrets: false }).llm || {};
+          maybeWarnDeprecatedModel({
+            model: value,
+            provider: llm.provider,
+            baseUrl: llm.baseUrl,
+          });
         } catch {
           /* fail-open: a deprecation notice must never affect the set */
         }

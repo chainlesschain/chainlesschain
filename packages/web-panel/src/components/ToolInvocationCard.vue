@@ -1,12 +1,16 @@
 <template>
   <div
     class="cb-action"
-    :class="[`cb-action--${item.status}`, { 'cb-action--expandable': expandable, 'cb-action--open': expanded }]"
+    :class="[
+      `cb-action--${item.status}`,
+      { 'cb-action--expandable': expandable, 'cb-action--open': expanded },
+    ]"
     :data-testid="`tool-card-${item.id}`"
     @click="onToggle"
   >
     <span class="cb-action__icon">
       <CheckCircleFilled v-if="item.status === 'done'" />
+      <CloseCircleFilled v-else-if="item.status === 'failed'" />
       <LoadingOutlined v-else-if="item.status === 'running'" />
       <ClockCircleOutlined v-else />
     </span>
@@ -22,22 +26,23 @@
 <script setup>
 import {
   CheckCircleFilled,
+  CloseCircleFilled,
   ClockCircleOutlined,
   DownOutlined,
   LoadingOutlined,
   RightOutlined,
-} from '@ant-design/icons-vue'
+} from "@ant-design/icons-vue";
 
 const props = defineProps({
   item: { type: Object, required: true },
   expandable: { type: Boolean, default: false },
   expanded: { type: Boolean, default: false },
-})
+});
 
-const emit = defineEmits(['toggle'])
+const emit = defineEmits(["toggle"]);
 
 function onToggle() {
-  if (props.expandable) emit('toggle')
+  if (props.expandable) emit("toggle");
 }
 </script>
 
@@ -79,6 +84,11 @@ function onToggle() {
   color: #1677ff;
 }
 
+.cb-action--failed .cb-action__icon {
+  color: #ff4d4f;
+}
+
+.cb-action--interrupted .cb-action__icon,
 .cb-action--pending .cb-action__icon {
   color: var(--text-muted);
 }

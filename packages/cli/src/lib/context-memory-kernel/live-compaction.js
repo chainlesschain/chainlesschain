@@ -28,7 +28,11 @@ import {
 } from "./message-adapter.js";
 import { JsonlSessionContextPort } from "./jsonl-session-context-port.js";
 import { createCliContextMemoryRuntime } from "./runtime.js";
-import { fileReadProgressBody } from "../read-file-page.js";
+import {
+  collectFileReadProgress,
+  fileReadProgressBody,
+  formatFileReadProgress,
+} from "../read-file-page.js";
 import { projectRuntimeTokenUsage } from "../runtime-usage-ledger.js";
 import { isCompactionHostBase } from "../compaction-host-provenance.js";
 import {
@@ -245,6 +249,102 @@ function boundLocalHandoff(
   // Escaping, embedded read cursors and multi-byte text can still exceed
   // the remaining budget. Keep the initial selection intact in that case.
   return keepLatest && smaller.tokenEstimate > room ? null : smaller;
+}
+
+// A dropped partition can be just one complete tool round. In that case
+// PromptCompressor correctly returns the pair unchanged, but selection will
+// still remove it. Carry only the validated continuation as historical data.
+function recoverReadProgress({
+  droppedMessages,
+  messages,
+  sessionId,
+  summaryOptions,
+  items,
+  planRequest,
+}) {
+  const readIds = new Set(
+    droppedMessages
+      .flatMap((message) => message.tool_calls ?? [])
+      .filter((call) => call?.function?.name === "read_file" && call.id)
+      .map((call) => call.id),
+  );
+  const entries = collectFileReadProgress(
+    droppedMessages.filter(
+      (message) => message.role !== "tool" || readIds.has(message.tool_call_id),
+    ),
+  ).filter(
+    ({ fileVersion, nextRead }) =>
+      fileVersion &&
+      nextRead?.fileVersion === fileVersion &&
+      Number.isSafeInteger(nextRead.limit) &&
+      (nextRead.raw === undefined || typeof nextRead.raw === "boolean") &&
+      (nextRead.hashed === undefined || typeof nextRead.hashed === "boolean") &&
+      Object.keys(nextRead).every((key) =>
+        [
+          "path",
+          "offset",
+          "column",
+          "limit",
+          "fileVersion",
+          "encoding",
+          "raw",
+          "hashed",
+        ].includes(key),
+      ),
+  );
+  if (!entries.length) return {};
+
+  const droppedIds = new Set(
+    summaryOptions.parents.map((parent) => parent.itemId),
+  );
+  const retained = items.filter((item) => !droppedIds.has(item.itemId));
+  // A newer retained read (including EOF or another version) supersedes
+  // the old page. Avoid adding a duplicate if the same range survived.
+  const visible = collectFileReadProgress(
+    contextItemsToMessages(retained, { sessionId }),
+  );
+  const latest = collectFileReadProgress(messages);
+  const pending = entries.filter(
+    (entry) =>
+      latest.some((current) => isDeepStrictEqual(entry, current)) &&
+      !visible.some(
+        (current) =>
+          current.path === entry.path &&
+          current.fileVersion === entry.fileVersion &&
+          isDeepStrictEqual(current.range, entry.range),
+      ),
+  );
+  if (!pending.length) return {};
+  // Use only residual space. In particular a cursor cannot displace the
+  // current task, its latest tool group, or the recovery reserve.
+  const plan = planContext({ ...planRequest, items: retained });
+  const room = plan.selectableBudget - plan.selectedTokens;
+  const count = pending.length;
+  let item;
+  while (pending.length && room > 0) {
+    const candidate = createSummaryContextItem({
+      ...summaryOptions,
+      messages: [{ role: "system", content: formatFileReadProgress(pending) }],
+    });
+    if (candidate.tokenEstimate <= room) {
+      item = candidate;
+      break;
+    }
+    pending.shift();
+  }
+  const kept = item ? pending.length : 0;
+  return {
+    item,
+    stats: {
+      readProgressRetained: kept,
+      ...(kept < count
+        ? {
+            readProgressOmitted: count - kept,
+            readProgressOmittedReason: "input_budget",
+          }
+        : {}),
+    },
+  };
 }
 
 function usageReceipt(stats, provider, model) {
@@ -667,6 +767,22 @@ export async function compactLiveMessagesCanonical(
               degradedReason: "local_handoff_over_budget",
             };
           }
+        }
+        if (!item) {
+          const recovered = recoverReadProgress({
+            droppedMessages,
+            messages,
+            sessionId,
+            summaryOptions,
+            items: initialItems,
+            planRequest: {
+              ...compactionPolicy,
+              sessionHead: context.inputHead,
+            },
+          });
+          item = recovered.item;
+          if (recovered.stats)
+            summaryStats = { ...summaryStats, ...recovered.stats };
         }
         return {
           items: item ? [item] : [],

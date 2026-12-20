@@ -147,7 +147,11 @@ export function registerCommandCommand(program) {
         if (resolvedModel) {
           const { maybeWarnDeprecatedModel } =
             await import("../lib/model-deprecation.js");
-          maybeWarnDeprecatedModel({ model: resolvedModel });
+          maybeWarnDeprecatedModel({
+            model: resolvedModel,
+            provider: llmOpts.provider,
+            baseUrl: llmOpts.baseUrl,
+          });
         }
         const { runAgentHeadless, parseToolList } =
           await import("../runtime/headless-runner.js");

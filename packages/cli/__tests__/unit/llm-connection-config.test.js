@@ -37,6 +37,32 @@ import {
 import { probeLlmConnection } from "../../src/lib/llm-connection-probe.js";
 import { Readable } from "node:stream";
 describe("LLM custom connection", () => {
+  it("returns saved-model planning limits without the credential or URL", () => {
+    const old = state.config.llm;
+    try {
+      state.config.llm = {
+        provider: "anthropic",
+        model: "claude-fable-5-2",
+        apiKey: "sensitive",
+      };
+      expect(readLlmConnection().capabilities).toEqual({
+        contextWindowTokens: 1000000,
+        windowSource: "official-model-docs",
+        advertisedMaxOutputTokens: 128000,
+        runtimeVerified: false,
+      });
+      state.config.llm.baseUrl = "https://gateway.example/v1";
+      state.config.llm.model = "claude-opus-4-1-20250805";
+      const { capabilities } = readLlmConnection();
+      expect(capabilities).toMatchObject({
+        windowSource: "provider-default",
+        retirement: { state: "unverified" },
+      });
+      expect(JSON.stringify(capabilities)).not.toMatch(/gateway|sensitive/);
+    } finally {
+      state.config.llm = old;
+    }
+  });
   it("returns non-secret UI configuration and rejects incompatible LK models", () => {
     expect(readLlmConnection()).toMatchObject({
       provider: "openai",

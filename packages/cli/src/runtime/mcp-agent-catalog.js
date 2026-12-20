@@ -195,7 +195,11 @@ function refresh(result, records) {
   if (!(result.mcpClient.servers instanceof Map)) return;
   let changed = false;
   for (const [name, record] of records) {
-    if (record.initializing) continue;
+    if (
+      record.initializing ||
+      result.mcpClient.servers.get(name)?._startupSignal
+    )
+      continue;
     const current = observedEntry(result.mcpClient, name, record);
     if (sameObservation(record.observation, current)) continue;
     const available =

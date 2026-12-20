@@ -869,12 +869,33 @@ export function redactMcpUrl(value) {
   }
 }
 
+// Persist only typed discovery status and a deadline. Never copy a peer's
+// headers, body or an arbitrary RPC error into the retry queue.
+function httpRetryAt(value) {
+  if (typeof value !== "string") return 0;
+  const trimmed = value.trim();
+  const time = /^\d+$/.test(trimmed)
+    ? Date.now() + Number(trimmed) * 1000
+    : Date.parse(trimmed);
+  return Number.isSafeInteger(time) && time > Date.now() ? time : 0;
+}
+
+function discoveryFailure(error, method) {
+  if (
+    error?.code !== "CC_MCP_HTTP_STATUS" ||
+    ![408, 429, 500, 502, 503, 504].includes(error.status)
+  )
+    return null;
+  return { method, status: error.status, retryAt: error.retryAt || 0 };
+}
+
 function mcpTransportError(code, message, details = {}) {
   const error = new Error(message);
   error.code = code;
   error.transport = details.transport || null;
   error.url = details.url ? redactMcpUrl(details.url) : null;
   if (details.status != null) error.status = details.status;
+  if (details.retryAt) error.retryAt = details.retryAt;
   if (details.closeCode != null) error.closeCode = details.closeCode;
   if (details.limitBytes != null) error.limitBytes = details.limitBytes;
   if (details.limitFrames != null) error.limitFrames = details.limitFrames;
@@ -2637,7 +2658,7 @@ export class MCPClient extends EventEmitter {
         sessionId: this._lifecycleSessionId,
         config: sourceConfig,
         reconnect: internal.reconnect === true,
-        explicitEnable: true,
+        explicitEnable: !internal.startupSignal,
       });
     this._lifecycleAttempts.set(name, lifecycleAttempt);
     let tlsMaterial = null;
@@ -2666,6 +2687,7 @@ export class MCPClient extends EventEmitter {
         sourceConfig,
         transportKind,
       );
+      internal.startupSignal?.throwIfAborted();
     } catch (error) {
       this._failLifecycle({ _lifecycleAttempt: lifecycleAttempt }, error);
       throw error;
@@ -2675,6 +2697,7 @@ export class MCPClient extends EventEmitter {
       // Keep the source config (static headers + helper command) so every
       // reconnect can execute the helper afresh instead of reusing credentials.
       config: sourceConfig,
+      _startupSignal: internal.startupSignal,
       transportKind,
       state: ServerState.CONNECTING,
       process: null,
@@ -3337,7 +3360,9 @@ export class MCPClient extends EventEmitter {
           ? initResult.instructions
           : null;
 
-      const cachePolicy = discoveryCachePolicy(entry.config);
+      const cachePolicy = internal.startupSignal
+        ? { enabled: false }
+        : discoveryCachePolicy(entry.config);
       const cacheKey = discoveryCacheKey(name, entry);
       const cached = cachePolicy.enabled
         ? this._discoveryCache.get(cacheKey) || null
@@ -3385,6 +3410,7 @@ export class MCPClient extends EventEmitter {
           if (advertisesTools) {
             toolsDiscoveryFailed = true;
             entry.toolsError = err?.message || String(err);
+            entry._toolDiscoveryFailure = err?.discoveryFailure;
           }
           // else: server did not advertise tools — legitimately none.
         }
@@ -3478,6 +3504,8 @@ export class MCPClient extends EventEmitter {
         desired.add(uri);
       }
 
+      internal.startupSignal?.throwIfAborted();
+      entry._startupSignal = null;
       this._transitionLifecycle(entry, MCP_LIFECYCLE_PHASES.READY, {
         tlsIdentityDigest: entry._tlsIdentityDigest,
       });
@@ -3578,9 +3606,10 @@ export class MCPClient extends EventEmitter {
       }
       entry._httpDispatcher = null;
       this._releaseToolInventory(entry);
-      this.servers.delete(name);
+      if (this.servers.get(name) === entry) this.servers.delete(name);
       if (
         !authRetryUsed &&
+        !internal.startupSignal &&
         sourceConfig.headersHelper &&
         isMcpAuthenticationError(err)
       ) {
@@ -4819,7 +4848,16 @@ export class MCPClient extends EventEmitter {
       try {
         return await this._sendRequest(serverName, method, params);
       } catch (err) {
-        if (i >= attempts || !isTransientMcpError(err)) throw err;
+        if (
+          this.servers.get(serverName)?._startupSignal ||
+          i >= attempts ||
+          !isTransientMcpError(err) ||
+          err?.retryAt > Date.now()
+        ) {
+          const failure = discoveryFailure(err, method);
+          if (failure) err.discoveryFailure = failure;
+          throw err;
+        }
         this.emit("server-retry", {
           name: serverName,
           method,
@@ -4834,6 +4872,8 @@ export class MCPClient extends EventEmitter {
   _sendRequest(serverName, method, params, options = {}) {
     const entry = this.servers.get(serverName);
     if (!entry) return Promise.reject(new Error("Server not available"));
+    if (entry._startupSignal && !options.signal)
+      options = { ...options, signal: entry._startupSignal };
     const callerSignal = options?.signal || null;
     if (callerSignal?.aborted) {
       return Promise.reject(mcpRequestAbortedError(serverName, entry, false));
@@ -5577,6 +5617,7 @@ export class MCPClient extends EventEmitter {
             transport: entry.transportKind,
             url: entry.config?.url,
             status: response.status,
+            retryAt: httpRetryAt(response.headers?.get?.("retry-after")),
           },
         );
       }
@@ -6129,7 +6170,7 @@ export class MCPClient extends EventEmitter {
    * a failed refetch keeps the previous list and waits for the next
    * notification. Emits "tools-changed" / "resources-changed" on update.
    */
-  async _refreshServerList(serverName, kind) {
+  async _refreshServerList(serverName, kind, signal) {
     const entry = this.servers.get(serverName);
     if (!entry) return;
     if (kind === "tools") {
@@ -6155,7 +6196,9 @@ export class MCPClient extends EventEmitter {
               : kind === "resourceTemplates"
                 ? "resources/templates/list"
                 : "resources/list";
-          const result = await this._sendRequest(serverName, method, {});
+          const result = signal
+            ? await this._sendRequest(serverName, method, {}, { signal })
+            : await this._sendRequest(serverName, method, {});
           // A reconnect can replace this entry while the old list request is
           // pending. Never let its late result mutate the replacement's global
           // metadata budget or publish a stale inventory event.
@@ -6169,6 +6212,7 @@ export class MCPClient extends EventEmitter {
           if (kind === "tools") {
             this._replaceToolInventory(serverName, entry, list);
             entry.toolsError = null;
+            entry._toolDiscoveryFailure = null;
             toolCount = list.length;
           } else {
             entry[kind] = list;
@@ -6180,6 +6224,9 @@ export class MCPClient extends EventEmitter {
           refreshed = true;
         } catch (error) {
           if (this.servers.get(serverName) !== entry) return;
+          if (kind === "tools" && entry._toolDiscoveryFailure) {
+            entry._toolDiscoveryFailure = discoveryFailure(error, "tools/list");
+          }
           if (kind === "tools" && isMcpToolMetadataError(error)) {
             entry.toolsError = error.message;
             this.emit("server-error", {
@@ -6223,12 +6270,12 @@ export class MCPClient extends EventEmitter {
   }
 
   /** Refresh discovery for an existing connection, without restarting it. */
-  async refreshTools(serverName) {
+  async refreshTools(serverName, { signal } = {}) {
     const entry = this.servers.get(serverName);
     if (!entry || entry._listRefresh?.toolsRunning) return false;
     if (entry._discoveryCacheKey)
       this._discoveryCache.delete(entry._discoveryCacheKey);
-    return this._refreshServerList(serverName, "tools");
+    return this._refreshServerList(serverName, "tools", signal);
   }
 
   /**

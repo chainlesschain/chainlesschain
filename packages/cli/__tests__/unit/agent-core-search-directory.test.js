@@ -148,6 +148,79 @@ describe("directory content search", () => {
     expect(JSON.stringify(result).length).toBeLessThan(4096);
   });
 
+  it("distinguishes undecodable text from a miss without listing skipped files", async () => {
+    const root = workspace();
+    const body = "const needle = true;\n";
+    fs.writeFileSync(path.join(root, "sample.txt"), body, "utf16le");
+    const page = await search(root, { pattern: "needle" });
+    expect(page).toMatchObject({
+      matches: [],
+      code: "ERR_SEARCH_INCOMPLETE",
+      truncated: true,
+      undecodableFiles: 1,
+      hasMore: false,
+      nextOffset: null,
+    });
+    expect(page.hint).toMatch(/utf16le/);
+    expect(JSON.stringify(page)).not.toContain("sample.txt");
+    const forced = await executeTool(
+      "search_files",
+      {
+        path: "sample.txt",
+        pattern: "needle",
+        encoding: "utf16le",
+      },
+      { cwd: root },
+    );
+    expect(forced.matches).toHaveLength(1);
+  });
+
+  it("keeps valid hits and page offsets while counting only authorized undecodable text", async () => {
+    const root = workspace();
+    const body = "needle";
+    const unmarked = Buffer.from(body, "utf16le");
+    const write = (name, bytes) =>
+      fs.writeFileSync(path.join(root, name), bytes);
+    write("a.bin", Buffer.from([0, 1, 2, 3, 255]));
+    write("b", Buffer.from([0, 0, 2, 3, 255]));
+    write("c-private.txt", unmarked);
+    write("d.txt", body);
+    write("secrets.yaml", unmarked);
+    write("z.txt", Buffer.from("\ufeff" + body, "utf16le"));
+    const args = { pattern: body, maxMatches: 1 };
+    const options = { sandbox: { policy: { denyRead: ["c-private.txt"] } } };
+    const clean = await search(root, args, options);
+    expect(clean.error).toBeUndefined();
+    expect(clean.undecodableFiles).toBeUndefined();
+    write("e.txt", unmarked);
+    write("f.txt", Buffer.from([0x61, 0x62, 0xff]));
+    const first = await search(root, args, options);
+    const last = await search(
+      root,
+      { ...args, offset: first.nextOffset },
+      options,
+    );
+    expect(first).toMatchObject({
+      matches: ["d.txt"],
+      hasMore: true,
+      nextOffset: 1,
+    });
+    expect(last).toMatchObject({
+      matches: ["z.txt"],
+      hasMore: false,
+      nextOffset: null,
+    });
+    for (const page of [first, last]) {
+      expect(page).toMatchObject({
+        code: "ERR_SEARCH_INCOMPLETE",
+        undecodableFiles: 2,
+      });
+      expect(JSON.stringify(page)).not.toMatch(
+        /c-private|secrets\.yaml|e\.txt|f\.txt/,
+      );
+    }
+  });
+
   it("skips linked trees and keeps credential content out of every page", async () => {
     const root = workspace(),
       elsewhere = workspace();

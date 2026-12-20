@@ -13,7 +13,7 @@
  *
  * The Anthropic entries below are kept in sync with the authoritative model
  * deprecation table (platform.claude.com/docs/en/about-claude/model-deprecations,
- * verified 2026-06-21). `state` distinguishes "retired" (requests now fail) from
+ * Claude 4 reviewed 2026-12-20). `state` distinguishes "retired" from
  * "deprecated" (still works, not recommended, has a retirement date).
  *
  * Design constraints (this project hates model-id churn noise):
@@ -31,6 +31,43 @@
  */
 
 import chalk from "chalk";
+import { isOfficialModelBaseUrl } from "./model-capabilities.js";
+
+// Claude Code 2.1.353 lists separate dates for the two partner APIs.
+// https://github.com/anthropics/claude-code/releases/tag/v2.1.353
+const OPUS_41 = "claude-opus-4-1-20250805";
+const bedrockIds = new Set([
+  "anthropic.claude-opus-4-1-20250805-v1:0",
+  "us.anthropic.claude-opus-4-1-20250805-v1:0",
+]);
+const vertexId = "claude-opus-4-1@20250805";
+
+function anthropicRoute(provider, baseUrl) {
+  if (provider === "anthropic" && isOfficialModelBaseUrl(provider, baseUrl))
+    return "Claude API";
+  if (!baseUrl && provider === "bedrock") return "Amazon Bedrock";
+  if (!baseUrl && provider === "vertex") return "Vertex AI";
+  if (typeof baseUrl !== "string") return null;
+  try {
+    const url = new URL(baseUrl);
+    if (
+      url.protocol !== "https:" ||
+      url.port ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash
+    )
+      return null;
+    if (/^bedrock-runtime\.[a-z0-9-]+\.amazonaws\.com$/u.test(url.hostname))
+      return "Amazon Bedrock";
+    if (/^(?:[a-z0-9-]+-)?aiplatform\.googleapis\.com$/u.test(url.hostname))
+      return "Vertex AI";
+  } catch {
+    // An unknown destination cannot inherit an official retirement date.
+  }
+  return null;
+}
 
 /**
  * Retired / deprecated model snapshots, most-specific first. `id` is matched
@@ -42,23 +79,43 @@ import chalk from "chalk";
  * @type {Array<{id: string, state: "retired"|"deprecated", reason: string, replacement: string}>}
  */
 export const DEPRECATED_MODELS = [
-  // ── Anthropic — Claude 4 family (EXACT dated ids only; prefixes would hit
-  //    the active claude-opus-4-8 / -4-7 / -4-6 / -4-5-20251101 / sonnet-4-6 /
-  //    sonnet-4-5-20250929 / haiku-4-5-20251001 models) ──────────────────────
+  // Claude 4 snapshots require exact dated IDs.
   {
-    id: "claude-opus-4-1-20250805",
+    id: "claude-opus-4-5-20251101",
     state: "deprecated",
-    reason: "Anthropic deprecated Claude Opus 4.1 (retires 2026-08-05)",
+    deprecatedAt: "2026-11-23",
+    retiredAt: "2027-01-22",
+    reason: "Claude Opus 4.5",
+    replacement: "claude-opus-5-5",
+  },
+  {
+    id: "claude-sonnet-4-5-20250929",
+    state: "retired",
+    deprecatedAt: "2026-09-30",
+    retiredAt: "2026-11-30",
+    reason: "Claude Sonnet 4.5",
+    replacement: "claude-sonnet-5-5",
+  },
+  {
+    id: OPUS_41,
+    state: "retired",
+    deprecatedAt: "2026-06-05",
+    retiredAt: "2026-08-05",
+    reason: "Claude Opus 4.1",
     replacement: "claude-opus-4-8",
   },
   {
     id: "claude-opus-4-20250514",
+    deprecatedAt: "2026-04-14",
+    retiredAt: "2026-06-15",
     state: "retired",
     reason: "Anthropic retired the original Claude Opus 4 snapshot",
     replacement: "claude-opus-4-8",
   },
   {
     id: "claude-sonnet-4-20250514",
+    deprecatedAt: "2026-04-14",
+    retiredAt: "2026-06-15",
     state: "retired",
     reason: "Anthropic retired the original Claude Sonnet 4 snapshot",
     replacement: "claude-sonnet-4-6",
@@ -182,12 +239,56 @@ export const DEPRECATED_MODELS = [
  * @returns {{id: string, state: string, reason: string, replacement: string}|null}
  *          the matched entry (with `id` = the configured model), or null.
  */
-export function checkModelDeprecation(modelId) {
+export function checkModelDeprecation(
+  modelId,
+  { provider, baseUrl, now = Date.now() } = {},
+) {
   if (!modelId || typeof modelId !== "string") return null;
   const norm = modelId.trim().toLowerCase();
   if (!norm) return null;
   for (const entry of DEPRECATED_MODELS) {
     const pat = entry.id.toLowerCase();
+    if (entry.retiredAt) {
+      const bedrock = entry.id === OPUS_41 && bedrockIds.has(modelId);
+      const vertex = entry.id === OPUS_41 && modelId === vertexId;
+      if (entry.id !== modelId && !bedrock && !vertex) continue;
+      const service = anthropicRoute(provider ?? "anthropic", baseUrl);
+      const partner =
+        entry.id === OPUS_41 &&
+        ((service === "Amazon Bedrock" && !vertex) ||
+          (service === "Vertex AI" && !bedrock));
+      if (!partner && (service !== "Claude API" || bedrock || vertex)) {
+        return {
+          id: modelId,
+          state: "unverified",
+          reason: "Check availability with the configured endpoint",
+        };
+      }
+      const retiredAt = partner
+        ? service === "Amazon Bedrock"
+          ? "2027-01-08"
+          : "2026-09-14"
+        : entry.retiredAt;
+      const instant = new Date(now).getTime();
+      const noticeFrom = partner
+        ? service === "Amazon Bedrock"
+          ? "2026-12-18"
+          : retiredAt
+        : entry.deprecatedAt;
+      if (!Number.isFinite(instant) || instant < Date.parse(noticeFrom))
+        return null;
+      const retired = instant >= Date.parse(retiredAt);
+      return {
+        id: modelId,
+        service,
+        state: retired ? "retired" : "deprecated",
+        retiredAt,
+        reason: `${service} ${retired ? "retired this snapshot on" : "will retire this snapshot on"} ${retiredAt}`,
+        replacement: partner
+          ? "a supported model on this platform"
+          : entry.replacement,
+      };
+    }
     if (norm === pat || norm.startsWith(pat)) {
       return { ...entry, id: modelId };
     }
@@ -202,6 +303,8 @@ export function checkModelDeprecation(modelId) {
  * @returns {string}
  */
 export function formatModelDeprecationWarning(info) {
+  if (info.state === "unverified")
+    return `Warning: model "${info.id}" has a provider-specific retirement date. ${info.reason}. (CC_MODEL_NOTICE=0 to hide)`;
   const verb = info.state === "retired" ? "has been retired" : "is deprecated";
   return (
     `Warning: model "${info.id}" ${verb} — ${info.reason}. ` +
@@ -231,9 +334,13 @@ export function maybeWarnDeprecatedModel(opts = {}) {
   const out = { warned: false, info: null };
   try {
     if (env.CC_MODEL_NOTICE === "0") return out;
-    const info = checkModelDeprecation(opts.model);
+    const info = checkModelDeprecation(opts.model, opts);
     if (!info) return out;
-    const key = String(opts.model).toLowerCase();
+    const key = [
+      String(opts.model).toLowerCase(),
+      info.service,
+      info.state,
+    ].join("|");
     if (seen.has(key)) {
       out.info = info;
       return out;

@@ -9,6 +9,8 @@ import "../helpers/test-model-egress.js";
  * dispatches (permission mode, auto-checkpoint, expandFileRefs).
  */
 import path from "node:path";
+import fs from "node:fs";
+import os from "node:os";
 import { describe, it, expect, vi } from "vitest";
 import { Command } from "commander";
 
@@ -64,6 +66,180 @@ describe("resolveDiffArgs", () => {
       "src/a.js",
       "src/b.js",
     ]);
+  });
+});
+
+describe("review input and execution boundaries", () => {
+  const fixture = (git) => ({
+    git,
+    loadConfig: () => ({}),
+    applyConfigLlmDefaults: vi.fn(),
+    runAgentHeadless: vi.fn(async () => ({ result: "[]", exitCode: 0 })),
+    writeOut: vi.fn(),
+    writeErr: vi.fn(),
+  });
+
+  it.each(["medium", "high"])(
+    "preserves scoped NUL-delimited new files at %s effort",
+    async (effort) => {
+      const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "cc-review-"));
+      try {
+        fs.mkdirSync(path.join(cwd, "src"));
+        fs.writeFileSync(path.join(cwd, "outside.txt"), "OUTSIDE_MARKER");
+        const files = ["src/新 文件.js", "other name.txt"];
+        const paths = ["src/", "other name.txt"];
+        let names = "";
+        const deps = fixture(
+          vi.fn((args) => {
+            if (args[0] === "rev-parse") return "true";
+            if (args[0] === "diff") return "";
+            expect(args).toEqual([
+              "ls-files",
+              "--others",
+              "--exclude-standard",
+              "-z",
+              "--",
+              ...paths,
+            ]);
+            return names;
+          }),
+        );
+        expect((await runReview({ cwd, paths, effort }, deps)).empty).toBe(
+          true,
+        );
+        expect(deps.runAgentHeadless).not.toHaveBeenCalled();
+        files.forEach((name, i) =>
+          fs.writeFileSync(path.join(cwd, name), "BODY_MARKER_" + i),
+        );
+        names = files.join("\0") + "\0";
+        await runReview({ cwd, paths, effort }, deps);
+        expect(deps.runAgentHeadless).toHaveBeenCalledTimes(
+          effort === "high" ? 4 : 1,
+        );
+        for (const [{ prompt }] of deps.runAgentHeadless.mock.calls) {
+          expect(prompt).not.toContain("OUTSIDE_MARKER");
+          for (const [i, name] of files.entries()) {
+            expect(prompt).toContain(name);
+            expect(prompt.split("BODY_MARKER_" + i)).toHaveLength(2);
+          }
+        }
+      } finally {
+        fs.rmSync(cwd, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it.each([
+    { staged: true },
+    { base: "main" },
+    { range: "x..y" },
+    { untracked: false },
+  ])("skips enumeration for %j", async (options) => {
+    const deps = fixture(makeGit());
+    await runReview(options, deps);
+    expect(deps.git.mock.calls.some(([args]) => args[0] === "ls-files")).toBe(
+      false,
+    );
+  });
+
+  it("never broadens an empty pathspec to every file", async () => {
+    const deps = fixture(makeGit());
+    await expect(runReview({ paths: [""] }, deps)).rejects.toThrow("--paths");
+    expect(deps.runAgentHeadless).not.toHaveBeenCalled();
+  });
+
+  it("does not claim an empty diff when enumeration failed", async () => {
+    const deps = fixture((args) => {
+      if (args[0] === "ls-files") throw new Error("enumeration failed");
+      return args[0] === "rev-parse" ? "true" : "";
+    });
+    await expect(runReview({}, deps)).rejects.toThrow("enumeration failed");
+    expect(deps.runAgentHeadless).not.toHaveBeenCalled();
+  });
+
+  it("uses the same pathspec before verifying or anchoring model-supplied files", async () => {
+    const git = vi.fn((args) => {
+      if (args[0] === "rev-parse") return "true";
+      if (args[0] === "ls-files") return "";
+      if (!args.includes("--name-only")) return "patch";
+      expect(args).toEqual(["diff", "--name-only", "-z", "HEAD", "--", "src/"]);
+      return "src/ok.js\0";
+    });
+    const deps = { ...fixture(git), readFileSync: vi.fn() };
+    deps.runAgentHeadless.mockResolvedValue({
+      result: '[{"path":"outside.js","line":1,"body":"out"}]',
+    });
+    const result = await runReview({ paths: ["src/"], effort: "high" }, deps);
+    expect(result.complete).toBe(false);
+    expect(result.failures.map((f) => f.code)).toEqual(
+      Array(4).fill("outside-scope"),
+    );
+    expect(deps.runAgentHeadless).toHaveBeenCalledTimes(4);
+    expect(deps.readFileSync).not.toHaveBeenCalled();
+  });
+
+  it("does not follow a directory link when reading a new file", async () => {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "cc-review-"));
+    try {
+      fs.mkdirSync(path.join(cwd, "other"));
+      fs.writeFileSync(path.join(cwd, "other", "private"), "HIDDEN");
+      fs.symlinkSync(
+        path.join(cwd, "other"),
+        path.join(cwd, "linked"),
+        "junction",
+      );
+      const deps = fixture(makeGit({ untracked: "linked/private\0" }));
+      const result = await runReview({ cwd, effort: "high" }, deps);
+      expect(result.failures).toContainEqual({
+        stage: "input",
+        code: "untracked-unsafe-path",
+      });
+      for (const [{ prompt }] of deps.runAgentHeadless.mock.calls)
+        expect(prompt).not.toContain("HIDDEN");
+    } finally {
+      fs.rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it("surfaces omitted files and keeps their content out of the prompt", async () => {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "cc-review-"));
+    try {
+      fs.writeFileSync(path.join(cwd, "binary"), "\0HIDDEN");
+      fs.writeFileSync(path.join(cwd, "long"), "x".repeat(32000) + "HIDDEN");
+      const deps = fixture(makeGit({ untracked: "binary\0long\0missing\0" }));
+      const r = await runReview(
+        { cwd, effort: "high", outputFormat: "json" },
+        deps,
+      );
+      expect(r).toMatchObject({ isError: true, complete: false, exitCode: 1 });
+      expect(
+        JSON.parse(deps.writeOut.mock.calls[0][0]).failures.map((f) => f.code),
+      ).toEqual([
+        "untracked-binary",
+        "untracked-truncated",
+        "untracked-unreadable",
+      ]);
+      for (const [{ prompt }] of deps.runAgentHeadless.mock.calls)
+        expect(prompt).not.toContain("HIDDEN");
+    } finally {
+      fs.rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects a multi-finder fix before dispatch and accepts an explicit single fix", async () => {
+    const deps = fixture(makeGit());
+    await expect(
+      runReview({ effort: "high", fix: true }, deps),
+    ).rejects.toThrow("--single --fix");
+    await expect(runReview({ multi: true, fix: true }, deps)).rejects.toThrow(
+      "--single --fix",
+    );
+    expect(deps.runAgentHeadless).not.toHaveBeenCalled();
+    await runReview({ effort: "high", single: true, fix: true }, deps);
+    expect(deps.runAgentHeadless.mock.calls[0][0]).toMatchObject({
+      permissionMode: "acceptEdits",
+      autoCheckpoint: true,
+    });
   });
 });
 
@@ -442,6 +618,16 @@ describe("runReviewComment", () => {
     expect(deps.runAgentHeadless.mock.calls[0][0].permissionMode).toBe("plan");
   });
 
+  it("accepts a complete finding that contains a code example", async () => {
+    const result = JSON.stringify([
+      { path: "a.js", line: 3, body: "```js\nexample()\n```" },
+    ]);
+    const deps = commentDeps({ runAgentHeadless: async () => ({ result }) });
+    const r = await runReviewComment({ cwd: "/repo" }, deps);
+    expect(r.complete).toBe(true);
+    expect(r.findings).toHaveLength(1);
+  });
+
   it("propagates a missing-PR error", async () => {
     const deps = commentDeps({
       gh: vi.fn(() => {
@@ -450,6 +636,30 @@ describe("runReviewComment", () => {
     });
     await expect(runReviewComment({ cwd: "/repo" }, deps)).rejects.toThrow(
       /no open PR/,
+    );
+  });
+
+  it.each([
+    { result: "truncated..." },
+    { result: "```json\n[]\n```\n[truncated" },
+    { result: '[{"path":[],"line":2}]' },
+    { result: '[{"path":"a","line":true}]' },
+    { result: '[{"path":"a","line":1,"body":{}}]' },
+    { result: '[{"path":"outside","line":1}]' },
+    { result: '[{"path":"a","line":1},{}]' },
+    { result: "[]", isError: true },
+    { result: "[]", exitCode: 1 },
+  ])("blocks incomplete comment input %j", async (outcome) => {
+    const deps = commentDeps({ runAgentHeadless: async () => outcome });
+    const r = await runReviewComment({ cwd: "/repo", paths: ["src/"] }, deps);
+    expect(r).toMatchObject({
+      findings: [],
+      complete: false,
+      isError: true,
+      exitCode: 1,
+    });
+    expect(deps.git.mock.calls.find(([args]) => args[0] === "diff")[0]).toEqual(
+      ["diff", "--end-of-options", "main...HEAD", "--", "src/"],
     );
   });
 

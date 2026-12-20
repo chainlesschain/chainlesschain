@@ -32,6 +32,9 @@ let previous = "";
 let outputChars = 0;
 let outputBytes = 0;
 let position = 0;
+// A match can start in this window and consume part of the overlap. Keep
+// its exclusive end in file coordinates even when no page break is needed.
+let nextOffset = offset;
 let line = 1;
 let column = 1;
 let pending = "";
@@ -102,7 +105,7 @@ function scan(text, committed, eof = false) {
   const searchable = prefix + text;
   matcher.lastIndex = alignTextOffset(
     searchable,
-    Math.max(prefix.length, offset - position + prefix.length),
+    Math.max(prefix.length, nextOffset - position + prefix.length),
   );
   let match;
   while ((match = matcher.exec(searchable)) !== null) {
@@ -180,9 +183,9 @@ function scan(text, committed, eof = false) {
     if (!match[0].length)
       matcher.lastIndex +=
         searchable.codePointAt(matcher.lastIndex) > 0xffff ? 2 : 1;
-    const next = position + matcher.lastIndex - prefix.length;
+    nextOffset = position + matcher.lastIndex - prefix.length;
     if (hit.contextTruncated || matches.length >= maxMatches)
-      return result(true, next);
+      return result(true, nextOffset);
   }
   return null;
 }
@@ -259,13 +262,14 @@ function scanWindows(eof) {
     let committed = WINDOW;
     if (/[\uD800-\uDBFF]/.test(pending[committed - 1])) committed--;
     const found =
-      position + committed > offset
+      position + committed > nextOffset
         ? scan(pending.slice(0, committed + OVERLAP), committed, eof)
         : null;
     if (found) return found;
     advance(committed);
+    nextOffset = Math.max(nextOffset, position);
     parentPort.postMessage({
-      progress: { matches, nextOffset: Math.max(offset, position) },
+      progress: { matches, nextOffset },
     });
   }
   return eof ? scan(pending, pending.length + 1, true) : null;

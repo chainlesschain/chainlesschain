@@ -1,5 +1,9 @@
 # chainlesschain CLI
 
+## CLI 0.166.194 release candidate
+
+Candidate CLI **0.166.194** pairs with Open VSX **0.37.230** and JetBrains **0.4.244**. After publication, install with `npm i -g chainlesschain@0.166.194 --registry https://registry.npmjs.org`, restart the editor and run `cc --version` and `cc doctor`. This candidate fixes scoped reviews, parallel tool results, MCP discovery and file continuation. VERIFY01 campaigns require separate authorization. Automatic promotion remains under **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
+
 ## Current CLI 0.166.193
 
 CLI **0.166.193** is available on npm and pairs with Open VSX **0.37.229** and JetBrains **0.4.243**. Install with `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org`, restart the host, then run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.193) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.229) · [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330) · [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50438030909)
@@ -1638,6 +1642,8 @@ chainlesschain note revert <id> <ver>   # Revert to version
 
 ### `chainlesschain mcp <action>`
 
+In CLI conversations and headless streaming sessions, a temporary HTTP error during MCP initialization or tool discovery can recover on a later user turn. Recovery honors Retry-After, rechecks the configured source and policy, and never repeats a tool operation. Restart the session after changing the endpoint or credentials. Set `CC_MCP_STARTUP_RETRY=0` to disable automatic recovery between turns.
+
 MCP (Model Context Protocol) server management.
 
 ```bash
@@ -3082,6 +3088,7 @@ Diff-first code review of your working changes (Claude-Code `/code-review` parit
 ```bash
 chainlesschain review                                  # Review working changes (effort: medium)
 chainlesschain review high --paths src/                # Higher effort, limited to paths
+chainlesschain review high --single --fix              # Single reviewer with reversible edits
 chainlesschain review --staged                         # Staged changes only
 chainlesschain review --base main                      # This branch vs a base ref
 chainlesschain review --fix                            # Apply fixes to the working tree (auto-checkpointed)
@@ -3090,7 +3097,11 @@ chainlesschain review --simplify                       # Cleanup-only, no bug hu
 chainlesschain review --comment                        # Post findings as inline PR comments (via gh)
 ```
 
-Options: `-e, --effort <low|medium|high>`, `--range <A..B>`, `--no-untracked`, `--no-checkpoint`, `--model`/`--provider`/`--base-url`/`--api-key`, `--max-turns <n>`, `--dry-run`, `--json`.
+`--paths` filters the initial diff and untracked file list. Reviewers can still inspect surrounding code with their authorized tools. High effort uses multiple read-only reviewers by default. Use `--single --fix` to edit, or `/review medium --fix` in the REPL.
+
+Check the exit code and the multi-review JSON fields `complete` and `failures` before interpreting an empty findings list. Incomplete PR reviews do not post comments.
+
+Other options include `-e, --effort <low|medium|high>`, `--range <A..B>`, `--no-untracked`, `--no-checkpoint`, `--model`/`--provider`/`--base-url`/`--api-key`, `--max-turns <n>`, `--dry-run`, `--json`.
 
 ### `chainlesschain insights [id]`
 

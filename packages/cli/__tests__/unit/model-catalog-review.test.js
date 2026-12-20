@@ -206,7 +206,7 @@ describe("reviewed model catalog drift", () => {
 const latestReview = JSON.parse(
   readFileSync(
     new URL(
-      "../fixtures/model-catalog-review-2026-10-15.json",
+      "../fixtures/model-catalog-review-2026-12-20.json",
       import.meta.url,
     ),
     "utf8",

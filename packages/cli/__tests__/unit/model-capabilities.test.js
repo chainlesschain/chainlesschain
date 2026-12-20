@@ -17,6 +17,79 @@ import {
 
 describe("versioned model capability profiles", () => {
   it.each([
+    ["claude-fable-5-2", 8192],
+    ["claude-sonnet-5-5", 8192],
+    ["claude-opus-5-5", 8192],
+    ["claude-haiku-5-5", 4096],
+  ])(
+    "keeps advertised limits independent of requests and endpoints for %s",
+    (model, cap) => {
+      const profile = (overrides = {}) =>
+        resolveModelCapabilityProfile({
+          provider: "anthropic",
+          model,
+          baseUrl: "https://api.anthropic.com/v1",
+          ...overrides,
+        });
+      expect(profile()).toMatchObject({
+        catalogVersion: "2026-12-20",
+        reviewedAt: "2026-12-20",
+        windowSource: "official-model-docs",
+        contextWindowTokens: 1000000,
+        advertisedMaxOutputTokens: 128000,
+        runtimeVerified: false,
+        requestMaxOutputTokens: cap,
+        plannedOutputReserveTokens: cap,
+      });
+      expect(profile({ maxOutputTokens: 256000 }).requestMaxOutputTokens).toBe(
+        model === "claude-haiku-5-5" ? 128000 : cap,
+      );
+      expect(profile({ contextMemoryModelWindowTokens: 64000 })).toMatchObject({
+        contextWindowTokens: 64000,
+        windowSource: "explicit-override",
+      });
+      for (const overrides of [
+        { baseUrl: "https://api.vv666.ai/v1" },
+        { baseUrl: "https://proxy.example/v1" },
+        { model: model + "-alias" },
+      ])
+        expect(profile(overrides)).toMatchObject({
+          contextWindowTokens: 200000,
+          windowSource: "provider-default",
+          advertisedMaxOutputTokens: null,
+          sources: [],
+        });
+    },
+  );
+
+  it("prices Fable 5.2 standard and cache usage independently of older aliases", () => {
+    const target = { provider: "anthropic", model: "claude-fable-5-2" };
+    expect(lookupRate(target.provider, target.model)).toMatchObject({
+      in: 8,
+      out: 40,
+      pattern: target.model,
+    });
+    expect(lookupRate(target.provider, "claude-fable-5-1")).toMatchObject({
+      in: 10,
+      out: 50,
+    });
+    expect(lookupRate(target.provider, target.model + "-custom")).toBeNull();
+    expect(
+      estimateCost({
+        ...target,
+        inputTokens: 1000,
+        outputTokens: 100,
+        cacheReadTokens: 1000,
+        cacheCreationTokens: 2000,
+        cacheCreation5mTokens: 1000,
+        cacheCreation1hTokens: 1000,
+      }).totalCost,
+    ).toBeCloseTo(0.0382, 10);
+    expect(estimateCost({ ...target, cacheCreationTokens: 1 }).matched).toBe(
+      false,
+    );
+  });
+  it.each([
     ["gpt-6.2-sol", 2, 10],
     ["gpt-6.3-astra", 8, 40],
   ])(

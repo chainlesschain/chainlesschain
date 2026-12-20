@@ -3,6 +3,7 @@ import { defineStore } from "pinia";
 import { ref, reactive, computed } from "vue";
 import { useWsStore } from "./ws.js";
 import { createChatDelivery } from "./chat-delivery.js";
+import { pairToolEvent } from "../shared/tool-event-pairing.mjs";
 import {
   MessageType,
   createIntentConfirmationMessage,
@@ -99,6 +100,11 @@ const DOT_TO_LEGACY_TYPE = {
   "tool.call.started": "tool-executing",
   "tool.call.completed": "tool-result",
   "tool.call.failed": "tool-result",
+  "tool.call.skipped": "tool-result",
+  "tool-blocked": "tool-result",
+  "tool-skipped": "tool-result",
+  "tool-error": "tool-result",
+  "session.interrupted": "session-interrupted",
   "slot.filling": "question",
   question_request: "question",
   "question.requested": "question",
@@ -376,13 +382,17 @@ export const useChatStore = defineStore("chat", () => {
       return;
     }
     // Unified envelopes alias eventId as id, even without a requestId.
-    const requestId = msg.requestId || (!msg.eventId && msg.id);
+    const requestId =
+      type === "session-interrupted"
+        ? p.interruptedRequestId || msg.interruptedRequestId || msg.requestId
+        : msg.requestId || (!msg.eventId && msg.id);
     if (
       ![
         "response-token",
         "response-complete",
         "tool-executing",
         "tool-result",
+        "session-interrupted",
         "error",
       ].includes(type) ||
       !transport.acceptEvent(sessionId, requestId, type, msg.code || p.code)
@@ -413,24 +423,26 @@ export const useChatStore = defineStore("chat", () => {
           (item) => item.role !== "tool",
         ).length;
       }
-    } else if (type === "tool-executing") {
-      msgs.push({
-        role: "tool",
-        tool: msg.tool || p.tool || p.toolName || "unknown",
-        input: msg.input || p.input || p.args || null,
-        status: "running",
-        timestamp: Date.now(),
-      });
-      setSessionLoading(sessionId, true);
-    } else if (type === "tool-result") {
-      const toolName = msg.tool || p.tool || p.toolName || "unknown";
-      const last = [...msgs]
-        .reverse()
-        .find((item) => item.role === "tool" && item.tool === toolName);
-      if (last) {
-        last.result = msg.result || p.result || p.output || null;
-        last.status = "done";
-      }
+    } else if (type === "tool-executing" || type === "tool-result") {
+      const paired = pairToolEvent(
+        msgs.filter((row) => row.role === "tool"),
+        msg,
+        requestId || transport.activeRequest(sessionId) || null,
+      );
+      if (!paired) return;
+      const { row, fields, input } = paired;
+      if (fields.status === "completed") fields.status = "done";
+      if (row) Object.assign(row, fields);
+      else
+        msgs.push({
+          role: "tool",
+          ...fields,
+          input: input ?? null,
+          timestamp: Date.now(),
+        });
+      if (type === "tool-executing") setSessionLoading(sessionId, true);
+    } else if (type === "session-interrupted") {
+      transport.finish(sessionId, true);
     } else if (type === "error") {
       transport.finish(sessionId, true);
       const errMsg = msg.message || p.message || "Unknown error";

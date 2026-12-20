@@ -889,10 +889,16 @@ function createVscodeEditorFacade(vscode, opts = {}) {
           reason: reviewPlan.skipped[0]?.reason || "no changes",
         });
       }
-      // Baseline per path for the accept-time drift gate (normalize() stores
-      // null when the caller sent no baseline → gate stays inert for those).
+      // The left pane can be the live document when the caller omitted the
+      // baseline. Freeze what it showed before waiting for the user's choice.
       const baselineByPath = new Map(
-        changed.map((f) => [f.path, f.originalText]),
+        changed.map((f) => [
+          f.path,
+          f.originalText ??
+            (f.operation === "modify"
+              ? currentTextForDrift(vscode, f.path)
+              : null),
+        ]),
       );
       // Write the chosen files, skipping any whose disk drifted from the
       // reviewed baseline and whose overwrite the user declined.
@@ -903,17 +909,25 @@ function createVscodeEditorFacade(vscode, opts = {}) {
         const appliedOperations = [];
         for (const w of writes) {
           const baseline = baselineByPath.get(w.path);
-          const ok = await confirmDriftOverwrite(
-            vscode,
-            w.path,
-            typeof baseline === "string" ? baseline : undefined,
-          );
-          if (!ok) {
-            skippedConflicts.push(w.path);
-            continue;
-          }
           try {
+            // An overwrite confirms only the revision seen at the prompt.
+            // Recheck both buffer and disk after openTextDocument resolves.
+            const state =
+              w.operation === "modify"
+                ? captureReviewState(vscode, w.path)
+                : null;
+            const ok = await confirmDriftOverwrite(
+              vscode,
+              w.path,
+              baseline,
+              state,
+            );
+            if (!ok) {
+              skippedConflicts.push(w.path);
+              continue;
+            }
             let writtenPath = w.path;
+            const operation = multiDiffOperationRecord(w);
             if (w.operation === "delete") {
               deleteReviewedFile(w.path);
             } else if (w.operation === "rename") {
@@ -931,14 +945,16 @@ function createVscodeEditorFacade(vscode, opts = {}) {
               assertLifecycleSource(w.path);
               fs.chmodSync(w.path, normalizeFileMode(w.newMode));
             } else {
-              await applyTextToFile(
+              const saved = await applyTextToFile(
                 vscode,
                 vscode.Uri.file(w.path),
                 w.modifiedText,
+                { operation: w.operation, state },
               );
+              if (saved !== w.modifiedText) operation.changedOnSave = true;
             }
             written.push(writtenPath);
-            appliedOperations.push(multiDiffOperationRecord(w));
+            appliedOperations.push(operation);
           } catch (error) {
             failedOperations.push({
               ...multiDiffOperationRecord(w),
@@ -964,6 +980,8 @@ function createVscodeEditorFacade(vscode, opts = {}) {
       ) => {
         const out = {
           outcome: "accepted",
+          selected:
+            written.length + skippedConflicts.length + failedOperations.length,
           applied: written.length,
           total: changed.length,
           appliedOperations,
@@ -2111,12 +2129,12 @@ function singleDiffBaselineIsCurrent(vscode, path, baseline, operation) {
  * live file) or a missing/unreadable file that isn't open (nothing to
  * clobber) → true, and no prompt is ever shown.
  */
-async function confirmDriftOverwrite(vscode, path, baselineText) {
+async function confirmDriftOverwrite(vscode, path, baselineText, state = null) {
   if (typeof baselineText !== "string") return true;
-  const current = currentTextForDrift(vscode, path);
+  const current = state ? state.buffer : currentTextForDrift(vscode, path);
   if (current === null) return true; // new/deleted file — nothing to clobber
   const verdict = checkApplySafety({ baselineText, currentDiskText: current });
-  if (verdict.safe) return true;
+  if (verdict.safe && (!state || state.disk === baselineText)) return true;
   const overwrite = vscode.l10n.t("Overwrite");
   let pick;
   try {
@@ -2134,6 +2152,17 @@ async function confirmDriftOverwrite(vscode, path, baselineText) {
   return pick === overwrite;
 }
 
+function captureReviewState(vscode, path) {
+  const stat = fs.statSync(path);
+  if (!stat.isFile() || stat.size > MAX_REVIEW_FILE_BYTES)
+    throw new Error("The reviewed file is unavailable or too large");
+  const disk = fs.readFileSync(path, "utf8");
+  const buffer =
+    getOpenFileDocument(vscode, path)?.getText() ??
+    disk.replace(/^\uFEFF/u, "");
+  return { disk, buffer };
+}
+
 /**
  * Replace a file's whole content with `text` and save. Prefers a WorkspaceEdit
  * (keeps VS Code's undo history); falls back to a direct write for files VS
@@ -2149,16 +2178,20 @@ async function applyTextToFile(vscode, fileUri, text, review = null) {
       throw error;
     }
   }
+  let doc;
   try {
-    const doc = await vscode.workspace.openTextDocument(fileUri);
+    doc = await vscode.workspace.openTextDocument(fileUri);
     if (
       review &&
-      !singleDiffBaselineIsCurrent(
-        vscode,
-        fileUri.fsPath,
-        review.baseline,
-        review.operation,
-      )
+      (review.state
+        ? doc.getText() !== review.state.buffer ||
+          safeReadFileOrNull(fileUri.fsPath) !== review.state.disk
+        : !singleDiffBaselineIsCurrent(
+            vscode,
+            fileUri.fsPath,
+            review.baseline,
+            review.operation,
+          ))
     ) {
       throw Object.assign(new Error("The review baseline changed"), {
         code: REASON_DISK_DRIFTED,
@@ -2175,19 +2208,23 @@ async function applyTextToFile(vscode, fileUri, text, review = null) {
     // the disk never changed, so force the fs fallback instead.
     const applied = await vscode.workspace.applyEdit(edit);
     if (!applied) throw new Error("applyEdit rejected");
-    const saved = await doc.save();
-    if (review) {
-      const disk =
-        saved && !doc.isDirty ? safeReadFileOrNull(fileUri.fsPath) : null;
-      if (disk === null)
-        throw new Error("The IDE could not save the reviewed file");
-      if (disk.replace(/^\uFEFF/u, "") !== doc.getText())
-        throw new Error("The saved file differs from the IDE document");
-      return disk;
-    }
   } catch (error) {
     if (review) throw error;
     fs.writeFileSync(fileUri.fsPath, text, "utf8");
+    return text;
+  }
+  // Once the edit landed in the editor, never bypass a failed/cancelled
+  // save by overwriting disk. Keep the user's dirty document for recovery.
+  const saved = await doc.save();
+  if (saved === false || doc.isDirty)
+    throw new Error("The IDE could not save the reviewed file");
+  if (review) {
+    const disk = saved === true ? safeReadFileOrNull(fileUri.fsPath) : null;
+    if (disk === null)
+      throw new Error("The IDE could not save the reviewed file");
+    if (disk.replace(/^\uFEFF/u, "") !== doc.getText())
+      throw new Error("The saved file differs from the IDE document");
+    return disk;
   }
   return text;
 }

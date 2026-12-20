@@ -2,6 +2,10 @@
 
 ChainlessChain agent workspace for VS Code-compatible editors with streaming chat, inline assistance, governed review, sessions, automation, and a localhost MCP bridge.
 
+## Release pairing
+
+Version **0.37.230** recommends CLI **`0.166.194`**. This candidate distinguishes selected files from verified saves and reports failures individually.
+
 ## Current release
 
 <!-- release229-status -->

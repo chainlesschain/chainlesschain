@@ -2,6 +2,10 @@
 
 ## Release compatibility
 
+Plugin **0.4.244** is the current release candidate and recommends `chainlesschain@0.166.194`. It checks saved content against the IDE document and forwards the requested scope in `/review`.
+
+## Previous public release 0.4.243
+
 Plugin **0.4.243** recommends `chainlesschain@0.166.193`. Install the pairing, restart the IDE, and run `cc doctor`. [Marketplace download](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50439803895/attempts/2)
 
 ## Previous public release 0.4.242
