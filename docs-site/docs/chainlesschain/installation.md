@@ -8,7 +8,7 @@
 
 终端 Agent 使用 npm CLI，浏览器工作台由 `cc ui` 启动，IDE 插件安装后连接 CLI。桌面与移动端按操作系统和架构选择独立安装包。仅使用 CLI 和云端模型时，可直接配置模型并开始使用。
 
-[系统概述](./overview) · [本轮升级指南](./cli-ide-update-2026-12-19-193) · [配置说明](./configuration)
+[系统概述](./overview) · [本轮升级指南](./cli-ide-update-2026-12-20-194) · [配置说明](./configuration)
 
 ## 核心特性
 
@@ -49,11 +49,11 @@ Android / iOS 要求按历史产品 .145 的发行源码核对，不能从源码
 ```bash
 node --version
 npm --version
-npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org
+npm i -g chainlesschain@0.166.194 --registry https://registry.npmjs.org
 cc --version
 ```
 
-安装后应显示 `0.166.193`。若 `cc` 指向系统 C 编译器或另一个工具，使用完整命令 `chainlesschain --version`，并核对 npm 全局可执行目录是否在当前终端的 PATH 中。
+安装后应显示 `0.166.194`。若 `cc` 指向系统 C 编译器或另一个工具，使用完整命令 `chainlesschain --version`，并核对 npm 全局可执行目录是否在当前终端的 PATH 中。
 
 ### 2. 初始化 CLI
 
@@ -111,10 +111,10 @@ sudo apt install ./chainlesschain-desktop-vue_5.0.3-alpha.147_amd64.deb
 
 | IDE                | 配套插件版本          | 商店入口                                                                              |
 | ------------------ | --------------------- | ------------------------------------------------------------------------------------- |
-| VS Code 兼容编辑器 | Open VSX **0.37.229** | [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.229) |
+| VS Code 兼容编辑器 | Open VSX **0.37.230** | [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.230) |
 | JetBrains          | **0.4.243**           | [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330)  |
 
-Open VSX **0.37.229** 和 JetBrains **0.4.243** 的推荐 CLI 版本均为 **0.166.193**。 [IDE 指南](./ide-plugin) · [商店状态](./cli-ide-update-2026-12-19-193)
+Open VSX **0.37.230** 推荐 CLI **0.166.194**。JetBrains **0.4.243** 推荐 CLI **0.166.193**。 [IDE 指南](./ide-plugin) · [商店状态](./cli-ide-update-2026-12-20-194)
 
 ## 移动端安装
 
@@ -176,12 +176,12 @@ CLI 默认配置在 `~/.chainlesschain/config.json`；桌面端还存在 Electro
 ### 更新到本页核对的 CLI 版本
 
 ```bash
-npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org
+npm i -g chainlesschain@0.166.194 --registry https://registry.npmjs.org
 chainlesschain --version
 chainlesschain doctor
 ```
 
-按配套 IDE 发布状态核对商店版本，升级后重启聊天宿主。桌面与移动客户端通过各自的安装包独立升级。 [配套 IDE 发布状态](./cli-ide-update-2026-12-19-193)
+按配套 IDE 发布状态核对商店版本，升级后重启聊天宿主。桌面与移动客户端通过各自的安装包独立升级。 [配套 IDE 发布状态](./cli-ide-update-2026-12-20-194)
 
 ### 安装后检查模型配置
 

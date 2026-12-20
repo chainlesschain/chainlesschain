@@ -1,5 +1,9 @@
 # 107. 单一协议 Schema 与自动代码生成
 
+<!-- current-public-release -->
+
+以下按当时的源码和制品记录设计边界。现行配套版本及安装说明见上方链接。
+
 > 状态：**canonical 核心、37-event payload union 与主要生产消费已闭环**｜公开基线：Agent Protocol `0.1.5`、Agent SDK `0.2.4`、CLI `0.166.6`｜Wire Protocol：v1｜更新：2026-08-27
 >
 > payload union 协调发布候选 `2f5b0f263a` 已完成 Protocol `0.1.5`、TypeScript/Python SDK `0.2.4`、CLI `0.166.5` 与 Open VSX `0.37.70` 的不可变标签、CI、provenance 与公网回读；后续 CLI-only `0.166.6@f2a249bf3d` 与 Open VSX `0.37.71@42d516c0dd` 也已完成各自精确发布闭环。包版本与 wire v1 必须分开陈述。
@@ -48,14 +52,14 @@ Agent Protocol 必须作为独立基础模块治理，不能继续只作为 Agen
 
 ## 3. 术语与版本身份
 
-| 身份 | 当前值 | 作用 |
-| --- | --- | --- |
-| Wire Protocol | `1` | 对端能力协商与兼容主线 |
-| Minimum compatible wire version | `1` | 当前实现可安全解释的最低 wire 版本 |
-| 公开 npm 包 | `@chainlesschain/agent-protocol@0.1.5` | 已验证的公开安装基线 |
-| 仓库包清单 | `0.1.5` | 与公开包一致；后续源码仍须独立验证 |
-| Schema digest | `sha256:` 加 64 位十六进制摘要 | 判断 Schema/生成物是否同源 |
-| CLI / SDK 版本 | CLI `0.166.6`、SDK `0.2.4` | 消费者发布身份，与协议包独立 |
+| 身份                            | 当前值                                 | 作用                               |
+| ------------------------------- | -------------------------------------- | ---------------------------------- |
+| Wire Protocol                   | `1`                                    | 对端能力协商与兼容主线             |
+| Minimum compatible wire version | `1`                                    | 当前实现可安全解释的最低 wire 版本 |
+| 公开 npm 包                     | `@chainlesschain/agent-protocol@0.1.5` | 已验证的公开安装基线               |
+| 仓库包清单                      | `0.1.5`                                | 与公开包一致；后续源码仍须独立验证 |
+| Schema digest                   | `sha256:` 加 64 位十六进制摘要         | 判断 Schema/生成物是否同源         |
+| CLI / SDK 版本                  | CLI `0.166.6`、SDK `0.2.4`             | 消费者发布身份，与协议包独立       |
 
 包版本允许在 wire v1 内发布兼容增强、validator 修复和生成器改进。若修改会让既有合法消息失效、改变必填性或枚举语义，则必须进入新的 wire version 设计，不能只提升 npm patch/minor。
 
@@ -101,13 +105,13 @@ Agent Protocol 必须作为独立基础模块治理，不能继续只作为 Agen
 
 `$defs` 按职责承载：
 
-| 类别 | 代表定义 | 设计要求 |
-| --- | --- | --- |
-| 基础值 | `Identifier`、`Digest`、`Timestamp`、`JsonValue` | 限长、格式与 wire name 稳定 |
-| 生命周期 | Thread、Turn、Item | 状态枚举和 revision 语义不可静默改变 |
-| 工具与审批 | tool request/result、`ApprovalDecision`、permission grant | 严格、失败闭合、绑定最小权限 |
+| 类别        | 代表定义                                                             | 设计要求                                    |
+| ----------- | -------------------------------------------------------------------- | ------------------------------------------- |
+| 基础值      | `Identifier`、`Digest`、`Timestamp`、`JsonValue`                     | 限长、格式与 wire name 稳定                 |
+| 生命周期    | Thread、Turn、Item                                                   | 状态枚举和 revision 语义不可静默改变        |
+| 工具与审批  | tool request/result、`ApprovalDecision`、permission grant            | 严格、失败闭合、绑定最小权限                |
 | Agent/Graph | Agent Tree、GraphDefinition/Run、Message、Handoff、Effect、HumanTask | 因果关系、fence、receipt 与内容策略保持显式 |
-| Transport | initialize、capability、request/response/notification | 有界、可协商、未知通知安全透传 |
+| Transport   | initialize、capability、request/response/notification                | 有界、可协商、未知通知安全透传              |
 
 对开放内容使用 `JsonValue` 或受控 `additionalProperties`；对权限、状态和身份对象优先 `additionalProperties: false`。不能为了“前向兼容”把安全敏感结构改成任意对象。
 
@@ -115,13 +119,13 @@ Agent Protocol 必须作为独立基础模块治理，不能继续只作为 Agen
 
 ### 6.1 输出矩阵
 
-| 目标 | 生成文件 | 主要消费者 |
-| --- | --- | --- |
-| TypeScript | `packages/agent-sdk/src/generated/app-protocol.ts` | Agent SDK、VS Code、Web/Node 宿主 |
-| Python | `packages/agent-sdk-python/src/chainlesschain_agent_sdk/generated_app_protocol.py` | Python 自动化、CI 和服务集成 |
-| Kotlin | `packages/agent-protocol/generated/kotlin/CcAgentProtocol.kt` | Android、Wear、JetBrains |
-| Swift | `packages/agent-protocol/generated/swift/CcAgentProtocol.swift` | iOS/macOS 宿主 |
-| JSON Schema 镜像 | `packages/cli/src/generated/cc-agent-protocol.schema.json` | CLI runtime validation |
+| 目标             | 生成文件                                                                           | 主要消费者                        |
+| ---------------- | ---------------------------------------------------------------------------------- | --------------------------------- |
+| TypeScript       | `packages/agent-sdk/src/generated/app-protocol.ts`                                 | Agent SDK、VS Code、Web/Node 宿主 |
+| Python           | `packages/agent-sdk-python/src/chainlesschain_agent_sdk/generated_app_protocol.py` | Python 自动化、CI 和服务集成      |
+| Kotlin           | `packages/agent-protocol/generated/kotlin/CcAgentProtocol.kt`                      | Android、Wear、JetBrains          |
+| Swift            | `packages/agent-protocol/generated/swift/CcAgentProtocol.swift`                    | iOS/macOS 宿主                    |
+| JSON Schema 镜像 | `packages/cli/src/generated/cc-agent-protocol.schema.json`                         | CLI runtime validation            |
 
 ### 6.2 生成器不变量
 
@@ -236,14 +240,14 @@ Schema/生成器变更
 
 ## 11. 消费端迁移策略
 
-| 消费端 | 目标状态 | 当前边界 |
-| --- | --- | --- |
-| TypeScript SDK | 生成类型 + validator + transport client | `KnownAgentStreamEvent` 直接别名生成的 canonical union，无第二份 wire union |
-| Python SDK | 与 TS 同源生成模型和 fixture | 严格 payload union 已生成；开放 dataclass 层只保留 ergonomic dispatch |
-| VS Code / Web | 通过 SDK 或同步生成物消费 | VS Code 生产 mapper 消费生成 inventory；Webview 不获得协议扩权 |
-| JetBrains / Android / Wear | Kotlin 生成绑定 + adapter | JetBrains 与 Android 主要生产入口消费生成 enum/payload；未知事件保持兼容 |
-| iOS/macOS | Swift 生成绑定 + host policy | RemoteSession 消费生成 envelope，原始未知 JSON 继续保留 |
-| Desktop / CLI | boundary validator + canonical state mapping | 共用 causal fixture，Desktop 有界关联 trace，CLI 提供语义投影 |
+| 消费端                     | 目标状态                                     | 当前边界                                                                    |
+| -------------------------- | -------------------------------------------- | --------------------------------------------------------------------------- |
+| TypeScript SDK             | 生成类型 + validator + transport client      | `KnownAgentStreamEvent` 直接别名生成的 canonical union，无第二份 wire union |
+| Python SDK                 | 与 TS 同源生成模型和 fixture                 | 严格 payload union 已生成；开放 dataclass 层只保留 ergonomic dispatch       |
+| VS Code / Web              | 通过 SDK 或同步生成物消费                    | VS Code 生产 mapper 消费生成 inventory；Webview 不获得协议扩权              |
+| JetBrains / Android / Wear | Kotlin 生成绑定 + adapter                    | JetBrains 与 Android 主要生产入口消费生成 enum/payload；未知事件保持兼容    |
+| iOS/macOS                  | Swift 生成绑定 + host policy                 | RemoteSession 消费生成 envelope，原始未知 JSON 继续保留                     |
+| Desktop / CLI              | boundary validator + canonical state mapping | 共用 causal fixture，Desktop 有界关联 trace，CLI 提供语义投影               |
 
 迁移顺序优先安全敏感类型，再迁移生命周期与诊断事件：
 
@@ -293,20 +297,20 @@ JetBrains Marketplace `0.4.100` 已公开并让 chat mapper、raw stdout fallbac
 
 ## 14. 关键文件
 
-| 路径 | 责任 |
-| --- | --- |
-| `packages/agent-protocol/schema/cc-agent-protocol.schema.json` | canonical Schema |
-| `packages/agent-protocol/schema/baselines/v1.json` | wire v1 frozen baseline |
-| `packages/agent-protocol/scripts/generate.mjs` | 多语言确定性生成器 |
-| `packages/agent-protocol/src/validation.mjs` | runtime Schema validator |
-| `packages/agent-protocol/src/compatibility.mjs` | 兼容性分类与 breaking gate |
-| `packages/agent-protocol/test/fixtures/` | 跨语言共享 fixtures |
-| `packages/agent-sdk/src/generated/app-protocol.ts` | TypeScript 生成物 |
-| `packages/agent-sdk-python/src/chainlesschain_agent_sdk/generated_app_protocol.py` | Python 生成物 |
-| `packages/agent-protocol/generated/kotlin/CcAgentProtocol.kt` | Kotlin 生成物 |
-| `packages/agent-protocol/generated/swift/CcAgentProtocol.swift` | Swift 生成物 |
-| `packages/cli/src/generated/cc-agent-protocol.schema.json` | CLI Schema 镜像 |
-| `.github/workflows/agent-protocol-ci.yml` | 三平台协议 CI |
+| 路径                                                                               | 责任                       |
+| ---------------------------------------------------------------------------------- | -------------------------- |
+| `packages/agent-protocol/schema/cc-agent-protocol.schema.json`                     | canonical Schema           |
+| `packages/agent-protocol/schema/baselines/v1.json`                                 | wire v1 frozen baseline    |
+| `packages/agent-protocol/scripts/generate.mjs`                                     | 多语言确定性生成器         |
+| `packages/agent-protocol/src/validation.mjs`                                       | runtime Schema validator   |
+| `packages/agent-protocol/src/compatibility.mjs`                                    | 兼容性分类与 breaking gate |
+| `packages/agent-protocol/test/fixtures/`                                           | 跨语言共享 fixtures        |
+| `packages/agent-sdk/src/generated/app-protocol.ts`                                 | TypeScript 生成物          |
+| `packages/agent-sdk-python/src/chainlesschain_agent_sdk/generated_app_protocol.py` | Python 生成物              |
+| `packages/agent-protocol/generated/kotlin/CcAgentProtocol.kt`                      | Kotlin 生成物              |
+| `packages/agent-protocol/generated/swift/CcAgentProtocol.swift`                    | Swift 生成物               |
+| `packages/cli/src/generated/cc-agent-protocol.schema.json`                         | CLI Schema 镜像            |
+| `.github/workflows/agent-protocol-ci.yml`                                          | 三平台协议 CI              |
 
 ## 15. 相关文档
 

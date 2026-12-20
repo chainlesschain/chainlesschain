@@ -2,7 +2,7 @@
 
 <!-- current-public-release -->
 
-以下为 2026-01-17 的基础架构快照。当前 CLI 与 IDE 的会话、权限和验收实现见 [CLI Runtime](./cli-runtime-current.md)。
+除附录 A 的下载入口已更新外，以下保留 2026-01-17 的基础架构快照。当前 CLI 与 IDE 的会话、权限和验收实现见 [CLI Runtime](./cli-runtime-current.md)。
 
 ## 系统设计文档 v2.14 (更新至 v0.25.0 实际实现状态)
 
@@ -6250,106 +6250,17 @@ desktop-app-vue/
 
 ## 附录A: 快速开始指南
 
-### A.1 PC端安装 (Windows)
+### A.1 Windows 与 macOS
 
-```bash
-# 1. 下载安装包
-wget https://github.com/chainlesschain/desktop/releases/latest/ChainlessChain-Setup.exe
+从[桌面下载页](https://www.chainlesschain.com/desktop/)核对当前版本和平台。Windows 可选择安装程序或便携包。macOS 需要区分 Intel 与 Apple Silicon。下载前留意发行说明中的签名和公证状态。
 
-# 2. 运行安装程序
-./ChainlessChain-Setup.exe
+### A.2 Linux
 
-# 3. 插入U盾
+在同一下载页选择 AppImage、Debian / Ubuntu 的 DEB，或 Fedora 系列的 RPM。使用下载得到的实际文件名，核对系统架构和发行清单。各平台资源名包含具体版本号，不能将旧版文件名拼接到最新发行链接。
 
-# 4. 按照向导完成初始化
-```
+### A.3 Android
 
-### A.2 Linux安装 ⭐新增 (v0.20.0)
-
-**支持的发行版**: Ubuntu 20.04+, Debian 11+, Fedora 35+, Arch Linux
-
-**安装方式一: DEB包 (Debian/Ubuntu)**
-
-```bash
-# 1. 下载DEB包
-wget https://github.com/chainlesschain/desktop/releases/latest/chainlesschain_0.20.0_amd64.deb
-
-# 2. 安装
-sudo dpkg -i chainlesschain_0.20.0_amd64.deb
-
-# 3. 修复依赖 (如果有报错)
-sudo apt-get install -f
-
-# 4. 运行应用
-chainlesschain
-```
-
-**安装方式二: RPM包 (Fedora/RHEL/CentOS)**
-
-```bash
-# 1. 下载RPM包
-wget https://github.com/chainlesschain/desktop/releases/latest/chainlesschain-0.20.0.x86_64.rpm
-
-# 2. 安装
-sudo rpm -i chainlesschain-0.20.0.x86_64.rpm
-# 或使用dnf
-sudo dnf install chainlesschain-0.20.0.x86_64.rpm
-
-# 3. 运行应用
-chainlesschain
-```
-
-**安装方式三: ZIP包 (通用)**
-
-```bash
-# 1. 下载ZIP包
-wget https://github.com/chainlesschain/desktop/releases/latest/chainlesschain-linux-x64-0.20.0.zip
-
-# 2. 解压
-unzip chainlesschain-linux-x64-0.20.0.zip -d ~/chainlesschain
-
-# 3. 添加执行权限
-chmod +x ~/chainlesschain/chainlesschain
-
-# 4. 运行
-~/chainlesschain/chainlesschain
-
-# 5. 可选：创建桌面快捷方式
-cat > ~/.local/share/applications/chainlesschain.desktop <<EOF
-[Desktop Entry]
-Name=ChainlessChain
-Exec=$HOME/chainlesschain/chainlesschain
-Icon=$HOME/chainlesschain/resources/icon.png
-Type=Application
-Categories=Utility;
-EOF
-```
-
-**系统要求**:
-
-- 64位系统 (x86_64)
-- 8GB+ RAM (推荐16GB用于本地LLM)
-- 20GB+ 可用磁盘空间
-- GLIBC 2.31+ (Ubuntu 20.04+)
-
-**注意事项**:
-
-- U盾功能当前仅支持Windows,Linux使用模拟模式
-- 推荐使用Docker运行Ollama和Qdrant服务
-- 首次运行需要下载AI模型 (约4GB)
-
-### A.3 移动端安装 (Android)
-
-```bash
-# 1. 从Google Play下载
-# 或下载APK直接安装
-
-# 2. 打开应用,授予权限
-
-# 3. 选择使用SIMKey或U盾 (通过OTG)
-
-# 4. 扫描PC端二维码完成绑定
-```
+在[移动下载页](https://www.chainlesschain.com/mobile/)选择适配设备架构的 APK。移动端与桌面端独立发行，应用内显示的版本可能不同。
 
 ### A.4 第一次使用
 
@@ -7389,7 +7300,7 @@ ChainlessChain PC端桌面应用已达到 **100%完成度**，所有185个功能
 
 本文档v2.5更新已与项目根目录的`CLAUDE.md`和实际代码库保持一致,反映了以下真实信息:
 
-- ✅ 当前版本: v0.16.0
+- ✅ 盘点版本: v0.16.0
 - ✅ 完成度: 96% (生产可用)
 - ✅ 主要应用: desktop-app-vue/ (Electron 39.2.6 + Vue 3.4 + TypeScript)
 - ✅ 核心架构: 335个主进程JS文件, 239个Vue组件, 60张数据库表, 802个IPC接口

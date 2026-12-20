@@ -6,7 +6,7 @@
 
 ## 概述
 
-ChainlessChain CLI 是一个纯 JavaScript 实现的轻量级命令行工具，提供命令覆盖 AI 对话、笔记管理、DID 身份、加密解密、多智能体协作等全部核心功能。通过 `npm install -g` 即可全平台安装，支持 Agent 模式、四层技能系统和完整的系统生命周期管理。
+ChainlessChain CLI 支持 AI 对话、笔记管理、DID 身份、加密解密和多智能体协作。请使用 Node.js 22.12.0 或更高版本及 npm 10 或更高版本安装。
 
 ## 核心特性
 
@@ -143,10 +143,13 @@ CLI 主配置文件位于 `~/.chainlesschain/config.json`，支持通过 `chainl
 
 ## 快速开始
 
+使用 CLI 和浏览器面板时，在终端运行以下命令。需要桌面客户端时，另见[各平台安装](./installation)。
+
 ```bash
-npm install -g chainlesschain@0.166.149 --registry https://registry.npmjs.org
-chainlesschain setup
-chainlesschain start
+npm install -g chainlesschain@latest --registry https://registry.npmjs.org
+cc --version
+cc setup --skip-download --skip-services
+cc ui
 ```
 
 > **短命令别名**: 安装后可使用 `cc`、`clc` 或 `clchain` 代替 `chainlesschain`，例如 `cc setup`、`clchain start`。四个命令完全等价。
@@ -161,7 +164,7 @@ chainlesschain start
 ### 全局安装
 
 ```bash
-npm install -g chainlesschain@0.166.149 --registry https://registry.npmjs.org
+npm install -g chainlesschain@latest --registry https://registry.npmjs.org
 ```
 
 安装后提供 4 个等价命令：

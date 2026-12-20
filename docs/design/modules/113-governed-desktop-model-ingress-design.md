@@ -1,6 +1,10 @@
 # 113 Desktop 受治理模型入口设计
 
-> 状态：Desktop 基础入口、Personal Data Hub resolver/Skill IPC、内嵌 Web Shell、Volcengine function capability 与 Secure Storage IPC/原子恢复源码已落地；当前公开 CLI 为 `0.166.68`，Desktop native 生产部署仍待独立验收
+<!-- current-public-release -->
+
+以下按当时的源码和制品记录设计边界。现行配套版本及安装说明见上方链接。
+
+> 状态：Desktop 基础入口、Personal Data Hub resolver/Skill IPC、内嵌 Web Shell、Volcengine function capability 与 Secure Storage IPC/原子恢复源码已落地；当时公开的 CLI 为 `0.166.68`，Desktop native 生产部署仍待独立验收
 >
 > 核对基线：源码 `main@8e7c45e32e`；最近完成公共 ARM64 证据的祖先为 `45557d27dc`（2026-09-20）
 >

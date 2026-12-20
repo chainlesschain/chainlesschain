@@ -1,6 +1,10 @@
 # 109. Desktop Cowork Skill 执行安全与能力代理设计
 
-> 状态：2026-08-29 已进入 Desktop 源码主线，并在 `ee88125256` 的 exact-SHA 签名 Desktop Skill qualification 中通过；后继 producer 仅接受受保护 `main` 当前 head｜核心源码证据：`a404dad52c`—`2286267dea`、`31d5cfc4d8`—`1d8155e4b4`、`0ac5f13b8e`｜Desktop/native 文件不属于当前 `chainlesschain@0.166.21` npm 包字节
+<!-- current-public-release -->
+
+以下按当时的源码和制品记录设计边界。现行配套版本及安装说明见上方链接。
+
+> 状态：2026-08-29 已进入 Desktop 源码主线，并在 `ee88125256` 的 exact-SHA 签名 Desktop Skill qualification 中通过；后继 producer 仅接受受保护 `main` 当前 head｜核心源码证据：`a404dad52c`—`2286267dea`、`31d5cfc4d8`—`1d8155e4b4`、`0ac5f13b8e`｜Desktop/native 文件不属于当时的 `chainlesschain@0.166.21` npm 包字节
 
 ## 1. 目标与边界
 

@@ -23,8 +23,7 @@ const CLI_VERSION = releaseStatus.recommendedCliVersion;
           Keys never<br/><span class="italic text-ember">leave your device</span>.
         </h1>
         <p class="animate-fade-in-delay-2 mt-8 text-xl text-muted-dark leading-relaxed max-w-3xl">
-          From hardware chip to local model, every layer is built on "data stays put."
-          Not a "we promise not to upload" — a "physically can't upload."
+          Ollama can run a model on your device. If you choose a cloud model, your request and relevant context go to the configured provider. Third-party tools may also access the network.
         </p>
       </div>
     </div>
@@ -103,7 +102,7 @@ const CLI_VERSION = releaseStatus.recommendedCliVersion;
 
           <rect x="720" y="160" width="140" height="60" rx="8" fill="none" stroke="#D97757" stroke-width="1.5" stroke-dasharray="4 4" />
           <text x="790" y="185" text-anchor="middle" class="label" fill="#D97757">Cloud / Servers</text>
-          <text x="790" y="205" text-anchor="middle" class="caption" fill="#D97757">Data never uploaded</text>
+          <text x="790" y="205" text-anchor="middle" class="caption" fill="#D97757">Local inference</text>
           <line x1="730" y1="170" x2="850" y2="210" stroke="#D97757" stroke-width="2" />
           <line x1="850" y1="170" x2="730" y2="210" stroke="#D97757" stroke-width="2" />
 
@@ -191,7 +190,7 @@ const CLI_VERSION = releaseStatus.recommendedCliVersion;
         </div>
         <div>
           <p class="text-xl leading-relaxed mb-4">Sensitive data is forced through local model inference.</p>
-          <p class="prose-muted">LLMManager smart routing: sensitive-tagged content → Ollama; general tasks → user-chosen provider. 14+ cloud LLMs available but never default. All prompt / response history stays local.</p>
+          <p class="prose-muted">Before handling sensitive content, check the model route, endpoint and active tools. For on-device processing, choose a local Ollama instance and review any network-enabled tools.</p>
         </div>
       </div>
 
@@ -266,7 +265,7 @@ const CLI_VERSION = releaseStatus.recommendedCliVersion;
         <div>
           <p class="text-xl leading-relaxed mb-4">Let agents invoke local tools without turning plugin code into ambient authority.</p>
           <p class="prose-muted mb-4">Public npm latest CLI <code>{CLI_VERSION}</code> routes plugin hooks, MCP, LSP, monitors, PTYs, background tasks, and native bins through one Process Broker policy. Linux accepts only attested supported static ELF files for the current architecture, pins the plugin tree by descriptor, and enters a fixed bubblewrap filesystem/network boundary. Windows AppContainer binds the resolver-issued target handle, trusted environment, and policy digest. Copied, replayed, or stale contracts, dynamic loaders, malformed segments, and missing isolation primitives fail before launch. New interactive sessions auto-approve routine tools subject to managed policy, explicit deny rules, and approved plan scope. Use <code>/permissions strict</code> to restore per-tool prompts.</p>
-          <p class="prose-muted mb-4">Plugin management surfaces signature, SBOM, source, and managed-policy summaries. Plugin-bin and plugin-provided MCP usage is attributed by plugin/version without retaining tool arguments. Publication requires the exact release commit to pass CLI CI and CLI Strict Sandbox across Ubuntu, Windows, and macOS.</p>
+          <p class="prose-muted mb-4">Plugin management surfaces signature, SBOM, source, and managed-policy summaries. Plugin-bin and plugin-provided MCP usage is attributed by plugin/version without retaining tool arguments. GitHub Actions checks CLI CI and CLI Strict Sandbox for the npm release commit on Linux, Windows and macOS. If hosted macOS capacity is unavailable, the operator can explicitly defer macOS in both workflows and record the deferral. All Linux and Windows checks must pass. A failed or timed-out check blocks publication.</p>
           <p class="prose-muted mb-4">The 2026-08-31 execution-security closure adds a fixed renderer/main IPC capability manifest, network-denied workspace-write defaults, fail-closed approval/policy persistence, and durable redacted admission before high-risk process creation. External Cowork handlers still require Ed25519 and content-digest revalidation before one-shot isolated workers; bundled-handler network, process, environment, and credential access stays behind Skill- and authority-bound brokers. Exact-SHA qualification is not public native distribution.</p>
           <div class="flex flex-wrap gap-2">
             <span class="chip">fd-bound bubblewrap</span>

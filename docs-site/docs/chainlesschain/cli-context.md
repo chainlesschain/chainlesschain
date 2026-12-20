@@ -1,6 +1,8 @@
 # 上下文窗口分解 — Context Window Breakdown（`cc context`）
 
-> **当前公开版本：CLI `0.166.117` · 状态：只读报表。请求窗口优先读取最近主模型记录；图片字节、视觉 token 规划与实际 usage 分别处理。**
+<!-- current-public-release -->
+
+> **此命令提供只读报表。请求窗口优先读取最近主模型记录；图片字节、视觉 token 规划与实际 usage 分别处理。**
 >
 > [图片预算和恢复边界](./agent-input-and-recovery) · [当前升级步骤](./cli-ide-update-2026-10-23)
 >

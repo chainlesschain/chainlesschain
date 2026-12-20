@@ -508,16 +508,16 @@ const packs = [
   <section class="py-12 border-t border-line">
     <div class="container-wide max-w-4xl">
       <p class="font-mono text-sm text-muted">当前 CLI {CLI_VERSION}</p>
-      <h2 class="mt-3 text-3xl font-bold">排查导入错误，继续读取文件</h2>
-      <p class="mt-5 text-lg text-muted leading-relaxed">Agent 可在上下文压缩后沿游标继续读取大文件。遇到相对命名导入问题时，CLI 使用已有的完整授权读取记录给出诊断。写入被拒绝时，可找到对应的工具调用。</p>
+      <h2 class="mt-3 text-3xl font-bold">限定审阅路径，继续读取大文件</h2>
+      <p class="mt-5 text-lg text-muted leading-relaxed">运行 <code>cc review --paths src/</code> 只检查该目录，包括其中的新文件。JSON 结果会标明检查是否完成。上下文压缩后可以继续读取大文件。如果文件已变化，CLI 会提示原来的读取位置已失效。</p>
       <p class="mt-5 text-lg text-muted leading-relaxed">CLI 在记忆容量、字节与权限修订上限处拒绝变更并保留既有状态。Open VSX {releaseStatus.openVsxVersion} 推荐 CLI {releaseStatus.openVsxRecommendedCliVersion}，图片保存与确认绑定每次页面执行；重载或重启后先检查恢复内容，再明确发送。JetBrains {releaseStatus.jetBrainsMarketplaceVersion} 已公开，推荐 CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}。</p>
       <p class="mt-4 text-muted leading-relaxed">公开 CLI {CLI_VERSION} 已包含有界 Memory v2、索引分页、冻结项目评估与 Linux cgroup2 恢复，来自准确发行提交 {CLI_RELEASE_COMMIT}。双 IDE 显式协议/UI 采集与身份诊断已随配对公开版发行；CLI {CLI_VERSION} 已包含数据投影恢复、回执维护与离线风险/任务描述预览；产品 v5.0.3.140 已包含个人项目的原生确认、受控任务动作与目标验收；组织共享目标、记忆面板和通知已进入产品 .140；后续 Windows 胶囊仅为实验。Linux 持久权限需管理员配置，撤销按 100 ms 轮询；Docker 整包验收仍待完成。</p>
-      <p class="mt-4 text-muted leading-relaxed">VERIFY01 预检会按当前文件内容重新核对修改后的草稿，独立验收反馈保留断言差异上下文。三个定向样本首轮通过 {releaseStatus.verify01Targeted.firstPass}，第二轮修正后累计通过 {releaseStatus.verify01Targeted.afterSecondCorrection}。完整评估需单独授权。 <a class="text-ember hover:underline" href={releaseStatus.verify01Targeted.evidence}>查看验收回执</a></p>
-      <a class="btn-ghost mt-4" href="https://docs.chainlesschain.com/chainlesschain/agent-platform-release.html">版本与升级步骤 ↗</a>
+      <p class="mt-4 text-muted leading-relaxed">VERIFY01 · 预发布候选包的 45 项任务中，44 项完成计分。首稿通过 {releaseStatus.verify01Candidate194.firstPass}，首次修正后为 {releaseStatus.verify01Candidate194.afterFirstCorrection}，第二次修正后为 {releaseStatus.verify01Candidate194.afterSecondCorrection}。Linux CLI 首装仍有 1 项待定。 <a class="text-ember hover:underline" href={releaseStatus.verify01Candidate194.evidence}>查看验收回执</a></p>
+      <a class="btn-ghost mt-4" href={releaseStatus.upgradeGuide}>版本与升级步骤 ↗</a>
     </div>
   </section>
 
-<section class="py-12 border-t border-line"><div class="container-wide max-w-4xl"><p class="font-mono text-sm text-muted">当前 CLI {CLI_VERSION} · 调查与权限保护</p><h2 class="mt-3 text-3xl font-bold">恢复 Issue 调查，保留测试失败证据</h2><p class="mt-5 text-lg text-muted leading-relaxed">Issue 查询、artifact 下载和保存日志解析统一调查预算；同一 Issue 跨网页、CLI 和 API 识别，关联 PR 与工作流保持独立。失败断言、源码位置和测试结论在压缩、重启及任务交接中保留，日志下载成功不会改写失败结论。升级 CLI 后重启 IDE 聊天宿主。</p><a class="btn-ghost mt-4" href="https://docs.chainlesschain.com/chainlesschain/agent-platform-release.html">发布升级指南 ↗</a></div></section>
+<section class="py-12 border-t border-line"><div class="container-wide max-w-4xl"><p class="font-mono text-sm text-muted">当前 CLI {CLI_VERSION} · 调查与权限保护</p><h2 class="mt-3 text-3xl font-bold">恢复 Issue 调查，保留测试失败证据</h2><p class="mt-5 text-lg text-muted leading-relaxed">Issue 查询、artifact 下载和保存日志解析统一调查预算；同一 Issue 跨网页、CLI 和 API 识别，关联 PR 与工作流保持独立。失败断言、源码位置和测试结论在压缩、重启及任务交接中保留，日志下载成功不会改写失败结论。升级 CLI 后重启 IDE 聊天宿主。</p><a class="btn-ghost mt-4" href={releaseStatus.upgradeGuide}>发布升级指南 ↗</a></div></section>
 
   <section class="py-12 border-t border-line">
     <div class="container-wide max-w-4xl">

@@ -2,9 +2,15 @@
 
 <!-- current-public-release -->
 
+### 会话审阅与保存结果
+
+在普通会话输入 `/review` 时，路径和只读要求进入审阅提示。提示不会扩大文件权限。需要 Git 路径筛选和结构化完成状态时，使用 [CLI 审阅入口](../cli-runtime-current.md)。
+
+批量接受要分别记录用户选中的文件与已核实保存的文件。若宿主拒绝其中一个文件的保存，保留已核实的结果并标出未保存项。例如选中两份、仅保存一份，应显示 `partial` 和 `1/2`。重试前先核对未保存的编辑器内容。
+
 <!-- docs-code-git-sync-2026-10-29 -->
 
-## 2026-10-30 当前 .132 公开范围
+## 2026-10-30 历史 .132 公开范围
 
 CLI **0.166.132** / Kernel **0.1.11** / Open VSX **0.37.170** / JetBrains **0.4.187** 已公开核验，发行源码 `772fcdbda85bcf91df95bfced5b476dcf4c74614`。本版增加响应终态完整性和当前真实任务保护；abbe 本机实际运行 **456+10**，后续仅修测试夹具，原 24 个运行时组件字节一致；最终源码的完整云端门禁见发行回执。自动 **34/45** 与辅助 **3 项**分别记账，原 broker 403、Memory 冷 SLO 与历史未决边界保留。PC / mobile **v5.0.3.143** 独立，Microsoft 暂缓。详见[本版设计](../release-runtime-update-2026-10-30-132.md)。
 
@@ -14,7 +20,7 @@ CLI **0.166.132** / Kernel **0.1.11** / Open VSX **0.37.170** / JetBrains **0.4.
 
 两端内置 CLI 配对已核对；JetBrains 更新 `1206001` 已批准、列出且未隐藏。CLI 的本机协议恢复与 MCP 回环测试不替代双 IDE、真实模型及原生 Stop 验收。详见[来源、设计与验收边界](../release-runtime-update-2026-10-29-131.md)。下方日期记录保留历史范围。
 
-## 2026-10-28 当前公开桥接与模型配置
+## 2026-10-28 历史公开桥接与模型配置
 
 > 历史核对（2026-10-28）：CLI **0.166.128** / Open VSX **0.37.166** / JetBrains **0.4.183**，均已公开并完成制品回读，两个 IDE 推荐 `.128`；产品 **v5.0.3.143** 的五平台构建、22 个资产与三套桌面更新元数据已核验。CLI、IDE 与产品分别冻结在 `dfa158e361`、`6551a06c2f`、`036d2b8be2`，Git 主线核对基线为 `d9f2511b95`。以下早期实施计划与旧日期记录保留其历史范围。[公开回执](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release128-public/publication.json)。
 
@@ -32,7 +38,7 @@ CLI 的 `llm-onboarding-catalog.json` 为新连接提供共享推荐；IDE 读�
 >
 > - **VS Code / VSCodium**：`chainlesschain.chainlesschain-ide` **0.37.126** 已在 [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide) 公开并回读可下载；Microsoft VS Code Marketplace 仍未发布。
 > - **JetBrains**：`com.chainlesschain.ide` **0.4.146** 已在 [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge) 公开并回读。
-> - **当前配套 CLI**：公开 CLI 为 **0.166.84**，两端均推荐该版本；CLI、VSIX 和 ZIP 的发布提交均为 `d93c9c9766`，保持各自独立制品身份。两端延续 Workbench、会话恢复及 CLI-authoritative 投影，UI 只提交有界意图，不能成为 authority writer。
+> - **当时配套 CLI**：公开 CLI 为 **0.166.84**，两端均推荐该版本；CLI、VSIX 和 ZIP 的发布提交均为 `d93c9c9766`，保持各自独立制品身份。两端延续 Workbench、会话恢复及 CLI-authoritative 投影，UI 只提交有界意图，不能成为 authority writer。
 > - **App Server 边界**：固定能力客户端只暴露允许的 Thread/Turn 与 lifecycle 方法，不提供任意 request；审批 UI 不可用时 canonical decline，IDE 不得绕过 CLI-owned policy、sandbox、audit 或 durable state。
 > - **源码与市场边界**：VS Code **0.37.127** 正在整合后续 CLI 修复，最新冻结提交与完整门结果见[共享实施状态](https://github.com/longfa/chainlesschain/blob/feature/cli-ide-gap-completion-2026-10-02/docs/research/cli-ide-gap-implementation-2026-09-27.md)，尚未打发布 tag，继续推荐 CLI **0.166.84**。历史 `96cbf6ba56` 的 Strict Sandbox **5/5**、IDE Extensions **18 成功 / 1 正常跳过**已通过，但 CLI CI 的 Windows worker 同提交重跑仍失败；历史成功不转移到新候选，不能标为已发布。本轮未准备新的 JetBrains 生产版本。
 > - **P2-16 协作控制**：两端只读观察本地 Agent Team schema v6 与分布式 queue schema v1；takeover、managed checkpoint recovery 和 side-effect adjudication 必须携带 CLI authority digest、lease/evidence fence，并由 CLI-owned compare-and-swap 路径执行。IDE 文件监听和刷新不能直接改写 authority state。

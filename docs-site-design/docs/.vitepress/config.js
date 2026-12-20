@@ -1,4 +1,5 @@
 import { defineConfig } from "vitepress";
+import { designAliases } from "../../scripts/design-aliases.mjs";
 import {
   configureCurrentRelease,
   currentRelease,
@@ -9,6 +10,8 @@ export default defineConfig({
   description: "去中心化个人AI管理系统 — 系统架构与模块设计文档（面向开发者）",
   lang: "zh-CN",
   ignoreDeadLinks: true,
+  srcExclude: designAliases.srcExclude,
+  buildEnd: designAliases.buildEnd,
   markdown: { config: configureCurrentRelease },
 
   head: [

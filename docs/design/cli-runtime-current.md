@@ -2,11 +2,19 @@
 
 <!-- current-public-release -->
 
+## 审阅、保存与工具结果
+
+CLI 的 `review` 在读取未跟踪文件前先按 Git 路径筛选。范围内没有差异时无需调用模型。请求截断或某一路审阅出错时，调用方须检查 `complete` 和错误列表，不能仅凭问题列表为空判断通过。两款 IDE 的 `/review` 通过会话提示说明范围，仍受既有工具权限约束。
+
+批量接受按实际保存成功的文件计数。若两个文件中只有一个保存成功，界面应报告 `partial` 和 `1/2`。并行调用按会话、请求、轮次和调用标识绑定结果。缺少标识且有多个候选时，保留待处理状态，避免将一个调用的失败显示在另一个调用上。
+
+[IDE 保存边界](./modules/98_IDE桥接对标方案.md) · [Web 工具事件](./modules/75_Web管理面板.md) · [桌面事件处理](./modules/79_Coding_Agent系统.md)
+
 共用 VERIFY01 检查器保留差异行上下文。经明确授权的评估使用供应商上下文上限，区分首轮、最多三轮修正和外部中断。JetBrains 宿主回执保留分阶段延迟，桌面发行分别核验 Windows、Linux 和 macOS 的资产与更新清单。
 
 ## 2026-12-13 历史 CLI 与 IDE 配套运行时
 
-CLI **0.166.186** 配对 Open VSX **0.37.222** 和 JetBrains **0.4.236**。源码搜索可分页，VERIFY01 会核对最近修改的草稿并独立验收修正版。[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-13-186.html) · [验收与缺陷回放](../research/cli/evidence/release186-public/verify01-disposition.md)
+CLI **0.166.186** 配对 Open VSX **0.37.222** 和 JetBrains **0.4.236**。源码搜索可分页，VERIFY01 会核对最近修改的草稿并独立验收修正版。[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-13-186.html) · [验收与缺陷回放](https://github.com/chainlesschain/chainlesschain/blob/f303342f7ad0e421e8334459bfd29cdb337fd2c1/docs/research/cli/evidence/release186-public/verify01-disposition.md)
 
 ## 2026-12-09 历史公开运行时
 
@@ -28,9 +36,9 @@ CLI **0.166.150**、Open VSX **0.37.189**、JetBrains **0.4.204** 已从准确�
 
 本轮没有新增模型任务验收；**NOT_PAID_READY / NOT_ADMITTED / HOLD** 保留。下文带日期段落为对应时点的历史快照。
 
-## 2026-11-10 当前公开范围与主线
+## 2026-11-10 历史公开范围与主线
 
-按 `main@6338e6a1b` 核对：CLI **0.166.146** / Agent Protocol **0.1.13** / Context-Memory Kernel **0.1.12** / Agent SDK **0.2.18** 已公开，Session Core 保持 **0.3.27**。Open VSX **0.37.185** 与已批准列出的 JetBrains **0.4.199** 均推荐 CLI .146；VS Code 发行来源 `2ae832f90` 与 CLI/JetBrains 来源 `daafda2cf` 分别保留。PC/mobile 当前公开 **v5.0.3.145**；.146 仍待修复 Android bundle 携带旧 CLI .145 的问题并完成公开资产核验，其他构建成功不构成发布声明。
+按 `main@6338e6a1b` 核对：CLI **0.166.146** / Agent Protocol **0.1.13** / Context-Memory Kernel **0.1.12** / Agent SDK **0.2.18** 已公开，Session Core 保持 **0.3.27**。Open VSX **0.37.185** 与已批准列出的 JetBrains **0.4.199** 均推荐 CLI .146；VS Code 发行来源 `2ae832f90` 与 CLI/JetBrains 来源 `daafda2cf` 分别保留。当时 PC 和移动端公开版本为 **v5.0.3.145**；.146 仍待修复 Android bundle 携带旧 CLI .145 的问题并完成公开资产核验，其他构建成功不构成发布声明。
 
 本轮运行时包括 Memory 显式 canonical correction、revision/CAS 冲突保护及外部 contentRef 保留拒绝、原生请求类型兼容、MCP 持久结果续接、跨入口输出上限和诊断恢复。Memory 外部内容替换、完整生命周期和多语言真实任务仍有边界。PR #591 仅加强 Codex 分页响应诊断，#572 上游冷扫描缺陷仍未修复；#593 的 rewind 弹窗可见会话锚定修复已合入主线，但未进入来自 `daafda2cf` 的公开 JetBrains .199。详见[本轮设计与发行证据](./release-runtime-update-2026-11-10.md)。
 
@@ -40,13 +48,13 @@ CLI **0.166.150**、Open VSX **0.37.189**、JetBrains **0.4.204** 已从准确�
 
 未发行源码进展：PR #539 新增 CLI 目标显式移交到原生个人项目、原字节备份/冻结及签名作废回执恢复。新目标保持暂停，不继承旧权限；需匹配分支的 CLI、Session Core 和桌面构建，公开 .143/.145 尚不包含。 [移交与签名回退设计](./cli-goal-transfer-source-2026-11-07.md)。
 
-## 2026-11-06 当前 .143 公开范围
+## 2026-11-06 历史 .143 公开范围
 
 CLI **0.166.143** / Session Core **0.3.26** / Open VSX **0.37.179** / JetBrains **0.4.196** 已完成准确提交三平台门禁、正式发布与公开制品核验，两个 IDE 均推荐 CLI .143。新增本地算力配置、端点凭据隔离、创建请求文件、独立 v6 待审授权和 `project-delivery-assistant` 0.3.0。新原生创建与模型草稿仍需匹配的新桌面实现、当前预览与独立原生确认；公开产品 **v5.0.3.145** 来自较早独立源码。详见[本轮设计](./release-runtime-update-2026-11-06-143.md)与[发行证据](https://github.com/longfa/chainlesschain/blob/d2070ce914af8d675191e3492e0ce7db650c79c3/docs/research/cli/evidence/release143-public/README.md)。后文保留历史版本范围。
 
 <!-- docs-code-git-sync-2026-10-29 -->
 
-## 2026-11-02 当前 .138 公开范围
+## 2026-11-02 历史 .138 公开范围
 
 2026-11-03 按 `main@d62866538c` 核对：公开 CLI **0.166.140** 修复损坏工具参数拒绝后的续接及可信图片/推理摘要误判；Open VSX **0.37.176** 已公开，JetBrains **0.4.193** 已上传但公开可用性未核验，当前已核验商店版 **0.4.192** 仍推荐 CLI **0.166.139**。客户端 **v5.0.3.144** 独立公开。后续读取恢复提示与 Web Panel bundle 修复不在 CLI .140 的不可变发行源中。火山 .140 全量 36+9 最终成绩尚未核验；历史 .138 **2/4**、原冻结项目 **41/45** 和跨版本修复项目的 Sol **45/45** 分别保留。**NOT_PAID_READY / NOT_ADMITTED / HOLD** 不变。 详见[本版设计](./release-runtime-update-2026-11-03-140.md)。
 
@@ -62,7 +70,7 @@ CLI **0.166.132** / Kernel **0.1.11** / Open VSX **0.37.170** / JetBrains **0.4.
 
 ## 2026-10-27 历史架构基线
 
-> 2026-10-27 当前公开：CLI **0.166.127**、Open VSX **0.37.165**、JetBrains **0.4.182**，两个 IDE 推荐 `.127`；移动与 PC 产品 **v5.0.3.142** 已公开，22 个资产通过回读。自进化改为可选开启，新安装与旧自动本地部署默认关闭。跨版本累计 **32/45**、**13** 项未完成，本轮未新增模型任务验收；**NOT_PAID_READY / NOT_ADMITTED / HOLD** 保留。
+> 2026-10-27 历史公开：CLI **0.166.127**、Open VSX **0.37.165**、JetBrains **0.4.182**，两个 IDE 推荐 `.127`；移动与 PC 产品 **v5.0.3.142** 已公开，22 个资产通过回读。自进化改为可选开启，新安装与旧自动本地部署默认关闭。跨版本累计 **32/45**、**13** 项未完成，本轮未新增模型任务验收；**NOT_PAID_READY / NOT_ADMITTED / HOLD** 保留。
 
 CLI 发行源 `0377050191`，Open VSX `43eff58a75`，JetBrains `abc3450c13`，产品 `c9881a2b71`；文档核对主线 `6589d0fa33`。Session Core **0.3.24**、Agent SDK **0.2.16**、Kernel **0.1.10**、PDH **0.4.66** 保持独立版本。
 
@@ -138,7 +146,7 @@ remote URL
 
 VS Code `0.37.87` 提供页面优先的 Workbench 总览/版本列表、可分页筛选的只读 Skill Library 与自定义连接入口；JetBrains `0.4.113` 已公开并内置推荐 CLI `0.166.29`。CLI 同时承接读取游标恢复、重复输出抑制、长时间探索后的聚焦恢复和可靠 Stop。
 
-本地 `main@a238e6c245`、GitHub `main@1895749692` 与 Gitee `main@3806866d80` 当前均内置 CLI `0.166.38`。两个远端 head 已包含 Desktop 基础受治理模型入口及 trust-epoch witness 验签缓存；本地后续提交另接通 Desktop Personal Data Hub 的 resolver/Skill IPC 与内嵌 Web Shell，完成后台 worker 与 Desktop Coding Agent bridge 的入口审计，并关闭识别出的 legacy ImageGen 内容入口。CLI/Hub 治理入口已进入公开 npm 制品；该本地 Desktop 源码能力仍不等于已公开 Desktop 安装包。
+本地 `main@a238e6c245`、GitHub `main@1895749692` 与 Gitee `main@3806866d80` 当时均内置 CLI `0.166.38`。两个远端 head 已包含 Desktop 基础受治理模型入口及 trust-epoch witness 验签缓存；本地后续提交另接通 Desktop Personal Data Hub 的 resolver/Skill IPC 与内嵌 Web Shell，完成后台 worker 与 Desktop Coding Agent bridge 的入口审计，并关闭识别出的 legacy ImageGen 内容入口。CLI/Hub 治理入口已进入公开 npm 制品；该本地 Desktop 源码能力仍不等于已公开 Desktop 安装包。
 
 ## 2026-09-06 增量：长任务与治理恢复
 
@@ -173,8 +181,8 @@ VS Code `0.37.87` 提供页面优先的 Workbench 总览/版本列表、可分�
 - `main@458b342f5f` 的瞬态审计读取重试、Windows formal quality Agent 独立 HOME/config/cache、CI 清理稳定性和最终 `1.65` 平台时延比上限晚于 `v-npm-0-166-15`。固定 SHA `db53dc2da4` 的 run `33411796790` 未变为成功，也没有最终 SHA 的三平台 aggregate success/OIDC attestation；发布负责人依据 Windows `1.6379980224 <= 1.65`、全部功能/安全指标通过及离线加权 aggregate `0.6008293973 < 1.5` 显式接受剩余证据风险并关闭 P2-3。该关闭不继承 `0.166.15` 发布授权，也不构成通用豁免先例。
 - `cc serve --app-server` 默认以 stdio JSON-RPC 暴露 initialize、thread start/read/resume/fork、turn start/interrupt、item/approval 通知；默认 JSONL rollout，SQLite 由运行时能力门控，有界队列在过载时失败闭合。`--app-server-websocket` 是强制 token、远程 TLS 与固定子协议的实验入口。
 - `cc team graph inspect|diff|eval` 从 append-only GraphRun 事件生成 Agent/Task/Artifact/Message/Effect/Timeline 投影、time travel、blocked root 与阈值报告；默认不输出 Message/HumanTask 内容。
-- IDE 当前公开版本为 Open VSX `0.37.103` 与 JetBrains Marketplace `0.4.124`，均推荐 CLI `0.166.56` 并保持 CLI-authoritative 投影；精确 IDE 提交 `ac0e61b3cd` 的发布门 `34948682154` / `34948681939` 成功。微软 VS Code Marketplace 仍未发布。
-- CLI/SDK/Protocol 当前公开组合为 `0.166.56/0.2.10 TS + 0.2.8 Python/0.1.10`。Desktop 签名/Skill 资格、真实 UI replay、Codex compatibility 与当前 Desktop 模型入口源码都有各自证据边界，不能替代公共 native 分发、生产 relay 或真实 provider 验收。
+- 当时的 IDE 公开版本为 Open VSX `0.37.103` 与 JetBrains Marketplace `0.4.124`，均推荐 CLI `0.166.56` 并保持 CLI-authoritative 投影；精确 IDE 提交 `ac0e61b3cd` 的发布门 `34948682154` / `34948681939` 成功。微软 VS Code Marketplace 仍未发布。
+- CLI/SDK/Protocol 当时公开组合为 `0.166.56/0.2.10 TS + 0.2.8 Python/0.1.10`。Desktop 签名/Skill 资格、真实 UI replay、Codex compatibility 与当前 Desktop 模型入口源码都有各自证据边界，不能替代公共 native 分发、生产 relay 或真实 provider 验收。
 
 ## 2026-09-04 受治理 Skill 与知识 evolution 公开基线
 
@@ -521,7 +529,7 @@ outcome-unknown dead letter
 - IDE 公开版 Open VSX `0.37.103` / JetBrains Marketplace `0.4.124` 只在插件升级结果为 `activated` 后重载 live session；capability widening 必须先展示新增能力并由用户显式批准，`rolled_back` 或不可读结果保持失败闭合。
 - 两个 IDE 只读观察本地 Agent Team schema v6 与分布式 queue schema v1。takeover、managed checkpoint recovery 和 side-effect adjudication 必须携带精确 authority digest、lease/evidence fence，并通过解析出的 CLI 执行；文件监听与刷新只更新投影，不能绕开 CLI-owned compare-and-swap authority。
 - IDE 还把 CLI-owned session graph 投影到 Sessions Workbench，并提供受 projection revision 约束的 resume/attach、可恢复 GitHub/Gitee/remote/manual delivery，以及绑定 session/workspace/repository/checkpoint/manifest digest 的 rewind/branch timeline。过期按钮与 projection 必须失败闭合。
-- Open VSX 当前公开 `0.37.103`；JetBrains Marketplace 当前公开 `0.4.124`，两端均推荐 CLI `0.166.56`。双端消费 Schema 生成 payload union 并保留未知未来事件，延续 Context Center、权限/副作用证据、Automation Center、durable workflow/Artifact recovery 与无正文协作投影；模型配置写入以脱敏 readback 确认。Microsoft VS Code Marketplace 仍未发布。
+- Open VSX 当时公开 `0.37.103`；JetBrains Marketplace 当前公开 `0.4.124`，两端均推荐 CLI `0.166.56`。双端消费 Schema 生成 payload union 并保留未知未来事件，延续 Context Center、权限/副作用证据、Automation Center、durable workflow/Artifact recovery 与无正文协作投影；模型配置写入以脱敏 readback 确认。Microsoft VS Code Marketplace 仍未发布。
 - Installation Doctor 同时报告 Node/Java、managed CLI 和插件 registry 的离线恢复状态；恢复建议不把不可信工作区加入命令搜索路径。
 
 ### 9. Auto mode 安全分类与标准 OTLP 出口

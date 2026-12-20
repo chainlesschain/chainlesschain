@@ -4,7 +4,7 @@
 
 <!-- docs-code-git-sync-2026-10-29 -->
 
-## 2026-10-30 当前 .132 公开范围
+## 2026-10-30 历史 .132 公开范围
 
 CLI **0.166.132** / Kernel **0.1.11** / Open VSX **0.37.170** / JetBrains **0.4.187** 已公开核验，发行源码 `772fcdbda85bcf91df95bfced5b476dcf4c74614`。本版增加响应终态完整性和当前真实任务保护；abbe 本机实际运行 **456+10**，后续仅修测试夹具，原 24 个运行时组件字节一致；最终源码的完整云端门禁见发行回执。自动 **34/45** 与辅助 **3 项**分别记账，原 broker 403、Memory 冷 SLO 与历史未决边界保留。PC / mobile **v5.0.3.143** 独立，Microsoft 暂缓。详见[本版设计](../release-runtime-update-2026-10-30-132.md)。
 
@@ -14,7 +14,7 @@ CLI **0.166.132** / Kernel **0.1.11** / Open VSX **0.37.170** / JetBrains **0.4.
 
 独立 `verify:` 在作者调用前冻结验收定义与 checker，宿主执行检查并要求本次 invocation 回执；原 `model:` 语义不变。MCP 父子目录缓存隔离，晚连接只接受宿主准入的目录与权限交集。详见[来源、设计与验收边界](../release-runtime-update-2026-10-29-131.md)。下方日期记录保留历史范围。
 
-## 2026-10-28 当前执行与 Goal 边界
+## 2026-10-28 历史执行与 Goal 边界
 
 > 历史核对（2026-10-28）：CLI **0.166.128** / Open VSX **0.37.166** / JetBrains **0.4.183**，均已公开并完成制品回读，两个 IDE 推荐 `.128`；产品 **v5.0.3.143** 的五平台构建、22 个资产与三套桌面更新元数据已核验。CLI、IDE 与产品分别冻结在 `dfa158e361`、`6551a06c2f`、`036d2b8be2`，Git 主线核对基线为 `d9f2511b95`。以下早期实施计划与旧日期记录保留其历史范围。[公开回执](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release128-public/publication.json)。
 

@@ -1,6 +1,8 @@
 # CC App Server 使用指南
 
-> 适用版本：`chainlesschain@0.166.21`、`@chainlesschain/agent-sdk@0.2.8`、`@chainlesschain/agent-protocol@0.1.8`｜传输：stdio（默认）/ WebSocket（experimental）JSON-RPC v1｜适用对象：桌面端、IDE、CI 与自定义 Agent 宿主；App Server pilot/WS 的历史专项 soak 证据仍绑定其原始版本和提交
+<!-- current-public-release -->
+
+> 历史验证组合为 `chainlesschain@0.166.21`、`@chainlesschain/agent-sdk@0.2.8`、`@chainlesschain/agent-protocol@0.1.8`｜传输：stdio（默认）/ WebSocket（experimental）JSON-RPC v1｜适用对象：桌面端、IDE、CI 与自定义 Agent 宿主；App Server pilot/WS 的历史专项 soak 证据仍绑定其原始版本和提交
 
 ## 概述
 
@@ -61,7 +63,7 @@ stdout 只承载协议帧，诊断写入 stderr。App Server 复用 CLI Agent Ke
 ## 安装
 
 ```bash
-npm install --global "chainlesschain@0.166.21"
+npm install --global chainlesschain@latest
 npm install "@chainlesschain/agent-sdk@0.2.8"
 
 cc --version

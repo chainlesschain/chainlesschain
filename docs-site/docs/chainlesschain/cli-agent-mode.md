@@ -456,7 +456,7 @@ cc mcp login https://mcp.example.com/mcp            # 远程 MCP server OAuth �
 
 MCP 资源（`list_mcp_resources` / `read_mcp_resource`）与 prompts（交互 REPL 里的 `/mcp__server__prompt` 斜杠命令）也自动暴露。
 
-大规模 MCP 面（多 server、几十上百工具）下，工具 schema 超过窗口 10%（可配）时自动启用 **Tool Search**：schema 延迟装载、模型经内部 `tool_search` 工具按需检索，prompt cache 保持稳定；`CC_TOOL_SEARCH=1|0|auto` / settings `mcp.toolSearch` 控制。详见 [MCP 服务器管理](./cli-mcp#mcp-tool-search--大规模工具面的上下文治理v0162155)。
+大规模 MCP 面（多 server、几十上百工具）下，工具 schema 超过窗口 10%（可配）时自动启用 **Tool Search**：schema 延迟装载、模型经内部 `tool_search` 工具按需检索，prompt cache 保持稳定；`CC_TOOL_SEARCH=1|0|auto` / settings `mcp.toolSearch` 控制。详见 [MCP 服务器管理](./cli-mcp#mcp-tool-search-—-大规模工具面的上下文治理-v0-162-155)。
 
 ### IDE 桥接 — 自动连接编辑器
 

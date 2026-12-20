@@ -1,5 +1,9 @@
 # IDE 任务过程持久化与新会话交接方案
 
+<!-- current-public-release -->
+
+以下按当时的源码和制品记录设计边界。现行配套版本及安装说明见上方链接。
+
 日期：2026-09-16
 
 发布基线：CLI `0.166.59`、Context/Memory Kernel `0.1.4`、Agent Protocol `0.1.11`、Agent SDK TypeScript/Python `0.2.11/0.2.9`、VS Code `0.37.105`、JetBrains `0.4.126`。上述制品均由精确提交 `a148ec7a575858cfd78f0325c728d80e6524b13c` 构建并已从公开渠道回读。

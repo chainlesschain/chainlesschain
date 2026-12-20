@@ -1,19 +1,19 @@
 # IDE 任务记录与新会话接力
 
+<!-- current-public-release -->
+
 从 CLI `0.166.59`、VS Code `0.37.105` 和 JetBrains `0.4.126` 开始，长任务可以把过程保存为有界 Markdown，并在独立新会话中继续。CLI `0.166.58` 及更早版本不支持此功能。
 
 ## 安装与兼容性
 
-先升级 CLI：
+使用 Node.js 22.12.0 或更高版本，在终端安装 CLI 并检查版本。
 
 ```bash
-npm install --global chainlesschain@0.166.59 --registry https://registry.npmjs.org
+npm install --global chainlesschain@latest --registry https://registry.npmjs.org
 cc --version
 ```
 
-- VSCodium、Cursor 等 Open VSX 客户端：安装 `0.37.105`。
-- 官方 VS Code：从 [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide) 下载 `0.37.105` VSIX，再运行 **Extensions: Install from VSIX...**。
-- JetBrains 2024.2+：在 Marketplace 安装 `0.4.126`。
+从 [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide) 获取 VS Code 扩展。官方 VS Code 可下载 VSIX 后执行 **Extensions: Install from VSIX...**。JetBrains 用户请按 [IDE 插件指南](../chainlesschain/ide-plugin) 核对 Marketplace 公开版本和对应的 CLI 要求。
 
 CLI 与插件应成对升级。旧插件没有接力入口；旧 CLI 会被新版插件明确识别为不支持，不会静默迁移。
 
@@ -55,14 +55,14 @@ Context/Memory Kernel `0.1.4` 的会话检查点是权威状态，Markdown 只�
 
 ## 常见问题
 
-| 情况 | 处理方式 |
-| --- | --- |
-| 提示需要更新 CLI | 升级 CLI 和插件，发送一条消息完成会话初始化后再接力。 |
-| 等待保存超过一分钟 | 旧对话会保留；检查运行中的工具或待处理确认卡，处理后重试。 |
-| 无法保存记录 | 检查项目目录权限、磁盘空间和 Context/Memory 模式。保存失败不会迁移。 |
-| 历史加载失败 | 新会话不会执行任务；确认工作区相同且原会话日志仍存在。 |
-| 手动删除 Markdown | 原会话检查点仍存在时，交接可重新生成 Markdown。 |
-| 文件已被他人修改 | 以当前文件为准，重新核对历史结论后再修改。 |
+| 情况               | 处理方式                                                             |
+| ------------------ | -------------------------------------------------------------------- |
+| 提示需要更新 CLI   | 升级 CLI 和插件，发送一条消息完成会话初始化后再接力。                |
+| 等待保存超过一分钟 | 旧对话会保留；检查运行中的工具或待处理确认卡，处理后重试。           |
+| 无法保存记录       | 检查项目目录权限、磁盘空间和 Context/Memory 模式。保存失败不会迁移。 |
+| 历史加载失败       | 新会话不会执行任务；确认工作区相同且原会话日志仍存在。               |
+| 手动删除 Markdown  | 原会话检查点仍存在时，交接可重新生成 Markdown。                      |
+| 文件已被他人修改   | 以当前文件为准，重新核对历史结论后再修改。                           |
 
 ## 当前范围
 

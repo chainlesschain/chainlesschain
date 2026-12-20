@@ -2,6 +2,8 @@
 
 <!-- current-public-release -->
 
+首次安装请从[安装与首次配置](#安装与首次配置)开始。更新 CLI 后，重启 IDE 聊天宿主并在编辑器内核对实际使用的可执行文件。商店审核与 CLI 发布可能不同步，请按已安装插件的兼容提示选择 CLI。
+
 ## 编辑器内的模型配置与会话恢复
 
 VS Code 的 LK「价格与账单」面板使用已保存的连接查询模型计价、账户余额和实际用量。报价和账单使用算力，本地 Token 估算单独显示。刷新前可在大模型配置页核对渠道和当前模型。[LK 账户配置](./cli-setup)
@@ -81,7 +83,7 @@ VS Code 与 JetBrains 共享 CLI 的模型入门推荐目录，配置读取结�
 
 > 2026-10-13：CLI **0.166.100** 与 Open VSX **0.37.144** 已公开，发行源码 `6a8db627c8`，文档核对主线 `283634169a`。JetBrains **0.4.162** 已上传，公开上架与下载待核验；已核验公开 **0.4.161** 推荐 CLI `.99`。Session Core **0.3.19**、Kernel **0.1.9**、SDK **0.2.14**、PDH **0.4.64** 与产品 **v5.0.3.140** 保持独立版本。 参见[本轮升级与诊断](./cli-ide-update-2026-10-13)。正式 36+9 保持 **NOT_RUN**，完整 native review 为 **NOT_ADMITTED**，自动晋升 **HOLD**；预算 PR #436 未进入本次发行，仍为 **NOT_PAID_READY**。
 
-## 安装与升级
+## 历史安装与升级记录（CLI 0.166.150） {#安装与升级}
 
 CLI **0.166.150** 已通过 [GitHub Actions OIDC 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/43642085522)，准确源码的完整 CLI CI / Strict Sandbox、公开包字节及签名来源均已核验。Open VSX **0.37.189** 已公开且与正式 VSIX 一致；JetBrains **0.4.204** 已公开核验。两款插件推荐 CLI **0.166.150**。
 

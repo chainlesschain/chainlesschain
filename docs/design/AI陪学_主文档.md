@@ -14,6 +14,7 @@
 在 ChainlessChain 现有 Android app 内增加"家庭模式"。一个 app 通过首启角色选择分裂出**家长端**与**孩子端**两个使用面，通过 **特殊好友（FamilyFriend）** 关系绑定彼此。
 
 家长可以：
+
 - 看孩子 app 使用数据 / 操作记录（PDH 复用 + 新增 5-8 个 collector）
 - 与孩子音视频通话 / 静音旁观（WebRTC 复用 signaling + TURN）
 - 拦截危险行为（DPC + Accessibility + VPN + root 兜底，4 层）
@@ -22,6 +23,7 @@
 - 给孩子定积分奖励（M9）
 
 孩子可以：
+
 - 受 AI 陪学双轨辅助（学习 tab + 陪伴 tab，复用 PDH 4 档 LLM 路由）
 - 完成任务赚积分 / 错题入错题本 / 申请支付审批
 - 一键 SOS 求助（M7）
@@ -29,6 +31,7 @@
 - 极端情况下可走"紧急解绑"逃逸（防被监控滥用）
 
 **架构压舱原则**：
+
 1. 60% 复用现有基础设施（PDH 17 collector / 25 REMOTE skill / WebRTC / DID / SQLCipher / Phase 3d sync）
 2. **正向激励与负向限制双轨**（不仅是监控产品，更是"陪学"产品）
 3. 法律 / 合规先行，应用商店上架 = 必经关
@@ -43,24 +46,25 @@
 
 当前家庭"防孩子手机沉迷"市场存在三类方案：
 
-| 方案 | 代表 | 痛点 |
-|---|---|---|
-| 系统级家长控制 | Apple Screen Time / Google Family Link / 华为/小米学习中心 | 控制能力强但**数据不出系统**，家长看不到 app 内部行为；跨厂商不可用 |
-| 第三方监控 app | 守护精灵 / Qustodio / Bark | 装在两端，但孩子能卸 / 关 / root 绕过；数据上云隐私争议 |
-| 路由器 DNS 过滤 | DNS 层方案 / Pi-hole | 只能拦网址，看不到 app 内、拦不住 4G/5G |
+| 方案            | 代表                                                       | 痛点                                                                |
+| --------------- | ---------------------------------------------------------- | ------------------------------------------------------------------- |
+| 系统级家长控制  | Apple Screen Time / Google Family Link / 华为/小米学习中心 | 控制能力强但**数据不出系统**，家长看不到 app 内部行为；跨厂商不可用 |
+| 第三方监控 app  | 守护精灵 / Qustodio / Bark                                 | 装在两端，但孩子能卸 / 关 / root 绕过；数据上云隐私争议             |
+| 路由器 DNS 过滤 | DNS 层方案 / Pi-hole                                       | 只能拦网址，看不到 app 内、拦不住 4G/5G                             |
 
 **ChainlessChain 的差异化**：基于已有 PDH（看 app 内数据）+ Remote Operate（root 控制力）+ DID（密码学绑定）+ P2P 端到端（数据不上云）的组合，**叠加"AI 陪学引擎 + 积分激励 + 家长成长"教育产品形态**，可以同时具备**强可观测性 + 强控制力 + 强隐私 + 正向激励**四个属性。
 
 ### 1.2 用户画像
 
-| 角色 | 典型设备 | 关心 |
-|---|---|---|
-| **小学家长 P-L**（孩子 6-12 岁） | 自用 Android 旗舰 + 给娃配 千元机 / 旧机 | 沉迷游戏、过度看视频、陌生人聊天、上学带手机偷玩 |
-| **初中家长 P-M**（13-15 岁） | 自用 Android + 娃 Android 主力机 | 学习效率、社交圈、消费、夜间使用 |
-| **高中家长 P-H**（16-18 岁） | 监管诉求降低，转向"知情即可" | 心理状态、深夜使用、紧急联系 |
-| **孩子 K-L / K-M / K-H** | 千元-旗舰 Android，**普遍 root**（user 业务约束） | 不想被偷看聊天；想要独立空间；接受"必要监管" |
+| 角色                             | 典型设备                                          | 关心                                             |
+| -------------------------------- | ------------------------------------------------- | ------------------------------------------------ |
+| **小学家长 P-L**（孩子 6-12 岁） | 自用 Android 旗舰 + 给娃配 千元机 / 旧机          | 沉迷游戏、过度看视频、陌生人聊天、上学带手机偷玩 |
+| **初中家长 P-M**（13-15 岁）     | 自用 Android + 娃 Android 主力机                  | 学习效率、社交圈、消费、夜间使用                 |
+| **高中家长 P-H**（16-18 岁）     | 监管诉求降低，转向"知情即可"                      | 心理状态、深夜使用、紧急联系                     |
+| **孩子 K-L / K-M / K-H**         | 千元-旗舰 Android，**普遍 root**（user 业务约束） | 不想被偷看聊天；想要独立空间；接受"必要监管"     |
 
 **核心场景示例**：
+
 - 周三晚上 21:30，孩子端被 AI 陪学催"今天数学作业还没交"，孩子拍照交，AI 批改后 80 分，错题进错题本，奖励 +20 积分；家长端收到日报 push
 - 周六下午 14:00，孩子在玩王者荣耀，连续 90 分钟触发 M4 规则，AccessibilityService 弹"剩 5 分钟"，到点 force-stop。孩子按"申请延长 30 分钟" → 家长端 push → 家长批/否
 - 周日凌晨 1:00，孩子端亮屏使用某 app → M2 异常事件 → 家长端推送 → 家长点击发起视频呼叫，孩子端默认接
@@ -69,13 +73,13 @@
 
 ### 1.3 边界条件（不做的事）
 
-| 不做 | 原因 |
-|---|---|
-| 真人客服 / 心理咨询师人工接入 | 业务边界外；AI 陪伴仅做日常情绪疏导，不替代专业 |
-| 多家庭社交（家长之间共享孩子学情公开排行） | 隐私 + 心理压力；可做"家长群"私聊，不做榜单 |
-| 财务记账 / 零花钱管理 | 与 M4 支付拦截重叠但定位不同，后续单独立项 |
-| 监听日常对话（麦克风常开） | 法律红线（《未成年人保护法》《个人信息保护法》） |
-| 跨账号社交账号代登 | 法律风险 + 平台 ToS 风险（已在 PDH 里采当事人自己登录的 cookie） |
+| 不做                                       | 原因                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------- |
+| 真人客服 / 心理咨询师人工接入              | 业务边界外；AI 陪伴仅做日常情绪疏导，不替代专业                  |
+| 多家庭社交（家长之间共享孩子学情公开排行） | 隐私 + 心理压力；可做"家长群"私聊，不做榜单                      |
+| 财务记账 / 零花钱管理                      | 与 M4 支付拦截重叠但定位不同，后续单独立项                       |
+| 监听日常对话（麦克风常开）                 | 法律红线（《未成年人保护法》《个人信息保护法》）                 |
+| 跨账号社交账号代登                         | 法律风险 + 平台 ToS 风险（已在 PDH 里采当事人自己登录的 cookie） |
 
 ---
 
@@ -129,19 +133,19 @@
 
 ### 2.2 复用 vs 新建矩阵
 
-| 需求 | 现有基础设施 | 新增 |
-|---|---|---|
-| 看 app 数据 | PDH 17 collector + vault.db FTS5 | game-stats / education-app / payment / kid-account 5-8 个 collector |
-| 操作记录 | Plan C snapshot writer + 25 REMOTE skills | AccessibilityService 事件流降采样 + UsageStatsManager 时间轴 |
-| 音视频通话 | signaling-relay + coturn + Plan A.1 WebRTC | mobile↔mobile 对等呼叫 + 静音旁观语义 |
-| 危险行为拦截 | — 全新 | DPC + Accessibility 拦截 + VPN 服务 + root 兜底 + Magisk 模块 |
-| 任务/作业 | Phase 3d sync 双向同步框架 | task/homework typed payload + AI 批改 |
-| 配对 | QR Flow A/B + DID v2 + 友邻 social 模块 | **FamilyFriend** = friend 的子类型 + 角色 + 冷却解绑 |
-| AI 引擎 | PDH 4 档 LLM 路由 + RAG + 错题本框架 | 学习/陪伴双 tab + 未成年护栏 system prompt + TEE 陪伴域 |
-| **SOS（新）** | — | 5 触发途径 + 高优 push + 自动录音 + 误触撤销 |
-| **位置/围栏（新）** | LocationManager（已有部分）| Geofence + 应到时间 + 路线异常 |
-| **奖励/积分（新）** | — | balance + event + catalog + 防作弊 |
-| **家长教育（新）** | — | 微课程 + 滥用检测自动推送 + 月报"温和度" |
+| 需求                | 现有基础设施                               | 新增                                                                |
+| ------------------- | ------------------------------------------ | ------------------------------------------------------------------- |
+| 看 app 数据         | PDH 17 collector + vault.db FTS5           | game-stats / education-app / payment / kid-account 5-8 个 collector |
+| 操作记录            | Plan C snapshot writer + 25 REMOTE skills  | AccessibilityService 事件流降采样 + UsageStatsManager 时间轴        |
+| 音视频通话          | signaling-relay + coturn + Plan A.1 WebRTC | mobile↔mobile 对等呼叫 + 静音旁观语义                               |
+| 危险行为拦截        | — 全新                                     | DPC + Accessibility 拦截 + VPN 服务 + root 兜底 + Magisk 模块       |
+| 任务/作业           | Phase 3d sync 双向同步框架                 | task/homework typed payload + AI 批改                               |
+| 配对                | QR Flow A/B + DID v2 + 友邻 social 模块    | **FamilyFriend** = friend 的子类型 + 角色 + 冷却解绑                |
+| AI 引擎             | PDH 4 档 LLM 路由 + RAG + 错题本框架       | 学习/陪伴双 tab + 未成年护栏 system prompt + TEE 陪伴域             |
+| **SOS（新）**       | —                                          | 5 触发途径 + 高优 push + 自动录音 + 误触撤销                        |
+| **位置/围栏（新）** | LocationManager（已有部分）                | Geofence + 应到时间 + 路线异常                                      |
+| **奖励/积分（新）** | —                                          | balance + event + catalog + 防作弊                                  |
+| **家长教育（新）**  | —                                          | 微课程 + 滥用检测自动推送 + 月报"温和度"                            |
 
 复用率 ≈ 60%，新增 40%。
 
@@ -257,9 +261,9 @@ CREATE INDEX idx_family_group ON family_relationship(family_group_id);
   "telemetry_level": "L1",
   "telemetry_apps_blocklist": [],
   "telemetry_quiet_hours": [
-    {"start": "20:00", "end": "21:00", "weekday_only": true}
+    { "start": "20:00", "end": "21:00", "weekday_only": true }
   ],
-  "_quiet_hours_max_per_day_min": 240,  // v0.2: 私有时段上限 4h/天，防滥用
+  "_quiet_hours_max_per_day_min": 240, // v0.2: 私有时段上限 4h/天，防滥用
 
   "allow_call": true,
   "allow_silent_observe": true,
@@ -270,23 +274,23 @@ CREATE INDEX idx_family_group ON family_relationship(family_group_id);
   "allow_payment_veto": true,
   "allow_app_disable": false,
 
-  "allow_location_view": true,        // v0.2: 看孩子位置
-  "allow_geofence_edit": true,        // v0.2: 编辑围栏
-  "allow_sos_receive": true,          // v0.2: 接 SOS（一般 guardian 都开）
-  "allow_reward_grant": true,         // v0.2: 给积分
-  "allow_companion_summary": "stats_only"  // v0.2: never|stats_only|never；陪伴 tab 永远不全文
+  "allow_location_view": true, // v0.2: 看孩子位置
+  "allow_geofence_edit": true, // v0.2: 编辑围栏
+  "allow_sos_receive": true, // v0.2: 接 SOS（一般 guardian 都开）
+  "allow_reward_grant": true, // v0.2: 给积分
+  "allow_companion_summary": "stats_only" // v0.2: never|stats_only|never；陪伴 tab 永远不全文
 }
 ```
 
 #### v0.2 关键新增：多家长冲突解决
 
-| 场景 | 规则 |
-|---|---|
-| 两个家长设不同时长上限 | **取最严**（min） |
-| 任意 guardian 拒绝支付审批 | **任一拒绝 = 拒绝**（一票否决） |
-| Primary 设规则 / Secondary 想改 | Secondary 改需 Primary 确认 |
-| Secondary 想解绑 | 仅能"退出监护"（自己离开），不影响其他人 |
-| Primary 想解绑（孩子在监护中） | 必须先指定接班人 Primary，否则进入"无监护警报"状态 frozen 7d |
+| 场景                            | 规则                                                         |
+| ------------------------------- | ------------------------------------------------------------ |
+| 两个家长设不同时长上限          | **取最严**（min）                                            |
+| 任意 guardian 拒绝支付审批      | **任一拒绝 = 拒绝**（一票否决）                              |
+| Primary 设规则 / Secondary 想改 | Secondary 改需 Primary 确认                                  |
+| Secondary 想解绑                | 仅能"退出监护"（自己离开），不影响其他人                     |
+| Primary 想解绑（孩子在监护中）  | 必须先指定接班人 Primary，否则进入"无监护警报"状态 frozen 7d |
 
 冲突自动推送到 family_group 内置的"家长协商频道"（普通群聊）。
 
@@ -295,6 +299,7 @@ CREATE INDEX idx_family_group ON family_relationship(family_group_id);
 正常解绑 24h 冷却保护监护人，但**真发生家暴 / 控制狂家长**等极端场景下 24h 内孩子仍被监控有伤害。
 
 **紧急解绑通道**：
+
 - 配对时孩子端单独生成一个**离线复活码**（6 位数字，存离线，可记在小本本）
 - 触发：孩子端在登录页输入复活码 → 立刻 freeze 上行（不再发任何 telemetry / 不接强接通）+ 通知第三方
 - 第三方默认是 **12355 青少年服务热线 + 中华少年儿童慈善救助基金会**（用户可改）
@@ -302,6 +307,7 @@ CREATE INDEX idx_family_group ON family_relationship(family_group_id);
 - 紧急解绑期间 7 天后自动转为 unbound；期间孩子可撤销
 
 防恶意滥用：
+
 - 复活码连续错 3 次 锁 24h
 - 复活码在配对时单独"线下流程"生成（不通过 P2P 通道传）
 
@@ -310,6 +316,7 @@ CREATE INDEX idx_family_group ON family_relationship(family_group_id);
 所有 M2 quiet hours / M4 daily cap / M5 due 都依赖时钟。孩子可改飞行模式 + 调时区绕过。
 
 **TimeAuthority 模块**（核心防御）：
+
 - 孩子端不信任本地 `System.currentTimeMillis()`
 - 走 NTP 风格同步：每 30min 从家长端拉一次时间 + 跑 Cristian 算法估单程延迟
 - 本地用 `SystemClock.elapsedRealtime()`（不可被用户改的单调时钟）+ 已知 offset 推算"权威时间"
@@ -346,42 +353,42 @@ memory: `family_clock_skew_detection.md`（待加）
 
 #### 权限矩阵（默认值）
 
-| 动作 | 普通好友 | 家长→孩子 | 孩子→家长 |
-|---|---|---|---|
-| 发消息 | ✅ | ✅ | ✅ |
-| 1v1 通话 | ✅（对方需接） | ✅（默认接 + 2s 拒接窗口） | ✅ |
-| 视频通话 | ✅ | ✅ | ✅ |
-| 静音旁观 | ❌ | ✅（持久横幅 + 5min 复检 + 配额）| ❌ |
-| 强制接通 | ❌ | ⚠️ 紧急权限（24h 限 3 次） | ❌ |
-| 看 app 时长 | ❌ | ✅ L1 默认 | ❌ |
-| 看聊天 | ❌ | ❌ L2 需单次同意 | ❌ |
-| 看屏幕 | ❌ | ❌ L3 单次同意 | ❌ |
-| 看陪伴 tab 对话 | ❌ | ❌ **永远不行（TEE 加密）** | ❌ |
-| 锁/隐藏 app | ❌ | ✅（规则编辑权） | ❌ |
-| force-stop app | ❌ | ✅（强档） | ❌ |
-| 派发任务 | ❌ | ✅ | ❌ |
-| 看位置 | ❌（可单次发） | ✅（默认开） | ✅（默认开） |
-| 编辑围栏 | ❌ | ✅ | ❌ |
-| 申请审批（支付） | N/A | N/A | ✅ |
-| 接 SOS 推送 | ❌ | ✅ | N/A |
-| 发起 SOS | ❌ | N/A | ✅ |
-| 给积分 / 编 catalog | ❌ | ✅ | ❌ |
-| 紧急解绑 | N/A | N/A | ✅（复活码触发） |
+| 动作                | 普通好友       | 家长→孩子                         | 孩子→家长        |
+| ------------------- | -------------- | --------------------------------- | ---------------- |
+| 发消息              | ✅             | ✅                                | ✅               |
+| 1v1 通话            | ✅（对方需接） | ✅（默认接 + 2s 拒接窗口）        | ✅               |
+| 视频通话            | ✅             | ✅                                | ✅               |
+| 静音旁观            | ❌             | ✅（持久横幅 + 5min 复检 + 配额） | ❌               |
+| 强制接通            | ❌             | ⚠️ 紧急权限（24h 限 3 次）        | ❌               |
+| 看 app 时长         | ❌             | ✅ L1 默认                        | ❌               |
+| 看聊天              | ❌             | ❌ L2 需单次同意                  | ❌               |
+| 看屏幕              | ❌             | ❌ L3 单次同意                    | ❌               |
+| 看陪伴 tab 对话     | ❌             | ❌ **永远不行（TEE 加密）**       | ❌               |
+| 锁/隐藏 app         | ❌             | ✅（规则编辑权）                  | ❌               |
+| force-stop app      | ❌             | ✅（强档）                        | ❌               |
+| 派发任务            | ❌             | ✅                                | ❌               |
+| 看位置              | ❌（可单次发） | ✅（默认开）                      | ✅（默认开）     |
+| 编辑围栏            | ❌             | ✅                                | ❌               |
+| 申请审批（支付）    | N/A            | N/A                               | ✅               |
+| 接 SOS 推送         | ❌             | ✅                                | N/A              |
+| 发起 SOS            | ❌             | N/A                               | ✅               |
+| 给积分 / 编 catalog | ❌             | ✅                                | ❌               |
+| 紧急解绑            | N/A            | N/A                               | ✅（复活码触发） |
 
 #### 工程量（v0.2 修订）
 
-| 工作项 | v0.1 估时 | v0.2 修订 |
-|---|---|---|
-| `family_group` + `family_membership` + `family_relationship` 表 + migration | 0.5d | 1d |
-| Flow C QR 配对（含复活码生成 + KYC 提示）| 2d | 2.5d |
-| 权限矩阵 + permission engine | 2d | 2d |
-| 冷却解绑状态机 + 紧急解绑通道 | 2d | 3d |
-| 多家长冲突解决引擎 | — | 2d |
-| TimeAuthority 时钟同步 | — | 2d |
-| UI：家人页 + 角色徽章 + 持久通知 + 协商频道 | 3d | 3.5d |
-| 自启拉活 + 反卸载 | 2d | 2d |
-| 单测 + 集成测试 | 3d | 4d |
-| **合计** | **~15d** | **~22d** |
+| 工作项                                                                      | v0.1 估时 | v0.2 修订 |
+| --------------------------------------------------------------------------- | --------- | --------- |
+| `family_group` + `family_membership` + `family_relationship` 表 + migration | 0.5d      | 1d        |
+| Flow C QR 配对（含复活码生成 + KYC 提示）                                   | 2d        | 2.5d      |
+| 权限矩阵 + permission engine                                                | 2d        | 2d        |
+| 冷却解绑状态机 + 紧急解绑通道                                               | 2d        | 3d        |
+| 多家长冲突解决引擎                                                          | —         | 2d        |
+| TimeAuthority 时钟同步                                                      | —         | 2d        |
+| UI：家人页 + 角色徽章 + 持久通知 + 协商频道                                 | 3d        | 3.5d      |
+| 自启拉活 + 反卸载                                                           | 2d        | 2d        |
+| 单测 + 集成测试                                                             | 3d        | 4d        |
+| **合计**                                                                    | **~15d**  | **~22d**  |
 
 ---
 
@@ -389,22 +396,22 @@ memory: `family_clock_skew_detection.md`（待加）
 
 #### 数据源
 
-| 来源 | 采集内容 | 已有 | 新增 |
-|---|---|---|---|
-| **PDH collectors** | app 内聊天 / 订单 / 浏览 / 充值 | 17 个 | 5-8 个 ([§3.2.4 矩阵](#324-pdh-17-collector-在亲子场景的默认级别)) |
-| **UsageStatsManager** | foregroundApp 切换 + duration | — | ForegroundAppTimer 后台服务，**分钟级聚合**（v0.2: 同 app 连续 30min 合一行，存储缩 30x） |
-| **AccessibilityService** | UI 元素事件流（v0.2: **白名单 + 异步**） | 部分 | 5s 降采样 + event 白名单（仅 TYPE_WINDOW_STATE_CHANGED + TYPE_VIEW_CLICKED） + Coroutine Channel 异步 |
-| **Plan C snapshot writer** | 通讯录 / 通话记录 / 短信 / 通知历史 | ✅ | 加 child_did 维度 |
-| **系统传感器** | 步数 / 位置 | — | 步数 10min；位置详见 M8 |
+| 来源                       | 采集内容                                 | 已有  | 新增                                                                                                  |
+| -------------------------- | ---------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------- |
+| **PDH collectors**         | app 内聊天 / 订单 / 浏览 / 充值          | 17 个 | 5-8 个 ([§3.2.4 矩阵](#_3-2-4-pdh-17-collector-在亲子场景的默认级别))                                 |
+| **UsageStatsManager**      | foregroundApp 切换 + duration            | —     | ForegroundAppTimer 后台服务，**分钟级聚合**（v0.2: 同 app 连续 30min 合一行，存储缩 30x）             |
+| **AccessibilityService**   | UI 元素事件流（v0.2: **白名单 + 异步**） | 部分  | 5s 降采样 + event 白名单（仅 TYPE_WINDOW_STATE_CHANGED + TYPE_VIEW_CLICKED） + Coroutine Channel 异步 |
+| **Plan C snapshot writer** | 通讯录 / 通话记录 / 短信 / 通知历史      | ✅    | 加 child_did 维度                                                                                     |
+| **系统传感器**             | 步数 / 位置                              | —     | 步数 10min；位置详见 M8                                                                               |
 
 #### 数据分级
 
-| 等级 | 内容 | 默认 | 开启条件 |
-|---|---|---|---|
-| **L0** 聚合 | "今天用了 X 小时游戏" | ✅ 开 | 一键关 |
-| **L1** app+时长 | 每 app 启动 / 时长 / 切换次数 | ✅ 开 | 一键关 |
-| **L2** 内容 | 聊天文本 / 订单详情 / 浏览历史 | ❌ 关 | 申请→孩子同意→审计 |
-| **L3** 屏幕 | 截图 / 录屏 | ❌ 关 | **每次单独同意**或风险事件触发自动开 15min |
+| 等级            | 内容                           | 默认  | 开启条件                                   |
+| --------------- | ------------------------------ | ----- | ------------------------------------------ |
+| **L0** 聚合     | "今天用了 X 小时游戏"          | ✅ 开 | 一键关                                     |
+| **L1** app+时长 | 每 app 启动 / 时长 / 切换次数  | ✅ 开 | 一键关                                     |
+| **L2** 内容     | 聊天文本 / 订单详情 / 浏览历史 | ❌ 关 | 申请→孩子同意→审计                         |
+| **L3** 屏幕     | 截图 / 录屏                    | ❌ 关 | **每次单独同意**或风险事件触发自动开 15min |
 
 #### 私有时段（Quiet Hours）— v0.2 修订
 
@@ -417,20 +424,21 @@ memory: `family_clock_skew_detection.md`（待加）
 
 #### v0.2 关键新增：数据量估算与生命周期
 
-| 数据流 | 1 孩子原始量/天 | 优化后存储 |
-|---|---|---|
-| L0 聚合 | <100KB | ~30KB |
-| L1 ForegroundAppTimer（分钟聚合）| ~2KB | ~2KB |
-| L1 PDH 17 collector events | ~5-15MB | ~3-8MB（去重 + 压缩） |
-| L2 AccessibilityService（白名单 + 异步）| ~50KB | ~50KB |
-| L3 屏幕（仅触发） | 0-50MB | 7d 后自动删 |
-| 总计 1 年 SQLCipher 增长 | ~5-10GB | **~2-3GB** |
+| 数据流                                   | 1 孩子原始量/天 | 优化后存储            |
+| ---------------------------------------- | --------------- | --------------------- |
+| L0 聚合                                  | <100KB          | ~30KB                 |
+| L1 ForegroundAppTimer（分钟聚合）        | ~2KB            | ~2KB                  |
+| L1 PDH 17 collector events               | ~5-15MB         | ~3-8MB（去重 + 压缩） |
+| L2 AccessibilityService（白名单 + 异步） | ~50KB           | ~50KB                 |
+| L3 屏幕（仅触发）                        | 0-50MB          | 7d 后自动删           |
+| 总计 1 年 SQLCipher 增长                 | ~5-10GB         | **~2-3GB**            |
 
-详见 [§4.6 数据生命周期](#46-数据生命周期)
+详见 [§4.6 数据生命周期](#_4-6-数据生命周期-v0-2-新增)
 
 #### 上行权限校验
 
 `Sync Engine` 上行前必读 `family_relationship.permissions.telemetry_level`，超出范围 redact。
+
 - `quiet_hours` 命中 → 采集时不存（不是发送时过滤）
 - `apps_blocklist` 命中 → 整条事件跳过
 - v0.2: Sync 加 backpressure（最大 100KB/s），防离线积压 push 撑爆 P2P
@@ -438,6 +446,7 @@ memory: `family_clock_skew_detection.md`（待加）
 #### 异常事件触发
 
 后台监测 `AnomalyDetector` 每 15min 跑，规则：
+
 - 单 app 连续 > 90min
 - 凌晨 0:00-6:00 亮屏
 - 单日游戏 > 3h
@@ -449,36 +458,36 @@ memory: `family_clock_skew_detection.md`（待加）
 
 #### 3.2.4 PDH 17 collector 在亲子场景的默认级别
 
-| Collector | 主用例下默认级 | 亲子场景默认级 | 亲子优先级 |
-|---|---|---|---|
-| WeChat | L1 | **L0**（只看时长）| 低（敏感度高，默认不看内容）|
-| QQ | L1 | **L0** | 中（陌生人风险）|
-| Bilibili | L1 | **L1** | 高（典型娱乐时长） |
-| 抖音 | L1 | **L1** | 高 |
-| 小红书 | L1 | **L1** | 中 |
-| 快手 | L1 | **L1** | 高（v0.1 placeholder 已落，亲子场景反而是高价值）|
-| 头条 | L1 | **L1** | 中 |
-| 微博 | L1 | **L1** | 中 |
-| 知乎 | L1 | L0 | 低 |
-| 大众点评 | L1 | L0 | 低 |
-| 京东 / 淘宝 | L1 | **L0 + 支付审批触发**| 高（消费） |
-| 邮箱 | L1 | L0 | 低 |
-| 12306 | L1 | L0 | 低 |
-| AI Chat 历史 | L1 | L0 | 低（孩子可走应用内 AI）|
-| **5-8 个新增（亲子专用）**：王者/原神/蛋仔/作业帮/学而思/支付宝/微信支付/华为学习中心 | — | **L1** | 高（亲子核心场景）|
+| Collector                                                                             | 主用例下默认级 | 亲子场景默认级        | 亲子优先级                                        |
+| ------------------------------------------------------------------------------------- | -------------- | --------------------- | ------------------------------------------------- |
+| WeChat                                                                                | L1             | **L0**（只看时长）    | 低（敏感度高，默认不看内容）                      |
+| QQ                                                                                    | L1             | **L0**                | 中（陌生人风险）                                  |
+| Bilibili                                                                              | L1             | **L1**                | 高（典型娱乐时长）                                |
+| 抖音                                                                                  | L1             | **L1**                | 高                                                |
+| 小红书                                                                                | L1             | **L1**                | 中                                                |
+| 快手                                                                                  | L1             | **L1**                | 高（v0.1 placeholder 已落，亲子场景反而是高价值） |
+| 头条                                                                                  | L1             | **L1**                | 中                                                |
+| 微博                                                                                  | L1             | **L1**                | 中                                                |
+| 知乎                                                                                  | L1             | L0                    | 低                                                |
+| 大众点评                                                                              | L1             | L0                    | 低                                                |
+| 京东 / 淘宝                                                                           | L1             | **L0 + 支付审批触发** | 高（消费）                                        |
+| 邮箱                                                                                  | L1             | L0                    | 低                                                |
+| 12306                                                                                 | L1             | L0                    | 低                                                |
+| AI Chat 历史                                                                          | L1             | L0                    | 低（孩子可走应用内 AI）                           |
+| **5-8 个新增（亲子专用）**：王者/原神/蛋仔/作业帮/学而思/支付宝/微信支付/华为学习中心 | —              | **L1**                | 高（亲子核心场景）                                |
 
 #### 工程量
 
-| 工作项 | 估时 |
-|---|---|
-| 5 个新 PDH collector | 8d |
-| ForegroundAppTimer 分钟聚合 | 1.5d |
-| AccessibilityService 异步规则引擎（Coroutine + Channel）| 3d |
-| AnomalyDetector + 6 条默认规则（含围栏联动）| 4d |
-| Sync engine 权限过滤 + backpressure | 2.5d |
-| Quiet Hours engine + 4h 上限 | 1d |
-| 单测 + 集成 | 3d |
-| **合计** | **~23d** |
+| 工作项                                                   | 估时     |
+| -------------------------------------------------------- | -------- |
+| 5 个新 PDH collector                                     | 8d       |
+| ForegroundAppTimer 分钟聚合                              | 1.5d     |
+| AccessibilityService 异步规则引擎（Coroutine + Channel） | 3d       |
+| AnomalyDetector + 6 条默认规则（含围栏联动）             | 4d       |
+| Sync engine 权限过滤 + backpressure                      | 2.5d     |
+| Quiet Hours engine + 4h 上限                             | 1d       |
+| 单测 + 集成                                              | 3d       |
+| **合计**                                                 | **~23d** |
 
 ---
 
@@ -490,15 +499,16 @@ memory: `family_clock_skew_detection.md`（待加）
 
 #### 通话类型
 
-| 类型 | 谁发起 | 谁接 | 媒体 |
-|---|---|---|---|
-| 普通通话 | 任一方 | 弹窗等接 | 音频 + 可选视频 |
-| 家长通话 | 家长 | 孩子 2s 内自动接（可拒）| 音频 + 视频 |
-| **强制接通** | 家长（紧急权限）| 孩子无延迟接 | 音频 + 前置摄像头 |
-| **静音旁观** | 家长（权限）| 自动接，麦克关、屏幕共享开 | 屏幕 only |
-| **SOS 来电** | 孩子端 SOS 触发 | 所有 guardians 都收到 + 任一接通即成立 | 音频 + 视频 + 位置标 |
+| 类型         | 谁发起           | 谁接                                   | 媒体                 |
+| ------------ | ---------------- | -------------------------------------- | -------------------- |
+| 普通通话     | 任一方           | 弹窗等接                               | 音频 + 可选视频      |
+| 家长通话     | 家长             | 孩子 2s 内自动接（可拒）               | 音频 + 视频          |
+| **强制接通** | 家长（紧急权限） | 孩子无延迟接                           | 音频 + 前置摄像头    |
+| **静音旁观** | 家长（权限）     | 自动接，麦克关、屏幕共享开             | 屏幕 only            |
+| **SOS 来电** | 孩子端 SOS 触发  | 所有 guardians 都收到 + 任一接通即成立 | 音频 + 视频 + 位置标 |
 
 **Android 14+ MediaProjection 现实约束**（v0.2 关键修正）：
+
 - Android 14+ 系统**强制每次启动屏幕共享都弹用户授权**（无法 bypass）
 - → "长期静音旁观"不可行；**v0.2 改为：每次旁观启动时孩子端弹"X 想看您屏幕，是/否"**
 - 同意后单次最长 30min，到期自动断
@@ -508,16 +518,16 @@ memory: `family_clock_skew_detection.md`（待加）
 
 #### 工程量
 
-| 工作项 | v0.1 | v0.2（含 SOS 接通 + MediaProjection 修正） |
-|---|---|---|
-| Plan A.1 → mobile↔mobile 对等改造 | 4d | 4d |
-| 静音旁观 + 每次同意弹窗 + 配额 | 4d | 4.5d |
-| 强接通配额 + 审计 | 2d | 2d |
-| 屏幕共享 + 30min 自动断 | 3d | 3d |
-| SOS 来电 broadcast 接通 | — | 2d |
-| 通话 UI（家长 + 孩子双端）| 4d | 4d |
-| 单测 + 集成 + 真机验 | 4d | 4d |
-| **合计** | **~21d** | **~23.5d** |
+| 工作项                            | v0.1     | v0.2（含 SOS 接通 + MediaProjection 修正） |
+| --------------------------------- | -------- | ------------------------------------------ |
+| Plan A.1 → mobile↔mobile 对等改造 | 4d       | 4d                                         |
+| 静音旁观 + 每次同意弹窗 + 配额    | 4d       | 4.5d                                       |
+| 强接通配额 + 审计                 | 2d       | 2d                                         |
+| 屏幕共享 + 30min 自动断           | 3d       | 3d                                         |
+| SOS 来电 broadcast 接通           | —        | 2d                                         |
+| 通话 UI（家长 + 孩子双端）        | 4d       | 4d                                         |
+| 单测 + 集成 + 真机验              | 4d       | 4d                                         |
+| **合计**                          | **~21d** | **~23.5d**                                 |
 
 ---
 
@@ -576,6 +586,7 @@ class FamilyGuardAccessibilityService : AccessibilityService() {
 #### v0.2 关键新增：多家长规则冲突解决
 
 规则引擎按 `(rule_type, target)` 分组，组内多条规则按下述合并：
+
 - `app_time_limit` → 取**最严**（min daily_max_sec, 最窄 window）
 - `app_blocklist` → **并集**（任一家长拉黑即拉黑）
 - `payment_cap` → 取**最严**（min per_day, per_month, 最低 approval_threshold）
@@ -598,19 +609,19 @@ class RuleEvaluator(private val timeAuthority: TimeAuthority) {
 
 #### 工程量
 
-| 工作项 | v0.1 | v0.2 |
-|---|---|---|
-| 档 1 提示档 | 2d | 2d |
-| 档 2 DPC + MIUI 适配 | 5d | 5d |
-| 档 3 VPN + 黑名单 | 6d | 6d |
-| 档 4 root + Magisk | 8d | 8d |
-| 支付拦截审批 | 4d | 4d |
-| 规则引擎 + 同步 + **多家长冲突解决** | 4d | 5.5d |
-| **TimeAuthority 集成** | — | 1.5d |
-| **AccessibilityService 异步重构** | — | 2d |
-| 反卸载 + 反关 Accessibility | 5d | 5d |
-| 单测 + 真机验（多 ROM）| 6d | 7d |
-| **合计** | **~40d** | **~46d** |
+| 工作项                               | v0.1     | v0.2     |
+| ------------------------------------ | -------- | -------- |
+| 档 1 提示档                          | 2d       | 2d       |
+| 档 2 DPC + MIUI 适配                 | 5d       | 5d       |
+| 档 3 VPN + 黑名单                    | 6d       | 6d       |
+| 档 4 root + Magisk                   | 8d       | 8d       |
+| 支付拦截审批                         | 4d       | 4d       |
+| 规则引擎 + 同步 + **多家长冲突解决** | 4d       | 5.5d     |
+| **TimeAuthority 集成**               | —        | 1.5d     |
+| **AccessibilityService 异步重构**    | —        | 2d       |
+| 反卸载 + 反关 Accessibility          | 5d       | 5d       |
+| 单测 + 真机验（多 ROM）              | 6d       | 7d       |
+| **合计**                             | **~40d** | **~46d** |
 
 ---
 
@@ -669,6 +680,7 @@ CREATE TABLE error_book (
 很多作业来自老师微信群 / QQ 群。家长每天手抄进 task 太累。
 
 **集成**：PDH WeChat collector + QQ collector 已能采群消息。新加：
+
 - ML/规则分类器识别"作业类消息"（关键词：作业 / 练习 / 第 X 页 / 抄写 / 背诵 / due 日期表达）
 - 识别后自动建 `source=school_wechat_group` 的 family_task，状态 `suggested_pending_parent_review`
 - 家长 dashboard 显示"今天老师发了 3 个作业，是否布置给孩子？" 一键确认
@@ -681,28 +693,28 @@ CREATE TABLE error_book (
 
 #### Task 类型与 AI 批改
 
-| 类型 | 例子 | AI 批改 | 硬绑 M4 | M9 积分 |
-|---|---|---|---|---|
-| `homework` | 数学题、英语阅读、作文 | ✅（强）| ✅ | ✅ |
-| `chore` | 洗碗、倒垃圾 | ❌（拍照证）| ❌ | ✅ |
-| `exercise` | 跑步 30 分钟 | ⚠️（步数 + 录像）| ❌ | ✅ |
-| `reading` | 读完《XX》| ⚠️（AI 提问验收）| ❌ | ✅ |
-| `custom` | 家长自定 | ❌ | 可选 | 可选 |
+| 类型       | 例子                   | AI 批改           | 硬绑 M4 | M9 积分 |
+| ---------- | ---------------------- | ----------------- | ------- | ------- |
+| `homework` | 数学题、英语阅读、作文 | ✅（强）          | ✅      | ✅      |
+| `chore`    | 洗碗、倒垃圾           | ❌（拍照证）      | ❌      | ✅      |
+| `exercise` | 跑步 30 分钟           | ⚠️（步数 + 录像） | ❌      | ✅      |
+| `reading`  | 读完《XX》             | ⚠️（AI 提问验收） | ❌      | ✅      |
+| `custom`   | 家长自定               | ❌                | 可选    | 可选    |
 
 #### 工程量
 
-| 工作项 | v0.1 | v0.2 |
-|---|---|---|
-| schema + migration（含 13 学科 + grade level）| 1d | 1d |
-| Task compose UI（家长端）| 3d | 3d |
-| Task 详情 + submit UI（孩子端）| 3d | 3d |
-| AI 批改流程 | 4d | 4d |
-| **作业自动导入（school 群分类）** | — | 4d |
-| **AI 防作弊（引导模式 + 调用 log）** | — | 2.5d |
-| 错题本 + 间隔重复 + 知识图谱关联 | 3d | 4d |
-| 硬绑 M4 + 积分 M9 联动 | 2d | 2.5d |
-| 单测 + 集成 | 3d | 3.5d |
-| **合计** | **~19d** | **~27.5d** |
+| 工作项                                         | v0.1     | v0.2       |
+| ---------------------------------------------- | -------- | ---------- |
+| schema + migration（含 13 学科 + grade level） | 1d       | 1d         |
+| Task compose UI（家长端）                      | 3d       | 3d         |
+| Task 详情 + submit UI（孩子端）                | 3d       | 3d         |
+| AI 批改流程                                    | 4d       | 4d         |
+| **作业自动导入（school 群分类）**              | —        | 4d         |
+| **AI 防作弊（引导模式 + 调用 log）**           | —        | 2.5d       |
+| 错题本 + 间隔重复 + 知识图谱关联               | 3d       | 4d         |
+| 硬绑 M4 + 积分 M9 联动                         | 2d       | 2.5d       |
+| 单测 + 集成                                    | 3d       | 3.5d       |
+| **合计**                                       | **~19d** | **~27.5d** |
 
 ---
 
@@ -710,10 +722,10 @@ CREATE TABLE error_book (
 
 #### 双轨
 
-| Tab | 名称 | 定位 | system prompt 模板（含学段 + 学科）|
-|---|---|---|---|
-| 📚 | **学习** | 答疑 / 解题 / 复习 / 知识图谱 | "你是 [学段] [学科] 辅导老师，对 [孩子昵称]..." |
-| 💛 | **陪伴** | 日常聊天 / 情绪疏导 | "你是温柔的成长伙伴..." + 未成年护栏 |
+| Tab | 名称     | 定位                          | system prompt 模板（含学段 + 学科）             |
+| --- | -------- | ----------------------------- | ----------------------------------------------- |
+| 📚  | **学习** | 答疑 / 解题 / 复习 / 知识图谱 | "你是 [学段] [学科] 辅导老师，对 [孩子昵称]..." |
+| 💛  | **陪伴** | 日常聊天 / 情绪疏导           | "你是温柔的成长伙伴..." + 未成年护栏            |
 
 #### v0.2 关键新增：陪伴 tab TEE 加密域
 
@@ -737,11 +749,13 @@ Companion TEE Vault (孩子私有)
 ```
 
 实现要点：
+
 - 用 Android `KeyStore` + `StrongBox` (硬件支持时) 生成密钥
 - 即使家长端通过 M4 root 兜底 + 远程 dump 整个 `/data/data/com.chainlesschain.android`，TEE vault 也是密文
 - 配对 UI 必须明确："陪伴 tab 是孩子的私密空间，连您也不能看"
 
 护栏检测仍**双层**：
+
 - 第 1 层：prompt 内置（system prompt 自约束）
 - 第 2 层：post-hoc 端侧分类器（违规触发"已上报家长"，但上报的是**事件类型 + 时间**而非内容）
 
@@ -750,6 +764,7 @@ Companion TEE Vault (孩子私有)
 **学段 enum**：P1 / P2 / ... / P6 / M1 / M2 / M3 / H1 / H2 / H3
 
 **学科 enum**（13 个）：
+
 - 小学：数学 chinese / 语文 chinese / 英语 english / 道法 ideology / 科学 science / 体育 pe
 - 初中：+ 物理 physics / 化学 chemistry / 生物 biology / 历史 history / 地理 geography / 政治 politics
 - 高中：上述全 + 信息技术 ict
@@ -777,6 +792,7 @@ system prompt 按 `(grade_level, subject)` 派生。错题本按 `(grade_level, 
 #### 学情报告（家长端日报）
 
 [原 v0.1 §3.6 设计保留 + v0.2 增加：]
+
 - "正向激励"块：完成任务赚积分情况（M9）
 - "围栏异常"块（M8 联动）：今日围栏违规
 - "AI 借力"块：AI 调用次数 + 引导模式触发次数（防作弊视角）
@@ -784,16 +800,16 @@ system prompt 按 `(grade_level, subject)` 派生。错题本按 `(grade_level, 
 
 #### 工程量
 
-| 工作项 | v0.1 | v0.2 |
-|---|---|---|
-| 双 tab UI + chat 复用 | 3d | 3d |
-| LLM 路由集成 | 1d | 1d |
-| 学习 tab RAG（错题本 / 课本 / 任务）+ 13 学科模板 | 4d | 5d |
-| **陪伴 tab + TEE 加密 vault** | 3d | 5d |
-| 未成年护栏 + 双层检测 + **作业模式分岔** | 4d | 5d |
-| 日报生成 + 6 块结构 | 3d | 4d |
-| 单测 + 集成 | 3d | 3.5d |
-| **合计** | **~21d** | **~26.5d** |
+| 工作项                                            | v0.1     | v0.2       |
+| ------------------------------------------------- | -------- | ---------- |
+| 双 tab UI + chat 复用                             | 3d       | 3d         |
+| LLM 路由集成                                      | 1d       | 1d         |
+| 学习 tab RAG（错题本 / 课本 / 任务）+ 13 学科模板 | 4d       | 5d         |
+| **陪伴 tab + TEE 加密 vault**                     | 3d       | 5d         |
+| 未成年护栏 + 双层检测 + **作业模式分岔**          | 4d       | 5d         |
+| 日报生成 + 6 块结构                               | 3d       | 4d         |
+| 单测 + 集成                                       | 3d       | 3.5d       |
+| **合计**                                          | **~21d** | **~26.5d** |
 
 ---
 
@@ -801,13 +817,13 @@ system prompt 按 `(grade_level, subject)` 派生。错题本按 `(grade_level, 
 
 #### 触发方式（5 种）
 
-| 触发 | 灵敏度 | 隐蔽性 | 误触率 |
-|---|---|---|---|
-| **音量减键 5 连击** | 高 | 高 | 中 |
-| **锁屏 SOS 按钮** | 显式 | 低 | 极低 |
-| **应用内大红色 SOS 按钮** | 显式 | 低 | 极低 |
-| **密语关键词**（AI 陪伴 tab 输入"妈妈我害怕"等 user 自定密语）| 中 | 极高 | 低 |
-| **智能手表配对手势**（v1.0+） | 高 | 极高 | 中 |
+| 触发                                                           | 灵敏度 | 隐蔽性 | 误触率 |
+| -------------------------------------------------------------- | ------ | ------ | ------ |
+| **音量减键 5 连击**                                            | 高     | 高     | 中     |
+| **锁屏 SOS 按钮**                                              | 显式   | 低     | 极低   |
+| **应用内大红色 SOS 按钮**                                      | 显式   | 低     | 极低   |
+| **密语关键词**（AI 陪伴 tab 输入"妈妈我害怕"等 user 自定密语） | 中     | 极高   | 低     |
+| **智能手表配对手势**（v1.0+）                                  | 高     | 极高   | 中     |
 
 #### 数据模型
 
@@ -859,6 +875,7 @@ guardian 端
 #### 紧急联系人（外部）
 
 `family_relationship.emergency_contacts` 字段。SOS 触发后**若 60s 内无 guardian 接通**：
+
 - 默认推预设外部联系人（12355 / 110 / 民警 / 救助基金会）
 - 推送内容含位置 + "未成年 SOS 求助" + 联系方式
 
@@ -866,17 +883,17 @@ guardian 端
 
 #### 工程量
 
-| 工作项 | 估时 |
-|---|---|
-| sos_event schema + migration | 0.5d |
-| 5 种触发方式实现 | 4d |
-| 锁屏可见 SOS 按钮（特殊 widget / Notification action） | 2d |
-| 静音录音 + 30s 限时 + 加密上传 | 1.5d |
-| broadcast call（家长端任一接通）— 复用 M3 通话 | 2d |
-| 误触撤销 + 状态机 | 1d |
-| 外部联系人 + 60s 兜底推送 | 1.5d |
-| 单测 + 集成 + 真机验 | 2.5d |
-| **合计** | **~15d** |
+| 工作项                                                 | 估时     |
+| ------------------------------------------------------ | -------- |
+| sos_event schema + migration                           | 0.5d     |
+| 5 种触发方式实现                                       | 4d       |
+| 锁屏可见 SOS 按钮（特殊 widget / Notification action） | 2d       |
+| 静音录音 + 30s 限时 + 加密上传                         | 1.5d     |
+| broadcast call（家长端任一接通）— 复用 M3 通话         | 2d       |
+| 误触撤销 + 状态机                                      | 1d       |
+| 外部联系人 + 60s 兜底推送                              | 1.5d     |
+| 单测 + 集成 + 真机验                                   | 2.5d     |
+| **合计**                                               | **~15d** |
 
 ---
 
@@ -920,37 +937,37 @@ CREATE TABLE geofence (
 
 #### 围栏类型
 
-| Kind | 例子 | on_enter | on_exit | on_late |
-|---|---|---|---|---|
-| home | "陈家" | silent | notify_parent + 切夜间规则 | — |
-| school | "XX 小学" | notify_parent "已到校" + 切上课规则（学习类 app 解锁，娱乐 app 锁）| notify_parent "已离校" | notify_parent "应到未到" |
-| class | "周三 18-20 钢琴课" | notify_parent | notify_parent | notify_parent |
-| banned | "网吧坐标" | 立刻 notify_parent + 强弹通话 | silent | — |
+| Kind   | 例子                | on_enter                                                            | on_exit                    | on_late                  |
+| ------ | ------------------- | ------------------------------------------------------------------- | -------------------------- | ------------------------ |
+| home   | "陈家"              | silent                                                              | notify_parent + 切夜间规则 | —                        |
+| school | "XX 小学"           | notify_parent "已到校" + 切上课规则（学习类 app 解锁，娱乐 app 锁） | notify_parent "已离校"     | notify_parent "应到未到" |
+| class  | "周三 18-20 钢琴课" | notify_parent                                                       | notify_parent              | notify_parent            |
+| banned | "网吧坐标"          | 立刻 notify_parent + 强弹通话                                       | silent                     | —                        |
 
 #### 上报策略（省电）
 
-| 场景 | GPS 频率 |
-|---|---|
-| 围栏内静止 | 10min（network 定位为主，省电）|
-| 围栏外移动 | 1min（fused）|
-| 围栏边界附近 | 30s（GPS）|
-| SOS 触发后 1h | 5s（GPS）|
-| 私有时段（非安全围栏）| 仍上报（M8 不受 quiet hours 影响）|
-| 电池 < 15% | 自动降频 50% + 推家长"孩子手机快没电了"|
+| 场景                   | GPS 频率                                |
+| ---------------------- | --------------------------------------- |
+| 围栏内静止             | 10min（network 定位为主，省电）         |
+| 围栏外移动             | 1min（fused）                           |
+| 围栏边界附近           | 30s（GPS）                              |
+| SOS 触发后 1h          | 5s（GPS）                               |
+| 私有时段（非安全围栏） | 仍上报（M8 不受 quiet hours 影响）      |
+| 电池 < 15%             | 自动降频 50% + 推家长"孩子手机快没电了" |
 
 #### 工程量
 
-| 工作项 | 估时 |
-|---|---|
-| location_point + geofence schema | 0.5d |
-| LocationManager + FusedLocationProvider 集成 | 2d |
-| Geofencing API 集成 + 边界检测 | 2.5d |
-| 围栏 CRUD UI（家长端 + 地图选点）| 3d |
-| on_enter / on_exit / on_late 动作引擎 | 2.5d |
-| 上报省电策略（按场景调频）| 1.5d |
-| M2 联动（异常停留 30min 触发）| 1d |
-| 单测 + 真机验（多地理 + 室内/外） | 2.5d |
-| **合计** | **~15.5d** |
+| 工作项                                       | 估时       |
+| -------------------------------------------- | ---------- |
+| location_point + geofence schema             | 0.5d       |
+| LocationManager + FusedLocationProvider 集成 | 2d         |
+| Geofencing API 集成 + 边界检测               | 2.5d       |
+| 围栏 CRUD UI（家长端 + 地图选点）            | 3d         |
+| on_enter / on_exit / on_late 动作引擎        | 2.5d       |
+| 上报省电策略（按场景调频）                   | 1.5d       |
+| M2 联动（异常停留 30min 触发）               | 1d         |
+| 单测 + 真机验（多地理 + 室内/外）            | 2.5d       |
+| **合计**                                     | **~15.5d** |
 
 ---
 
@@ -995,37 +1012,37 @@ CREATE TABLE reward_catalog (
 
 #### Deliverable 种类
 
-| Kind | 含义 | 联动 |
-|---|---|---|
-| `screen_time_min` | 额外屏幕时间 N 分钟 | M4 临时白名单 |
-| `app_unlock` | 解锁某 app（默认锁的）N 小时 | M4 临时白名单 |
-| `delayed_bedtime_min` | 推迟就寝 N 分钟 | M4 时间窗口扩展 |
-| `family_activity` | 全家活动（吃大餐 / 看电影）| 通知家长执行 |
-| `real_world_voucher` | 实物兑换（家长自定）| 通知家长 |
-| `cash` | 零花钱 | 通知家长 |
+| Kind                  | 含义                         | 联动            |
+| --------------------- | ---------------------------- | --------------- |
+| `screen_time_min`     | 额外屏幕时间 N 分钟          | M4 临时白名单   |
+| `app_unlock`          | 解锁某 app（默认锁的）N 小时 | M4 临时白名单   |
+| `delayed_bedtime_min` | 推迟就寝 N 分钟              | M4 时间窗口扩展 |
+| `family_activity`     | 全家活动（吃大餐 / 看电影）  | 通知家长执行    |
+| `real_world_voucher`  | 实物兑换（家长自定）         | 通知家长        |
+| `cash`                | 零花钱                       | 通知家长        |
 
 #### 默认 catalog（用户可改）
 
-| 名称 | cost | deliverable | 上限 |
-|---|---|---|---|
-| 额外 30 分钟游戏 | 50 | screen_time_min: 30 | 1/天 |
-| 解锁 B 站 1h | 30 | app_unlock: bilibili 60min | 1/天 |
-| 推迟睡觉 30 分钟 | 60 | delayed_bedtime_min: 30 | 1/天 |
-| 全家电影夜 | 200 | family_activity | 1/周 |
-| 10 元零花钱 | 100 | cash: 10 | 2/周 |
+| 名称             | cost | deliverable                | 上限 |
+| ---------------- | ---- | -------------------------- | ---- |
+| 额外 30 分钟游戏 | 50   | screen_time_min: 30        | 1/天 |
+| 解锁 B 站 1h     | 30   | app_unlock: bilibili 60min | 1/天 |
+| 推迟睡觉 30 分钟 | 60   | delayed_bedtime_min: 30    | 1/天 |
+| 全家电影夜       | 200  | family_activity            | 1/周 |
+| 10 元零花钱      | 100  | cash: 10                   | 2/周 |
 
 #### 默认 earn 规则（家长可改）
 
-| 完成 | 积分 |
-|---|---|
-| 数学作业全对 | 30 |
-| 数学作业 80%+ | 20 |
-| 数学作业 60-80% | 10 |
-| 英语作文 | 25 |
-| 跑步 1km | 5 |
-| 主动按时完成所有任务 | 额外 +10 |
-| 错题本复习 5 题 | 8 |
-| 连续 7 天准时完成 | +50（streak bonus）|
+| 完成                 | 积分                |
+| -------------------- | ------------------- |
+| 数学作业全对         | 30                  |
+| 数学作业 80%+        | 20                  |
+| 数学作业 60-80%      | 10                  |
+| 英语作文             | 25                  |
+| 跑步 1km             | 5                   |
+| 主动按时完成所有任务 | 额外 +10            |
+| 错题本复习 5 题      | 8                   |
+| 连续 7 天准时完成    | +50（streak bonus） |
 
 #### 防作弊
 
@@ -1036,17 +1053,17 @@ CREATE TABLE reward_catalog (
 
 #### 工程量
 
-| 工作项 | 估时 |
-|---|---|
-| schema + migration | 0.5d |
-| earn engine（M5 task 完成时触发）| 2d |
-| spend engine（M4 联动临时白名单）| 2.5d |
-| reward_catalog CRUD UI | 2d |
-| balance + history UI（孩子端 + 家长端）| 2d |
-| 防作弊规则 | 1.5d |
-| 间隔重复 streak bonus | 1d |
-| 单测 + 集成 | 2d |
-| **合计** | **~13.5d** |
+| 工作项                                  | 估时       |
+| --------------------------------------- | ---------- |
+| schema + migration                      | 0.5d       |
+| earn engine（M5 task 完成时触发）       | 2d         |
+| spend engine（M4 联动临时白名单）       | 2.5d       |
+| reward_catalog CRUD UI                  | 2d         |
+| balance + history UI（孩子端 + 家长端） | 2d         |
+| 防作弊规则                              | 1.5d       |
+| 间隔重复 streak bonus                   | 1d         |
+| 单测 + 集成                             | 2d         |
+| **合计**                                | **~13.5d** |
 
 ---
 
@@ -1073,16 +1090,16 @@ CREATE TABLE reward_catalog (
 
 #### 工程量
 
-| 工作项 | 估时 |
-|---|---|
-| 微课程内容平台 + 视频播放器 | 3d |
-| 5 节内容（脚本 + 视频外包）| 后端外包，工程 1d 接入 |
-| 滥用检测引擎 + 自动推送 | 2d |
-| 监管温和度算法 + 月报集成 | 2d |
-| 同类家庭对比（去隐私化统计）| 1.5d |
-| 心理资源外链 | 0.5d |
-| 单测 + 集成 | 1.5d |
-| **合计** | **~11.5d** |
+| 工作项                       | 估时                   |
+| ---------------------------- | ---------------------- |
+| 微课程内容平台 + 视频播放器  | 3d                     |
+| 5 节内容（脚本 + 视频外包）  | 后端外包，工程 1d 接入 |
+| 滥用检测引擎 + 自动推送      | 2d                     |
+| 监管温和度算法 + 月报集成    | 2d                     |
+| 同类家庭对比（去隐私化统计） | 1.5d                   |
+| 心理资源外链                 | 0.5d                   |
+| 单测 + 集成                  | 1.5d                   |
+| **合计**                     | **~11.5d**             |
 
 ---
 
@@ -1142,45 +1159,47 @@ CREATE TABLE reward_catalog (
 
 每模块离线时的行为表：
 
-| 模块 | 离线时 | 重连后 |
-|---|---|---|
-| M1 配对 | 已配对关系本地缓存，正常使用；新配对禁用 | 自动重新协商时钟（TimeAuthority） |
-| M2 Telemetry | 写本地 outbox；上限 10MB；**满了丢老**（不阻塞采集）| 增量 push，受 backpressure 限制 |
-| M3 通话 | 失败优雅提示"等回到网络再试" | 立刻可用 |
-| M4 规则 | 本地规则缓存 7d 内仍生效；> 7d 降到温和档（防全断网锁死孩子）| 拉最新规则；rule_version 检测 |
-| M5 任务 | 任务列表本地缓存；submission 缓存上传 | 上传 + 批改 |
-| M6 AI 学习 | 走端侧 MediaPipe；不可时降到"等回网络再继续" | 自动恢复 |
-| M6 AI 陪伴 | 仅端侧（TEE 域内）| 不上行 |
-| M7 SOS | **仍可触发**：本地写 event + 走离线短信（如有 SIM）+ 自动尝试通话 | 网络恢复后批量推送家长 |
-| M8 位置 | 仍记录到本地 location_point | 网络恢复批量上报 |
-| M9 积分 | earn / spend 本地 + 缓存；冲突时记 audit | 网络恢复后家长端同步 + 冲突解决 |
-| M10 家长教育 | 内容缓存（按需下载）| 自动同步进度 |
+| 模块         | 离线时                                                            | 重连后                            |
+| ------------ | ----------------------------------------------------------------- | --------------------------------- |
+| M1 配对      | 已配对关系本地缓存，正常使用；新配对禁用                          | 自动重新协商时钟（TimeAuthority） |
+| M2 Telemetry | 写本地 outbox；上限 10MB；**满了丢老**（不阻塞采集）              | 增量 push，受 backpressure 限制   |
+| M3 通话      | 失败优雅提示"等回到网络再试"                                      | 立刻可用                          |
+| M4 规则      | 本地规则缓存 7d 内仍生效；> 7d 降到温和档（防全断网锁死孩子）     | 拉最新规则；rule_version 检测     |
+| M5 任务      | 任务列表本地缓存；submission 缓存上传                             | 上传 + 批改                       |
+| M6 AI 学习   | 走端侧 MediaPipe；不可时降到"等回网络再继续"                      | 自动恢复                          |
+| M6 AI 陪伴   | 仅端侧（TEE 域内）                                                | 不上行                            |
+| M7 SOS       | **仍可触发**：本地写 event + 走离线短信（如有 SIM）+ 自动尝试通话 | 网络恢复后批量推送家长            |
+| M8 位置      | 仍记录到本地 location_point                                       | 网络恢复批量上报                  |
+| M9 积分      | earn / spend 本地 + 缓存；冲突时记 audit                          | 网络恢复后家长端同步 + 冲突解决   |
+| M10 家长教育 | 内容缓存（按需下载）                                              | 自动同步进度                      |
 
 **TimeAuthority 离线行为**：
+
 - 仍可用本地 `SystemClock.elapsedRealtime()` + 最后一次已知 offset 推算
 - 超 48h 未与家长同步 → 时间规则降级温和档 + 弹孩子端"已长时间未与家长同步，规则放宽"
 
 ### 4.6 数据生命周期（v0.2 新增）
 
-| 数据 | 保留期 | 删除策略 | 备注 |
-|---|---|---|---|
-| 通话录音 | 90d | 自动删 | SOS 录音 → 永久（法律证据） |
-| 屏幕共享缓存 | 7d | 自动删 | 仅在主动旁观期暂存 |
-| Telemetry L0 聚合 | 1y | 归档 | 月度统计可保留 |
-| Telemetry L1 (app+时长) | 90d | 归档（聚合后删原始） | |
-| Telemetry L2 (内容) | 30d 或触发审计才存 | 自动删 | 触发后单独标 |
-| Telemetry L3 (屏幕) | 7d | 自动删 | |
-| 错题本 | 永久 | 仅用户主动删 | 学习资产 |
-| 任务历史 | 1y | 归档 | |
-| 解绑后历史 | 90d | 90d 后硬删除 | 申诉冷却 |
-| Audit log | 2y | 不可删 | 法律要求 |
-| AI 陪伴对话 | 30d | 自动删 | TEE vault 内 |
-| 位置历史 | 30d | 自动删 | |
-| 围栏触发记录 | 1y | 归档 | |
-| SOS 事件 | 永久 | 仅 acknowledge=resolved 后用户可申请删 | |
-| 积分历史 | 永久 | 仅用户主动删 | |
+| 数据                    | 保留期             | 删除策略                               | 备注                        |
+| ----------------------- | ------------------ | -------------------------------------- | --------------------------- |
+| 通话录音                | 90d                | 自动删                                 | SOS 录音 → 永久（法律证据） |
+| 屏幕共享缓存            | 7d                 | 自动删                                 | 仅在主动旁观期暂存          |
+| Telemetry L0 聚合       | 1y                 | 归档                                   | 月度统计可保留              |
+| Telemetry L1 (app+时长) | 90d                | 归档（聚合后删原始）                   |                             |
+| Telemetry L2 (内容)     | 30d 或触发审计才存 | 自动删                                 | 触发后单独标                |
+| Telemetry L3 (屏幕)     | 7d                 | 自动删                                 |                             |
+| 错题本                  | 永久               | 仅用户主动删                           | 学习资产                    |
+| 任务历史                | 1y                 | 归档                                   |                             |
+| 解绑后历史              | 90d                | 90d 后硬删除                           | 申诉冷却                    |
+| Audit log               | 2y                 | 不可删                                 | 法律要求                    |
+| AI 陪伴对话             | 30d                | 自动删                                 | TEE vault 内                |
+| 位置历史                | 30d                | 自动删                                 |                             |
+| 围栏触发记录            | 1y                 | 归档                                   |                             |
+| SOS 事件                | 永久               | 仅 acknowledge=resolved 后用户可申请删 |                             |
+| 积分历史                | 永久               | 仅用户主动删                           |                             |
 
 **数据可携权 / 删除权 API**（合规要求）：
+
 - 用户可导出全部加密备份（mediated decrypt 给本人）
 - 用户可申请"被遗忘"——本人 DID 关联数据 90d 内硬删除（除 audit log）
 
@@ -1190,91 +1209,91 @@ CREATE TABLE reward_catalog (
 
 ### 5.1 法律 / 合规（最大风险，v0.2 扩展）
 
-| 风险 | 应对 v0.1 | v0.2 落地动作 |
-|---|---|---|
-| 《未成年人保护法》知情同意 | 配对弹窗 + 持久通知 + 解绑冷却 | + 紧急解绑（M1）+ 复活码 |
-| 《个人信息保护法》14 岁以下需监护人同意 | 配对时校验年龄 | + **PIA 报告 v1.0 前完成并备案**（PM + 法务）|
-| 实名认证集成 | "v1.0 接入实名" | + **比价 3 家**：阿里云 ZIM / 腾讯实名 / 公安一所；选定后接入。预算 $0.5/次 × 用户 |
-| L2/L3 采集合规 | 默认关 + 单独同意 + 审计 | （维持） |
-| 应用商店审核 | 上架前预审 | + **国内主流 + 自分发 + GrapheneOS**；Google Play 几乎不可能上架完整版 |
-| 数据存储合规 | 端到端 + SQLCipher + 不上云 | + **数据可携 / 删除 API**（§4.6） |
-| 跨境数据 | 境内 only | + **境内 / 境外数据流隔离开关**，v0.1 起就要做（不能 v1.0 后再加） |
-| 算法备案（M6 AI 推荐）| 未提 | + **网信办算法备案**，v1.0 前必须 |
-| 自动报警（M7 兜底外部联系人）| 未提 | + 法务确认；可能改"提醒孩子手动拨打" 而非自动报警 |
-| 监护权变更（离婚 / 抚养）| 未提 | + 法务流程 + 设备解绑 / 转移流程 |
+| 风险                                    | 应对 v0.1                      | v0.2 落地动作                                                                      |
+| --------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------- |
+| 《未成年人保护法》知情同意              | 配对弹窗 + 持久通知 + 解绑冷却 | + 紧急解绑（M1）+ 复活码                                                           |
+| 《个人信息保护法》14 岁以下需监护人同意 | 配对时校验年龄                 | + **PIA 报告 v1.0 前完成并备案**（PM + 法务）                                      |
+| 实名认证集成                            | "v1.0 接入实名"                | + **比价 3 家**：阿里云 ZIM / 腾讯实名 / 公安一所；选定后接入。预算 $0.5/次 × 用户 |
+| L2/L3 采集合规                          | 默认关 + 单独同意 + 审计       | （维持）                                                                           |
+| 应用商店审核                            | 上架前预审                     | + **国内主流 + 自分发 + GrapheneOS**；Google Play 几乎不可能上架完整版             |
+| 数据存储合规                            | 端到端 + SQLCipher + 不上云    | + **数据可携 / 删除 API**（§4.6）                                                  |
+| 跨境数据                                | 境内 only                      | + **境内 / 境外数据流隔离开关**，v0.1 起就要做（不能 v1.0 后再加）                 |
+| 算法备案（M6 AI 推荐）                  | 未提                           | + **网信办算法备案**，v1.0 前必须                                                  |
+| 自动报警（M7 兜底外部联系人）           | 未提                           | + 法务确认；可能改"提醒孩子手动拨打" 而非自动报警                                  |
+| 监护权变更（离婚 / 抚养）               | 未提                           | + 法务流程 + 设备解绑 / 转移流程                                                   |
 
 ### 5.2 技术风险
 
-| 风险 | 应对 |
-|---|---|
-| MIUI / HyperOS DPC 兼容 | Spike 1 真机验；不兼容降级档 1 |
-| AccessibilityService 被杀 | 多重保活栈（spike 3 §5.1） |
-| AccessibilityService 性能 bomb | v0.2 异步规则引擎 + event 白名单（spike 3） |
-| WebRTC 校园网 NAT 卡死 | TURN 兜底 + ICE timeout |
-| Magisk OTA 失效 | 监测 + 用户引导重新 root |
-| AI 护栏被绕过 | 双层检测 + 持续 red-team |
-| MediaProjection Android 14+ 每次同意 | v0.2 改为单次 30min（spike 2） |
-| 充值拦截误伤家长正常付费 | 白名单 + 家长账号识别 |
-| 时钟绕过 | v0.2 TimeAuthority |
-| 数据量爆炸 | v0.2 分钟聚合 + 数据生命周期 |
-| 数据 / 带宽超载 | Sync backpressure 100KB/s 上限 |
-| 复活码丢失 | 配对时告知用户保管；丢了 → 走法定监护流程申诉 |
+| 风险                                 | 应对                                          |
+| ------------------------------------ | --------------------------------------------- |
+| MIUI / HyperOS DPC 兼容              | Spike 1 真机验；不兼容降级档 1                |
+| AccessibilityService 被杀            | 多重保活栈（spike 3 §5.1）                    |
+| AccessibilityService 性能 bomb       | v0.2 异步规则引擎 + event 白名单（spike 3）   |
+| WebRTC 校园网 NAT 卡死               | TURN 兜底 + ICE timeout                       |
+| Magisk OTA 失效                      | 监测 + 用户引导重新 root                      |
+| AI 护栏被绕过                        | 双层检测 + 持续 red-team                      |
+| MediaProjection Android 14+ 每次同意 | v0.2 改为单次 30min（spike 2）                |
+| 充值拦截误伤家长正常付费             | 白名单 + 家长账号识别                         |
+| 时钟绕过                             | v0.2 TimeAuthority                            |
+| 数据量爆炸                           | v0.2 分钟聚合 + 数据生命周期                  |
+| 数据 / 带宽超载                      | Sync backpressure 100KB/s 上限                |
+| 复活码丢失                           | 配对时告知用户保管；丢了 → 走法定监护流程申诉 |
 
 ### 5.3 心理 / 伦理
 
-| 风险 | 应对 |
-|---|---|
-| 过度监控推孩子用备用机 | 私有时段 + 紧急解绑通道 + 陪伴 tab TEE 黑盒 + M10 家长教育 |
-| AI 陪伴产生依赖 | 每日对话时长上限提示 + 鼓励真实社交 + 月报 |
-| 错题本反复挫败感 | 间隔重复 + 渐进难度 + M9 积分奖励 |
-| 家长看 telemetry 焦虑 | Dashboard 聚合视图 + 异常事件 push 冷却 + M10 温和度提示 |
-| 静音旁观滥用 | Android 14+ 每次同意（spike 2） + 5min 复检 + 审计 + 孩子"暂停 2min" 配额 |
-| 学情排名导致家长间攀比 | 不做榜单（边界条件） |
-| 监护人滥用 / stalkerware | **紧急解绑通道**（M1）+ 复活码 |
-| 偏负反馈毁亲子关系 | M9 积分奖励 + M10 家长教育（v0.2 核心新增） |
+| 风险                     | 应对                                                                      |
+| ------------------------ | ------------------------------------------------------------------------- |
+| 过度监控推孩子用备用机   | 私有时段 + 紧急解绑通道 + 陪伴 tab TEE 黑盒 + M10 家长教育                |
+| AI 陪伴产生依赖          | 每日对话时长上限提示 + 鼓励真实社交 + 月报                                |
+| 错题本反复挫败感         | 间隔重复 + 渐进难度 + M9 积分奖励                                         |
+| 家长看 telemetry 焦虑    | Dashboard 聚合视图 + 异常事件 push 冷却 + M10 温和度提示                  |
+| 静音旁观滥用             | Android 14+ 每次同意（spike 2） + 5min 复检 + 审计 + 孩子"暂停 2min" 配额 |
+| 学情排名导致家长间攀比   | 不做榜单（边界条件）                                                      |
+| 监护人滥用 / stalkerware | **紧急解绑通道**（M1）+ 复活码                                            |
+| 偏负反馈毁亲子关系       | M9 积分奖励 + M10 家长教育（v0.2 核心新增）                               |
 
 ### 5.4 商业 / 产品
 
-| 风险 | 应对 |
-|---|---|
+| 风险                 | 应对                                              |
+| -------------------- | ------------------------------------------------- |
 | 与系统级方案正面竞争 | 跨厂商 + 深入 app 内 + 端到端隐私 + AI 陪学差异化 |
-| 第三方监控 app 红海 | ChainlessChain 整体生态融合 + 教育引擎 |
-| 用户教育成本高 | 力求 3 分钟配对 + 视频教程 + 客服 + M10 课程 |
-| root 设备要求门槛 | v0.1-v0.3 非 root（档 1+2+3）；档 4 仅 root 用户 |
+| 第三方监控 app 红海  | ChainlessChain 整体生态融合 + 教育引擎            |
+| 用户教育成本高       | 力求 3 分钟配对 + 视频教程 + 客服 + M10 课程      |
+| root 设备要求门槛    | v0.1-v0.3 非 root（档 1+2+3）；档 4 仅 root 用户  |
 
 ---
 
 ## 6. 待评审决策（v0.2 扩展）
 
-| ID | 决策项 | 倾向 | 备选 |
-|---|---|---|---|
-| D1 | v0.1 MVP 含静音旁观？ | ✅ 是 | 推迟 v0.2 |
-| D2 | 陪伴 tab 对家长完全黑盒？ | ✅ TEE 加密 + stats_only 上报 | 完全开 / 完全关 |
-| D3 | DPC 注册时机？ | 用户引导 + 文档 | 自动检测 + 一键引导 |
-| D4 | 私有时段上限？ | ✅ 4h/天 | 不限 / 2h |
-| D5 | 错题本数据归属？ | ✅ 孩子主，家长可读 | 家长主 / 隔离 |
-| D6 | 应用商店上架策略？ | ✅ 国内主流 + 自分发 + 海外 GrapheneOS | 仅自分发 / 仅 Google Play |
-| D7 | 多孩子 / 多设备 | ✅ v0.1 即支持（家庭组）| v0.2 |
-| D8 | 海外策略 | ✅ v0.1 起架构隔离，仅发国内 | v2.0 再说 |
-| **D9（v0.2 新）** | 商业模式 | ✅ Freemium：基础免费 + 高级订阅（AI 批改 / 月报详版 / 多孩子）| 完全免费 / 完全订阅 / 设备绑定 |
-| **D10（v0.2 新）** | M7 SOS 兜底外部联系人 60s 后自动呼？| ⚠️ 法务确认；倾向"提醒手动拨打" | 自动报警 / 不接入外部 |
-| **D11（v0.2 新）** | M9 积分换屏时间机制？| ✅ 走，但单日 spend 有上限 + 家长可关 | 不做 |
-| **D12（v0.2 新）** | M1 紧急解绑触发后是否通知家长？| ✅ 通知"已请求紧急解绑"但失去数据访问 | 完全静默（更隐秘但可能让家长焦虑追问）|
+| ID                 | 决策项                               | 倾向                                                            | 备选                                   |
+| ------------------ | ------------------------------------ | --------------------------------------------------------------- | -------------------------------------- |
+| D1                 | v0.1 MVP 含静音旁观？                | ✅ 是                                                           | 推迟 v0.2                              |
+| D2                 | 陪伴 tab 对家长完全黑盒？            | ✅ TEE 加密 + stats_only 上报                                   | 完全开 / 完全关                        |
+| D3                 | DPC 注册时机？                       | 用户引导 + 文档                                                 | 自动检测 + 一键引导                    |
+| D4                 | 私有时段上限？                       | ✅ 4h/天                                                        | 不限 / 2h                              |
+| D5                 | 错题本数据归属？                     | ✅ 孩子主，家长可读                                             | 家长主 / 隔离                          |
+| D6                 | 应用商店上架策略？                   | ✅ 国内主流 + 自分发 + 海外 GrapheneOS                          | 仅自分发 / 仅 Google Play              |
+| D7                 | 多孩子 / 多设备                      | ✅ v0.1 即支持（家庭组）                                        | v0.2                                   |
+| D8                 | 海外策略                             | ✅ v0.1 起架构隔离，仅发国内                                    | v2.0 再说                              |
+| **D9（v0.2 新）**  | 商业模式                             | ✅ Freemium：基础免费 + 高级订阅（AI 批改 / 月报详版 / 多孩子） | 完全免费 / 完全订阅 / 设备绑定         |
+| **D10（v0.2 新）** | M7 SOS 兜底外部联系人 60s 后自动呼？ | ⚠️ 法务确认；倾向"提醒手动拨打"                                 | 自动报警 / 不接入外部                  |
+| **D11（v0.2 新）** | M9 积分换屏时间机制？                | ✅ 走，但单日 spend 有上限 + 家长可关                           | 不做                                   |
+| **D12（v0.2 新）** | M1 紧急解绑触发后是否通知家长？      | ✅ 通知"已请求紧急解绑"但失去数据访问                           | 完全静默（更隐秘但可能让家长焦虑追问） |
 
 ---
 
 ## 7. 与其他模块的关系
 
-| 模块 | 关系 |
-|---|---|
-| PDH | 强复用：collector 框架 / vault.db / LLM 路由 / sync；新增 5-8 collector + 亲子默认级别矩阵 |
-| Remote Operate（Plan A/A.1/C）| 复用通话 + 屏幕推送基础 |
-| DID v2 | 复用身份 + 互信凭证签名 |
-| Friend / Social 子系统 | 强复用：FamilyFriend = friend 子类型 |
-| Phase 3d Mobile Sync | 复用 sync 框架 + 权限过滤 + backpressure |
-| Skills System | 派生 family.* 类 skill |
-| Knowledge Graph | M5 error_book.knowledge_node 接 KG |
-| Push Vendor | 复用 PushVendorRegistry 适配 ROM |
+| 模块                           | 关系                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------ |
+| PDH                            | 强复用：collector 框架 / vault.db / LLM 路由 / sync；新增 5-8 collector + 亲子默认级别矩阵 |
+| Remote Operate（Plan A/A.1/C） | 复用通话 + 屏幕推送基础                                                                    |
+| DID v2                         | 复用身份 + 互信凭证签名                                                                    |
+| Friend / Social 子系统         | 强复用：FamilyFriend = friend 子类型                                                       |
+| Phase 3d Mobile Sync           | 复用 sync 框架 + 权限过滤 + backpressure                                                   |
+| Skills System                  | 派生 family.* 类 skill                                                                     |
+| Knowledge Graph                | M5 error_book.knowledge_node 接 KG                                                         |
+| Push Vendor                    | 复用 PushVendorRegistry 适配 ROM                                                           |
 
 ---
 
@@ -1294,6 +1313,7 @@ CREATE TABLE reward_catalog (
 - [[phase_3b_3c_sync_feature]] / [[phase_3d_mobile_sync_landing]] — Sync 框架
 
 v0.2 新增 trap 候选：
+
 - `family_clock_skew_detection.md` — TimeAuthority
 - `companion_tab_tee_keystore.md` — 陪伴 TEE 加密
 - `family_multi_parent_conflict_resolution.md` — 多家长规则冲突
@@ -1314,13 +1334,13 @@ v0.2 新增 trap 候选：
    - AccessibilityService 5min 持久横幅各 ROM → [Spike 3]
 4. **真机 baseline**：找一台 root 干净 AOSP，按 [AOSP runbook] 跑基线
 5. **PM 决策**：D9-D12 4 个新决策
-6. **预算定**：[§12](#12-资源预算) 给硬数字
+6. **预算定**：[§12](#_12-资源预算-v0-2-新增) 给硬数字
 
 ---
 
 ## 10. PDH collector 矩阵速查表
 
-见 [§3.2.4](#324-pdh-17-collector-在亲子场景的默认级别)
+见 [§3.2.4](#_3-2-4-pdh-17-collector-在亲子场景的默认级别)
 
 ---
 
@@ -1328,29 +1348,29 @@ v0.2 新增 trap 候选：
 
 ### 11.1 候选方案
 
-| 方案 | 收入模式 | ARPU 估 | 适合阶段 |
-|---|---|---|---|
-| 完全免费 | 0 | 0 | 不可持续（运维成本超）|
-| 全订阅 | ¥30-50/月 | ~¥420/年 | 增长慢 |
-| Freemium（推荐）| 基础免费 + 高级订阅 | ¥10-30/月（10-20% 转化）| 增长 + 盈利平衡 |
-| 设备绑定 | ¥299-799 一次性买孩子端硬件 | 1500-3000 一次 | 360 儿童手表模式 |
+| 方案             | 收入模式                    | ARPU 估                  | 适合阶段               |
+| ---------------- | --------------------------- | ------------------------ | ---------------------- |
+| 完全免费         | 0                           | 0                        | 不可持续（运维成本超） |
+| 全订阅           | ¥30-50/月                   | ~¥420/年                 | 增长慢                 |
+| Freemium（推荐） | 基础免费 + 高级订阅         | ¥10-30/月（10-20% 转化） | 增长 + 盈利平衡        |
+| 设备绑定         | ¥299-799 一次性买孩子端硬件 | 1500-3000 一次           | 360 儿童手表模式       |
 
 ### 11.2 推荐方案：Freemium
 
-| 功能 | 免费 | 高级 |
-|---|---|---|
-| 配对 / 通话 / 基础 dashboard | ✅ | ✅ |
-| L0 + L1 telemetry | ✅ | ✅ |
-| M4 档 1 + 档 2 | ✅ | ✅ |
-| M5 任务（含 5/月 AI 批改）| ✅ | ✅ |
-| M7 SOS + M8 围栏 | ✅ | ✅ |
-| M9 积分 | ✅ | ✅ |
-| **M4 档 3 + 档 4** | ❌ | ✅ |
-| **M5 不限 AI 批改** | ❌ | ✅ |
-| **M6 学情月报详版** | ❌ | ✅ |
-| **L2 + L3 telemetry** | ❌ | ✅ |
-| **多孩子（>1）** | ❌ | ✅ |
-| **M10 家长教育** | 仅基础 5 课 | 全部 + 心理咨询入口 |
+| 功能                         | 免费        | 高级                |
+| ---------------------------- | ----------- | ------------------- |
+| 配对 / 通话 / 基础 dashboard | ✅          | ✅                  |
+| L0 + L1 telemetry            | ✅          | ✅                  |
+| M4 档 1 + 档 2               | ✅          | ✅                  |
+| M5 任务（含 5/月 AI 批改）   | ✅          | ✅                  |
+| M7 SOS + M8 围栏             | ✅          | ✅                  |
+| M9 积分                      | ✅          | ✅                  |
+| **M4 档 3 + 档 4**           | ❌          | ✅                  |
+| **M5 不限 AI 批改**          | ❌          | ✅                  |
+| **M6 学情月报详版**          | ❌          | ✅                  |
+| **L2 + L3 telemetry**        | ❌          | ✅                  |
+| **多孩子（>1）**             | ❌          | ✅                  |
+| **M10 家长教育**             | 仅基础 5 课 | 全部 + 心理咨询入口 |
 
 ### 11.3 价格
 
@@ -1365,7 +1385,7 @@ v0.2 新增 trap 候选：
 - ARPU 年：~¥199
 - 年收入：50,000 × 15% × 199 = **¥1,492,500** （约 150 万）
 
-需 PM + 财务确认 D9（[§6 决策](#6-待评审决策v02-扩展)）
+需 PM + 财务确认 D9（[§6 决策](#_6-待评审决策-v0-2-扩展)）
 
 ---
 
@@ -1373,50 +1393,50 @@ v0.2 新增 trap 候选：
 
 ### 12.1 孩子端运行时预算（24h 持续运行）
 
-| 模块 | CPU 平均 | RAM | 日电量 |
-|---|---|---|---|
-| FamilyGuardForegroundService | <0.5% | <30MB | 1-2% |
-| AccessibilityService（白名单 + 异步）| <2% | <50MB | 4-5% |
-| ForegroundAppTimer（分钟聚合）| <0.1% | <10MB | <1% |
-| TimeAuthority 同步 | <0.1% | <5MB | <1% |
-| M2 PDH collectors（定时执行）| <1%（平均）| <80MB（峰值）| 1-2% |
-| M8 位置（围栏内静止 10min）| <0.3% | <15MB | 1-2% |
-| MediaProjection（仅开时）| <8% | <80MB | <8%/小时（开时）|
-| **总（24h 后台运行）** | **<4%** | **<200MB** | **<12%/天** |
+| 模块                                  | CPU 平均    | RAM           | 日电量           |
+| ------------------------------------- | ----------- | ------------- | ---------------- |
+| FamilyGuardForegroundService          | <0.5%       | <30MB         | 1-2%             |
+| AccessibilityService（白名单 + 异步） | <2%         | <50MB         | 4-5%             |
+| ForegroundAppTimer（分钟聚合）        | <0.1%       | <10MB         | <1%              |
+| TimeAuthority 同步                    | <0.1%       | <5MB          | <1%              |
+| M2 PDH collectors（定时执行）         | <1%（平均） | <80MB（峰值） | 1-2%             |
+| M8 位置（围栏内静止 10min）           | <0.3%       | <15MB         | 1-2%             |
+| MediaProjection（仅开时）             | <8%         | <80MB         | <8%/小时（开时） |
+| **总（24h 后台运行）**                | **<4%**     | **<200MB**    | **<12%/天**      |
 
 超出预算 → 不准发布
 
 ### 12.2 数据 / 带宽预算
 
-| 项 | 1 孩子/天 | 1 孩子/年 |
-|---|---|---|
-| Raw telemetry（采集前）| ~50-100MB | ~25GB |
-| Optimized 存储（聚合 + 压缩后）| ~5-10MB | ~2-3GB |
-| Sync 上行（增量 delta）| ~1-5MB | ~500MB-1.5GB |
-| 通话 + 屏幕（按需）| 0-500MB | — |
-| SQLCipher 占用（持续运行）| — | ~2-3GB |
+| 项                              | 1 孩子/天 | 1 孩子/年    |
+| ------------------------------- | --------- | ------------ |
+| Raw telemetry（采集前）         | ~50-100MB | ~25GB        |
+| Optimized 存储（聚合 + 压缩后） | ~5-10MB   | ~2-3GB       |
+| Sync 上行（增量 delta）         | ~1-5MB    | ~500MB-1.5GB |
+| 通话 + 屏幕（按需）             | 0-500MB   | —            |
+| SQLCipher 占用（持续运行）      | —         | ~2-3GB       |
 
 ### 12.3 LLM 成本预算
 
-| 项 | 单次 | 频次 | 月度成本 |
-|---|---|---|---|
-| 学习 tab 对话 | $0.005 | 50 次/家 | $0.25 |
-| 陪伴 tab 对话 | $0.005 | 100 次/家 | $0.50 |
-| AI 批改 task | $0.02 | 30 次/家 | $0.60 |
-| 月报生成 | $0.03 | 1 次/家 | $0.03 |
-| **总月 LLM 成本** | — | — | **~$1.4/家庭/月** |
+| 项                | 单次   | 频次      | 月度成本          |
+| ----------------- | ------ | --------- | ----------------- |
+| 学习 tab 对话     | $0.005 | 50 次/家  | $0.25             |
+| 陪伴 tab 对话     | $0.005 | 100 次/家 | $0.50             |
+| AI 批改 task      | $0.02  | 30 次/家  | $0.60             |
+| 月报生成          | $0.03  | 1 次/家   | $0.03             |
+| **总月 LLM 成本** | —      | —         | **~$1.4/家庭/月** |
 
 按 ¥10 = $1.4 算，单家庭 ¥10/月 LLM 成本，订阅 ¥19.9/月剩 ¥10 给运维 + 利润，**可持续**
 
 ### 12.4 单家庭综合月成本
 
-| 项 | 成本 |
-|---|---|
-| LLM | $1.4 (¥10) |
-| 服务器（信令 / TURN 中继）| ¥1.5 |
-| 推送 / 短信（SOS）| ¥0.5 |
-| 客服分摊 | ¥1.5 |
-| **合计** | **~¥13.5/家庭/月** |
+| 项                         | 成本               |
+| -------------------------- | ------------------ |
+| LLM                        | $1.4 (¥10)         |
+| 服务器（信令 / TURN 中继） | ¥1.5               |
+| 推送 / 短信（SOS）         | ¥0.5               |
+| 客服分摊                   | ¥1.5               |
+| **合计**                   | **~¥13.5/家庭/月** |
 
 订阅 ¥19.9 → 毛利 ¥6.4/家庭/月（32%）。可承受。
 

@@ -1,12 +1,14 @@
 # Skill Creator 系统 (v1.2.0)
 
+<!-- current-public-release -->
+
 > 内置系统技能，用于生成候选、测试、优化和验证自定义技能。`create` 与描述优化只返回 candidate/diff，不直接写入 workspace 或 active Skill；公共 `0.166.21` 已接入受治理 evolution composition、Workbench 与 Skill Retrieval，但未默认开放无人值守 active promotion。
 
 ## 概述
 
 Skill Creator 是 ChainlessChain 内置的系统级技能（category: system），用于生成候选、测试、优化和验证自定义 AI 技能。它可以渲染包含 YAML frontmatter 的 `SKILL.md` 与 `handler.js` 候选内容，但不会直接创建、覆盖或激活 workspace/active Skill。v1.2.0 的 `optimize-description` 会生成评估查询集并迭代比较描述，最终只返回建议差异。
 
-> 当前状态：`0.166.21@1ff70b7856` 已公开 candidate/Eval/evidence/ledger/human-review/release 生命周期、统一 EvolutionRun、Workbench、digest-bound Retrieval 和 governed knowledge。生成成功仍不等于安装；缺 evaluator、store、active roots 或 trusted deployment host 时保持 unavailable/失败闭合。Desktop/IDE 审阅面不替代真实部署 authority。
+> 历史核对版本 `0.166.21@1ff70b7856` 已公开 candidate/Eval/evidence/ledger/human-review/release 生命周期、统一 EvolutionRun、Workbench、digest-bound Retrieval 和 governed knowledge。生成成功仍不等于安装；缺 evaluator、store、active roots 或 trusted deployment host 时保持 unavailable/失败闭合。Desktop/IDE 审阅面不替代真实部署 authority。
 
 ## 核心特性
 

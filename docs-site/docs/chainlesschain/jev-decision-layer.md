@@ -1,5 +1,7 @@
 # Skill 决策层试点：Jev、Laya 与本地模型
 
+<!-- current-public-release -->
+
 > 发布边界：`chainlesschain@0.166.77` 继承 TypeSafe、Laya 与通用 System One 的 `--decision-provider` 接线，将决策 HTTP 请求与响应分别限制为 256 KiB，并在模型用量未知时阻断建议及同一耐久会话后续决策调用。默认关闭；仅支持耐久、单 prompt、headless CLI。Laya 已完成一次本地真实权重冒烟联调，尚无冻结数据集的质量、延迟或费用收益结论。
 
 2026-09-27 文档核对基线为 CLI 发布提交 `8d97c58153`；[CLI 官网](https://www.chainlesschain.com/cli)与[IDE 官网](https://www.chainlesschain.com/ide)展示的商店版本以各自公开渠道为准。本地决策仍需用户显式启用。
@@ -19,7 +21,7 @@
 公开 CLI `0.166.77` 可选择 TypeSafe、Laya 或兼容 System One 的服务：
 
 ```bash
-npm i -g chainlesschain@0.166.77 --registry https://registry.npmjs.org
+npm i -g chainlesschain@latest --registry https://registry.npmjs.org
 cc --version
 ```
 
@@ -119,7 +121,7 @@ cc agent --session jev-pilot-1 \
 | `--input-format stream-json`                   | 不支持     |
 | VS Code / JetBrains Chat 面板                  | 不直接支持 |
 
-VS Code `0.37.118` 已在 Open VSX 公开并推荐 CLI `0.166.77`。JetBrains Marketplace 当前公开 `0.4.138`，推荐 CLI `0.166.76`；配套 CLI `0.166.77` 的 `0.4.139` 已上传，仍待公开列表回读。两个 IDE 都不会保存决策模型凭据，也不会替用户打开决策模式。官方 Microsoft VS Code Marketplace 当前未发布该扩展。
+VS Code `0.37.118` 已在 Open VSX 公开并推荐 CLI `0.166.77`。JetBrains Marketplace 当时公开 `0.4.138`，推荐 CLI `0.166.76`；配套 CLI `0.166.77` 的 `0.4.139` 已上传，仍待公开列表回读。两个 IDE 都不会保存决策模型凭据，也不会替用户打开决策模式。官方 Microsoft VS Code Marketplace 当前未发布该扩展。
 
 ## 系统架构
 
