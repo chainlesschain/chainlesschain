@@ -73,6 +73,7 @@ import {
   NATIVE_TASK_ERRATA_22,
   NATIVE_TASK_ERRATA_23,
   NATIVE_TASK_ERRATA_24,
+  NATIVE_TASK_ERRATA_25,
   isUnattendedTaskErrata,
   isEditionTwoRunbook,
   assertNativeTaskEditionPair,
@@ -431,6 +432,7 @@ ${executionGuidance} Save the document and read it back before finishing.`;
         NATIVE_TASK_ERRATA_22,
         NATIVE_TASK_ERRATA_23,
         NATIVE_TASK_ERRATA_24,
+        NATIVE_TASK_ERRATA_25,
       ].includes(task.taskErrata)
     )
       introduction +=
@@ -1737,6 +1739,7 @@ export async function runNativeCampaign(options) {
               NATIVE_TASK_ERRATA_22,
               NATIVE_TASK_ERRATA_23,
               NATIVE_TASK_ERRATA_24,
+              NATIVE_TASK_ERRATA_25,
             ].includes(revisionBinding?.taskErrata)),
       });
       if (broker.requestBudgetBinding) {

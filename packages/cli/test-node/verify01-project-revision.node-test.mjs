@@ -35,6 +35,7 @@ import {
   NATIVE_TASK_ERRATA_22,
   NATIVE_TASK_ERRATA_23,
   NATIVE_TASK_ERRATA_24,
+  NATIVE_TASK_ERRATA_25,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -1647,6 +1648,88 @@ test("each errata changes only its selected assignments and first runs and keeps
     specsTwentyFour.filter((s) => s.taskId !== "verify-06"),
     specsTwentyThree.filter((s) => s.taskId !== "verify-06"),
   );
+  const revisionTwentyFive =
+    root +
+    "/verify01-project-revisions/2026-12-20-lk-task-edition-2-errata-25.json";
+  const errataTwentyFive = loadNativeProjectRevision({
+    ...options,
+    revisionFile: revisionTwentyFive,
+  });
+  assert.deepEqual(allocation(errataTwentyFive), allocation(errataTwentyFour));
+  assert.notEqual(errataTwentyFive.planDigest, errataTwentyFour.planDigest);
+  const specsTwentyFive = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_25,
+  );
+  const unchanged25 = (s) => !["verify-08", "verify-28"].includes(s.taskId);
+  assert.deepEqual(
+    specsTwentyFive.filter(unchanged25),
+    specsTwentyFour.filter(unchanged25),
+  );
+  const branch = specsTwentyFive.find((s) => s.taskId === "verify-08");
+  assert.deepEqual(
+    { ...branch, mutants: branch.mutants.slice(0, -1) },
+    specsTwentyFour.find((s) => s.taskId === branch.taskId),
+  );
+  assert.equal(
+    branch.mutants.at(-1).name,
+    "include-parent-history-beyond-cutoff",
+  );
+  const profile25 = structuredClone(profile24);
+  profile25.cohort.taskErrata = NATIVE_TASK_ERRATA_25;
+  profile25.cohort.taskReviewDigest =
+    errataTwentyFive.revisionBinding.taskReviewDigest;
+  profile25.cohort.projectSelection = revisionTwentyFive;
+  profile25.prepublication.comparisonProject.planDigest =
+    errataTwentyFive.planDigest;
+  assertNativeTaskEditionPair(profile25, errataTwentyFive.revisionBinding);
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profile24, errataTwentyFive.revisionBinding),
+  );
+  const changed25 = [];
+  for (const sample of errataTwentyFive.plan.samples) {
+    const before = promptFor(
+      errataTwentyFour,
+      profile24,
+      sample,
+      specsTwentyFour,
+    );
+    const after = promptFor(
+      errataTwentyFive,
+      profile25,
+      sample,
+      specsTwentyFive,
+    );
+    if (before === after) continue;
+    changed25.push(sample.id);
+    if (sample.taskId === "verify-08") {
+      assert.match(
+        after,
+        /下一条用户消息之前截断.*非空且短于完整父历史的前缀/u,
+      );
+      assert.match(after, /不含截止位置之后的父消息/u);
+      assert.match(after, /session-transcript-history\.js/u);
+      assert.match(after, /nonempty strict prefix/u);
+      assert.doesNotMatch(
+        after,
+        /include-parent-history-beyond-cutoff|rewind\(prefix\.cutoff\)/u,
+      );
+      continue;
+    }
+    assert.match(before, /空占位项只显示在 DOM 中/u);
+    assert.match(after, /草稿 fields 可以保存控件空值.*最终答案/u);
+    assert.match(after, /elicitation-form\.js/u);
+    assert.match(after, /Exercise the production form renderer/u);
+    assert.doesNotMatch(
+      after,
+      /空占位项只显示在 DOM 中|submit-empty-optional-select|lose-selected-optional-value/u,
+    );
+  }
+  assert.deepEqual(changed25, [
+    "verify-08",
+    "verify-28",
+    "first-run-darwin-vscode",
+  ]);
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
@@ -1668,6 +1751,7 @@ test("each errata changes only its selected assignments and first runs and keeps
     [errataTwentyTwo, ["--edition-two-errata-twenty-two"]],
     [errataTwentyThree, ["--edition-two-errata-twenty-three"]],
     [errataTwentyFour, ["--edition-two-errata-twenty-four"]],
+    [errataTwentyFive, ["--edition-two-errata-twenty-five"]],
   ]) {
     const output = fixture(t).file;
     const generated = spawnSync(

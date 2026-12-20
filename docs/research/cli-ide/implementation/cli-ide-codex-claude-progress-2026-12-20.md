@@ -6,7 +6,9 @@
 
 **候选 A** 为 [`7c7ede68db2a5985dbb82d2c7a1a81b56119d407`](https://github.com/longfa/chainlesschain/commit/7c7ede68db2a5985dbb82d2c7a1a81b56119d407)，对应 CLI `0.166.194`、VS Code 扩展 `0.37.230` 和 JetBrains 插件 `0.4.244`。复现基线为 [`7ccfa419c4`](https://github.com/longfa/chainlesschain/commit/7ccfa419c4da63276bc314030dcbf3145225685b)。下文汇总 Windows 上的工程重放和候选验证。模型回复、HTTP 故障与 IDE 授权变化使用测试数据。用户已授权本轮 VERIFY01 36+9，线上独立判定另行记录。历史成绩、工程检查与本轮线上结果分开统计。
 
-**发布前 36+9 结果**为首稿通过 32/44，一修后 40/44，二修后 44/44。45 个槽位中，Linux CLI 首装用尽 72 个物理请求仍未交稿，单列待定。主工作流缺少两项已补跑的成绩，原汇总为 `INSUFFICIENT_EVIDENCE`。详见[工作流原判、合并口径和重放边界](../evidence/codex-claude-20261220/release-validation.md#结论)及[逐项回执](../evidence/codex-claude-20261220/verify01-verdicts.json)。后续修复了反复读取旧证据缺少提醒、供应商超限的证据归因，以及占位稿提醒后首次保存漏检。后续修正版通过工程重放，未另开一轮付费模型评估。
+**发布前 36+9 结果**为首稿通过 32/44，一修后 40/44，二修后 44/44。45 个槽位中，Linux CLI 首装用尽 72 个物理请求仍未交稿，单列待定。主工作流缺少两项已补跑的成绩，原汇总为 `INSUFFICIENT_EVIDENCE`。详见[工作流原判、合并口径和重放边界](../evidence/codex-claude-20261220/release-validation.md#结论)及[逐项回执](../evidence/codex-claude-20261220/verify01-verdicts.json)。后续修复了反复读取旧证据缺少提醒、供应商超限的证据归因，以及占位稿提醒后首次保存漏检。
+
+**两次授权复测**分别验证了缺交样本和原来经过修正的 12 个样本。Linux CLI 首装单题一修通过，至此原 45 个槽位均有独立通过记录。12 题首稿 7/12，累计 11/12，三修后仍有 `verify-08` 失败。复测发现续读提示推荐已被拒绝的页，并且 `verify-28` 未检出绕过表单构造答案的测试。详见[复测回执、工程修复和新题版](../evidence/codex-claude-20261220/subset-review.md)。
 
 [12 个拒收首稿的逐项复盘](../evidence/codex-claude-20261220/first-pass-review.md)记录一修通过的 8 项、二修通过的 4 项、各次修正依据及产品和验收检查。
 

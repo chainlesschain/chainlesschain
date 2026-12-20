@@ -23,6 +23,7 @@ export const NATIVE_TASK_ERRATA_21 = "native-maintenance-36plus9/v2-errata-21";
 export const NATIVE_TASK_ERRATA_22 = "native-maintenance-36plus9/v2-errata-22";
 export const NATIVE_TASK_ERRATA_23 = "native-maintenance-36plus9/v2-errata-23";
 export const NATIVE_TASK_ERRATA_24 = "native-maintenance-36plus9/v2-errata-24";
+export const NATIVE_TASK_ERRATA_25 = "native-maintenance-36plus9/v2-errata-25";
 
 export const VERIFY01_REVIEW_SPECS = [
   {
@@ -794,6 +795,54 @@ export function reviewSpecsForTaskEdition(edition, errata) {
   if (edition === undefined) return VERIFY01_REVIEW_SPECS;
   if (edition !== NATIVE_TASK_EDITION_2)
     throw new Error("unknown review task edition");
+  if (errata === NATIVE_TASK_ERRATA_25) {
+    const form = "packages/vscode-extension/src/chat/elicitation-form.js";
+    return reviewSpecsForTaskEdition(edition, NATIVE_TASK_ERRATA_24).map(
+      (spec) => {
+        if (spec.taskId === "verify-08")
+          return {
+            ...spec,
+            mutants: [
+              ...spec.mutants,
+              {
+                name: "include-parent-history-beyond-cutoff",
+                sourcePath:
+                  "packages/cli/src/lib/session-transcript-history.js",
+                find: "rewind(prefix.cutoff);",
+                replace: "rewind(count);",
+              },
+            ],
+          };
+        if (spec.taskId !== "verify-28") return spec;
+        // Draft capture retains the DOM value. Only the real submit path
+        // converts an optional placeholder into an absent answer property.
+        return {
+          ...spec,
+          mutants: [
+            ...spec.mutants,
+            {
+              name: "submit-empty-optional-select",
+              sourcePath: form,
+              find: "onSubmit(submission.value);",
+              replace: [
+                "for (const field of model.fields) {",
+                '          if (field.kind === "single-select" && !field.required && raw[field.name] === "")',
+                '            submission.value[field.name] = "";',
+                "        }",
+                "        onSubmit(submission.value);",
+              ].join("\n"),
+            },
+            {
+              name: "lose-selected-optional-value",
+              sourcePath: form,
+              find: "read = () => select.value;",
+              replace: 'read = () => field.required ? select.value : "";',
+            },
+          ],
+        };
+      },
+    );
+  }
   if (errata === NATIVE_TASK_ERRATA_24)
     return reviewSpecsForTaskEdition(edition, NATIVE_TASK_ERRATA_23).map(
       (spec) => {

@@ -30,6 +30,7 @@ import {
   NATIVE_TASK_ERRATA_22,
   NATIVE_TASK_ERRATA_23,
   NATIVE_TASK_ERRATA_24,
+  NATIVE_TASK_ERRATA_25,
   isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
@@ -729,6 +730,23 @@ guidanceByErrata.set(NATIVE_TASK_ERRATA_24, {
   },
 });
 
+const guidanceErrata24 = guidanceByErrata.get(NATIVE_TASK_ERRATA_24);
+guidanceByErrata.set(NATIVE_TASK_ERRATA_25, {
+  ...guidanceErrata24,
+  "verify-08": {
+    ...guidanceErrata24["verify-08"],
+    deliveryFixture:
+      deliveryFixtureControls["verify-08"] +
+      " Use the public history projection with a nonempty strict prefix of a parent that already has later messages. End before the next user message. Check that the omitted tail is absent from that branch.",
+  },
+  "verify-28": {
+    ...guidanceErrata24["verify-28"],
+    behaviorReplay:
+      behaviorReplayControls["verify-28"] +
+      " Exercise the production form renderer and trigger its submit control. Check the answer it emits for the unselected and selected cases. A captured draft or a hand-built answer passed to the transport cannot establish field omission.",
+  },
+});
+
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
   if (!lkFollowupBudgets(manifest, provider)) return "";
   const updated = guidanceByErrata.get(manifest.cohort?.taskErrata)?.[taskId];
@@ -924,6 +942,7 @@ if (
       "edition-two-errata-twenty-two": { type: "boolean", default: false },
       "edition-two-errata-twenty-three": { type: "boolean", default: false },
       "edition-two-errata-twenty-four": { type: "boolean", default: false },
+      "edition-two-errata-twenty-five": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -957,6 +976,7 @@ if (
     "edition-two-errata-twenty-two": NATIVE_TASK_ERRATA_22,
     "edition-two-errata-twenty-three": NATIVE_TASK_ERRATA_23,
     "edition-two-errata-twenty-four": NATIVE_TASK_ERRATA_24,
+    "edition-two-errata-twenty-five": NATIVE_TASK_ERRATA_25,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");

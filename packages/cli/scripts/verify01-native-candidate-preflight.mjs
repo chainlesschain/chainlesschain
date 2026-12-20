@@ -28,6 +28,7 @@ import {
   NATIVE_TASK_ERRATA_22,
   NATIVE_TASK_ERRATA_23,
   NATIVE_TASK_ERRATA_24,
+  NATIVE_TASK_ERRATA_25,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 
@@ -369,6 +370,7 @@ export function candidatePreflightBehaviorSpec(
       NATIVE_TASK_ERRATA_22,
       NATIVE_TASK_ERRATA_23,
       NATIVE_TASK_ERRATA_24,
+      NATIVE_TASK_ERRATA_25,
     ].includes(taskErrata)
       ? review.mutants
       : review.mutants.slice(0, 1),
