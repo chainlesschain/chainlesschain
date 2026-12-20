@@ -16,6 +16,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import fs from "fs";
 import path from "path";
 import os from "os";
+import { execFileSync } from "node:child_process";
+import { sanitizeData } from "../../../src/shared/logger-config.js";
 
 // A global test setup mocks this logger module; pull the real Logger so we
 // exercise the actual cleanup()/rotateLogsIfNeeded() implementations.
@@ -30,6 +32,53 @@ function freshDir() {
   fs.mkdirSync(d, { recursive: true });
   return d;
 }
+
+describe("main logger — error diagnostics", () => {
+  it("serializes an Error that refers to itself without exposing private fields", () => {
+    const failure = new Error("fixture failed");
+    failure.stack = "private-fixture-stack";
+    failure.error = failure;
+    failure.apiKey = "private-fixture-key";
+    failure.details = { cause: failure, privateKey: "private-fixture-key" };
+    const safe = sanitizeData(failure);
+    expect(safe.message).toBe("fixture failed");
+    expect(safe.error).toBe("[Circular Reference]");
+    expect(safe.details.cause).toBe("[Circular Reference]");
+    expect(safe.apiKey).toBe("***REDACTED***");
+    expect(safe.details.privateKey).toBe("***REDACTED***");
+    expect(JSON.stringify(safe).includes("private-fixture")).toBe(false);
+  });
+
+  it("records a real child timeout without logging the command arguments", () => {
+    let failure;
+    try {
+      execFileSync(
+        process.execPath,
+        ["-e", "setTimeout(() => {}, 5000)", "private-fixture-arg"],
+        {
+          timeout: 150,
+          windowsHide: true,
+          stdio: "pipe",
+        },
+      );
+    } catch (error) {
+      failure = error;
+    }
+    expect(failure?.code).toBe("ETIMEDOUT");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-logger-timeout-"));
+    try {
+      const logger = new Logger("timeout");
+      logger.setConfig({ console: false, stackTrace: false });
+      logger.logDir = dir;
+      logger.error("test timeout", failure);
+      const content = fs.readFileSync(logger.getCurrentLogFile(), "utf8");
+      expect(content.includes("ETIMEDOUT")).toBe(true);
+      expect(content.includes("private-fixture-arg")).toBe(false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
 
 describe("main logger — cleanup", () => {
   let logger;

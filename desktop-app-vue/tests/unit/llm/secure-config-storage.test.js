@@ -3,40 +3,21 @@
  * 测试目标: src/main/llm/secure-config-storage.js
  * 覆盖场景: 三层加密策略、API Key验证、配置脱敏、备份恢复
  *
- * ⚠️ LIMITATION: 大部分测试跳过 - Electron和文件系统依赖
- *
- * 主要问题：
- * 1. SecureConfigStorage依赖electron (app, safeStorage) - CommonJS require无法mock
- * 2. 构造函数调用app.getPath导致所有实例化测试失败
- * 3. 所有核心方法依赖fs (writeFileSync, readFileSync, existsSync等)
- * 4. 加密/解密依赖crypto.createCipheriv和safeStorage
- *
- * 跳过的测试类别：
- * - 构造函数 (app.getPath)
- * - clearCache (需要实例化)
- * - _getMachineKeySeed (需要实例化)
- * - _getEncryptionType (需要实例化)
- * - 单例管理 (getSecureConfigStorage需要实例化)
- * - _checkSafeStorageAvailability (safeStorage)
- * - _getDefaultStoragePath, _getBackupDir (app.getPath)
- * - _deriveKey (crypto.pbkdf2Sync)
- * - encrypt/decrypt系列 (crypto + safeStorage)
- * - save/load (fs.writeFileSync/readFileSync)
- * - exists/delete (fs.existsSync/unlinkSync)
- * - 备份恢复 (fs.copyFileSync/readdirSync)
- * - 导出导入 (fs操作)
- * - getStorageInfo (fs.statSync)
- * - migrateToSafeStorage (fs + safeStorage)
- *
- * ✅ 当前覆盖：
- * - 常量（SENSITIVE_FIELDS, API_KEY_PATTERNS, STORAGE_VERSION）
- * - 辅助函数（validateApiKeyFormat, extractSensitiveFields, sanitizeConfig等）
- * - isSensitiveField, getProviderSensitiveFields
- * - mergeSensitiveFields
- * - 边界情况和配置完整性
+ * CommonJS 的 require 会直接使用 Node 文件系统，每个用例单独创建临时目录。
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 // Mock logger
 const mockLogger = {
@@ -49,51 +30,6 @@ const mockLogger = {
 vi.mock("../../../src/main/utils/logger.js", () => ({
   logger: mockLogger,
   createLogger: vi.fn(() => mockLogger),
-}));
-
-// Mock crypto (Node built-in) - CommonJS compatible
-vi.mock("crypto", async () => {
-  const actual = await vi.importActual("crypto");
-  return actual;
-});
-
-// Mock os (Node built-in) - CommonJS compatible
-vi.mock("os", async () => {
-  const actual = await vi.importActual("os");
-  return actual;
-});
-
-// Mock fs - CommonJS compatible
-const mockFiles = new Map();
-vi.mock("fs", () => ({
-  existsSync: vi.fn((path) => mockFiles.has(path)),
-  readFileSync: vi.fn((path) => mockFiles.get(path) || Buffer.from([])),
-  writeFileSync: vi.fn((path, data) => {
-    mockFiles.set(path, Buffer.from(data));
-  }),
-  mkdirSync: vi.fn(),
-  unlinkSync: vi.fn((path) => {
-    mockFiles.delete(path);
-  }),
-  copyFileSync: vi.fn((src, dest) => {
-    if (mockFiles.has(src)) {
-      mockFiles.set(dest, mockFiles.get(src));
-    }
-  }),
-  readdirSync: vi.fn(() => []),
-  statSync: vi.fn((path) => {
-    if (mockFiles.has(path)) {
-      return { mtime: new Date(), size: mockFiles.get(path).length };
-    }
-    throw new Error("ENOENT: no such file or directory");
-  }),
-}));
-
-// Mock path - CommonJS compatible
-vi.mock("path", () => ({
-  join: vi.fn((...args) => args.join("/")),
-  dirname: vi.fn((p) => p.split("/").slice(0, -1).join("/")),
-  basename: vi.fn((p) => p.split("/").pop()),
 }));
 
 // Mock electron
@@ -120,6 +56,8 @@ vi.mock("electron", () => ({
 }));
 
 describe("SecureConfigStorage", () => {
+  let tempDir;
+  let storagePath;
   let SecureConfigStorage,
     getSecureConfigStorage,
     resetInstance,
@@ -136,8 +74,12 @@ describe("SecureConfigStorage", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
 
-    // Clear mock file system
-    mockFiles.clear();
+    const dir = mkdtempSync(join(tmpdir(), "cc-secure-config-"));
+    onTestFinished(() =>
+      rmSync(dir, { recursive: true, force: true, maxRetries: 3 }),
+    );
+    tempDir = dir;
+    storagePath = join(dir, "test-config.enc");
 
     // Dynamic import
     const module =
@@ -558,9 +500,7 @@ describe("SecureConfigStorage", () => {
 
   describe("构造函数", () => {
     it("应该创建实例", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
 
       expect(storage).toBeDefined();
       // safeStorageAvailable may be false in test environment
@@ -586,18 +526,14 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该初始化缓存为null", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
 
       expect(storage._cache).toBeNull();
       expect(storage._cacheTimestamp).toBeNull();
     });
 
     it("应该设置默认缓存TTL为5分钟", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
 
       expect(storage._cacheTTL).toBe(5 * 60 * 1000);
     });
@@ -605,9 +541,7 @@ describe("SecureConfigStorage", () => {
 
   describe("clearCache", () => {
     it("应该清除缓存", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       storage._cache = { some: "data" };
       storage._cacheTimestamp = Date.now();
 
@@ -618,9 +552,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该处理空缓存", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
 
       storage.clearCache();
 
@@ -631,9 +563,7 @@ describe("SecureConfigStorage", () => {
 
   describe("_getMachineKeySeed", () => {
     it("应该生成机器密钥种子", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
 
       const seed = storage._getMachineKeySeed();
 
@@ -642,9 +572,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该包含机器特征信息", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
 
       const seed = storage._getMachineKeySeed();
 
@@ -652,9 +580,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该使用竖线分隔组件", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
 
       const seed = storage._getMachineKeySeed();
 
@@ -662,9 +588,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("种子应该是确定性的", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
 
       const seed1 = storage._getMachineKeySeed();
       const seed2 = storage._getMachineKeySeed();
@@ -675,9 +599,7 @@ describe("SecureConfigStorage", () => {
 
   describe("_getEncryptionType", () => {
     it("应该识别safeStorage加密", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const data = Buffer.from([0x53, 0x53, 0x02, 0x01, 0x02]); // 'SS' + version 2
 
       const type = storage._getEncryptionType(data);
@@ -686,9 +608,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该识别AES加密", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const data = Buffer.from([0x41, 0x45, 0x02, 0x01, 0x02]); // 'AE' + version 2
 
       const type = storage._getEncryptionType(data);
@@ -697,9 +617,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该识别legacy格式", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const data = Buffer.from([0x01, 0x02, 0x03, 0x04]); // 无标记头
 
       const type = storage._getEncryptionType(data);
@@ -708,9 +626,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该处理过短的数据", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const data = Buffer.from([0x01, 0x02]); // 长度 < 3
 
       const type = storage._getEncryptionType(data);
@@ -719,9 +635,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该识别导出格式'EX'", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const data = Buffer.from([0x45, 0x58, 0x02]); // 'EX' + version
 
       const type = storage._getEncryptionType(data);
@@ -768,9 +682,7 @@ describe("SecureConfigStorage", () => {
 
   describe("_checkSafeStorageAvailability", () => {
     it("应该检查safeStorage可用性", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
 
       // In test environment, safeStorage availability depends on mock setup
       expect(typeof storage.safeStorageAvailable).toBe("boolean");
@@ -783,9 +695,7 @@ describe("SecureConfigStorage", () => {
         safeStorage: { isEncryptionAvailable: vi.fn(() => false) },
       }));
 
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
 
       expect(storage.safeStorageAvailable).toBe(false);
     });
@@ -794,7 +704,7 @@ describe("SecureConfigStorage", () => {
   describe("_getDefaultStoragePath", () => {
     it("应该返回默认存储路径", () => {
       const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
+        storagePath,
         app: { getPath: () => "/mock/userData" },
       });
 
@@ -808,7 +718,7 @@ describe("SecureConfigStorage", () => {
   describe("_getBackupDir", () => {
     it("应该返回备份目录路径", () => {
       const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
+        storagePath,
         app: { getPath: () => "/mock/userData" },
       });
 
@@ -821,9 +731,7 @@ describe("SecureConfigStorage", () => {
 
   describe("_deriveKey", () => {
     it("应该从种子派生密钥", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const salt = Buffer.alloc(32).fill(0xaa);
 
       const key = storage._deriveKey(salt);
@@ -834,9 +742,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("相同salt应产生相同密钥", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const salt = Buffer.alloc(32).fill(0xbb);
 
       const key1 = storage._deriveKey(salt);
@@ -846,9 +752,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("不同salt应产生不同密钥", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const salt1 = Buffer.alloc(32).fill(0xaa);
       const salt2 = Buffer.alloc(32).fill(0xbb);
 
@@ -861,9 +765,7 @@ describe("SecureConfigStorage", () => {
 
   describe("encrypt/decrypt", () => {
     it("应该加密数据", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const testData = { apiKey: "sk-test123", model: "gpt-4" };
 
       const encrypted = storage.encrypt(testData);
@@ -873,9 +775,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该解密数据", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const testData = { apiKey: "sk-test456", provider: "openai" };
 
       const encrypted = storage.encrypt(testData);
@@ -885,9 +785,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该使用safeStorage或AES加密", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const testData = { key: "value" };
 
       const encrypted = storage.encrypt(testData);
@@ -899,9 +797,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("加密/解密应roundtrip正确", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const testCases = [
         { simple: "string" },
         { nested: { deep: { value: 123 } } },
@@ -919,9 +815,7 @@ describe("SecureConfigStorage", () => {
 
   describe("save/load", () => {
     it("应该保存配置", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const testConfig = { openai: { apiKey: "sk-test" } };
 
       const result = storage.save(testConfig);
@@ -930,9 +824,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该加载配置", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const testConfig = { anthropic: { apiKey: "sk-ant-test" } };
 
       storage.save(testConfig);
@@ -942,9 +834,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该使用缓存", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const testConfig = { test: "data" };
 
       storage.save(testConfig);
@@ -957,9 +847,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("缓存过期后应重新加载", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const testConfig = { data: "test" };
 
       storage.save(testConfig);
@@ -975,7 +863,7 @@ describe("SecureConfigStorage", () => {
 
     it("加载不存在的文件应返回null", () => {
       const storage = new SecureConfigStorage({
-        storagePath: "/nonexistent/path/config.enc",
+        storagePath: join(tempDir, "nonexistent", "path/config.enc"),
       });
 
       const loaded = storage.load();
@@ -986,9 +874,7 @@ describe("SecureConfigStorage", () => {
 
   describe("exists/delete", () => {
     it("应该检查配置存在", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       storage.save({ test: "data" });
 
       const exists = storage.exists();
@@ -998,7 +884,7 @@ describe("SecureConfigStorage", () => {
 
     it("应该检查不存在的配置", () => {
       const storage = new SecureConfigStorage({
-        storagePath: "/nonexistent/config.enc",
+        storagePath: join(tempDir, "nonexistent", "config.enc"),
       });
 
       const exists = storage.exists();
@@ -1007,9 +893,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该删除配置", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       storage.save({ test: "data" });
 
       const result = storage.delete();
@@ -1021,27 +905,27 @@ describe("SecureConfigStorage", () => {
     it("删除不存在的配置应成功", () => {
       const removeSync = vi.fn(() => false);
       const storage = new SecureConfigStorage({
-        storagePath: "/nonexistent/config.enc",
+        storagePath: join(tempDir, "nonexistent", "config.enc"),
         atomicFile: { removeSync },
       });
 
       const result = storage.delete();
 
       expect(result).toBe(true);
-      expect(removeSync).toHaveBeenCalledWith("/nonexistent/config.enc");
+      expect(removeSync).toHaveBeenCalledWith(
+        join(tempDir, "nonexistent", "config.enc"),
+      );
     });
   });
 
   describe("备份恢复", () => {
     it("应该创建备份", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       storage.save({ test: "data" });
 
       const backupPath = storage.createBackup();
 
-      // In test environment, backup may fail due to fs mock limitations
+      // Backup may be unavailable without the Electron app.
       if (backupPath) {
         expect(backupPath).toContain("secure-config-");
       } else {
@@ -1052,7 +936,7 @@ describe("SecureConfigStorage", () => {
 
     it("没有配置时创建备份应返回null", () => {
       const storage = new SecureConfigStorage({
-        storagePath: "/nonexistent/config.enc",
+        storagePath: join(tempDir, "nonexistent", "config.enc"),
       });
 
       const backupPath = storage.createBackup();
@@ -1061,9 +945,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该从备份恢复", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const originalConfig = { key: "original" };
       storage.save(originalConfig);
 
@@ -1080,19 +962,17 @@ describe("SecureConfigStorage", () => {
     });
 
     it("从不存在的备份恢复应返回false", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
 
-      const result = storage.restoreFromBackup("/nonexistent/backup.enc.bak");
+      const result = storage.restoreFromBackup(
+        join(tempDir, "nonexistent", "backup.enc.bak"),
+      );
 
       expect(result).toBe(false);
     });
 
     it("应该列出备份", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       storage.save({ test: "data" });
 
       storage.createBackup();
@@ -1102,9 +982,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("备份列表应按时间排序（新到旧）", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       storage.save({ test: "data" });
 
       storage.createBackup();
@@ -1120,12 +998,10 @@ describe("SecureConfigStorage", () => {
 
   describe("导出导入", () => {
     it("应该使用密码导出", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       storage.save({ test: "export-data" });
 
-      const exportPath = "/tmp/export-test.enc";
+      const exportPath = join(tempDir, "export-test.enc");
       const result = storage.exportWithPassword("password123", exportPath);
 
       expect(result).toBe(true);
@@ -1133,24 +1009,25 @@ describe("SecureConfigStorage", () => {
 
     it("没有配置时导出应返回false", () => {
       const storage = new SecureConfigStorage({
-        storagePath: "/nonexistent/config.enc",
+        storagePath: join(tempDir, "nonexistent", "config.enc"),
       });
 
-      const result = storage.exportWithPassword("password", "/tmp/export.enc");
+      const result = storage.exportWithPassword(
+        "password",
+        join(tempDir, "export.enc"),
+      );
 
       expect(result).toBe(false);
     });
 
     it("应该使用密码导入", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       const originalConfig = { test: "import-data" };
       storage.save(originalConfig);
 
-      const exportPath = "/tmp/import-test.enc";
+      const exportPath = join(tempDir, "import-test.enc");
       storage.exportWithPassword("password123", exportPath);
-      storage.createBackup = vi.fn(() => "/tmp/backup.enc.bak");
+      storage.createBackup = vi.fn(() => join(tempDir, "backup.enc.bak"));
 
       const result = storage.importWithPassword("password123", exportPath);
 
@@ -1159,11 +1036,9 @@ describe("SecureConfigStorage", () => {
     });
 
     it("现有配置无法备份时应拒绝导入", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       storage.save({ test: "current" });
-      const exportPath = "/tmp/import-backup-failure.enc";
+      const exportPath = join(tempDir, "import-backup-failure.enc");
       storage.exportWithPassword("password123", exportPath);
       storage.createBackup = vi.fn(() => null);
 
@@ -1174,25 +1049,21 @@ describe("SecureConfigStorage", () => {
     });
 
     it("导入不存在的文件应返回false", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
 
       const result = storage.importWithPassword(
         "password",
-        "/nonexistent/import.enc",
+        join(tempDir, "nonexistent", "import.enc"),
       );
 
       expect(result).toBe(false);
     });
 
     it("错误的密码应导入失败", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       storage.save({ test: "data" });
 
-      const exportPath = "/tmp/password-test.enc";
+      const exportPath = join(tempDir, "password-test.enc");
       storage.exportWithPassword("correct-password", exportPath);
 
       const result = storage.importWithPassword("wrong-password", exportPath);
@@ -1203,9 +1074,7 @@ describe("SecureConfigStorage", () => {
 
   describe("getStorageInfo", () => {
     it("应该获取存储信息", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       storage.save({ test: "data" });
 
       const info = storage.getStorageInfo();
@@ -1218,7 +1087,7 @@ describe("SecureConfigStorage", () => {
 
     it("不存在的配置信息应正确", () => {
       const storage = new SecureConfigStorage({
-        storagePath: "/nonexistent/config.enc",
+        storagePath: join(tempDir, "nonexistent", "config.enc"),
       });
 
       const info = storage.getStorageInfo();
@@ -1229,9 +1098,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该包含备份计数", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       storage.save({ test: "data" });
 
       const info = storage.getStorageInfo();
@@ -1241,9 +1108,7 @@ describe("SecureConfigStorage", () => {
     });
 
     it("应该包含加密类型信息", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       storage.save({ test: "data" });
 
       const info = storage.getStorageInfo();
@@ -1255,9 +1120,7 @@ describe("SecureConfigStorage", () => {
 
   describe("migrateToSafeStorage", () => {
     it("应该迁移到safeStorage", () => {
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
       storage.save({ test: "data" });
 
       const result = storage.migrateToSafeStorage();
@@ -1273,9 +1136,7 @@ describe("SecureConfigStorage", () => {
         safeStorage: { isEncryptionAvailable: vi.fn(() => false) },
       }));
 
-      const storage = new SecureConfigStorage({
-        storagePath: "/tmp/test-config.enc",
-      });
+      const storage = new SecureConfigStorage({ storagePath });
 
       const result = storage.migrateToSafeStorage();
 
