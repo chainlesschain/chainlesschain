@@ -1,10 +1,14 @@
 # ChainlessChain - 基于U盘和SIMKey的个人移动AI管理系统
 
-## 当前 CLI / IDE 公开版本
+## CLI 0.166.195
+
+CLI **0.166.195** 已通过 GitHub Actions OIDC 发布。运行 `npm i -g chainlesschain@0.166.195 --registry https://registry.npmjs.org` 更新 CLI，再运行 `cc --version` 和 `cc doctor`。本次修正分页提示、钱包创建口令和内置 Web3 技能模板。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-20-195.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-20-195.html) · [发行回执](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release195-public/publication.json)
+
+## CLI 0.166.194 的 IDE 配套发布
 
 CLI **0.166.194** 已在 npm 发布，VS Code 插件 **0.37.230** 已在 Open VSX 上架。使用 CLI 或 VS Code 插件时，运行 `npm i -g chainlesschain@0.166.194 --registry https://registry.npmjs.org`，重启终端或编辑器，再运行 `cc --version` 和 `cc doctor`。标准版 VS Code 请从 Open VSX 下载 VSIX 后手动安装，本版未在 Microsoft Marketplace 发布。[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-20-194.html) · [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.194) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.230) · [Open VSX 发布记录](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977097)
 
-[JetBrains **0.4.244** 上传记录](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977875)已核验，商店仍待审核。该版推荐 CLI **0.166.194**。商店最近核验可下载的版本为 [**0.4.243**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330)，推荐 CLI **0.166.193**。使用该组合请运行 `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org`，然后重启 IDE。
+[JetBrains **0.4.244**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239550) 已公开并核验下载内容。Open VSX **0.37.230** 和 JetBrains **0.4.244** 都推荐 CLI **0.166.194**。
 
 2026-12-20 版可按路径审阅已跟踪和未跟踪的文件，并列出未覆盖的部分。VS Code 0.37.230 和已上传的 JetBrains 0.4.244 会核对保存结果。Web 和桌面端按调用匹配并行工具的返回值。CLI 在上下文压缩后保留分页位置，并可在后续轮次重试 MCP 工具发现。[运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-20-194.html) · [CLI 发布源码 `f303342f7a`](https://github.com/chainlesschain/chainlesschain/commit/f303342f7ad0e421e8334459bfd29cdb337fd2c1) · [发布记录](https://github.com/chainlesschain/chainlesschain/actions/runs/50594801631)
 

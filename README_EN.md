@@ -1,10 +1,14 @@
 # ChainlessChain - Personal Mobile AI Management System Based on USB Key and SIMKey
 
-## Current CLI / IDE release
+## CLI 0.166.195
+
+CLI **0.166.195** is available on npm through GitHub Actions OIDC. Install with `npm i -g chainlesschain@0.166.195 --registry https://registry.npmjs.org`, then run `cc --version` and `cc doctor`. This release fixes read continuation guidance, requires a wallet passphrase and updates the built-in Web3 skill templates. [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-20-195.html) · [Runtime design](https://design.chainlesschain.com/release-runtime-update-2026-12-20-195.html) · [Publication evidence](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release195-public/publication.json)
+
+## CLI 0.166.194 and the paired IDE releases
 
 CLI **0.166.194** is available on npm. The VS Code extension **0.37.230** is available on Open VSX. For the CLI or VS Code extension, run `npm i -g chainlesschain@0.166.194 --registry https://registry.npmjs.org`, restart your terminal or editor, then run `cc --version` and `cc doctor`. For stock VS Code, install the VSIX from Open VSX manually. This version is unavailable on Microsoft Marketplace. [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-20-194.html) · [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.194) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.230) · [Open VSX publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977097)
 
-The [JetBrains **0.4.244** upload](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977875) is verified. Marketplace approval is pending. This build recommends CLI **0.166.194**. The latest verified Marketplace download is [**0.4.243**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330), which recommends CLI **0.166.193**. To use that pairing, run `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org` and restart the IDE.
+[JetBrains **0.4.244**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239550) is public and its download matches the official upload. Open VSX **0.37.230** and JetBrains **0.4.244** both recommend CLI **0.166.194**.
 
 The 2026-12-20 release reviews tracked and untracked files within the requested paths and reports coverage gaps. VS Code 0.37.230 and the uploaded JetBrains 0.4.244 build verify saves. Web and desktop clients match parallel tool results to their calls. The CLI preserves page cursors across context compaction and can retry MCP tool discovery on later turns. [Runtime design](https://design.chainlesschain.com/release-runtime-update-2026-12-20-194.html) · [CLI source `f303342f7a`](https://github.com/chainlesschain/chainlesschain/commit/f303342f7ad0e421e8334459bfd29cdb337fd2c1) · [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50594801631)
 

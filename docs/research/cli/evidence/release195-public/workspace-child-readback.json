@@ -1,0 +1,106 @@
+[
+  {
+    "name": "@chainlesschain/agent-protocol",
+    "version": "0.1.14",
+    "archiveBytes": 43817,
+    "integrity": "sha512-G0iyV65cgMEerWppJDA4j1aMICiHX9mPKb4snH6Bzh3oDMd0tjRoWSIEQ5kQzW8gbHtoBX/xvG6p6of1CwNZRQ==",
+    "source": "packages/agent-protocol",
+    "direct": false
+  },
+  {
+    "name": "@chainlesschain/core-env",
+    "version": "0.1.2",
+    "archiveBytes": 2600,
+    "integrity": "sha512-H5BwptqoaVqAnlGKubyYMHc5WNlSrctZag/0VU30FwHpkeNqS43CTr9tsOCSO8+KCdWe2eko1Zr8BFeF2svj0Q==",
+    "source": "packages/core-env",
+    "direct": true
+  },
+  {
+    "name": "@chainlesschain/shared-logger",
+    "version": "0.1.1",
+    "archiveBytes": 4058,
+    "integrity": "sha512-owHSbZT79tYkkZEgaMoP5iuS6iuNqzmyya/TIp6ChFlQ7Ws87oBN0xlBlV1mo6cxpge/5jDMDLgH1TCzy0ZhHg==",
+    "source": "packages/shared-logger",
+    "direct": true
+  },
+  {
+    "name": "@chainlesschain/core-config",
+    "version": "0.1.2",
+    "archiveBytes": 3991,
+    "integrity": "sha512-6Qc4oxojh4G5OindihhupQDlEvHij9kOEkxLoqZEt/V4HTCOpaDFJUkIq1zzTrgm/qdEBpgq1L4Jlwm6s74Hpg==",
+    "source": "packages/core-config",
+    "direct": true
+  },
+  {
+    "name": "@chainlesschain/core-db",
+    "version": "0.1.5",
+    "archiveBytes": 10302,
+    "integrity": "sha512-3vjD+llIhaNAe4ePYP+fySOPCgHBwJzMIo5tdVkJ7uI2ngTrK2VkODvvPXVskjUN5+2uTQH/RMWGre+OaNquiA==",
+    "source": "packages/core-db",
+    "direct": true
+  },
+  {
+    "name": "@chainlesschain/core-infra",
+    "version": "0.1.1",
+    "archiveBytes": 3482,
+    "integrity": "sha512-DwhqG9zLbPPcKVo68QBEVLboRjXUA71u+rX86MHIBMmOr/8NabrisEsnr3AJ61FkFjdVDSVUxEk6XDoAwOMLpA==",
+    "source": "packages/core-infra",
+    "direct": true
+  },
+  {
+    "name": "@chainlesschain/core-mtc",
+    "version": "0.2.3",
+    "archiveBytes": 38297,
+    "integrity": "sha512-xm6gZoJ8HqOFih1b5RlNPyQWNGRxokWq/hsV1oVTuCnNsxRmihTrxx40h10APiOKtKYPAEFDvMHcBfTEsB5tlA==",
+    "source": "packages/core-mtc",
+    "direct": true
+  },
+  {
+    "name": "@chainlesschain/core-multisig",
+    "version": "0.1.4",
+    "archiveBytes": 13952,
+    "integrity": "sha512-5YSmIQa1DRZYnCOeByb0Z8+vcrL8Qg62AMciK6YJQYwrjEiFwtdjhQ3GbQCcpepW1CvtGDiwrdyG5ufBYDwLxg==",
+    "source": "packages/core-multisig",
+    "direct": true
+  },
+  {
+    "name": "@chainlesschain/core-settlement",
+    "version": "0.1.2",
+    "archiveBytes": 9031,
+    "integrity": "sha512-8TAd6OKka+UgrOHwX6wHSIU6bxcVtGhnj33G5X2nqPLefITff1r4kXeBneoRmmyk5EyYlj+4QwL4jDEhEblJVg==",
+    "source": "packages/core-settlement",
+    "direct": false
+  },
+  {
+    "name": "@chainlesschain/session-core",
+    "version": "0.3.27",
+    "archiveBytes": 332929,
+    "integrity": "sha512-FHg7tjqsRtwdUMaZ+Grd5peFzaXmCzbZMioTfn/Xhy3OOfoFEVl2rybTdYXSYH6yUsWPp8acsubeQejcE2pdSg==",
+    "source": "packages/session-core",
+    "direct": true
+  },
+  {
+    "name": "@chainlesschain/context-memory-kernel",
+    "version": "0.1.12",
+    "archiveBytes": 52880,
+    "integrity": "sha512-Q0OCkJwJYgPxmUqpBTU3OdVpqlSoXtep8Q9b2dngYXRMSrBbxCqqafCZqi8/9PdEsRWnelwRAJjlF5rhiAHDKg==",
+    "source": "packages/context-memory-kernel",
+    "direct": true
+  },
+  {
+    "name": "@chainlesschain/agent-sdk",
+    "version": "0.2.19",
+    "archiveBytes": 91310,
+    "integrity": "sha512-JlfdRWZQacVuSXt8DMkgcVIDLdYYSIZovsE4/Sar4yluTrejmgeqBFsEu8HbwCnQoARnWBivq35pLNNnvXvmXA==",
+    "source": "packages/agent-sdk",
+    "direct": false
+  },
+  {
+    "name": "@chainlesschain/personal-data-hub",
+    "version": "0.4.66",
+    "archiveBytes": 891631,
+    "integrity": "sha512-RPcCHVIWcy0ytI+XtbrIxFVCJ8IJCvfKoF0ukI27iTypLv3kcGUX7PuVGH1KAg+F1C9rbRHozzGGPIw+FEt13Q==",
+    "source": "packages/personal-data-hub",
+    "direct": true
+  }
+]

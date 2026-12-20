@@ -1,0 +1,15 @@
+{
+  "status": "verified-public",
+  "version": "0.4.244",
+  "updateId": 1239550,
+  "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239550",
+  "approved": true,
+  "listed": true,
+  "hidden": false,
+  "archiveSha256": "fa651c7e4837cc4a50984e8fe5247ce015734e80dceb2a1756dd5d593fabecbe",
+  "bytes": 1656108,
+  "officialArchiveSha256": "e1513b466d6a41bc6f0d2e763e7fb91eb1346a412b18c2ce267cb3b5bf2886f8",
+  "officialArchiveBytes": 1650448,
+  "matchingOfficialFiles": 2,
+  "addedMarketplaceFiles": []
+}

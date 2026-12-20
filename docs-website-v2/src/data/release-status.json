@@ -1,21 +1,21 @@
 {
   "checkedAt": "2026-12-20",
-  "recommendedCliVersion": "0.166.194",
-  "npmLatestCliVersion": "0.166.194",
-  "sourceMainCliVersion": "0.166.194",
-  "cliReleaseTag": "v-npm-0-166-194",
-  "cliReleaseCommit": "f303342f7ad0e421e8334459bfd29cdb337fd2c1",
-  "npmLatestReleaseTag": "v-npm-0-166-194",
-  "npmLatestReleaseCommit": "f303342f7ad0e421e8334459bfd29cdb337fd2c1",
+  "recommendedCliVersion": "0.166.195",
+  "npmLatestCliVersion": "0.166.195",
+  "sourceMainCliVersion": "0.166.195",
+  "cliReleaseTag": "v-npm-0-166-195",
+  "cliReleaseCommit": "b184e88698d6bd6efe27b53a189d0c0c89d7e1a6",
+  "npmLatestReleaseTag": "v-npm-0-166-195",
+  "npmLatestReleaseCommit": "b184e88698d6bd6efe27b53a189d0c0c89d7e1a6",
   "npmLatestGateStatus": "CLI CI and CLI Strict Sandbox passed on Linux, Windows and macOS on the exact release commit.",
-  "npmLatestGateStatusZh": "CLI CI 与 CLI Strict Sandbox 均在同一发行提交上通过 Linux、Windows 和 macOS 检查。",
+  "npmLatestGateStatusZh": "CLI CI 和 CLI Strict Sandbox 均在同一发行提交上通过 Linux、Windows 和 macOS 检查。",
   "cliReleaseGateConclusion": "success",
-  "sourceCandidateCommit": "f303342f7ad0e421e8334459bfd29cdb337fd2c1",
-  "sourceHeadCommit": "f303342f7ad0e421e8334459bfd29cdb337fd2c1",
+  "sourceCandidateCommit": "b184e88698d6bd6efe27b53a189d0c0c89d7e1a6",
+  "sourceHeadCommit": "b184e88698d6bd6efe27b53a189d0c0c89d7e1a6",
   "documentedDesktopCommit": "e5f5a57a0e33d7452b7b1b625efdefd590239232",
   "postReleaseDesktopGovernanceCommit": "3fa3a4b258bbcb60b23b4298cec375661ad6f410",
-  "sourceMainStatus": "CLI 0.166.194 scopes reviews by path. Open VSX 0.37.230 and the pending JetBrains 0.4.244 build report save results per file.",
-  "sourceMainStatusZh": "CLI 0.166.194 按路径限定审阅范围。Open VSX 0.37.230 和待审的 JetBrains 0.4.244 支持按文件报告保存结果。",
+  "sourceMainStatus": "CLI 0.166.195 fixes read continuation guidance, requires a wallet passphrase and updates the built-in Web3 skill templates.",
+  "sourceMainStatusZh": "CLI 0.166.195 修正分页提示，要求创建钱包时使用非空口令，并修复内置 Web3 技能模板。",
   "agentSdkVersion": "0.2.19",
   "pythonAgentSdkVersion": "0.2.9",
   "agentProtocolVersion": "0.1.14",
@@ -29,17 +29,17 @@
   "openVsxDownloadsMilestone": "80,000+",
   "openVsxDownloadsDisplayZh": "8 万+",
   "openVsxDownloadsDisplayEn": "80K+",
-  "jetBrainsMarketplaceVersion": "0.4.243",
+  "jetBrainsMarketplaceVersion": "0.4.244",
   "sourceJetBrainsVersion": "0.4.244",
   "vsCodeReleaseCommit": "f303342f7ad0e421e8334459bfd29cdb337fd2c1",
   "lastFullyGatedVsCodeVersion": "0.37.230",
-  "lastFullyGatedJetBrainsVersion": "0.4.243",
+  "lastFullyGatedJetBrainsVersion": "0.4.244",
   "sessionCoreVersion": "0.3.27",
   "contextMemoryKernelVersion": "0.1.12",
   "personalDataHubVersion": "0.4.66",
   "coreDbVersion": "0.1.5",
-  "jetBrainsRecommendedCliVersion": "0.166.193",
-  "jetBrainsReleaseCommit": "0b6134d0c07a497120f62da1dea2e02c5fe8766d",
+  "jetBrainsRecommendedCliVersion": "0.166.194",
+  "jetBrainsReleaseCommit": "f303342f7ad0e421e8334459bfd29cdb337fd2c1",
   "unpublishedCliVersions": [
     "0.166.23",
     "0.166.27",
@@ -57,8 +57,8 @@
     "0.166.134",
     "0.166.137"
   ],
-  "jetBrainsCandidateStatus": "JetBrains 0.4.244 was uploaded to Marketplace and is awaiting review. It targets CLI 0.166.194. The public download remains 0.4.243 for CLI 0.166.193.",
-  "jetBrainsCandidateStatusZh": "JetBrains 0.4.244 已上传至 Marketplace，正在等待审核，配套 CLI 0.166.194。当前可下载的仍是 0.4.243，推荐 CLI 0.166.193。",
+  "jetBrainsCandidateStatus": "JetBrains 0.4.244 was downloaded from Marketplace and its contents matched the official upload. It recommends CLI 0.166.194.",
+  "jetBrainsCandidateStatusZh": "JetBrains 0.4.244 已从 Marketplace 下载并核对正式上传内容，推荐 CLI 0.166.194。",
   "sourceSessionCoreVersion": "0.3.27",
   "sourcePersonalDataHubVersion": "0.4.66",
   "productVersion": "v5.0.3.148",
@@ -74,7 +74,7 @@
   "cumulativeAcceptedDeliveries": 41,
   "totalTaskSamples": 45,
   "remainingUnaccepted": 4,
-  "releaseEvidence": "https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release194-public/publication-upload.json",
+  "releaseEvidence": "https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release195-public/publication.json",
   "verify01Candidate194": {
     "cliVersion": "0.166.194",
     "packageCommit": "7c7ede68db2a5985dbb82d2c7a1a81b56119d407",
@@ -99,6 +99,11 @@
       "afterThirdCorrection": "11/12",
       "failed": ["verify-08"],
       "evidence": "https://github.com/longfa/chainlesschain/blob/7b84280c747f5a661d3e383cc583dec000fc5c7f/docs/research/cli-ide/evidence/codex-claude-20261220/subset-review.md"
+    },
+    "verify08Errata25": {
+      "firstPass": "0/1",
+      "afterFirstCorrection": "1/1",
+      "evidence": "https://github.com/longfa/chainlesschain/actions/runs/50615220889/job/156194563567"
     }
   },
   "verify01Targeted": {
@@ -107,7 +112,7 @@
     "evidence": "https://github.com/longfa/chainlesschain/blob/1cb770ce3ca8cd880875dc5db57c8530e066eeb1/docs/research/cli/evidence/verify01-errata22-preflight-review.md"
   },
   "taskEvidence": "https://github.com/chainlesschain/chainlesschain/blob/df9295e33ad04aec0aa74cab4dd242766d5556a4/docs/research/cli/verify01-36-plus-9-task-list.md",
-  "sourceSnapshotStatus": "CLI 0.166.194, Open VSX 0.37.230 and JetBrains 0.4.243 are public. JetBrains 0.4.244 is awaiting Marketplace review.",
+  "sourceSnapshotStatus": "CLI 0.166.195, Open VSX 0.37.230 and JetBrains 0.4.244 are publicly available. Both IDE builds recommend CLI 0.166.194.",
   "currentReleaseModelTaskRetest": "OFFLINE_REGRESSION_ONLY",
   "verify01PaidRetest": {
     "cliVersion": "0.166.182",
@@ -176,11 +181,11 @@
       "receiptUrl": "https://github.com/chainlesschain/chainlesschain/blob/08ffc589ec0f0c7ad5af87eb54c5efcce739a2f9/docs/research/cli/evidence/release108-public/publication.json"
     }
   },
-  "jetBrainsUpdateId": 1239330,
+  "jetBrainsUpdateId": 1239550,
   "historicalTaskRetestRelease": "0.166.138",
-  "upgradeGuide": "https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-20-194.html",
+  "upgradeGuide": "https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-20-195.html",
   "recoveryGuide": "https://docs.chainlesschain.com/chainlesschain/agent-input-and-recovery.html",
-  "runtimeDesign": "https://design.chainlesschain.com/release-runtime-update-2026-12-20-194.html",
+  "runtimeDesign": "https://design.chainlesschain.com/release-runtime-update-2026-12-20-195.html",
   "release117Channels": {
     "cli": {
       "version": "0.166.117",
@@ -969,8 +974,8 @@
       "zipEntryContentsIdentical": true
     }
   },
-  "jetBrainsPublicRecommendedCliVersion": "0.166.193",
-  "jetBrainsCandidatePublicationStatus": "uploaded-pending-review",
+  "jetBrainsPublicRecommendedCliVersion": "0.166.194",
+  "jetBrainsCandidatePublicationStatus": "public-verified",
   "release167Channels": {
     "cli": {
       "version": "0.166.167",

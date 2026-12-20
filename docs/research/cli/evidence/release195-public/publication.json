@@ -1,0 +1,31 @@
+{
+  "version": "0.166.195",
+  "tag": "v-npm-0-166-195",
+  "commit": "b184e88698d6bd6efe27b53a189d0c0c89d7e1a6",
+  "npmRun": 50649604352,
+  "npmWorkflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/50649604352",
+  "registryLatest": "0.166.195",
+  "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.195.tgz",
+  "archiveBytes": 9824856,
+  "archiveSha256": "0b82c66d7cc6445b0c1b7f1194dba9e360881ad9d606ca91c0c277fa0380376d",
+  "integrity": "sha512-tf8bwLadupiUwz+9wpTpIyUdj19T4x1yQPane56uP4DcG4AmPxnFgmLXDn7M6AWy2nb2yfyBjqdzX6tUYoafFQ==",
+  "gateArtifact": "cli-release-gate.json",
+  "provenance": "chainlesschain-npm-provenance.json",
+  "packageArtifact": "chainlesschain-release.json",
+  "npmChildInstall": "cli-public-child-install.json",
+  "childrenVerified": "workspace-child-readback.json",
+  "verifiedChildCount": 13,
+  "pairedIdeVersions": {
+    "openVsx": {
+      "version": "0.37.230",
+      "recommendedCliVersion": "0.166.194"
+    },
+    "jetbrains": {
+      "version": "0.4.244",
+      "recommendedCliVersion": "0.166.194",
+      "updateId": 1239550,
+      "downloadUrl": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239550",
+      "readback": "jetbrains-public-readback.json"
+    }
+  }
+}

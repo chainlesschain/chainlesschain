@@ -1,5 +1,9 @@
 # 更新日志
 
+## 2026-12-20 CLI 0.166.195
+
+改进分页、钱包口令输入和内置 Web3 技能。现有 IDE 插件保留各自的配套版本。 [升级指南](./chainlesschain/cli-update-2026-12-20-195) · [发行工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/50649604352)
+
 ## 2026-12-20 CLI 0.166.194、IDE 插件与桌面版
 
 CLI **0.166.194** 支持按目录审阅，并改进草稿读回和检查。Open VSX **0.37.230** 逐文件报告批量保存结果。JetBrains 0.4.244 已上传，公开下载仍为 **0.4.243**。桌面版 **v5.0.3.148**，移动端 **v5.0.3.145**。 [升级指南](./chainlesschain/cli-ide-update-2026-12-20-194)

@@ -45,7 +45,7 @@ chainlesschain wallet transfer --help
 
 | 操作         | 参数格式                                                | 影响                                                    |
 | ------------ | ------------------------------------------------------- | ------------------------------------------------------- |
-| 创建钱包     | `wallet create --name <name> --password <password>`     | 创建新密钥并保存钱包。先阅读下文的安全考虑。            |
+| 创建钱包     | `wallet create --name <name>`                           | 创建新密钥并保存钱包。先阅读下文的安全考虑。            |
 | 修改默认钱包 | `wallet set-default <address>`                          | 改变未指定钱包时使用的地址。                            |
 | 创建资产     | `wallet asset <name> --address <address> --type <type>` | 在指定钱包写入新资产。省略 `--address` 时使用默认钱包。 |
 | 转移资产     | `wallet transfer <asset-id> <to-address>`               | 将整项资产转移到已存在的本地钱包。                      |
@@ -94,7 +94,7 @@ chainlesschain wallet transfer --help
 - `wallet assets --address <address>` 和 `wallet history --address <address>` 用 `--address` 筛选钱包。省略此选项时会查询所有钱包。
 - `wallet balance <address>` 需要一个位置参数。
 - `wallet asset <name>` 创建资产，`wallet assets` 查询资产。创建时可指定 `--type token`、`--type nft` 或 `--type document`。
-- `wallet create` 的口令选项为 `--password`。请勿依赖 `CHAINLESSCHAIN_WALLET_PASSWORD` 自动传入口令，该命令没有读取此变量。
+- `wallet create` 默认通过终端提示获取口令。脚本可用 `--password-stdin` 接收私密输入。显式的 `--password` 仍可用于兼容旧调用。该命令不会从 `CHAINLESSCHAIN_WALLET_PASSWORD` 读取口令。
 
 ## 性能指标
 
@@ -113,8 +113,8 @@ chainlesschain wallet transfer --help
 
 ## 安全考虑
 
-- CLI `0.166.194` 使用 PBKDF2 派生密钥，并用 AES-256-GCM 加密私钥。该版创建钱包时如果省略口令，会使用固定的回退值。命令行参数可能出现在进程列表、终端历史或日志里。请勿用该版的无口令示例保管真实资产，也不要把口令写进技能输入。
-- 发布后的主分支已要求新建钱包提供非空口令，交互式终端会要求两次掩码输入，非交互调用可通过 `--password-stdin` 从受保护的管道读取一行。运行 `chainlesschain wallet create --help` 确认本机支持该选项。这项修复不会改写已有钱包，也不会自动更换旧口令。
+- CLI `0.166.195` 创建钱包时要求非空口令。终端采用两次掩码输入。脚本可用 `--password-stdin` 从受保护的管道读取一行。旧版曾允许省略口令，升级后请检查历史钱包的口令和备份。
+- 使用 `chainlesschain wallet create --help` 确认可用参数。已有钱包保留原口令。将口令保存在私密输入通道，避免写入命令行、日志和技能输入。
 - 执行 `delete` 前确认地址、资产和备份。删除钱包会移除本地保存的加密私钥。
 - `transfer` 会修改资产的归属。`--amount` 影响记录中的金额，不会将资产拆分，请勿将其当作部分转移。
 - 查询也可能初始化本地数据表。避免在日志和截图中公开地址、持仓或交易信息。

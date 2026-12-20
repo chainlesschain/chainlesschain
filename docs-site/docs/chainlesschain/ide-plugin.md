@@ -2,6 +2,8 @@
 
 <!-- current-public-release -->
 
+[Open VSX **0.37.230**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.230) 和 [JetBrains **0.4.244**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239550) 都推荐配套 CLI **0.166.194**。可配置外部 CLI **0.166.195**，切换后重启编辑器并运行 Doctor。 [升级指南](./cli-update-2026-12-20-195)
+
 首次安装请从[安装与首次配置](#安装与首次配置)开始。更新 CLI 后，重启 IDE 聊天宿主并在编辑器内核对实际使用的可执行文件。商店审核与 CLI 发布可能不同步，请按已安装插件的兼容提示选择 CLI。
 
 ## 编辑器内的模型配置与会话恢复
