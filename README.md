@@ -2,6 +2,18 @@
 
 ## 当前 CLI / IDE 公开版本
 
+CLI **0.166.194** 已在 npm 发布，VS Code 插件 **0.37.230** 已在 Open VSX 上架。使用 CLI 或 VS Code 插件时，运行 `npm i -g chainlesschain@0.166.194 --registry https://registry.npmjs.org`，重启终端或编辑器，再运行 `cc --version` 和 `cc doctor`。标准版 VS Code 请从 Open VSX 下载 VSIX 后手动安装，本版未在 Microsoft Marketplace 发布。[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-20-194.html) · [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.194) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.230) · [Open VSX 发布记录](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977097)
+
+[JetBrains **0.4.244** 上传记录](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977875)已核验，商店仍待审核。该版推荐 CLI **0.166.194**。商店最近核验可下载的版本为 [**0.4.243**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330)，推荐 CLI **0.166.193**。使用该组合请运行 `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org`，然后重启 IDE。
+
+2026-12-20 版可按路径审阅已跟踪和未跟踪的文件，并列出未覆盖的部分。VS Code 0.37.230 和已上传的 JetBrains 0.4.244 会核对保存结果。Web 和桌面端按调用匹配并行工具的返回值。CLI 在上下文压缩后保留分页位置，并可在后续轮次重试 MCP 工具发现。[运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-20-194.html) · [CLI 发布源码 `f303342f7a`](https://github.com/chainlesschain/chainlesschain/commit/f303342f7ad0e421e8334459bfd29cdb337fd2c1) · [发布记录](https://github.com/chainlesschain/chainlesschain/actions/runs/50594801631)
+
+CLI CI 和 CLI Strict Sandbox 均在 CLI 发行提交上通过 Linux、Windows 和 macOS 检查。VERIFY01 发布前候选包共 45 项，44 项计分。独立验收首稿通过 32/44，首次修正后 40/44，第二次修正后 44/44。Linux CLI 首装在原轮未交付，使用修复包单独复测后一修通过。原轮 3 次外部中断未计入成绩。对曾经修正的 12 题单独复测，首稿通过 7 题，三修后累计通过 11 题，verify-08 仍未通过。自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。[验收与回放记录](docs/research/cli-ide/evidence/codex-claude-20261220/release-validation.md)
+
+桌面 **v5.0.3.148** 提供 Windows、macOS 和 Linux 下载。Windows 安装包无发布者代码签名，macOS 安装包未启用 Developer ID 签名和公证。桌面发行提交仅调整发布策略，允许本版在核验 JetBrains 上传后发布。移动版仍为 **v5.0.3.145**。[桌面发行](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.148) · [桌面发行策略 `e5f5a57a0e`](https://github.com/chainlesschain/chainlesschain/commit/e5f5a57a0e33d7452b7b1b625efdefd590239232) · [移动发行](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.145)
+
+## CLI 0.166.193 的公开配对
+
 CLI **0.166.193**、Open VSX **0.37.229** 和 JetBrains **0.4.243** 均已公开。运行 `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org`，重启终端或编辑器，再运行 `cc doctor`。 [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.193) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.229) · [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330) · [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-19-193.html)
 
 CLI CI 与 Strict Sandbox 均通过 Linux、Windows 和 macOS。VERIFY01 保留断言上下文，明确历史回退与结构化表单题面，并在授权后支持最多三次修正。本次发布未运行完整 36+9，自动晋升状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。 [发布记录](https://github.com/chainlesschain/chainlesschain/actions/runs/50438030909)

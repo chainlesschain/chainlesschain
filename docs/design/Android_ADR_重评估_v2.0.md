@@ -8,7 +8,7 @@
 
 ## 0. 目的与范围
 
-设计文档 §4 共 8 个 ADR（[ADR-1 ~ ADR-8](Android_重新定位_设计文档.md#adr-1--三层定位结构l1-wallet--l2-capture--l3-remote)）于 2026-05-10 v0.1 起草，2026-05-11 v0.2 重写 ADR-5。实施一年后回看，对每个 ADR 做：
+设计文档 §4 共 8 个 ADR（[ADR-1 ~ ADR-8](Android_重新定位_设计文档.md#adr-1-—-三层定位结构-l1-wallet-l2-capture-l3-remote)）于 2026-05-10 v0.1 起草，2026-05-11 v0.2 重写 ADR-5。实施一年后回看，对每个 ADR 做：
 
 1. **真实代码状态 audit**（不依赖 ADR 文本，对 `git ls-files` + grep 验真）
 2. **verdict 三选一**：
@@ -20,16 +20,16 @@ review 不是改 ADR — review **产出方向 + 待办**，真改在后续 PR �
 
 ## 1. 总览
 
-| ADR | 主题 | v0.1 决策 | 2026-05-12 真实 | Verdict | 影响 v1.3+ |
-|---|---|---|---|---|---|
-| ADR-1 | 三层定位 L1/L2/L3 | B（按场景分层） | M1-M5 全落，registry 收敛 ✅ | **keep** | — |
-| ADR-2 | L1 密钥后端三阶段 | B（StrongBox > TEE > 软件） | **partial**：M5 StrongBoxKeyManager ✅；M2 AndroidDIDKeyStore 仍走 EncryptedSharedPreferences + 软件 Ed25519 | **revise** | **blocks B.3 DID rotate** |
-| ADR-3 | REMOTE 三道闸 | B（白名单+签名+审批） | mobile-skill-whitelist + mobile-approval-channel ✅ | **keep** | — |
-| ADR-4 | Voice Mode | B（REMOTE + 系统 ASR/TTS） | v1.1 Whisper local + v1.2 Auto Phase 1 ✅ | **keep** | — |
-| ADR-5 | REMOTE 能力盘点 | cowork/workflow 升级，其他不立项 | M4 RemoteSkillRegistry ✅，其他 0 立项 | **keep** | — |
-| ADR-6 | 反向 RPC | B（v1.0 必做） | M4 D2 `eba16a1d8` + M5 `6d482d066` ✅ | **keep** | — |
-| ADR-7 | cc-mobile.json 独立配置 | B（assets/ 下独立） | **cc-mobile.json 从未创建**；user_settings 表双端同步已落 | **amend** | — |
-| ADR-8 | REMOTE skill registry 来源 | B（开机拉桌面 + 缓存） | 实际是 **disk-first + push-based**，非 fetch-pull；无 signed manifest | **amend** | marketplace 上线后再加 signed manifest |
+| ADR   | 主题                       | v0.1 决策                        | 2026-05-12 真实                                                                                              | Verdict    | 影响 v1.3+                             |
+| ----- | -------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------- | -------------------------------------- |
+| ADR-1 | 三层定位 L1/L2/L3          | B（按场景分层）                  | M1-M5 全落，registry 收敛 ✅                                                                                 | **keep**   | —                                      |
+| ADR-2 | L1 密钥后端三阶段          | B（StrongBox > TEE > 软件）      | **partial**：M5 StrongBoxKeyManager ✅；M2 AndroidDIDKeyStore 仍走 EncryptedSharedPreferences + 软件 Ed25519 | **revise** | **blocks B.3 DID rotate**              |
+| ADR-3 | REMOTE 三道闸              | B（白名单+签名+审批）            | mobile-skill-whitelist + mobile-approval-channel ✅                                                          | **keep**   | —                                      |
+| ADR-4 | Voice Mode                 | B（REMOTE + 系统 ASR/TTS）       | v1.1 Whisper local + v1.2 Auto Phase 1 ✅                                                                    | **keep**   | —                                      |
+| ADR-5 | REMOTE 能力盘点            | cowork/workflow 升级，其他不立项 | M4 RemoteSkillRegistry ✅，其他 0 立项                                                                       | **keep**   | —                                      |
+| ADR-6 | 反向 RPC                   | B（v1.0 必做）                   | M4 D2 `eba16a1d8` + M5 `6d482d066` ✅                                                                        | **keep**   | —                                      |
+| ADR-7 | cc-mobile.json 独立配置    | B（assets/ 下独立）              | **cc-mobile.json 从未创建**；user_settings 表双端同步已落                                                    | **amend**  | —                                      |
+| ADR-8 | REMOTE skill registry 来源 | B（开机拉桌面 + 缓存）           | 实际是 **disk-first + push-based**，非 fetch-pull；无 signed manifest                                        | **amend**  | marketplace 上线后再加 signed manifest |
 
 **结论**：5 keep / 2 amend / 1 revise。**revise 的 ADR-2 是 B.3 DID rotate 的 blocking 项**，需先解。
 
@@ -38,6 +38,7 @@ review 不是改 ADR — review **产出方向 + 待办**，真改在后续 PR �
 ### ADR-1 — 三层定位结构：keep
 
 **audit**：
+
 - L1 `core-security/strongbox/StrongBoxKeyManager.kt` ✅、`sign/SignAsService.kt` ✅、`sign/AndroidApprovalGate.kt` ✅、`remote/crypto/AndroidDIDKeyStore` ✅
 - L2 `CameraOCR` / `VoiceMode` / `LocationTagger` / `PushNotifier` / `ShareReceiver` 全 M2-M3 落地
 - L3 `remote/registry/RemoteSkillRegistry.kt` ✅ + `remote/RemoteCommandClient.kt` ✅ + ApprovalUI ✅
@@ -48,15 +49,16 @@ review 不是改 ADR — review **产出方向 + 待办**，真改在后续 PR �
 
 **audit**（关键发现）：
 
-| 实现 | 路径 | 实际后端 | 设计层 |
-|---|---|---|---|
-| `StrongBoxKeyManager` | `core-security/strongbox/` | 5-tier 探测（NATIVE_STRONGBOX / NATIVE_TEE / WRAPPER_STRONGBOX / WRAPPER_TEE / SOFTWARE）+ wrapper AES-256-GCM 加密 Ed25519 私钥 | L1 SignAsService 走这条 |
-| `AndroidDIDKeyStore` | `app/.../remote/crypto/DIDSigner.kt` | EncryptedSharedPreferences（AES-256-GCM master 走 Keystore，但 **Ed25519 私钥 plain 加密落盘 + 内存解密**） | M2 DID wallet 走这条 |
-| `DIDSigner.signWithEd25519` | 同上 | BouncyCastle Ed25519Signer（**纯软件**） | DID 签名走这条 |
+| 实现                        | 路径                                 | 实际后端                                                                                                                         | 设计层                  |
+| --------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `StrongBoxKeyManager`       | `core-security/strongbox/`           | 5-tier 探测（NATIVE_STRONGBOX / NATIVE_TEE / WRAPPER_STRONGBOX / WRAPPER_TEE / SOFTWARE）+ wrapper AES-256-GCM 加密 Ed25519 私钥 | L1 SignAsService 走这条 |
+| `AndroidDIDKeyStore`        | `app/.../remote/crypto/DIDSigner.kt` | EncryptedSharedPreferences（AES-256-GCM master 走 Keystore，但 **Ed25519 私钥 plain 加密落盘 + 内存解密**）                      | M2 DID wallet 走这条    |
+| `DIDSigner.signWithEd25519` | 同上                                 | BouncyCastle Ed25519Signer（**纯软件**）                                                                                         | DID 签名走这条          |
 
 **问题**：ADR-2 的 "三阶段" 在 `StrongBoxKeyManager` 完整落地，但 **M2 DID wallet 的日常签名（包括 m-of-n partial signature）从未接入 StrongBoxKeyManager**。当前 m-of-n 多签的 Android 端 partial signature 实际是 **软件 Ed25519**，不在 TEE/StrongBox 内。
 
 **对 v1.3 影响**：
+
 - **B.3 DID rotate** 设计上想 "广播旧→新 DID attestation 让 core-multisig.policy 自动重写 signer 列表"。如果 attestation 由当前 DIDSigner 走软件 Ed25519 签出，attestation 本身没有 TEE 保护，rotation 协议受信任度低
 - **B.6 PQC 严格模式** 要求 SLH-DSA partial sig — 现 Android 端 SLH-DSA 也得走软件实现（StrongBox 不支持 SLH-DSA），所以 B.6 实际上不依赖 ADR-2 修订
 
@@ -73,6 +75,7 @@ review 不是改 ADR — review **产出方向 + 待办**，真改在后续 PR �
 ### ADR-3 — REMOTE 三道闸：keep
 
 **audit**：
+
 - 白名单：`desktop-app-vue/src/main/security/mobile-skill-whitelist.js` ✅ `d6b3926fa`
 - 签名：`DIDSigner.sign` + `RemoteCommandClient` 注入 DID 签名 ✅
 - 审批：`AndroidApprovalGate.kt` + `ApprovalDialogHost.kt` + `mobile-approval-channel.js` ✅
@@ -82,6 +85,7 @@ review 不是改 ADR — review **产出方向 + 待办**，真改在后续 PR �
 ### ADR-4 — Voice Mode：keep
 
 **audit**：
+
 - REMOTE chat：v1.0 落地，v1.1 增 Whisper local（memory `android_native_vendor_strategy.md`）
 - 系统 ASR/TTS：`AsrSettingsScreen.kt` + `AICommands::TTSResponse` ✅
 - 云端 opt-in：v1.2 火山豆包视觉 OCR 已接（memory `screenshot_ocr_cross_shell_memo.md`）
@@ -91,6 +95,7 @@ review 不是改 ADR — review **产出方向 + 待办**，真改在后续 PR �
 ### ADR-5 — REMOTE 能力盘点：keep
 
 **audit**：v0.2 重写表格 9 项能力，实际：
+
 - cowork ✅ 35 .kt → registry 收敛 ✅
 - workflow ✅ → registry 收敛 ✅
 - trading / marketplace / BI / 多模态 / agent federation / 自治 agent runner — 全 0 立项（验：`grep -r "marketplace" android-app/app/src/main/kotlin` 0 结果）
@@ -101,6 +106,7 @@ review 不是改 ADR — review **产出方向 + 待办**，真改在后续 PR �
 ### ADR-6 — 反向 RPC：keep
 
 **audit**：
+
 - `mobile-bridge.js` `pendingReverseRpc` Map + `sendReverseRpcRequest` ✅（生效于 M4 D2 + M5）
 - Android `ApprovalCommandRouter.kt` 接收 `approval.request` ✅ `eba16a1d8`
 - `SignAsService` 配合 ✅ `6d482d066`
@@ -110,6 +116,7 @@ review 不是改 ADR — review **产出方向 + 待办**，真改在后续 PR �
 ### ADR-7 — cc-mobile.json 独立配置：amend
 
 **audit**（关键发现）：
+
 - `find android-app -name "cc-mobile.json"` → 0 结果。**这个文件从未被创建**
 - `desktop-app-vue/src/main/database/database-schema.js` 定义 `user_settings` 表（scope+key+value+updated_at LWW，"UI 主题 / 通知开关 / 语言等"）
 - Phase 3d Mobile Sync（memory `phase_3d_mobile_sync_landing.md`）已落地 desktop ↔ Android `user_settings` 双向同步
@@ -121,6 +128,7 @@ review 不是改 ADR — review **产出方向 + 待办**，真改在后续 PR �
 > **选 B'（v1.2 实际落地）**：不创建独立 `cc-mobile.json` 文件；移动端配置走 `user_settings` 表 + `mobile.*` scope（如 `mobile.biometric.enabled` / `mobile.push.provider`），通过 Phase 3d Sync 与桌面双向同步。**桌面侧仍单管 `mobileBridge.*`**（桌面对手机开放策略，不通过 user_settings 同步）。
 
 理由：
+
 - 关注点分离仍达到（mobile-specific 配置在 `mobile.*` scope；桌面策略在 `mobileBridge.*` config.json）
 - 多账户支持白送（user_settings 的 scope 列）
 - 同步白送（Phase 3d 已落）
@@ -131,6 +139,7 @@ review 不是改 ADR — review **产出方向 + 待办**，真改在后续 PR �
 ### ADR-8 — REMOTE skill registry：amend
 
 **audit**：
+
 - `RemoteSkillRegistry.kt::initialize()` → disk-first（`store.load()`）→ 失败回退 `SeedRegistry.SKILLS`（hardcoded baseline）
 - `updateFromRemote()` 接收 push 而非 active fetch
 - **无 signed manifest 验证**（grep `signature|verify` on RemoteSkillRegistry → 0 命中）
@@ -142,6 +151,7 @@ review 不是改 ADR — review **产出方向 + 待办**，真改在后续 PR �
 > **选 B'（v1.2 实际落地）**：`RemoteSkillRegistry` 启动时 **disk-first**，无缓存命中则 fallback to `SeedRegistry` baseline。桌面通过 mobile-bridge **push** 更新（`registry.update` RPC），不是 mobile 主动 pull。**signed manifest 验证 deferred 到 Marketplace 上线后**（届时 manifest 由 marketplace publisher 签发，验签链路 = Ed25519 + 可选 SLH-DSA hybrid）。
 
 理由：
+
 - Push-model 与 Phase 3d 同步 channel 共用 transport，无新机制
 - Pull-model 需 mobile 启动时联网，与离线模式冲突
 - Signed manifest 在 marketplace 缺位时无 trust anchor，先做也是 self-signed 形式无意义
@@ -151,12 +161,12 @@ review 不是改 ADR — review **产出方向 + 待办**，真改在后续 PR �
 
 ## 3. 下游影响
 
-| v1.3+ 子项 | ADR 修订影响 | 行动 |
-|---|---|---|
-| **B.3 DID rotate** | ADR-2 revise 决定其 attestation 安全模型 | 等 ADR-2 选项 A/B/C 决策后再开 B.3 design |
-| **B.6 PQC 严格模式** | ADR-2 不影响（SLH-DSA 不在 TEE） | 独立推进 |
-| **B.2 削 cc 冷启** | 无 ADR 修订影响 | 独立推进 |
-| 其他 P1/P2 | 无 ADR 修订影响 | 按 GA 反馈 trigger |
+| v1.3+ 子项           | ADR 修订影响                             | 行动                                      |
+| -------------------- | ---------------------------------------- | ----------------------------------------- |
+| **B.3 DID rotate**   | ADR-2 revise 决定其 attestation 安全模型 | 等 ADR-2 选项 A/B/C 决策后再开 B.3 design |
+| **B.6 PQC 严格模式** | ADR-2 不影响（SLH-DSA 不在 TEE）         | 独立推进                                  |
+| **B.2 削 cc 冷启**   | 无 ADR 修订影响                          | 独立推进                                  |
+| 其他 P1/P2           | 无 ADR 修订影响                          | 按 GA 反馈 trigger                        |
 
 **关键路径**：A.3（本文档收口）→ ADR-2 选项决策（GA 反馈期完成）→ B.3 设计开工。
 

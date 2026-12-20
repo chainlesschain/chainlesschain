@@ -27,6 +27,9 @@ const isActive = (p) => pathname === p || (p !== '/' && p !== '/en' && pathname.
 
 // Build the alternate-language URL by toggling /en prefix
 function altUrl(path) {
+  // Astro emits the root error page as a file and localized pages as directories.
+  if (path === '/en/404/' || path === '/en/404') return '/404.html';
+  if (path === '/404.html' || path === '/404/' || path === '/404') return '/en/404/';
   if (path === '/en' || path === '/en/') return '/';
   if (path.startsWith('/en/')) return path.replace(/^\/en/, '');
   if (path === '/') return '/en/';

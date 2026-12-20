@@ -33,10 +33,62 @@ describe("checkModelDeprecation", () => {
     );
   });
 
-  it("flags deprecated-but-live Claude Opus 4.1 with state=deprecated", () => {
-    const info = checkModelDeprecation("claude-opus-4-1-20250805");
-    expect(info).toBeTruthy();
-    expect(info.state).toBe("deprecated");
+  it("applies the effective date only to exact Claude API snapshots", () => {
+    const id = "claude-opus-4-1-20250805";
+    expect(checkModelDeprecation(id, { now: "2026-06-04" })).toBeNull();
+    expect(checkModelDeprecation(id, { now: "2026-08-04" }).state).toBe(
+      "deprecated",
+    );
+    expect(checkModelDeprecation(id, { now: "2026-08-05" }).state).toBe(
+      "retired",
+    );
+    expect(checkModelDeprecation(id + "-custom")).toBeNull();
+    expect(
+      checkModelDeprecation("claude-sonnet-4-5-20250929", { now: "2026-12-20" })
+        .state,
+    ).toBe("retired");
+    expect(
+      checkModelDeprecation("claude-opus-4-5-20251101", { now: "2026-12-20" })
+        .state,
+    ).toBe("deprecated");
+    expect(
+      checkModelDeprecation("claude-opus-4-5-20251101", { now: "2027-01-22" })
+        .state,
+    ).toBe("retired");
+  });
+
+  it("distinguishes the Bedrock and Vertex calendars and unverified gateways", () => {
+    const now = "2026-12-20";
+    const id = "claude-opus-4-1-20250805";
+    const route = {
+      provider: "bedrock",
+      baseUrl: "https://bedrock-runtime.us-east-1.amazonaws.com",
+      now,
+    };
+    expect(
+      checkModelDeprecation("us.anthropic." + id + "-v1:0", route),
+    ).toMatchObject({ state: "deprecated", retiredAt: "2027-01-08" });
+    expect(
+      checkModelDeprecation(id, { ...route, now: "2027-01-08" }).state,
+    ).toBe("retired");
+    expect(
+      checkModelDeprecation("claude-opus-4-1@20250805", {
+        provider: "vertex",
+        now,
+      }),
+    ).toMatchObject({ state: "retired", retiredAt: "2026-09-14" });
+    const info = checkModelDeprecation(id, {
+      provider: "anthropic",
+      baseUrl: "https://gateway.example/v1?token=private",
+      now,
+    });
+    expect(info.state).toBe("unverified");
+    expect(formatModelDeprecationWarning(info)).not.toMatch(
+      /private|has been retired|Switch to/,
+    );
+    expect(checkModelDeprecation(id, { provider: "openai", now }).state).toBe(
+      "unverified",
+    );
   });
 
   it("prefix-matches a retired family (claude-2 → claude-2.1)", () => {
@@ -63,9 +115,7 @@ describe("checkModelDeprecation", () => {
     expect(checkModelDeprecation("claude-opus-4-8")).toBeNull();
     expect(checkModelDeprecation("claude-opus-4-7")).toBeNull();
     expect(checkModelDeprecation("claude-opus-4-6")).toBeNull();
-    expect(checkModelDeprecation("claude-opus-4-5-20251101")).toBeNull();
     expect(checkModelDeprecation("claude-sonnet-4-6")).toBeNull();
-    expect(checkModelDeprecation("claude-sonnet-4-5-20250929")).toBeNull();
     expect(checkModelDeprecation("claude-haiku-4-5-20251001")).toBeNull();
     expect(checkModelDeprecation("claude-haiku-4-5")).toBeNull();
   });
@@ -113,7 +163,9 @@ describe("formatModelDeprecationWarning", () => {
   });
 
   it("uses 'is deprecated' for deprecated-but-live models", () => {
-    const info = checkModelDeprecation("claude-opus-4-1-20250805");
+    const info = checkModelDeprecation("claude-opus-4-1-20250805", {
+      now: "2026-07-15",
+    });
     const line = formatModelDeprecationWarning(info);
     expect(line).toMatch(/is deprecated/);
     expect(line).not.toMatch(/has been retired/);

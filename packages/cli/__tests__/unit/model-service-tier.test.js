@@ -118,14 +118,16 @@ describe("reviewed live service tiers", () => {
     const review = JSON.parse(
       readFileSync(
         new URL(
-          "../fixtures/model-catalog-review-2026-10-15.json",
+          "../fixtures/model-catalog-review-2026-12-20.json",
           import.meta.url,
         ),
         "utf8",
       ),
     );
     expect(reviewModelCatalog(review).localContractPassed).toBe(true);
-    review.models[0].supportedServiceTiers = ["standard"];
+    review.models.find(
+      (row) => row.model === "gpt-6.1-sol",
+    ).supportedServiceTiers = ["standard"];
     expect(
       reviewModelCatalog(review).mismatches.some(
         (row) => row.field === "supportedServiceTiers",

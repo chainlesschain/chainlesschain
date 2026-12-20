@@ -3,7 +3,7 @@
 > Generated from child process call-site scan. Do not edit by hand.
 > Regenerate with `npm run docs:spawn-inventory --workspace=packages/cli`.
 
-Total matches: 863 (runtime: 314, tooling: 512, test: 37).
+Total matches: 870 (runtime: 314, tooling: 518, test: 38).
 Runtime audit: brokered: 218, audited-exemption: 47, non-executable: 49, unreviewed: 0.
 
 ## Policy
@@ -25,7 +25,7 @@ Runtime audit: brokered: 218, audited-exemption: 47, non-executable: 49, unrevie
 | `desktop-app-vue/src/main/ipc/advanced-features-ipc.js` | 158 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `const child = _deps.spawn(process.execPath, [scriptPath, ...args], {` |
 | `packages/agent-sdk/src/agent-session.ts` | 26 | `non-executable` | declaration/comment/type/regex lexical match | `import { spawn as nodeSpawn, spawnSync } from "node:child_process";` |
 | `packages/agent-sdk/src/agent-session.ts` | 27 | `non-executable` | declaration/comment/type/regex lexical match | `import type { ChildProcess, SpawnOptions } from "node:child_process";` |
-| `packages/agent-sdk/src/agent-session.ts` | 581 | `audited-exemption` | agent-sdk-client-host: The SDK is an external client host that launches the CLI itself; it is outside the child CLI broker trust boundary and uses argv APIs without a shell. | `spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"]);` |
+| `packages/agent-sdk/src/agent-session.ts` | 584 | `audited-exemption` | agent-sdk-client-host: The SDK is an external client host that launches the CLI itself; it is outside the child CLI broker trust boundary and uses argv APIs without a shell. | `spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"]);` |
 | `packages/agent-sdk/src/app-server-client.ts` | 3 | `non-executable` | declaration/comment/type/regex lexical match | `import { spawn as nodeSpawn } from "node:child_process";` |
 | `packages/agent-sdk/src/app-server-client.ts` | 4 | `non-executable` | declaration/comment/type/regex lexical match | `import type { ChildProcess, SpawnOptions } from "node:child_process";` |
 | `packages/agent-sdk/src/cli-json.ts` | 8 | `non-executable` | declaration/comment/type/regex lexical match | `import { execFile } from "node:child_process";` |
@@ -51,7 +51,7 @@ Runtime audit: brokered: 218, audited-exemption: 47, non-executable: 49, unrevie
 | `packages/cli/src/commands/memory.js` | 65 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `return deps.execFileSync(file, [...editorArgs, filePath], {` |
 | `packages/cli/src/commands/review.js` | 45 | `brokered` | call targets ProcessExecutionBroker | `spawnSync: (...args) => executionBroker.spawnSync(...args),` |
 | `packages/cli/src/commands/review.js` | 155 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `const res = _deps.spawnSync("git", args, {` |
-| `packages/cli/src/commands/review.js` | 497 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `const res = _deps.spawnSync("gh", args, {` |
+| `packages/cli/src/commands/review.js` | 562 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `const res = _deps.spawnSync("gh", args, {` |
 | `packages/cli/src/commands/routine.js` | 28 | `brokered` | call targets ProcessExecutionBroker | `spawn: (...args) => executionBroker.spawn(...args),` |
 | `packages/cli/src/commands/routine.js` | 29 | `brokered` | call targets ProcessExecutionBroker | `execFile: (...args) => executionBroker.execFile(...args),` |
 | `packages/cli/src/commands/routine.js` | 44 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `const child = _deps.spawn(` |
@@ -70,14 +70,14 @@ Runtime audit: brokered: 218, audited-exemption: 47, non-executable: 49, unrevie
 | `packages/cli/src/harness/background-task-command-runner.js` | 9 | `brokered` | call targets ProcessExecutionBroker | `execFile: (...args) => executionBroker.execFile(...args),` |
 | `packages/cli/src/harness/background-task-command-runner.js` | 225 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `_backgroundTaskCommandDeps.execFile(` |
 | `packages/cli/src/harness/background-task-manager.js` | 31 | `brokered` | call targets ProcessExecutionBroker | `const result = executionBroker.spawnSync(` |
-| `packages/cli/src/harness/background-task-manager.js` | 396 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `child = _deps.spawn(` |
-| `packages/cli/src/harness/mcp-client.js` | 3118 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `const proc = _deps.spawn(config.command, config.args \|\| [], {` |
+| `packages/cli/src/harness/background-task-manager.js` | 398 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `child = _deps.spawn(` |
+| `packages/cli/src/harness/mcp-client.js` | 3185 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `const proc = _deps.spawn(config.command, config.args \|\| [], {` |
 | `packages/cli/src/lazy-dispatch.js` | 830 | `non-executable` | declaration/comment/type/regex lexical match | `// The broker must patch child_process before a command graph can cache a` |
 | `packages/cli/src/lib/agent-ipc-bus.js` | 316 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `const child = _deps.spawn(command, args, {` |
-| `packages/cli/src/lib/agent-sandbox.js` | 20 | `brokered` | call targets ProcessExecutionBroker | `spawnSync: (...args) => executionBroker.spawnSync(...args),` |
-| `packages/cli/src/lib/agent-sandbox.js` | 819 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `const result = _deps.spawnSync("docker", args, {` |
-| `packages/cli/src/lib/agent-sandbox.js` | 901 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `const result = _deps.spawnSync("bwrap", args, {` |
-| `packages/cli/src/lib/agent-sandbox.js` | 975 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `const result = deps.spawnSync(probeArgs[0], probeArgs[1], {` |
+| `packages/cli/src/lib/agent-sandbox.js` | 21 | `brokered` | call targets ProcessExecutionBroker | `spawnSync: (...args) => executionBroker.spawnSync(...args),` |
+| `packages/cli/src/lib/agent-sandbox.js` | 896 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `const result = _deps.spawnSync("docker", args, {` |
+| `packages/cli/src/lib/agent-sandbox.js` | 978 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `const result = _deps.spawnSync("bwrap", args, {` |
+| `packages/cli/src/lib/agent-sandbox.js` | 1052 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `const result = deps.spawnSync(probeArgs[0], probeArgs[1], {` |
 | `packages/cli/src/lib/agent-team/team-merge-review-transaction.js` | 167 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `return _deps.execFileSync(executable, hardenedArgs, {` |
 | `packages/cli/src/lib/agent-team/team-worktree.js` | 167 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `child = _processDeps.spawn(command, [], {` |
 | `packages/cli/src/lib/agent-team/team-worktree.js` | 279 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `return _processDeps.execFileSync("git", args, {` |
@@ -90,9 +90,9 @@ Runtime audit: brokered: 218, audited-exemption: 47, non-executable: 49, unrevie
 | `packages/cli/src/lib/app-server/rollout-store.js` | 650 | `non-executable` | declaration/comment/type/regex lexical match | `fork(sourceThreadId, options = {}) {` |
 | `packages/cli/src/lib/app-server/rollout-store.js` | 840 | `non-executable` | declaration/comment/type/regex lexical match | `fork(sourceThreadId, options = {}) {` |
 | `packages/cli/src/lib/app-server/sqlite-rollout-store.js` | 283 | `non-executable` | declaration/comment/type/regex lexical match | `fork(sourceThreadId, options = {}) {` |
-| `packages/cli/src/lib/background-agent-supervisor.js` | 281 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `return _deps.spawnSync(file, args, {` |
-| `packages/cli/src/lib/background-agent-supervisor.js` | 3072 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `child = _deps.spawn(process.execPath, [worker, jobFile], {` |
-| `packages/cli/src/lib/background-agent-supervisor.js` | 3086 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `keeperChild = _deps.spawn(process.execPath, [keeper, keeperJobFile], {` |
+| `packages/cli/src/lib/background-agent-supervisor.js` | 282 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `return _deps.spawnSync(file, args, {` |
+| `packages/cli/src/lib/background-agent-supervisor.js` | 3080 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `child = _deps.spawn(process.execPath, [worker, jobFile], {` |
+| `packages/cli/src/lib/background-agent-supervisor.js` | 3094 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `keeperChild = _deps.spawn(process.execPath, [keeper, keeperJobFile], {` |
 | `packages/cli/src/lib/background-interaction-resolver.js` | 288 | `non-executable` | declaration/comment/type/regex lexical match | `* @param {import("node:child_process").ChildProcess\|object} child` |
 | `packages/cli/src/lib/checkpoint-store.js` | 33 | `brokered` | call targets ProcessExecutionBroker | `spawnSync: (...args) => executionBroker.spawnSync(...args),` |
 | `packages/cli/src/lib/checkpoint-store.js` | 185 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `const res = _deps.spawnSync("git", args, {` |
@@ -214,23 +214,23 @@ Runtime audit: brokered: 218, audited-exemption: 47, non-executable: 49, unrevie
 | `packages/cli/src/lib/process-execution-broker/credential-transport-worker.js` | 5 | `non-executable` | declaration/comment/type/regex lexical match | `* answer a child while the broker's main thread is blocked in spawnSync().` |
 | `packages/cli/src/lib/process-execution-broker/index.js` | 15 | `non-executable` | declaration/comment/type/regex lexical match | `// 直接导入原生child_process，避免递归` |
 | `packages/cli/src/lib/process-execution-broker/index.js` | 24 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `} from "node:child_process";` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 4695 | `non-executable` | declaration/comment/type/regex lexical match | `spawn(command, args, options = {}) {` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5059 | `non-executable` | declaration/comment/type/regex lexical match | `// child_process.spawn() has synchronously duplicated every stdio entry` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5160 | `non-executable` | declaration/comment/type/regex lexical match | `spawnSync(command, args, options = {}) {` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5403 | `non-executable` | declaration/comment/type/regex lexical match | `* boundary as child_process execution. Policy-free sessions retain native` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5405 | `non-executable` | declaration/comment/type/regex lexical match | `* allocate a dedicated terminal; child_process then duplicates its slave` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5537 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const proc = ptyModule.spawn(command, filteredArgs, spawnOptions);` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5756 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `return this.execFile(` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5767 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `return this.execFile(` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5779 | `non-executable` | declaration/comment/type/regex lexical match | `execSync(command, options = {}) {` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5785 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const result = this.spawnSync(invocation.command, invocation.args, {` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5807 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const result = this.spawnSync(command, [], spawnOpts);` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5821 | `non-executable` | declaration/comment/type/regex lexical match | `execFile(file, args, options, callback) {` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5837 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const proc = this.spawn(file, args, options);` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5915 | `non-executable` | declaration/comment/type/regex lexical match | `execFileSync(file, args, options = {}) {` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5921 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const result = this.spawnSync(file, args, options);` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5936 | `non-executable` | declaration/comment/type/regex lexical match | `fork(modulePath, args, options = {}) {` |
-| `packages/cli/src/lib/process-execution-broker/index.js` | 5938 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `return this.spawn(process.execPath, [modulePath, ...(args \|\| [])], {` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 4696 | `non-executable` | declaration/comment/type/regex lexical match | `spawn(command, args, options = {}) {` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5061 | `non-executable` | declaration/comment/type/regex lexical match | `// child_process.spawn() has synchronously duplicated every stdio entry` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5162 | `non-executable` | declaration/comment/type/regex lexical match | `spawnSync(command, args, options = {}) {` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5406 | `non-executable` | declaration/comment/type/regex lexical match | `* boundary as child_process execution. Policy-free sessions retain native` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5408 | `non-executable` | declaration/comment/type/regex lexical match | `* allocate a dedicated terminal; child_process then duplicates its slave` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5540 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const proc = ptyModule.spawn(command, filteredArgs, spawnOptions);` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5759 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `return this.execFile(` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5770 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `return this.execFile(` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5782 | `non-executable` | declaration/comment/type/regex lexical match | `execSync(command, options = {}) {` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5788 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const result = this.spawnSync(invocation.command, invocation.args, {` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5810 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const result = this.spawnSync(command, [], spawnOpts);` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5824 | `non-executable` | declaration/comment/type/regex lexical match | `execFile(file, args, options, callback) {` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5840 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const proc = this.spawn(file, args, options);` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5918 | `non-executable` | declaration/comment/type/regex lexical match | `execFileSync(file, args, options = {}) {` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5924 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const result = this.spawnSync(file, args, options);` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5939 | `non-executable` | declaration/comment/type/regex lexical match | `fork(modulePath, args, options = {}) {` |
+| `packages/cli/src/lib/process-execution-broker/index.js` | 5941 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `return this.spawn(process.execPath, [modulePath, ...(args \|\| [])], {` |
 | `packages/cli/src/lib/process-execution-broker/linux-cgroup-v2.js` | 168 | `non-executable` | declaration/comment/type/regex lexical match | `* separate synchronous post-spawn step, because only child_process.spawn()` |
 | `packages/cli/src/lib/process-execution-broker/linux-generic-bwrap-runtime.js` | 13 | `non-executable` | declaration/comment/type/regex lexical match | `import { spawnSync as nativeSpawnSync } from "node:child_process";` |
 | `packages/cli/src/lib/process-execution-broker/linux-generic-bwrap-runtime.js` | 674 | `non-executable` | declaration/comment/type/regex lexical match | `// Continue PATH resolution exactly as child_process would.` |
@@ -254,20 +254,20 @@ Runtime audit: brokered: 218, audited-exemption: 47, non-executable: 49, unrevie
 | `packages/cli/src/lib/process-execution-broker/patch-child-process.js` | 43 | `non-executable` | declaration/comment/type/regex lexical match | `// Also patch child_process for CommonJS require` |
 | `packages/cli/src/lib/process-execution-broker/patch-child-process.js` | 44 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const cpModule = require.cache[require.resolve("node:child_process")];` |
 | `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 30 | `non-executable` | declaration/comment/type/regex lexical match | `import { spawnSync as nativeSpawnSync } from "node:child_process";` |
-| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 800 | `non-executable` | declaration/comment/type/regex lexical match | `* A native `spawn(..., { shell: true })` asks Node to execute one command` |
-| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 896 | `non-executable` | declaration/comment/type/regex lexical match | `* synchronous. ProcessExecutionBroker.spawn() is synchronous, so strict mode` |
-| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 1135 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const result = runtime.spawnSync(command, args, {` |
-| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 3387 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `probeResult = runtime.spawnSync(` |
-| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 3531 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `result = runtime.spawnSync(invocation.command, invocation.args, {` |
-| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 3868 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const result = adapter.spawnSync(helperArgs, {` |
-| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 4593 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `probeResult = adapter.spawnSync(` |
-| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 4621 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `readinessResult = adapter.spawnSync(readinessArgs, {` |
-| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 7937 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `result = runtime.spawnSync(invocation.command, invocation.args, {` |
-| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 8059 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `result = runtime.spawnSync(LINUX_LDD_PATH, ["/proc/self/fd/3"], {` |
-| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 8656 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `'const { spawnSync } = require("node:child_process");',` |
-| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 8682 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `` const child = spawnSync("/opt/chainless/runtime/node", ["-e", ${JSON.stringify(` |
-| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 8739 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `result = runtime.spawnSync(invocation.command, invocation.args, {` |
-| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 8854 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `result = runtime.spawnSync(invocation.command, invocation.args, {` |
+| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 805 | `non-executable` | declaration/comment/type/regex lexical match | `* A native `spawn(..., { shell: true })` asks Node to execute one command` |
+| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 901 | `non-executable` | declaration/comment/type/regex lexical match | `* synchronous. ProcessExecutionBroker.spawn() is synchronous, so strict mode` |
+| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 1140 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const result = runtime.spawnSync(command, args, {` |
+| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 3392 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `probeResult = runtime.spawnSync(` |
+| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 3536 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `result = runtime.spawnSync(invocation.command, invocation.args, {` |
+| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 3873 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const result = adapter.spawnSync(helperArgs, {` |
+| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 4600 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `probeResult = adapter.spawnSync(` |
+| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 4628 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `readinessResult = adapter.spawnSync(readinessArgs, {` |
+| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 7944 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `result = runtime.spawnSync(invocation.command, invocation.args, {` |
+| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 8066 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `result = runtime.spawnSync(LINUX_LDD_PATH, ["/proc/self/fd/3"], {` |
+| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 8663 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `'const { spawnSync } = require("node:child_process");',` |
+| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 8689 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `` const child = spawnSync("/opt/chainless/runtime/node", ["-e", ${JSON.stringify(` |
+| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 8746 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `result = runtime.spawnSync(invocation.command, invocation.args, {` |
+| `packages/cli/src/lib/process-execution-broker/platform-sandbox.js` | 8861 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `result = runtime.spawnSync(invocation.command, invocation.args, {` |
 | `packages/cli/src/lib/process-execution-broker/windows-native-evaluator-capabilities.js` | 66 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const crypto=require('node:crypto'),cp=require('node:child_process');` |
 | `packages/cli/src/lib/process-execution-broker/windows-native-evaluator-capabilities.js` | 120 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `const result=cp.spawnSync(process.execPath,['--preserve-symlinks','--preserve-symlinks-main',path.join(workspace,'child-probe.cjs'),proof],{stdio:'inherit',windowsHide:true,timeout});` |
 | `packages/cli/src/lib/process-execution-broker/windows-native-evaluator-capabilities.js` | 126 | `audited-exemption` | broker-native-boundary: The broker core is the sole trusted native child_process boundary; recursive self-routing is impossible. | `try{result=cp.spawnSync(process.execPath,['--preserve-symlinks','--preserve-symlinks-main',path.join(workspace,'child-probe.cjs')],{stdio:['ignore',out,err],windowsHide:true,timeout});}finally{fs.closeSync(out);fs.closeSync(err);}` |
@@ -316,17 +316,17 @@ Runtime audit: brokered: 218, audited-exemption: 47, non-executable: 49, unrevie
 | `packages/cli/src/repl/pr-comments.js` | 21 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `deps.execFile(` |
 | `packages/cli/src/repl/prompt-editor.js` | 104 | `brokered` | call targets ProcessExecutionBroker | `spawnSync: (...args) => executionBroker.spawnSync(...args),` |
 | `packages/cli/src/repl/prompt-editor.js` | 151 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `result = deps.spawnSync(executable, [...editorArgs, filePath], {` |
-| `packages/cli/src/runtime/agent-core.js` | 564 | `brokered` | call targets ProcessExecutionBroker | `broker.execFile(file, args, options, (error, stdout, stderr) => {` |
-| `packages/cli/src/runtime/agent-core.js` | 7040 | `non-executable` | declaration/comment/type/regex lexical match | `// is the historical spawn(command, {shell:true}) byte-for-byte.` |
-| `packages/cli/src/runtime/agent-core.js` | 7062 | `brokered` | call targets ProcessExecutionBroker | `child = broker.spawn(` |
-| `packages/cli/src/runtime/agent-core.js` | 7078 | `brokered` | call targets ProcessExecutionBroker | `? broker.spawn(args.command, [], brokerOpts)` |
-| `packages/cli/src/runtime/agent-core.js` | 7079 | `brokered` | call targets ProcessExecutionBroker | `: broker.spawn(shellInv.file, shellInv.argv, brokerOpts);` |
-| `packages/cli/src/runtime/agent-core.js` | 7565 | `brokered` | call targets ProcessExecutionBroker | `const res = broker.spawnSync(` |
-| `packages/cli/src/runtime/agent-core.js` | 7598 | `brokered` | call targets ProcessExecutionBroker | `output = broker.execSync(args.command, brokerExecOpts);` |
-| `packages/cli/src/runtime/agent-core.js` | 7614 | `brokered` | call targets ProcessExecutionBroker | `const res = broker.spawnSync(shellInv.file, shellInv.argv, {` |
-| `packages/cli/src/runtime/agent-core.js` | 7760 | `non-executable` | declaration/comment/type/regex lexical match | `// cannot inject a second command. Previously execSync(`git ${cmd}`) ran` |
-| `packages/cli/src/runtime/agent-core.js` | 11410 | `non-executable` | declaration/comment/type/regex lexical match | `// fully-defaulted spawn (→ "default") touches neither tools nor confirmer nor gate.` |
-| `packages/cli/src/runtime/agent-core.js` | 11485 | `non-executable` | declaration/comment/type/regex lexical match | `// sub-agent runs, so a policy hook can VETO the spawn (`block`) or INJECT` |
+| `packages/cli/src/runtime/agent-core.js` | 618 | `brokered` | call targets ProcessExecutionBroker | `broker.execFile(file, args, options, (error, stdout, stderr) => {` |
+| `packages/cli/src/runtime/agent-core.js` | 7364 | `non-executable` | declaration/comment/type/regex lexical match | `// is the historical spawn(command, {shell:true}) byte-for-byte.` |
+| `packages/cli/src/runtime/agent-core.js` | 7386 | `brokered` | call targets ProcessExecutionBroker | `child = broker.spawn(` |
+| `packages/cli/src/runtime/agent-core.js` | 7402 | `brokered` | call targets ProcessExecutionBroker | `? broker.spawn(args.command, [], brokerOpts)` |
+| `packages/cli/src/runtime/agent-core.js` | 7403 | `brokered` | call targets ProcessExecutionBroker | `: broker.spawn(shellInv.file, shellInv.argv, brokerOpts);` |
+| `packages/cli/src/runtime/agent-core.js` | 7889 | `brokered` | call targets ProcessExecutionBroker | `const res = broker.spawnSync(` |
+| `packages/cli/src/runtime/agent-core.js` | 7922 | `brokered` | call targets ProcessExecutionBroker | `output = broker.execSync(args.command, brokerExecOpts);` |
+| `packages/cli/src/runtime/agent-core.js` | 7938 | `brokered` | call targets ProcessExecutionBroker | `const res = broker.spawnSync(shellInv.file, shellInv.argv, {` |
+| `packages/cli/src/runtime/agent-core.js` | 8097 | `non-executable` | declaration/comment/type/regex lexical match | `// cannot inject a second command. Previously execSync(`git ${cmd}`) ran` |
+| `packages/cli/src/runtime/agent-core.js` | 11788 | `non-executable` | declaration/comment/type/regex lexical match | `// fully-defaulted spawn (→ "default") touches neither tools nor confirmer nor gate.` |
+| `packages/cli/src/runtime/agent-core.js` | 11863 | `non-executable` | declaration/comment/type/regex lexical match | `// sub-agent runs, so a policy hook can VETO the spawn (`block`) or INJECT` |
 | `packages/cli/src/runtime/diagnostics.js` | 84 | `brokered` | call targets ProcessExecutionBroker | `execFileSync: (...args) => executionBroker.execFileSync(...args),` |
 | `packages/cli/src/runtime/diagnostics.js` | 90 | `brokered` | file default process seam is wired to ProcessExecutionBroker | `deps.execFileSync(file, args, {` |
 | `packages/cli/src/skills/video-editing/media-process.js` | 4 | `brokered` | call targets ProcessExecutionBroker | `spawn: (...args) => executionBroker.spawn(...args),` |
@@ -436,18 +436,19 @@ Runtime audit: brokered: 218, audited-exemption: 47, non-executable: 49, unrevie
 | `packages/cli/scripts/cli-reliability-soak.mjs` | 13 | `import { spawn, spawnSync } from "node:child_process";` |
 | `packages/cli/scripts/cli-reliability-soak.mjs` | 282 | `const result = spawnSync("git", ["rev-parse", "HEAD"], {` |
 | `packages/cli/scripts/cli-reliability-soak.mjs` | 292 | `const result = spawnSync(` |
-| `packages/cli/scripts/cli-reliability-soak.mjs` | 535 | `spawn(process.execPath, args, {` |
-| `packages/cli/scripts/cli-reliability-soak.mjs` | 590 | `const probe = spawnSync(` |
-| `packages/cli/scripts/cli-reliability-soak.mjs` | 1279 | `const killer = spawn(` |
-| `packages/cli/scripts/cli-reliability-soak.mjs` | 2273 | `const terminal = pty.spawn(` |
-| `packages/cli/scripts/cli-reliability-soak.mjs` | 2313 | `const screenReaderTerminal = pty.spawn(` |
-| `packages/cli/scripts/cli-reliability-soak.mjs` | 2430 | `const probe = pty.spawn(` |
-| `packages/cli/scripts/cli-reliability-soak.mjs` | 2539 | `? spawnSync(` |
-| `packages/cli/scripts/cli-reliability-soak.mjs` | 2552 | `: spawnSync("pbpaste", [], {` |
-| `packages/cli/scripts/cli-reliability-soak.mjs` | 2597 | `const probe = spawnSync(` |
-| `packages/cli/scripts/cli-reliability-soak.mjs` | 2624 | `spawn(` |
-| `packages/cli/scripts/cli-reliability-soak.mjs` | 2675 | `spawn(` |
-| `packages/cli/scripts/cli-reliability-soak.mjs` | 2718 | `spawnSync(` |
+| `packages/cli/scripts/cli-reliability-soak.mjs` | 581 | `spawn(process.execPath, args, {` |
+| `packages/cli/scripts/cli-reliability-soak.mjs` | 636 | `const probe = spawnSync(` |
+| `packages/cli/scripts/cli-reliability-soak.mjs` | 1325 | `const killer = spawn(` |
+| `packages/cli/scripts/cli-reliability-soak.mjs` | 2312 | `const terminal = pty.spawn(` |
+| `packages/cli/scripts/cli-reliability-soak.mjs` | 2413 | `const terminal = pty.spawn(` |
+| `packages/cli/scripts/cli-reliability-soak.mjs` | 2453 | `const screenReaderTerminal = pty.spawn(` |
+| `packages/cli/scripts/cli-reliability-soak.mjs` | 2576 | `const probe = pty.spawn(` |
+| `packages/cli/scripts/cli-reliability-soak.mjs` | 2687 | `? spawnSync(` |
+| `packages/cli/scripts/cli-reliability-soak.mjs` | 2700 | `: spawnSync("pbpaste", [], {` |
+| `packages/cli/scripts/cli-reliability-soak.mjs` | 2745 | `const probe = spawnSync(` |
+| `packages/cli/scripts/cli-reliability-soak.mjs` | 2772 | `spawn(` |
+| `packages/cli/scripts/cli-reliability-soak.mjs` | 2823 | `spawn(` |
+| `packages/cli/scripts/cli-reliability-soak.mjs` | 2866 | `spawnSync(` |
 | `packages/cli/scripts/clipboard-image-host-smoke.mjs` | 313 | `const result = executionBroker.spawnSync(command, args, {` |
 | `packages/cli/scripts/clipboard-image-host-smoke.mjs` | 486 | `spawn = (...args) => executionBroker.spawn(...args),` |
 | `packages/cli/scripts/clipboard-image-host-smoke.mjs` | 490 | `const child = spawn("xclip", linuxClipboardOwnerArgs(filePath), {` |
@@ -680,7 +681,7 @@ Runtime audit: brokered: 218, audited-exemption: 47, non-executable: 49, unrevie
 | `packages/cli/scripts/verify-mcp-lifecycle-increments.mjs` | 155 | `return execFileSync("git", ["cat-file", "blob", objectName], {` |
 | `packages/cli/scripts/verify-mcp-lifecycle-increments.mjs` | 194 | `const result = spawnSync(` |
 | `packages/cli/scripts/verify-npm-reused-package-tree.mjs` | 3 | `import { execFileSync } from "node:child_process";` |
-| `packages/cli/scripts/verify-npm-reused-package-tree.mjs` | 23 | `return execFileSync("git", args, {` |
+| `packages/cli/scripts/verify-npm-reused-package-tree.mjs` | 26 | `return execFileSync("git", args, {` |
 | `packages/cli/scripts/verify-parent-diagnostic.mjs` | 6 | `import { spawnSync } from "node:child_process";` |
 | `packages/cli/scripts/verify-parent-diagnostic.mjs` | 31 | `assert.equal(require('node:child_process').spawn.name, 'spawn');` |
 | `packages/cli/scripts/verify-parent-diagnostic.mjs` | 43 | `const { fork } = require('node:child_process');` |
@@ -692,6 +693,8 @@ Runtime audit: brokered: 218, audited-exemption: 47, non-executable: 49, unrevie
 | `packages/cli/scripts/verify-rc-default-audit.mjs` | 161 | `const committed = execFileSync(` |
 | `packages/cli/scripts/verify-rc-default-audit.mjs` | 194 | `const result = spawnSync(` |
 | `packages/cli/scripts/verify-rc-default-audit.mjs` | 242 | `const result = spawnSync(` |
+| `packages/cli/scripts/verify-release-gates.mjs` | 6 | `import { execFileSync } from "node:child_process";` |
+| `packages/cli/scripts/verify-release-gates.mjs` | 138 | `execFileSync("git", args, { cwd, encoding: "utf8", timeout: 30000 });` |
 | `packages/cli/scripts/verify-session-message-fabric.mjs` | 8 | `import { execFileSync, spawn } from "node:child_process";` |
 | `packages/cli/scripts/verify-session-message-fabric.mjs` | 133 | `const committed = execFileSync(` |
 | `packages/cli/scripts/verify-session-message-fabric.mjs` | 206 | `const resolved = execFileSync(locator, [command], { encoding: "utf8" })` |
@@ -713,33 +716,34 @@ Runtime audit: brokered: 218, audited-exemption: 47, non-executable: 49, unrevie
 | `packages/cli/scripts/verify01-campaign-repair.mjs` | 6 | `import { execFileSync } from "node:child_process";` |
 | `packages/cli/scripts/verify01-campaign-repair.mjs` | 176 | `const tracked = execFileSync(` |
 | `packages/cli/scripts/verify01-first-run-cli-diagnostic.mjs` | 6 | `import { spawn, spawnSync } from "node:child_process";` |
-| `packages/cli/scripts/verify01-first-run-cli-diagnostic.mjs` | 86 | `const child = spawn(command, args, {` |
-| `packages/cli/scripts/verify01-first-run-cli-diagnostic.mjs` | 401 | `return spawnSync(command, args, options);` |
+| `packages/cli/scripts/verify01-first-run-cli-diagnostic.mjs` | 99 | `const child = spawn(command, args, {` |
+| `packages/cli/scripts/verify01-first-run-cli-diagnostic.mjs` | 414 | `return spawnSync(command, args, options);` |
+| `packages/cli/scripts/verify01-native-candidate-preflight.mjs` | 3 | `import { execFile } from "node:child_process";` |
 | `packages/cli/scripts/verify01-native-capsule.mjs` | 6 | `import { execFileSync } from "node:child_process";` |
 | `packages/cli/scripts/verify01-native-capsule.mjs` | 130 | `: execFileSync(` |
 | `packages/cli/scripts/verify01-native-plugin-artifact.mjs` | 7 | `import { execFile } from "node:child_process";` |
-| `packages/cli/scripts/verify01-native-plugin-artifact.mjs` | 97 | `execFile("gh", args, options, (error, stdout) => {` |
+| `packages/cli/scripts/verify01-native-plugin-artifact.mjs` | 100 | `execFile("gh", args, options, (error, stdout) => {` |
 | `packages/cli/scripts/verify01-native-preflight.mjs` | 6 | `import { execFileSync } from "node:child_process";` |
 | `packages/cli/scripts/verify01-native-preflight.mjs` | 169 | `execFileSync("git", ["-C", repository, "show", `${commit}:${file}`], {` |
 | `packages/cli/scripts/verify01-native-review-admission.mjs` | 6 | `import { execFileSync } from "node:child_process";` |
 | `packages/cli/scripts/verify01-native-review-admission.mjs` | 159 | `execFileSync("git", ["-C", repository, "show", `${commit}:${file}`], {` |
 | `packages/cli/scripts/verify01-native-task-campaign.mjs` | 10 | `import { execFileSync } from "node:child_process";` |
-| `packages/cli/scripts/verify01-native-task-campaign.mjs` | 176 | `execFileSync(` |
-| `packages/cli/scripts/verify01-native-task-campaign.mjs` | 190 | `execFileSync(archiveExtractor(), ["-xf", archive, "-C", workspace], {` |
-| `packages/cli/scripts/verify01-native-task-campaign.mjs` | 427 | `return `const {spawn}=require('node:child_process');const a=process.argv.slice(2);if(a[0]==='agent')a.push(...${JSON.stringify(flags)});const c=spawn(${JSON.stringify(process.execPath)},[${JSON.stringify(cliPath)},...a],{stdio:'inherit',env:{...process.env,CC_TASK_WORKLOG:'0'}});c.on('error',e=>{console.error(e.message);process.exitCode=1});c.on('exit',code=>{process.exitCode=code??1});`;` |
-| `packages/cli/scripts/verify01-native-task-campaign.mjs` | 675 | `execFileSync("git", args, {` |
-| `packages/cli/scripts/verify01-native-task-campaign.mjs` | 734 | `const committed = execFileSync("git", ["show", `${sourceSha}:${file}`], {` |
+| `packages/cli/scripts/verify01-native-task-campaign.mjs` | 298 | `execFileSync(` |
+| `packages/cli/scripts/verify01-native-task-campaign.mjs` | 312 | `execFileSync(archiveExtractor(), ["-xf", archive, "-C", workspace], {` |
+| `packages/cli/scripts/verify01-native-task-campaign.mjs` | 697 | `return `const {spawn}=require('node:child_process');const a=process.argv.slice(2);if(a[0]==='agent')a.push(...${JSON.stringify(flags)});const c=spawn(${JSON.stringify(process.execPath)},[${JSON.stringify(cliPath)},...a],{stdio:'inherit',env:{...process.env,CC_TASK_WORKLOG:'0'}});c.on('error',e=>{console.error(e.message);process.exitCode=1});c.on('exit',code=>{process.exitCode=code??1});`;` |
+| `packages/cli/scripts/verify01-native-task-campaign.mjs` | 997 | `execFileSync("git", args, {` |
+| `packages/cli/scripts/verify01-native-task-campaign.mjs` | 1078 | `const committed = execFileSync("git", ["show", `${sourceSha}:${file}`], {` |
 | `packages/cli/scripts/verify01-native-task-checker.mjs` | 14 | `import { execFileSync } from "node:child_process";` |
-| `packages/cli/scripts/verify01-native-task-checker.mjs` | 287 | `execFileSync("git", ["rev-parse", "HEAD"], {` |
-| `packages/cli/scripts/verify01-native-task-checker.mjs` | 353 | `execFileSync("docker", ["image", "inspect", imageId], { encoding: "utf8" }),` |
-| `packages/cli/scripts/verify01-native-task-checker.mjs` | 375 | `execFileSync(` |
-| `packages/cli/scripts/verify01-native-task-checker.mjs` | 472 | `execFileSync("tar", ["-xf", archive, "-C", workspace], {` |
+| `packages/cli/scripts/verify01-native-task-checker.mjs` | 520 | `execFileSync("git", ["rev-parse", "HEAD"], {` |
+| `packages/cli/scripts/verify01-native-task-checker.mjs` | 602 | `execFileSync("docker", ["image", "inspect", imageId], { encoding: "utf8" }),` |
+| `packages/cli/scripts/verify01-native-task-checker.mjs` | 624 | `execFileSync(` |
+| `packages/cli/scripts/verify01-native-task-checker.mjs` | 776 | `execFileSync(` |
 | `packages/cli/scripts/verify01-native-toolchain-prepare.mjs` | 6 | `import { execFileSync } from "node:child_process";` |
 | `packages/cli/scripts/verify01-native-toolchain-prepare.mjs` | 229 | `execFileSync("git", ["-C", repository, ...args], {` |
 | `packages/cli/scripts/verify01-native-toolchain.mjs` | 7 | `import { execFileSync } from "node:child_process";` |
 | `packages/cli/scripts/verify01-native-toolchain.mjs` | 125 | `execFileSync("git", ["-C", repository, "show", `${commit}:${file}`], {` |
 | `packages/cli/scripts/verify01-openai-transport-preload.mjs` | 58 | `return `const {spawn}=require('node:child_process');const args=process.argv.slice(2);${context}const prefix=args[0]==='agent'?['--import',${JSON.stringify(preload)}]:[];const child=spawn(process.execPath,[...prefix,${JSON.stringify(cliPath)},...args],{stdio:'inherit',env:process.env,windowsHide:true});child.on('error',e=>{console.error(e.message);process.exitCode=1});child.on('exit',code=>{process.exitCode=code??1});`;` |
-| `packages/cli/scripts/verify01-prerelease-package-set.mjs` | 7 | `import { execFile } from "node:child_process";` |
+| `packages/cli/scripts/verify01-prerelease-package-set.mjs` | 15 | `import { execFile } from "node:child_process";` |
 | `packages/cli/scripts/verify01-public-install-diagnostic.mjs` | 11 | `import { execFileSync } from "node:child_process";` |
 | `packages/cli/scripts/verify01-public-install-diagnostic.mjs` | 305 | `execFileSync("git", ["-C", REPOSITORY, ...args], {` |
 | `packages/cli/scripts/verify01-public-vscode-matrix-diagnostic.mjs` | 39 | `return `const {spawn}=require('node:child_process');const args=process.argv.slice(2);if(args[0]==='agent')args.push(...${JSON.stringify(flags)});const child=spawn(${JSON.stringify(node)},[${JSON.stringify(cli)},...args],{stdio:'inherit',env:process.env});child.on('error',e=>{console.error(e.message);process.exitCode=1});child.on('exit',(code)=>{process.exitCode=code??1});`;` |
@@ -791,17 +795,19 @@ Runtime audit: brokered: 218, audited-exemption: 47, non-executable: 49, unrevie
 | `packages/cli/scripts/verify01-review-pack-diagnostic.mjs` | 27 | `execFileSync(name, args, {` |
 | `packages/cli/scripts/verify01-review-pack-diagnostic.mjs` | 469 | `const result = spawnSync(` |
 | `packages/cli/scripts/verify01-review-pack.mjs` | 9 | `import { execFileSync } from "node:child_process";` |
-| `packages/cli/scripts/verify01-review-pack.mjs` | 103 | `execFileSync(` |
+| `packages/cli/scripts/verify01-review-pack.mjs` | 97 | `execFileSync(` |
 | `packages/cli/scripts/verify01-review-pricing-diagnostic.mjs` | 11 | `import { execFileSync } from "node:child_process";` |
-| `packages/cli/scripts/verify01-review-pricing-diagnostic.mjs` | 132 | `execFileSync(name, args, {` |
+| `packages/cli/scripts/verify01-review-pricing-diagnostic.mjs` | 93 | `const bytes = execFileSync(` |
+| `packages/cli/scripts/verify01-review-pricing-diagnostic.mjs` | 147 | `execFileSync(name, args, {` |
 | `packages/cli/scripts/verify01-review-runtime.mjs` | 7 | `import { spawnSync } from "node:child_process";` |
+| `packages/cli/scripts/verify01-review-runtime.mjs` | 167 | `return spawn(binary, ["--host", host, ...args], { ...options, env });` |
 | `packages/cli/scripts/verify01-volcengine-fresh-collect.mjs` | 6 | `import { execFileSync } from "node:child_process";` |
 | `packages/cli/scripts/verify01-volcengine-fresh-collect.mjs` | 48 | `execFileSync("gh", ["api", `repos/${repository}${route}`], {` |
 | `packages/cli/scripts/verify01-volcengine-fresh-collect.mjs` | 70 | `hash(execFileSync("git", ["show", `${values.source}:${packageFile}`])),` |
 | `packages/cli/scripts/verify01-volcengine-fresh-collect.mjs` | 271 | `collectionSource: execFileSync("git", ["rev-parse", "HEAD"], {` |
 | `packages/cli/scripts/verify01-volcengine-task-diagnostic.mjs` | 11 | `import { execFileSync, spawn } from "node:child_process";` |
-| `packages/cli/scripts/verify01-volcengine-task-diagnostic.mjs` | 77 | `execFileSync(name, args, {` |
-| `packages/cli/scripts/verify01-volcengine-task-diagnostic.mjs` | 563 | `const child = spawn(executable, args, {` |
+| `packages/cli/scripts/verify01-volcengine-task-diagnostic.mjs` | 80 | `execFileSync(name, args, {` |
+| `packages/cli/scripts/verify01-volcengine-task-diagnostic.mjs` | 627 | `const child = spawn(executable, args, {` |
 | `packages/cli/scripts/vitest-parent-diagnostic.cjs` | 12 | `const cp = require("node:child_process");` |
 | `packages/cli/scripts/vitest-worker-diagnostic.cjs` | 6 | `const childProcess = require("node:child_process");` |
 | `packages/cli/scripts/windows-acl-progress-probe.mjs` | 8 | `import { spawnSync } from "node:child_process";` |
@@ -861,8 +867,9 @@ Runtime audit: brokered: 218, audited-exemption: 47, non-executable: 49, unrevie
 | `desktop-app-vue/src/main/ai-engine/code-agent/__tests__/coding-agent-bridge.test.js` | 99 | `expect(_deps.spawn).toHaveBeenCalledTimes(1);` |
 | `desktop-app-vue/src/main/ai-engine/code-agent/__tests__/coding-agent-bridge.test.js` | 100 | `expect(_deps.spawn.mock.calls[0][2]).toMatchObject({` |
 | `desktop-app-vue/src/main/ai-engine/code-agent/__tests__/coding-agent-bridge.test.js` | 125 | `expect(_deps.spawn.mock.calls[0][2].env).toMatchObject({` |
-| `desktop-app-vue/src/main/ai-engine/code-agent/__tests__/coding-agent-bridge.test.js` | 136 | `_deps.spawn.mockClear();` |
-| `desktop-app-vue/src/main/ai-engine/code-agent/__tests__/coding-agent-bridge.test.js` | 139 | `expect(_deps.spawn).not.toHaveBeenCalled();` |
+| `desktop-app-vue/src/main/ai-engine/code-agent/__tests__/coding-agent-bridge.test.js` | 149 | `expect(_deps.spawn).toHaveBeenCalledTimes(1);` |
+| `desktop-app-vue/src/main/ai-engine/code-agent/__tests__/coding-agent-bridge.test.js` | 155 | `_deps.spawn.mockClear();` |
+| `desktop-app-vue/src/main/ai-engine/code-agent/__tests__/coding-agent-bridge.test.js` | 158 | `expect(_deps.spawn).not.toHaveBeenCalled();` |
 | `desktop-app-vue/src/main/ai-engine/code-agent/__tests__/desktop-graph-ipc-journey.test.js` | 4 | `import { spawn } from "node:child_process";` |
 | `desktop-app-vue/src/main/ai-engine/code-agent/__tests__/desktop-graph-ipc-journey.test.js` | 165 | `child = spawn(` |
 | `desktop-app-vue/src/main/ai-engine/code-agent/__tests__/sub-runtime-pool.test.js` | 112 | `originalSpawn = poolMod._deps.spawn;` |

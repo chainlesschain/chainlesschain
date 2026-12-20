@@ -813,14 +813,8 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
       if (lt) { input.value = lt; send(); }
       else { add("info", "nothing to retry yet — send a message first"); }
     },
-    "/review": () => {
-      // Seed a review turn: the agent inspects the working-tree diff using its
-      // tools + THIS window's IDE context (selection/diagnostics ride along).
-      input.value =
-        "Review my current uncommitted git changes. Run git diff (and " +
-        "git diff --staged) to see them, then flag correctness bugs first and " +
-        "simplifications/cleanups second. Cite file:line and be concise. " +
-        "Don't edit files unless I ask.";
+    "/review": (scope) => {
+      input.value = ccSlash.reviewPrompt(scope);
       send();
     },
     "/expand": () => {

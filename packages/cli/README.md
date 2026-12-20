@@ -1,6 +1,26 @@
 # chainlesschain CLI
 
-## Current CLI 0.166.193
+## CLI 0.166.195
+
+Install with `npm i -g chainlesschain@0.166.195 --registry https://registry.npmjs.org`. Use Node.js 22.12.0 or later, then run `cc --version` and `cc doctor`. [npm release](https://www.npmjs.com/package/chainlesschain/v/0.166.195)
+
+Read progress and duplicate page summaries suggest a continuation only when they have a usable cursor. Creating a wallet requires a nonempty passphrase. The terminal prompts with masked input, and automation can supply it through `--password-stdin`. The built-in Web3 skill templates load correctly and reject credential options when they have no private input channel.
+
+Open VSX **0.37.230** and the uploaded JetBrains **0.4.244** recommend CLI **0.166.194**. The latest verified Marketplace download, JetBrains **0.4.243**, recommends CLI **0.166.193**. A configured external CLI can use **0.166.195** with the existing protocol. Restart the IDE after changing the CLI. [IDE installation and compatibility](https://docs.chainlesschain.com/chainlesschain/ide-plugin.html)
+
+The release uses the project's GitHub Actions CLI CI and CLI Strict Sandbox gates. VERIFY01 uses separate authorization and independent acceptance. Its errata 25 retest of `verify-08` passed on the first correction with the earlier repair candidate. Pagination changes made after that candidate were validated with recorded inputs and process tests. Automatic promotion remains on hold (**NOT_PAID_READY / NOT_ADMITTED / HOLD**). [Retest and fixes](../../docs/research/cli-ide/evidence/codex-claude-20261220/subset-review.md)
+
+## CLI 0.166.194 and IDE pairing
+
+CLI **0.166.194** is available on npm and pairs with Open VSX **0.37.230**. For the CLI or VS Code extension, run `npm i -g chainlesschain@0.166.194 --registry https://registry.npmjs.org`, restart your terminal or editor, then run `cc --version` and `cc doctor`. Microsoft Marketplace has no release for this version. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.194) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.230) · [npm publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50594801631) · [Open VSX publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977097) · [CLI and IDE source `f303342f7a`](https://github.com/chainlesschain/chainlesschain/commit/f303342f7ad0e421e8334459bfd29cdb337fd2c1)
+
+The [JetBrains **0.4.244** upload](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977875) is verified. Marketplace approval is pending. This build recommends CLI **0.166.194**. The latest verified Marketplace download is [**0.4.243**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330), which recommends CLI **0.166.193**. To use that pairing, run `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org` and restart the IDE.
+
+The 2026-12-20 release scopes reviews to the requested paths, reports omitted files, and matches parallel tool results by call ID. The CLI preserves page cursors across context compaction and can retry MCP discovery on later turns. Repeated reads can prompt a partial save. With saved-draft checks enabled, a complete draft remains eligible for preflight after a reminder about unchanged files. [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-20-194.html) · [Runtime design](https://design.chainlesschain.com/release-runtime-update-2026-12-20-194.html)
+
+CLI CI and CLI Strict Sandbox passed on Linux, Windows and macOS at the CLI release commit. VERIFY01 campaigns require separate authorization and allow up to three independently checked corrections. The VERIFY01 prerelease campaign scored 44 of 45 tasks. Independent acceptance rose from 32/44 on the first pass to 40/44 after one correction and 44/44 after two. The original Linux CLI first install produced no delivery. After a fix it passed independent acceptance on the first correction in a separate run. Three external interruptions were excluded. In a separate retest of 12 tasks that had needed corrections, 7 passed on the first attempt and 11 passed after up to three corrections. The remaining failure was verify-08. Automatic promotion remains on hold (**NOT_PAID_READY / NOT_ADMITTED / HOLD**). [Acceptance and replay record](../../docs/research/cli-ide/evidence/codex-claude-20261220/release-validation.md)
+
+## CLI 0.166.193 and IDE pairing
 
 CLI **0.166.193** is available on npm and pairs with Open VSX **0.37.229** and JetBrains **0.4.243**. Install with `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org`, restart the host, then run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.193) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.229) · [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330) · [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50438030909)
 
@@ -1638,6 +1658,8 @@ chainlesschain note revert <id> <ver>   # Revert to version
 
 ### `chainlesschain mcp <action>`
 
+In CLI conversations and headless streaming sessions, a temporary HTTP error during MCP initialization or tool discovery can recover on a later user turn. Recovery honors Retry-After, rechecks the configured source and policy, and never repeats a tool operation. Restart the session after changing the endpoint or credentials. Set `CC_MCP_STARTUP_RETRY=0` to disable automatic recovery between turns.
+
 MCP (Model Context Protocol) server management.
 
 ```bash
@@ -3082,6 +3104,7 @@ Diff-first code review of your working changes (Claude-Code `/code-review` parit
 ```bash
 chainlesschain review                                  # Review working changes (effort: medium)
 chainlesschain review high --paths src/                # Higher effort, limited to paths
+chainlesschain review high --single --fix              # Single reviewer with reversible edits
 chainlesschain review --staged                         # Staged changes only
 chainlesschain review --base main                      # This branch vs a base ref
 chainlesschain review --fix                            # Apply fixes to the working tree (auto-checkpointed)
@@ -3090,7 +3113,11 @@ chainlesschain review --simplify                       # Cleanup-only, no bug hu
 chainlesschain review --comment                        # Post findings as inline PR comments (via gh)
 ```
 
-Options: `-e, --effort <low|medium|high>`, `--range <A..B>`, `--no-untracked`, `--no-checkpoint`, `--model`/`--provider`/`--base-url`/`--api-key`, `--max-turns <n>`, `--dry-run`, `--json`.
+`--paths` filters the initial diff and untracked file list. Reviewers can still inspect surrounding code with their authorized tools. High effort uses multiple read-only reviewers by default. Use `--single --fix` to edit, or `/review medium --fix` in the REPL.
+
+Check the exit code and the multi-review JSON fields `complete` and `failures` before interpreting an empty findings list. Incomplete PR reviews do not post comments.
+
+Other options include `-e, --effort <low|medium|high>`, `--range <A..B>`, `--no-untracked`, `--no-checkpoint`, `--model`/`--provider`/`--base-url`/`--api-key`, `--max-turns <n>`, `--dry-run`, `--json`.
 
 ### `chainlesschain insights [id]`
 

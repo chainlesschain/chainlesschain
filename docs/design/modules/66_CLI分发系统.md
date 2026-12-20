@@ -1,25 +1,22 @@
 # 模块66: CLI 分发系统
 
+<!-- current-public-release -->
+
+安装前核对目标 IDE 推荐的 CLI 版本。使用 `npm install -g chainlesschain` 安装 npm 最新版，需固定版本时在包名后加 `@版本号`。执行 `cc --version` 检查实际调用的版本。桌面端与移动端单独分发。
+
 ## 1. 模块概述
 
-### 1.1 设计目标
+### 1.1 安装与运行
 
-提供轻量级 npm CLI 工具，让开发者通过 `npm install -g chainlesschain && chainlesschain setup` 一条命令即可安装、配置和管理 ChainlessChain 系统，替代传统的平台特定安装包下载流程。
+CLI 要求 Node.js 22.12.0 或更高版本。`chainlesschain`、`cc`、`clc` 和 `clchain` 使用同一入口。终端会话和 `cc ui` 可直接使用 CLI 运行时。安装 Electron 客户端时，另从[桌面下载页](https://www.chainlesschain.com/desktop/)选择适用于目标系统的制品。
 
-### 1.2 核心定位
+### 1.2 依赖与发行顺序
 
-| 维度         | 说明                                                                                      |
-| ------------ | ----------------------------------------------------------------------------------------- |
-| **角色**     | 薄编排层（~2MB 纯 JS），不包含原生模块                                                    |
-| **职责**     | 下载预构建二进制、管理配置、编排 Docker 服务、管理桌面应用进程                            |
-| **关键差异** | 与 OpenClaw 等无头网关不同，ChainlessChain 是 GUI Electron 应用，CLI 是辅助工具而非运行时 |
+CLI 使用 ES Module。`better-sqlite3`、`node-pty` 和 `pdf-parse` 属于可选依赖。依赖这些能力时，需在目标环境验证模块可加载。
 
-### 1.3 设计约束
+先核验所需 npm 子包，再由 GitHub Actions 通过 OIDC 发布 CLI。核对公共包后发布 IDE 插件，最后处理需要发行的移动端和桌面端。每个渠道独立确认版本、下载地址与制品身份。
 
-- **纯 JS 依赖**：不使用 better-sqlite3、sharp 等原生模块（npm 全局安装无法编译）
-- **ES Module**：`"type": "module"`，Node 22 原生 ESM；chalk v5/ora v8 需要 ESM
-- **独立配置目录**：CLI 使用 `~/.chainlesschain/`，与 Electron userData 分离
-- **无 daemon**：ChainlessChain 是 GUI 应用，Docker 处理后端持久化
+下文保留早期目录布局及分发流程，运行时架构见 [CLI Runtime](../cli-runtime-current.md)。
 
 ## 2. 架构设计
 
@@ -346,34 +343,34 @@ chainlesschain setup [--skip-download] [--skip-services]
 
 #### 无头命令（Headless，无需 GUI）
 
-| 命令       | 说明            | 子命令 / 关键选项                                                  |
-| ---------- | --------------- | ------------------------------------------------------------------ |
-| `db`       | 数据库管理      | `init`, `info`, `backup`, `restore` / `--json`                     |
-| `note`     | 笔记管理        | `add`, `list`, `show`, `search`, `delete`, `history`, `diff`, `revert` |
-| `chat`     | 交互式 AI 对话  | `--model`, `--provider`, `--agent`                                 |
-| `ask`      | 单次 AI 问答    | `<question>` / `--model`, `--provider`, `--json`                   |
-| `llm`      | LLM 管理        | `models`, `test`, `providers`, `add-provider`, `switch`            |
-| `agent`    | Agentic AI 会话 | `--model`, `--provider`, `--base-url`, `--api-key`                 |
-| `skill`    | 技能管理与执行  | `list`, `info`, `search`, `run`, `categories`                      |
-| `search`   | BM25 混合搜索   | `<query>` / `--mode`, `--top-k`, `--json`                         |
-| `tokens`   | Token 用量追踪  | `show`, `breakdown`, `recent`, `cache`                             |
-| `memory`   | 持久记忆管理    | `show`, `add`, `search`, `delete`, `daily`, `file`                 |
-| `session`  | 会话管理        | `list`, `show`, `resume`, `export`, `delete`                       |
-| `import`   | 知识导入        | `markdown`, `evernote`, `notion`, `pdf`                            |
-| `export`   | 知识导出        | `markdown`, `site` / `--output`                                    |
-| `git`      | Git 集成        | `status`, `init`, `auto-commit`, `hooks`, `history-analyze`        |
-| `mcp`      | MCP 服务器管理  | `servers`, `add`, `remove`, `connect`, `disconnect`, `tools`, `call` |
-| `browse`   | 浏览器自动化    | `fetch`, `scrape`, `screenshot` / `--selector`                     |
-| `instinct` | 本能学习管理    | `show`, `categories`, `prompt`, `delete`, `reset`, `decay`         |
-| `did`      | DID 身份管理    | `create`, `show`, `list`, `resolve`, `sign`, `verify`, `export`, `set-default`, `delete` |
-| `encrypt`  | 文件加密/解密   | `file`, `db`, `info`, `status` + `decrypt` (`file`, `db`)         |
+| 命令       | 说明            | 子命令 / 关键选项                                                                                                                            |
+| ---------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `db`       | 数据库管理      | `init`, `info`, `backup`, `restore` / `--json`                                                                                               |
+| `note`     | 笔记管理        | `add`, `list`, `show`, `search`, `delete`, `history`, `diff`, `revert`                                                                       |
+| `chat`     | 交互式 AI 对话  | `--model`, `--provider`, `--agent`                                                                                                           |
+| `ask`      | 单次 AI 问答    | `<question>` / `--model`, `--provider`, `--json`                                                                                             |
+| `llm`      | LLM 管理        | `models`, `test`, `providers`, `add-provider`, `switch`                                                                                      |
+| `agent`    | Agentic AI 会话 | `--model`, `--provider`, `--base-url`, `--api-key`                                                                                           |
+| `skill`    | 技能管理与执行  | `list`, `info`, `search`, `run`, `categories`                                                                                                |
+| `search`   | BM25 混合搜索   | `<query>` / `--mode`, `--top-k`, `--json`                                                                                                    |
+| `tokens`   | Token 用量追踪  | `show`, `breakdown`, `recent`, `cache`                                                                                                       |
+| `memory`   | 持久记忆管理    | `show`, `add`, `search`, `delete`, `daily`, `file`                                                                                           |
+| `session`  | 会话管理        | `list`, `show`, `resume`, `export`, `delete`                                                                                                 |
+| `import`   | 知识导入        | `markdown`, `evernote`, `notion`, `pdf`                                                                                                      |
+| `export`   | 知识导出        | `markdown`, `site` / `--output`                                                                                                              |
+| `git`      | Git 集成        | `status`, `init`, `auto-commit`, `hooks`, `history-analyze`                                                                                  |
+| `mcp`      | MCP 服务器管理  | `servers`, `add`, `remove`, `connect`, `disconnect`, `tools`, `call`                                                                         |
+| `browse`   | 浏览器自动化    | `fetch`, `scrape`, `screenshot` / `--selector`                                                                                               |
+| `instinct` | 本能学习管理    | `show`, `categories`, `prompt`, `delete`, `reset`, `decay`                                                                                   |
+| `did`      | DID 身份管理    | `create`, `show`, `list`, `resolve`, `sign`, `verify`, `export`, `set-default`, `delete`                                                     |
+| `encrypt`  | 文件加密/解密   | `file`, `db`, `info`, `status` + `decrypt` (`file`, `db`)                                                                                    |
 | `auth`     | RBAC 权限管理   | `roles`, `create-role`, `delete-role`, `grant`, `revoke`, `grant-permission`, `revoke-permission`, `check`, `permissions`, `users`, `scopes` |
-| `audit`    | 审计日志        | `log`, `search`, `stats`, `export`, `purge`, `types`              |
-| `p2p`      | P2P 消息        | `status`, `peers`, `send`, `inbox`, `pair`, `devices`, `unpair`   |
-| `sync`     | 文件同步        | `status`, `push`, `pull`, `conflicts`, `resolve`, `log`, `clear`  |
-| `wallet`   | 数字钱包        | `create`, `list`, `balance`, `set-default`, `delete`, `asset`, `assets`, `transfer`, `history`, `summary` |
-| `org`      | 组织管理        | `create`, `list`, `show`, `delete`, `invite`, `members`, `team-create`, `teams`, `approval-submit`, `approvals`, `approve`, `reject` |
-| `plugin`   | 插件市场        | `list`, `install`, `remove`, `enable`, `disable`, `update`, `info`, `search`, `registry`, `summary` |
+| `audit`    | 审计日志        | `log`, `search`, `stats`, `export`, `purge`, `types`                                                                                         |
+| `p2p`      | P2P 消息        | `status`, `peers`, `send`, `inbox`, `pair`, `devices`, `unpair`                                                                              |
+| `sync`     | 文件同步        | `status`, `push`, `pull`, `conflicts`, `resolve`, `log`, `clear`                                                                             |
+| `wallet`   | 数字钱包        | `create`, `list`, `balance`, `set-default`, `delete`, `asset`, `assets`, `transfer`, `history`, `summary`                                    |
+| `org`      | 组织管理        | `create`, `list`, `show`, `delete`, `invite`, `members`, `team-create`, `teams`, `approval-submit`, `approvals`, `approve`, `reject`         |
+| `plugin`   | 插件市场        | `list`, `install`, `remove`, `enable`, `disable`, `update`, `info`, `search`, `registry`, `summary`                                          |
 
 ### 4.4 无头命令详细设计
 
@@ -535,12 +532,12 @@ publish-cli:
 
 ### 6.1 测试分层
 
-| 层次     | 文件数 | 覆盖范围                                                                                                                       |
-| -------- | ------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| 层次     | 文件数 | 覆盖范围                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| -------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 单元测试 | 55+    | platform, paths, config-manager, checksum, service-manager, bm25-search, token-tracker, response-cache, session-manager, memory-manager, plan-mode, knowledge-importer, knowledge-exporter, note-versioning, git-integration, pdf-parser, mcp-client, llm-providers, browser-automation, instinct-manager, did-manager, crypto-manager, permission-engine, audit-logger, p2p-manager, sync-manager, wallet-manager, org-manager, plugin-manager, command-registration, skill, project-detector, skill-loader, cowork-adapter, debate-review-cli, ab-comparator-cli, code-knowledge-graph-cli, plugin-skills, hook-manager, workflow-engine, hierarchical-memory, a2a-protocol, sandbox-v2, evolution-system, agent-economy, zkp-engine, bi-engine 等 |
-| 集成测试 | 8      | setup-flow, update-flow, service-lifecycle, phase6-8 integrations                                                              |
-| E2E 测试 | 26     | cross-platform, headless-commands, init-and-cowork-commands, phase1-8-commands + core                                          |
-| **合计** | **89** | **2009 tests** (全部通过)                                                                                                      |
+| 集成测试 | 8      | setup-flow, update-flow, service-lifecycle, phase6-8 integrations                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| E2E 测试 | 26     | cross-platform, headless-commands, init-and-cowork-commands, phase1-8-commands + core                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **合计** | **89** | **2009 tests** (全部通过)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 ### 6.2 测试工具
 
@@ -551,15 +548,15 @@ publish-cli:
 
 ## 7. 版本策略
 
-CLI 版本与主项目版本同步（当前 `0.37.9`）。Release workflow 自动从 git tag 提取版本号写入 `package.json`。
+CLI、IDE 和桌面端独立编号。核对 CLI 时使用 `packages/cli/package.json`、npm 发布标签、对应的 Git 提交和公共包回读记录。桌面端另有产品标签与资产清单。
 
-更新通道：
+早期设计中的更新通道：
 
 - **stable** — 仅正式版
 - **beta** — 包含预发布版
 - **dev** — 包含所有版本（含草稿）
 
-## 8. 设计决策记录
+## 8. 初版设计决策记录
 
 | 决策                                          | 理由                                               |
 | --------------------------------------------- | -------------------------------------------------- |
@@ -574,7 +571,7 @@ CLI 版本与主项目版本同步（当前 `0.37.9`）。Release workflow 自�
 | 流式 SSE 解析用于 chat/agent                  | 实时输出提升交互体验，避免等待完整响应             |
 | MCP 客户端纯 JSON-RPC 实现                    | 避免引入 @modelcontextprotocol/sdk (~500KB)        |
 | PDF 解析内置 Tj/TJ 扫描                       | 避免引入 pdf-parse 等外部依赖                      |
-| 浏览器自动化基于 fetch + 正则                  | playwright 仅截图可选，核心功能零外部依赖          |
+| 浏览器自动化基于 fetch + 正则                 | playwright 仅截图可选，核心功能零外部依赖          |
 | 笔记版本控制使用 LCS diff                     | 纯 JS 实现，无需外部 diff 库                       |
 
 ## 9. Phase 2: 知识与内容管理
@@ -583,19 +580,19 @@ CLI 版本与主项目版本同步（当前 `0.37.9`）。Release workflow 自�
 
 支持 4 种格式导入：
 
-| 格式       | 实现方式                                    | 特点                            |
-| ---------- | ------------------------------------------- | ------------------------------- |
-| Markdown   | YAML frontmatter 解析 + 内容提取            | 支持标题/标签/分类元数据        |
-| Evernote   | ENEX XML 解析（`<note>` + CDATA HTML 内容） | HTML 转纯文本，保留标签         |
-| Notion     | 目录递归 + UUID 后缀文件名清理              | 自动移除 32 位十六进制 UUID 后缀 |
-| PDF        | 内置 PDF 流解析（Tj/TJ 文本运算符）         | 零外部依赖，基础文本提取        |
+| 格式     | 实现方式                                    | 特点                             |
+| -------- | ------------------------------------------- | -------------------------------- |
+| Markdown | YAML frontmatter 解析 + 内容提取            | 支持标题/标签/分类元数据         |
+| Evernote | ENEX XML 解析（`<note>` + CDATA HTML 内容） | HTML 转纯文本，保留标签          |
+| Notion   | 目录递归 + UUID 后缀文件名清理              | 自动移除 32 位十六进制 UUID 后缀 |
+| PDF      | 内置 PDF 流解析（Tj/TJ 文本运算符）         | 零外部依赖，基础文本提取         |
 
 ### 9.2 知识导出 (knowledge-exporter.js)
 
-| 导出格式    | 输出内容                              | 特点                                    |
-| ----------- | ------------------------------------- | --------------------------------------- |
-| Markdown    | 每笔记一个 `.md` 文件 + YAML frontmatter | 保留标题/标签/分类/日期元数据           |
-| 静态 HTML   | `index.html` + `style.css` + 每笔记页面  | 完整 CSS 主题，可直接部署为静态站点     |
+| 导出格式  | 输出内容                                 | 特点                                |
+| --------- | ---------------------------------------- | ----------------------------------- |
+| Markdown  | 每笔记一个 `.md` 文件 + YAML frontmatter | 保留标题/标签/分类/日期元数据       |
+| 静态 HTML | `index.html` + `style.css` + 每笔记页面  | 完整 CSS 主题，可直接部署为静态站点 |
 
 ### 9.3 笔记版本控制 (note-versioning.js)
 
@@ -620,12 +617,14 @@ CLI 版本与主项目版本同步（当前 `0.37.9`）。Release workflow 自�
 纯 JS 实现 JSON-RPC 2.0 over stdio 传输协议：
 
 **MCPClient 类** (extends EventEmitter):
+
 - 管理多个 MCP 服务器连接 (name → { process, state, tools, resources })
 - `connect(name, config)` → spawn 子进程 → initialize 握手 → 获取 tools/resources 列表
 - `callTool(server, tool, args)` → JSON-RPC request → 等待 response
 - 30s 请求超时，自动清理 pending requests
 
 **MCPServerConfig 类**:
+
 - `mcp_servers` 数据库表持久化服务器配置
 - 支持 `auto_connect` 标记自动连接服务器
 
@@ -635,15 +634,15 @@ CLI 版本与主项目版本同步（当前 `0.37.9`）。Release workflow 自�
 
 7 个内置 Provider：
 
-| Provider   | baseUrl                       | 认证                    |
-| ---------- | ----------------------------- | ----------------------- |
-| Ollama     | http://localhost:11434        | 无需                    |
-| OpenAI     | https://api.openai.com        | OPENAI_API_KEY          |
-| Anthropic  | https://api.anthropic.com     | ANTHROPIC_API_KEY       |
-| DeepSeek   | https://api.deepseek.com      | DEEPSEEK_API_KEY        |
-| DashScope  | https://dashscope.aliyuncs.com| DASHSCOPE_API_KEY       |
-| Gemini     | https://generativelanguage.googleapis.com | GEMINI_API_KEY |
-| Mistral    | https://api.mistral.ai        | MISTRAL_API_KEY         |
+| Provider  | baseUrl                                   | 认证              |
+| --------- | ----------------------------------------- | ----------------- |
+| Ollama    | http://localhost:11434                    | 无需              |
+| OpenAI    | https://api.openai.com                    | OPENAI_API_KEY    |
+| Anthropic | https://api.anthropic.com                 | ANTHROPIC_API_KEY |
+| DeepSeek  | https://api.deepseek.com                  | DEEPSEEK_API_KEY  |
+| DashScope | https://dashscope.aliyuncs.com            | DASHSCOPE_API_KEY |
+| Gemini    | https://generativelanguage.googleapis.com | GEMINI_API_KEY    |
+| Mistral   | https://api.mistral.ai                    | MISTRAL_API_KEY   |
 
 **LLMProviderRegistry 类**: 数据库持久化 active provider，支持自定义 provider 注册。
 
@@ -706,13 +705,13 @@ AES-256-GCM 认证加密：
 
 **安全参数**:
 
-| 参数           | 值          | 说明                   |
-| -------------- | ----------- | ---------------------- |
-| 加密算法       | AES-256-GCM | 认证加密（AEAD）       |
-| 密钥派生       | PBKDF2      | SHA-512, 100K 次迭代   |
-| 盐值长度       | 32 bytes    | 每次加密随机生成       |
-| IV 长度        | 12 bytes    | NIST 推荐 GCM IV 长度 |
-| Auth Tag 长度  | 16 bytes    | 128 位认证标签         |
+| 参数          | 值          | 说明                  |
+| ------------- | ----------- | --------------------- |
+| 加密算法      | AES-256-GCM | 认证加密（AEAD）      |
+| 密钥派生      | PBKDF2      | SHA-512, 100K 次迭代  |
+| 盐值长度      | 32 bytes    | 每次加密随机生成      |
+| IV 长度       | 12 bytes    | NIST 推荐 GCM IV 长度 |
+| Auth Tag 长度 | 16 bytes    | 128 位认证标签        |
 
 **API**:
 
@@ -727,12 +726,12 @@ AES-256-GCM 认证加密：
 
 **4 个内置角色**:
 
-| 角色     | 权限                                                          |
-| -------- | ------------------------------------------------------------- |
-| `admin`  | `*` (全部权限)                                                |
-| `editor` | note:*, session:*, llm:*, skill:*, search:*, memory:*         |
-| `viewer` | note:read, session:read, skill:read, search:read              |
-| `agent`  | note:read, note:write, skill:run, llm:chat, search:read      |
+| 角色     | 权限                                                    |
+| -------- | ------------------------------------------------------- |
+| `admin`  | `*` (全部权限)                                          |
+| `editor` | note:_, session:_, llm:_, skill:_, search:_, memory:_   |
+| `viewer` | note:read, session:read, skill:read, search:read        |
+| `agent`  | note:read, note:write, skill:run, llm:chat, search:read |
 
 **26 个权限范围**: note:read/write/delete, session:read/write/delete, llm:chat/manage/config, mcp:read/manage/connect, skill:read/run, search:read/manage, memory:read/write/delete, system:config/admin/audit, did:read/manage, encrypt:read/manage, auth:manage
 
@@ -754,12 +753,12 @@ AES-256-GCM 认证加密：
 
 **自动风险评估规则**:
 
-| 操作特征                          | 风险级别   |
-| --------------------------------- | ---------- |
-| 包含 "delete" / "drop" / "purge" | critical   |
-| 包含 "admin" / "permission"      | high       |
-| 包含 "create" / "modify"         | medium     |
-| 默认                              | low        |
+| 操作特征                         | 风险级别 |
+| -------------------------------- | -------- |
+| 包含 "delete" / "drop" / "purge" | critical |
+| 包含 "admin" / "permission"      | high     |
+| 包含 "create" / "modify"         | medium   |
+| 默认                             | low      |
 
 **敏感数据脱敏**: password → `***`, apiKey → `sk-***...xxx` (前3后3), privateKey/secret/token → `***`
 
@@ -773,13 +772,13 @@ AES-256-GCM 认证加密：
 
 ### 11.5 设计决策 (Phase 4)
 
-| 决策                                   | 理由                                      |
-| -------------------------------------- | ----------------------------------------- |
-| Ed25519 而非 RSA                       | 更短密钥(32B)、更快签名、Node.js 内置支持 |
-| CCLC01 自定义格式而非 GPG             | 零外部依赖，格式简单，可自动检测          |
-| PBKDF2 100K 迭代而非 Argon2           | Node.js 内置，无需 native 依赖            |
-| RBAC 避免 JOIN 查询                    | 兼容 MockDatabase 测试框架                |
-| 审计日志避免 IN/OR SQL                 | MockDatabase 不支持复杂 SQL，拆分为多查询 |
+| 决策                        | 理由                                      |
+| --------------------------- | ----------------------------------------- |
+| Ed25519 而非 RSA            | 更短密钥(32B)、更快签名、Node.js 内置支持 |
+| CCLC01 自定义格式而非 GPG   | 零外部依赖，格式简单，可自动检测          |
+| PBKDF2 100K 迭代而非 Argon2 | Node.js 内置，无需 native 依赖            |
+| RBAC 避免 JOIN 查询         | 兼容 MockDatabase 测试框架                |
+| 审计日志避免 IN/OR SQL      | MockDatabase 不支持复杂 SQL，拆分为多查询 |
 
 ## 12. Phase 5: P2P、区块链与企业功能
 
@@ -802,6 +801,7 @@ P2P 点对点消息和设备配对：
 - `confirmPairing(db, deviceId, code)` — 确认配对
 
 **P2PBridge 类** (extends EventEmitter):
+
 - HTTP 桥接到桌面应用 (`localhost:9001`)
 - `checkBridge()` — 健康检查（5s 超时）
 
@@ -864,13 +864,13 @@ Ed25519 钱包和数字资产管理：
 
 ### 12.6 设计决策 (Phase 5)
 
-| 决策                                   | 理由                                      |
-| -------------------------------------- | ----------------------------------------- |
-| P2P 桥接而非内嵌 libp2p              | 避免 ~15MB 依赖，CLI 保持轻量            |
-| 钱包 Ed25519 而非 secp256k1           | 与 DID 模块复用同一密钥类型，Node.js 内置 |
-| 组织审批为本地工作流                   | 无需外部服务，可离线使用                  |
-| 插件 DB 注册而非文件系统扫描          | 启停状态持久化，设置可查询                |
-| 同步采用版本号而非时间戳              | 避免时钟偏移问题                          |
+| 决策                         | 理由                                      |
+| ---------------------------- | ----------------------------------------- |
+| P2P 桥接而非内嵌 libp2p      | 避免 ~15MB 依赖，CLI 保持轻量             |
+| 钱包 Ed25519 而非 secp256k1  | 与 DID 模块复用同一密钥类型，Node.js 内置 |
+| 组织审批为本地工作流         | 无需外部服务，可离线使用                  |
+| 插件 DB 注册而非文件系统扫描 | 启停状态持久化，设置可查询                |
+| 同步采用版本号而非时间戳     | 避免时钟偏移问题                          |
 
 ## 13. Phase 102: CLI 功能补齐 — 项目初始化 + 多层技能 + 多智能体协作
 
@@ -897,12 +897,12 @@ chainlesschain init [--template <name>] [--yes] [--bare]
 
 **文件**: `src/lib/skill-loader.js`
 
-| 层 | 优先级 | 路径 | 用途 |
-|---|--------|------|------|
-| bundled | 0 (最低) | `desktop-app-vue/.../skills/builtin/` | 146 内置技能 |
-| marketplace | 1 | `<userData>/marketplace/skills/` | 插件安装的技能 |
-| managed | 2 | `<userData>/skills/` | 用户全局自定义技能 |
-| workspace | 3 (最高) | `<projectRoot>/.chainlesschain/skills/` | 项目级自定义技能 |
+| 层          | 优先级   | 路径                                    | 用途               |
+| ----------- | -------- | --------------------------------------- | ------------------ |
+| bundled     | 0 (最低) | `desktop-app-vue/.../skills/builtin/`   | 146 内置技能       |
+| marketplace | 1        | `<userData>/marketplace/skills/`        | 插件安装的技能     |
+| managed     | 2        | `<userData>/skills/`                    | 用户全局自定义技能 |
+| workspace   | 3 (最高) | `<projectRoot>/.chainlesschain/skills/` | 项目级自定义技能   |
 
 - `CLISkillLoader` 类: `getLayerPaths()`, `loadAll()`, `getResolvedSkills()`, `clearCache()`
 - 同名技能按优先级覆盖（workspace > managed > marketplace > bundled）
@@ -955,79 +955,96 @@ chainlesschain cowork status
 
 ### 13.3 测试覆盖
 
-| 测试文件 | 类型 | 测试数 | 覆盖范围 |
-|----------|------|--------|----------|
-| project-detector.test.js | 单元 | 7 | findProjectRoot, loadProjectConfig, isInsideProject |
-| skill-loader.test.js | 单元 | 17 | parseSkillMd, CLISkillLoader, 4 层加载 |
-| cowork-adapter.test.js | 单元 | 12 | createChatFn (Ollama/Anthropic/OpenAI), coworkLogger |
-| debate-review-cli.test.js | 单元 | 9 | startDebate, 多视角审查, LLM mock |
-| ab-comparator-cli.test.js | 单元 | 9 | compare, A/B 对比, 评分排名 |
-| code-knowledge-graph-cli.test.js | 单元 | 9 | buildKnowledgeGraph, JS/TS/CJS 分析 |
-| plugin-skills.test.js | 单元 | 11 | installPluginSkills, removePluginSkills, getPluginSkills |
-| init-and-cowork-commands.test.js | E2E | 21 | init --bare/--template, skill add/remove/sources, cowork help/status |
-| **合计** | | **95** | |
+| 测试文件                         | 类型 | 测试数 | 覆盖范围                                                             |
+| -------------------------------- | ---- | ------ | -------------------------------------------------------------------- |
+| project-detector.test.js         | 单元 | 7      | findProjectRoot, loadProjectConfig, isInsideProject                  |
+| skill-loader.test.js             | 单元 | 17     | parseSkillMd, CLISkillLoader, 4 层加载                               |
+| cowork-adapter.test.js           | 单元 | 12     | createChatFn (Ollama/Anthropic/OpenAI), coworkLogger                 |
+| debate-review-cli.test.js        | 单元 | 9      | startDebate, 多视角审查, LLM mock                                    |
+| ab-comparator-cli.test.js        | 单元 | 9      | compare, A/B 对比, 评分排名                                          |
+| code-knowledge-graph-cli.test.js | 单元 | 9      | buildKnowledgeGraph, JS/TS/CJS 分析                                  |
+| plugin-skills.test.js            | 单元 | 11     | installPluginSkills, removePluginSkills, getPluginSkills             |
+| init-and-cowork-commands.test.js | E2E  | 21     | init --bare/--template, skill add/remove/sources, cowork help/status |
+| **合计**                         |      | **95** |                                                                      |
 
 ### 13.4 设计决策
 
-| 决策 | 理由 |
-|------|------|
-| 4 层优先级覆盖而非合并 | 与桌面版一致，workspace 最高优先级覆盖同名技能 |
-| cowork 模块独立于桌面版 | CLI 使用轻量 fetch-based LLM 调用，无需 Electron 依赖 |
-| code-knowledge-graph 无需 LLM | 纯静态分析（正则提取），可离线使用 |
-| project-detector 向上遍历 | 与 git 的 `.git` 查找逻辑一致，用户无需指定路径 |
-| 插件技能复制到 marketplace 层 | 避免插件目录变动影响技能可用性 |
+| 决策                          | 理由                                                  |
+| ----------------------------- | ----------------------------------------------------- |
+| 4 层优先级覆盖而非合并        | 与桌面版一致，workspace 最高优先级覆盖同名技能        |
+| cowork 模块独立于桌面版       | CLI 使用轻量 fetch-based LLM 调用，无需 Electron 依赖 |
+| code-knowledge-graph 无需 LLM | 纯静态分析（正则提取），可离线使用                    |
+| project-detector 向上遍历     | 与 git 的 `.git` 查找逻辑一致，用户无需指定路径       |
+| 插件技能复制到 marketplace 层 | 避免插件目录变动影响技能可用性                        |
 
 ## 附录：规范章节补全（v5.0.3.108）
 
 > 本文为系统设计子文档。为对齐项目文档标准结构，下列章节以 `见正文` 指引或简述方式补齐若干视角，不重复正文细节。
 
 ### 1. 概述
+
 见正文「模块概述 / 功能描述」。CLI 分发系统：CLI 打包与多渠道分发。
 
 ### 2. 核心特性
+
 CLI 分发 / npm / 打包 / 版本管理。
 
 ### 3. 系统架构
+
 见正文「架构设计」。
 
 ### 4. 系统定位
+
 ChainlessChain 的「CLI 分发系统」。
 
 ### 5. 核心功能
+
 见正文模块概述与各节。
 
 ### 6. 技术架构
+
 见正文实现章节。
 
 ### 7. 系统特点
+
 见正文（状态 / 版本 / 特性）。
 
 ### 8. 应用场景
+
 见正文应用场景 / 背景。
 
 ### 9. 竞品对比
+
 见正文对比（如有）。
 
 ### 10. 配置参考
+
 见正文配置 / 参数章节。
 
 ### 11. 性能指标
+
 见正文性能 / 指标章节。
 
 ### 12. 测试覆盖
+
 见正文测试章节。
 
 ### 13. 安全考虑
+
 见正文安全 / 权限章节。
 
 ### 14. 故障排除
+
 见正文故障 / 已知限制章节。
 
 ### 15. 关键文件
+
 见正文实现位置 / 关键文件章节。
 
 ### 16. 使用示例
+
 见正文使用 / API 示例。
 
 ### 17. 相关文档
+
 [系统设计主文档](../系统设计_主文档.md)、`docs-site` 对应功能页。

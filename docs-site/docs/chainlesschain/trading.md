@@ -1266,18 +1266,13 @@ Phase 4 (v0.44+):
 
 ### CLI 交易操作
 
+下列命令查看本地资产与交易历史。`wallet transfer` 需要本地资产 ID 和已存在的目标钱包地址，不能用 DID 代替钱包地址。创建或转移前先查阅[钱包命令](./cli-wallet)中的口令和资产归属说明。
+
 ```bash
-# 创建钱包
-chainlesschain wallet create --name "交易钱包"
-
-# 查看数字资产
 chainlesschain wallet assets
-
-# 转移资产
-chainlesschain wallet transfer asset-001 did:chainlesschain:QmXXXX
-
-# 查看组织交易记录
-chainlesschain org list
+chainlesschain wallet history --limit 10
+chainlesschain wallet create --help
+chainlesschain wallet transfer --help
 ```
 
 ### 桌面端常用操作

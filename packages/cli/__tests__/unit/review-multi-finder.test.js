@@ -161,6 +161,49 @@ describe("runMultiFinderReview", () => {
     expect(res.report.summary.total).toBe(0);
   });
 
+  it.each(["text", "json"])(
+    "separates a failed review from a clean one in %s",
+    async (outputFormat) => {
+      let output = "";
+      const ctx = {
+        outputFormat,
+        writeOut: (s) => (output += s),
+        writeErr: () => {},
+      };
+      await runMultiFinderReview(ctx, {
+        dimensions,
+        runAgentHeadless: async () => ({ result: "[]" }),
+      });
+      const clean = output;
+      output = "";
+      await runMultiFinderReview(ctx, {
+        dimensions,
+        runAgentHeadless: async () => {
+          throw new Error("PRIVATE_MARKER");
+        },
+      });
+      expect(output).not.toEqual(clean);
+      expect(output).not.toContain("PRIVATE_MARKER");
+      if (outputFormat === "json") {
+        expect(JSON.parse(clean)).toMatchObject({
+          complete: true,
+          failures: [],
+        });
+        expect(JSON.parse(output)).toMatchObject({
+          complete: false,
+          failures: dimensions.map((d) => ({
+            stage: "finder",
+            dimension: d.key,
+            code: "runner-error",
+          })),
+        });
+      } else {
+        expect(output).toContain("Review incomplete");
+        expect(output).not.toContain("No findings.");
+      }
+    },
+  );
+
   it("ships the four default review dimensions", () => {
     expect(REVIEW_DIMENSIONS.map((d) => d.key)).toEqual([
       "correctness",
@@ -199,6 +242,8 @@ describe("parseVerdict", () => {
 
   it("returns null for unparseable output", () => {
     expect(parseVerdict("not json at all")).toBeNull();
+    expect(parseVerdict("{}")).toBeNull();
+    expect(parseVerdict('{"reproduced":"false"}')).toBeNull();
   });
 });
 
@@ -283,6 +328,7 @@ describe("runMultiFinderReview --verify", () => {
   });
 
   it("fails closed when a verifier returns an invalid verdict", async () => {
+    const writeOut = vi.fn();
     const run = vi.fn(async (opts) => {
       if (opts.prompt.includes("SKEPTICAL")) return { result: "not-json" };
       return {
@@ -300,7 +346,8 @@ describe("runMultiFinderReview --verify", () => {
     const res = await runMultiFinderReview(
       {
         verify: true,
-        writeOut: () => {},
+        outputFormat: "json",
+        writeOut,
         writeErr: () => {},
         scope: "working",
       },
@@ -309,6 +356,13 @@ describe("runMultiFinderReview --verify", () => {
     expect(res).toMatchObject({ isError: true, exitCode: 1 });
     expect(res.failures).toEqual([
       expect.objectContaining({ stage: "verifier" }),
+    ]);
+    expect(JSON.parse(writeOut.mock.calls[0][0]).failures).toEqual([
+      {
+        stage: "verifier",
+        dimension: dimensions[0].key,
+        code: "invalid-verdict",
+      },
     ]);
   });
 });

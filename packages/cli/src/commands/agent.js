@@ -1664,7 +1664,11 @@ export function registerAgentCommand(program, dependencies = {}) {
         try {
           const { maybeWarnDeprecatedModel } =
             await import("../lib/model-deprecation.js");
-          maybeWarnDeprecatedModel({ model: options.model });
+          maybeWarnDeprecatedModel({
+            model: options.model,
+            provider: visionConnection.provider,
+            baseUrl: visionConnection.baseUrl,
+          });
         } catch {
           /* fail-open: a deprecation notice must never affect the run */
         }

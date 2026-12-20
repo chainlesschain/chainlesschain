@@ -104,6 +104,7 @@ const VSCODE_VSIX_URL = `https://open-vsx.org/api/chainlesschain/chainlesschain-
           {releaseStatus.jetBrainsPublicRecommendedCliVersion}. npm latest CLI is{" "}
           {CLI_VERSION}. No Microsoft VS Code Marketplace build is published.
         </p>
+        <p class="mt-3 text-sm text-muted">When you accept edits to several files in VS Code, the result identifies which files were saved. Check any unsaved changes in the editor. In both IDEs, /review remains a chat prompt. Run cc review --paths src/ in a terminal to limit the review to that directory. <a class="text-ember underline" href={releaseStatus.upgradeGuide}>Upgrade guide</a></p>
         <p class="mt-3 text-sm text-muted">
           Open VSX {VSCODE_VERSION} is public and recommends CLI
           {releaseStatus.openVsxRecommendedCliVersion}. It defers periodic reads

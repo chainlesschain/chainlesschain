@@ -154,7 +154,7 @@ describe("September model release contracts", () => {
     ).toMatchObject({
       contextWindowTokens: 1000000,
       windowAssumed: false,
-      advertisedMaxOutputTokens: null,
+      advertisedMaxOutputTokens: 128000,
     });
     expect(
       resolveModelCapabilityProfile({

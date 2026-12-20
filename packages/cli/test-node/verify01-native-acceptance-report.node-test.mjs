@@ -15,6 +15,9 @@ import {
 } from "../scripts/verify01-native-acceptance-report.mjs";
 import { outcomeDigest } from "../src/lib/eval/outcomes.js";
 import { nativeMavenDnsEvidence } from "../scripts/verify01-native-task-checker.mjs";
+import { nativeLkOutputEvidence } from "../scripts/verify01-lk-output-interruption.mjs";
+import { lkDiagnosticPolicy } from "../scripts/verify01-lk-diagnostic-broker.mjs";
+import { lkFollowupBudgets } from "../scripts/verify01-lk-followup.mjs";
 import {
   loadNativePackageSet,
   nativeInstallFailure,
@@ -1053,6 +1056,347 @@ test("local allowance refusal preserves completed usage and stays pending", (t) 
   const [wrapped] = collectNativeAcceptance(f.options).samples;
   assert.equal(wrapped.generationFailureStage, "diagnostic_budget");
   assert.equal(wrapped.generationFailure, f.row.brokerStatus.errorCode);
+});
+
+// Reproduce the fifth response with complete usage from verify-13 without
+// storing the actual workspace, model output or provider credentials.
+function lkOutputFixture(t) {
+  const f = fixture(t, "verify-13");
+  const { row, summary, options } = f;
+  options.packages = loadNativePackageSet(
+    new URL(
+      "../../../docs/research/cli/verify01-package-sets/2026-12-19-lk-public192-errata23-v8-three-corrections.json",
+      import.meta.url,
+    ),
+  );
+  const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
+  const { versions, packageSetDigest, bytes } = options.packages;
+  const manifest = JSON.parse(bytes);
+  Object.assign(summary, {
+    versions,
+    packageSetDigest,
+    actualGenerationHost: { entry: "cli", platform: "win32" },
+  });
+  const executionBudgets = lkFollowupBudgets(manifest, "lk");
+  const policy = lkDiagnosticPolicy(executionBudgets);
+  const code = "DIAGNOSTIC_LK_OUTPUT_LIMIT_EXCEEDED";
+  const failure = "candidate unchanged from initial workspace: test.js";
+  const final = {
+    type: "result",
+    subtype: "error",
+    is_error: true,
+    error: `custom API error: HTTP 403 — ${code}.`,
+    failure: { stage: "provider_request", request_state: "response_received" },
+  };
+  delete row.check;
+  Object.assign(row, {
+    versions,
+    packageSetDigest,
+    passed: false,
+    originalGenerationPassed: false,
+    generationPassed: false,
+    candidateAcceptancePassed: false,
+    sourceScopePassed: true,
+    unexpectedChanges: [],
+    candidateDelivery: { passed: false, failure },
+    failure: failure + "\n\nfalse !== true\n",
+    generationAssessment: { recoveryVerified: true },
+    host: { passed: false, failure: null },
+    model: {
+      final,
+      failureCategory: "agent-error",
+      identity: true,
+      fileOnlyToolSurface: true,
+      scoped: true,
+      settled: true,
+      preExecutionDenials: [],
+    },
+    brokerStatus: {
+      passed: false,
+      poisoned: code,
+      errorCode: null,
+      recoveredRequests: 0,
+      physicalRequestsStarted: 5,
+      usageCompleteRequests: 5,
+    },
+  });
+  const { sampleId, taskId, host, model, brokerStatus } = row;
+  const delivery = path.join(f.root, "delivery");
+  const brokerDir = path.join(delivery, sampleId, "broker");
+  fs.mkdirSync(brokerDir, { recursive: true });
+  const broker = {
+    poisoned: code,
+    physicalRequestsStarted: 5,
+    usageCompleteRequests: 5,
+    tasks: [{ taskId, requests: 5, errorCode: null }],
+  };
+  const native = {
+    sampleId,
+    taskId,
+    actualEntry: "cli",
+    host,
+    model,
+    brokerStatus,
+    broker,
+    generationPassed: false,
+    sourceScopePassed: true,
+    install: { passed: true },
+    configure: { passed: true },
+  };
+  const source = {
+    group: summary.group,
+    packageSetDigest: summary.packageSetDigest,
+    entry: "cli",
+    executionSourceCommit: summary.deliverySourceCommit,
+    samples: [native],
+    executionBudgets,
+    modelTransport: {
+      model: policy.model,
+      provider: "lk",
+      policyDigest: "sha256:" + hash(JSON.stringify(policy)),
+    },
+  };
+  const original = {
+    model: policy.model,
+    messages: [{ role: "user", content: "private prompt" }],
+    max_tokens: 10240,
+  };
+  const effective = { ...original, stream: false };
+  const response = {
+    model: policy.model,
+    choices: [
+      {
+        index: 0,
+        finish_reason: "tool_calls",
+        message: {
+          role: "assistant",
+          tool_calls: [
+            {
+              type: "function",
+              id: "one",
+              function: { name: "read_file", arguments: "{}" },
+            },
+          ],
+        },
+      },
+    ],
+    usage: {
+      prompt_tokens: 72728,
+      completion_tokens: 10538,
+      total_tokens: 83266,
+      completion_tokens_details: { reasoning_tokens: 3677 },
+    },
+  };
+  const dispatch = {
+    taskId,
+    startedAt: row.finishedAt,
+    responseMode: "json",
+    errorCode: null,
+    usage: null,
+  };
+  const write = (file, value) =>
+    fs.writeFileSync(path.join(brokerDir, file), JSON.stringify(value));
+  function saveRequest(id, reply, editReceipt) {
+    const bytes = JSON.stringify(reply);
+    const receipt = {
+      ...dispatch,
+      id,
+      errorCode: id === 5 ? code : null,
+      usage: structuredClone(reply.usage),
+      finish: reply.choices[0].finish_reason,
+      response: {
+        status: 200,
+        sensitiveValueRedacted: false,
+        originalBytes: Buffer.byteLength(bytes),
+        storedBytes: Buffer.byteLength(bytes),
+        originalSha256: hash(bytes),
+        storedSha256: hash(bytes),
+      },
+    };
+    editReceipt?.(receipt);
+    write(`request-${id}.original.json`, original);
+    write(`request-${id}.effective.json`, effective);
+    write(`request-${id}.dispatch.json`, { ...dispatch, id });
+    write(`request-${id}.receipt.json`, receipt);
+    write(`response-${id}.json`, reply);
+  }
+  for (let id = 1; id < 5; id++) {
+    saveRequest(id, {
+      ...response,
+      usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+    });
+  }
+  const evidence = () =>
+    nativeLkOutputEvidence(delivery, summary, row, manifest);
+  function replay(editReceipt) {
+    summary.sourceSummaryDigest = "sha256:" + hash(JSON.stringify(source));
+    fs.writeFileSync(
+      path.join(delivery, "summary.json"),
+      JSON.stringify(source),
+    );
+    fs.writeFileSync(
+      path.join(delivery, sampleId, "summary.json"),
+      JSON.stringify(native),
+    );
+    fs.writeFileSync(
+      path.join(delivery, sampleId, "model-stream.ndjson"),
+      JSON.stringify(final),
+    );
+    write("summary.json", broker);
+    write("policy.json", {
+      ...policy,
+      allowTextOnlyRequests: true,
+      allowedTaskIds: [sampleId],
+    });
+    saveRequest(5, response, editReceipt);
+    return evidence();
+  }
+  return {
+    ...f,
+    replay,
+    evidence,
+    brokerDir,
+    response,
+    original,
+    effective,
+    source,
+  };
+}
+
+test("only a verified LK output interruption changes pending to external, with no scored attempt", (t) => {
+  const f = lkOutputFixture(t);
+  const proof = f.replay();
+  f.save();
+  const original = collectNativeAcceptance(f.options);
+  assert.equal(original.scoring.pending, 1);
+  assert.equal(original.samples[0].outcome, "unresolved");
+  assert.equal(original.samples[0].lkOutputInterruption, undefined);
+  assert.equal(
+    proof.schema,
+    "chainlesschain.verify01-lk-output-interruption/v1",
+  );
+  assert.equal(proof.requestId, 5);
+  assert.equal(proof.effectiveMaxTokens, 10240);
+  assert.equal(proof.outputTokens, 10538);
+  assert.equal(proof.reasoningTokens, 3677);
+  assert.equal(proof.excessTokens, 298);
+  f.row.lkOutputInterruption = proof;
+  f.save();
+  const report = collectNativeAcceptance(f.options);
+  const [sample] = report.samples;
+  assert.deepEqual(report.scoring, {
+    passed: 0,
+    failed: 0,
+    scored: 0,
+    external: 1,
+    pending: 0,
+    rate: null,
+  });
+  assert.equal(sample.outcome, "external");
+  assert.equal(sample.generationFailureStage, "provider_request");
+  assert.equal(sample.physicalRequestsStarted, 5);
+  assert.equal(sample.usageCompleteRequests, 5);
+  assert.equal(sample.checkReceiptDigest, null);
+  assert.deepEqual(sample.lkOutputInterruption, proof);
+  assert.doesNotMatch(JSON.stringify(report), /private prompt/);
+  delete f.row.lkOutputInterruption;
+  f.save();
+  assert.deepEqual(collectNativeAcceptance(f.options), original);
+});
+
+test("LK output replay honors the effective cap and sums separate reasoning only once", (t) => {
+  const f = lkOutputFixture(t);
+  f.response.usage.completion_tokens = 10538 - 3677;
+  f.original.max_tokens = 16384;
+  assert.equal(f.replay().excessTokens, 298);
+  f.effective.max_tokens = 9000;
+  assert.equal(f.replay(), undefined);
+  f.original.max_tokens = 9000;
+  assert.equal(f.replay().excessTokens, 1538);
+  f.response.usage.total_tokens = 72728 + 9000;
+  f.response.usage.completion_tokens = 9000;
+  f.response.choices[0].finish_reason = "length";
+  assert.equal(f.replay(), undefined);
+  f.response.usage.total_tokens++;
+  assert.equal(f.replay(), undefined);
+});
+
+test("LK output replay requires the original receipt, response, aggregate, and a sole terminal failure", (t) => {
+  const f = lkOutputFixture(t);
+  assert.ok(f.replay());
+  for (const edit of [
+    (r) => (r.response.originalSha256 = "0".repeat(64)),
+    (r) => r.response.storedBytes++,
+    (r) => (r.response.sensitiveValueRedacted = true),
+    (r) => (r.response.status = 403),
+    (r) => r.usage.total_tokens++,
+    (r) => (r.errorCode = null),
+    (r) => (r.retryOf = 4),
+    (r) => (r.taskId = "verify-12"),
+  ])
+    assert.equal(f.replay(edit), undefined);
+  for (const [object, key, value] of [
+    [f.row.model, "preExecutionDenials", [{ id: "one" }]],
+    [f.row.host, "failureCode", "permission-denied"],
+    [f.row.host, "restartRequired", true],
+    [f.row.host, "failureStage", "host_preparation"],
+    [f.row.model.final, "error", "HTTP 403"],
+    [f.row.model.final.failure, "request_state", "not_sent"],
+    [f.row.brokerStatus, "recoveredRequests", 1],
+    [f.row.brokerStatus, "usageCompleteRequests", 4],
+    [f.source.samples[0].broker, "physicalRequestsStarted", 6],
+    [f.source.modelTransport, "provider", "volcengine"],
+    [f.response, "error", { code: 401 }],
+    [f.row, "check", { pass: false }],
+  ]) {
+    const previous = object[key];
+    object[key] = value;
+    assert.equal(f.replay(), undefined, key);
+    if (previous === undefined) delete object[key];
+    else object[key] = previous;
+  }
+  assert.ok(f.replay());
+  fs.appendFileSync(path.join(f.brokerDir, "response-5.json"), " ");
+  assert.equal(f.evidence(), undefined);
+  const earlier = path.join(f.brokerDir, "response-4.json");
+  const earlierBytes = fs.readFileSync(earlier);
+  f.replay();
+  fs.appendFileSync(earlier, " ");
+  assert.equal(f.evidence(), undefined);
+  fs.writeFileSync(earlier, earlierBytes);
+  assert.ok(f.evidence());
+  f.replay();
+  fs.writeFileSync(
+    path.join(f.brokerDir, "../model-stream.ndjson"),
+    JSON.stringify({ ...f.row.model.final, type: "error" }),
+  );
+  assert.equal(f.evidence(), undefined);
+  f.replay();
+  fs.writeFileSync(path.join(f.brokerDir, "request-6.dispatch.json"), "{}");
+  assert.equal(f.evidence(), undefined);
+});
+
+test("acceptance refuses modified, unversioned or transplanted LK proofs", (t) => {
+  const f = lkOutputFixture(t);
+  const proof = f.replay();
+  for (const edits of [
+    { schema: undefined },
+    { requestId: 4 },
+    { excessTokens: 299 },
+    { responseDigest: "sha256:" + "a".repeat(64) },
+    { extra: "untrusted" },
+  ]) {
+    f.row.lkOutputInterruption = { ...proof, ...edits };
+    f.save();
+    assert.throws(
+      () => collectNativeAcceptance(f.options),
+      /invalid LK output/,
+    );
+  }
+  f.row.lkOutputInterruption = proof;
+  f.summary.sourceSummaryDigest = "sha256:" + "f".repeat(64);
+  f.save();
+  assert.throws(() => collectNativeAcceptance(f.options), /invalid LK output/);
 });
 
 test("a poisoned LK stream is external when the IDE wraps provider failure as task execution", (t) => {

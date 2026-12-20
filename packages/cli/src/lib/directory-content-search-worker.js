@@ -20,7 +20,8 @@ const matches = [],
   failures = [];
 const buffer = Buffer.allocUnsafe(65536);
 let visited = 0,
-  pageBytes = 0;
+  pageBytes = 0,
+  undecodableFiles = 0;
 let matcher;
 try {
   const source = regex
@@ -33,6 +34,25 @@ try {
     failures: [{ code: "ERR_TEXT_SEARCH_PATTERN", exitCode: 2 }],
   });
   process.exit(0);
+}
+
+// Classify only a failed decode. A NUL is also common in unmarked UTF-16LE.
+// Do not silently infer an encoding or publish the name of a skipped file.
+function candidateText(file, bytes) {
+  if (
+    /\.(?:bin|png|jpe?g|gif|webp|ico|zip|gz|pdf|exe|dll|wasm|class|jar)$/i.test(
+      file,
+    )
+  )
+    return false;
+  const sample = bytes.subarray(0, 8000);
+  const wide = sample.includes(0);
+  const text = sample.toString(wide ? "utf16le" : "latin1");
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code < 9 || (code > 13 && code < 32)) return false;
+  }
+  return !wide || /[\t\n\r -~]/.test(text);
 }
 
 // Retain a leading character and a lookahead at interior boundaries so ^ and
@@ -56,7 +76,14 @@ function contains(file) {
       const count = fs.readSync(fd, buffer);
       const bytes = buffer.subarray(0, count);
       decoder ??= textFileDecoder(bytes);
-      pending += decoder.decode(bytes, count > 0);
+      try {
+        pending += decoder.decode(bytes, count > 0);
+      } catch (error) {
+        if (error.code !== "CC_TEXT_FILE_ENCODING") throw error;
+        if (!credentialFileReason(file) && candidateText(file, bytes))
+          undecodableFiles++;
+        return false;
+      }
       matcher.lastIndex = prefix;
       if (!count) return matcher.test(pending);
       if (pending.length > window + overlap) {
@@ -69,9 +96,6 @@ function contains(file) {
         pending = pending.slice(start);
       }
     }
-  } catch (error) {
-    if (error.code === "CC_TEXT_FILE_ENCODING") return false;
-    throw error;
   } finally {
     fs.closeSync(fd);
   }
@@ -82,6 +106,7 @@ function page(hasMore) {
     matches,
     hasMore,
     nextOffset: hasMore ? offset + matches.length : null,
+    ...(undecodableFiles ? { undecodableFiles } : {}),
     ...(failures.length ? { failures } : {}),
   };
 }

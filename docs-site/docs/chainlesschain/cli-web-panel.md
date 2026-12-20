@@ -1,5 +1,9 @@
 # Vue3 Web 管理面板 (ui)
 
+<!-- current-public-release -->
+
+安装 Node.js 22.12.0 或更高版本后，按照[快速开始](../guide/getting-started)配置 CLI，运行 `cc ui`。默认 HTTP 地址为 `http://127.0.0.1:18810`，WebSocket 端口为 `18800`。如果修改了端口，请打开终端实际显示的地址。用 `cc ui --no-open` 可以只启动服务，手动打开浏览器。
+
 > **版本**: 随 `chainlesschain` 包持续演进（本页按 cli `0.162.157` / 2026-07-10 全量盘点：**8 组 66 个侧栏模块 + 4 个桌面壳专属项，68 视图 / 123 测试文件 2480 测试**）| 参考 [ClawPanel](https://github.com/qingchencloud/clawpanel) 设计，构建为独立 Vue3 前端应用。
 
 > **v5.0.2.6 起**：通过 `npm install -g chainlesschain` 安装的用户**无需手动构建**，面板已内置于包中，直接运行 `chainlesschain ui` 即可。
@@ -371,7 +375,7 @@ chainlesschain ui --web-panel-dir /custom/dist   # 指定 dist 目录
 | 侧边栏横幅      | 蓝色 + 文件夹图标 + 项目名 | 紫色 + 地球图标 + "全局模式" |
 | 仪表板顶部      | 蓝色项目信息卡片（含路径） | 紫色提示：如何切换到项目级   |
 | Chat 作用域     | 会话绑定 `projectRoot`     | 无项目绑定                   |
-| Header 范围标签 | 蓝色 🗂 项目名             | 紫色 🌐 全局会话             |
+| Header 范围标签 | 蓝色 🗂 项目名              | 紫色 🌐 全局会话             |
 
 在含 `.chainlesschain/` 目录的项目下运行 → **项目级面板**；在其他目录运行 → **全局面板**。
 

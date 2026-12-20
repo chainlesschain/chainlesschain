@@ -552,7 +552,7 @@ The UI state must not be interpreted as a production producer/storage graph, A/B
 
 v2 journal 保存实际 factory backend 的私有关联，observed-text 历史报告沿原组合捕获 catalog/head 目录能力，在 retained history 回读与最终 head 校验前后重新检查。`manifestDirectoryBoundaryDigest` 使用独立摘要域并绑定两个组件角色；`manifestDirectoryBoundaryRechecked` 与 `manifestBoundaryScope` 明确限定为原始 catalog/head 两目录。合法追加和同目录独立重开不改变该目录摘要，目录同字节替换则沿现有错误链 HOLD。
 
-自定义或包装端口不取得原工厂所有权，其报告给出 null 摘要与 false 复核标志，原读写合同继续保留。已有签名、CAS、持久 index/anchor 与 `localCompositionDigest` 不变；这是临时报告新增的局部证明，不是全图原子快照、安装认可、跨进程防回滚或 producer 因果来源证明。完整图、真实 A/B/C 和生产自动晋级仍待闭环。实施与验证范围见 [RRSI 进度第 39 节](../../research/agents/rrsi-implementation-progress-2026-10-07.md)。
+自定义或包装端口不取得原工厂所有权，其报告给出 null 摘要与 false 复核标志，原读写合同继续保留。已有签名、CAS、持久 index/anchor 与 `localCompositionDigest` 不变；这是临时报告新增的局部证明，不是全图原子快照、安装认可、跨进程防回滚或 producer 因果来源证明。完整图、真实 A/B/C 和生产自动晋级仍待闭环。实施与验证范围见 [RRSI 进度第 39 节](https://github.com/chainlesschain/chainlesschain/blob/f303342f7ad0e421e8334459bfd29cdb337fd2c1/docs/research/agents/rrsi-implementation-progress-2026-10-07.md)。
 
 ## 原始 witness 目录进入保留历史（2026-11-14，未发布源码）
 
@@ -562,7 +562,7 @@ source journal 与 v2 manifest 使用不同的 witness，分别沿 file backend 
 
 原 witness 已捕获分段 reader 时，scope 为 `original-witness-state-and-segment-directories`；旧单文件 witness 的分段 reader 尚不存在时，只报告 `original-witness-state-directory`，不会为了收集能力创建目录或补获调用者新建的路径。由 witness 自身正常写入首次创建并捕获分段 reader 后，可获得新的两目录能力。自定义 manifest witness 保留原读写合同，但其三字段为 null / false / null。
 
-本批没有修改持久 index、anchor、witness 状态格式、签名、CAS 或 `localCompositionDigest`。目录能力既不读取叶字节，也不认证完整 retention/inventory、独立安装或生产权限。`fullPhysicalStorageGraphVerified=false` 与 `storageGraphDigestVerified=false` 保持；真实 A/B/C、模型任务增益与自动晋升仍未完成。实现与本地验证见 [RRSI 进度第 40 节](../../research/agents/rrsi-implementation-progress-2026-10-07.md)。本节不代表已公开 CLI 0.166.149 包含本次未发布改动。
+本批没有修改持久 index、anchor、witness 状态格式、签名、CAS 或 `localCompositionDigest`。目录能力既不读取叶字节，也不认证完整 retention/inventory、独立安装或生产权限。`fullPhysicalStorageGraphVerified=false` 与 `storageGraphDigestVerified=false` 保持；真实 A/B/C、模型任务增益与自动晋升仍未完成。实现与本地验证见 [RRSI 进度第 40 节](https://github.com/chainlesschain/chainlesschain/blob/f303342f7ad0e421e8334459bfd29cdb337fd2c1/docs/research/agents/rrsi-implementation-progress-2026-10-07.md)。本节不代表已公开 CLI 0.166.149 包含本次未发布改动。
 
 ## 本地 retention 副本读取与历史目录复核（2026-11-15，未发布源码）
 
@@ -572,7 +572,7 @@ source journal 与 v2 manifest 使用不同的 witness，分别沿 file backend 
 
 原 file backend → immutable segment port → v2 manifest backend → journal 的私有关联，将本地目录能力传入 observed-text retained replay 和最终 head verification 前后的检查。临时历史报告新增 `retainedSegmentDirectoryBoundaryDigest`、`retainedSegmentDirectoryBoundaryRechecked`、`retainedSegmentBoundaryScope`，独立摘要域为 `chainlesschain.rrsi-retained-segment-directory-boundary/v1`。真实本地适配器的 scope 为 `original-local-retained-segment-directory`；既有外部或包装端口维持原行为，三字段为 null / false / null。持久 index、anchor、签名、CAS 和 `localCompositionDigest` 不变。
 
-这只认证原组合中的本地目录与逐次读取窗口，不认证外部 WORM、完整 inventory/storage graph、文件系统端口真实性、安装认可、受保护 pin/高水位或 producer 来源。`fullPhysicalStorageGraphVerified=false`、`storageGraphDigestVerified=false` 与生产自动晋升 HOLD 保持。实现及本地测试范围见 [RRSI 进度第 41 节](../../research/agents/rrsi-implementation-progress-2026-10-07.md)。
+这只认证原组合中的本地目录与逐次读取窗口，不认证外部 WORM、完整 inventory/storage graph、文件系统端口真实性、安装认可、受保护 pin/高水位或 producer 来源。`fullPhysicalStorageGraphVerified=false`、`storageGraphDigestVerified=false` 与生产自动晋升 HOLD 保持。实现及本地测试范围见 [RRSI 进度第 41 节](https://github.com/chainlesschain/chainlesschain/blob/f303342f7ad0e421e8334459bfd29cdb337fd2c1/docs/research/agents/rrsi-implementation-progress-2026-10-07.md)。
 
 ## Manifest 引用的分段清单（2026-11-15，未发布源码）
 
@@ -580,7 +580,7 @@ source journal 与 v2 manifest 使用不同的 witness，分别沿 file backend 
 
 工厂捕获入口只接受原 backend/journal，不接受调用者提供的清单或替代 head；纯链检查 helper 只验证其显式提供的链，不能据此认领部署当前状态。工厂读取前后比较 coherent checkpoint，末尾重验已捕获的原目录；不调用 checkpoint recovery，也不补写缺失 witness。`recheck()` 重新认证全部引用并比较 inventoryDigest，追加或同 head 下合法更新 proof 都使旧清单失效。检查最多 4096 个 manifest 引用，超限在 resolve 前拒绝；单段读取沿用既有上限，`totalPayloadBytes` 是该次已验证 payload 的实际大小总和，不是整条运行链累计 I/O 上限。
 
-observed-text snapshot 与签名 anchor history 的临时结果增加 `retainedSegmentInventoryDigest`、`retainedSegmentInventoryVerified`、`retainedSegmentInventoryScope`、`retainedSegmentInventoryCount` 与 `retainedSegmentInventoryPayloadBytes`。清单须与 observed history 的 sequence/event head 一致；其复验先于最后一次 journal head 验证。清单 scope 为 `authenticated-manifest-referenced-segments`，不枚举磁盘中的未提交 orphan；`directoryInventoryVerified=false`，完整物理图、安装/路由权威和自动晋升仍未认证。上述顺序复查不是原子多文件快照或任意 ABA 防御。持久 index/anchor、签名、CAS 与 `localCompositionDigest` 均不变，详见 [RRSI 进度第 42 节](../../research/agents/rrsi-implementation-progress-2026-10-07.md)。
+observed-text snapshot 与签名 anchor history 的临时结果增加 `retainedSegmentInventoryDigest`、`retainedSegmentInventoryVerified`、`retainedSegmentInventoryScope`、`retainedSegmentInventoryCount` 与 `retainedSegmentInventoryPayloadBytes`。清单须与 observed history 的 sequence/event head 一致；其复验先于最后一次 journal head 验证。清单 scope 为 `authenticated-manifest-referenced-segments`，不枚举磁盘中的未提交 orphan；`directoryInventoryVerified=false`，完整物理图、安装/路由权威和自动晋升仍未认证。上述顺序复查不是原子多文件快照或任意 ABA 防御。持久 index/anchor、签名、CAS 与 `localCompositionDigest` 均不变，详见 [RRSI 进度第 42 节](https://github.com/chainlesschain/chainlesschain/blob/f303342f7ad0e421e8334459bfd29cdb337fd2c1/docs/research/agents/rrsi-implementation-progress-2026-10-07.md)。
 
 ## Observed 文本的产物依赖清单（2026-11-15，未发布源码）
 
@@ -588,7 +588,7 @@ observed-text snapshot 与签名 anchor history 的临时结果增加 `retainedS
 
 历史快照及签名 anchor history 的临时检查增加 `observedArtifactInventoryDigest`、`observedArtifactInventoryVerified`、`observedArtifactInventoryScope`、`observedArtifactInventoryCount`、`observedArtifactInventoryPayloadBytes`。复验保持原 journal head 提示，在分段清单检查后重新读取每个已捕获产物，并重新校验当前 authority、真实 bytes/digest、类型、scope、retention 与 canonical 编码，最后再次检查 journal head 和原目录。间接 chunk 删除、篡改或撤销即使没有改变 journal head，也必须拒绝；恢复原文件或测试 authority 后可重新认证，不缓存上次成功。
 
-scope 为 `observed-text-and-associated-preparation-artifacts`。未被该文本及其关联声明链引用的有效产物不加入清单；普通 ArtifactStore、其它业务事件和磁盘 orphan 未被本清单穷举。唯一项数沿用 ArtifactPorts 的 10000 项上限，单次解析沿用 1 MiB 上限；`totalPayloadBytes` 是唯一 canonical 产物的大小总和，不是原始文本长度或整个验证流程的累计 I/O。目录和文件窗口仍是顺序检查，没有新增原子快照、跨调用 leaf inode pin、独立安装/路由或 producer authority。`artifactStoreInventoryVerified=false`、完整存储图与生产自动晋升 HOLD 保持；持久 index/anchor、签名、CAS 与 `localCompositionDigest` 不变。实现与本地验证见 [RRSI 进度第 43 节](../../research/agents/rrsi-implementation-progress-2026-10-07.md)。
+scope 为 `observed-text-and-associated-preparation-artifacts`。未被该文本及其关联声明链引用的有效产物不加入清单；普通 ArtifactStore、其它业务事件和磁盘 orphan 未被本清单穷举。唯一项数沿用 ArtifactPorts 的 10000 项上限，单次解析沿用 1 MiB 上限；`totalPayloadBytes` 是唯一 canonical 产物的大小总和，不是原始文本长度或整个验证流程的累计 I/O。目录和文件窗口仍是顺序检查，没有新增原子快照、跨调用 leaf inode pin、独立安装/路由或 producer authority。`artifactStoreInventoryVerified=false`、完整存储图与生产自动晋升 HOLD 保持；持久 index/anchor、签名、CAS 与 `localCompositionDigest` 不变。实现与本地验证见 [RRSI 进度第 43 节](https://github.com/chainlesschain/chainlesschain/blob/f303342f7ad0e421e8334459bfd29cdb337fd2c1/docs/research/agents/rrsi-implementation-progress-2026-10-07.md)。
 
 ## 本地 retention 全目录显式审计（2026-11-15，未发布源码）
 
@@ -598,7 +598,7 @@ scope 为 `observed-text-and-associated-preparation-artifacts`。未被该文本
 
 每次目录扫描默认最多 4096 文件、256 MiB 累计编码读取预算，可在构造时缩小，不能放大；仍受原单文件 90 MiB/解码 64 MiB 限制。预算为每文件 EOF probe 另预留一字节，后续文件使用真实剩余量，不重置默认上限。`totalEncodedBytes` 只计成功读到的正文，probe 的实际 EOF 返回为零；解码大小另行汇总。完整审计和 `recheck()` 还包含 manifest 引用验证及额外扫描，因此 256 MiB 是每次目录扫描的预算，不是整条调用的所有 I/O 上限。
 
-全部签名/验证回调完成后重新枚举目录、核对早先文件的完整元数据与原目录。物理快照复验不再次执行 signer/verifier 回调；它不能代替下一次完整认证。顺序检查不是原子文件系统快照或统一 authority epoch，不防任意 ABA；所注入 fsImpl 的真实性、外部 WORM、其它目录、独立安装/跨进程防回滚、生产权限与自动晋升仍未认证。`localDirectoryInventoryVerified` 仅表示这条原本地目录的审计通过，`externalWormVerified=false`、`fullPhysicalStorageGraphVerified=false` 与 HOLD 保持。既有普通 history/index/anchor 格式不变，相关实现见 [RRSI 进度第 44 节](../../research/agents/rrsi-implementation-progress-2026-10-07.md)。
+全部签名/验证回调完成后重新枚举目录、核对早先文件的完整元数据与原目录。物理快照复验不再次执行 signer/verifier 回调；它不能代替下一次完整认证。顺序检查不是原子文件系统快照或统一 authority epoch，不防任意 ABA；所注入 fsImpl 的真实性、外部 WORM、其它目录、独立安装/跨进程防回滚、生产权限与自动晋升仍未认证。`localDirectoryInventoryVerified` 仅表示这条原本地目录的审计通过，`externalWormVerified=false`、`fullPhysicalStorageGraphVerified=false` 与 HOLD 保持。既有普通 history/index/anchor 格式不变，相关实现见 [RRSI 进度第 44 节](https://github.com/chainlesschain/chainlesschain/blob/f303342f7ad0e421e8334459bfd29cdb337fd2c1/docs/research/agents/rrsi-implementation-progress-2026-10-07.md)。
 
 ## ArtifactStore 全索引/文件对应审计（2026-11-15，未发布源码）
 
@@ -610,7 +610,7 @@ constructor 可用 `maximumInventoryFiles` / `maximumInventoryBytes` 缩小默�
 
 `chainlesschain.evolution-local-artifact-store-inventory/v1` 固定原目录能力、index 完整身份和 raw bytes 摘要，以及有序文件元数据。每项含 ref/digest、envelopeDigest、type/purpose/retention、实际 canonical record 大小与物理身份，不包含正文或临时 resolution/authority receipt。`entriesDigest` 对排序后的逐项 canonical JSON 做数量/长度 framing；schema/NUL 域的 inventoryDigest 绑定 metadata 和该 entriesDigest，避免给 10000 项结果误施整个数组的单产物 JSON 节点/大小限制。
 
-`localIndexFileCorrespondenceVerified` 与 `signaturesAndCurrentAuthorityVerified` 只覆盖该原 store 的这次顺序扫描；原嵌套目录能力仍保持自己的局部证明标志。这不是跨目录原子快照、统一 authority epoch、全 source journal/Wiki/运行图或独立安装认可。`fullPhysicalStorageGraphVerified=false`、`externalWormVerified=false`、生产自动晋升 HOLD 保持；详见 [RRSI 进度第 45 节](../../research/agents/rrsi-implementation-progress-2026-10-07.md)。
+`localIndexFileCorrespondenceVerified` 与 `signaturesAndCurrentAuthorityVerified` 只覆盖该原 store 的这次顺序扫描；原嵌套目录能力仍保持自己的局部证明标志。这不是跨目录原子快照、统一 authority epoch、全 source journal/Wiki/运行图或独立安装认可。`fullPhysicalStorageGraphVerified=false`、`externalWormVerified=false`、生产自动晋升 HOLD 保持；详见 [RRSI 进度第 45 节](https://github.com/chainlesschain/chainlesschain/blob/f303342f7ad0e421e8334459bfd29cdb337fd2c1/docs/research/agents/rrsi-implementation-progress-2026-10-07.md)。
 
 ## 不恢复的 source WAL / v2 一致性审计（2026-11-15，未发布源码）
 
@@ -620,4 +620,4 @@ source cold reader 上限为 10000 个事件，超过时拒绝，不返回截断
 
 `captureEvolutionLedgerV2JournalSourceConsistency()` 捕获原 source 与原 v2 backend；v2 使用已有原 catalog/head、原 file witness 和原本地 retention 的只读读取，不进入 recovery。按 source → v2 → source 的顺序要求 frontier 保持，逐事件比较完整 canonical payload，而非只比较数量或客户端 digest。source WAL 已提交但尚未 finalize 到 v2 时必须拒绝，不在审计中补写；恢复仍需显式调用既有流程。原组件被包装/自定义而缺少这种只读能力时返回 null，不回退普通读取。
 
-`chainlesschain.evolution-source-v2-consistency/v1` 记录 source frontier、全部事件的 framing 摘要、当前 manifest head/count 和 eventCount，以 schema/NUL 域绑定 consistencyDigest，不输出事件正文。`sourceEventsExactlyMirrored` 仅证明这两条原认证日志在本次顺序窗口相等，`artifactCurrentAuthorityVerified=false`、`fullPhysicalStorageGraphVerified=false`；它尚未与第 44/45 节的完整目录审计合为生产运行图，也不认证独立安装、高水位或自动晋升。旧 witness 两个 schema 常量抽到无工厂依赖的 `evolution-witness-contracts.js` 并从原 ledger 继续导出，持久格式和签名字节保持。详见 [RRSI 进度第 46 节](../../research/agents/rrsi-implementation-progress-2026-10-07.md)。
+`chainlesschain.evolution-source-v2-consistency/v1` 记录 source frontier、全部事件的 framing 摘要、当前 manifest head/count 和 eventCount，以 schema/NUL 域绑定 consistencyDigest，不输出事件正文。`sourceEventsExactlyMirrored` 仅证明这两条原认证日志在本次顺序窗口相等，`artifactCurrentAuthorityVerified=false`、`fullPhysicalStorageGraphVerified=false`；它尚未与第 44/45 节的完整目录审计合为生产运行图，也不认证独立安装、高水位或自动晋升。旧 witness 两个 schema 常量抽到无工厂依赖的 `evolution-witness-contracts.js` 并从原 ledger 继续导出，持久格式和签名字节保持。详见 [RRSI 进度第 46 节](https://github.com/chainlesschain/chainlesschain/blob/f303342f7ad0e421e8334459bfd29cdb337fd2c1/docs/research/agents/rrsi-implementation-progress-2026-10-07.md)。

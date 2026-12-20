@@ -4,7 +4,7 @@
 
 CLI **0.166.157** 已公开发布。准确发行源码为 `0ad9968f0498fce77e538f6e5e64bba35db184c8`，GitHub Actions OIDC 流程通过准确 SHA 门禁、CLI CI、Strict Sandbox、不可变 tarball、npm provenance 与公开 registry 回读。安装 `npm i -g chainlesschain@0.166.157 --registry https://registry.npmjs.org`。本轮 CLI 与 IDE 均已公开发布：Open VSX **0.37.193**、JetBrains **0.4.208** 均推荐 CLI **0.166.157**；PC/mobile 也不在本轮范围。
 
-公开回执：[发行清单](../../docs/research/cli/evidence/release157-public/chainlesschain-release.json) · [npm provenance](../../docs/research/cli/evidence/release157-public/chainlesschain-npm-provenance.json) · [registry 回读](../../docs/research/cli/evidence/release157-public/chainlesschain-npm-readback.json)。
+公开回执：[发行清单](https://github.com/chainlesschain/chainlesschain/blob/f303342f7ad0e421e8334459bfd29cdb337fd2c1/docs/research/cli/evidence/release157-public/chainlesschain-release.json) · [npm provenance](https://github.com/chainlesschain/chainlesschain/blob/f303342f7ad0e421e8334459bfd29cdb337fd2c1/docs/research/cli/evidence/release157-public/chainlesschain-npm-provenance.json) · [registry 回读](https://github.com/chainlesschain/chainlesschain/blob/f303342f7ad0e421e8334459bfd29cdb337fd2c1/docs/research/cli/evidence/release157-public/chainlesschain-npm-readback.json)。
 
 ## 核心特性
 

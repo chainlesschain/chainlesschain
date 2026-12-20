@@ -9,6 +9,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -38,7 +39,11 @@ import { JsonlSessionContextPort } from "../src/lib/context-memory-kernel/jsonl-
 import { CliLegacyMemoryPrivacyPurgePort } from "../src/lib/context-memory-kernel/privacy-purge-port.js";
 import { compactLiveMessagesCanonical } from "../src/lib/context-memory-kernel/live-compaction.js";
 import { prepareCanonicalProviderContext } from "../src/lib/context-memory-kernel/provider-context.js";
-import { collectFileReadProgress } from "../src/lib/read-file-page.js";
+import {
+  buildReadFilePage,
+  collectFileReadProgress,
+  readLargeTextPage,
+} from "../src/lib/read-file-page.js";
 import { markCompactionHostBase } from "../src/lib/compaction-host-provenance.js";
 import { addMemory as addLegacyMemory } from "../src/lib/memory-manager.js";
 import { storeMemory as storeLegacyHierarchicalMemory } from "../src/lib/hierarchical-memory.js";
@@ -57,6 +62,7 @@ import {
   appendAssistantMessage,
   appendCompactEventIfMessagesMatch,
   appendEvent,
+  appendToolRoundsIfMessagesMatch,
   appendUserMessage,
   readVerifiedEvents,
   readVerifiedMessages,
@@ -1998,6 +2004,210 @@ test("a reread after context eviction resolves to visible evidence", async (t) =
   assert.deepEqual(
     timings,
     new Set(["evicted-on-reread", "evicted-before-reread"]),
+  );
+});
+
+function readProgressRound(id, body, overrides = {}) {
+  const args = {
+    path: id + ".txt",
+    raw: true,
+    encoding: "utf8",
+    limit: 100,
+    offset: 1,
+  };
+  const page =
+    typeof body === "string"
+      ? buildReadFilePage(body, args, {
+          filePath: args.path,
+          fileVersion: "v1",
+          maxChars: 24000,
+        })
+      : body;
+  return [
+    {
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id,
+          type: "function",
+          function: { name: "read_file", arguments: JSON.stringify(args) },
+        },
+      ],
+    },
+    {
+      role: "tool",
+      tool_call_id: id,
+      content: JSON.stringify({ ...page, ...overrides }),
+    },
+  ];
+}
+
+test("canonical live compaction preserves the next line when zero, one or two old rounds leave context", async (t) => {
+  const directory = mkdtempSync(join(TEMPORARY_ROOT, "cc-one-page-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const task = { role: "user", content: "Continue reading source files." };
+  const latest = readProgressRound("new", "ok");
+  const body = ("x".repeat(180) + "\n").repeat(126);
+  for (const [n, maxTokens] of [
+    [0, 2048],
+    [1, 2048],
+    [1, 4096],
+    [2, 4096],
+    [1, 8192],
+  ]) {
+    const older = Array.from({ length: n }, (_, i) =>
+      readProgressRound("old" + i, body),
+    ).flat();
+    const result = await compactLiveMessagesCanonical(
+      [task, ...older, ...latest],
+      {
+        compressor: new PromptCompressor({ maxTokens }),
+        env: { CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default" },
+        memoryFilePath: join(directory, "memory.json"),
+        persist: false,
+        requiredUserBindings: [{ original: task, message: { ...task } }],
+      },
+    );
+    const changed = n && maxTokens !== 8192;
+    assert.equal(
+      result.receipt.status,
+      !changed ? "unchanged" : n === 2 ? "degraded" : "committed",
+    );
+    assert.deepEqual(result.messages.slice(-2), latest);
+    assert.deepEqual(
+      collectFileReadProgress(result.messages).map((p) => p.nextRead?.offset),
+      [...Array(n).fill(101), undefined],
+    );
+    if (changed)
+      assert.ok(
+        !result.messages.some((m) => m.tool_call_id?.startsWith("old")),
+      );
+  }
+});
+
+test("canonical live compaction skips duplicate, obsolete, malformed and withheld cursors", async (t) => {
+  const directory = mkdtempSync(join(TEMPORARY_ROOT, "cc-superseded-page-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const task = { role: "user", content: "Read the source." };
+  const source = ("x".repeat(180) + "\n").repeat(126);
+  const old = JSON.parse(readProgressRound("old", source)[1].content);
+  for (const [patch, newer] of [
+    [{}, { ...old, content: "same page" }],
+    [{}, { path: old.path, fileVersion: "v2" }],
+    [{ nextRead: { ...old.nextRead, fileVersion: "v2" } }, {}],
+    [{ nextRead: { ...old.nextRead, unrelated: true } }, {}],
+    [{ contentOmitted: true, contentOmittedChars: 18000 }, {}],
+  ]) {
+    const latest = readProgressRound("new", "ok", newer);
+    const result = await compactLiveMessagesCanonical(
+      [task, ...readProgressRound("old", old, patch), ...latest],
+      {
+        compressor: new PromptCompressor({ maxTokens: 2048 }),
+        env: { CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default" },
+        memoryFilePath: join(directory, "memory.json"),
+        persist: false,
+        requiredUserBindings: [{ original: task, message: { ...task } }],
+      },
+    );
+    assert.deepEqual(result.messages, [task, ...latest]);
+  }
+});
+
+test("an unfit cursor cannot replace the user or the newest tool round", async (t) => {
+  const directory = mkdtempSync(join(TEMPORARY_ROOT, "cc-full-cursor-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const sessionId = "cursor-budget";
+  const task = { role: "user", content: "Check the source. ".repeat(320) };
+  const older = readProgressRound("old", ("x".repeat(180) + "\n").repeat(126));
+  const latest = readProgressRound("new", "y".repeat(17000));
+  const cost = messagesToContextItems([task, ...latest], { sessionId }).reduce(
+    (n, item) => n + item.tokenEstimate,
+    0,
+  );
+  const result = await compactLiveMessagesCanonical(
+    [task, ...older, ...latest],
+    {
+      sessionId,
+      compressor: new PromptCompressor({ maxTokens: cost + 256 + 4 }),
+      env: { CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default" },
+      memoryFilePath: join(directory, "memory.json"),
+      persist: false,
+      requiredUserBindings: [{ original: task, message: { ...task } }],
+    },
+  );
+  assert.deepEqual(result.messages, [task, ...latest]);
+  assert.equal(result.stats.readProgressOmittedReason, "input_budget");
+  assert.equal(result.stats.readProgressOmitted, 1);
+});
+
+test("JSONL replay can read line 101 from an unknown-total compacted cursor and rejects a changed file", async (t) => {
+  const directory = mkdtempSync(join(TEMPORARY_ROOT, "cc-active-cursor-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  for (const [key, name] of [
+    ["CHAINLESSCHAIN_HOME", "home"],
+    ["CHAINLESSCHAIN_SECURITY_ANCHOR_HOME", "security"],
+  ]) {
+    const before = process.env[key];
+    t.after(() => {
+      if (before === undefined) delete process.env[key];
+      else process.env[key] = before;
+    });
+    process.env[key] = join(directory, name);
+  }
+  const sessionId = "read-progress-jsonl";
+  const task = { role: "user", content: "Continue reading source files." };
+  const file = join(directory, "old.txt");
+  const lines = Array.from(
+    { length: 250 },
+    (_, i) => "row " + (i + 1) + " " + "x".repeat(165),
+  );
+  writeFileSync(file, lines.join("\n") + "\n" + "z".repeat(9 * 1024 * 1024));
+  const read = (args) =>
+    readLargeTextPage(
+      file,
+      statSync(file),
+      new AbortController().signal,
+      args,
+      24000,
+    );
+  const page = await read({
+    path: "old.txt",
+    raw: true,
+    offset: 1,
+    limit: 100,
+    encoding: "utf8",
+  });
+  assert.equal(page.range.totalLines, undefined);
+  assert.equal(page.nextRead.offset, 101);
+  const messages = [
+    task,
+    ...readProgressRound("old", page),
+    ...readProgressRound("new", "ok"),
+  ];
+  startSession(sessionId, { provider: "ollama", model: "local-pages" });
+  appendUserMessage(sessionId, task.content);
+  appendToolRoundsIfMessagesMatch(sessionId, messages, [task]);
+  const result = await compactLiveMessagesCanonical(messages, {
+    sessionId,
+    compressor: new PromptCompressor({ maxTokens: 2048 }),
+    env: { CHAINLESSCHAIN_CONTEXT_MEMORY_CLI_STAGE: "canonical_default" },
+    memoryFilePath: join(directory, "memory.json"),
+    requiredUserBindings: [{ original: task, message: { ...task } }],
+  });
+  assert.equal(result.receipt.status, "committed");
+  const replay = readVerifiedMessages(sessionId);
+  assert.deepEqual(replay, result.messages);
+  assert.ok(!replay.some((m) => m.tool_call_id === "old"));
+  const [cursor] = collectFileReadProgress(replay);
+  assert.deepEqual(cursor.nextRead, page.nextRead);
+  const next = await read(cursor.nextRead);
+  assert.equal(next.range.startLine, 101);
+  assert.equal(next.content, lines.slice(100, 200).join("\n"));
+  writeFileSync(file, "changed");
+  assert.equal(
+    (await read(cursor.nextRead)).code,
+    "CC_READ_FILE_VERSION_CHANGED",
   );
 });
 

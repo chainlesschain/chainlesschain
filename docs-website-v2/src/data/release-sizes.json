@@ -1,8 +1,8 @@
 {
-  "tag": "v5.0.3.147",
-  "productVersion": "v5.0.3.147",
-  "fetchedAt": "2026-12-19T07:02:36.495Z",
-  "cliVersion": "0.166.193",
+  "tag": "v5.0.3.148",
+  "productVersion": "v5.0.3.148",
+  "fetchedAt": "2026-12-20T10:18:55.810Z",
+  "cliVersion": "0.166.194",
   "mobileTag": "v5.0.3.145",
   "mobileProductVersion": "v5.0.3.145",
   "sizes": {
@@ -32,38 +32,38 @@
       "label": "9 MB"
     },
     "mac-arm64": {
-      "name": "ChainlessChain-5.0.3-alpha.147-arm64.dmg",
-      "bytes": 658564703,
+      "name": "ChainlessChain-5.0.3-alpha.148-arm64.dmg",
+      "bytes": 658729111,
       "label": "628 MB"
     },
     "linux-appimage": {
-      "name": "ChainlessChain-5.0.3-alpha.147.AppImage",
-      "bytes": 900528218,
+      "name": "ChainlessChain-5.0.3-alpha.148.AppImage",
+      "bytes": 900587317,
       "label": "859 MB"
     },
     "mac-intel": {
-      "name": "ChainlessChain-5.0.3-alpha.147.dmg",
-      "bytes": 664162400,
-      "label": "633 MB"
+      "name": "ChainlessChain-5.0.3-alpha.148.dmg",
+      "bytes": 664292295,
+      "label": "634 MB"
     },
     "linux-rpm": {
-      "name": "chainlesschain-desktop-vue-5.0.3-alpha.147.x86_64.rpm",
-      "bytes": 474208609,
+      "name": "chainlesschain-desktop-vue-5.0.3-alpha.148.x86_64.rpm",
+      "bytes": 474286225,
       "label": "452 MB"
     },
     "linux-deb": {
-      "name": "chainlesschain-desktop-vue_5.0.3-alpha.147_amd64.deb",
-      "bytes": 475756348,
-      "label": "454 MB"
+      "name": "chainlesschain-desktop-vue_5.0.3-alpha.148_amd64.deb",
+      "bytes": 472566430,
+      "label": "451 MB"
     },
     "win-portable": {
-      "name": "ChainlessChain-Portable-5.0.3-alpha.147.exe",
-      "bytes": 529011747,
+      "name": "ChainlessChain-Portable-5.0.3-alpha.148.exe",
+      "bytes": 529109075,
       "label": "505 MB"
     },
     "win-setup": {
-      "name": "ChainlessChain-Setup-5.0.3-alpha.147.exe",
-      "bytes": 529331379,
+      "name": "ChainlessChain-Setup-5.0.3-alpha.148.exe",
+      "bytes": 529428693,
       "label": "505 MB"
     }
   }

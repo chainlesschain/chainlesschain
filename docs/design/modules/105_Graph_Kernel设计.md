@@ -1,6 +1,10 @@
 # 105. Graph Kernel 设计
 
-> 状态：核心与只读观测面首次随 `chainlesschain@0.166.0` 发布；authoritative entry cutover 随 `0.166.7` 发布；耐久历史、HumanTask quorum、definition migration/retirement evidence、Team 公平性与多端 single-winner settlement 由当前完整门禁版 `0.166.21@1ff70b7856` 公开承接（2026-09-04）｜GraphDefinition v1｜Graph event v1｜Desktop/Browser 投影仍只读
+<!-- current-public-release -->
+
+以下按当时的源码和制品记录设计边界。现行配套版本及安装说明见上方链接。
+
+> 状态：核心与只读观测面首次随 `chainlesschain@0.166.0` 发布；authoritative entry cutover 随 `0.166.7` 发布；耐久历史、HumanTask quorum、definition migration/retirement evidence、Team 公平性与多端 single-winner settlement 由当时完整门禁版 `0.166.21@1ff70b7856` 公开承接（2026-09-04）｜GraphDefinition v1｜Graph event v1｜Desktop/Browser 投影仍只读
 
 ## 1. 定位
 

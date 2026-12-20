@@ -211,9 +211,18 @@ export function resolveDiffArgs(opts = {}, stat = false) {
     scope = "working";
     label = "working tree vs HEAD";
   }
-  const cleanPaths = Array.isArray(paths) ? paths.filter(Boolean) : [];
-  if (cleanPaths.length) args.push("--", ...cleanPaths);
+  args.push(...reviewPathspec(paths));
   return { args, scope, label };
+}
+
+function reviewPathspec(paths) {
+  if (paths == null) return [];
+  if (
+    !Array.isArray(paths) ||
+    paths.some((p) => typeof p !== "string" || !p.length)
+  )
+    throw new Error("--paths requires non-empty Git pathspecs");
+  return paths.length ? ["--", ...paths] : [];
 }
 
 /** Normalize/validate an effort tier; defaults to "medium". Pure. */
@@ -252,6 +261,17 @@ export function resolveMultiVerify({ multi, verify, effort, single } = {}) {
     verify: multiOn && verifyOn,
     auto: multi == null && single !== true && multiOn,
   };
+}
+
+function validateReviewOptions(options) {
+  const modes = resolveMultiVerify(options);
+  if (options.fix && options.comment)
+    throw new Error("--comment cannot be combined with --fix");
+  if (options.fix && modes.multi)
+    throw new Error(
+      "Multi-finder review is read-only. Use --single --fix to apply changes.",
+    );
+  return modes;
 }
 
 /** Resolve the review lens from flags. Pure. */
@@ -403,48 +423,93 @@ export function buildReviewPrompt(o = {}) {
     .join("\n");
 }
 
-/**
- * Collect untracked files (working scope only) and render them as labeled
- * "new file" blocks so brand-new code is reviewed too (git diff HEAD omits it).
- */
-function collectUntracked(cwd, git) {
-  let list = [];
+// Git returns paths relative to cwd. Reject aliases, non-files and changes
+// between enumeration and open. Bound the read itself, even for a huge file.
+function readReviewFile(root, rel, limit) {
+  const target = path.resolve(root, rel);
+  const relative = path.relative(root, target);
+  if (
+    path.isAbsolute(rel) ||
+    rel.includes("\uFFFD") ||
+    path.isAbsolute(relative) ||
+    relative.split(path.sep)[0] === ".." ||
+    path.relative(target, fs.realpathSync.native(target)) !== ""
+  )
+    return { reason: "unsafe-path" };
+  const before = fs.lstatSync(target, { bigint: true });
+  if (!before.isFile()) return { reason: "not-regular" };
+  const fd = fs.openSync(
+    target,
+    fs.constants.O_RDONLY |
+      (fs.constants.O_NOFOLLOW || 0) |
+      (fs.constants.O_NONBLOCK || 0),
+  );
   try {
-    list = git(["ls-files", "--others", "--exclude-standard"], { cwd })
-      .split("\n")
-      .map((s) => s.trim())
-      .filter(Boolean);
-  } catch {
-    return { blocks: "", files: [], skipped: [] };
+    const opened = fs.fstatSync(fd, { bigint: true });
+    if (
+      !opened.isFile() ||
+      before.dev !== opened.dev ||
+      before.ino !== opened.ino
+    )
+      return { reason: "changed" };
+    const bytes = Buffer.alloc(Math.min(Number(opened.size), limit * 4 + 4));
+    let count = 0;
+    while (count < bytes.length) {
+      const n = fs.readSync(fd, bytes, count, bytes.length - count, null);
+      if (!n) return { reason: "changed" };
+      count += n;
+    }
+    const text = bytes.toString("utf8");
+    if (text.includes("\u0000")) return { reason: "binary" };
+    return { text: text.slice(0, limit), truncated: text.length > limit };
+  } finally {
+    fs.closeSync(fd);
   }
+}
+
+function collectUntracked(cwd, git, paths) {
+  const list = git(
+    [
+      "ls-files",
+      "--others",
+      "--exclude-standard",
+      "-z",
+      ...reviewPathspec(paths),
+    ],
+    { cwd },
+  )
+    .split("\0")
+    .filter(Boolean);
   if (!list.length) return { blocks: "", files: [], skipped: [] };
 
   const parts = [];
   const included = [];
   const skipped = [];
+  const root = fs.realpathSync.native(cwd);
   let total = 0;
   for (const rel of list) {
     if (total >= MAX_UNTRACKED_TOTAL_CHARS) {
-      skipped.push(rel);
+      skipped.push({ path: rel, reason: "budget" });
       continue;
     }
-    let content;
+    let file;
     try {
-      content = fs.readFileSync(path.resolve(cwd, rel), "utf-8");
+      file = readReviewFile(
+        root,
+        rel,
+        Math.min(MAX_UNTRACKED_FILE_CHARS, MAX_UNTRACKED_TOTAL_CHARS - total),
+      );
     } catch {
-      skipped.push(rel);
+      skipped.push({ path: rel, reason: "unreadable" });
       continue;
     }
-    // Skip files that look binary (NUL byte in the first chunk).
-    if (content.includes("\u0000")) {
-      skipped.push(rel);
+    if (file.reason) {
+      skipped.push({ path: rel, reason: file.reason });
       continue;
     }
-    let body = content;
-    if (body.length > MAX_UNTRACKED_FILE_CHARS) {
-      body = body.slice(0, MAX_UNTRACKED_FILE_CHARS) + "\n[... file truncated]";
-    }
-    total += body.length;
+    if (file.truncated) skipped.push({ path: rel, reason: "truncated" });
+    const body = file.text + (file.truncated ? "\n[... file truncated]" : "");
+    total += file.text.length;
     included.push(rel);
     parts.push(`New file \`${rel}\`:\n\`\`\`\n${body}\n\`\`\``);
   }
@@ -474,7 +539,7 @@ function collectReviewDiff(scopeOpts, { cwd, git, includeUntracked }) {
   // base / range are already fully described by git.
   let untracked = { blocks: "", files: [], skipped: [] };
   if (scope === "working" && includeUntracked) {
-    untracked = collectUntracked(cwd, git);
+    untracked = collectUntracked(cwd, git, scopeOpts.paths);
   }
   const hasDiff = Boolean(diff.trim());
   const hasUntracked = Boolean(untracked.blocks);
@@ -544,16 +609,28 @@ function resolvePr(cwd, gh) {
   return { ...pr, repo };
 }
 
-/**
- * Parse the agent's findings JSON (lenient). Strips a code fence, extracts the
- * first JSON array, and keeps only well-formed findings. Pure.
- *
- * @returns {{path:string,line:number,severity:string,title:string,body:string}[]}
- */
+// Let Git interpret pathspecs (including globs and exclusions) for model
+// output too. Never forward an out-of-scope claim to a verifier or PR.
+function scopedFindings(scope, cwd, git, untracked = []) {
+  if (!reviewPathspec(scope.paths).length) return null;
+  let allowed;
+  return ({ path: file }) => {
+    if (!allowed) {
+      const { args } = resolveDiffArgs(scope);
+      args.splice(1, 0, "--name-only", "-z");
+      allowed = new Set([
+        ...git(args, { cwd }).split("\0").filter(Boolean),
+        ...untracked,
+      ]);
+    }
+    return allowed.has(file);
+  };
+}
+
 function parseFindingsResult(text) {
   if (!text) return { valid: false, findings: [] };
   let s = String(text).trim();
-  const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const fence = s.match(/^```(?:json)?\s*([\s\S]*)```$/i);
   if (fence) s = fence[1].trim();
   // Try a BALANCED array first (stops at the first complete [...]); fall back to
   // the greedy first-[..last-] slice. The greedy slice ALONE over-captures when
@@ -601,11 +678,22 @@ function parseFindingsResult(text) {
   // title,body} model — see review-pipeline.dedupeFindings.
   return {
     valid:
-      mapped.length === arr.length && selectedCandidate?.trim() === s.trim(),
+      mapped.length === arr.length &&
+      selectedCandidate?.trim() === s.trim() &&
+      arr.every(
+        (f) =>
+          typeof f.path === "string" &&
+          f.path.trim() &&
+          Number.isSafeInteger(f.line) &&
+          ["title", "body", "severity"].every(
+            (key) => !(key in f) || typeof f[key] === "string",
+          ),
+      ),
     findings: dedupeFindings(mapped),
   };
 }
 
+/** Lenient for display. Publication and verification require a complete response. */
 export function parseFindings(text) {
   return parseFindingsResult(text).findings;
 }
@@ -674,6 +762,7 @@ export function postReviewComments(
  *                     label?:string, isError?:boolean}>}
  */
 export async function runReviewComment(options = {}, deps = {}) {
+  if (options.fix) throw new Error("--comment cannot be combined with --fix");
   const cwd = options.cwd || process.cwd();
   const git = deps.git || gitCli;
   const gh = deps.gh || ghCli;
@@ -686,16 +775,12 @@ export async function runReviewComment(options = {}, deps = {}) {
 
   // Default the scope to the PR's base branch (review the PR's changes) unless
   // the user gave an explicit scope.
-  const explicitScope =
-    options.staged ||
-    options.base ||
-    options.range ||
-    (options.paths || []).length;
+  const explicitScope = options.staged || options.base || options.range;
   const scopeOpts = {
     staged: options.staged === true,
     base: options.base || (explicitScope ? null : pr.baseRefName),
     range: options.range || null,
-    paths: options.paths || [],
+    paths: options.paths ?? [],
   };
 
   const collected = collectReviewDiff(scopeOpts, {
@@ -751,14 +836,35 @@ export async function runReviewComment(options = {}, deps = {}) {
     { writeOut: () => {}, writeErr: () => {} },
   );
 
+  const parsed = parseFindingsResult(outcome?.result);
+  const inScope = scopedFindings(scopeOpts, cwd, git);
+  const failure = reviewRunFailed(outcome)
+    ? "runner-error"
+    : !parsed.valid
+      ? "invalid-findings"
+      : collected.truncated
+        ? "diff-truncated"
+        : inScope && !parsed.findings.every(inScope)
+          ? "outside-scope"
+          : null;
   return {
     empty: false,
     pr,
     scope: collected.scope,
     label: collected.label,
-    findings: parseFindings(outcome.result || ""),
-    isError: outcome.isError === true,
+    findings: failure ? [] : parsed.findings,
+    isError: Boolean(failure),
+    complete: !failure,
+    ...(failure ? { failure, exitCode: 1 } : {}),
   };
+}
+
+function reviewRunFailed(outcome) {
+  return (
+    !outcome ||
+    outcome.isError === true ||
+    (outcome.exitCode != null && outcome.exitCode !== 0)
+  );
 }
 
 // ── multi-agent fan-out (opt-in `--multi`) ──────────────────────────────────
@@ -800,7 +906,7 @@ export function buildDimensionPrompt(ctx = {}, dim = {}) {
     diff = "",
     summary = "",
     label = "",
-    untrackedBlocks = [],
+    untrackedBlocks = "",
     truncated = false,
   } = ctx;
   return [
@@ -810,9 +916,9 @@ export function buildDimensionPrompt(ctx = {}, dim = {}) {
     "```diff",
     diff,
     "```",
-    ...(untrackedBlocks && untrackedBlocks.length
-      ? ["", "New untracked files:", ...untrackedBlocks]
-      : []),
+    Array.isArray(untrackedBlocks)
+      ? untrackedBlocks.join("\n")
+      : untrackedBlocks,
     "",
     JSON_FINDINGS_CONTRACT,
   ]
@@ -821,7 +927,11 @@ export function buildDimensionPrompt(ctx = {}, dim = {}) {
 }
 
 /** Render a structured review report to markdown. Pure. */
-export function renderMultiFinderReport(report = {}, byDimension = {}) {
+export function renderMultiFinderReport(
+  report = {},
+  byDimension = {},
+  failures = [],
+) {
   const findings = report.findings || [];
   const summary = report.summary || { total: 0, bySeverity: {} };
   const sevOrder = ["Critical", "High", "Medium", "Low", "Note"];
@@ -844,7 +954,13 @@ export function renderMultiFinderReport(report = {}, byDimension = {}) {
     if (f.evidence) lines.push(`> ${f.evidence}`);
     lines.push("");
   }
-  if (findings.length === 0) lines.push("No findings.");
+  if (failures.length) {
+    lines.push("Review incomplete.");
+    for (const { stage, dimension, code } of failures)
+      lines.push(
+        `- ${stage}${dimension ? " (" + dimension + ")" : ""} — ${code}`,
+      );
+  } else if (findings.length === 0) lines.push("No findings.");
   return lines.join("\n") + "\n";
 }
 
@@ -875,7 +991,12 @@ export function parseVerdict(text) {
     return null;
   }
   if (!obj || typeof obj !== "object") return null;
-  const reproduced = obj.reproduced === true || obj.verified === true;
+  const reproduced = obj.reproduced ?? obj.verified;
+  if (
+    typeof reproduced !== "boolean" ||
+    (obj.verified != null && obj.verified !== reproduced)
+  )
+    return null;
   const conf = Number(obj.confidence);
   return {
     verified: reproduced,
@@ -898,6 +1019,11 @@ export async function runVerifierPass(findings, ctx = {}, deps = {}) {
   const verdicts = {};
   const failures = [];
   for (const f of findings || []) {
+    const context = {
+      stage: "verifier",
+      dimension: f.category,
+      finding: findingKey(f),
+    };
     let captured = "";
     let outcome;
     try {
@@ -914,23 +1040,11 @@ export async function runVerifierPass(findings, ctx = {}, deps = {}) {
           writeErr,
         },
       );
-    } catch (e) {
-      failures.push({
-        stage: "verifier",
-        finding: findingKey(f),
-        error: String(e?.message || e),
-      });
-      writeErr(
-        `review --verify: verifier failed for ${f.path}:${f.line}: ${e.message}\n`,
-      );
-      continue;
+    } catch {
+      outcome = null;
     }
-    if (outcome?.isError === true) {
-      failures.push({
-        stage: "verifier",
-        finding: findingKey(f),
-        error: "verifier returned an error outcome",
-      });
+    if (reviewRunFailed(outcome)) {
+      failures.push({ ...context, code: "runner-error" });
       continue;
     }
     const text = String(outcome?.result ?? captured ?? "");
@@ -939,11 +1053,7 @@ export async function runVerifierPass(findings, ctx = {}, deps = {}) {
     if (v && exactVerdict?.trim() === text.trim()) {
       verdicts[findingKey(f)] = v;
     } else {
-      failures.push({
-        stage: "verifier",
-        finding: findingKey(f),
-        error: "verifier returned an invalid verdict",
-      });
+      failures.push({ ...context, code: "invalid-verdict" });
     }
   }
   Object.defineProperty(verdicts, "failures", {
@@ -971,7 +1081,7 @@ export async function runMultiFinderReview(ctx = {}, deps = {}) {
 
   const all = [];
   const byDimension = {};
-  const failures = [];
+  const failures = [...(ctx.inputFailures || [])];
   for (const dim of dimensions) {
     let captured = "";
     let outcome;
@@ -989,21 +1099,14 @@ export async function runMultiFinderReview(ctx = {}, deps = {}) {
           writeErr,
         },
       );
-    } catch (e) {
-      failures.push({
-        stage: "finder",
-        dimension: dim.key,
-        error: String(e?.message || e),
-      });
-      writeErr(`review --multi: ${dim.key} finder failed: ${e.message}\n`);
-      byDimension[dim.key] = 0;
-      continue;
+    } catch {
+      outcome = null;
     }
-    if (outcome?.isError === true) {
+    if (reviewRunFailed(outcome)) {
       failures.push({
         stage: "finder",
         dimension: dim.key,
-        error: "finder returned an error outcome",
+        code: "runner-error",
       });
       byDimension[dim.key] = 0;
       continue;
@@ -1014,11 +1117,11 @@ export async function runMultiFinderReview(ctx = {}, deps = {}) {
     // `evidence` so the structured report keeps them; `title` stays on the
     // object so cross-dimension dedup keys on path:line:title.
     const parsed = parseFindingsResult(text);
-    if (!parsed.valid) {
+    if (!parsed.valid || (ctx.inScope && !parsed.findings.every(ctx.inScope))) {
       failures.push({
         stage: "finder",
         dimension: dim.key,
-        error: "finder returned invalid findings JSON",
+        code: parsed.valid ? "outside-scope" : "invalid-findings",
       });
       byDimension[dim.key] = 0;
       continue;
@@ -1054,11 +1157,22 @@ export async function runMultiFinderReview(ctx = {}, deps = {}) {
   // the comment after the agent's fix instead of reusing a dead coordinate.
   // Best-effort: an unreadable path is simply skipped (no anchor for it).
   const reviewCwd = ctx.baseOptions?.cwd || process.cwd();
-  const readFile = deps.readFileSync || fs.readFileSync;
   const fileContents = new Map();
   for (const p of new Set(all.map((f) => f && f.path).filter(Boolean))) {
     try {
-      fileContents.set(p, readFile(path.resolve(reviewCwd, p), "utf-8"));
+      if (deps.readFileSync) {
+        fileContents.set(
+          p,
+          deps.readFileSync(path.resolve(reviewCwd, p), "utf-8"),
+        );
+      } else {
+        const file = readReviewFile(
+          fs.realpathSync.native(reviewCwd),
+          p,
+          MAX_DIFF_CHARS,
+        );
+        if (!file.reason && !file.truncated) fileContents.set(p, file.text);
+      }
     } catch {
       /* file gone / binary / outside tree — no anchor, never fail the review */
     }
@@ -1067,12 +1181,18 @@ export async function runMultiFinderReview(ctx = {}, deps = {}) {
   const report = buildReviewReport(all, { verdicts, fileContents });
   const meta = {
     byDimension,
+    complete: failures.length === 0,
+    failures: failures.map(({ stage, dimension, code }) => ({
+      stage,
+      dimension,
+      code,
+    })),
     ...(ctx.verify ? { verified: verifiedCount } : {}),
   };
   if (ctx.outputFormat === "json") {
     writeOut(`${JSON.stringify({ ...report, ...meta }, null, 2)}\n`);
   } else {
-    writeOut(renderMultiFinderReport(report, byDimension));
+    writeOut(renderMultiFinderReport(report, byDimension, meta.failures));
   }
   return {
     exitCode: failures.length > 0 ? 1 : 0,
@@ -1080,6 +1200,7 @@ export async function runMultiFinderReview(ctx = {}, deps = {}) {
     scope: ctx.scope,
     empty: false,
     multi: true,
+    complete: meta.complete,
     report,
     byDimension,
     failures,
@@ -1107,6 +1228,11 @@ export async function runReview(options = {}, deps = {}) {
 
   const effort = normalizeEffort(options.effort);
   const mode = resolveReviewMode(options);
+  const {
+    multi: useMulti,
+    verify: useVerify,
+    auto,
+  } = validateReviewOptions(options);
   const fix = options.fix === true;
   const fixerExecutionBoundary = resolveFixerExecutionBoundary(options, fix);
 
@@ -1114,7 +1240,7 @@ export async function runReview(options = {}, deps = {}) {
     staged: options.staged === true,
     base: options.base || null,
     range: options.range || null,
-    paths: options.paths || [],
+    paths: options.paths ?? [],
   };
 
   const {
@@ -1131,8 +1257,20 @@ export async function runReview(options = {}, deps = {}) {
     git,
     includeUntracked: options.untracked !== false,
   });
+  const inputFailures = [
+    ...new Set(untracked.skipped.map((entry) => entry.reason)),
+  ].map((reason) => ({ stage: "input", code: "untracked-" + reason }));
+  if (truncated) inputFailures.push({ stage: "input", code: "diff-truncated" });
+  if (inputFailures.length) {
+    const warn = deps.writeErr || ((s) => process.stderr.write(s));
+    warn(
+      `Review input incomplete (${inputFailures.map((f) => f.code).join(", ")}).\n`,
+    );
+    if (!hasDiff && !hasUntracked)
+      throw new Error("Review incomplete. All untracked files were skipped.");
+  }
   if (!hasDiff && !hasUntracked) {
-    return { exitCode: 0, isError: false, scope, empty: true };
+    return { exitCode: 0, isError: false, scope, empty: true, complete: true };
   }
 
   const prompt = buildReviewPrompt({
@@ -1173,16 +1311,6 @@ export async function runReview(options = {}, deps = {}) {
   // report. Opt-in — or auto-enabled at high effort (a "high" review IS the
   // thorough, verified pass). The default single-pass path below is
   // byte-identical for low/medium effort with no flags.
-  const {
-    multi: useMulti,
-    verify: useVerify,
-    auto,
-  } = resolveMultiVerify({
-    multi: options.multi,
-    verify: options.verify,
-    effort: options.effort,
-    single: options.single,
-  });
   if (useMulti) {
     if (auto && deps.writeErr) {
       deps.writeErr(
@@ -1196,7 +1324,9 @@ export async function runReview(options = {}, deps = {}) {
         label,
         scope,
         untrackedBlocks: untracked.blocks,
+        inScope: scopedFindings(scopeOpts, cwd, git, untracked.files),
         truncated,
+        inputFailures,
         verify: useVerify,
         outputFormat: options.outputFormat || "text",
         writeOut: deps.writeOut,
@@ -1247,7 +1377,19 @@ export async function runReview(options = {}, deps = {}) {
     expandFileRefs: false,
   });
 
-  return { ...outcome, scope, empty: false };
+  return {
+    ...outcome,
+    scope,
+    empty: false,
+    complete: !reviewRunFailed(outcome) && !inputFailures.length,
+    ...(inputFailures.length || reviewRunFailed(outcome)
+      ? {
+          isError: true,
+          exitCode: outcome?.exitCode || 1,
+          failures: inputFailures,
+        }
+      : {}),
+  };
 }
 
 export function registerReviewCommand(program) {
@@ -1315,6 +1457,7 @@ export function registerReviewCommand(program) {
         // Pre-flight messaging on stderr so stdout stays a clean payload.
         const mode = resolveReviewMode(merged);
         const effort = normalizeEffort(merged.effort);
+        validateReviewOptions(merged);
         const { label } = resolveDiffArgs({
           staged: merged.staged,
           base: merged.base,
@@ -1337,6 +1480,15 @@ export function registerReviewCommand(program) {
             ),
           );
           const res = await runReviewComment(merged, {});
+          if (res.isError) {
+            logger.error(
+              chalk.red(
+                `PR review incomplete (${res.failure}). Nothing was posted.`,
+              ),
+            );
+            process.exitCode = 1;
+            return;
+          }
           if (res.empty) {
             logger.log(chalk.gray("No changes to review on this PR."));
             return;

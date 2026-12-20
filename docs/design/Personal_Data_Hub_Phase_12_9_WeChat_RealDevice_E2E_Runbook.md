@@ -7,8 +7,9 @@
 > **谁该读**：手上已经按 Frida Setup runbook 把 frida-server 跑起来、Phase 12.6.10 Vue UI / `cc hub wechat register` 也已注册成功，**接下来要验证数据真的能拉、能解密、能查、且不会塌**的工程师 / 早期 user。
 >
 > **前置依赖**：
+>
 > - ✅ [`Adapter_WeChat_SQLCipher_Frida_Setup.md`](./Adapter_WeChat_SQLCipher_Frida_Setup.md) §2 全部跑完（frida-server 监听 27042 或自定义端口）
-> - ✅ [`Personal_Data_Hub_E2E_Runbook.md §11.2`](./Personal_Data_Hub_E2E_Runbook.md#112-步骤--frida-路径80-rooted) 注册成功（`cc hub wechat list` 看见 row 且 `chosenKeyProvider=frida`）
+> - ✅ [`Personal_Data_Hub_E2E_Runbook.md §11.2`](./Personal_Data_Hub_E2E_Runbook.md) 注册成功（`cc hub wechat list` 看见 row 且 `chosenKeyProvider=frida`）
 > - ✅ 桌面 ChainlessChain `productVersion ≥ v5.0.3.75` 且 `cc CLI 0.162.10+`
 >
 > **不在范围**：Quick Path B（WeChat 7.x md5 路径）— 那条路用 [`Personal_Data_Hub_E2E_Runbook.md §11.1`](./Personal_Data_Hub_E2E_Runbook.md) 已经够了。
@@ -31,16 +32,16 @@
 
 ## 1. 测试机环境矩阵
 
-测试机要求与 [Setup runbook §1](./Adapter_WeChat_SQLCipher_Frida_Setup.md#1-你需要准备的东西) 一致。**Phase 12.9 要求至少跑过 1 台**主测试机，**推荐**多测一台备份机做兼容性。
+测试机要求与 [Setup runbook §1](./Adapter_WeChat_SQLCipher_Frida_Setup.md#_1-你需要准备的东西) 一致。**Phase 12.9 要求至少跑过 1 台**主测试机，**推荐**多测一台备份机做兼容性。
 
-| 维度 | 主测试机 | 备份机（推荐） |
-|---|---|---|
-| 设备 | Xiaomi 24115RA8EC（Android 14, arm64-v8a） | 三星 / 华为 / vivo 任一 Android 11+ |
-| WeChat 版本 | 8.0.50 ~ 8.0.55（截至 v0.1 验过的） | 8.0.40+ 任一 |
-| Root | Magisk ≥ 25.0 + Zygisk on + DenyList(com.tencent.mm) | 同上 |
-| frida-server | 16.x 官方 build，监听 27042 或自定义 | 同上 |
-| 测试账号 | 个人微信，**至少 6 个月聊天记录** + ≥ 100 个联系人 | 个人微信 |
-| 桌面机 | Win 10/11 ≥ 16GB RAM / Mac M2 / Linux | 同上 |
+| 维度         | 主测试机                                             | 备份机（推荐）                      |
+| ------------ | ---------------------------------------------------- | ----------------------------------- |
+| 设备         | Xiaomi 24115RA8EC（Android 14, arm64-v8a）           | 三星 / 华为 / vivo 任一 Android 11+ |
+| WeChat 版本  | 8.0.50 ~ 8.0.55（截至 v0.1 验过的）                  | 8.0.40+ 任一                        |
+| Root         | Magisk ≥ 25.0 + Zygisk on + DenyList(com.tencent.mm) | 同上                                |
+| frida-server | 16.x 官方 build，监听 27042 或自定义                 | 同上                                |
+| 测试账号     | 个人微信，**至少 6 个月聊天记录** + ≥ 100 个联系人   | 个人微信                            |
+| 桌面机       | Win 10/11 ≥ 16GB RAM / Mac M2 / Linux                | 同上                                |
 
 > **数据量门槛**：Phase 12.9 §12.9.5 大库稳定性场景要求测试账号至少包含 **5 万 + 条 message**（不到这个量级，性能基准不能算数）。如果你刚装的小号，跳过 §12.9.5 但要注明 `dataset:small`。
 
@@ -48,19 +49,19 @@
 
 ## 2. 全场景一览
 
-| # | 场景 | 时长 | 关键判据 |
-|---|---|---|---|
-| 12.9.1 | 首次 ingest — 联系人 / 群成员 / 消息 全 dump | ≤ 5 min / 5w 条 | vault `Person.subtype=contact` + `Event.subtype=message` 行数 ≥ 期望 |
-| 12.9.2 | 解密正确性 spot-check（10 条已知 message 比对源 DB） | ≤ 5 min | 10/10 内容完全一致（含 emoji / 换行 / @mention） |
-| 12.9.3 | Ask 自然语言查询走通本地 LLM | ≤ 10 min | 3 类问题 都返回正确答案 + ≥ 1 citation 真指向 wechat-* event |
-| 12.9.4 | Citation 反查（点击 chip → event detail） | ≤ 5 min | 5/5 citation event 详情拉回原内容 |
-| 12.9.5 | 大库性能 — 5 万条消息 ingest 时长 + 内存峰值 | ≤ 30 min | < 25 min wall + RSS < 1.2GB |
-| 12.9.6 | 增量同步 — 第二次只拉新数据 | ≤ 2 min / 100 新 | watermark 命中 + 0 重复 event |
-| 12.9.7 | Hook resilience — WeChat 杀进程 + 重开 + 再触发 sync | ≤ 5 min | Frida 自动重 attach 或优雅 `ATTACH_FAILED` 引导 |
-| 12.9.8 | Anti-detection — WeChat 启动时反检测 + DenyList 验证 | ≤ 5 min | WeChat 不 crash / 不弹"环境异常"对话框 |
-| 12.9.9 | 失败恢复 — frida-server 中途崩 / SELinux 切 enforcing | ≤ 10 min | 桌面端给出 actionable error，不污染 vault |
-| 12.9.10 | 隐私 gate — ask 时桌面 LLM 切 Claude | ≤ 5 min | `Non-local LLM blocked` 返回，再带 acceptNonLocal 才放行 |
-| 12.9.11 | 长稳定 — 24h 后台监控（chunk 触发 + crash detection） | 24h | 0 crash + 累计 audit 条数 = 期望 sync 次数 × N |
+| #       | 场景                                                  | 时长             | 关键判据                                                             |
+| ------- | ----------------------------------------------------- | ---------------- | -------------------------------------------------------------------- |
+| 12.9.1  | 首次 ingest — 联系人 / 群成员 / 消息 全 dump          | ≤ 5 min / 5w 条  | vault `Person.subtype=contact` + `Event.subtype=message` 行数 ≥ 期望 |
+| 12.9.2  | 解密正确性 spot-check（10 条已知 message 比对源 DB）  | ≤ 5 min          | 10/10 内容完全一致（含 emoji / 换行 / @mention）                     |
+| 12.9.3  | Ask 自然语言查询走通本地 LLM                          | ≤ 10 min         | 3 类问题 都返回正确答案 + ≥ 1 citation 真指向 wechat-* event         |
+| 12.9.4  | Citation 反查（点击 chip → event detail）             | ≤ 5 min          | 5/5 citation event 详情拉回原内容                                    |
+| 12.9.5  | 大库性能 — 5 万条消息 ingest 时长 + 内存峰值          | ≤ 30 min         | < 25 min wall + RSS < 1.2GB                                          |
+| 12.9.6  | 增量同步 — 第二次只拉新数据                           | ≤ 2 min / 100 新 | watermark 命中 + 0 重复 event                                        |
+| 12.9.7  | Hook resilience — WeChat 杀进程 + 重开 + 再触发 sync  | ≤ 5 min          | Frida 自动重 attach 或优雅 `ATTACH_FAILED` 引导                      |
+| 12.9.8  | Anti-detection — WeChat 启动时反检测 + DenyList 验证  | ≤ 5 min          | WeChat 不 crash / 不弹"环境异常"对话框                               |
+| 12.9.9  | 失败恢复 — frida-server 中途崩 / SELinux 切 enforcing | ≤ 10 min         | 桌面端给出 actionable error，不污染 vault                            |
+| 12.9.10 | 隐私 gate — ask 时桌面 LLM 切 Claude                  | ≤ 5 min          | `Non-local LLM blocked` 返回，再带 acceptNonLocal 才放行             |
+| 12.9.11 | 长稳定 — 24h 后台监控（chunk 触发 + crash detection） | 24h              | 0 crash + 累计 audit 条数 = 期望 sync 次数 × N                       |
 
 ---
 
@@ -99,12 +100,12 @@
 
 **失败 SOP**：
 
-| 现象 | 排查 |
-|---|---|
-| ingested = 0 | 检查 DB 路径是否真的解密（`hub.log` 找 `WechatAdapter: opened encrypted DB ...`）；如未见 → 12.9.7 hook resilience 流 |
-| ingested ≪ 期望 | `cc hub query-events --adapter wechat --limit 5` 看 normalize 是否丢字段；查 `wechat-adapter.log` |
-| sync 中途返回 error | 截 `cc hub recent-audit --action ingest --limit 10` + `hub.log` 最后 100 行 |
-| frida PID 变了 | 高优先级！hook 崩了；进 §12.9.7 |
+| 现象                | 排查                                                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| ingested = 0        | 检查 DB 路径是否真的解密（`hub.log` 找 `WechatAdapter: opened encrypted DB ...`）；如未见 → 12.9.7 hook resilience 流 |
+| ingested ≪ 期望     | `cc hub query-events --adapter wechat --limit 5` 看 normalize 是否丢字段；查 `wechat-adapter.log`                     |
+| sync 中途返回 error | 截 `cc hub recent-audit --action ingest --limit 10` + `hub.log` 最后 100 行                                           |
+| frida PID 变了      | 高优先级！hook 崩了；进 §12.9.7                                                                                       |
 
 ---
 
@@ -139,12 +140,12 @@
 
 **失败 SOP**：
 
-| 现象 | 排查 |
-|---|---|
-| emoji 变成 `?` 或 `�` | encoding 问题；查 normalize utf-8 链路（`adapters/wechat/db-reader.js` `text_proto` 解码） |
-| 换行变成空格 | sqlcipher 拉出 `BLOB` 没解 protobuf；查 `content-parser.js` line 类型 |
-| 时间戳差 ≥ 1 分钟 | column 误用了 `lastChangeTime` vs `createTime`；查 schema map |
-| 内容前几字对但后半截缺 | message 跨多行没拼；查 `WChatMM` table `Type=49` 长内容 join |
+| 现象                   | 排查                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| emoji 变成 `?` 或 `�`  | encoding 问题；查 normalize utf-8 链路（`adapters/wechat/db-reader.js` `text_proto` 解码） |
+| 换行变成空格           | sqlcipher 拉出 `BLOB` 没解 protobuf；查 `content-parser.js` line 类型                      |
+| 时间戳差 ≥ 1 分钟      | column 误用了 `lastChangeTime` vs `createTime`；查 schema map                              |
+| 内容前几字对但后半截缺 | message 跨多行没拼；查 `WChatMM` table `Type=49` 长内容 join                               |
 
 ---
 
@@ -154,11 +155,11 @@
 
 **步骤**：3 类问题：
 
-| Q | 期望答案形态 |
-|---|---|
+| Q                                                             | 期望答案形态                                              |
+| ------------------------------------------------------------- | --------------------------------------------------------- |
 | A. "上周我和 `<你妈的 WeChat 昵称>` 聊过几次？最后一次说啥？" | 数字 + 最后一条原文摘录 + ≥ 1 citation 指向 message event |
-| B. "我和 `<同事>` 这个月谁说话多？" | 给出消息数对比 + 给出 trend + ≥ 2 citation |
-| C. "我关注的 `<某话题词>` 群最近聊了啥？" | 概括 3-5 条要点 + ≥ 3 citation |
+| B. "我和 `<同事>` 这个月谁说话多？"                           | 给出消息数对比 + 给出 trend + ≥ 2 citation                |
+| C. "我关注的 `<某话题词>` 群最近聊了啥？"                     | 概括 3-5 条要点 + ≥ 3 citation                            |
 
 ```bash
 cc hub ask "上周我和 妈妈 聊过几次？最后一次说啥？" --json | tee /tmp/wechat-ask-A.json
@@ -216,20 +217,20 @@ cc hub ask "上周我和 妈妈 聊过几次？最后一次说啥？" --json | t
 
 **通过判据 / 基准（5 万 messages）**：
 
-| 指标 | 期望 | 失败阈值 |
-|---|---|---|
-| wall clock | ≤ 25 min | > 40 min |
-| RSS 峰值 | ≤ 1.2 GB | > 2.0 GB |
-| vault.db 增量 | ≤ 200 MB | > 500 MB |
-| kg_triples 增量 | ≤ 4× event 数 | — |
-| rag 索引增量 | ≤ event 数（每 event 1 doc） | — |
+| 指标            | 期望                         | 失败阈值 |
+| --------------- | ---------------------------- | -------- |
+| wall clock      | ≤ 25 min                     | > 40 min |
+| RSS 峰值        | ≤ 1.2 GB                     | > 2.0 GB |
+| vault.db 增量   | ≤ 200 MB                     | > 500 MB |
+| kg_triples 增量 | ≤ 4× event 数                | —        |
+| rag 索引增量    | ≤ event 数（每 event 1 doc） | —        |
 
 **失败 SOP**：
 
-| 现象 | 排查 |
-|---|---|
-| wall > 40 min | 检查 `chunkSize` (`adapters/wechat/wechat-adapter.js`)，1k events 一批是上限；查 sqlite WAL fsync 频率 |
-| RSS > 2GB | 检查 `WechatAdapter.sync` 是否在内存里持全部 row；改为 streaming cursor |
+| 现象             | 排查                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| wall > 40 min    | 检查 `chunkSize` (`adapters/wechat/wechat-adapter.js`)，1k events 一批是上限；查 sqlite WAL fsync 频率 |
+| RSS > 2GB        | 检查 `WechatAdapter.sync` 是否在内存里持全部 row；改为 streaming cursor                                |
 | vault.db > 500MB | 检查 message text 是否被过度膨胀（如 protobuf raw 也存 extra）；瘦身 `extra` 只留 normalize-after 字段 |
 
 ---
@@ -285,7 +286,7 @@ cc hub ask "上周我和 妈妈 聊过几次？最后一次说啥？" --json | t
 **步骤**：
 
 1. 手机重启
-2. 跟着 [Frida Setup §2.3](./Adapter_WeChat_SQLCipher_Frida_Setup.md#23-反检测加固可选但推荐) 三件套全开：
+2. 跟着 [Frida Setup §2.3](./Adapter_WeChat_SQLCipher_Frida_Setup.md) 三件套全开：
    - Zygisk enabled
    - DenyList 含 `com.tencent.mm`
    - frida-server 跑 `:13337`（非默认端口）
@@ -304,11 +305,11 @@ cc hub ask "上周我和 妈妈 聊过几次？最后一次说啥？" --json | t
 
 **失败 SOP**：
 
-| 现象 | 排查 |
-|---|---|
-| WeChat 弹"风险" | 升级 Magisk 到最新；考虑 Shamiko module 加强隐藏 |
-| 闪退 | 看 `adb logcat \| grep -i tinker\|sigaction`；通常是 patched frida 没匹配 ABI |
-| 5 min 后退 | 服务端推送式检测；只能等 frida-server patched 社区跟进 |
+| 现象            | 排查                                                                          |
+| --------------- | ----------------------------------------------------------------------------- |
+| WeChat 弹"风险" | 升级 Magisk 到最新；考虑 Shamiko module 加强隐藏                              |
+| 闪退            | 看 `adb logcat \| grep -i tinker\|sigaction`；通常是 patched frida 没匹配 ABI |
+| 5 min 后退      | 服务端推送式检测；只能等 frida-server patched 社区跟进                        |
 
 ---
 
@@ -405,31 +406,31 @@ cc hub ask "上周我和 妈妈 聊过几次？最后一次说啥？" --json | t
 
 收集所有场景的实测数据填表（一次完整跑）：
 
-| 场景 | 指标 | 期望 | 实测 |
-|---|---|---|---|
-| 12.9.1 | 首次 ingest 5w 条 wall clock | ≤ 25 min | |
-| 12.9.1 | 首次 ingest RSS 峰 | ≤ 1.2 GB | |
-| 12.9.1 | vault.db 增量 | ≤ 200 MB | |
-| 12.9.2 | 解密 spot-check (10 条) | 10/10 | |
-| 12.9.3 | ask 单次延迟 (Ollama 7B) | ≤ 8s | |
-| 12.9.4 | citation 详情 sheet 时延 | ≤ 200ms | |
-| 12.9.5 | 大库 5w wall clock | ≤ 25 min | |
-| 12.9.6 | 增量 10 条 wall clock | ≤ 30s | |
-| 12.9.7 | hook recovery 完整循环 | ≤ 5 min | |
-| 12.9.11 | 24h 稳定性 sync 成功率 | ≥ 23/24 | |
-| 12.9.11 | 24h vault.db 净增长 | ≤ 50 MB | |
+| 场景    | 指标                         | 期望     | 实测 |
+| ------- | ---------------------------- | -------- | ---- |
+| 12.9.1  | 首次 ingest 5w 条 wall clock | ≤ 25 min |      |
+| 12.9.1  | 首次 ingest RSS 峰           | ≤ 1.2 GB |      |
+| 12.9.1  | vault.db 增量                | ≤ 200 MB |      |
+| 12.9.2  | 解密 spot-check (10 条)      | 10/10    |      |
+| 12.9.3  | ask 单次延迟 (Ollama 7B)     | ≤ 8s     |      |
+| 12.9.4  | citation 详情 sheet 时延     | ≤ 200ms  |      |
+| 12.9.5  | 大库 5w wall clock           | ≤ 25 min |      |
+| 12.9.6  | 增量 10 条 wall clock        | ≤ 30s    |      |
+| 12.9.7  | hook recovery 完整循环       | ≤ 5 min  |      |
+| 12.9.11 | 24h 稳定性 sync 成功率       | ≥ 23/24  |      |
+| 12.9.11 | 24h vault.db 净增长          | ≤ 50 MB  |      |
 
 ---
 
 ## 4.4 设备 vs 桌面机能力分布
 
-| 任务 | 设备做 | 桌面做 |
-|---|---|---|
-| frida hook + 抓 sqlite3_key | ✅ | ❌ |
-| 读 encrypted DB 并解密 | ❌（不动用户 device 资源） | ✅ |
-| normalize + entity-resolve | ❌ | ✅ |
-| LLM 推理 (Ollama) | ❌ | ✅ |
-| 存 vault.db / kg / rag | ❌ | ✅ |
+| 任务                        | 设备做                     | 桌面做 |
+| --------------------------- | -------------------------- | ------ |
+| frida hook + 抓 sqlite3_key | ✅                         | ❌     |
+| 读 encrypted DB 并解密      | ❌（不动用户 device 资源） | ✅     |
+| normalize + entity-resolve  | ❌                         | ✅     |
+| LLM 推理 (Ollama)           | ❌                         | ✅     |
+| 存 vault.db / kg / rag      | ❌                         | ✅     |
 
 **设备 RSS 增长**：理论上 0（frida-gum 已驻留，每次 sync 桌面只是 RPC 取 key，hook 不重 attach）；实测应 ≤ 30 MB / 24h（frida-server 内部 buffer 漂移）。
 
@@ -443,23 +444,23 @@ cc hub ask "上周我和 妈妈 聊过几次？最后一次说啥？" --json | t
 
 #### Trap A — 模块大小写（sjqz canonical = libWCDB.so 大写）
 
-| 症状 | telemetry 特征 | 修法 |
-|---|---|---|
+| 症状                                                                            | telemetry 特征                                                                          | 修法                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 30s timeout，从来没看到 `hooked` event；frida-message.log 只有 `module-waiting` | `hooked: []`（空数组）+ `errors:` 含 `"libWCDB.so\|libwcdb.so did not load within 30s"` | 检查 `adb shell ls /data/data/com.tencent.mm/lib*/libWCDB.so` 看实际命名。我们已 fallback 两个 case，但 OEM 定制 ROM 可能用其它名（如 `libwcdb_3_3_5.so`）— 加进 `TARGET_MODULES` 数组 |
 
 #### Trap B — sqlite3_key vs sqlite3_key_v2 参数 index 错配
 
-| 症状 | telemetry 特征 | 修法 |
-|---|---|---|
-| 拿到 hex 但 DB open 全 PRAGMA profile 都失败（`WeChatDBReader: failed to open with any pragma profile`）| `keySource: "sqlite3_key_v2"` + `keySig: "v2"` + `keyFormat: "raw-bytes"` 但 `keyLength` 不是 32/64（极端如 4 / 8 — 那是 db name 长度）| 已经修了；如果仍命中说明 v2 签名又变了，agent 的 `argIndicesFor()` 表需新增 case |
-| 拿到 hex 看着像 ASCII 字符（"main\x00..." / "/data/data/..."）| `keySig: "v1"` 但 `keyLength` 极小或 hex 头几字节是 `6d61696e`（"main"）| WeChat 版本用了不同 v1 调用约定（少见，需 hexdump 验证）|
+| 症状                                                                                                     | telemetry 特征                                                                                                                          | 修法                                                                             |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 拿到 hex 但 DB open 全 PRAGMA profile 都失败（`WeChatDBReader: failed to open with any pragma profile`） | `keySource: "sqlite3_key_v2"` + `keySig: "v2"` + `keyFormat: "raw-bytes"` 但 `keyLength` 不是 32/64（极端如 4 / 8 — 那是 db name 长度） | 已经修了；如果仍命中说明 v2 签名又变了，agent 的 `argIndicesFor()` 表需新增 case |
+| 拿到 hex 看着像 ASCII 字符（"main\x00..." / "/data/data/..."）                                           | `keySig: "v1"` 但 `keyLength` 极小或 hex 头几字节是 `6d61696e`（"main"）                                                                | WeChat 版本用了不同 v1 调用约定（少见，需 hexdump 验证）                         |
 
 #### Trap C — Key 格式：ASCII-hex (len=64) vs raw-bytes (len=32) vs ambiguous
 
-| 症状 | telemetry 特征 | 修法 |
-|---|---|---|
-| 拿到 hex 长度 128 字符（双倍编码）| `keyFormat: "raw-bytes"` + `keyLength: 64` | bug — len=64 应走 ascii-hex path。检查 `wechat-key-hook.js` 的 len 判断分支；如果命中说明 `Memory.readCString` 沙箱注入失败回退到 readByteArray 双编码 |
-| `keyFormat: "ambiguous"` 但 DB open 失败 | `keyLength` 既非 32 也非 64（如 16 / 40 / 48）+ telemetry 有 `keyAlt` 字段 | agent 已 emit 两种解释（`hex` + `alt`），但目前 FridaKeyProvider 只 resolve `hex`。如真命中 ambiguous，需 host 改造按 `hex` 失败再试 `alt`（参考 Adapter §18.10 OQ）|
+| 症状                                     | telemetry 特征                                                             | 修法                                                                                                                                                                 |
+| ---------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 拿到 hex 长度 128 字符（双倍编码）       | `keyFormat: "raw-bytes"` + `keyLength: 64`                                 | bug — len=64 应走 ascii-hex path。检查 `wechat-key-hook.js` 的 len 判断分支；如果命中说明 `Memory.readCString` 沙箱注入失败回退到 readByteArray 双编码               |
+| `keyFormat: "ambiguous"` 但 DB open 失败 | `keyLength` 既非 32 也非 64（如 16 / 40 / 48）+ telemetry 有 `keyAlt` 字段 | agent 已 emit 两种解释（`hex` + `alt`），但目前 FridaKeyProvider 只 resolve `hex`。如真命中 ambiguous，需 host 改造按 `hex` 失败再试 `alt`（参考 Adapter §18.10 OQ） |
 
 ### 5.2 telemetry dump 命令
 

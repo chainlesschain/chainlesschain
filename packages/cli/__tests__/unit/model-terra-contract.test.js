@@ -353,14 +353,14 @@ describe("Terra documented contract and cache-write settlement", () => {
     const review = JSON.parse(
       readFileSync(
         new URL(
-          "../fixtures/model-catalog-review-2026-10-29.json",
+          "../fixtures/model-catalog-review-2026-12-20.json",
           import.meta.url,
         ),
         "utf8",
       ),
     );
     expect(reviewModelCatalog(review).localContractPassed).toBe(true);
-    expect(review.upstream).toEqual({ codex: "0.160.0", claude: "2.1.289" });
+    expect(review.upstream).toEqual({ codex: "0.179.0", claude: "2.1.353" });
     review.models[0].pricing.cacheWrite12hMultiplier = 2;
     expect(reviewModelCatalog(review).mismatches).toContainEqual({
       model: identity.model,

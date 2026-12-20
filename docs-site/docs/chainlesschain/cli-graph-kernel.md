@@ -1,6 +1,8 @@
 # Graph Kernel 使用与运维指南
 
-> 适用版本：生产推荐与 npm `latest` 均为 `chainlesschain@0.166.21`（精确发布 SHA `1ff70b7856`）｜核心与只读观测面自 `0.166.0` 起公开，CLI authoritative entry 自 `0.166.7` 完成切换，当前版继续承接 durable history、retirement、quorum HumanTask、受治理 Skill/knowledge evolution 与平台安全边界｜性质：CLI 内置的 canonical 多 Agent 执行内核，不是独立 daemon
+<!-- current-public-release -->
+
+> 适用版本：历史验证基线为 `chainlesschain@0.166.21`（精确发布 SHA `1ff70b7856`）｜核心与只读观测面自 `0.166.0` 起公开，CLI authoritative entry 自 `0.166.7` 完成切换，当前版继续承接 durable history、retirement、quorum HumanTask、受治理 Skill/knowledge evolution 与平台安全边界｜性质：CLI 内置的 canonical 多 Agent 执行内核，不是独立 daemon
 
 ## 概述
 
@@ -57,7 +59,7 @@ Graph Kernel 用同一套耐久语义描述多 Agent 任务依赖、执行分派
 ### 1. 安装生产推荐版
 
 ```bash
-npm install --global "chainlesschain@0.166.21"
+npm install --global chainlesschain@latest
 cc team --help
 ```
 

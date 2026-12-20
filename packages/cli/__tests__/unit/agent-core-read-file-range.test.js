@@ -709,6 +709,9 @@ describe("read_file offset/limit line ranges", () => {
             const feedback = messages.find((m) => m.tool_call_id === "read-24");
             expect(feedback?.content).toContain("limit exceeds 80 lines");
             expect(feedback?.content).toContain("does not block edits");
+            expect(feedback?.content).not.toContain(
+              "Follow the last page cursor",
+            );
           }
           const next =
             index < 24
@@ -747,6 +750,72 @@ describe("read_file offset/limit line ranges", () => {
     expect(results[25].result.content).toContain("value = 1");
     expect(results[26].result.success).toBe(true);
     expect(results[27].result.content).toContain("value = 2");
+  });
+
+  it("allows one bounded readback of an evicted, scoped write after three earlier reviews", async () => {
+    const guard = new ReadFileLoopGuard();
+    const target = join(dir, "f.txt");
+    const context = {
+      cwd: dir,
+      hermeticExecution: true,
+      readFileLoopGuard: guard,
+      fileMutationScope: {
+        exact: true,
+        worktreeRoot: dir,
+        allowedPaths: ["f.txt"],
+      },
+    };
+    const content = Array.from(
+      { length: 105 },
+      (_, i) => `saved line ${i + 1}`,
+    ).join("\n");
+    guard.observeVisibleMessages([]);
+    const write = await executeTool(
+      "write_file",
+      { path: "f.txt", content },
+      context,
+    );
+    expect(write.success).toBe(true);
+    const args = { path: "f.txt", offset: 1, limit: 80 };
+    const read = (offset, limit) =>
+      executeTool("read_file", { path: "f.txt", offset, limit }, context);
+    const show = (page) =>
+      guard.observeVisibleMessages([
+        { role: "tool", content: JSON.stringify(page) },
+      ]);
+    show(await read(1, 64));
+    show(await read(65, 80));
+    for (const [offset, limit] of [
+      [1, 40],
+      [41, 80],
+      [1, 80],
+    ]) {
+      guard.observeVisibleMessages([]);
+      const page = await read(offset, limit);
+      expect(page.readRecovery.action).toBe("context-restore");
+      show(page);
+    }
+    expect(guard.canContinue(target, args)).toBe(false);
+    guard.observeVisibleMessages([]);
+    expect(guard.canContinue(target, { ...args, limit: 220 })).toBe(false);
+    expect(guard.canContinue(target, args)).toBe(true);
+    const denied = await executeTool("read_file", args, {
+      ...context,
+      effectiveAllowedToolNames: [],
+    });
+    expect(denied.error).toBeTruthy();
+    expect(denied.content).toBeUndefined();
+    const page = await read(1, 80);
+    expect(page.readRecovery.action).toBe("context-restore");
+    expect(page.readProgress.newContent).toBe(false);
+    expect(page.content).toContain("saved line 48");
+    expect(page.range.endLine).toBeLessThanOrEqual(80);
+    expect(page.nextRead.offset).toBe(page.range.endLine + 1);
+    expect(guard.canContinue(target, args)).toBe(false);
+    show(page);
+    guard.observeVisibleMessages([]);
+    expect(guard.canContinue(target, args)).toBe(false);
+    expect((await read(1, 80)).contentOmitted).toBe(true);
   });
 
   it("planning between repeated EOF reads cannot evade the incomplete-task stop", async () => {
@@ -1648,6 +1717,44 @@ describe("read_file offset/limit line ranges", () => {
     );
   });
 
+  it("preserves the cursor warning when collapsing a duplicate page", async () => {
+    const first = await read({ offset: 1, limit: 5 });
+    const visible = toolResultForModel("read_file", first, []);
+    const paused = {
+      ...first,
+      readProgress: { newContent: false, nextReadPaused: true },
+      hint: "This cursor is paused during recovery.",
+    };
+    const duplicate = toolResultForModel("read_file", paused, [
+      { role: "tool", tool_call_id: "read-1", content: visible },
+    ]);
+    expect(JSON.parse(duplicate)).toMatchObject({
+      alreadyRead: true,
+      nextRead: first.nextRead,
+      hint: paused.hint,
+      readProgress: paused.readProgress,
+    });
+  });
+
+  it("suggests a focused search when a duplicate page has no next cursor", async () => {
+    const page = await read({ offset: 19, limit: 5 });
+    const visible = toolResultForModel("read_file", page, []);
+    const duplicate = JSON.parse(
+      toolResultForModel("read_file", page, [
+        { role: "tool", tool_call_id: "read-tail", content: visible },
+      ]),
+    );
+
+    expect(duplicate).toMatchObject({
+      alreadyRead: true,
+      previousToolCallId: "read-tail",
+      range: { startLine: 19, endLine: 20, totalLines: 20 },
+    });
+    expect(duplicate.nextRead).toBeUndefined();
+    expect(duplicate.hint).not.toContain("nextRead");
+    expect(duplicate.hint).toContain("search_files");
+  });
+
   it("does not reinject an unchanged page, but rereads after edits or compaction", async () => {
     const first = await read({ offset: 1, limit: 5 });
     const original = toolResultForModel("read_file", first, []);
@@ -1655,13 +1762,15 @@ describe("read_file offset/limit line ranges", () => {
       { role: "tool", tool_call_id: "read-1", content: original },
     ];
     const duplicate = await read({ offset: 1, limit: 5 });
-    expect(
-      JSON.parse(toolResultForModel("read_file", duplicate, messages)),
-    ).toMatchObject({
+    const collapsed = JSON.parse(
+      toolResultForModel("read_file", duplicate, messages),
+    );
+    expect(collapsed).toMatchObject({
       alreadyRead: true,
       previousToolCallId: "read-1",
       nextRead: { offset: 6 },
     });
+    expect(collapsed.hint).toContain("nextRead");
     writeFileSync(join(dir, "f.txt"), "changed content", "utf8");
     const changed = await read({ offset: 1, limit: 5 });
     expect(

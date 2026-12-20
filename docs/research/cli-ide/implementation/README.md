@@ -2,6 +2,7 @@
 
 [返回 CLI / IDE 索引](../README.md)
 
+- [审阅范围、保存、工具调用与长会话恢复（2026-12-20）](./cli-ide-codex-claude-progress-2026-12-20.md)
 - [Web 消息与审批、大文件续读和原生交付验收（2026-12-16）](./cli-ide-codex-claude-progress-2026-12-16.md)
 
 - [交互 Memory 召回开关与诊断等待取消（2026-11-08）](./cli-ide-recall-policy-progress-2026-11-08.md)

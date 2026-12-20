@@ -1,11 +1,12 @@
 # 简介
 
-> CLI **0.166.167** 与 Open VSX **0.37.203** 已公开，插件推荐 CLI **0.166.167**。JetBrains **0.4.216** 已上架，推荐 CLI **0.166.166**；源码 **0.4.217** 推荐 CLI **0.166.167**，尚未发布。可通过 `cc ui` 打开浏览器工作台。 [IDE 配对与商店状态](../chainlesschain/cli-ide-update-2026-11-29-167)
+<!-- current-public-release -->
 
-当前推荐安装入口：
+先安装 Node.js 22.12.0 或更高版本，再打开终端安装 CLI。编辑器内使用前，请核对[插件支持的 CLI 版本与安装渠道](../chainlesschain/ide-plugin)。
 
 ```bash
-npm install -g chainlesschain@0.166.167 --registry https://registry.npmjs.org
+npm install -g chainlesschain@latest --registry https://registry.npmjs.org
+cc --version
 cc setup --skip-download --skip-services
 cc ui
 ```
@@ -14,15 +15,14 @@ cc ui
 
 ## ChainlessChain 是什么?
 
-ChainlessChain 是一个去中心化的个人AI管理平台，整合了知识库管理、去中心化社交和交易辅助三大核心功能。通过U盾/SIMKey硬件加密和完全去中心化的架构，为用户提供军事级的隐私保护和数据安全。
+ChainlessChain 是一个个人 AI 管理平台，整合了知识库管理、社交和交易辅助功能。用户可以选择本地模型或远程服务，并在支持的平台配置 U 盾或 SIMKey。
 
 ## 核心理念
 
 ### 🔐 隐私至上
 
-- **端到端加密**: 所有数据传输采用端到端加密
-- **硬件级安全**: 基于U盾/SIMKey的硬件加密保护
-- **零知识证明**: 服务提供方无法访问用户数据
+- **模型连接** 选择远程模型时，请先确认哪些消息、附件和工具结果会发送到所选服务。
+- **硬件保护** U 盾和 SIMKey 的适用范围取决于客户端、设备与配置。
 
 ### 🌐 完全去中心化
 

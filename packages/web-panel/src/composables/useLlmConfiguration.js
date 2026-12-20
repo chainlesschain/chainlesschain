@@ -82,6 +82,36 @@ export function useLlmConfiguration(ws, providersStore, message) {
       !matches(configForm, loaded.value) ||
       Boolean(configForm.apiKey.trim()),
   );
+  // Bind the hint to the saved target. Never infer limits from the alias alone.
+  const modelHint = computed(() => {
+    const info = loaded.value?.capabilities;
+    if (
+      !info ||
+      connectionDirty.value ||
+      !configForm.model ||
+      configForm.baseUrl !== loaded.value.baseUrl
+    )
+      return "";
+    const source =
+      info.windowSource === "official-model-docs"
+        ? "官方文档"
+        : info.windowSource === "explicit-override"
+          ? "用户指定"
+          : "默认估算";
+    const notes = [
+      `上下文窗口 ${info.contextWindowTokens} tokens（${source}）`,
+    ];
+    if (info.advertisedMaxOutputTokens)
+      notes.push(`标称最大输出 ${info.advertisedMaxOutputTokens} tokens`);
+    const notice = info.retirement;
+    if (notice?.retiredAt)
+      notes.push(
+        `${notice.service} ${notice.state === "retired" ? "已于" : "将于"} ${notice.retiredAt} 退役该模型`,
+      );
+    else if (notice) notes.push("请向当前服务商核对模型退役安排");
+    notes.push("当前账户的实际限制尚未验证");
+    return notes.join("。");
+  });
   const remoteHttp = computed(() => {
     try {
       const url = new URL(configForm.baseUrl);
@@ -99,6 +129,28 @@ export function useLlmConfiguration(ws, providersStore, message) {
     const safe = {};
     for (const key of [...connectionKeys, "hasKey", "temperature", "maxTokens"])
       safe[key] = snapshot[key];
+    const info = snapshot.capabilities;
+    if (
+      Number.isSafeInteger(info?.contextWindowTokens) &&
+      info.contextWindowTokens > 0
+    ) {
+      const {
+        contextWindowTokens,
+        windowSource,
+        advertisedMaxOutputTokens,
+        retirement,
+      } = info;
+      safe.capabilities = {
+        contextWindowTokens,
+        windowSource,
+        advertisedMaxOutputTokens,
+        retirement: retirement && {
+          state: retirement.state,
+          service: retirement.service,
+          retiredAt: retirement.retiredAt,
+        },
+      };
+    }
     loaded.value = safe;
     savedConnections.value =
       snapshot.savedConnections || savedConnections.value;
@@ -289,6 +341,7 @@ export function useLlmConfiguration(ws, providersStore, message) {
 
   return {
     configForm,
+    modelHint,
     configLoading,
     configSaving,
     configReady,

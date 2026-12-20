@@ -2,7 +2,15 @@
 
 <!-- current-public-release -->
 
-本轮的独立验收保留断言差异附近的内容。获授权的 36+9 评估记录首轮结果，每次修正都由同一入口提交并重新验收，最多三次。
+安装和通道状态见[插件指南](./ide-plugin)与[各平台安装](./installation)。独立验收保留断言差异附近的内容。获授权的 36+9 评估记录首轮结果，每次修正都由同一入口提交并重新验收，最多三次。
+
+**后台会话分页勘误**　2026-09-14 的增量记录误写了命令名和分页参数。CLI `0.166.48` 和当前 npm 版都使用 `cc daemon status`。先运行以下查询。
+
+```bash
+cc daemon status --all --limit 20 --json
+```
+
+若返回非空 `nextCursor`，下一页使用 `cc daemon status --all --limit 20 --cursor <nextCursor> --json`，将占位符替换为上一次返回的完整游标。省略 `--all` 可只看活动会话。普通对话历史请用 `cc session list`。详见[后台 Agent](./cli-background-agents)。
 
 ## CLI 0.166.191 历史发行（2026-12-18）
 
@@ -463,7 +471,7 @@ source 配置中的 `requiredBoundaries` 当前只接受 `filesystem` 和 `netwo
 
 ## 在 IDE 中查看质量、插件、Worktree 与 Agent Teams
 
-Open VSX 当前公开 VS Code `0.37.134`，JetBrains Marketplace 当前公开 `0.4.152`。两端推荐 CLI `0.166.89`：
+本节以 Open VSX `0.37.134`、JetBrains `0.4.152` 和 CLI `0.166.89` 的历史组合说明相关功能。当前安装要求见 [IDE 插件指南](./ide-plugin)。
 
 - 质量上下文只发送有界的测试结果、覆盖率与调试器快照，并标注新鲜度；VS Code Notebook 使用当前 notebook 的真实执行上下文。
 - Installation Doctor 会同时检查 Node/Java、managed CLI 与插件 registry 离线恢复状态，不从工作区目录探测可执行文件。

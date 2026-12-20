@@ -5,6 +5,12 @@ import {
 } from "../../src/repl/review-args.js";
 
 describe("parseReviewReplArgs", () => {
+  it("suggests a supported single-pass alternative for high --fix", () => {
+    expect(parseReviewReplArgs("high --fix").errors[0]).toContain(
+      "/review medium --fix",
+    );
+    expect(parseReviewReplArgs("medium --fix").errors).toEqual([]);
+  });
   it("defaults to working-tree review, no flags", () => {
     const { opts, errors } = parseReviewReplArgs("");
     expect(errors).toEqual([]);

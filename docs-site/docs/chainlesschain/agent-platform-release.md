@@ -421,7 +421,7 @@ CLI 发行 SHA 为 `23afea300b`，其 [CLI CI](https://github.com/chainlesschain
 
 JetBrains `0.4.153` 的[标签发布](https://github.com/chainlesschain/chainlesschain/actions/runs/37414370365)成功；公共 API 确认 `approve/listed=true`、`hidden=false`。独立下载 ZIP 的版本和 plugin ID 已核验，CI 归档原始文件内容全部与公开 ZIP 一致；压缩归档的整体字节不同，不据此声称作者签名已配置。Microsoft Marketplace 未发行；官方 VS Code 从 Open VSX 下载 VSIX 后使用“从 VSIX 安装”。
 
-## 0.166.90 升级步骤
+## 历史升级步骤（0.166.90）
 
 ```bash
 npm i -g chainlesschain@0.166.90 --registry https://registry.npmjs.org
@@ -681,7 +681,7 @@ Open VSX `0.37.92` 与 JetBrains Marketplace `0.4.119` 已公开并推荐 CLI `0
 全新安装后先核对版本与能力面，再按需进入交互 Agent：
 
 ```bash
-npm install --global chainlesschain@0.166.132 --registry https://registry.npmjs.org
+npm install --global chainlesschain@latest --registry https://registry.npmjs.org
 cc --version
 cc agent --capabilities
 cc agent
@@ -692,12 +692,12 @@ cc agent
 ### CLI
 
 ```bash
-npm install --global chainlesschain@0.166.132 --registry https://registry.npmjs.org
+npm install --global chainlesschain@latest --registry https://registry.npmjs.org
 cc --version
 cc agent --capabilities
 ```
 
-`cc --version` 预期输出 `0.166.132`。`cc agent --capabilities` 应能执行，但其中某项显示 disabled/unavailable 可能只是当前宿主没有注入生产 authority，不应以测试密钥或环境变量绕过。
+将 `cc --version` 与 `npm view chainlesschain version --registry https://registry.npmjs.org` 的输出进行比较。如果 `cc agent --capabilities` 显示 disabled 或 unavailable，请检查宿主是否已配置对应的生产权限，不要使用测试密钥绕过。
 
 ### SDK 与协议
 
@@ -715,18 +715,18 @@ python -m pip install chainlesschain-agent-sdk==0.2.9
 
 ## 配置参考
 
-| 目标           | 配置或命令                                              | 当前边界                                                              |
-| -------------- | ------------------------------------------------------- | --------------------------------------------------------------------- |
-| 普通本地 Agent | `cc agent`                                              | 默认禁网 `workspace-write`，不探测 Docker                             |
-| 显式容器隔离   | CLI flag、settings 或 managed policy                    | 引擎不可用时失败关闭                                                  |
-| Skill 候选合成 | `cc learning synthesize --json`                         | 缺可信 LLM/store/evaluator/active roots 时 unavailable                |
-| Workbench      | `cc evolution workbench ...`                            | 缺 trusted deployment host 时 unavailable                             |
-| 知识冲突审核   | `cc evolution knowledge ...`                            | 只返回删节投影；merge 由宿主复核                                      |
-| Skill 检索     | `cc skill search ...`                                   | 命中不等于安装或晋升                                                  |
-| Jev 决策试点   | `cc agent --session <id> --decision-mode shadow -p ...` | 默认关闭；需要 TypeSafe 凭据；shadow 不改变路由                       |
-| Agent 能力     | `cc agent --capabilities`                               | 显示能力不等于 production composition 已启用                          |
-| IDE 安装       | Open VSX / JetBrains Marketplace                        | Open VSX `0.37.170` 与 JetBrains `0.4.187` 均推荐公开 CLI `0.166.132` |
-| 更新检查       | `npm view chainlesschain version`                       | 应从官方 npm registry 回读                                            |
+| 目标           | 配置或命令                                              | 当前边界                                                    |
+| -------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
+| 普通本地 Agent | `cc agent`                                              | 默认禁网 `workspace-write`，不探测 Docker                   |
+| 显式容器隔离   | CLI flag、settings 或 managed policy                    | 引擎不可用时失败关闭                                        |
+| Skill 候选合成 | `cc learning synthesize --json`                         | 缺可信 LLM/store/evaluator/active roots 时 unavailable      |
+| Workbench      | `cc evolution workbench ...`                            | 缺 trusted deployment host 时 unavailable                   |
+| 知识冲突审核   | `cc evolution knowledge ...`                            | 只返回删节投影；merge 由宿主复核                            |
+| Skill 检索     | `cc skill search ...`                                   | 命中不等于安装或晋升                                        |
+| Jev 决策试点   | `cc agent --session <id> --decision-mode shadow -p ...` | 默认关闭；需要 TypeSafe 凭据；shadow 不改变路由             |
+| Agent 能力     | `cc agent --capabilities`                               | 显示能力不等于 production composition 已启用                |
+| IDE 安装       | Open VSX / JetBrains Marketplace                        | 按[插件指南](./ide-plugin)核对各商店公开版本及 CLI 兼容要求 |
+| 更新检查       | `npm view chainlesschain version`                       | 应从官方 npm registry 回读                                  |
 
 - candidate 创建、Wiki 更新或 Memory 接受都不授予 active 写权限。
 - 客户端 option、环境变量和本地测试密钥不能创建 production composition。
@@ -766,19 +766,19 @@ PDH 三平台各 4482 项通过、0 失败，125 项显式停用的历史测试�
 
 ## 故障排查
 
-**`unknown command 'agent'`**：这通常是旧版公共安装与 Session Core 导出不匹配。升级到本轮公开 CLI `0.166.132`，再运行 `cc agent --capabilities`。
+**出现 `unknown command 'agent'` 时**，先确认终端实际调用的 CLI 路径。升级后重启宿主，再运行 `cc agent --capabilities`。
 
 **npm 镜像返回 E404**：显式使用官方 registry：
 
 ```bash
-npm install --global chainlesschain@0.166.132 --registry https://registry.npmjs.org
+npm install --global chainlesschain@latest --registry https://registry.npmjs.org
 ```
 
-**官方 VS Code 搜不到扩展**：Microsoft Marketplace 尚未公开；从 Open VSX 下载 `0.37.170` VSIX。
+**官方 VS Code 搜不到扩展时**，从 [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide) 下载公开 VSIX，然后执行 **Extensions: Install from VSIX...**。
 
-**JetBrains 版本过旧**：本轮已核验公开版本为 `0.4.187`；若本机搜索仍显示旧版，刷新插件列表并确认 IDE 版本至少为 2024.2。
+**JetBrains 只显示旧版本时**，刷新 Marketplace 列表并核对 IDE 的兼容范围。商店审核通过前，请继续使用已公开的兼容版本。
 
-**普通启动仍检查 Docker**：确认 `cc --version` 为 `0.166.132`，再检查 CLI flag、settings 或 managed policy 是否显式选择容器隔离。
+**普通启动仍检查 Docker 时**，先核对 `cc --version`，再检查命令行参数、设置或托管策略是否显式选择容器隔离。
 
 **Workbench/Knowledge 提示 trusted deployment host required**：当前进程未接入部署治理宿主。保持失败闭合，由管理员配置 identity/policy/ledger/KMS authority；不要回退到本地直写。
 

@@ -260,10 +260,32 @@ export const DOCUMENTED_OPENAI_MODELS = Object.freeze({
   ),
 });
 
+// This revision only updates static limits. Request caps still come from
+// provider-options and resolveAgentOutputBudget.
+const CLAUDE_DECEMBER_LIMITS = Object.freeze({
+  catalogVersion: "2026-12-20",
+  reviewedAt: "2026-12-20",
+  contextWindowTokens: 1000000,
+  advertisedMaxOutputTokens: 128000,
+});
+const CLAUDE_OVERVIEW = "https://platform.claude.com/docs/en/models/overview";
+
 export const DOCUMENTED_ANTHROPIC_MODELS = Object.freeze({
+  "claude-fable-5-2": Object.freeze({
+    ...CLAUDE_DECEMBER_LIMITS,
+    pricing: Object.freeze({ in: 8, out: 40 }),
+    pricingTerms: Object.freeze({
+      cacheReadMultiplier: 0.025,
+      cacheWriteMultiplier: 1.25,
+      cacheWrite1hMultiplier: 2,
+    }),
+    sources: Object.freeze([
+      CLAUDE_OVERVIEW,
+      "https://platform.claude.com/docs/en/about-claude/pricing",
+    ]),
+  }),
   "claude-haiku-5-5": Object.freeze({
-    contextWindowTokens: 1000000,
-    advertisedMaxOutputTokens: 128000,
+    ...CLAUDE_DECEMBER_LIMITS,
     reasoningEfforts: Object.freeze(["low", "medium", "high", "xhigh", "max"]),
     defaultReasoningEffort: "medium",
     adaptiveThinkingDefault: true,
@@ -280,28 +302,28 @@ export const DOCUMENTED_ANTHROPIC_MODELS = Object.freeze({
       serviceMultipliers: Object.freeze({ standard: 1, default: 1 }),
     }),
     sources: Object.freeze([
+      CLAUDE_OVERVIEW,
       "https://platform.claude.com/docs/en/models/haiku-5-5/overview",
       "https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide",
       "https://platform.claude.com/docs/en/about-claude/pricing",
     ]),
   }),
   "claude-sonnet-5-5": Object.freeze({
-    contextWindowTokens: 1000000,
-    advertisedMaxOutputTokens: null,
+    ...CLAUDE_DECEMBER_LIMITS,
     pricing: Object.freeze({ in: 2, out: 10 }),
     pricingTerms: Object.freeze({ cacheReadMultiplier: 0.05 }),
     sources: Object.freeze([
+      CLAUDE_OVERVIEW,
       "https://code.claude.com/docs/en/changelog#2-1-284",
       "https://platform.claude.com/docs/en/about-claude/pricing",
     ]),
   }),
   "claude-opus-5-5": Object.freeze({
-    contextWindowTokens: 1000000,
-    // The release notes establish the window and pricing, not an output cap.
-    advertisedMaxOutputTokens: null,
+    ...CLAUDE_DECEMBER_LIMITS,
     pricing: Object.freeze({ in: 4, out: 20 }),
     pricingTerms: Object.freeze({ cacheReadMultiplier: 0.05 }),
     sources: Object.freeze([
+      CLAUDE_OVERVIEW,
       "https://code.claude.com/docs/en/changelog#2-1-280",
     ]),
   }),

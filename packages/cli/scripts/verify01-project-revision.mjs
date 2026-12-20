@@ -26,6 +26,8 @@ import {
   NATIVE_TASK_ERRATA_21,
   NATIVE_TASK_ERRATA_22,
   NATIVE_TASK_ERRATA_23,
+  NATIVE_TASK_ERRATA_24,
+  NATIVE_TASK_ERRATA_25,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -48,6 +50,8 @@ export {
   NATIVE_TASK_ERRATA_21,
   NATIVE_TASK_ERRATA_22,
   NATIVE_TASK_ERRATA_23,
+  NATIVE_TASK_ERRATA_24,
+  NATIVE_TASK_ERRATA_25,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -410,6 +414,24 @@ const taskErrata23 = {
     "结构化问题的消息须带 elicitation: true。草稿字段描述与 schema 使用同一声明顺序，分别核对字段行和行内控件。数组枚举的每个选项各渲染一个 checkbox，布尔字段另有自己的 checkbox。",
 };
 
+const taskErrata24 = {
+  ...taskErrata23,
+  "verify-06":
+    taskErrata23["verify-06"] +
+    "保留 Orchestrator 自身的分解与分派方法，以及路由器的真实准入检查。可用离线替身接收后续的 agentRouter.dispatch 调用。正例须分别断言分解阶段确实调用了离线模型依赖、开始通知确实发出。分解证据须能区别于整项任务回退或后续分派调用。无需任务最终执行成功。",
+};
+
+const taskErrata25 = {
+  ...taskErrata24,
+  "verify-08":
+    taskErrata24["verify-08"] +
+    "至少一个分支通过公开的会话历史前缀投影建立。父会话已有后续消息时，在下一条用户消息之前截断，保留非空且短于完整父历史的前缀。核对该分支不含截止位置之后的父消息，两个分支新增的消息只出现在各自的正文中。验证历史归属时保持消息内容相同，只改变有效父会话。",
+  "verify-28": taskErrata24["verify-28"].replace(
+    "可选 select 的空占位项只显示在 DOM 中。提交时省略这个字段；显式选择有效选项后在提交对象中核对其值。",
+    "使用项目的结构化表单渲染器生成控件并触发表单提交。草稿 fields 可以保存控件空值，省略字段的要求针对表单生成的最终答案。核对未选择时答案中没有该可选 select 字段，显式选择有效选项后答案中有对应值。用实际提交结果作断言，不能自行拼装被测答案。",
+  ),
+};
+
 const additionalSources15 = {
   "verify-01": ["llm-channel-presets.js", "lk-model-catalog.json"],
   "verify-02": ["lk-model-catalog.json"],
@@ -442,6 +464,8 @@ export function isUnattendedTaskErrata(errata) {
     NATIVE_TASK_ERRATA_21,
     NATIVE_TASK_ERRATA_22,
     NATIVE_TASK_ERRATA_23,
+    NATIVE_TASK_ERRATA_24,
+    NATIVE_TASK_ERRATA_25,
   ].includes(errata);
 }
 
@@ -490,6 +514,8 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_21, taskErrata21],
   [NATIVE_TASK_ERRATA_22, taskErrata22],
   [NATIVE_TASK_ERRATA_23, taskErrata23],
+  [NATIVE_TASK_ERRATA_24, taskErrata24],
+  [NATIVE_TASK_ERRATA_25, taskErrata25],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
@@ -498,10 +524,18 @@ function applyNativeTaskEdition(task, errata) {
   if (unattended) task.taskErrata = errata;
   if (additionalSourcePaths[task.id])
     task.sourcePaths.push(...additionalSourcePaths[task.id]);
+  if (errata === NATIVE_TASK_ERRATA_25 && task.id === "verify-08")
+    task.sourcePaths.push("packages/cli/src/lib/session-transcript-history.js");
+  if (errata === NATIVE_TASK_ERRATA_25 && task.id === "verify-28")
+    task.sourcePaths.push(
+      "packages/vscode-extension/src/chat/elicitation-form.js",
+    );
   const revisedDraftPersistence = [
     NATIVE_TASK_ERRATA_21,
     NATIVE_TASK_ERRATA_22,
     NATIVE_TASK_ERRATA_23,
+    NATIVE_TASK_ERRATA_24,
+    NATIVE_TASK_ERRATA_25,
   ].includes(errata);
   if (revisedDraftPersistence && task.id === "verify-27")
     task.sourcePaths.push("packages/vscode-extension/src/chat/draft-store.js");
@@ -523,6 +557,8 @@ function applyNativeTaskEdition(task, errata) {
     NATIVE_TASK_ERRATA_21,
     NATIVE_TASK_ERRATA_22,
     NATIVE_TASK_ERRATA_23,
+    NATIVE_TASK_ERRATA_24,
+    NATIVE_TASK_ERRATA_25,
   ].includes(errata);
   if (lkBilling)
     for (const file of additionalSources15[task.id] ?? [])

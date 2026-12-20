@@ -437,8 +437,8 @@ REDIS_HOST=localhost:6379
 
 ### 12. 测试覆盖
 
-- 累计 **14,800+** 测试
-- 首次安装后运行 `cc test` 或 `npx vitest run tests/unit/` 抽查
+- 首次安装后运行 `cc --version` 和 `cc doctor`，核对版本并诊断依赖。
+- 从源码开发时，在 `packages/cli` 目录运行 `npm test`。
 - CI：`.github/workflows/test.yml`
 
 ### 13. 安全考虑

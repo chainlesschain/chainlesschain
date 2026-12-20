@@ -28,14 +28,14 @@ ChainlessChain 桌面端从 v5.0.2.34 起把 UI 整体切到 "**对话优先 + �
 
 ## 2. 核心特性
 
-| 特性              | 说明                                                                                     |
-| ----------------- | ---------------------------------------------------------------------------------------- |
-| Chat-First        | 所有交互（查笔记、发消息、签交易、调 LLM、管理空间）都从 Composer 的一句话开始           |
-| 三区冻结布局      | 左 Spaces / 中 Conversation + Composer / 右 Artifacts，三区固定不可拖拽，避免 UI 漂移    |
-| 插件化扩展        | 7 类 UI 扩展点 + 5 类企业能力贡献点，按 `priority` 降序选胜者                            |
-| 企业级 3 路径定制 | 私有 Registry / `.ccprofile` 签名包 / MDM 推送，不改内核即可整体换品牌 + 换 LLM + 换存储 |
-| 签名验证链        | 所有企业插件 ed25519 签名 + 每插件 sha256，客户端 `trustedPublicKeys` 白名单拉起         |
-| AdminConsole      | `Ctrl+Shift+A` / `/admin` / 状态栏齿轮三路径打开，4 标签页实时显示生效贡献               |
+| 特性              | 说明                                                                                         |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| Chat-First        | 所有交互（查笔记、发消息、签交易、调 LLM、管理空间）都从 Composer 的一句话开始               |
+| 三区冻结布局      | 左 Spaces / 中 Conversation + Composer / 右 Artifacts，三区固定不可拖拽，避免 UI 漂移        |
+| 插件化扩展        | 7 类 UI 扩展点 + 5 类企业能力贡献点，按 `priority` 降序选胜者                                |
+| 企业级 3 路径定制 | 企业宿主可接入私有 Registry、`.ccprofile` 签名包或 MDM，按部署策略更换品牌、模型与存储插件。 |
+| 签名验证链        | 所有企业插件 ed25519 签名 + 每插件 sha256，客户端 `trustedPublicKeys` 白名单拉起             |
+| AdminConsole      | `Ctrl+Shift+A` / `/admin` / 状态栏齿轮三路径打开，4 标签页实时显示生效贡献                   |
 
 ## 3. 系统架构
 
@@ -67,14 +67,14 @@ ChainlessChain 桌面端从 v5.0.2.34 起把 UI 整体切到 "**对话优先 + �
 - **Shell 骨架**（`src/renderer/shell/*.vue`）— 冻结的三区 + 状态栏，只负责布局与事件总线，不含业务。
 - **扩展点注册表**（`src/main/plugin-system/extension-point-registry.js`）— 收集所有插件贡献，按 `priority` 降序对外暴露。
 - **分发层**（`src/renderer/shell/slash-dispatch.ts` + `widget-registry.ts`）— 把 plugin 声明的字符串 `handler` / `component` 映射到运行时行为。
-- **企业覆盖链**（Registry / `.ccprofile` / MDM）— 让企业 Profile（priority 100）盖过默认（priority 10）。
+- **企业覆盖链**（Registry / `.ccprofile` / MDM）— 已接入的宿主在插件加载时按扩展点的优先级选择提供方。
 
 ## 4. 系统定位
 
 ChainlessChain 桌面 v6 壳定位为"**个人 AI 工作站 + 企业可整包交付的 Electron 平台**"：
 
 - **给个人用户**：用一个统一的对话入口替代十几个功能页面，降低认知成本；所有数据留在本地（SQLCipher AES-256 + U-Key 硬件签名）。
-- **给企业 IT**：无需 fork 源代码，直接签发 `.ccprofile`（或走 MDM）就能替换品牌、LLM、存储、审计链路，客户端代码零修改。
+- **给企业 IT**：在已支持企业 Profile 的桌面版本中，可通过签名包或 MDM 部署品牌、LLM、存储和审计插件。
 - **给插件开发者**：`plugin.json` 声明一次贡献（UI 扩展点 + 能力贡献），既能进社区市场，又能被企业打包复用。
 
 它不是 Web 应用，也不是通用 LLM 客户端 —— 它是"**对话驱动 + 硬件安全 + 企业可定制**"这三角中间的唯一完整实现。
@@ -112,21 +112,23 @@ ChainlessChain 桌面 v6 壳定位为"**个人 AI 工作站 + 企业可整包交
 
 ### 5.4 企业定制 3 路径
 
+以下是桌面企业集成方案。只有接入相应服务并配置了信任策略的桌面宿主才能应用企业 Profile。普通用户请先向管理员确认该客户端支持哪种下发方式。
+
 1. **私有 Registry** — 企业内网跑 Plugin Registry，签名发布品牌 / 主题 / LLM / 审计插件；客户端凭 `trustedPublicKeys` 白名单拉取并验签。
-2. **.ccprofile（Enterprise Profile）** — 把一批插件打包成一个签名文件（ed25519 over canonicalized-JSON + 每插件 sha256），一键换品牌 + 主题 + LLM + 存储 + 审计。
-3. **MDM 推送** — 企业 IT 通过中央 MDM 服务器指派 profile；客户端启动时拉取 → 校验 → 解包到覆盖目录，高 `priority` 贡献自动胜出内置默认。
+2. **.ccprofile（Enterprise Profile）** — 将企业插件打包成一个签名文件，签名覆盖清单，清单中包含各插件的 SHA-256 摘要。
+3. **MDM 推送** — 企业 IT 为设备指派 Profile，已接入的宿主拉取并校验后，将通过验证的内容提供给插件管理器。
 
 ## 6. 技术架构
 
-| 层                 | 技术                                            | 说明                                                                                                        |
-| ------------------ | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Shell 渲染器       | Vue 3.4 + TypeScript 5.9.3 + Ant Design Vue 4.1 | `src/renderer/shell/*.vue`，ES6 import                                                                      |
-| 状态管理           | Pinia 2.1.7                                     | 51 个 store；壳只用 `shell` / `space` / `conversation` 三个                                                 |
-| Shell 扩展桥       | IPC + `window.electronAPI.plugin.*`             | `getRegistered*` / `getActive*` 共 12 个只读查询通道                                                        |
-| 插件系统（主进程） | Node CommonJS                                   | `src/main/plugin-system/` 下 `PluginManager` / `PluginLoader` / `PluginRegistry` / `ExtensionPointRegistry` |
-| 企业覆盖           | MDM Manager + Profile Installer                 | `src/main/mdm/*.js`，ed25519 签名 + 每插件 sha256 校验                                                      |
-| 内置插件载入       | `loadFirstPartyPlugins()`                       | `src/main/plugins-builtin/`，跳过 DB / 沙箱 / 权限                                                          |
-| Shell Dispatcher   | `slash-dispatch.ts` + `widget-registry.ts`      | P6 新增，字符串 handler/component → 运行时回调                                                              |
+| 层                 | 技术                                            | 说明                                                                         |
+| ------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------- |
+| Shell 渲染器       | Vue 3.4 + TypeScript 5.9.3 + Ant Design Vue 4.1 | `src/renderer/shell/*.vue`，ES6 import                                       |
+| 状态管理           | Pinia 2.1.7                                     | 51 个 store；壳只用 `shell` / `space` / `conversation` 三个                  |
+| Shell 扩展桥       | IPC + `window.electronAPI.plugin.*`             | `getRegistered*` / `getActive*` 共 12 个只读查询通道                         |
+| 插件系统（主进程） | Node CommonJS                                   | `src/main/plugins/` 中的 `PluginManager`、`PluginLoader` 与 `PluginRegistry` |
+| 企业覆盖           | 企业 Profile 与 MDM                             | `src/main/enterprise/` 中的 `profile-packager.js` 和 `mdm-manager.js`        |
+| 内置插件载入       | `loadFirstPartyPlugins()`                       | `src/main/plugins-builtin/`，跳过 DB / 沙箱 / 权限                           |
+| Shell Dispatcher   | `slash-dispatch.ts` + `widget-registry.ts`      | P6 新增，字符串 handler/component → 运行时回调                               |
 
 ## 7. 系统特点
 
@@ -163,41 +165,30 @@ ChainlessChain 桌面 v6 壳定位为"**个人 AI 工作站 + 企业可整包交
 
 ### 10.1 用户端配置
 
-位置：`%APPDATA%\chainlesschain-desktop-vue\.chainlesschain\config.json`
+以下为桌面壳配置片段示意。部署企业插件时，请由管理员提供与宿主兼容的地址、设备标识和受信任的公钥。不要将企业私钥写进用户配置。
 
 ```json
 {
   "shell": {
-    "route": "/v2", // 进入 v6 壳；"/" 为旧 dashboard
+    "route": "/v2",
     "defaultSpace": "personal",
     "statusBar": { "visible": true },
     "artifactPanel": { "defaultOpen": false }
-  },
-  "plugins": {
-    "trustedPublicKeys": ["ed25519:BASE64-PUBLIC-KEY-OF-COMPANY"],
-    "registryUrl": "https://plugins.acme.corp/v1",
-    "mdmProfileUrl": "https://mdm.acme.corp/api/profile"
   }
 }
 ```
 
 ### 10.2 企业 Profile 样例（`.ccprofile`）
 
-```json
-{
-  "name": "acme-corporate",
-  "version": "1.0.0",
-  "priority": 100,
-  "plugins": [
-    { "id": "brand-acme", "sha256": "abc…" },
-    { "id": "ai-openai-gateway", "sha256": "def…" },
-    { "id": "audit-splunk", "sha256": "ghi…" }
-  ],
-  "signature": "ed25519:BASE64-SIG-OVER-CANONICALIZED-JSON"
-}
-```
+企业桌面宿主通过 `profile-packager.js` 打包和校验文件。以更换模型网关为例，管理员收到的文件包括以下三部分。
 
-下发后启动时 `MDMManager.applyPinnedProfile()` → `PluginManager.setMDMExtractDir(dir)` → 解包到覆盖目录 → `ExtensionPointRegistry` 按 priority 重选胜者。
+| 字段              | 核对内容                                                               |
+| ----------------- | ---------------------------------------------------------------------- |
+| `manifest`        | Profile 标识、版本、签发方，以及每个插件的标识、版本和 SHA-256 摘要。  |
+| `signature`       | 签名算法 `ed25519`、签名值与公钥。应与管理员预先配置的受信任公钥匹配。 |
+| `payload.plugins` | 以插件 ID 为键的插件清单和文件内容，例如网关插件 `ai-acme-gateway`。   |
+
+只有企业宿主接入了 MDM 并在插件管理器初始化前应用了 Profile，已验证的插件目录才会参与启动加载。请按[下发流程](#_16-4-通过-mdm-强制推送)核对实际结果。
 
 ## 11. 性能指标
 
@@ -229,15 +220,15 @@ ChainlessChain 桌面 v6 壳定位为"**个人 AI 工作站 + 企业可整包交
 
 ## 13. 安全考虑
 
-| 威胁                          | 缓解                                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------------ |
-| **恶意插件注入 UI**           | 必须 ed25519 签名 + `trustedPublicKeys` 白名单；内置插件虽跳过沙箱但源码随安装包走         |
-| **Profile 篡改**              | `.ccprofile` 签名 over canonicalized-JSON + 每插件 sha256；任一字节修改即验签失败          |
-| **MDM 服务器被替换**          | `mdmProfileUrl` 锁 TLS + 返回内容仍需 `trustedPublicKeys` 验签                             |
-| **AdminConsole 被未授权打开** | 三路径统一检查 `admin` 权限；无权限账户的 `Ctrl+Shift+A` / `/admin` 都会静默拒绝           |
-| **扩展点越权**                | UI 贡献只能渲染，不能直接访问 IPC；能力贡献经 `ProviderHost` 二次包装后才暴露给壳          |
-| **本地数据泄漏**              | SQLCipher AES-256 + U-Key 硬件解锁；插件只能通过 `data-storage` provider 访问，无法直开 DB |
-| **xss via Composer**          | Composer 只接受文本 + 严格转义；`/` 和 `@` 命令解析走白名单                                |
+| 威胁                          | 缓解                                                                                                        |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **恶意插件注入 UI**           | 必须 ed25519 签名 + `trustedPublicKeys` 白名单；内置插件虽跳过沙箱但源码随安装包走                          |
+| **Profile 篡改**              | 通过 `loadProfile` 验证清单签名及各插件文件摘要。校验失败时停止应用。                                       |
+| **MDM 服务器被替换**          | 企业宿主应使用受信任的 HTTPS 服务并提供非空 `trustedPublicKeys`。只做文件签名校验不能确定签发方属于本企业。 |
+| **AdminConsole 被未授权打开** | 三路径统一检查 `admin` 权限；无权限账户的 `Ctrl+Shift+A` / `/admin` 都会静默拒绝                            |
+| **扩展点越权**                | UI 贡献只能渲染，不能直接访问 IPC；能力贡献经 `ProviderHost` 二次包装后才暴露给壳                           |
+| **本地数据泄漏**              | SQLCipher AES-256 + U-Key 硬件解锁；插件只能通过 `data-storage` provider 访问，无法直开 DB                  |
+| **xss via Composer**          | Composer 只接受文本 + 严格转义；`/` 和 `@` 命令解析走白名单                                                 |
 
 ## 14. 故障排除
 
@@ -254,9 +245,9 @@ ChainlessChain 桌面 v6 壳定位为"**个人 AI 工作站 + 企业可整包交
 
 ### 14.3 企业 Profile 不生效
 
-- `AdminConsole → 概览` 看当前 theme priority；若仍是 `chainlesschain-default@10`，profile 没解包成功
-- 查主进程日志搜 `MDMManager.applyPinnedProfile` / `verifyProfileSignature`
-- 确认 `config.json` 的 `trustedPublicKeys` 包含签发方 key
+- 请管理员确认设备已有指派，核对 `MDMManager.getStatus()` 记录的设备 ID、最近指派与最近应用的 Profile ID。
+- `applyPinnedProfile()` 返回 `no-assignment` 时检查服务端指派，返回 `sync-failed` 时检查网络、下载地址和文件摘要。
+- 若签名或插件文件校验失败，请联系签发方重新核对发布文件和受信任公钥。不要清空公钥列表来跳过签发方检查。
 
 ### 14.4 `/admin` 命令回车后无动作
 
@@ -290,17 +281,20 @@ desktop-app-vue/src/renderer/shell/
 
 ### 15.2 主进程插件系统
 
-```
-desktop-app-vue/src/main/plugin-system/
-  plugin-manager.js           # PluginManager + getPluginManager
-  plugin-loader.js            # 内置 / registry / profile 三路加载
-  plugin-registry.js          # 社区市场 registry client
-  extension-point-registry.js # 7 UI × 5 provider 注册 + priority 选胜
-  mdm-manager.js              # MDM profile 拉取 + 验签 + 解包
-  profile-verifier.js         # ed25519 + sha256 校验
+```text
+desktop-app-vue/src/main/
+  plugins/
+    plugin-manager.js       # 管理插件，设置 MDM 解包目录
+    plugin-loader.js        # 加载插件
+    plugin-registry.js      # 插件注册表
+  enterprise/
+    mdm-manager.js          # 查询设备指派、同步和应用 Profile
+    profile-packager.js     # 打包、验证签名和文件摘要、解包
 ```
 
 ### 15.3 13 个内置插件
+
+下列为 13 个示例。完整清单以所安装桌面版本和启用的插件为准。
 
 ```
 desktop-app-vue/src/main/plugins-builtin/
@@ -362,19 +356,17 @@ registerSlashHandler("my-notes:createNote", async (ctx) => {
 
 ### 16.3 用 `.ccprofile` 换默认 LLM
 
-1. 把企业 OpenAI-compatible 网关包装成插件 `ai-acme-gateway`（贡献 `provider.llm`，priority 100）。
-2. 用 ed25519 私钥对 canonicalized-JSON profile 签名：
-   ```bash
-   cc profile build --out acme.ccprofile \
-     --plugin ai-acme-gateway \
-     --priority 100 \
-     --sign-key company.pem
-   ```
-3. 分发 `acme.ccprofile` 给员工，客户端启动自动解包；AdminConsole → "概览" 可见 LLM provider 从 `ai-ollama-default@10` 切到 `ai-acme-gateway@100`。
+1. 企业管理员准备网关插件，例如 `ai-acme-gateway`，核对插件清单中 `ai.llm-provider` 扩展点的声明及优先级。
+2. 在企业构建环境中调用桌面模块 `profile-packager.js` 的 `pack(profileDef, outPath)` 生成已签名文件。签名私钥只由企业签发环境保管。
+3. 在测试设备通过 `loadProfile(profilePath, { trustedPublicKeys })` 校验文件，核对插件 ID、版本和签发方，再按企业部署方式分发。切换后可在管理控制台中核对 `LLM (ai.llm-provider)`，确认实际使用的模型服务与数据发送目标。
+
+当前 npm CLI 没有顶层 `profile` 命令。企业自有打包工具的名称与用法请以管理员提供的说明为准。
 
 ### 16.4 通过 MDM 强制推送
 
-企业 IT 在 `https://mdm.acme.corp/api/profile` 暴露签名后的 `.ccprofile`；客户端 `config.json` 里填 `mdmProfileUrl`，每次启动自动拉取校验。
+对于已接入 MDM 的桌面宿主，管理员需提供服务根地址 `baseUrl`、设备标识 `deviceId`、专用缓存目录 `cacheDir`、专用解包目录 `extractDir`、网络请求实现和受信任公钥列表。应用新配置时宿主会重建解包目录，请勿指向用户工作目录。
+
+宿主通过 `MDMManager.applyPinnedProfile()` 查询指派并校验文件。成功后，在插件管理器初始化前用 `PluginManager.setMDMExtractDir(dir)` 指定解包目录。仅在用户配置中填写 `mdmProfileUrl` 不能完成这套接入。
 
 ## 17. 相关文档
 
@@ -383,7 +375,7 @@ registerSlashHandler("my-notes:createNote", async (ctx) => {
 - [技术栈](/guide/tech-stack)
 - [快速开始](/guide/getting-started)
 - [社交协议生态](/guide/social-protocols) — v6 Shell 与 Nostr / Matrix / ActivityPub 桥的组合
-- [CLI 命令行工具](/chainlesschain/cli) — 用 `cc profile build` / `cc profile verify` 构造和验证 `.ccprofile`
+- [CLI 命令行工具](/chainlesschain/cli) — 查看 npm CLI 的命令和安装方式。企业 Profile 的构建与验证见本页第 16.3 节。
 
 ---
 

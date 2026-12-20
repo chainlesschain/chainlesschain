@@ -387,20 +387,22 @@ Content-Type: application/json
 
 ## CLI对应命令
 
+查询已保存的笔记时，将示例关键词替换为自己的搜索词。
+
 ```bash
-# 笔记管理
-chainlesschain note add "标题" -c "内容" -t "tag1,tag2"
 chainlesschain note list
 chainlesschain note search "关键词"
-
-# 搜索
 chainlesschain search "关键词"
+```
 
-# 导入导出
-chainlesschain import markdown ./docs
-chainlesschain import pdf document.pdf
-chainlesschain import evernote backup.enex
-chainlesschain export site -o ./site
+添加与导入会写入笔记库，导出会在目标目录产生文件。先查看命令帮助，确认数据范围和目标目录后再执行写入操作。
+
+```bash
+chainlesschain note add --help
+chainlesschain import markdown --help
+chainlesschain import pdf --help
+chainlesschain import evernote --help
+chainlesschain export site --help
 ```
 
 ## 附录：规范章节补全（v5.0.3.108）

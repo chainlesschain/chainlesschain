@@ -139,14 +139,15 @@ describe("checkReviewPayload (pure)", () => {
 });
 
 /**
- * Fake vscode for wiring tests. applyEdit resolves false so accepted writes
- * take the direct-fs fallback — the assertions then read the REAL temp file.
+ * Fake vscode for wiring tests. Save through the simulated editor and
+ * assert against the real temporary file.
  */
 function fakeVscode() {
   let untitled = 0;
   let infoResolve = null;
   const warnings = []; // { message, resolve }
   const diffCalls = [];
+  const documents = new Map();
   const openDocs = []; // open editor buffers (workspace.textDocuments)
   const v = {
     l10n: {
@@ -172,14 +173,28 @@ function fakeVscode() {
             save: async () => {},
           };
         }
-        return {
+        const doc = {
           uri: arg,
-          getText: () => "",
+          text: fs.readFileSync(arg.fsPath, "utf8"),
+          getText() {
+            return this.text;
+          },
           positionAt: (n) => n,
-          save: async () => {},
+          async save() {
+            fs.writeFileSync(arg.fsPath, this.text);
+            this.isDirty = false;
+            return true;
+          },
         };
+        documents.set(arg.fsPath, doc);
+        return doc;
       },
-      applyEdit: async () => false, // force the fs fallback → real disk writes
+      applyEdit: async (edit) => {
+        const doc = documents.get(edit.uri.fsPath);
+        doc.text = edit.text;
+        doc.isDirty = true;
+        return true;
+      },
       textDocuments: openDocs, // open editor buffers (may hold unsaved edits)
     },
     commands: {
@@ -201,7 +216,9 @@ function fakeVscode() {
       showQuickPick: async () => null,
     },
     WorkspaceEdit: class {
-      replace() {}
+      replace(uri, range, text) {
+        Object.assign(this, { uri, text });
+      }
     },
     Range: class {},
   };

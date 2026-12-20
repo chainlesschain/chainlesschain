@@ -1015,16 +1015,7 @@ final class ConversationView {
                 runHandoff();
                 return;
             case "/review":
-                // Seed a review turn: the agent inspects the working-tree diff
-                // using its tools + this window's IDE context (selection /
-                // diagnostics ride along). Local sugar — re-enter
-                // sendCurrentInput() with a canned prompt (mirrors the VS Code
-                // panel's /review); the non-slash text sends as a normal turn.
-                input.setText(
-                        "Review my current uncommitted git changes. Run git diff (and "
-                        + "git diff --staged) to see them, then flag correctness bugs "
-                        + "first and simplifications/cleanups second. Cite file:line "
-                        + "and be concise. Don't edit files unless I ask.");
+                input.setText(SlashCommands.reviewPrompt(rawArgs));
                 sendCurrentInput();
                 return;
             case "/retry":

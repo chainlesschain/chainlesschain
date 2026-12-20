@@ -22,8 +22,7 @@ const CLI_VERSION = releaseStatus.recommendedCliVersion;
           密钥从不<br/><span class="italic text-ember">离开你的设备</span>。
         </h1>
         <p class="animate-fade-in-delay-2 mt-8 text-xl text-muted-dark leading-relaxed max-w-3xl">
-          从硬件芯片到本地模型，我们在每一层都选择了"数据不出境"的实现。
-          不是"承诺不上云"，是"物理上无法上云"。
+          使用本地 Ollama 时，模型可在设备上运行。若选择云端模型，请求和所需上下文会发送给配置的服务商。第三方工具也可能访问网络。
         </p>
       </div>
     </div>
@@ -108,7 +107,7 @@ const CLI_VERSION = releaseStatus.recommendedCliVersion;
           <!-- Cloud (crossed) -->
           <rect x="720" y="160" width="140" height="60" rx="8" fill="none" stroke="#D97757" stroke-width="1.5" stroke-dasharray="4 4" />
           <text x="790" y="185" text-anchor="middle" class="label" fill="#D97757">云端 / 服务器</text>
-          <text x="790" y="205" text-anchor="middle" class="caption" fill="#D97757">数据永不上云</text>
+          <text x="790" y="205" text-anchor="middle" class="caption" fill="#D97757">本地推理无需云模型</text>
           <line x1="730" y1="170" x2="850" y2="210" stroke="#D97757" stroke-width="2" />
           <line x1="850" y1="170" x2="730" y2="210" stroke="#D97757" stroke-width="2" />
 
@@ -198,7 +197,7 @@ const CLI_VERSION = releaseStatus.recommendedCliVersion;
         </div>
         <div>
           <p class="text-xl leading-relaxed mb-4">敏感数据强制本地模型推理。</p>
-          <p class="prose-muted">LLMManager 智能路由：敏感标记 → Ollama；普通任务 → 用户选择的 provider。14+ 云 LLM 可选但绝不默认。所有 prompt / response 在本地留痕。</p>
+          <p class="prose-muted">处理敏感内容前，请核对模型路由、服务端地址和所用工具。若只想在设备上处理，请选用本机 Ollama，并检查已启用的联网工具。</p>
         </div>
       </div>
 
@@ -273,7 +272,7 @@ const CLI_VERSION = releaseStatus.recommendedCliVersion;
         <div>
           <p class="text-xl leading-relaxed mb-4">让 AI 直接调本机命令，又不让它越权 —— 物理隔离，不靠"承诺"。</p>
           <p class="prose-muted mb-4">公开 npm latest CLI <code>{CLI_VERSION}</code> 把插件 hook、MCP、LSP、monitor、PTY、后台任务与原生 bin 收进同一 Process Broker policy。Linux 只允许经身份验证、当前架构、显式非可执行栈的受支持静态 ELF，并用文件描述符钉住插件树后进入固定 bubblewrap 文件系统/网络边界；Windows AppContainer 绑定 resolver 目标句柄、受信环境与策略摘要。复制、重放、过期 contract、动态 loader、畸形 segment 或隔离能力缺失都会在启动前失败闭合。新交互会话默认批准常规工具，并继续执行组织托管策略、显式拒绝规则和计划授权范围。使用 <code>/permissions strict</code> 恢复逐项确认。</p>
-          <p class="prose-muted mb-4">插件管理同时展示签名、SBOM、来源与 managed-policy 摘要；plugin-bin 和插件 MCP 的用量按插件/版本归因，但工具参数不进入用量记录。发布要求同一精确提交通过 Ubuntu、Windows、macOS 的 CLI CI 与 Strict Sandbox 矩阵。</p>
+          <p class="prose-muted mb-4">插件管理同时展示签名、SBOM、来源与 managed-policy 摘要；plugin-bin 和插件 MCP 的用量按插件/版本归因，但工具参数不进入用量记录。CLI 的 npm 发布由 GitHub Actions 校验发行提交的 CLI CI 与 CLI Strict Sandbox。常规流程覆盖 Linux、Windows 和 macOS。托管 macOS 资源不足时，发布人员可在两项流程中显式延期并记录。Linux 和 Windows 检查仍须全部通过，已执行的失败或超时会阻止发布。</p>
           <p class="prose-muted mb-4">2026-08-31 执行安全收口加入固定 renderer/main IPC capability manifest、默认禁网 workspace-write、审批/策略持久化失败闭合，以及高风险进程启动前的持久脱敏 admission record。Desktop Cowork 外部 Handler 仍需 Ed25519 与内容摘要复验并进入一次性隔离 Worker；内置 Handler 的网络、进程、环境与凭据访问必须经过 Skill/authority 绑定 Broker。exact-SHA qualification 不代表公共 native 分发完成。</p>
           <p class="prose-muted mb-4">v5.0.3.67 起，Android 端「cc Chat (自然语言)」允许 LLM 自动调本机 <code>cc</code> 命令完成查询。默认仅放行 8 个只读子命令（<code>note list/show/view</code> · <code>search</code> · <code>memory list/show</code> · <code>skill list</code> · <code>status</code> · <code>session list</code> · <code>mcp list</code> · <code>did show</code>）。写入、删除、安装、shell 元字符即便 LLM 编也会被白名单当场拦截（<code>exitCode=126</code>），调用走 <code>ProcessBuilder</code> 绕过 shell，<strong>零注入面</strong>。</p>
           <p class="prose-muted mb-4">三家原生 tool-use 接通（OpenAI · Doubao 豆包 · Claude / Anthropic）；不支持 tool-use 的厂商自动走"防幻觉 fallback"——明确告知用户切模型，<strong>从不编造结果</strong>。每次调用作为独立卡片显示 <code>命令</code> + <code>exitCode</code> + <code>耗时</code> + <code>stdout</code> 折叠/展开，长查询一键取消。</p>

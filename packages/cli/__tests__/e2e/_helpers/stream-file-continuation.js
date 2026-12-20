@@ -9,6 +9,8 @@ const marker = "[File read progress]\n";
 const answer = (content) => ({ role: "assistant", content });
 
 export function createHostFixture(workspace, mode) {
+  if (mode === "--continuation-101")
+    return createReadProgressFixture(workspace);
   if (mode === "--write-visibility")
     return createWriteVisibilityFixture(workspace);
   if (mode === "--directory-search")
@@ -22,6 +24,153 @@ export function createHostFixture(workspace, mode) {
     return createSearchRecoveryFixture(workspace);
   assert.equal(mode, undefined, "unknown file-continuation scenario");
   return createFileContinuationFixture(workspace);
+}
+
+// Only a compacted, versioned cursor may supply the second read. The CLI,
+// VS Code extension host and Java bridge all use this loopback scenario.
+export function createReadProgressFixture(workspace) {
+  const path = "source.txt";
+  const lines = Array.from(
+    { length: 205 },
+    (_, i) => "row " + (i + 1) + " " + "value ".repeat(26),
+  );
+  writeFileSync(
+    join(workspace, path),
+    lines.join("\n") + "\n" + "x".repeat(9 * 1024 * 1024),
+    { flag: "wx" },
+  );
+  writeFileSync(
+    join(workspace, "pressure.log"),
+    Array.from({ length: 16 }, (_, i) => i + " " + "sample ".repeat(2400)).join(
+      "\n",
+    ),
+    { flag: "wx" },
+  );
+  mkdirSync(join(workspace, "input"));
+  writeFileSync(
+    join(workspace, "input", "test.txt"),
+    "const needle = true;\n",
+    { encoding: "utf16le", flag: "wx" },
+  );
+  writeFileSync(
+    join(workspace, "seam.txt"),
+    "a".repeat(65535) + "---" + "b".repeat(5000),
+    { flag: "wx" },
+  );
+  let pending, cursor, offset, rejected, skipped, seam;
+  let pages = 0;
+  const terminal = "Read progress confirmed.";
+  const call = (id, name, args) => {
+    pending = id;
+    return {
+      ...answer(""),
+      tool_calls: [
+        {
+          id,
+          type: "function",
+          function: { name, arguments: JSON.stringify(args) },
+        },
+      ],
+    };
+  };
+  const diagnostics = () => ({
+    pending,
+    pages,
+    offset,
+    rejected,
+    skipped,
+    seam,
+  });
+  return serveCustom({
+    prompt:
+      "Read the first 100 lines of source.txt, inspect the logs and resume reading. Check the search results and file version.",
+    terminal,
+    minCompactions: 1,
+    diagnostics,
+    decide({ messages, tools }) {
+      if (!tools?.length) return answer("Continue reading the source.");
+      if (!pending)
+        return call("start", "read_file", {
+          path,
+          offset: 1,
+          limit: 100,
+          raw: true,
+        });
+      const response = messages.findLast((m) => m.tool_call_id === pending);
+      assert.ok(response, "missing result for " + pending);
+      const page = JSON.parse(response.content.split("\n\n[Budget ")[0]);
+      if (pending === "start") {
+        cursor = page.nextRead;
+        assert.equal(page.range.totalLines, undefined);
+        assert.equal(cursor.offset, 101);
+        assert.ok(cursor.fileVersion);
+      }
+      if (pending === "resume") {
+        offset = page.range.startLine;
+        assert.equal(offset, 101);
+        assert.equal(page.content, lines.slice(100, 200).join("\n"));
+        assert.equal(page.fileVersion, cursor.fileVersion);
+        writeFileSync(join(workspace, path), "changed");
+        return call("stale", "read_file", cursor);
+      }
+      if (pending === "stale") {
+        rejected = page.code;
+        assert.equal(rejected, "CC_READ_FILE_VERSION_CHANGED");
+        return call("directory", "search_files", {
+          directory: "input",
+          content_search: true,
+          pattern: "needle",
+        });
+      }
+      if (pending === "directory") {
+        skipped = page.undecodableFiles;
+        assert.equal(page.code, "ERR_SEARCH_INCOMPLETE");
+        assert.equal(skipped, 1);
+        return call("encoding", "search_files", {
+          path: "input/test.txt",
+          encoding: "utf16le",
+          pattern: "needle",
+        });
+      }
+      if (pending === "encoding") {
+        assert.equal(page.matches.length, 1);
+        return call("seam", "search_files", {
+          path: "seam.txt",
+          pattern: "--",
+        });
+      }
+      if (pending === "seam") {
+        seam = page.matches.map((hit) => hit.offset);
+        assert.deepEqual(seam, [65535]);
+        return answer(terminal);
+      }
+      const retained = messages
+        .filter((m) => m.role === "assistant" && m.content?.includes(marker))
+        .flatMap((m) =>
+          m.content
+            .split(marker)
+            .slice(1)
+            .flatMap((part) => JSON.parse(part.split("\n")[0])),
+        )
+        .find((entry) => entry.path.endsWith(path));
+      if (retained && !messages.some((m) => m.tool_call_id === "start")) {
+        assert.deepEqual(retained.nextRead, cursor);
+        return call("resume", "read_file", retained.nextRead);
+      }
+      assert.ok(pages < 16, "missing cursor after compaction");
+      return call("pressure-" + ++pages, "read_file", {
+        path: "pressure.log",
+        offset: pages,
+        limit: 1,
+        raw: true,
+      });
+    },
+    verify() {
+      assert.equal(pending, "seam");
+      assert.deepEqual(seam, [65535]);
+      return diagnostics();
+    },
+  });
 }
 
 // Replay 49794788830 / 17005946193 with synthetic lines. The write succeeded,

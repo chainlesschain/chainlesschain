@@ -96,11 +96,11 @@ describe("E2E: Agent v0.42.0 Enhancements", () => {
       expect(replContent).toContain('options.model || "qwen2.5:7b"');
     });
 
-    it("routes both /model choices through the deprecation warning", () => {
+    it("passes the active provider and endpoint to deprecation checks for both /model choices", () => {
       replContent = replContent || readFileSync(agentReplPath, "utf8");
       expect(replContent).toContain('"../lib/model-deprecation.js"');
       expect(replContent).toMatch(
-        /const selectModel = \(next, defer\) => \{[\s\S]*?maybeWarnDeprecatedModel\(\{ model: next \}\);/,
+        /const selectModel = \(next, defer\) => \{[\s\S]*?maybeWarnDeprecatedModel\(\{\s*model:\s*next,\s*provider,\s*baseUrl,?\s*\}\);/,
       );
       expect(replContent).toContain("selectModel(arg, concurrent");
       expect(replContent).toContain("selectModel(next, _processingLine)");

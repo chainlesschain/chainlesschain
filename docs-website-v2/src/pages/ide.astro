@@ -102,6 +102,7 @@ const VSCODE_VSIX_URL = `https://open-vsx.org/api/chainlesschain/chainlesschain-
           。npm latest CLI 为 {CLI_VERSION}；微软 VS Code Marketplace
           版本仍未发布。
         </p>
+        <p class="mt-3 text-sm text-muted">在 VS Code 中批量接受修改时，如果只有一份文件保存成功，结果会列出已保存的文件。请在编辑器中检查未保存的修改。两款 IDE 的 /review 仍是聊天提示。需要限定路径时，请在终端运行 cc review --paths src/。 <a class="text-ember underline" href={releaseStatus.upgradeGuide}>升级指南</a></p>
         <p class="mt-3 text-sm text-muted">
           Open VSX {VSCODE_VERSION} 已公开，推荐 CLI {
             releaseStatus.openVsxRecommendedCliVersion

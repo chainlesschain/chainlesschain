@@ -67,6 +67,9 @@ export function generateAddress(publicKeyHex) {
  * Create a new wallet.
  */
 export function createWallet(db, name, password) {
+  if (typeof password !== "string" || !password.trim()) {
+    throw new Error("A non-empty wallet password is required");
+  }
   ensureWalletTables(db);
 
   const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519", {
@@ -79,13 +82,7 @@ export function createWallet(db, name, password) {
 
   // Encrypt private key with password
   const salt = crypto.randomBytes(16);
-  const key = crypto.pbkdf2Sync(
-    password || "default",
-    salt,
-    100000,
-    32,
-    "sha256",
-  );
+  const key = crypto.pbkdf2Sync(password, salt, 100000, 32, "sha256");
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
   const encrypted = Buffer.concat([cipher.update(privateKey), cipher.final()]);

@@ -254,7 +254,10 @@
                   <pre class="tool-detail__pre tool-detail__pre--input">{{
                     JSON.stringify(msg.input, null, 2)
                   }}</pre>
-                  <div v-if="msg.result" class="tool-detail__result">
+                  <div v-if="msg.error" class="tool-detail__result">
+                    {{ msg.error }}
+                  </div>
+                  <div v-if="msg.result != null" class="tool-detail__result">
                     <pre class="tool-detail__pre tool-detail__pre--result">{{
                       typeof msg.result === "string"
                         ? msg.result
@@ -483,13 +486,19 @@ function toggleToolDetail(index) {
 function toToolItem(msg, index) {
   return {
     id: `tool-${index}`,
-    label: msg.tool || t("chat.tool.unknownTool"),
+    label: msg.unpaired
+      ? `${msg.tool} · ${locale.value === "en" ? "Unmatched" : "未关联"}`
+      : msg.tool || t("chat.tool.unknownTool"),
     detail: toolDetail(msg),
-    status: msg.status === "done" ? "done" : "running",
+    status: msg.status,
   };
 }
 
 function toolDetail(msg) {
+  const en = locale.value === "en";
+  if (msg.status === "pending") return en ? "Result unconfirmed" : "结果待确认";
+  if (msg.status === "interrupted") return en ? "Interrupted" : "已中断";
+  if (msg.status === "failed") return en ? "Failed" : "执行失败";
   if (msg.status === "running") {
     const keys =
       msg.input && typeof msg.input === "object" ? Object.keys(msg.input) : [];

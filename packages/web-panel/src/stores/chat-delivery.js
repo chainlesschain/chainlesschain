@@ -1,4 +1,5 @@
 import { reactive, watch } from "vue";
+import { finishToolRows } from "../shared/tool-event-pairing.mjs";
 
 // Drafts and outstanding submissions live in this tab. Never restore an
 // approval from storage or resend an operation as a side effect of reconnect.
@@ -85,6 +86,13 @@ export function createChatDelivery(
   }
 
   function finish(id, interrupted = false) {
+    const requestId = active.get(id) ?? null;
+    finishToolRows(
+      getMessages(id).filter(
+        (row) => row.role === "tool" && row.requestId === requestId,
+      ),
+      interrupted,
+    );
     const partial = streaming[id]?.content;
     if (interrupted && partial) {
       getMessages(id).push({
@@ -128,7 +136,9 @@ export function createChatDelivery(
     }
     const question = pendingQuestion[id];
     if (
-      (type === "response-complete" || type === "error") &&
+      (type === "response-complete" ||
+        type === "error" ||
+        type === "session-interrupted") &&
       question?.turnRequestId === active.get(id) &&
       ["ready", "unsent", "invalid"].includes(question?.status)
     ) {
@@ -149,16 +159,34 @@ export function createChatDelivery(
         (delivery[id].status === "interrupted" &&
           (!snapshot?.lastAcceptedRequestId ||
             snapshot.lastAcceptedRequestId === requestId)));
-    const fragments = incomplete
-      ? rows.filter((row) => row.interrupted && row.requestId === requestId)
-      : [];
-    return history
-      .map((item) => ({
-        role: item.role,
-        content: item.content,
-        timestamp: item.timestamp || Date.now(),
-      }))
-      .concat(fragments);
+    const restored = history.map((item) => ({
+      role: item.role,
+      content: item.content,
+      timestamp: item.timestamp || Date.now(),
+    }));
+    if (incomplete) {
+      return restored.concat(
+        rows.filter(
+          (row) =>
+            (row.interrupted || row.role === "tool") &&
+            row.requestId === requestId,
+        ),
+      );
+    }
+    // A reply can complete while the socket is detached. Preserve observed
+    // calls only if the server confirms that exact request is still last.
+    if (requestId && snapshot?.lastAcceptedRequestId === requestId) {
+      const tools = rows.filter(
+        (row) => row.role === "tool" && row.requestId === requestId,
+      );
+      const end = restored.length;
+      restored.splice(
+        restored.at(-1)?.role === "assistant" ? end - 1 : end,
+        0,
+        ...tools,
+      );
+    }
+    return restored;
   }
 
   function complete(id, content) {
@@ -397,6 +425,7 @@ export function createChatDelivery(
     complete,
     replaceHistory,
     acceptEvent,
+    activeRequest: (id) => active.get(id),
     receiveQuestion,
     answerQuestion,
     refreshSession,

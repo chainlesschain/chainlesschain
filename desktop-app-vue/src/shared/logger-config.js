@@ -92,6 +92,9 @@ export function getStackTrace() {
   return lines.slice(3).join("\n");
 }
 
+const sensitiveKey = /password|token|secret|apiKey|privateKey|pin/i;
+const privateErrorField = /^(stack|spawnargs|cmd|stdout|stderr|output|env)$/i;
+
 /**
  * 清理敏感信息
  * @param {any} data - 需要清理的数据
@@ -102,42 +105,22 @@ export function sanitizeData(data, seen = new WeakSet()) {
     return data;
   }
 
-  if (data instanceof Error) {
-    const serializedError = {
-      name: data.name,
-      message: data.message,
-      stack: data.stack,
-    };
-
-    for (const key of Object.keys(data)) {
-      const value = data[key];
-      serializedError[key] =
-        typeof value === "object" && value !== null
-          ? sanitizeData(value, seen)
-          : value;
-    }
-
-    return serializedError;
-  }
-
-  // 检测循环引用
+  // Node 子进程超时可能返回 error.error === error，展开任何属性前先登记。
   if (seen.has(data)) {
     return "[Circular Reference]";
   }
   seen.add(data);
 
-  const sensitiveKeys = [
-    "password",
-    "token",
-    "secret",
-    "apiKey",
-    "privateKey",
-    "pin",
-  ];
-  const sanitized = Array.isArray(data) ? [...data] : { ...data };
+  // 保留错误类型和消息。原始堆栈、命令行和进程输出可能携带凭据。
+  const isError = data instanceof Error;
+  const sanitized = isError
+    ? { name: data.name, message: data.message, ...data }
+    : Array.isArray(data)
+      ? [...data]
+      : { ...data };
 
-  for (const key in sanitized) {
-    if (sensitiveKeys.some((sk) => key.toLowerCase().includes(sk))) {
+  for (const key of Object.keys(sanitized)) {
+    if (sensitiveKey.test(key) || (isError && privateErrorField.test(key))) {
       sanitized[key] = "***REDACTED***";
     } else if (typeof sanitized[key] === "object" && sanitized[key] !== null) {
       sanitized[key] = sanitizeData(sanitized[key], seen);

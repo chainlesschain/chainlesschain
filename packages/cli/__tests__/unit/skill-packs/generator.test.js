@@ -226,14 +226,16 @@ describe("generateCliPacks", () => {
     expect(result.errors).toHaveLength(0);
   });
 
-  it("creates SKILL.md and handler.js for each pack", async () => {
+  it("creates SKILL.md and a loadable handler for each pack", async () => {
     await generateCliPacks({ force: true, outputDir: tmpDir });
+    const load = createRequire(import.meta.url);
 
     for (const domainKey of Object.keys(CLI_PACK_DOMAINS)) {
       const skillMd = path.join(tmpDir, domainKey, "SKILL.md");
       const handlerJs = path.join(tmpDir, domainKey, "handler.js");
       expect(fs.existsSync(skillMd), `${domainKey}/SKILL.md`).toBe(true);
       expect(fs.existsSync(handlerJs), `${domainKey}/handler.js`).toBe(true);
+      expect(typeof load(handlerJs).execute, domainKey).toBe("function");
     }
   });
 
@@ -472,6 +474,31 @@ describe("generated handler — shell injection guard", () => {
     expect(res.success).toBe(false);
     expect(res.error).toMatch(/不安全|shell/);
     expect(fs.existsSync(marker)).toBe(false); // command never executed
+  });
+
+  it("keeps wallet credentials out of generated skill receipts and broker calls", async () => {
+    const pack = CLI_PACK_DOMAINS["cli-web3-pack"];
+    const handler = loadHandler(generateDirectHandler("cli-web3-pack", pack));
+    const runSync = vi.fn(() => ({ status: 0, stdout: "[]" }));
+    const context = { projectRoot: dir, processBroker: { runSync } };
+    for (const args of [
+      "--password sample-value",
+      "--password=sample-value",
+      "--password-stdin",
+    ]) {
+      const result = await handler.execute(
+        { input: `wallet create ${args}` },
+        context,
+      );
+      expect(result.success).toBe(false);
+      expect(result.error).toContain("终端");
+      expect(JSON.stringify(result)).not.toContain("sample-value");
+      expect(runSync).not.toHaveBeenCalled();
+    }
+    expect(pack.commands.wallet.example).toBe("wallet assets");
+    const read = await handler.execute({ input: "wallet assets" }, context);
+    expect(read.success).toBe(true);
+    expect(runSync).toHaveBeenCalledOnce();
   });
 
   it("direct handler still allows clean args (guard is not over-broad)", async () => {

@@ -1,0 +1,334 @@
+{
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "planDigest": "sha256:f11f6b88ea079dbe29ca855fc8b525d9eba98983567027d859bf9857dcaab101",
+  "packageSetDigest": "sha256:c8f02997c081c88dd702428d87005f44066d6bade625f57ceb615b59dce9d29a",
+  "formalSample": false,
+  "executionBudgets": {
+    "modelTurns": 0,
+    "physicalRequests": 72,
+    "outputTokens": 10240,
+    "ordinaryDeadlineMs": 3600000,
+    "firstRunDeadlineMs": 5400000,
+    "providerRetries": 1,
+    "contextPolicy": "provider",
+    "incompleteStreamReplay": true
+  },
+  "taskEdition": "native-maintenance-36plus9/v2",
+  "taskErrata": "native-maintenance-36plus9/v2-errata-23",
+  "taskReviewDigest": "sha256:5720a0b7da6734af45649961bcaefcfdf9004803bfdfbf0fc590f3d2a14dfc85",
+  "revisionDigest": "sha256:dfc1f2526021a78aae7fb8518a22b513fa7c901c9e2b889b00e98342857d5302",
+  "versions": {
+    "cli": "0.166.194",
+    "vscode": "0.37.230",
+    "jetbrains": "0.4.244",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "subset": {
+    "batch": "single",
+    "source": "c75cbe6ad1867622cd5b6df1e4a7c0975800083a",
+    "snapshot": false,
+    "slots": [
+      {
+        "id": "first-run-linux-cli",
+        "run": "50587270351",
+        "task": "verify-04",
+        "entry": "cli",
+        "platform": "linux"
+      }
+    ]
+  },
+  "runs": {
+    "50587270351": {
+      "source": "c75cbe6ad1867622cd5b6df1e4a7c0975800083a",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50587270351",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  },
+  "requests": {
+    "file": "verify01-usage.csv",
+    "rows": 143,
+    "lfDigest": "sha256:c6b323199831beb2b6bb3cb9aac749db9bd75fa1194f2779f3ff510895093e7e"
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "planned": 1,
+      "scoring": {
+        "passed": 0,
+        "failed": 1,
+        "scored": 1,
+        "external": 0,
+        "pending": 0,
+        "rate": 0
+      },
+      "cumulative": {
+        "passed": 0,
+        "failed": 1,
+        "scored": 1,
+        "external": 0,
+        "pending": 0,
+        "rate": 0
+      },
+      "failed": ["first-run-linux-cli"],
+      "unresolved": [],
+      "externalAttempts": 0,
+      "requests": 72,
+      "knownUsage": 72,
+      "ready": 1,
+      "medianReadyMs": 987105,
+      "scoredPreflights": {
+        "eligible": 1,
+        "checked": 1,
+        "pairedPass": 0,
+        "pairedFail": 1,
+        "falseRejections": 0,
+        "detected": 1,
+        "uncheckedReasons": {}
+      }
+    },
+    {
+      "round": 1,
+      "planned": 1,
+      "scoring": {
+        "passed": 1,
+        "failed": 0,
+        "scored": 1,
+        "external": 0,
+        "pending": 0,
+        "rate": 1
+      },
+      "cumulative": {
+        "passed": 1,
+        "failed": 0,
+        "scored": 1,
+        "external": 0,
+        "pending": 0,
+        "rate": 1
+      },
+      "failed": [],
+      "unresolved": [],
+      "externalAttempts": 0,
+      "requests": 71,
+      "knownUsage": 71,
+      "ready": 1,
+      "medianReadyMs": 668501,
+      "scoredPreflights": {
+        "eligible": 1,
+        "checked": 1,
+        "pairedPass": 1,
+        "pairedFail": 0,
+        "falseRejections": 0,
+        "detected": 0,
+        "uncheckedReasons": {}
+      }
+    },
+    {
+      "round": 2,
+      "planned": 0,
+      "scoring": {
+        "passed": 0,
+        "failed": 0,
+        "scored": 0,
+        "external": 0,
+        "pending": 0,
+        "rate": null
+      },
+      "cumulative": {
+        "passed": 1,
+        "failed": 0,
+        "scored": 1,
+        "external": 0,
+        "pending": 0,
+        "rate": 1
+      },
+      "failed": [],
+      "unresolved": [],
+      "externalAttempts": 0,
+      "requests": 0,
+      "knownUsage": 0,
+      "ready": 0,
+      "medianReadyMs": null,
+      "scoredPreflights": {
+        "eligible": 0,
+        "checked": 0,
+        "pairedPass": 0,
+        "pairedFail": 0,
+        "falseRejections": 0,
+        "detected": 0,
+        "uncheckedReasons": {}
+      }
+    },
+    {
+      "round": 3,
+      "planned": 0,
+      "scoring": {
+        "passed": 0,
+        "failed": 0,
+        "scored": 0,
+        "external": 0,
+        "pending": 0,
+        "rate": null
+      },
+      "cumulative": {
+        "passed": 1,
+        "failed": 0,
+        "scored": 1,
+        "external": 0,
+        "pending": 0,
+        "rate": 1
+      },
+      "failed": [],
+      "unresolved": [],
+      "externalAttempts": 0,
+      "requests": 0,
+      "knownUsage": 0,
+      "ready": 0,
+      "medianReadyMs": null,
+      "scoredPreflights": {
+        "eligible": 0,
+        "checked": 0,
+        "pairedPass": 0,
+        "pairedFail": 0,
+        "falseRejections": 0,
+        "detected": 0,
+        "uncheckedReasons": {}
+      }
+    }
+  ],
+  "acceptanceRetries": [],
+  "interrupted": [],
+  "attempts": [
+    {
+      "run": "50587270351",
+      "id": "first-run-linux-cli",
+      "task": "verify-04",
+      "round": 0,
+      "platform": "linux",
+      "entry": "cli",
+      "plannedGroup": "linux-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17350703597,
+        "digest": "sha256:ef82afb4a26de39a0ed91ca699f4ad9f9420cfe6dd59d82be0d047070d11a708",
+        "summaryDigest": "sha256:f513e099f88ad9f07c11270a0f866ca2afe0789ee7b66a880388a835a7c81215",
+        "readyMs": 987105,
+        "elapsedMs": 987105,
+        "changed": true,
+        "requestsBeforeWrite": 6,
+        "filesVerified": true,
+        "scopeVerified": true,
+        "streamVerified": true,
+        "files": [
+          "sha256:f7d55c2418a9e42e85128c1f397cea6eb98ca498536a7f25cb7af0a8b02ac27d"
+        ]
+      },
+      "usage": {
+        "physical": 72,
+        "verifiedUsage": 72,
+        "verifiedKnownTokens": 1660090,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "candidate-failed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 39318,
+        "checkMs": 3999,
+        "measuredChecks": 4,
+        "verdictCount": 4,
+        "issue": "other-error"
+      },
+      "acceptance": {
+        "id": 17351260666,
+        "digest": "sha256:19f2af2da09a7aa958d10ad78ded83a8c486e47078a0099269d3417de47d0572",
+        "deliverySummary": "sha256:f513e099f88ad9f07c11270a0f866ca2afe0789ee7b66a880388a835a7c81215",
+        "checkedFiles": [
+          "sha256:f7d55c2418a9e42e85128c1f397cea6eb98ca498536a7f25cb7af0a8b02ac27d"
+        ],
+        "run": "50587270351",
+        "summaryDigest": "sha256:cf1d3e38b2a9277fec177bd3cd064b6cd67e76e73627e144048c498127ac5338",
+        "setup": "sha256:1e80e2bbad77774e465a9c9fa65fc51147f647936c47ff618c2096efe4687d33",
+        "check": "sha256:6725c40137d6d8b97f14287540439ec5df1340f3e98abf0a90cbcd535e1141f8",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 0,
+        "nonAssertionFailures": 2
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50587270351",
+      "id": "first-run-linux-cli",
+      "task": "verify-04",
+      "round": 1,
+      "platform": "linux",
+      "entry": "cli",
+      "plannedGroup": "linux-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17352235701,
+        "digest": "sha256:aea5be467f151fab62eb84021269a0f498ce18026d5e813c3d6ec3980e673a90",
+        "summaryDigest": "sha256:21aba5fd605c9c480e3fb41d8d4eb583735e3127a806e1328f8f4b12e145559d",
+        "readyMs": 668501,
+        "elapsedMs": 668501,
+        "changed": true,
+        "requestsBeforeWrite": 10,
+        "filesVerified": true,
+        "scopeVerified": true,
+        "streamVerified": true,
+        "files": [
+          "sha256:8c37649d716a107fd2e5ef63f5a22f2299d245008e3c330c9653066457bd1710"
+        ],
+        "predecessor": {
+          "source": "sha256:f513e099f88ad9f07c11270a0f866ca2afe0789ee7b66a880388a835a7c81215",
+          "check": "sha256:6725c40137d6d8b97f14287540439ec5df1340f3e98abf0a90cbcd535e1141f8",
+          "feedback": "sha256:60e58b639567838f23f7942488a2aa5e55a667ed02c0eaf70b9c7651883f7c16",
+          "files": [
+            "sha256:f7d55c2418a9e42e85128c1f397cea6eb98ca498536a7f25cb7af0a8b02ac27d"
+          ]
+        }
+      },
+      "usage": {
+        "physical": 71,
+        "verifiedUsage": 71,
+        "verifiedKnownTokens": 1905572,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 57357,
+        "checkMs": 14886,
+        "measuredChecks": 4,
+        "verdictCount": 4,
+        "issue": "CANDIDATE_ASSERTION_FAILED"
+      },
+      "acceptance": {
+        "id": 17352310405,
+        "digest": "sha256:6b868aa245959c1ea26ae878f0882451ad923cf2b86b3d6f7d83cc9600ef9d1c",
+        "deliverySummary": "sha256:21aba5fd605c9c480e3fb41d8d4eb583735e3127a806e1328f8f4b12e145559d",
+        "checkedFiles": [
+          "sha256:8c37649d716a107fd2e5ef63f5a22f2299d245008e3c330c9653066457bd1710"
+        ],
+        "previousCheck": "sha256:6725c40137d6d8b97f14287540439ec5df1340f3e98abf0a90cbcd535e1141f8",
+        "run": "50587270351",
+        "summaryDigest": "sha256:71f85f87d551e0f0aca65fbaec2e802018743dd3fef3539d01c9f861c1a15b2b",
+        "setup": "sha256:13e45f69be88a6be3101f5f7125bf13808b8ba294e7880c0e911ca56fe9ec4e0",
+        "check": "sha256:c2d851da7ccbf991304241ce1fbd090152824403e33ffb96f9231bb736c52ee3",
+        "previousSource": "sha256:f513e099f88ad9f07c11270a0f866ca2afe0789ee7b66a880388a835a7c81215",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    }
+  ]
+}

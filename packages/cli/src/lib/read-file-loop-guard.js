@@ -7,6 +7,7 @@ import {
   summarizeDirectExports,
 } from "./file-import-diagnostics.js";
 import { textFileVersion } from "./text-file-encoding.js";
+import { changedReadVersion } from "./read-file-page.js";
 import {
   canProjectHostToolExcerpt,
   hostToolOutputIdentity,
@@ -19,6 +20,7 @@ import {
 const MAX_FILES = 12;
 const MAX_UNDELIVERED_READS = 6;
 const MAX_DELIVERY_SEARCH_OBSERVATIONS = 256;
+const DELIVERY_REUSE_HINT_INTERVAL = 3;
 const SEARCH_HINT_LIMIT = 1600;
 const READ_PROGRESS_HEADER =
   "[Current run file read progress — survives context compaction]\n";
@@ -217,6 +219,7 @@ function deliverySearchObservations(args, result) {
       ? result.matches.map(({ offset, line, column, text }) => [
           "match",
           file,
+          result.fileVersion ?? null,
           encoding,
           offset,
           line,
@@ -227,6 +230,7 @@ function deliverySearchObservations(args, result) {
           [
             "miss",
             file,
+            result.fileVersion ?? null,
             encoding,
             args.pattern,
             args.regex === true,
@@ -246,6 +250,7 @@ export class ReadFileLoopGuard {
     this.progress = new Map();
     this.repeatedBatches = 0;
     this.repeatedSearchBatches = 0;
+    this.deliveryReuseBatches = 0;
     this.recoveryOfferedAt = 0;
     this.batch = null;
     this.largeOutputs = new Set();
@@ -254,14 +259,23 @@ export class ReadFileLoopGuard {
     this.searchReadCursors = new Map();
     this.usedSearchReadCursors = new Set();
     this.editRecoveryReads = new Map();
+    this.savedReadbacks = new Map();
     this.visiblePages = null;
     this.visiblePageCursors = new Map();
     this.visibleRequest = 0;
   }
 
   /** A verified write supersedes every rendering of the previous file. */
-  invalidateFile(filePath) {
+  invalidateFile(filePath, savedVersion) {
     const target = keyFor(filePath, {});
+    this.savedReadbacks.delete(target);
+    if (savedVersion) {
+      // Only a verified exact-scope write registers a version. Never store
+      // file bytes or derive permission to read from permission to write.
+      this.savedReadbacks.set(target, { filePath, savedVersion });
+      if (this.savedReadbacks.size > MAX_FILES)
+        this.savedReadbacks.delete(this.savedReadbacks.keys().next().value);
+    }
     const matches = (path) => keyFor(path, {}) === target;
     for (const [key, entry] of this.progress) {
       if (matches(entry.summary.path)) this.progress.delete(key);
@@ -393,12 +407,23 @@ export class ReadFileLoopGuard {
       }
     }
     this.pendingSearches.clear();
-    for (const entry of this.progress.values()) {
+    for (const [key, entry] of this.progress) {
       let delivered = false;
       let undelivered = 0;
       for (const pending of entry.pendingPages) {
         if (this.isPageVisible(pending.page)) {
           delivered = true;
+          const saved = this.savedReadbacks.get(key);
+          const range = pending.page.range;
+          if (
+            saved &&
+            saved.savedVersion === entry.fileVersion &&
+            range?.startLine === 1 &&
+            (range.startColumn ?? 1) === 1 &&
+            boundedSection(1, range.endLine) &&
+            (pending.page.nextRead?.column ?? 1) === 1
+          )
+            saved.prefixLines = Math.max(saved.prefixLines ?? 0, range.endLine);
           if (pending.moduleCallId) {
             entry.modulePages ??= new Map();
             entry.modulePages.set(
@@ -506,6 +531,34 @@ export class ReadFileLoopGuard {
               JSON.stringify(visible.range) === JSON.stringify(page.range) &&
               visible.content === page.content)),
       ) === true
+    );
+  }
+
+  // Recovery can exhaust the normal review allowance before compaction
+  // removes the saved draft. Permit one bounded, version-bound readback
+  // only after the provider actually saw this version and lost its bytes.
+  canRestoreSavedRead(filePath, args, entry) {
+    if (
+      !entry?.summary?.reachedEnd ||
+      entry.rereads.size < 3 ||
+      !boundedSection(args.offset, args.limit) ||
+      (args.column ?? 1) !== 1 ||
+      entry.lastReadRequest >= this.visibleRequest ||
+      !this.visiblePages
+    )
+      return false;
+    const key = keyFor(filePath, args);
+    const saved = this.savedReadbacks.get(key);
+    return (
+      saved?.filePath === filePath &&
+      saved.savedVersion === entry.fileVersion &&
+      (args.fileVersion === undefined ||
+        args.fileVersion === entry.fileVersion) &&
+      !this.visiblePages.some(
+        (page) =>
+          page.fileVersion === entry.fileVersion &&
+          keyFor(page.path, page) === key,
+      )
     );
   }
 
@@ -698,6 +751,11 @@ export class ReadFileLoopGuard {
   ) {
     const key = keyFor(filePath, args);
     let entry = this.progress.get(key);
+    const savedReadback = this.canRestoreSavedRead(filePath, args, entry);
+    if (savedReadback && entry.fileVersion !== fileVersion) {
+      this.savedReadbacks.delete(key);
+      return changedReadVersion();
+    }
     if (!entry || entry.fileVersion !== fileVersion) {
       entry = {
         fileVersion,
@@ -716,6 +774,14 @@ export class ReadFileLoopGuard {
     }
     let page = readPage(args);
     if (page.error || !page.readSpan) return page;
+    if (savedReadback && page.sourceRecovery) {
+      // Source-container recovery can expand a small request into a whole
+      // draft. Rebuild the last confirmed bounded prefix with the same reader.
+      const limit = this.savedReadbacks.get(key).prefixLines;
+      if (args.offset === 1 && limit && limit < args.limit)
+        page = readPage({ ...args, limit });
+      if (page.error || !page.readSpan) return page;
+    }
     if (this.canRecoverEdit(filePath, args)) {
       this.editRecoveryReads.get(key).used = true;
       // The authorized read implementation has already refreshed stat/content.
@@ -865,6 +931,17 @@ export class ReadFileLoopGuard {
       // rescans and subsequent repeats recover automatically, including when
       // the model varies offset/limit inside an already covered region.
       const independentRestore = explicitRange && canRestoreSection(page, args);
+      // Reserve synchronously, even if the safe reader cannot fit a complete
+      // statement inside the requested section. Failed projections must not
+      // turn into an unlimited retry channel.
+      if (savedReadback && !independentRestore) this.savedReadbacks.delete(key);
+      const restoreSaved =
+        savedReadback &&
+        !independentRestore &&
+        page.range?.startLine === args.offset &&
+        page.range.endLine - args.offset < args.limit &&
+        !wouldOmitReadFileContent(page) &&
+        !this.isPageVisible(page);
       const restoring =
         independentRestore ||
         (this.visiblePages !== null &&
@@ -873,11 +950,14 @@ export class ReadFileLoopGuard {
       const fingerprint = rereadFingerprint(span, restoring);
       if (
         targeted &&
-        !entry.rereads.has(fingerprint) &&
-        (entry.rereads.size < 3 || independentRestore)
+        (restoreSaved ||
+          (!entry.rereads.has(fingerprint) &&
+            (entry.rereads.size < 3 || independentRestore)))
       ) {
-        entry.rereads.set(fingerprint, page.range);
-        reread = fingerprint;
+        if (!restoreSaved) {
+          entry.rereads.set(fingerprint, page.range);
+          reread = fingerprint;
+        }
         page.readRecovery = {
           action: restoring ? "context-restore" : "targeted-review",
         };
@@ -1113,6 +1193,21 @@ export class ReadFileLoopGuard {
     // Later model calls receive the retained index once as source data; do
     // not also repeat it in every page's content.
     if (hadOutline) delete page.outline;
+    // Preserve the exact page boundary, including truncated restored pages.
+    // A position in an already delivered version is not always an admissible
+    // review. Do not recommend a cursor that recovery would reject.
+    if (
+      allRead &&
+      !newContent &&
+      page.nextRead &&
+      !this.canContinue(filePath, page.nextRead)
+    ) {
+      return {
+        ...page,
+        readProgress: { newContent: false, nextReadPaused: true },
+        hint: "This version was already delivered. nextRead marks the page boundary but this read would be paused during recovery. Use visible evidence or a focused search for a missing detail.",
+      };
+    }
     return { ...page, readProgress: { newContent: !withheld && newContent } };
   }
 
@@ -1142,8 +1237,10 @@ export class ReadFileLoopGuard {
       const unseen = observations.filter(
         (key) => !this.deliverySearches.has(key),
       );
-      if (unseen.length === 0) this.batch.repeatedSearch = true;
-      else this.batch.freshSearch = true;
+      if (unseen.length === 0) {
+        this.batch.repeatedSearch = true;
+        if (result.matches?.length) this.batch.reusedEvidence = true;
+      } else this.batch.freshSearch = true;
       // The same source match may carry a different, still valid page when
       // search context changes. Track its cursor separately from progress.
       const cursors = new Map();
@@ -1198,6 +1295,16 @@ export class ReadFileLoopGuard {
       }
       if (result?.readRecovery?.action === "edit-anchor-refresh")
         this.batch.advanced = true;
+      if (
+        deliverySearchArgs &&
+        result?.readRecovery?.action === "context-restore" &&
+        result.readProgress?.newContent === false
+      ) {
+        // Restoring an evicted page is useful, but it is not new coverage.
+        this.batch.restoredPage = true;
+        this.batch.reusedEvidence = true;
+        return;
+      }
       if (result?.readRecovery?.action === "context-restore")
         this.batch.advanced = true;
       if (result?.readRecovery?.action === "delivery-retry")
@@ -1255,7 +1362,20 @@ export class ReadFileLoopGuard {
 
   finishBatch() {
     if (!this.batch) return;
-    if (this.batch.advanced || this.batch.substantive) {
+    // Mixed searches can legitimately reveal new hits. A reminder after
+    // sustained reuse is advisory only, independent of admission and stalls.
+    this.deliveryReuseBatches =
+      this.batch.reusedEvidence &&
+      !this.batch.advanced &&
+      !this.batch.substantive
+        ? this.deliveryReuseBatches + 1
+        : 0;
+    // An authorized restore must still break the hard duplicate streak.
+    if (
+      this.batch.advanced ||
+      this.batch.substantive ||
+      this.batch.restoredPage
+    ) {
       this.repeatedBatches = 0;
       this.repeatedSearchBatches = 0;
       this.recoveryOfferedAt = 0;
@@ -1320,12 +1440,18 @@ export class ReadFileLoopGuard {
     return (
       entry?.summary?.reachedEnd === false ||
       (entry.rereads.size < 3 && targeted) ||
+      this.canRestoreSavedRead(filePath, args, entry) ||
       (this.visiblePages !== null &&
         independentSection(entry, args.offset, args.limit))
     );
   }
 
   get recoveryHint() {
+    if (
+      this.deliveryReuseBatches > 0 &&
+      this.deliveryReuseBatches % DELIVERY_REUSE_HINT_INTERVAL === 0
+    )
+      return "Several turns revisited source already delivered. If the evidence supports an authorized change, save a reviewable part now or correct the existing draft, then verify it. For missing facts use a focused lookup or the exact next page. Do not guess or claim unfinished work is complete.";
     if (this.repeatedSearchBatches && !this.repeatedBatches)
       return "The same file searches returned previously seen evidence. Use the matching source already in context to make the requested change or verify the saved work. If a fact is missing, identify it before another targeted lookup.";
     return this.repeatedBatches >= 1
@@ -1349,11 +1475,19 @@ export class ReadFileLoopGuard {
     });
     while (entries.length && JSON.stringify(entries).length > 6000)
       entries.shift();
-    return entries.length
-      ? READ_PROGRESS_HEADER +
-          serializeRetainedContext(entries, 6000) +
-          "\nContinue with nextRead. reachedEnd means full coverage, not task completion. Use the findings or search for specific missing details instead of restarting the scan."
-      : null;
+    if (entries.length === 0) return null;
+    const continuationHint = entries.some(
+      (entry) => entry.reachedEnd === false && entry.nextRead,
+    )
+      ? "Use the supplied nextRead for unfinished scans. "
+      : "";
+    return (
+      READ_PROGRESS_HEADER +
+      serializeRetainedContext(entries, 6000) +
+      "\n" +
+      continuationHint +
+      "reachedEnd describes file coverage. Use the findings, a focused search or a targeted read for a missing detail."
+    );
   }
 
   get findingsHint() {

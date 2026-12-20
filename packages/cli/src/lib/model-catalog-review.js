@@ -66,6 +66,8 @@ export function reviewModelCatalog(review, snapshots = {}) {
       "runtimeProtocol",
       "contextWindowTokens",
       "advertisedMaxOutputTokens",
+      "requestMaxOutputTokens",
+      "plannedOutputReserveTokens",
       "advertisedMaxInputTokens",
       "reviewedAt",
       "defaultReasoningEffort",

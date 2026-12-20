@@ -67,6 +67,11 @@ export function parseReviewReplArgs(rest) {
   if (opts.security && opts.simplify) {
     errors.push("--security and --simplify are mutually exclusive");
   }
+  if (opts.fix && opts.effort === "high") {
+    errors.push(
+      "High-effort review is read-only. Use /review medium --fix to apply changes.",
+    );
+  }
 
   return { opts, errors };
 }

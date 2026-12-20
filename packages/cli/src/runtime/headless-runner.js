@@ -1638,7 +1638,7 @@ async function runAgentHeadlessInWorkspace(
           try {
             const { maybeWarnDeprecatedModel } =
               await import("../lib/model-deprecation.js");
-            maybeWarnDeprecatedModel({ model });
+            maybeWarnDeprecatedModel({ model, provider, baseUrl });
           } catch {
             // deprecation notice is best-effort
           }

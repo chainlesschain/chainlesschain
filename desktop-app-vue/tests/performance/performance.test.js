@@ -10,10 +10,18 @@
  * 5. 长时间运行稳定性测试
  */
 
-import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
-import path from 'path';
-import fs from 'fs/promises';
-import os from 'os';
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  beforeEach,
+  vi,
+} from "vitest";
+import path from "path";
+import fs from "fs/promises";
+import os from "os";
 
 // Mock 数据库适配器
 class MockDatabaseAdapter {
@@ -28,7 +36,7 @@ class MockDatabaseAdapter {
   async insertProject(project) {
     this.queryCount++;
     const newProject = {
-      id: 'proj-' + Date.now() + '-' + Math.random(),
+      id: "proj-" + Date.now() + "-" + Math.random(),
       ...project,
       createdAt: Date.now(),
     };
@@ -73,6 +81,7 @@ class MockDatabaseAdapter {
     const index = this.projects.findIndex((p) => p.id === id);
     if (index >= 0) {
       this.projects.splice(index, 1);
+      this.files = this.files.filter((file) => file.projectId !== id);
       this.projectListCache = null;
       return true;
     }
@@ -82,7 +91,7 @@ class MockDatabaseAdapter {
   async insertFile(file) {
     this.queryCount++;
     const newFile = {
-      id: 'file-' + Date.now() + '-' + Math.random(),
+      id: "file-" + Date.now() + "-" + Math.random(),
       ...file,
       createdAt: Date.now(),
     };
@@ -98,7 +107,7 @@ class MockDatabaseAdapter {
   async insertNote(note) {
     this.queryCount++;
     const newNote = {
-      id: 'note-' + Date.now() + '-' + Math.random(),
+      id: "note-" + Date.now() + "-" + Math.random(),
       ...note,
       createdAt: Date.now(),
     };
@@ -224,7 +233,7 @@ class MemoryLeakDetector {
     if (this.samples.length < this.sampleSize) {
       return {
         detected: false,
-        reason: 'Not enough samples',
+        reason: "Not enough samples",
       };
     }
 
@@ -239,7 +248,9 @@ class MemoryLeakDetector {
 
     // 如果平均增长 > 1MB 且 80% 的样本都在增长，则可能存在内存泄漏
     const leakThreshold = 1 * 1024 * 1024; // 1MB
-    const leakDetected = avgGrowth > leakThreshold && positiveGrowthCount / heapGrowth.length > 0.8;
+    const leakDetected =
+      avgGrowth > leakThreshold &&
+      positiveGrowthCount / heapGrowth.length > 0.8;
 
     return {
       detected: leakDetected,
@@ -258,13 +269,13 @@ class MemoryLeakDetector {
   }
 }
 
-describe('性能与负载测试', () => {
+describe("性能与负载测试", () => {
   let db;
   let metrics;
   let testDir;
 
   beforeAll(async () => {
-    testDir = path.join(os.tmpdir(), 'chainlesschain-perf-test-' + Date.now());
+    testDir = path.join(os.tmpdir(), "chainlesschain-perf-test-" + Date.now());
     await fs.mkdir(testDir, { recursive: true });
   });
 
@@ -284,19 +295,19 @@ describe('性能与负载测试', () => {
   // ================================================================
   // Test 1: 大量项目加载性能（1000 个项目 < 2s）
   // ================================================================
-  describe('大量项目加载性能', () => {
-    it('应该在 2 秒内加载 1000 个项目', async () => {
-      console.log('\n🚀 性能测试 1: 加载 1000 个项目\n');
+  describe("大量项目加载性能", () => {
+    it("应该在 2 秒内加载 1000 个项目", async () => {
+      console.log("\n🚀 性能测试 1: 加载 1000 个项目\n");
 
       // Step 1: 准备 1000 个项目
-      console.log('  Step 1: 创建 1000 个项目...');
+      console.log("  Step 1: 创建 1000 个项目...");
       const createStart = performance.now();
 
       for (let i = 0; i < 1000; i++) {
         await db.insertProject({
           name: `项目 ${i}`,
-          type: 'test',
-          userId: 'user-test',
+          type: "test",
+          userId: "user-test",
           description: `这是测试项目 ${i}`,
         });
       }
@@ -305,7 +316,7 @@ describe('性能与负载测试', () => {
       console.log(`     创建耗时: ${createDuration.toFixed(2)}ms`);
 
       // Step 2: 加载所有项目
-      console.log('  Step 2: 加载所有项目...');
+      console.log("  Step 2: 加载所有项目...");
       const loadStart = performance.now();
 
       const projects = await db.getAllProjects();
@@ -320,13 +331,13 @@ describe('性能与负载测试', () => {
       console.log(`\n  ✅ 性能达标: ${loadDuration.toFixed(2)}ms < 2000ms\n`);
     });
 
-    it('应该支持分页加载以提高性能', async () => {
+    it("应该支持分页加载以提高性能", async () => {
       // 创建 1000 个项目
       for (let i = 0; i < 1000; i++) {
         await db.insertProject({
           name: `项目 ${i}`,
-          type: 'test',
-          userId: 'user-test',
+          type: "test",
+          userId: "user-test",
         });
       }
 
@@ -343,30 +354,33 @@ describe('性能与负载测试', () => {
       }
 
       // 每页加载应该很快（< 200ms）
-      const avgPageLoadTime = measurements.reduce((a, b) => a + b, 0) / measurements.length;
+      const avgPageLoadTime =
+        measurements.reduce((a, b) => a + b, 0) / measurements.length;
 
       expect(avgPageLoadTime).toBeLessThan(200);
-      console.log(`  ✅ 分页加载平均耗时: ${avgPageLoadTime.toFixed(2)}ms < 200ms`);
+      console.log(
+        `  ✅ 分页加载平均耗时: ${avgPageLoadTime.toFixed(2)}ms < 200ms`,
+      );
     });
 
-    it('应该缓存项目列表以提高重复加载性能', async () => {
+    it("应该缓存项目列表以提高重复加载性能", async () => {
       // 创建 500 个项目
       for (let i = 0; i < 500; i++) {
         await db.insertProject({
           name: `项目 ${i}`,
-          type: 'test',
-          userId: 'user-test',
+          type: "test",
+          userId: "user-test",
         });
       }
 
       // 第一次加载
       const queryCountBefore = db.getQueryCount();
-      const firstLoad = metrics.start('first-load');
+      const firstLoad = metrics.start("first-load");
       const firstProjects = await db.getAllProjects();
       const firstLoadResult = metrics.end(firstLoad);
 
       // 第二次加载应该命中缓存，不再执行数据库查询
-      const secondLoad = metrics.start('second-load');
+      const secondLoad = metrics.start("second-load");
       const secondProjects = await db.getAllProjects();
       const secondLoadResult = metrics.end(secondLoad);
 
@@ -382,9 +396,9 @@ describe('性能与负载测试', () => {
   // ================================================================
   // Test 2: 并发请求处理（100 并发创建请求）
   // ================================================================
-  describe('并发请求处理', () => {
-    it('应该处理 100 个并发项目创建请求', async () => {
-      console.log('\n🚀 性能测试 2: 100 个并发创建请求\n');
+  describe("并发请求处理", () => {
+    it("应该处理 100 个并发项目创建请求", async () => {
+      console.log("\n🚀 性能测试 2: 100 个并发创建请求\n");
 
       const concurrentRequests = 100;
       const startTime = performance.now();
@@ -395,9 +409,9 @@ describe('性能与负载测试', () => {
         promises.push(
           db.insertProject({
             name: `并发项目 ${i}`,
-            type: 'concurrent-test',
-            userId: 'user-test',
-          })
+            type: "concurrent-test",
+            userId: "user-test",
+          }),
         );
       }
 
@@ -407,8 +421,12 @@ describe('性能与负载测试', () => {
 
       console.log(`  完成 ${concurrentRequests} 个并发请求`);
       console.log(`  总耗时: ${duration.toFixed(2)}ms`);
-      console.log(`  平均每个请求: ${(duration / concurrentRequests).toFixed(2)}ms`);
-      console.log(`  吞吐量: ${(concurrentRequests / (duration / 1000)).toFixed(2)} req/s\n`);
+      console.log(
+        `  平均每个请求: ${(duration / concurrentRequests).toFixed(2)}ms`,
+      );
+      console.log(
+        `  吞吐量: ${(concurrentRequests / (duration / 1000)).toFixed(2)} req/s\n`,
+      );
 
       // 验证
       expect(results.length).toBe(concurrentRequests);
@@ -419,14 +437,14 @@ describe('性能与负载测试', () => {
       expect(allProjects.length).toBe(concurrentRequests);
     });
 
-    it('应该处理并发读写操作', async () => {
+    it("应该处理并发读写操作", async () => {
       // 预先创建 100 个项目
       const projects = [];
       for (let i = 0; i < 100; i++) {
         const proj = await db.insertProject({
           name: `项目 ${i}`,
-          type: 'test',
-          userId: 'user-test',
+          type: "test",
+          userId: "user-test",
         });
         projects.push(proj);
       }
@@ -444,9 +462,9 @@ describe('性能与负载测试', () => {
         operations.push(
           db.insertProject({
             name: `新项目 ${i}`,
-            type: 'new',
-            userId: 'user-test',
-          })
+            type: "new",
+            userId: "user-test",
+          }),
         );
       }
 
@@ -455,7 +473,7 @@ describe('性能与负载测试', () => {
         operations.push(
           db.updateProject(projects[i].id, {
             name: `更新后的项目 ${i}`,
-          })
+          }),
         );
       }
 
@@ -470,18 +488,20 @@ describe('性能与负载测试', () => {
 
       console.log(`  混合操作完成: ${operations.length} 个`);
       console.log(`  耗时: ${duration.toFixed(2)}ms`);
-      console.log(`  吞吐量: ${(operations.length / (duration / 1000)).toFixed(2)} ops/s`);
+      console.log(
+        `  吞吐量: ${(operations.length / (duration / 1000)).toFixed(2)} ops/s`,
+      );
 
       expect(results.length).toBe(100);
       expect(duration).toBeLessThan(3000);
     });
 
-    it('应该在高并发下保持数据一致性', async () => {
+    it("应该在高并发下保持数据一致性", async () => {
       // 创建一个项目
       const project = await db.insertProject({
-        name: '测试项目',
-        type: 'test',
-        userId: 'user-test',
+        name: "测试项目",
+        type: "test",
+        userId: "user-test",
         counter: 0,
       });
 
@@ -492,7 +512,7 @@ describe('性能与负载测试', () => {
           db.updateProject(project.id, {
             counter: i + 1,
             lastUpdate: Date.now(),
-          })
+          }),
         );
       }
 
@@ -510,19 +530,19 @@ describe('性能与负载测试', () => {
   // ================================================================
   // Test 3: 大型项目处理（10GB 项目）
   // ================================================================
-  describe('大型项目处理', () => {
-    it('应该处理包含大量文件的项目', async () => {
-      console.log('\n🚀 性能测试 3: 大型项目处理\n');
+  describe("大型项目处理", () => {
+    it("应该处理包含大量文件的项目", async () => {
+      console.log("\n🚀 性能测试 3: 大型项目处理\n");
 
       // 创建一个项目
       const project = await db.insertProject({
-        name: '大型项目',
-        type: 'large',
-        userId: 'user-test',
+        name: "大型项目",
+        type: "large",
+        userId: "user-test",
       });
 
       // 添加 10000 个文件（模拟大型项目）
-      console.log('  Step 1: 添加 10,000 个文件...');
+      console.log("  Step 1: 添加 10,000 个文件...");
       const fileCount = 10000;
       const createStart = performance.now();
 
@@ -531,7 +551,7 @@ describe('性能与负载测试', () => {
           projectId: project.id,
           path: `src/modules/module-${Math.floor(i / 100)}/file-${i}.js`,
           size: Math.floor(Math.random() * 100000), // 随机文件大小
-          content: `// File ${i}\n` + 'x'.repeat(1000), // 约 1KB
+          content: `// File ${i}\n` + "x".repeat(1000), // 约 1KB
         });
       }
 
@@ -539,7 +559,7 @@ describe('性能与负载测试', () => {
       console.log(`     创建耗时: ${createDuration.toFixed(2)}ms`);
 
       // 查询项目文件
-      console.log('  Step 2: 查询项目所有文件...');
+      console.log("  Step 2: 查询项目所有文件...");
       const queryStart = performance.now();
 
       const files = await db.queryFilesByProject(project.id);
@@ -553,48 +573,52 @@ describe('性能与负载测试', () => {
       console.log(`\n  ✅ 大型项目处理完成\n`);
     });
 
-    it('应该处理大文件内容', async () => {
+    it("应该处理大文件内容", async () => {
       const project = await db.insertProject({
-        name: '大文件项目',
-        type: 'large-files',
-        userId: 'user-test',
+        name: "大文件项目",
+        type: "large-files",
+        userId: "user-test",
       });
 
       // 创建一个 10MB 的大文件（模拟）
-      const largeContent = 'x'.repeat(10 * 1024 * 1024); // 10MB
+      const largeContent = "x".repeat(10 * 1024 * 1024); // 10MB
 
-      const m = metrics.start('large-file-insert');
+      const m = metrics.start("large-file-insert");
       await db.insertFile({
         projectId: project.id,
-        path: 'large-file.txt',
+        path: "large-file.txt",
         size: largeContent.length,
         content: largeContent,
       });
       const result = metrics.end(m);
 
       console.log(`  10MB 文件插入耗时: ${result.duration.toFixed(2)}ms`);
-      console.log(`  内存增长: ${(result.memoryDelta / 1024 / 1024).toFixed(2)}MB`);
+      console.log(
+        `  内存增长: ${(result.memoryDelta / 1024 / 1024).toFixed(2)}MB`,
+      );
 
       expect(result.duration).toBeLessThan(500); // 应该在 500ms 内
     });
 
-    it('应该优化大量笔记的搜索性能', async () => {
+    it("应该优化大量笔记的搜索性能", async () => {
       const project = await db.insertProject({
-        name: '笔记项目',
-        type: 'notes',
-        userId: 'user-test',
+        name: "笔记项目",
+        type: "notes",
+        userId: "user-test",
       });
 
       // 创建 5000 个笔记
-      console.log('  创建 5000 个笔记...');
-      const keywords = ['JavaScript', 'TypeScript', 'React', 'Vue', 'Node.js'];
+      console.log("  创建 5000 个笔记...");
+      const keywords = ["JavaScript", "TypeScript", "React", "Vue", "Node.js"];
 
       for (let i = 0; i < 5000; i++) {
         const keyword = keywords[i % keywords.length];
         await db.insertNote({
           projectId: project.id,
           title: `笔记 ${i}`,
-          content: `这是关于 ${keyword} 的笔记内容。包含大量文本...` + 'text '.repeat(100),
+          content:
+            `这是关于 ${keyword} 的笔记内容。包含大量文本...` +
+            "text ".repeat(100),
         });
       }
 
@@ -602,7 +626,7 @@ describe('性能与负载测试', () => {
       console.log('  搜索包含 "JavaScript" 的笔记...');
       const searchStart = performance.now();
 
-      const results = await db.searchNotes('JavaScript');
+      const results = await db.searchNotes("JavaScript");
 
       const searchDuration = performance.now() - searchStart;
       console.log(`  搜索耗时: ${searchDuration.toFixed(2)}ms`);
@@ -616,9 +640,9 @@ describe('性能与负载测试', () => {
   // ================================================================
   // Test 4: 内存泄漏检测
   // ================================================================
-  describe('内存泄漏检测', () => {
-    it('应该在重复操作后不出现内存泄漏', async () => {
-      console.log('\n🚀 性能测试 4: 内存泄漏检测\n');
+  describe("内存泄漏检测", () => {
+    it("应该在重复操作后不出现内存泄漏", async () => {
+      console.log("\n🚀 性能测试 4: 内存泄漏检测\n");
 
       const detector = new MemoryLeakDetector(20);
 
@@ -630,8 +654,8 @@ describe('性能与负载测试', () => {
         // 创建项目
         const project = await db.insertProject({
           name: `临时项目 ${i}`,
-          type: 'temp',
-          userId: 'user-test',
+          type: "temp",
+          userId: "user-test",
         });
 
         // 添加文件
@@ -639,7 +663,7 @@ describe('性能与负载测试', () => {
           await db.insertFile({
             projectId: project.id,
             path: `file-${j}.js`,
-            content: 'x'.repeat(1000),
+            content: "x".repeat(1000),
           });
         }
 
@@ -670,9 +694,11 @@ describe('性能与负载测试', () => {
       const leakResult = detector.detectLeak();
 
       console.log(`\n  内存泄漏检测结果:`);
-      console.log(`    检测到泄漏: ${leakResult.detected ? '是 ⚠️' : '否 ✅'}`);
+      console.log(`    检测到泄漏: ${leakResult.detected ? "是 ⚠️" : "否 ✅"}`);
       console.log(`    平均增长: ${leakResult.avgGrowthMB.toFixed(2)}MB`);
-      console.log(`    正增长比例: ${(leakResult.positiveGrowthRatio * 100).toFixed(1)}%`);
+      console.log(
+        `    正增长比例: ${(leakResult.positiveGrowthRatio * 100).toFixed(1)}%`,
+      );
 
       if (leakResult.detected) {
         console.log(`\n  ⚠️ 警告: 可能存在内存泄漏`);
@@ -686,7 +712,21 @@ describe('性能与负载测试', () => {
       expect(leakResult.avgGrowthMB).toBeLessThan(5); // 平均增长 < 5MB
     });
 
-    it('应该正确清理已删除项目的资源', async () => {
+    it("删除项目时只清理该项目的文件", async () => {
+      const removed = await db.insertProject({ name: "removed" });
+      const retained = await db.insertProject({ name: "retained" });
+      await db.insertFile({ projectId: removed.id, path: "file.js" });
+      const sibling = await db.insertFile({
+        projectId: retained.id,
+        path: "file.js",
+      });
+
+      expect(await db.deleteProject(removed.id)).toBe(true);
+      expect(await db.queryFilesByProject(removed.id)).toEqual([]);
+      expect(await db.queryFilesByProject(retained.id)).toEqual([sibling]);
+    });
+
+    it("应该正确清理已删除项目的资源", async () => {
       const initialMemory = process.memoryUsage().heapUsed;
 
       // 创建 100 个项目，每个包含大量数据
@@ -694,9 +734,9 @@ describe('性能与负载测试', () => {
       for (let i = 0; i < 100; i++) {
         const project = await db.insertProject({
           name: `项目 ${i}`,
-          type: 'test',
-          userId: 'user-test',
-          data: 'x'.repeat(100000), // 100KB 数据
+          type: "test",
+          userId: "user-test",
+          data: "x".repeat(100000), // 100KB 数据
         });
         projects.push(project);
       }
@@ -725,9 +765,15 @@ describe('性能与负载测试', () => {
       const afterDeleteMemory = process.memoryUsage().heapUsed;
       const deleteDelta = afterDeleteMemory - initialMemory;
 
-      console.log(`  创建后内存增长: ${(createDelta / 1024 / 1024).toFixed(2)}MB`);
-      console.log(`  删除后内存水平: ${(deleteDelta / 1024 / 1024).toFixed(2)}MB`);
-      console.log(`  内存释放率: ${((1 - deleteDelta / createDelta) * 100).toFixed(1)}%`);
+      console.log(
+        `  创建后内存增长: ${(createDelta / 1024 / 1024).toFixed(2)}MB`,
+      );
+      console.log(
+        `  删除后内存水平: ${(deleteDelta / 1024 / 1024).toFixed(2)}MB`,
+      );
+      console.log(
+        `  内存释放率: ${((1 - deleteDelta / createDelta) * 100).toFixed(1)}%`,
+      );
 
       // 删除后内存应该显著降低（考虑到 JS GC 的不确定性，使用更宽松的阈值）
       // 至少应该释放一些内存，不应该持续增长
@@ -739,92 +785,66 @@ describe('性能与负载测试', () => {
   // ================================================================
   // Test 5: 长时间运行稳定性测试
   // ================================================================
-  describe('长时间运行稳定性测试', () => {
-    it(
-      '应该在长时间运行后保持性能稳定',
-      async () => {
-        console.log('\n🚀 性能测试 5: 长时间运行稳定性\n');
+  describe("长时间运行稳定性测试", () => {
+    it("应该在长时间运行后保持性能稳定", async () => {
+      console.log("\n🚀 性能测试 5: 长时间运行稳定性\n");
 
-        const duration = 10000; // 10 秒
-      const startTime = Date.now();
+      const duration = 10000; // 10 秒
+      // 按前后两个等长时间窗口累计每次操作的耗时，避免采样数组和日志随吞吐量增长。
+      const first = { count: 0, elapsed: 0 };
+      const second = { count: 0, elapsed: 0 };
+      const startTime = performance.now();
+      const midpoint = startTime + duration / 2;
+      const endTime = startTime + duration;
       let operationCount = 0;
-      const performanceSamples = [];
 
-      console.log(`  运行 ${duration / 1000} 秒测试...\n`);
-
-      while (Date.now() - startTime < duration) {
+      while (performance.now() < endTime) {
         const opStart = performance.now();
-
-        // 执行各种操作
         const project = await db.insertProject({
           name: `项目 ${operationCount}`,
-          type: 'test',
-          userId: 'user-test',
+          type: "test",
+          userId: "user-test",
         });
 
         await db.insertFile({
           projectId: project.id,
-          path: 'file.js',
-          content: 'content',
+          path: "file.js",
+          content: "content",
         });
-
         await db.queryProjects(10);
-
         await db.deleteProject(project.id);
 
-        const opDuration = performance.now() - opStart;
-        performanceSamples.push(opDuration);
-
+        const half = opStart < midpoint ? first : second;
+        half.elapsed += performance.now() - opStart;
+        half.count++;
         operationCount++;
-
-        // 每 100 次操作输出一次进度
-        if (operationCount % 100 === 0) {
-          const elapsed = Date.now() - startTime;
-          const avgDuration =
-            performanceSamples.slice(-100).reduce((a, b) => a + b, 0) / 100;
-          console.log(
-            `    ${(elapsed / 1000).toFixed(1)}s - 完成 ${operationCount} 次操作，平均 ${avgDuration.toFixed(2)}ms/op`
-          );
-        }
       }
 
-      const totalDuration = Date.now() - startTime;
-
-      console.log(`\n  稳定性测试完成:`);
-      console.log(`    总运行时间: ${(totalDuration / 1000).toFixed(2)}s`);
-      console.log(`    总操作次数: ${operationCount}`);
+      const totalDuration = performance.now() - startTime;
+      expect(first.count).toBeGreaterThan(0);
+      expect(second.count).toBeGreaterThan(0);
+      expect(db.files).toHaveLength(0);
+      const firstAvg = first.elapsed / first.count;
+      const secondAvg = second.elapsed / second.count;
       console.log(
-        `    操作频率: ${(operationCount / (totalDuration / 1000)).toFixed(2)} ops/s`
+        `稳定性测试 ${(totalDuration / 1000).toFixed(2)}s，${operationCount} 次操作，` +
+          `前半段 ${firstAvg.toFixed(4)}ms/op，后半段 ${secondAvg.toFixed(4)}ms/op，` +
+          `性能变化 ${(((secondAvg - firstAvg) / firstAvg) * 100).toFixed(1)}%`,
       );
-
-      // 计算性能稳定性
-      const firstHalf = performanceSamples.slice(0, Math.floor(performanceSamples.length / 2));
-      const secondHalf = performanceSamples.slice(Math.floor(performanceSamples.length / 2));
-
-      const firstAvg = firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length;
-      const secondAvg = secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length;
-
-      console.log(`    前半段平均耗时: ${firstAvg.toFixed(2)}ms`);
-      console.log(`    后半段平均耗时: ${secondAvg.toFixed(2)}ms`);
-      console.log(`    性能变化: ${((secondAvg - firstAvg) / firstAvg * 100).toFixed(1)}%`);
 
       // 性能不应该显著下降（< 50%）
       expect(secondAvg).toBeLessThan(firstAvg * 1.5);
+    }, 15000); // 设置 15 秒超时（10 秒测试 + 5 秒缓冲）
 
-      console.log(`\n  ✅ 性能保持稳定\n`);
-      },
-      15000 // 设置 15 秒超时（10 秒测试 + 5 秒缓冲）
-    );
-
-    it('应该处理突发流量', async () => {
+    it("应该处理突发流量", async () => {
       // 模拟突发流量：平静期 → 高峰期 → 平静期
       const phases = [
-        { name: '平静期1', duration: 1000, concurrency: 5 },
-        { name: '高峰期', duration: 2000, concurrency: 50 },
-        { name: '平静期2', duration: 1000, concurrency: 5 },
+        { name: "平静期1", duration: 1000, concurrency: 5 },
+        { name: "高峰期", duration: 2000, concurrency: 50 },
+        { name: "平静期2", duration: 1000, concurrency: 5 },
       ];
 
-      console.log('\n  模拟突发流量场景...\n');
+      console.log("\n  模拟突发流量场景...\n");
 
       for (const phase of phases) {
         console.log(`  ${phase.name} (${phase.concurrency} 并发)...`);
@@ -837,9 +857,9 @@ describe('性能与负载测试', () => {
             batch.push(
               db.insertProject({
                 name: `项目 ${phaseOps}-${i}`,
-                type: 'burst',
-                userId: 'user-test',
-              })
+                type: "burst",
+                userId: "user-test",
+              }),
             );
           }
 
@@ -849,14 +869,14 @@ describe('性能与负载测试', () => {
 
         const phaseDuration = Date.now() - phaseStart;
         console.log(
-          `    完成 ${phaseOps} 次操作，吞吐量: ${(phaseOps / (phaseDuration / 1000)).toFixed(2)} ops/s`
+          `    完成 ${phaseOps} 次操作，吞吐量: ${(phaseOps / (phaseDuration / 1000)).toFixed(2)} ops/s`,
         );
       }
 
       console.log(`\n  ✅ 突发流量处理完成`);
     });
 
-    it('应该从错误中恢复并继续运行', async () => {
+    it("应该从错误中恢复并继续运行", async () => {
       let successCount = 0;
       let errorCount = 0;
 
@@ -865,14 +885,14 @@ describe('性能与负载测试', () => {
         try {
           // 20% 的操作故意使用无效 ID 来触发错误
           if (i % 5 === 0) {
-            await db.getProjectById('non-existent-id');
+            await db.getProjectById("non-existent-id");
             // 这应该返回 null，不抛出错误
             errorCount++;
           } else {
             const project = await db.insertProject({
               name: `项目 ${i}`,
-              type: 'test',
-              userId: 'user-test',
+              type: "test",
+              userId: "user-test",
             });
             successCount++;
           }
@@ -897,9 +917,9 @@ describe('性能与负载测试', () => {
   // ================================================================
   // 综合性能报告
   // ================================================================
-  describe('综合性能报告', () => {
-    it('应该生成完整的性能基准报告', async () => {
-      console.log('\n📊 生成综合性能基准报告...\n');
+  describe("综合性能报告", () => {
+    it("应该生成完整的性能基准报告", async () => {
+      console.log("\n📊 生成综合性能基准报告...\n");
 
       const benchmarks = {};
 
@@ -910,12 +930,12 @@ describe('性能与负载测试', () => {
         for (let i = 0; i < iterations; i++) {
           await db.insertProject({
             name: `项目 ${i}`,
-            type: 'benchmark',
-            userId: 'user-test',
+            type: "benchmark",
+            userId: "user-test",
           });
         }
         const duration = performance.now() - start;
-        benchmarks['项目创建'] = {
+        benchmarks["项目创建"] = {
           iterations,
           total: duration,
           avg: duration / iterations,
@@ -931,7 +951,7 @@ describe('性能与负载测试', () => {
           await db.queryProjects(100);
         }
         const duration = performance.now() - start;
-        benchmarks['项目查询'] = {
+        benchmarks["项目查询"] = {
           iterations,
           total: duration,
           avg: duration / iterations,
@@ -942,9 +962,9 @@ describe('性能与负载测试', () => {
       // Benchmark 3: 文件创建
       {
         const project = await db.insertProject({
-          name: '测试项目',
-          type: 'test',
-          userId: 'user-test',
+          name: "测试项目",
+          type: "test",
+          userId: "user-test",
         });
         const iterations = 1000;
         const start = performance.now();
@@ -952,11 +972,11 @@ describe('性能与负载测试', () => {
           await db.insertFile({
             projectId: project.id,
             path: `file-${i}.js`,
-            content: 'content',
+            content: "content",
           });
         }
         const duration = performance.now() - start;
-        benchmarks['文件创建'] = {
+        benchmarks["文件创建"] = {
           iterations,
           total: duration,
           avg: duration / iterations,
@@ -965,9 +985,9 @@ describe('性能与负载测试', () => {
       }
 
       // 打印报告
-      console.log('═══════════════════════════════════════════════════════');
-      console.log('  ChainlessChain 性能基准测试报告');
-      console.log('═══════════════════════════════════════════════════════\n');
+      console.log("═══════════════════════════════════════════════════════");
+      console.log("  ChainlessChain 性能基准测试报告");
+      console.log("═══════════════════════════════════════════════════════\n");
 
       for (const [name, data] of Object.entries(benchmarks)) {
         console.log(`  ${name}:`);
@@ -975,15 +995,15 @@ describe('性能与负载测试', () => {
         console.log(`    总耗时: ${data.total.toFixed(2)}ms`);
         console.log(`    平均耗时: ${data.avg.toFixed(3)}ms`);
         console.log(`    吞吐量: ${data.throughput.toFixed(2)} ops/s`);
-        console.log('');
+        console.log("");
       }
 
-      console.log('═══════════════════════════════════════════════════════\n');
+      console.log("═══════════════════════════════════════════════════════\n");
 
       // 所有基准测试都应该达标
-      expect(benchmarks['项目创建'].avg).toBeLessThan(10); // < 10ms
-      expect(benchmarks['项目查询'].avg).toBeLessThan(10); // < 10ms
-      expect(benchmarks['文件创建'].avg).toBeLessThan(10); // < 10ms
+      expect(benchmarks["项目创建"].avg).toBeLessThan(10); // < 10ms
+      expect(benchmarks["项目查询"].avg).toBeLessThan(10); // < 10ms
+      expect(benchmarks["文件创建"].avg).toBeLessThan(10); // < 10ms
     });
   });
 });

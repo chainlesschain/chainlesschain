@@ -178,6 +178,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   let staticWarningFiles;
   let observedWrite = false;
   let initialCheckpoint = false;
+  let checkedLateEdit = false;
   let finalCheckpoint = false;
   let finalStatusRequested = false;
   let exhaustedReported = false;
@@ -242,20 +243,38 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
     );
   }
 
-  async function physicalCheckpoint(state, consecutiveReadOnlyRounds = 0) {
+  async function physicalCheckpoint(
+    state,
+    consecutiveReadOnlyRounds = 0,
+    saved = false,
+  ) {
     const remaining = state.remainingPhysicalRequests;
     if (remaining === 0 || remaining > 6) return null;
     const final = remaining === 1;
+    // A late rewrite can invalidate a pass. Check one such save while the
+    // model can still inspect the diagnostic, edit, and verify the repair.
+    const checkEdit =
+      saved &&
+      checkSavedDraft &&
+      finalCheckFiles &&
+      !failedDraft &&
+      !checkedLateEdit &&
+      remaining > 2 &&
+      remaining < 6;
+    const repeatNotice = remaining > 2 && initialCheckpoint;
     if (final && finalStatusRequested) return null;
     if (final) finalStatusRequested = true;
     if (!final) {
-      if (remaining > 2 && initialCheckpoint) return null;
+      if (repeatNotice && !checkEdit) return null;
       if (remaining === 2 && finalCheckpoint) return null;
       initialCheckpoint = true;
       if (remaining === 2) finalCheckpoint = true;
     }
     const receipt = await snapshot();
     const { files } = receipt;
+    const revised =
+      receipt.status === "verified" && !sameDraft(files, finalCheckFiles);
+    if (repeatNotice && !revised) return null;
     const pending = files
       .filter((f) => f.status !== "changed")
       .map((f) => f.path);
@@ -267,18 +286,18 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
       consecutiveReadOnlyRounds >= 2 &&
       receipt.status === "verified" &&
       sameDraft(files, failedDraft);
-    // An early pass leaves no pending correction. The model can nevertheless
-    // keep editing until only the final text request remains. Reuse the same
-    // operator mailboxes as normal completion, without adding a model turn.
+    // The last tool turn can produce either a revision or the first complete
+    // draft. The latter still needs the initial mailbox, not final-1.
+    const firstCheck = final && !executionRequested && !finalCheckFiles;
     let feedback;
     if (
-      remaining <= 2 &&
+      (remaining <= 2 || checkEdit) &&
       checkSavedDraft &&
-      receipt.status === "verified" &&
-      finalCheckFiles &&
-      !sameDraft(files, finalCheckFiles)
+      revised &&
+      (firstCheck || finalCheckFiles)
     ) {
-      const verdict = await checkFinalDraft(receipt, remaining);
+      if (checkEdit) checkedLateEdit = true;
+      const verdict = await checkFinalDraft(receipt, remaining, firstCheck);
       options.signal?.throwIfAborted();
       if (verdict?.issue) {
         const { candidatePreflightPrompt } =
@@ -361,7 +380,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
 
   // Completion and the last two model requests share the operator's sequential
   // final-N mailboxes. A stale or unavailable reply cannot authorize synthesis.
-  async function checkFinalDraft(receipt, remaining) {
+  async function checkFinalDraft(receipt, remaining, firstCheck = false) {
     const refresh =
       refreshRejectedDraft() || (physicalBudget && checkSavedDraft);
     if (refresh && lastFinalCheck) {
@@ -373,7 +392,10 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
       lastFinalCheck = { files: receipt.files, remaining, verdict: null };
     const { requestCandidateVerdict } =
       await import("./native-candidate-execution-preflight.js");
-    const box = path.join(preflightDirectory, `final-${++finalCheckNumber}`);
+    if (firstCheck) executionRequested = true;
+    const box = firstCheck
+      ? preflightDirectory
+      : path.join(preflightDirectory, `final-${++finalCheckNumber}`);
     const verdict = await requestCandidateVerdict(
       box,
       receipt.files,
@@ -449,7 +471,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
       if (receipt.status !== "verified") return null;
       if (sameDraft(receipt.files, finalCheckFiles)) {
         const checked =
-          refreshRejectedDraft() &&
+          (refreshRejectedDraft() || (physicalBudget && checkSavedDraft)) &&
           sameDraft(receipt.files, lastFinalCheck?.files)
             ? lastFinalCheck
             : checkedCorrection;
@@ -485,7 +507,13 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
         prompt: candidatePreflightPrompt(verdict.issue, feedbackOptions),
       };
     }
-    if (continuationKind) {
+    // A placeholder reminder uses the one unchanged-file continuation. It
+    // does not check a draft. On v8 the next verified save is still eligible.
+    const afterPlaceholder =
+      physicalBudget &&
+      checkSavedDraft &&
+      continuationKind === "unchanged-delivery-continuation";
+    if (continuationKind && !afterPlaceholder) {
       if (
         completeOnly ||
         !checkSavedDraft ||
@@ -516,7 +544,8 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
     const receipt = await verifyDelivery(cwd, before, {
       signal: options.signal,
     });
-    if (completeOnly && receipt.status !== "verified") return null;
+    if ((completeOnly || afterPlaceholder) && receipt.status !== "verified")
+      return null;
     const firstPass = policy !== NATIVE_DELIVERY_RECOVERY_POLICY;
     const pending = receipt.files.filter(
       ({ status }) => status === "unchanged",
@@ -727,12 +756,13 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
           };
         }
       }
+      const saved = hasFileContentChanges && consecutiveReadOnlyRounds === 0;
       if (
         continuationKind &&
         continuationKind !== "unchanged-delivery-continuation"
       )
         return state
-          ? physicalCheckpoint(state, consecutiveReadOnlyRounds)
+          ? physicalCheckpoint(state, consecutiveReadOnlyRounds, saved)
           : null;
       // Leave time for a repair, and catch a draft saved after the first check.
       if (
@@ -743,13 +773,13 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
           (checkSavedDraft &&
             hasFileContentChanges &&
             !executionRequested &&
-            remaining > 6))
+            (remaining > 6 || (state && saved))))
       ) {
         const repair = await continuation(remaining, true);
         if (repair) return repair;
       }
       return state
-        ? physicalCheckpoint(state, consecutiveReadOnlyRounds)
+        ? physicalCheckpoint(state, consecutiveReadOnlyRounds, saved)
         : deliveryCheckpoint(remaining, consecutiveReadOnlyRounds);
     },
     continuation: physicalBudget ? checkFinalDelivery : continuation,

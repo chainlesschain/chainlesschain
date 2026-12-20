@@ -240,13 +240,15 @@ export async function searchDirectoryContents(
       error:
         "A matching path exceeds the page budget. Retry this search separately or scope it to a narrower directory.",
     };
-  if (page.failures?.length)
+  if (page.failures?.length || page.undecodableFiles)
     return {
       ...page,
       error: "Search did not complete; returned hits may be partial",
       code: "ERR_SEARCH_INCOMPLETE",
       truncated: true,
-      hint: "Narrow directory or use path for a known file. A partial search cannot establish absence.",
+      hint: page.undecodableFiles
+        ? "Some candidate text files could not be decoded. Binary files are skipped. Continue with nextOffset if present. Retry a known file with path and explicit encoding (utf8 or utf16le). A partial search cannot establish absence."
+        : "Narrow directory or use path for a known file. A partial search cannot establish absence.",
     };
   if (!page.matches.length)
     return {

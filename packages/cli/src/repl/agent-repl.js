@@ -177,6 +177,7 @@ import {
 import { HookEvents } from "../lib/hook-manager.js";
 import { IterationBudget } from "../lib/iteration-budget.js";
 import { resolveAgentMcp } from "../runtime/mcp-config.js";
+import { retryMcpStartup } from "../runtime/mcp-startup-retry.js";
 import { mergeConsecutiveMessages } from "../runtime/message-roles.js";
 import {
   AGENT_TOOLS,
@@ -4674,6 +4675,7 @@ async function startAgentReplInWorkspaceOwned(
   // for this session via the shared mcp-config engine. Holds {mcpClient,
   // extraToolDefinitions, externalToolExecutors, externalToolDescriptors}.
   let _adhocMcp = null;
+  let initialMcpTurn = true;
   let _projectMcpToolDefinitions = (definitions) => definitions;
   const _persistReplContextSources = () => {
     if (!useJsonl || !sessionId) return false;
@@ -6106,7 +6108,7 @@ async function startAgentReplInWorkspaceOwned(
         ? `Next turn will use ${chalk.cyan(next)}`
         : `Model: ${chalk.cyan(next)}`,
     );
-    maybeWarnDeprecatedModel({ model: next });
+    maybeWarnDeprecatedModel({ model: next, provider, baseUrl });
   };
   const modelChoices = (selected) => {
     // The gateway catalog distinguishes chat models by compatible wire API.
@@ -10574,6 +10576,9 @@ async function startAgentReplInWorkspaceOwned(
       const activeRawMcpClient = activeMcpRuntime.rawClient || undefined;
       _refreshProjectContext();
       const turnSignal = combineReplSignals(_turnAbort.signal, options.signal);
+      if (!initialMcpTurn && _adhocMcp)
+        await retryMcpStartup(_adhocMcp, { signal: turnSignal });
+      initialMcpTurn = false;
       const {
         content: response,
         usageEvents,

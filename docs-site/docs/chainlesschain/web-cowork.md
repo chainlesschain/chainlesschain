@@ -556,7 +556,7 @@ Web Panel 新增 `/#/workflow` 页面，提供基于表单的 Cowork Workflow CR
 
 > **状态**: ✅ 9 项能力已在 v0.46.0 全部实现并随 v0.47.x 持续打磨
 > **落地顺序**: F3 → F4 → F6 → F9 → F7 → F5 → F8 → F1 → F2
-> **完整设计溯源**: [设计文档 §十](/design/modules/86-web-cowork#十、历史规划-—-f1f9-详细实施计划已全部落地-v0-46-0)
+> **完整设计溯源**: [设计文档 §十](/design/modules/86-web-cowork#十、历史规划-—-f1–f9-详细实施计划-已全部落地-v0-46-0)
 
 ### 总览
 
@@ -775,7 +775,7 @@ chainlesschain cowork observe serve            # 只读 HTTP 仪表盘
 
 ### 后续演进
 
-v0.46.0 之后的新方向已另行规划为 N1–N7，见上文「[N1: Workflow 可视化编辑器](#n1-workflow-可视化编辑器-v0-47-0)」与 [设计文档 §十一](/design/modules/86-web-cowork#十一、未来演进v0-46-0-之后)。
+v0.46.0 之后的新方向已另行规划为 N1–N7，见上文「[N1: Workflow 可视化编辑器](#n1-workflow-可视化编辑器-v0-47-0)」与 [设计文档 §十一](/design/modules/86-web-cowork#十一、未来演进-v0-46-0-之后)。
 
 ## 相关文档
 

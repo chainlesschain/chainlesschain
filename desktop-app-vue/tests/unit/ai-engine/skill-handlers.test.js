@@ -42,14 +42,18 @@ function loadFilesystemHandler(skillId) {
   );
 }
 
-function createGitProcessContext(skillId, projectRoot, options = {}) {
+function createGitProcessContext(
+  skillId,
+  projectRoot,
+  { gitEnv, ...options } = {},
+) {
   return {
     projectRoot,
     workspaceRoot: projectRoot,
     workspacePath: projectRoot,
     ...createTestProcessContext(
       skillId,
-      ({ file, args, cwd, timeout, maxBuffer, input, env }) =>
+      ({ file, args, cwd, timeout, maxBuffer, input, env = gitEnv }) =>
         execFileSync(file, args, {
           cwd,
           timeout,
@@ -1656,13 +1660,54 @@ describe("Skill Handlers", () => {
     });
 
     it("should analyze hotspots", async () => {
-      const projectRoot = path.resolve(__dirname, "../../..");
-      const result = await handler.execute(
-        { input: "--hotspots" },
-        createGitProcessContext("git-history-analyzer", projectRoot),
+      const projectRoot = fs.mkdtempSync(
+        path.join(os.tmpdir(), "cc-git-hotspots-"),
       );
-      expect(result.success).toBe(true);
-      expect(result.result.analysis.hotspots).toBeDefined();
+      try {
+        // A hook can export the caller's worktree and index. Keep both setup
+        // and the real broker's Git reads inside this two-commit repository.
+        const gitEnv = {
+          ...Object.fromEntries(
+            Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)),
+          ),
+          GIT_CONFIG_NOSYSTEM: "1",
+          GIT_CONFIG_GLOBAL: path.join(projectRoot, ".gitconfig"),
+        };
+        fs.writeFileSync(
+          gitEnv.GIT_CONFIG_GLOBAL,
+          "[user]\nname = Fixture\nemail = fixture@example.invalid\n",
+        );
+        const git = (...args) =>
+          execFileSync("git", args, {
+            cwd: projectRoot,
+            env: gitEnv,
+            windowsHide: true,
+          });
+        git("init", "--quiet", "--template=");
+        fs.writeFileSync(path.join(projectRoot, "hot.js"), "first\n");
+        fs.writeFileSync(path.join(projectRoot, "cold.js"), "only\n");
+        git("add", "hot.js", "cold.js");
+        git("commit", "--quiet", "-m", "Add both files");
+        fs.appendFileSync(path.join(projectRoot, "hot.js"), "second\n");
+        git("commit", "--quiet", "-am", "Change only hot.js");
+
+        const result = await handler.execute(
+          { input: "--hotspots" },
+          createGitProcessContext("git-history-analyzer", projectRoot, {
+            gitEnv,
+          }),
+        );
+        expect(result.success).toBe(true);
+        expect(result.result.analysis).toEqual({
+          totalCommits: 2,
+          hotspots: [
+            { file: "hot.js", changes: 2 },
+            { file: "cold.js", changes: 1 },
+          ],
+        });
+      } finally {
+        fs.rmSync(projectRoot, { recursive: true, force: true, maxRetries: 3 });
+      }
     });
   });
 

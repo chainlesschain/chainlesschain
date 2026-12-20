@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createTestSkillVectorAuthority } from "./helpers/skill-vector-authority.js";
+import { parallelToolEvents } from "../../../web-panel/__tests__/fixtures/parallel-tool-events.mjs";
 
 // Mock agent-core (canonical runtime path — Phase 6b)
 vi.mock("../../src/runtime/agent-core.js", () => ({
@@ -857,6 +858,25 @@ describe("WSAgentHandler", () => {
       resolveLoop();
       await p1;
     });
+
+    it.each([false, true])(
+      "preserves per-call IDs and errors over parallel WS events (reverse=%s)",
+      async (reverse) => {
+        const events = parallelToolEvents(reverse);
+        agentLoop.mockReturnValue(fakeAgentLoop(events));
+        await handler.handleMessage("Read files", "req-parallel");
+        const forwarded = interaction.emit.mock.calls.filter(([type]) =>
+          ["tool-executing", "tool-result"].includes(type),
+        );
+        expect(forwarded).toHaveLength(events.length);
+        for (const [index, { type, ...payload }] of events.entries()) {
+          expect(forwarded[index]).toEqual([
+            type,
+            expect.objectContaining({ requestId: "req-parallel", ...payload }),
+          ]);
+        }
+      },
+    );
 
     it("emits tool-executing events", async () => {
       agentLoop.mockReturnValue(

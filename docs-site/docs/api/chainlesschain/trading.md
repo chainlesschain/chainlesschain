@@ -410,17 +410,26 @@ Authorization: Bearer <token>
 
 ## CLI对应命令
 
-```bash
-# 钱包管理
-chainlesschain wallet create --name "主钱包"
-chainlesschain wallet assets
-chainlesschain wallet transfer <id> <to>
+以下命令查询本地数据。CLI 的本地记录与部署的 REST 服务可能不同，不能用本地交易记录证明远端或链上结算成功。
 
-# 代理经济
-chainlesschain economy pay <from> <to> 100
-chainlesschain economy market list
-chainlesschain economy nft mint <agent>
+```bash
+chainlesschain wallet list
+chainlesschain wallet assets
+chainlesschain wallet history --limit 10
+chainlesschain economy market browse --json
 ```
+
+如需查看写入操作的参数，请先调用帮助。`market list` 会上架资源，查询市场用 `market browse`。`nft mint` 需要所有者与类型两个位置参数。
+
+```bash
+chainlesschain wallet create --help
+chainlesschain wallet transfer --help
+chainlesschain economy pay --help
+chainlesschain economy market list --help
+chainlesschain economy nft mint --help
+```
+
+实际写入前请在独立测试环境核对资产 ID、目标钱包和数量。详见[钱包命令](../../chainlesschain/cli-wallet)和[Agent 经济命令](../../chainlesschain/cli-economy)。
 
 ## 附录：规范章节补全（v5.0.3.108）
 
@@ -440,7 +449,7 @@ chainlesschain economy nft mint <agent>
 ### 3. 系统架构
 
 ```
-客户端 / CLI ──Bearer JWT──► REST /api/wallet|economy
+HTTP 客户端 ──Bearer JWT──► REST /api/wallet|economy
                                 （ChainlessChain 系统 http://localhost:3000/api）
                                    ▼
                   钱包 / 数字资产 + 代理经济 + NFT（智能合约）
@@ -448,7 +457,7 @@ chainlesschain economy nft mint <agent>
 
 ### 4. 系统定位
 
-ChainlessChain **去中心化交易的 API 侧**，对应 CLI `chainlesschain wallet/economy`（见正文「CLI对应命令」）。
+ChainlessChain **去中心化交易的 API 侧**，本地 CLI 的操作范围见正文「CLI对应命令」。
 
 ### 5. 核心功能
 
@@ -517,7 +526,7 @@ Base URL：`http://localhost:3000/api`（ChainlessChain 系统）；`Authorizati
 
 ### 16. 使用示例
 
-见正文各端点请求示例与「CLI对应命令」（`chainlesschain wallet create/transfer`、`economy pay/market/nft mint`）。
+见正文各端点请求示例与「CLI对应命令」（`chainlesschain wallet assets`、`chainlesschain economy market browse`）。
 
 ### 17. 相关文档
 

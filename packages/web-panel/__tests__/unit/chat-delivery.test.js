@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { useChatStore } from "../../src/stores/chat.js";
 import { useWsStore } from "../../src/stores/ws.js";
+import { parallelToolEvents } from "../fixtures/parallel-tool-events.mjs";
 
 let chat, ws, socket;
 class Socket {
@@ -66,6 +67,174 @@ afterEach(() => {
 });
 
 describe("session delivery over the panel socket", () => {
+  it.each([false, true])(
+    "settles each call once, including failures and falsy outputs (reverse=%s)",
+    async (reverse) => {
+      await chat.submitUserInput("s", "read");
+      const id = socket.sent.at(-1).id;
+      for (const [index, { type, ...payload }] of parallelToolEvents(
+        reverse,
+      ).entries()) {
+        const frame = {
+          type:
+            type === "tool-executing"
+              ? "tool.call.started"
+              : "tool.call.completed",
+          eventId: "evt-" + index,
+          requestId: id,
+          sessionId: "s",
+          payload,
+        };
+        for (const duplicate of [
+          frame,
+          frame,
+          { ...frame, eventId: "replay-" + index },
+        ]) {
+          socket.onmessage({ data: JSON.stringify(duplicate) });
+        }
+      }
+      socket.emit("assistant.final", id, { content: "done" });
+      const tools = chat.messages.s.filter((r) => r.role === "tool");
+      expect(tools.map((r) => [r.input.path, r.status, r.result])).toEqual([
+        ["a", "done", "A"],
+        ["b", "done", "B"],
+        ["c", "failed", null],
+        ["d", "done", false],
+        ["e", "done", 0],
+        ["f", "failed", null],
+        ["g", "failed", { error: "cancelled" }],
+      ]);
+      expect(tools[2].error).toBe("read failed");
+      expect(tools[5].error).toBe("Permission denied");
+    },
+  );
+
+  it("keeps ambiguous legacy results separate and leaves unfinished calls unconfirmed", async () => {
+    await chat.submitUserInput("s", "read");
+    const id = socket.sent.at(-1).id;
+    for (const path of ["a", "b"])
+      socket.emit("tool-executing", id, { tool: "read_file", args: { path } });
+    socket.emit("tool-result", id, { tool: "read_file", result: "A" });
+    socket.emit("tool-result", id, { tool: "read_file", result: "B" });
+    socket.emit("tool-executing", id, { tool: "search" });
+    socket.emit("assistant.final", id, { content: "done" });
+    expect(
+      chat.messages.s
+        .filter((r) => r.role === "tool")
+        .map((r) => [r.status, r.result]),
+    ).toEqual([
+      ["pending", undefined],
+      ["pending", undefined],
+      ["pending", "A"],
+      ["pending", "B"],
+      ["pending", undefined],
+    ]);
+  });
+
+  it("resumes an interrupted call without restarting it or consuming another turn's result", async () => {
+    await chat.submitUserInput("s", "read");
+    const id = socket.sent.at(-1).id;
+    const call = { tool: "read_file", turn_id: "t1", tool_use_id: "read" };
+    socket.emit("tool.call.started", id, call);
+    socket.close();
+    expect(chat.messages.s.at(-1).status).toBe("interrupted");
+    await vi.advanceTimersByTimeAsync(1000);
+    socket.open();
+    await resume("s", {
+      stateSnapshot: {
+        lastAcceptedRequestId: id,
+        run: { status: "running", requestId: id },
+      },
+    });
+    socket.emit("tool.call.started", id, call);
+    socket.emit("tool.call.started", id, { ...call, turn_id: "t2" });
+    socket.emit("tool.call.completed", id, {
+      ...call,
+      turn_id: "t2",
+      result: 2,
+    });
+    socket.emit("tool.call.completed", id, { ...call, result: 1 });
+    expect(
+      chat.messages.s.filter((r) => r.role === "tool").map((r) => r.result),
+    ).toEqual([1, 2]);
+    expect(socket.sent.map((f) => f.type)).toEqual(["session-resume"]);
+  });
+
+  it("retains observed calls once if the reply completes during a disconnect", async () => {
+    await chat.submitUserInput("s", "read");
+    const id = socket.sent.at(-1).id;
+    const call = { tool: "read_file", turn_id: "t1", tool_use_id: "read" };
+    socket.emit("tool.call.started", id, call);
+    socket.emit("tool.call.completed", id, { ...call, result: "ok" });
+    socket.emit("tool.call.started", id, {
+      ...call,
+      tool_use_id: "outstanding",
+    });
+    socket.close();
+    await vi.advanceTimersByTimeAsync(1000);
+    socket.open();
+    await resume("s", {
+      history: [
+        { role: "user", content: "read" },
+        { role: "assistant", content: "done" },
+      ],
+      stateSnapshot: {
+        lastAcceptedRequestId: id,
+        run: { status: "completed", requestId: id },
+      },
+    });
+    socket.emit("tool.call.completed", id, { ...call, result: "duplicate" });
+    expect(chat.messages.s.map((row) => row.role)).toEqual([
+      "user",
+      "tool",
+      "tool",
+      "assistant",
+    ]);
+    expect(chat.messages.s[1]).toMatchObject({ result: "ok", status: "done" });
+    expect(chat.messages.s[2].status).toBe("interrupted");
+    expect(socket.sent.map((f) => f.type)).toEqual(["session-resume"]);
+  });
+
+  it("keeps reused tool and frame IDs separate between active sessions", async () => {
+    await chat.submitUserInput("s", "read");
+    const first = socket.sent.at(-1).id;
+    const other = chat.switchSession("t");
+    await resume("t");
+    await other;
+    await chat.submitUserInput("t", "read");
+    const second = socket.sent.at(-1).id;
+    const call = { tool: "read_file", turn_id: "t1", tool_use_id: "shared" };
+    for (const [sessionId, requestId] of [
+      ["s", first],
+      ["t", second],
+    ]) {
+      for (const type of ["tool.call.started", "tool.call.completed"]) {
+        socket.onmessage({
+          data: JSON.stringify({
+            sessionId,
+            requestId,
+            type,
+            eventId: type,
+            payload: { ...call, result: sessionId },
+          }),
+        });
+      }
+    }
+    expect(chat.messages.s.at(-1).result).toBe("s");
+    expect(chat.messages.t.at(-1).result).toBe("t");
+  });
+
+  it("marks open calls interrupted by the session control response", async () => {
+    await chat.submitUserInput("s", "read");
+    const requestId = socket.sent.at(-1).id;
+    socket.emit("tool.call.started", requestId, { tool: "read_file" });
+    socket.emit("session.interrupted", "control", {
+      interruptedRequestId: requestId,
+    });
+    expect(chat.messages.s.at(-1).status).toBe("interrupted");
+    expect(chat.getIsLoading("s")).toBe(false);
+  });
+
   it.each(["SESSION_NOT_FOUND", "REVIEW_BLOCKING", "BUSY"])(
     "restores the rejected submission and rolls back only its optimistic row on %s",
     async (code) => {

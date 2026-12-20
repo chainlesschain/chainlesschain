@@ -1,5 +1,13 @@
 # Coding Agent 系统 (v1.0 / Phase 0-3)
 
+<!-- current-public-release -->
+
+## 桌面工具结果的确认
+
+桌面渲染进程通过 `useCodingAgentEvents.js` 处理 IPC 事件，与 [Web 管理面板](./75_Web管理面板.md) 共享工具事件匹配逻辑。检查两次同名并行调用时，应让后发调用先失败，再让先发调用返回成功，逐项核对输出和错误归属。重连后还要确认重复结果未新增条目。
+
+源码验证、Electron 原生 IPC 验证与桌面安装包公开发行分别记录。可下载版本以上方公开记录为准，下文为初版事件架构。
+
 > **状态**: ✅ Phase 0-3 已完成 (统一事件信封 v1.0 已上线 / Phase 4-5 待执行)
 > **日期**: 2026-04-08
 > **依赖**: `packages/cli` runtime kernel, Electron Main, Vue3 Renderer
@@ -18,14 +26,14 @@ Coding Agent 是 ChainlessChain 在 v5.0.2.9 阶段引入的全新多轮编码�
 
 ## 2. 设计目标
 
-| 目标 | 描述 |
-| --- | --- |
-| 单内核 | CLI runtime 是唯一的 agent kernel，桌面端不复制 |
-| 协议统一 | 三端共用同一份事件信封 |
-| 安全先于自治 | 写 / 执行 / 删除 / 联网必须进入 plan + approval |
-| 范围收紧 | MVP 仅 7 个工具，MCP / 子代理 / worktree 后置 |
-| 可恢复 | session 持久化与上下文压缩内置 harness |
-| CLI / Desktop 双宿主 | 同一套 runtime 同时驱动 CLI REPL 与桌面 IPC |
+| 目标                 | 描述                                            |
+| -------------------- | ----------------------------------------------- |
+| 单内核               | CLI runtime 是唯一的 agent kernel，桌面端不复制 |
+| 协议统一             | 三端共用同一份事件信封                          |
+| 安全先于自治         | 写 / 执行 / 删除 / 联网必须进入 plan + approval |
+| 范围收紧             | MVP 仅 7 个工具，MCP / 子代理 / worktree 后置   |
+| 可恢复               | session 持久化与上下文压缩内置 harness          |
+| CLI / Desktop 双宿主 | 同一套 runtime 同时驱动 CLI REPL 与桌面 IPC     |
 
 ## 3. 设计原则
 
@@ -96,18 +104,18 @@ Coding Agent 是 ChainlessChain 在 v5.0.2.9 阶段引入的全新多轮编码�
 
 ### 4.1 模块归属
 
-| 路径 | 模块 |
-| --- | --- |
-| `desktop-app-vue/src/main/ai-engine/code-agent/coding-agent-session-service.js` | 会话服务 |
-| `desktop-app-vue/src/main/ai-engine/code-agent/coding-agent-bridge.js` | Main → CLI runtime 桥接 |
-| `desktop-app-vue/src/main/ai-engine/code-agent/coding-agent-events.js` | 事件信封工厂 / 类型常量 |
-| `desktop-app-vue/src/main/ai-engine/code-agent/coding-agent-permission-gate.js` | 审批与策略判定 |
-| `desktop-app-vue/src/main/ai-engine/code-agent/coding-agent-ipc-v3.js` | v3 IPC 注册 |
-| `desktop-app-vue/src/main/ai-engine/code-agent/coding-agent-tool-adapter.js` | 工具适配器 |
-| `desktop-app-vue/src/main/ai-engine/code-agent/code-agent-ipc.js` | 旧 one-shot IPC（兼容层） |
-| `desktop-app-vue/src/renderer/stores/coding-agent.ts` | Renderer Pinia store |
-| `desktop-app-vue/src/renderer/pages/AIChatPage.vue` | 主交互 UI |
-| `packages/cli/src/runtime/`、`tools/`、`harness/` | CLI 内核（复用） |
+| 路径                                                                            | 模块                      |
+| ------------------------------------------------------------------------------- | ------------------------- |
+| `desktop-app-vue/src/main/ai-engine/code-agent/coding-agent-session-service.js` | 会话服务                  |
+| `desktop-app-vue/src/main/ai-engine/code-agent/coding-agent-bridge.js`          | Main → CLI runtime 桥接   |
+| `desktop-app-vue/src/main/ai-engine/code-agent/coding-agent-events.js`          | 事件信封工厂 / 类型常量   |
+| `desktop-app-vue/src/main/ai-engine/code-agent/coding-agent-permission-gate.js` | 审批与策略判定            |
+| `desktop-app-vue/src/main/ai-engine/code-agent/coding-agent-ipc-v3.js`          | v3 IPC 注册               |
+| `desktop-app-vue/src/main/ai-engine/code-agent/coding-agent-tool-adapter.js`    | 工具适配器                |
+| `desktop-app-vue/src/main/ai-engine/code-agent/code-agent-ipc.js`               | 旧 one-shot IPC（兼容层） |
+| `desktop-app-vue/src/renderer/stores/coding-agent.ts`                           | Renderer Pinia store      |
+| `desktop-app-vue/src/renderer/pages/AIChatPage.vue`                             | 主交互 UI                 |
+| `packages/cli/src/runtime/`、`tools/`、`harness/`                               | CLI 内核（复用）          |
 
 ## 5. 事件协议设计
 
@@ -136,18 +144,18 @@ Coding Agent 是 ChainlessChain 在 v5.0.2.9 阶段引入的全新多轮编码�
 }
 ```
 
-| 字段 | 含义 |
-| --- | --- |
-| `version` | 协议版本，初始 `1.0` |
-| `sessionId` | 会话标识，贯穿整个 agent session |
-| `requestId` | 单次用户输入的请求标识 |
-| `eventId` | 当前事件唯一标识 |
-| `type` | 事件类型（白名单） |
-| `timestamp` | 毫秒时间戳 |
-| `source` | `renderer` / `desktop-main` / `cli-runtime` / `tool` |
-| `sequence` | 同一 `requestId` 内单调递增 |
-| `payload` | 事件数据（必须是对象） |
-| `meta` | 扩展字段：耗时、traceId、model、权限级别 |
+| 字段        | 含义                                                 |
+| ----------- | ---------------------------------------------------- |
+| `version`   | 协议版本，初始 `1.0`                                 |
+| `sessionId` | 会话标识，贯穿整个 agent session                     |
+| `requestId` | 单次用户输入的请求标识                               |
+| `eventId`   | 当前事件唯一标识                                     |
+| `type`      | 事件类型（白名单）                                   |
+| `timestamp` | 毫秒时间戳                                           |
+| `source`    | `renderer` / `desktop-main` / `cli-runtime` / `tool` |
+| `sequence`  | 同一 `requestId` 内单调递增                          |
+| `payload`   | 事件数据（必须是对象）                               |
+| `meta`      | 扩展字段：耗时、traceId、model、权限级别             |
 
 ### 5.3 事件类型清单
 
@@ -290,14 +298,14 @@ RUNTIME_INTERNAL_ERROR
 
 **实现位置**
 
-| 角色 | 文件 |
-| --- | --- |
-| 信封事实标准 | `packages/cli/src/runtime/coding-agent-events.cjs` |
-| WebSocket 会话事件发射 | `packages/cli/src/gateways/ws/session-protocol.js` |
-| WebSocket Worktree 事件发射 | `packages/cli/src/gateways/ws/worktree-protocol.js` |
-| Desktop 桥接拆封 | `desktop-app-vue/src/main/ai-engine/code-agent/coding-agent-bridge.js` |
-| Web UI 兼容层 | `packages/cli/src/lib/web-ui-envelope.js` |
-| Web UI 浏览器嵌入 | `packages/cli/src/lib/web-ui-server.js`（内联 `getInlineSource()`） |
+| 角色                        | 文件                                                                   |
+| --------------------------- | ---------------------------------------------------------------------- |
+| 信封事实标准                | `packages/cli/src/runtime/coding-agent-events.cjs`                     |
+| WebSocket 会话事件发射      | `packages/cli/src/gateways/ws/session-protocol.js`                     |
+| WebSocket Worktree 事件发射 | `packages/cli/src/gateways/ws/worktree-protocol.js`                    |
+| Desktop 桥接拆封            | `desktop-app-vue/src/main/ai-engine/code-agent/coding-agent-bridge.js` |
+| Web UI 兼容层               | `packages/cli/src/lib/web-ui-envelope.js`                              |
+| Web UI 浏览器嵌入           | `packages/cli/src/lib/web-ui-server.js`（内联 `getInlineSource()`）    |
 
 **桥接拆封策略 (`CodingAgentBridge`)**
 
@@ -313,7 +321,7 @@ RUNTIME_INTERNAL_ERROR
 旧调用方按消息类型 (`session-list-result`) 等待响应；新发射器使用点分类型 (`session.list`)。Bridge 在内部维护双 awaitTypes，例如：
 
 ```js
-awaitTypes: ["session.list", "session-list-result"]
+awaitTypes: ["session.list", "session-list-result"];
 ```
 
 任意一个匹配即解除等待。这使得 Desktop / CLI / Web UI 可以独立升级，迁移期间不中断。
@@ -324,26 +332,26 @@ Web UI 浏览器端的旧 switch 表仍按 kebab-case 分发 (`session-created` 
 
 **测试覆盖（v1.0 信封专项）**
 
-| 位置 | 文件 | 用例数 |
-| --- | --- | --- |
-| CLI 单元 | `packages/cli/__tests__/unit/web-ui-envelope.test.js` | 28 |
-| CLI 单元 | `packages/cli/__tests__/unit/ws-runtime-events.test.js` | 16 |
-| CLI 集成 | `packages/cli/__tests__/integration/ws-session-workflow.test.js` | 32 |
-| CLI E2E | `packages/cli/__tests__/e2e/coding-agent-envelope-roundtrip.test.js` | 7 |
-| Desktop 单元 | `desktop-app-vue/src/main/ai-engine/code-agent/__tests__/coding-agent-bridge.test.js` | 22 |
-| 三端总计 | — | **408 测试通过** |
+| 位置         | 文件                                                                                  | 用例数           |
+| ------------ | ------------------------------------------------------------------------------------- | ---------------- |
+| CLI 单元     | `packages/cli/__tests__/unit/web-ui-envelope.test.js`                                 | 28               |
+| CLI 单元     | `packages/cli/__tests__/unit/ws-runtime-events.test.js`                               | 16               |
+| CLI 集成     | `packages/cli/__tests__/integration/ws-session-workflow.test.js`                      | 32               |
+| CLI E2E      | `packages/cli/__tests__/e2e/coding-agent-envelope-roundtrip.test.js`                  | 7                |
+| Desktop 单元 | `desktop-app-vue/src/main/ai-engine/code-agent/__tests__/coding-agent-bridge.test.js` | 22               |
+| 三端总计     | —                                                                                     | **408 测试通过** |
 
 **2026-04-08 文档对齐回归（修改文件全量定向）**：
 
-| 类型 | 范围 | 通过 |
-| --- | --- | --- |
-| CLI 单元 | agent-core / sub-agent-registry / ws-agent-handler | 126/126 |
-| Desktop main 单元 | coding-agent-bridge / coding-agent-ipc-v3 / coding-agent-session-service | 77/77 |
-| Renderer 单元 | coding-agent store / AIChatPage | 81/81 |
-| CLI 集成 | ws-session-workflow | 32/32 |
-| Desktop 集成 | coding-agent-lifecycle | 18/18 |
-| CLI E2E | coding-agent-envelope-roundtrip | 7/7 |
-| **小计** | **6 套** | **341/341** |
+| 类型              | 范围                                                                     | 通过        |
+| ----------------- | ------------------------------------------------------------------------ | ----------- |
+| CLI 单元          | agent-core / sub-agent-registry / ws-agent-handler                       | 126/126     |
+| Desktop main 单元 | coding-agent-bridge / coding-agent-ipc-v3 / coding-agent-session-service | 77/77       |
+| Renderer 单元     | coding-agent store / AIChatPage                                          | 81/81       |
+| CLI 集成          | ws-session-workflow                                                      | 32/32       |
+| Desktop 集成      | coding-agent-lifecycle                                                   | 18/18       |
+| CLI E2E           | coding-agent-envelope-roundtrip                                          | 7/7         |
+| **小计**          | **6 套**                                                                 | **341/341** |
 
 E2E roundtrip 会真实 spawn `chainlesschain serve` 子进程并经过 WebSocket 验证：信封形态在 `JSON.stringify` / `parse` 之后依旧正确，证明 Bridge 与 CLI 的网络契约稳定。
 
@@ -363,24 +371,24 @@ E2E roundtrip 会真实 spawn `chainlesschain serve` 子进程并经过 WebSocke
 
 ### 6.2 权限级别
 
-| 级别 | 含义 |
-| --- | --- |
-| `read` | 只读，不修改文件、不启动外部进程、不联网 |
-| `write` | 修改工作区文件，不直接执行系统命令 |
-| `execute` | 执行本地命令或脚本，较高风险 |
+| 级别       | 含义                                                              |
+| ---------- | ----------------------------------------------------------------- |
+| `read`     | 只读，不修改文件、不启动外部进程、不联网                          |
+| `write`    | 修改工作区文件，不直接执行系统命令                                |
+| `execute`  | 执行本地命令或脚本，较高风险                                      |
 | `elevated` | 需要额外审批：脱离沙箱、网络下载、影响 Git 历史、访问工作区外路径 |
 
 ### 6.3 工具矩阵
 
-| 工具 | 用途 | 权限 | Plan Mode | 需审批 | 备注 |
-| --- | --- | --- | --- | --- | --- |
-| `read_file` | 读文件 | `read` | 允许 | 否 | 文本文件优先，PDF/图片后置 |
-| `list_dir` | 列目录 | `read` | 允许 | 否 | 仅工作区内 |
-| `search_files` | 文件名 / 内容检索 | `read` | 允许 | 否 | 优先 `rg` |
-| `edit_file` | 精确替换式编辑 | `write` | 禁止直接执行 | 是 | 先 plan，后 approval |
-| `write_file` | 新建或整体重写 | `write` | 禁止直接执行 | 是 | 限工作区内 |
-| `run_shell` | 受控 shell | `execute` | 禁止直接执行 | 是 | 默认白名单 |
-| `git` | 受控 Git | `execute` | 部分允许 | 是 | `status/diff` 可降级 |
+| 工具           | 用途              | 权限      | Plan Mode    | 需审批 | 备注                       |
+| -------------- | ----------------- | --------- | ------------ | ------ | -------------------------- |
+| `read_file`    | 读文件            | `read`    | 允许         | 否     | 文本文件优先，PDF/图片后置 |
+| `list_dir`     | 列目录            | `read`    | 允许         | 否     | 仅工作区内                 |
+| `search_files` | 文件名 / 内容检索 | `read`    | 允许         | 否     | 优先 `rg`                  |
+| `edit_file`    | 精确替换式编辑    | `write`   | 禁止直接执行 | 是     | 先 plan，后 approval       |
+| `write_file`   | 新建或整体重写    | `write`   | 禁止直接执行 | 是     | 限工作区内                 |
+| `run_shell`    | 受控 shell        | `execute` | 禁止直接执行 | 是     | 默认白名单                 |
+| `git`          | 受控 Git          | `execute` | 部分允许     | 是     | `status/diff` 可降级       |
 
 ### 6.4 工具最小契约
 
@@ -403,7 +411,11 @@ E2E roundtrip 会真实 spawn `chainlesschain serve` 子进程并经过 WebSocke
 #### `search_files`
 
 ```json
-{ "query": "code-agent-ipc", "path": "desktop-app-vue/src/main", "mode": "content" }
+{
+  "query": "code-agent-ipc",
+  "path": "desktop-app-vue/src/main",
+  "mode": "content"
+}
 ```
 
 规则：优先 `rg`、限制结果条数、返回路径与上下文片段。
@@ -430,7 +442,11 @@ E2E roundtrip 会真实 spawn `chainlesschain serve` 子进程并经过 WebSocke
 #### `run_shell`
 
 ```json
-{ "command": "npm run test:jest", "cwd": "C:\\code\\chainlesschain", "timeoutMs": 120000 }
+{
+  "command": "npm run test:jest",
+  "cwd": "C:\\code\\chainlesschain",
+  "timeoutMs": 120000
+}
 ```
 
 规则：默认仅工作区内运行；首版尽量限制到只读 / 验证型命令；高风险命令必须审批；需结构化返回 exitCode、stdout、stderr。
@@ -445,15 +461,15 @@ E2E roundtrip 会真实 spawn `chainlesschain serve` 子进程并经过 WebSocke
 
 ### 6.5 Plan Mode 行为矩阵
 
-| 工具 | 计划阶段 | 执行阶段 | 说明 |
-| --- | --- | --- | --- |
-| `read_file` | ✅ | ✅ | 计划时允许读上下文 |
-| `list_dir` | ✅ | ✅ | 计划时允许探查目录 |
-| `search_files` | ✅ | ✅ | 计划时允许定位影响面 |
-| `edit_file` | ❌ | ✅ | 需 plan + approval |
-| `write_file` | ❌ | ✅ | 需 plan + approval |
-| `run_shell` | ❌ | ✅ | 需明确批准 |
-| `git` | 部分 | ✅ | 只读 Git 在计划期可放行 |
+| 工具           | 计划阶段 | 执行阶段 | 说明                    |
+| -------------- | -------- | -------- | ----------------------- |
+| `read_file`    | ✅       | ✅       | 计划时允许读上下文      |
+| `list_dir`     | ✅       | ✅       | 计划时允许探查目录      |
+| `search_files` | ✅       | ✅       | 计划时允许定位影响面    |
+| `edit_file`    | ❌       | ✅       | 需 plan + approval      |
+| `write_file`   | ❌       | ✅       | 需 plan + approval      |
+| `run_shell`    | ❌       | ✅       | 需明确批准              |
+| `git`          | 部分     | ✅       | 只读 Git 在计划期可放行 |
 
 计划阶段只读 Git 例外：`git status`、`git diff`、`git log --oneline`。
 
@@ -554,7 +570,10 @@ Main 处理：校验工作区路径 → 创建 `sessionId` → 初始化 `Sessio
 IPC：`coding-agent:send-message`
 
 ```json
-{ "sessionId": "sess_001", "message": "帮我分析 code-agent 的 IPC 入口并给出重构方案" }
+{
+  "sessionId": "sess_001",
+  "message": "帮我分析 code-agent 的 IPC 入口并给出重构方案"
+}
 ```
 
 Main 处理：校验 `sessionId` → 分配 `requestId` → 记录上下文 → 前置策略检查 → 转发到 CLI runtime。
@@ -616,22 +635,22 @@ IPC：`coding-agent:resume-session` → Main 加载 session store → 恢复摘�
 
 ### 7.4 推荐 IPC 清单
 
-| IPC | 方向 | 用途 |
-| --- | --- | --- |
-| `coding-agent:start-session` | R → M | 创建会话（`start-session` 为 `create-session` 别名） |
-| `coding-agent:resume-session` | R → M | 恢复历史会话 |
-| `coding-agent:send-message` | R → M | 发送消息 |
-| `coding-agent:interrupt` | R → M | **真实中断**当前 turn，保留 session（`AbortController`） |
-| `coding-agent:close-session` | R → M | 关闭并清理 session |
-| `coding-agent:respond-approval` | R → M | 回传审批（plan / high-risk 通用） |
-| `coding-agent:list-sessions` | R → M | 查询会话列表 |
-| `coding-agent:get-session-state` | R → M | 查询状态 |
-| `coding-agent:harness-status` | R → M | 聚合 sessions / worktrees / backgroundTasks（Phase 5 最小 harness） |
-| `coding-agent:list-background-tasks` | R → M | 列出后台任务 |
-| `coding-agent:get-background-task` | R → M | 读取后台任务详情 |
-| `coding-agent:get-background-task-history` | R → M | 读取后台任务事件历史 |
-| `coding-agent:stop-background-task` | R → M | 停止运行中的后台任务 |
-| `coding-agent:subscribe-events` | M → R | 推送事件流（`webContents.send`） |
+| IPC                                        | 方向  | 用途                                                                |
+| ------------------------------------------ | ----- | ------------------------------------------------------------------- |
+| `coding-agent:start-session`               | R → M | 创建会话（`start-session` 为 `create-session` 别名）                |
+| `coding-agent:resume-session`              | R → M | 恢复历史会话                                                        |
+| `coding-agent:send-message`                | R → M | 发送消息                                                            |
+| `coding-agent:interrupt`                   | R → M | **真实中断**当前 turn，保留 session（`AbortController`）            |
+| `coding-agent:close-session`               | R → M | 关闭并清理 session                                                  |
+| `coding-agent:respond-approval`            | R → M | 回传审批（plan / high-risk 通用）                                   |
+| `coding-agent:list-sessions`               | R → M | 查询会话列表                                                        |
+| `coding-agent:get-session-state`           | R → M | 查询状态                                                            |
+| `coding-agent:harness-status`              | R → M | 聚合 sessions / worktrees / backgroundTasks（Phase 5 最小 harness） |
+| `coding-agent:list-background-tasks`       | R → M | 列出后台任务                                                        |
+| `coding-agent:get-background-task`         | R → M | 读取后台任务详情                                                    |
+| `coding-agent:get-background-task-history` | R → M | 读取后台任务事件历史                                                |
+| `coding-agent:stop-background-task`        | R → M | 停止运行中的后台任务                                                |
+| `coding-agent:subscribe-events`            | M → R | 推送事件流（`webContents.send`）                                    |
 
 ### 7.5 不推荐的实现方式
 
@@ -771,7 +790,7 @@ Desktop renderer 的 review drawer / diff strip / sub-agent timeline / task-grap
 #### Review mode
 
 - 数据结构：`session.reviewState = { reviewId, status, reason, requestedBy, requestedAt,
-  resolvedAt, resolvedBy, decision, blocking, comments[], checklist[], summary? }`
+resolvedAt, resolvedBy, decision, blocking, comments[], checklist[], summary? }`
 - 状态机：`null` → `pending`（`enterReview`）→ `approved` / `rejected`（`resolveReview`）
 - 阻塞语义：`isReviewBlocking(sessionId)` 在 `pending` + `blocking === true` 时返回 true，
   agent handler 在执行 turn 前必须检查并以 `REVIEW_BLOCKING` 错误短路
@@ -786,7 +805,7 @@ Desktop renderer 的 review drawer / diff strip / sub-agent timeline / task-grap
   - `session.pendingPatches: Map<patchId, patch>`
   - `session.patchHistory: Array<patch>`
   - `patch = { patchId, status, origin, reason, requestId, proposedAt, resolvedAt,
-    resolvedBy, files: [...], stats: { fileCount, added, removed } }`
+resolvedBy, files: [...], stats: { fileCount, added, removed } }`
   - `file = { index, path, op, before, after, diff, stats: { added, removed } }`
 - 行数统计：当 file 没有显式 `stats` 时使用 `_computePatchStats` 启发式计算（创建/删除按
   全文行数算；修改按行数差算）
@@ -800,7 +819,7 @@ Desktop renderer 的 review drawer / diff strip / sub-agent timeline / task-grap
 #### 持久化任务图与编排器
 
 - 数据结构：`session.taskGraph = { graphId, title, createdAt, updatedAt, nodes: { [id]:
-  { id, title, status, dependsOn: [...], metadata, result, error, startedAt, completedAt } } }`
+{ id, title, status, dependsOn: [...], metadata, result, error, startedAt, completedAt } } }`
 - 节点状态机：`pending` → `running` → `completed` / `failed`
 - `advanceTaskGraph` 算法：遍历所有 `pending` 节点，若其 `dependsOn` 全部为 `completed`
   则立即标记为 `running` 并发出 `task-graph.advanced` 事件
@@ -815,12 +834,12 @@ Desktop renderer 的 review drawer / diff strip / sub-agent timeline / task-grap
 
 #### 与最小 harness 的关系
 
-| 维度 | 最小 harness | Phase 5 扩展能力 |
-| --- | --- | --- |
-| 时间作用域 | 单次后台任务 | session 级 DAG / review / patch |
-| 持久化 | `background-task-manager` 自身记录 | 写入 session metadata 一起持久化 |
-| Desktop UI | 已就位（Harness 面板） | CLI 协议先就位，Desktop 视图后续 |
-| 中断语义 | `stop-background-task` | `coding-agent:interrupt` + review 阻塞门控 |
+| 维度       | 最小 harness                       | Phase 5 扩展能力                           |
+| ---------- | ---------------------------------- | ------------------------------------------ |
+| 时间作用域 | 单次后台任务                       | session 级 DAG / review / patch            |
+| 持久化     | `background-task-manager` 自身记录 | 写入 session metadata 一起持久化           |
+| Desktop UI | 已就位（Harness 面板）             | CLI 协议先就位，Desktop 视图后续           |
+| 中断语义   | `stop-background-task`             | `coding-agent:interrupt` + review 阻塞门控 |
 
 ## 9. 测试计划
 
@@ -932,14 +951,14 @@ CLI 与 Desktop 对允许 / 拒绝的理解不一致 → 统一工具元数据�
 
 ```ts
 interface TaskNode {
-  id: string;                                       // session 内唯一
+  id: string; // session 内唯一
   title: string;
   description: string | null;
-  status: "pending" | "ready" | "running"
-        | "completed" | "failed" | "skipped";
-  dependsOn: string[];                              // 必须先完成的 nodeId
+  status: "pending" | "ready" | "running" | "completed" | "failed" | "skipped";
+  dependsOn: string[]; // 必须先完成的 nodeId
   metadata: Record<string, any>;
-  createdAt: string; updatedAt: string;
+  createdAt: string;
+  updatedAt: string;
   startedAt: string | null;
   completedAt: string | null;
   result: any;
@@ -951,9 +970,10 @@ interface TaskGraph {
   title: string | null;
   description: string | null;
   status: "active" | "completed" | "failed";
-  order: string[];                                  // 拓扑序
+  order: string[]; // 拓扑序
   nodes: Record<string, TaskNode>;
-  createdAt: string; updatedAt: string;
+  createdAt: string;
+  updatedAt: string;
   completedAt: string | null;
 }
 ```
@@ -968,14 +988,14 @@ interface TaskGraph {
 
 ### WebSocket 协议(请求 → 信封事件)
 
-| 请求 type              | 载荷                                       | 响应信封 type                |
-| ---------------------- | ------------------------------------------ | ---------------------------- |
-| `task-graph-create`    | `{sessionId, title?, description?, nodes}` | `task-graph.created`         |
-| `task-graph-add-node`  | `{sessionId, node}`                        | `task-graph.node.added`      |
-| `task-graph-update-node` | `{sessionId, nodeId, updates}`           | `task-graph.node.updated` / `task-graph.node.completed` / `task-graph.node.failed` |
-| `task-graph-advance`   | `{sessionId}`                              | `task-graph.advanced`        |
-| `task-graph-state`     | `{sessionId}`                              | `task-graph.state`           |
-| (auto)                 | —                                          | `task-graph.completed`       |
+| 请求 type                | 载荷                                       | 响应信封 type                                                                      |
+| ------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `task-graph-create`      | `{sessionId, title?, description?, nodes}` | `task-graph.created`                                                               |
+| `task-graph-add-node`    | `{sessionId, node}`                        | `task-graph.node.added`                                                            |
+| `task-graph-update-node` | `{sessionId, nodeId, updates}`             | `task-graph.node.updated` / `task-graph.node.completed` / `task-graph.node.failed` |
+| `task-graph-advance`     | `{sessionId}`                              | `task-graph.advanced`                                                              |
+| `task-graph-state`       | `{sessionId}`                              | `task-graph.state`                                                                 |
+| (auto)                   | —                                          | `task-graph.completed`                                                             |
 
 所有响应都是统一信封 `{version:"1.0", eventId, type, requestId, sessionId, source:"cli-runtime", payload:{graph, ...}}`。
 
@@ -995,15 +1015,15 @@ interface TaskGraph {
 
 ### 测试矩阵
 
-| 层 | 文件 | 用例 |
-| -- | ---- | --- |
-| CLI 单元 | `packages/cli/__tests__/unit/agent-core.test.js` | 任务图 CRUD + advance + 自动完成 |
-| CLI 集成 | `packages/cli/__tests__/integration/ws-session-workflow.test.js` | WS 协议 round-trip |
-| CLI E2E | `packages/cli/__tests__/e2e/coding-agent-envelope-roundtrip.test.js` | 真实 `chainlesschain serve` 子进程信封 round-trip |
-| Desktop 单元 | `coding-agent-bridge.test.js` / `coding-agent-ipc-v3.test.js` / `coding-agent-session-service.test.js` | bridge 拆信封 + service 委托 + IPC v3 |
-| Desktop 集成 | `tests/integration/coding-agent-lifecycle.integration.test.js` | MockBridge 内存图全生命周期 |
-| Desktop E2E | `tests/integration/coding-agent-bridge-real-cli.test.js` | 真实 CLI 子进程任务图 round-trip |
-| Renderer | `stores/__tests__/coding-agent.test.ts` | store actions + lifecycle 事件应用 |
+| 层           | 文件                                                                                                   | 用例                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| CLI 单元     | `packages/cli/__tests__/unit/agent-core.test.js`                                                       | 任务图 CRUD + advance + 自动完成                  |
+| CLI 集成     | `packages/cli/__tests__/integration/ws-session-workflow.test.js`                                       | WS 协议 round-trip                                |
+| CLI E2E      | `packages/cli/__tests__/e2e/coding-agent-envelope-roundtrip.test.js`                                   | 真实 `chainlesschain serve` 子进程信封 round-trip |
+| Desktop 单元 | `coding-agent-bridge.test.js` / `coding-agent-ipc-v3.test.js` / `coding-agent-session-service.test.js` | bridge 拆信封 + service 委托 + IPC v3             |
+| Desktop 集成 | `tests/integration/coding-agent-lifecycle.integration.test.js`                                         | MockBridge 内存图全生命周期                       |
+| Desktop E2E  | `tests/integration/coding-agent-bridge-real-cli.test.js`                                               | 真实 CLI 子进程任务图 round-trip                  |
+| Renderer     | `stores/__tests__/coding-agent.test.ts`                                                                | store actions + lifecycle 事件应用                |
 
 ## 13. 相关文档
 
@@ -1029,52 +1049,69 @@ interface TaskGraph {
 > 本文为系统设计子文档。为对齐项目文档标准结构，下列章节以 `见正文` 指引或简述方式补齐若干视角，不重复正文细节。
 
 ### 1. 概述
+
 见正文「模块概述 / 功能描述」。Coding Agent 系统（v1.0 / Phase 0-3）：编码 Agent。
 
 ### 2. 核心特性
+
 编码 Agent / 工具 / 文件操作 / 验证循环。
 
 ### 3. 系统架构
+
 见正文「架构设计」。
 
 ### 4. 系统定位
+
 ChainlessChain 的「Coding Agent 系统」。
 
 ### 5. 核心功能
+
 见正文模块概述与各节。
 
 ### 6. 技术架构
+
 见正文实现章节。
 
 ### 7. 系统特点
+
 见正文（状态 / 版本 / 特性）。
 
 ### 8. 应用场景
+
 见正文应用场景 / 背景。
 
 ### 9. 竞品对比
+
 见正文对比（如有）。
 
 ### 10. 配置参考
+
 见正文配置 / 参数章节。
 
 ### 11. 性能指标
+
 见正文性能 / 指标章节。
 
 ### 12. 测试覆盖
+
 见正文测试章节。
 
 ### 13. 安全考虑
+
 见正文安全 / 权限章节。
 
 ### 14. 故障排除
+
 见正文故障 / 已知限制章节。
 
 ### 15. 关键文件
+
 见正文实现位置 / 关键文件章节。
 
 ### 16. 使用示例
+
 见正文使用 / API 示例。
 
 ### 17. 相关文档
+
 [系统设计主文档](../系统设计_主文档.md)、`docs-site` 对应功能页。

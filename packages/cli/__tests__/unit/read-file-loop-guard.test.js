@@ -505,6 +505,89 @@ describe("ReadFileLoopGuard recovery", () => {
       { path: file, column: 1, ...page.nextRead },
     ]);
   });
+  it("keeps delivery restores separate from duplicate and new evidence", () => {
+    const guard = new ReadFileLoopGuard();
+    const path = "/work/view.js";
+    const hit = { offset: 10, line: 2, column: 1, text: "value" };
+    function search(fileVersion, match = hit) {
+      guard.startBatch();
+      guard.record(
+        "search_files",
+        { path, fileVersion, matches: [match] },
+        false,
+        { path, pattern: "value" },
+      );
+      guard.finishBatch();
+    }
+    search("v1");
+    search("v1");
+    expect(guard.repeatCount).toBe(1);
+    // One repeated search plus two restores yields a reminder, not a pause.
+    for (let i = 0; i < 2; i++) {
+      guard.startBatch();
+      guard.record(
+        "read_file",
+        {
+          path,
+          fileVersion: "v1",
+          content: "value",
+          readRecovery: { action: "context-restore" },
+          readProgress: { newContent: false },
+        },
+        false,
+        { path, offset: i + 1, limit: 1 },
+      );
+      guard.finishBatch();
+      expect(guard.repeatCount).toBe(0);
+      expect(guard.takeRecoveryTurn()).toBe(false);
+      expect(guard.stalled).toBe(false);
+    }
+    expect(guard.recoveryHint).toContain("reviewable");
+    search("v2");
+    expect(guard.repeatCount).toBe(0);
+    expect(guard.recoveryHint).toBeNull();
+    search("v2");
+    expect(guard.repeatCount).toBe(1);
+    search("v2", { ...hit, offset: 72, line: 10 });
+    expect(guard.repeatCount).toBe(0);
+  });
+
+  it("does not suggest edits on read-only restores or when a new page advances delivery", () => {
+    const guard = new ReadFileLoopGuard();
+    const page = {
+      path: "/work/report.md",
+      content: "first",
+      readRecovery: { action: "context-restore" },
+      readProgress: { newContent: false },
+    };
+    for (let i = 0; i < 3; i++) {
+      guard.startBatch();
+      guard.record("read_file", page, false);
+      guard.finishBatch();
+    }
+    expect(guard.recoveryHint).toBeNull();
+    const args = { path: page.path, offset: 1, limit: 1 };
+    for (let i = 0; i < 3; i++) {
+      guard.startBatch();
+      guard.record("read_file", page, false, args);
+      if (i === 2) {
+        guard.record(
+          "read_file",
+          {
+            path: page.path,
+            content: "second",
+            readProgress: { newContent: true },
+          },
+          false,
+          { ...args, offset: 2 },
+        );
+      }
+      guard.finishBatch();
+    }
+    expect(guard.recoveryHint).toBeNull();
+    expect(guard.takeRecoveryTurn()).toBe(false);
+  });
+
   it("recognizes the same search hits across result caps and context widths", () => {
     const guard = new ReadFileLoopGuard();
     const first = { offset: 9401, line: 275, column: 1, text: "drawPreview" };
@@ -824,6 +907,104 @@ describe("ReadFileLoopGuard recovery", () => {
       const blocked = read(args, text);
       expect(blocked.contentOmitted).toBe(true);
       expect(blocked.recoveryRead).toBeUndefined();
+    },
+  );
+
+  it.each([true, false])(
+    "keeps a cut JS readback within bounds (safe prefix delivered: %s)",
+    (prefix) => {
+      const { guard, read } = fixture({ maxChars: 16000 });
+      const path = "/work/draft.js";
+      const lines = Array.from(
+        { length: 105 },
+        (_, i) => "  // saved line " + (i + 1),
+      );
+      lines[0] = "function renderColors() {";
+      lines[78] = "  render([";
+      lines[79] = '    ["first", "red"],';
+      lines[80] = '    ["second", "green"],';
+      lines[81] = "  ]);";
+      lines[104] = "}";
+      const text = lines.join("\n");
+      const show = (page) => {
+        guard.observeVisibleMessages([{ role: "tool", content: page }]);
+        guard.observeVisibleMessages([]);
+      };
+      guard.observeVisibleMessages([]);
+      guard.invalidateFile(path, "v1");
+      if (prefix)
+        show(read({ path, encoding: "utf8", offset: 1, limit: 64 }, text));
+      show(read({ path, encoding: "utf8", offset: 65, limit: 80 }, text));
+      show(read({ path, offset: 2, limit: 39 }, text));
+      show(read({ path, offset: 41, limit: 28 }, text));
+      const args = { path, encoding: "utf8", offset: 1, limit: 80 };
+      const expanded = read(args, text);
+      expect(expanded.range.endLine).toBe(105);
+      expect(expanded.sourceRecovery.requestedRange.endLine).toBe(80);
+      show(expanded);
+      expect(guard.canContinue(path, args)).toBe(true);
+      const saved = read(args, text);
+      if (!prefix) {
+        expect(saved.contentOmitted).toBe(true);
+        expect(saved.content).toBeUndefined();
+        expect(guard.canContinue(path, args)).toBe(false);
+        return;
+      }
+      expect(saved.range.endLine).toBe(64);
+      expect(saved.content).toBe(lines.slice(0, 64).join("\n"));
+      expect(saved.nextRead).toMatchObject({ fileVersion: "v1", offset: 65 });
+      expect(saved.readProgress.newContent).toBe(false);
+      expect(guard.canContinue(path, args)).toBe(false);
+      show(saved);
+      expect(guard.canContinue(path, args)).toBe(false);
+    },
+  );
+
+  it("does not register a saved prefix without a file version", () => {
+    const { guard } = fixture();
+    const path = "/work/report.md";
+    const args = { path, offset: 1, limit: 10 };
+    guard.observeVisibleMessages([]);
+    guard.invalidateFile(path);
+    const page = guard.read(args, { filePath: path }, (request) =>
+      buildReadFilePage(document, request, { filePath: path, maxChars: 2600 }),
+    );
+    guard.observeVisibleMessages([{ role: "tool", content: page }]);
+    expect(guard.savedReadbacks.size).toBe(0);
+  });
+
+  it.each(["ordinary", "unrelated", "stale", "changed"])(
+    "keeps exhausted review limits on %s file versions",
+    (kind) => {
+      const { guard, read } = fixture({ maxChars: 16000 });
+      const file = "/work/report.md";
+      const args = { offset: 1, limit: 20 };
+      guard.observeVisibleMessages([]);
+      if (kind === "ordinary") guard.invalidateFile(file);
+      else if (kind === "unrelated")
+        guard.invalidateFile("/work/other.md", "v1");
+      else guard.invalidateFile(file, kind === "stale" ? "v0" : "v1");
+      for (const request of [
+        {},
+        { offset: 1, limit: 12 },
+        { offset: 13, limit: 23 },
+        args,
+      ]) {
+        const page = read(request);
+        guard.observeVisibleMessages([{ role: "tool", content: page }]);
+        guard.observeVisibleMessages([]);
+      }
+      expect(guard.canContinue(file, { ...args, fileVersion: "v0" })).toBe(
+        false,
+      );
+      expect(guard.canContinue(file, { ...args, column: 2 })).toBe(false);
+      expect(guard.canContinue(file, args)).toBe(kind === "changed");
+      if (kind === "changed") {
+        const changed = read(args, "replacement", "v2");
+        expect(changed.code).toBe("CC_READ_FILE_VERSION_CHANGED");
+        expect(changed.content).toBeUndefined();
+        expect(guard.canContinue(file, args)).toBe(false);
+      } else expect(read(args).contentOmitted).toBe(true);
     },
   );
 
@@ -1426,6 +1607,63 @@ describe("ReadFileLoopGuard recovery", () => {
       batch({ offset: 1, limit }, content);
     expect(guard.canContinue(file, { offset: 2, limit: 1 })).toBe(false);
   });
+  it.each([
+    { lines: 117, limit: 58, end: 58, maxChars: 20000 },
+    { lines: 241, limit: 80, end: 57, maxChars: 2048 + 2 + 57 * 52 },
+  ])(
+    "does not recommend a blocked cursor after restoring lines 1–$end",
+    ({ lines, limit, end, maxChars }) => {
+      const { guard, read } = fixture({ maxChars: 20000 });
+      const source = Array(lines).fill("x".repeat(50)).join("\n");
+      const file = "/work/report.md";
+      const show = (page) => {
+        guard.observeVisibleMessages([{ role: "tool", content: page }]);
+        guard.observeVisibleMessages([]);
+      };
+      guard.observeVisibleMessages([]);
+      const args = { offset: 1, limit, encoding: "utf8" };
+      show(read({ ...args, limit: lines }, source));
+      show(read({ offset: 60, limit: 24 }, source));
+      show(read({ offset: 84, limit: 24 }, source));
+
+      const restored = read(args, source, "v1", maxChars);
+      const next = { ...args, path: file, offset: end + 1, fileVersion: "v1" };
+      expect(restored).toMatchObject({
+        range: { startLine: 1, endLine: end },
+        readRecovery: { action: "context-restore" },
+        readProgress: { newContent: false },
+      });
+      expect(guard.canContinue(file, next)).toBe(false);
+      expect(restored.nextRead).toMatchObject(next);
+      expect(restored.readProgress.nextReadPaused).toBe(true);
+      expect(restored.hint).toContain("paused during recovery");
+      show(restored);
+      expect(guard.canContinue(file, next)).toBe(false);
+
+      const fresh = read(args, source, "v2", maxChars);
+      expect(fresh.nextRead).toMatchObject({ ...next, fileVersion: "v2" });
+      expect(fresh.readProgress.nextReadPaused).toBeUndefined();
+      show(fresh);
+      expect(guard.canContinue(file, fresh.nextRead)).toBe(true);
+    },
+  );
+
+  it("keeps the cursor for an independent review after full delivery", () => {
+    const { guard, read } = fixture({ maxChars: 20000 });
+    const show = (page) => {
+      guard.observeVisibleMessages([{ role: "tool", content: page }]);
+      guard.observeVisibleMessages([]);
+    };
+    guard.observeVisibleMessages([]);
+    show(read());
+    show(read({ offset: 25, limit: 5 }));
+    show(read({ offset: 31, limit: 5 }));
+    const restored = read({ offset: 1, limit: 5, encoding: "utf8" });
+    expect(restored.nextRead).toMatchObject({ offset: 6, limit: 5 });
+    expect(guard.canContinue(restored.path, restored.nextRead)).toBe(true);
+    expect(restored.readProgress.nextReadPaused).toBeUndefined();
+  });
+
   it("admits a bounded target section in a new file during task recovery", () => {
     const guard = new ReadFileLoopGuard();
     const file = "/work/referenced-implementation.md";
@@ -1604,11 +1842,17 @@ describe("ReadFileLoopGuard recovery", () => {
     const { guard, batch } = fixture();
     batch({ offset: 40, limit: 1 });
     expect(guard.progressHint).toContain('"reachedEnd":false');
+    expect(guard.progressHint).toContain('"nextRead":null');
+    expect(guard.progressHint).not.toMatch(/use (?:the supplied )?nextRead/i);
     const prefix = batch({});
     expect(prefix.readSpan.start).toBe(0);
     expect(guard.progressHint).toContain('"reachedEnd":false');
     const next = batch({});
     expect(next.readSpan.start).toBe(prefix.readSpan.end);
+
+    const { guard: prefixGuard, read: readPrefix } = fixture();
+    expect(readPrefix({ offset: 1, limit: 5 }).nextRead.offset).toBe(6);
+    expect(prefixGuard.progressHint).toContain("Use the supplied nextRead");
   });
 
   it("keeps notebook/raw and hashed renderings independent and resets after edits", () => {

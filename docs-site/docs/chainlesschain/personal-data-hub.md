@@ -101,7 +101,7 @@
 
 此外：**email 账单 LLM 补全（Phase 5.5）** — 邮件账单解析在结构化字段缺失时走 LLM gap-fill 补齐金额 / 商户 / 时间；**iOS 加密备份解密（Phase 7.5b）** — 移动提取层支持解密 iOS 加密备份后导入。当前 PDH 包共 **51 个 Adapter**、**121 测试文件 / 2040 测试**。
 
-> 注：改动 `packages/personal-data-hub/lib/**` 发版时必同步 bump pdh 包 version + npm publish + Android `USR_VERSION`（否则真机走 fast-path 跳解压用旧代码）。当前公网版本为 PDH 0.4.59 / CLI 0.166.21；Android runtime bundle 仍按独立发布步骤与应用版本同步。
+> 注：改动 `packages/personal-data-hub/lib/**` 发版时必同步 bump pdh 包 version + npm publish + Android `USR_VERSION`（否则真机走 fast-path 跳解压用旧代码）。这条记录对应 PDH 0.4.59 / CLI 0.166.21。Android runtime bundle 仍按独立发布步骤与应用版本同步。
 
 ## 核心特性
 
@@ -114,7 +114,7 @@
 - 🧠 **AnalysisEngine 自然语言 Q&A**：query-parser 提取时间窗口 / 实体 / 意图 → vault 取相关事实 → RAG 召回扩展上下文 → prompt-builder 构造（system 不放事实 / 用户角色才挂事实并标记 untrusted）→ LLM 推理 → citation 校验 → 写入审计
 - 🛡️ **隐私 Gate (硬约束)**：`AnalysisEngine` 检测到 LLM 非本地 (provider 不在白名单) 时直接拒绝 `ask`，调用方必须显式传 `acceptNonLocal: true` 才允许；Ollama / 自托管 vLLM 始终视为本地
 - 📚 **citation 强制校验**：LLM 必须给出引用 eventId，回答经 `validateCitations` 比对 vault 真实事件 → 防幻觉
-- 🪢 **KG 派生 (CcKgSink)**：UnifiedSchema → `rdf:type` / `by` / `involves` / `happened-at` 三元组，对接既有 `cc knowledge-graph` 引擎（`addEntity` + `addRelation`）
+- 🪢 **KG 派生 (CcKgSink)**：UnifiedSchema → `rdf:type` / `by` / `involves` / `happened-at` 三元组，由桥接模块调用知识图谱的 `addEntity` 和 `addRelation` 接口。CLI 查询入口见[知识图谱命令](./cli-kg)，可用 `cc kg --help` 查看参数
 - 🔍 **RAG 派生 (CcRagSink + BM25)**：events 转 RagDoc 写入既有 BM25 索引；Qdrant 向量检索预留 Phase 4
 - 🌉 **CcLLMAdapter (LLM 桥)**：依赖注入复用桌面端已配好的 LLM Manager (Ollama / Volcengine / Anthropic / Gemini / DeepSeek)；Hub 包本身**不**依赖 cc 模块，bridge 在 desktop / cli 入口分别注入，Hub 自身可独立单元测
 - 🔁 **AdapterRegistry 全流水线**：health → sync → archive raw → normalize → partition valid/invalid → vault → KG sink → RAG sink → watermark → audit，单段失败不阻塞整体（坏数据进 invalid 队列），sink 故障容忍
@@ -991,7 +991,7 @@ npx vitest run __tests__/vault.test.js    # 单文件
 | `llm-client.js`                                                                        | MockLLMClient + OllamaClient                                                |
 | `analysis.js`                                                                          | AnalysisEngine — `ask` 编排 + 隐私 gate                                     |
 | `bridges/cc-llm-adapter.js`                                                            | 桌面 LLMManager 注入                                                        |
-| `bridges/cc-kg-sink.js`                                                                | cc knowledge-graph addEntity / addRelation 桥                               |
+| `bridges/cc-kg-sink.js`                                                                | 知识图谱 `addEntity` / `addRelation` 接口桥接                               |
 | `bridges/cc-rag-sink.js`                                                               | cc BM25 写入桥                                                              |
 | `adapters/email-imap/*.js`                                                             | EmailAdapter（IMAP / parser / classifier / templates / pdf / transactions） |
 | `adapters/alipay-bill/*.js`                                                            | AlipayBillAdapter（csv-parser / zip-decryptor / counterparty）              |
@@ -1214,7 +1214,7 @@ await ws.executeJson({
 - [Phase 14.3 双端流式同步进度 + 审计回查](https://design.chainlesschain.com/Personal_Data_Hub_Phase_14_3_Sync_Audit_Streaming.html) — 14.3 详细设计：wire schema (`personal-data-hub.sync.progress` 4+1 状态机) + Android/iOS HubSyncEventDispatcher 模板 + fan-out 第 4 子流 + 双端 UI 模式 + 24+ 新单测目标
 - [代码路径 → v1 Fixture Pin Protocol](https://design.chainlesschain.com/Personal_Data_Hub_Fixture_Pin_Protocol.html) — 通用方法论：HAR/DB capture → field-rename-map → fixture-driven test → 真账号 smoke → v1 sign-off gate；当前覆盖 Doubao (Phase 10.4) + Toutiao/Kuaishou (Phase 13.10) 等待验收路径
 - [Plan A — Android 本机独立 PDH via in-APK cc CLI](https://design.chainlesschain.com/Personal_Data_Hub_Android_Standalone_Cc.html) — 不依赖桌面：vault / Ollama 兜替（llama.rn 端侧）/ adapter pipeline 全部在手机本地跑；APK 已 bundled cc 验证 (Phase 2.5)；跨 app sandbox 5 路径分级；~10-16d 工时
-- [Cc CLI 自然语言驱动 — 管理手机其他 App + 数据](https://design.chainlesschain.com/Cc_NL_Phone_App_Manager.html) — `cc nl "<NL>"` 顶层命令；4 类 intent (query/ingest/control/action) + 端侧 1.5-3B LLM + 规则 fast-path + 隐私 gate + 高敏 confirm；~5d 工时
+- [手机端自然语言管理应用与数据的设计稿](https://design.chainlesschain.com/Cc_NL_Phone_App_Manager.html) 提出 `cc nl` 作为查询、采集和控制等操作的统一入口。当前 npm CLI 未注册该顶层命令。对本地数据提问时使用 `cc hub ask`，Android 数据中台的问答也调用此入口。运行 `cc hub ask --help` 查看模型和数据外发选项，提问前核对所选模型是否会把数据发往设备外。
 
 ---
 

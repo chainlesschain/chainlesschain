@@ -1,5 +1,9 @@
 # 104. CC App Server 设计
 
+<!-- current-public-release -->
+
+以下按当时的源码和制品记录设计边界。现行配套版本及安装说明见上方链接。
+
 > 状态：stdio MVP 首次随 `chainlesschain@0.166.0` 发布；固定能力 Desktop/VS Code pilot 与实验 WebSocket 随 `chainlesschain@0.166.5` / Agent SDK `0.2.4` 完成发布闭环（2026-08-27）；`deferred_questions` 为 2026-09-13 源码增量，尚未形成精确 SHA 三平台发布证据｜协议版本：v1｜默认传输：stdio｜网络传输：experimental
 
 ## 1. 定位

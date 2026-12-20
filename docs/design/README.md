@@ -2,6 +2,8 @@
 
 <!-- current-public-release -->
 
+从 [CLI 运行时](./cli-runtime-current.md) 进入会话、审阅与权限设计。浏览器入口见 [Web 管理界面](./modules/73_Web管理界面.md)，并行调用和断线恢复见 [Web 管理面板](./modules/75_Web管理面板.md)。下方版本号对应各次发行时的核对结果。
+
 ## 2026-11-19 历史发行、LK 与源码核对
 
 公开组合为 **CLI 0.166.156 / Open VSX 0.37.192 / JetBrains 0.4.207**，两款 IDE 均推荐 CLI **0.166.156**。不可变发行源码为 `a8cae89288d3a6119b152e04b750e10d726a5c5f`；本次文档核对基线为 `8c937cbe9bc4b82f87479c124375401fa2fb3a72`，其提交标题 `1.5.6` 不改变 npm 实际版本。LK 目录快照为 **202 项 / 86 项对话模型**，旧别名按原模型规范化，主备渠道凭证恢复与账户查询沿用独立边界。动态价格和账单以算力计量，账单不返回 Token 数；目录不证明账户权限或真实请求成功。PC/mobile 最后已核验的历史客户端为 **v5.0.3.145**，当前下载源暂不可用；**NOT_PAID_READY / NOT_ADMITTED / HOLD** 保留。[本轮设计与公开证据](./release-runtime-update-2026-11-19-156.md)。
@@ -28,13 +30,13 @@ CLI **0.166.150**、Open VSX **0.37.189** 与 JetBrains **0.4.204** 均已公开
 
 ## 已公开版本与历史记录
 
-> 当前核对（2026-11-06）：CLI **0.166.143**、Session Core **0.3.26**、Open VSX **0.37.179**、JetBrains **0.4.196** 已公开核验，两个 IDE 推荐 CLI .143。新增本地算力配置、端点凭据隔离、创建请求文件和独立 v6 待审授权；原生创建与逐次授权模型草稿需匹配的新桌面构建。客户端 **v5.0.3.145** 从较早源码独立发行，不能据此覆盖本批新原生功能。
+> 历史核对（2026-11-06）：CLI **0.166.143**、Session Core **0.3.26**、Open VSX **0.37.179**、JetBrains **0.4.196** 已公开核验，两个 IDE 推荐 CLI .143。新增本地算力配置、端点凭据隔离、创建请求文件和独立 v6 待审授权；原生创建与逐次授权模型草稿需匹配的新桌面构建。客户端 **v5.0.3.145** 从较早源码独立发行，不能据此覆盖本批新原生功能。
 
 - [本轮设计：CLI .143 本地算力与受控创建草稿](./release-runtime-update-2026-11-06-143.md)。后文带日期段落保留历史范围。
 
 > 2026-11-02 核对：CLI **0.166.138** / Agent SDK **0.2.17** 已公开；Open VSX **0.37.174** 正式发布与公开 VSIX 核验通过，JetBrains **0.4.191** 商店已批准上架，公开包负载核验待完成，两个新 IDE 推荐 CLI .138。发行源 `e42ea07b6d` 的三系统 CLI CI / Strict Sandbox、OIDC 与公共包核验通过。公开 .138 四项复验 **2/4**，verify-08、verify-36 因作者阶段 20/20 轮耗尽仍失败；前轮 .137 **0/5**、历史累计 **41/45** 各自保留。主分支 `2e97ce3d79` 的独立 WebSocket 模型策略修复尚未发布。PC / mobile **v5.0.3.143** 独立，**NOT_PAID_READY / NOT_ADMITTED / HOLD** 保留。
 
-- 当前核对：[CLI .138 源码交付、任务保留与公开包复验](./release-runtime-update-2026-11-02-138.md)。
+- 历史核对：[CLI .138 源码交付、任务保留与公开包复验](./release-runtime-update-2026-11-02-138.md)。
 
 > 2026-10-30 历史公开：CLI **0.166.132** / Kernel **0.1.11** / Open VSX **0.37.170** / JetBrains **0.4.187** 已公开核验，发行源码 `772fcdbda85bcf91df95bfced5b476dcf4c74614`。本版增加响应终态完整性和当前真实任务保护；abbe 本机实际运行 **456+10**，后续仅修测试夹具，原 24 个运行时组件字节一致；最终源码的完整云端门禁见发行回执。自动 **34/45** 与辅助 **3 项**分别记账，原 broker 403、Memory 冷 SLO 与历史未决边界保留。PC / mobile **v5.0.3.143** 独立，Microsoft 暂缓。
 
@@ -86,7 +88,7 @@ CLI **0.166.150**、Open VSX **0.37.189** 与 JetBrains **0.4.204** 均已公开
 - PDH `0.4.59` 将 `better-sqlite3-multiple-ciphers` 降为可选依赖；无 Python/编译器/原生预构建时 npm 可跳过 native addon，CLI 继续使用内置 `sql.js` WASM。该降级只解决首次安装可移植性，不扩大 native SQLite 能力声明。
 - Agenda、Routine、Cowork、Automation 与 Loop 继续共用 revision-bound permission/budget authority；三系统 72 小时 scheduler campaign、keeper formal aggregate、macOS 受保护 helper 和签名 native 分发仍未关闭。
 - Checkpoint 的直接恢复与 timeline restore 共用 hash-chained CAS saga，并新增 `cc checkpoint recovery list|show|abort|resume|rollback|release`。恢复动作绑定 workspace prestate、owner/owner absence、seq/head fence 与持久 Git/copy engine；它仍只是文件恢复闭包，不是通用多资源事务。
-- 公开 Open VSX `0.37.130@84f204db94` 推荐 CLI `0.166.85`；JetBrains `0.4.146@d93c9c9766` 仍推荐 `0.166.84`。最新源码候选 `0.37.131` / `0.4.149` 待独立发布门；决策凭据、路由及执行权限留在 CLI。Microsoft Marketplace 未发行。
+- 公开 Open VSX `0.37.130@84f204db94` 推荐 CLI `0.166.85`；JetBrains `0.4.146@d93c9c9766` 仍推荐 `0.166.84`。当时的源码候选 `0.37.131` / `0.4.149` 待独立发布门；决策凭据、路由及执行权限留在 CLI。Microsoft Marketplace 未发行。
 - Managed Agents 对标已新增独立模块 `91_Managed_Agents对标计划.md`，底层能力沉到共享包 `@chainlesschain/session-core`。
 - `session-core` 当前已覆盖 SessionHandle、TraceStore、SessionManager、IdleParker、AgentGroup、SharedTaskList、MemoryStore、MemoryConsolidator、ApprovalGate、BetaFlags、StreamRouter、file-adapters。
 - CLI 已接入 `memory recall/store`、`session policy`、`config beta list|enable|disable`；Desktop 仍处于 shim + 后续收口阶段。

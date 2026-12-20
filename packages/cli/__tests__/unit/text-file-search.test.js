@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { once } from "node:events";
+import { Worker } from "node:worker_threads";
 import {
   searchTextFile,
   searchDirectoryContents,
@@ -40,6 +42,83 @@ function toolPageBytes(file, args, result) {
 }
 
 describe("long text file keyword search", () => {
+  it.each([
+    [65534, "--", "---", false],
+    [65535, "--", "---", false],
+    [65536, "--", "---", false],
+    [65534, "😀😀", "😀😀😀", false],
+    [65535, "(?=😀)", "😀😀", true],
+  ])(
+    "keeps non-overlapping %s / %s hits across windows and page sizes",
+    async (n, pattern, run, regex) => {
+      const text =
+        "a".repeat(n) +
+        run +
+        "b".repeat(65536 - run.length) +
+        run +
+        "c".repeat(5000);
+      const { file } = fixture(text);
+      const expected = [...text.matchAll(new RegExp(pattern, "gu"))].map(
+        (m) => m.index,
+      );
+      for (const maxMatches of [1, 2, 20]) {
+        let offset = 0;
+        const hits = [];
+        for (;;) {
+          const page = await searchTextFile(file, {
+            pattern,
+            regex,
+            offset,
+            maxMatches,
+            contextChars: 0,
+          });
+          expect(page.error).toBeUndefined();
+          hits.push(...page.matches.map((m) => m.offset));
+          if (!page.hasMore) break;
+          expect(page.nextOffset).toBeGreaterThan(offset);
+          expect(hits.length).toBeLessThanOrEqual(expected.length);
+          offset = page.nextOffset;
+        }
+        expect(hits).toEqual(expected);
+      }
+    },
+  );
+
+  it("resumes a deadline checkpoint past the entire match that crossed a window", async () => {
+    const { file } = fixture(
+      "a".repeat(65535) + "---" + "b".repeat(65535) + "--",
+    );
+    const options = {
+      pattern: "--",
+      offset: 0,
+      maxMatches: 20,
+      contextChars: 0,
+    };
+    // Stop at the first progress event consumed by the deadline handler.
+    // A wall-clock timeout could instead fire before the worker starts.
+    const worker = new Worker(
+      new URL("../../src/lib/text-file-search-worker.js", import.meta.url),
+      {
+        workerData: { file, ...options },
+        execArgv: [],
+      },
+    );
+    let progress;
+    try {
+      [{ progress }] = await once(worker, "message");
+    } finally {
+      await worker.terminate();
+    }
+    expect(progress.nextOffset).toBe(65537);
+    const rest = await searchTextFile(file, {
+      ...options,
+      offset: progress.nextOffset,
+    });
+    expect([...progress.matches, ...rest.matches].map((m) => m.offset)).toEqual(
+      [65535, 131073],
+    );
+  });
+
   it.each([
     {
       pattern: "命中🙂",

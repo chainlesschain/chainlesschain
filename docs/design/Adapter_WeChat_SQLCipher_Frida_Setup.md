@@ -4,7 +4,7 @@
 >
 > **状态**：v0.1（2026-05-21，与 Phase 12.6.1–6 代码同 commit 落地）。
 >
-> **谁该读**：手上有 rooted Android 设备 + WeChat 8.0+ 想拉自己 5 年聊天记录的最终用户。如果你的微信是 7.x 版本，看 [§3 Quick Path B](#3-quick-path-b-wechat-7x-不需要-frida)，**不要**读本文余下章节。
+> **谁该读**：手上有 rooted Android 设备 + WeChat 8.0+ 想拉自己 5 年聊天记录的最终用户。如果你的微信是 7.x 版本，看 [§3 Quick Path B](#_3-quick-path-b-wechat-7-x-不需要-frida)，**不要**读本文余下章节。
 
 ---
 
@@ -18,14 +18,14 @@
 
 ## 1. 你需要准备的东西
 
-| 物 | 说明 | 替代品 |
-|---|---|---|
-| 一台 rooted Android 手机 | 装了 Magisk；建议 ≥ Android 10 | iPhone 不行（无法 root WeChat 沙盒） |
-| 这台手机上**装着你自己的微信** | 已登录 + 至少进过一次任何聊天（触发 libwcdb 加载） | 不接受"刚装的微信" |
-| 一根能传数据的 USB 线 | 充电线常没有数据 pin | 无线 adb 在 §6 |
-| 一台 Win/Mac/Linux 桌面机 | 装好 Node.js ≥ 22.12 + ChainlessChain Desktop | — |
-| `adb` 命令行 | Android Platform Tools | 桌面 ChainlessChain 自带不另装 |
-| `frida-server` 二进制 | **不预置，需要你自己下载，见 §2** | — |
+| 物                             | 说明                                               | 替代品                               |
+| ------------------------------ | -------------------------------------------------- | ------------------------------------ |
+| 一台 rooted Android 手机       | 装了 Magisk；建议 ≥ Android 10                     | iPhone 不行（无法 root WeChat 沙盒） |
+| 这台手机上**装着你自己的微信** | 已登录 + 至少进过一次任何聊天（触发 libwcdb 加载） | 不接受"刚装的微信"                   |
+| 一根能传数据的 USB 线          | 充电线常没有数据 pin                               | 无线 adb 在 §6                       |
+| 一台 Win/Mac/Linux 桌面机      | 装好 Node.js ≥ 22.12 + ChainlessChain Desktop      | —                                    |
+| `adb` 命令行                   | Android Platform Tools                             | 桌面 ChainlessChain 自带不另装       |
+| `frida-server` 二进制          | **不预置，需要你自己下载，见 §2**                  | —                                    |
 
 ---
 
@@ -41,9 +41,9 @@ https://github.com/frida/frida/releases
 
 打开最新 release（例 16.x），找：
 
-- `frida-server-<ver>-android-arm64.xz`  （骁龙/天玑/麒麟 现代机 — 99% 的国内用户）
-- `frida-server-<ver>-android-arm.xz`     （32-bit ARM，2016 年以前的老机）
-- `frida-server-<ver>-android-x86_64.xz`  （x86 模拟器 / 平板，少见）
+- `frida-server-<ver>-android-arm64.xz` （骁龙/天玑/麒麟 现代机 — 99% 的国内用户）
+- `frida-server-<ver>-android-arm.xz` （32-bit ARM，2016 年以前的老机）
+- `frida-server-<ver>-android-x86_64.xz` （x86 模拟器 / 平板，少见）
 
 > **不知道选哪个？** 让 ChainlessChain 桌面端的"WeChat 添加适配器"按钮跑 env-probe，会告诉你 `device.abi`。或自己跑：`adb shell getprop ro.product.cpu.abi`。
 
@@ -145,38 +145,38 @@ WeChat：✅ 8.0.50（≥ 8.0，将使用 Frida hook 路径）
 
 ### 5.1 env-probe: 设备未检测到
 
-| 现象 | 排查 |
-|---|---|
-| `adb devices` 输出空 | USB 线只能充电不能传数据；换线 |
-| `adb devices` 输出 `<serial>\tunauthorized` | 手机上弹了 USB 调试确认框，没点；点"始终允许" |
-| `adb devices` 输出 `<serial>\toffline` | 重插 USB；或 `adb kill-server && adb start-server` |
+| 现象                                        | 排查                                               |
+| ------------------------------------------- | -------------------------------------------------- |
+| `adb devices` 输出空                        | USB 线只能充电不能传数据；换线                     |
+| `adb devices` 输出 `<serial>\tunauthorized` | 手机上弹了 USB 调试确认框，没点；点"始终允许"      |
+| `adb devices` 输出 `<serial>\toffline`      | 重插 USB；或 `adb kill-server && adb start-server` |
 
 ### 5.2 env-probe: root 未检测到
 
-| 现象 | 排查 |
-|---|---|
-| `su -c id` 不返回 `uid=0` | 没真正 root；用 Magisk 重刷 boot.img |
-| 返回 `uid=2000` | 你跑在普通 shell user，没切 su；权限自检会拉 root 授权 popup，点"允许" |
-| Magisk 装了但 DenyList 没配 | WeChat 仍可能反检测起作用；按 §2.3.1 配 |
+| 现象                        | 排查                                                                   |
+| --------------------------- | ---------------------------------------------------------------------- |
+| `su -c id` 不返回 `uid=0`   | 没真正 root；用 Magisk 重刷 boot.img                                   |
+| 返回 `uid=2000`             | 你跑在普通 shell user，没切 su；权限自检会拉 root 授权 popup，点"允许" |
+| Magisk 装了但 DenyList 没配 | WeChat 仍可能反检测起作用；按 §2.3.1 配                                |
 
 ### 5.3 env-probe: frida-server 未运行
 
-| 现象 | 排查 |
-|---|---|
-| `pgrep -f frida-server` 空 | frida-server 没跑；按 §2.2 重启 |
-| 跑了但端口不监听 | SELinux 拦截；`adb shell "su -c setenforce 0"`（**警告**：临时关 SELinux，重启后恢复） |
-| 端口冲突 | 某 App 占了 27042（极少）；换端口 §2.3.2 |
-| frida-server 启动后秒退 | ABI 选错；重看 §2.1 + 桌面端 env-probe 显示的 `device.abi` |
+| 现象                       | 排查                                                                                   |
+| -------------------------- | -------------------------------------------------------------------------------------- |
+| `pgrep -f frida-server` 空 | frida-server 没跑；按 §2.2 重启                                                        |
+| 跑了但端口不监听           | SELinux 拦截；`adb shell "su -c setenforce 0"`（**警告**：临时关 SELinux，重启后恢复） |
+| 端口冲突                   | 某 App 占了 27042（极少）；换端口 §2.3.2                                               |
+| frida-server 启动后秒退    | ABI 选错；重看 §2.1 + 桌面端 env-probe 显示的 `device.abi`                             |
 
 ### 5.4 hook 阶段：30 秒等不到密钥
 
-| 现象 | 排查 |
-|---|---|
-| `WCDB_KEY_TIMEOUT` + `libwcdb.so never loaded` | 用户没进微信聊天界面；UI 引导再读一次 |
-| `WCDB_KEY_TIMEOUT` + `libwcdb.so 已加载但 sqlite3_key 没触发` | WeChat 缓存了 DB session 没重开；杀 WeChat（设置 → 应用 → 强行停止）+ 重开 + 再触发 |
-| `FRIDA_ATTACH_FAILED` + `unable to find process` | WeChat 没在前台跑；先打开 WeChat 再点桌面端"开始" |
-| `FRIDA_ATTACH_FAILED` + `Process crashed` | WeChat 反检测把自己整死；按 §2.3 加固后重试；或考虑用 patched frida-server |
-| 反复失败 ≥ 3 次 | UI 提示降级 v0.5 — 但你是 8.x 不能降。建议升级 Magisk + Zygisk 到最新，或试试 patched frida-server |
+| 现象                                                          | 排查                                                                                               |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `WCDB_KEY_TIMEOUT` + `libwcdb.so never loaded`                | 用户没进微信聊天界面；UI 引导再读一次                                                              |
+| `WCDB_KEY_TIMEOUT` + `libwcdb.so 已加载但 sqlite3_key 没触发` | WeChat 缓存了 DB session 没重开；杀 WeChat（设置 → 应用 → 强行停止）+ 重开 + 再触发                |
+| `FRIDA_ATTACH_FAILED` + `unable to find process`              | WeChat 没在前台跑；先打开 WeChat 再点桌面端"开始"                                                  |
+| `FRIDA_ATTACH_FAILED` + `Process crashed`                     | WeChat 反检测把自己整死；按 §2.3 加固后重试；或考虑用 patched frida-server                         |
+| 反复失败 ≥ 3 次                                               | UI 提示降级 v0.5 — 但你是 8.x 不能降。建议升级 Magisk + Zygisk 到最新，或试试 patched frida-server |
 
 ### 5.5 WeChat 版本升级后突然失败
 

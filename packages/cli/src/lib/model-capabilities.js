@@ -62,7 +62,8 @@ function deepFreeze(value) {
   return Object.freeze(value);
 }
 
-function isOfficialModelBaseUrl(provider, baseUrl) {
+export function isOfficialModelBaseUrl(provider, baseUrl) {
+  if (provider !== "anthropic" && provider !== "openai") return false;
   if (baseUrl == null || baseUrl === "") return true;
   if (typeof baseUrl !== "string") {
     throw new TypeError("baseUrl must be a string when provided");

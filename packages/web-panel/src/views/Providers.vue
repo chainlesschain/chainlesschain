@@ -357,6 +357,9 @@
             </a-form-item>
           </div>
 
+          <p v-if="modelHint" style="color: var(--text-muted)">
+            {{ modelHint }}
+          </p>
           <a-alert
             v-if="channel === 'lk'"
             type="info"
@@ -456,6 +459,7 @@ const ws = useWsStore();
 
 const {
   configForm,
+  modelHint,
   configLoading,
   configSaving,
   configReady,

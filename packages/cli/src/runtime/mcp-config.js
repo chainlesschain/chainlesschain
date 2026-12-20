@@ -44,6 +44,7 @@ import { collectPluginMcpServers } from "../lib/plugin-runtime/mcp.js";
 import { EventRuntimeStore } from "../lib/event-runtime-store.js";
 import { publishMcpToolCatalog } from "../lib/mcp-tool-catalog-authority.js";
 import { refreshMcpToolSearch } from "./mcp-tool-search.js";
+import { deferMcpStartup } from "./mcp-startup-retry.js";
 import {
   registerMcpCatalogServer,
   settleMcpCatalogServer,
@@ -448,12 +449,23 @@ export function parseMcpServers(raw) {
   return parseMcpServersForSource(raw);
 }
 
+function sourceDigest(value) {
+  try {
+    return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  } catch {
+    // An opaque source may still connect normally, but can never compare equal
+    // to a fresh observation for unattended recovery.
+    return Symbol("unverifiable");
+  }
+}
+
 /** Load organization-provisioned MCP servers as the highest-precedence layer. */
 export async function loadManagedMcp(settings, deps = {}) {
   const block = settings?.managedMcpServers || settings?.mcpServers;
   if (!block || typeof block !== "object" || Array.isArray(block)) {
     return deps.into || null;
   }
+  const source = sourceDigest(block);
   const servers = parseMcpServersForSource(
     { mcpServers: block },
     { provisionManagedTls: true },
@@ -478,6 +490,13 @@ export async function loadManagedMcp(settings, deps = {}) {
   );
   return setupMcpFromConfig(servers, {
     ...deps,
+    checkHttpSource: (_name, _cfg, policy) => {
+      const current = deps.currentMcpPolicy ? policy : settings;
+      return (
+        sourceDigest(current?.managedMcpServers || current?.mcpServers) ===
+        source
+      );
+    },
     mcpServerNameReservations: nameReservations,
   });
 }
@@ -742,16 +761,37 @@ export async function setupMcpFromConfig(servers, deps = {}) {
       authorizationRefresh: connectCfg !== cfg,
     });
     const startupCwd = deps.cwd || process.cwd();
-    const connect = async (revalidate) => {
+    let startupFailure;
+    const connect = async (revalidate, startupSignal, current) => {
       let res;
+      startupFailure = null;
       try {
         if (revalidate) await revalidate(name, cfg);
-        res = await mcpClient.connect(name, connectCfg);
+        if (startupSignal) {
+          let retryConfig = connectCfg;
+          if (connectCfg !== cfg) {
+            const { ensureValidToken } = await import("../lib/mcp-oauth.js");
+            const token = await ensureValidToken(cfg.url);
+            if (!token) throw new Error("Authorization is no longer available");
+            retryConfig = {
+              ...cfg,
+              headers: { ...cfg.headers, Authorization: `Bearer ${token}` },
+            };
+          }
+          startupSignal.throwIfAborted();
+          if (!current()) return false;
+          res = await mcpClient.connect(name, retryConfig, {
+            startupSignal,
+            reconnect: true,
+          });
+        } else res = await mcpClient.connect(name, connectCfg);
       } catch (err) {
+        startupFailure = err?.discoveryFailure;
+        if (startupSignal?.aborted) return false;
         let line = `  mcp: failed to connect "${name}": ${err.message}\n`;
         const hint = mcpAuthHint(cfg.url, err.message);
         if (hint) line += hint;
-        settleMcpCatalogServer(result, name);
+        if (!startupSignal) settleMcpCatalogServer(result, name);
         writeErr(line);
         return false;
       }
@@ -771,6 +811,7 @@ export async function setupMcpFromConfig(servers, deps = {}) {
       // "0 tools": report it, and if the fetch failed on auth (401/403), reuse the
       // same actionable `cc mcp login` hint as the connect-failure path.
       if (res?.toolsError) {
+        startupFailure = mcpClient.servers?.get?.(name)?._toolDiscoveryFailure;
         let line = `  mcp: "${name}" connected but tools fetch failed: ${res.toolsError}\n`;
         const hint = mcpAuthHint(cfg.url, res.toolsError);
         if (hint) line += hint;
@@ -817,6 +858,46 @@ export async function setupMcpFromConfig(servers, deps = {}) {
       readMcpStdioStartupHint(name, cfg, startupCwd);
     if (!hint) {
       await connect();
+      if (startupFailure && ["http", "https"].includes(inferTransport(cfg))) {
+        const original = sourceDigest(cfg);
+        const originalCwd = process.cwd();
+        deferMcpStartup(result, name, startupFailure, {
+          warn: (reason) => writeErr(`  mcp: "${name}" ${reason}\n`),
+          async allowed() {
+            if (
+              process.cwd() !== originalCwd ||
+              sourceDigest(cfg) !== original ||
+              cfg.disabled === true ||
+              cfg.enabled === false
+            )
+              return false;
+            const policy = deps.currentMcpPolicy
+              ? await deps.currentMcpPolicy()
+              : deps.mcpPolicy;
+            if (
+              !Object.hasOwn(
+                filterMcpServersByPolicy({ [name]: cfg }, policy),
+                name,
+              )
+            )
+              return false;
+            const managed = policy?.managedMcpServers || policy?.mcpServers;
+            if (
+              cfg.configScope !== "managed" &&
+              managed &&
+              Object.hasOwn(managed, name)
+            )
+              return false;
+            return (
+              !deps.checkHttpSource || deps.checkHttpSource(name, cfg, policy)
+            );
+          },
+          async initialize(signal, current) {
+            if (await connect(null, signal, current)) publishDiscovery(result);
+            return startupFailure;
+          },
+        });
+      }
       continue;
     }
     if (!result.deferredMcpStdio) {
@@ -837,20 +918,17 @@ export async function setupMcpFromConfig(servers, deps = {}) {
       hint,
       run: async () => {
         const connected = await connect(deps.revalidateDeferredStdio);
-        if (
-          connected &&
-          (result.resources.length || result.resourceTemplates.length)
-        )
-          registerMcpResourceTools(result);
-        if (connected && result.resourceTemplates.length)
-          registerMcpResourceTemplateTool(result);
-        refreshMcpToolSearch(result);
-        publishMcpToolCatalog(result, { create: true });
+        publishDiscovery(result);
         return connected;
       },
     });
   }
 
+  publishDiscovery(result);
+  return result;
+}
+
+function publishDiscovery(result) {
   // Expose MCP resources to the LLM as generic read-only tools. A
   // templates-only server still needs the read tool so the model can
   // instantiate a URI template and explicitly read that URI. Registration is
@@ -864,8 +942,6 @@ export async function setupMcpFromConfig(servers, deps = {}) {
 
   refreshMcpToolSearch(result);
   publishMcpToolCatalog(result, { create: true });
-
-  return result;
 }
 
 /**
@@ -1052,8 +1128,7 @@ export async function loadMcpConfig(filePath, deps = {}) {
   try {
     const configText = readFile(filePath);
     raw = JSON.parse(configText);
-    if (deps.allowOnDemandStdio === true)
-      initialDigest = configDigest(configText);
+    initialDigest = configDigest(configText);
   } catch (err) {
     throw new Error(
       `--mcp-config: cannot read/parse "${filePath}": ${err.message}`,
@@ -1085,6 +1160,8 @@ export async function loadMcpConfig(filePath, deps = {}) {
   return setupMcpFromConfig(servers, {
     ...deps,
     mcpServerErrors: errors,
+    checkHttpSource: () =>
+      configDigest(readFile(explicitConfig)) === initialDigest,
     ...(deps.allowOnDemandStdio === true
       ? {
           async revalidateDeferredStdio(name, config) {
@@ -1128,6 +1205,7 @@ export async function loadRegisteredMcp(rawDb, deps = {}) {
   if (!rawDb) return deps.into || null;
   const nameReservations = mcpServerNameReservations(deps);
   let rows;
+  let currentRows;
   try {
     let make = deps.makeServerConfig;
     if (!make) {
@@ -1153,6 +1231,15 @@ export async function loadRegisteredMcp(rawDb, deps = {}) {
       },
     };
     if (deps.scope) visibility.scope = deps.scope;
+    currentRows = () => {
+      const visible = { ...visibility, onInvalidRow: undefined };
+      if (!deps.all && typeof cfg.getAutoConnect === "function")
+        return cfg.getAutoConnect(visible);
+      const current = cfg.list(visible);
+      return deps.all
+        ? current
+        : current.filter((row) => row?.autoConnect === true);
+    };
     if (typeof cfg.list === "function") {
       const visibleRows = cfg.list(visibility);
       if (deps.all) {
@@ -1176,9 +1263,11 @@ export async function loadRegisteredMcp(rawDb, deps = {}) {
     return deps.into || null; // registry unavailable — non-fatal
   }
   const servers = {};
+  const sources = new Map();
   for (const r of rows || []) {
     if (!r || !r.name) continue;
     if (nameReservations.has(r.name)) continue;
+    if (r.url) sources.set(r.name, sourceDigest(r));
     let sandboxPolicy;
     let cwd;
     try {
@@ -1228,6 +1317,10 @@ export async function loadRegisteredMcp(rawDb, deps = {}) {
   );
   return setupMcpFromConfig(servers, {
     ...deps,
+    checkHttpSource(name) {
+      const found = currentRows().filter((row) => row.name === name);
+      return found.length === 1 && sourceDigest(found[0]) === sources.get(name);
+    },
     mcpServerNameReservations: nameReservations,
   });
 }
@@ -1262,7 +1355,20 @@ export async function loadIdeMcp(opts = {}, deps = {}) {
   }
   const cfg = toCfg(lock);
   if (!cfg) return deps.into || null;
-  const out = await setupMcpFromConfig({ ide: cfg }, deps);
+  const out = await setupMcpFromConfig(
+    { ide: cfg },
+    {
+      ...deps,
+      checkHttpSource: () => {
+        const fresh = discover({
+          cwd: opts.cwd,
+          env: opts.env,
+          force: opts.force === true,
+        });
+        return fresh && sourceDigest(toCfg(fresh)) === sourceDigest(cfg);
+      },
+    },
+  );
   // Hot reconnect: a window reload / extension update restarts the editor's
   // MCP server on a NEW port with a NEW token. Register a reconnector so a
   // connection failure re-scans the lockfiles mid-session. An unknown tool
@@ -1317,7 +1423,16 @@ export async function loadPdhMcp(opts = {}, deps = {}) {
   }
   const cfg = toCfg(lock);
   if (!cfg) return deps.into || null;
-  const out = await setupMcpFromConfig({ pdh: cfg }, deps);
+  const out = await setupMcpFromConfig(
+    { pdh: cfg },
+    {
+      ...deps,
+      checkHttpSource: () => {
+        const fresh = discover({ env: opts.env, force: opts.force === true });
+        return fresh && sourceDigest(toCfg(fresh)) === sourceDigest(cfg);
+      },
+    },
+  );
   // Hot reconnect: the app restarts its bridge on a NEW port + token (process
   // restart / sentinel re-extract). Register a reconnector so a failed
   // mcp__pdh__* call re-scans the lockfiles mid-session and retries — the stale
@@ -1362,7 +1477,16 @@ export async function loadJetbrainsMcp(opts = {}, deps = {}) {
   }
   const cfg = toCfg(found);
   if (!cfg) return deps.into || null;
-  const out = await setupMcpFromConfig({ idea: cfg }, deps);
+  const out = await setupMcpFromConfig(
+    { idea: cfg },
+    {
+      ...deps,
+      checkHttpSource: () => {
+        const fresh = discover({ env: opts.env });
+        return fresh && sourceDigest(toCfg(fresh)) === sourceDigest(cfg);
+      },
+    },
+  );
   // Hot reconnect: re-read the injected env on a failed mcp__idea__* call (the
   // IDE may have restarted its MCP server on a new port/token, and the plugin
   // re-injects a fresh CHAINLESSCHAIN_JETBRAINS_MCP_URL into the next spawn —
@@ -1427,6 +1551,7 @@ export async function loadProjectMcp(opts = {}, deps = {}) {
   const nameReservations = mcpServerNameReservations(deps);
   const servers = {};
   const seenFiles = [];
+  const trustedFiles = new Map();
   const blockedProjectNames = new Set();
   const blockProjectNames = (names) => {
     for (const name of names || []) {
@@ -1533,6 +1658,7 @@ export async function loadProjectMcp(opts = {}, deps = {}) {
       }
       Object.assign(servers, parsed); // later file (cwd) overrides earlier (root)
       seenFiles.push(file);
+      trustedFiles.set(file, sourceDigest(content));
     }
   }
   reserveMcpServerNames(nameReservations, blockedProjectNames);
@@ -1552,6 +1678,16 @@ export async function loadProjectMcp(opts = {}, deps = {}) {
   );
   return setupMcpFromConfig(servers, {
     ...deps,
+    checkHttpSource(_name, cfg) {
+      if (!["true", "1"].includes(String(env.CC_PROJECT_MCP).toLowerCase()))
+        return false;
+      const content = readFile(cfg.configSource);
+      return (
+        trustedFiles.get(cfg.configSource) === sourceDigest(content) &&
+        trust.checkProjectMcpTrust(cfg.configSource, content).status ===
+          "trusted"
+      );
+    },
     mcpServerNameReservations: nameReservations,
   });
 }
@@ -1581,6 +1717,11 @@ export async function loadPluginMcp(opts = {}, deps = {}) {
   } catch {
     return deps.into || null;
   }
+  const sources = new Map(
+    Object.entries(servers || {})
+      .filter(([, cfg]) => cfg?.url)
+      .map(([name, cfg]) => [name, sourceDigest(cfg)]),
+  );
   servers = Object.fromEntries(
     Object.entries(servers || {}).map(([name, config]) => {
       if (!config || typeof config !== "object" || Array.isArray(config)) {
@@ -1609,6 +1750,12 @@ export async function loadPluginMcp(opts = {}, deps = {}) {
   );
   return setupMcpFromConfig(servers, {
     ...deps,
+    checkHttpSource(name) {
+      const current = collect({ cwd: opts.cwd, scopes: opts.scopes }).servers?.[
+        name
+      ];
+      return current && sourceDigest(current) === sources.get(name);
+    },
     mcpServerNameReservations: nameReservations,
   });
 }
@@ -1681,6 +1828,15 @@ export async function resolveAgentMcp(args = {}, deps = {}) {
     ...(eventRuntimeStore ? { eventRuntimeStore } : {}),
     mcpLifecycleAuthority,
     mcpPolicy,
+    async currentMcpPolicy() {
+      if (deps.mcpPolicy) return deps.mcpPolicy;
+      const { loadManagedSettings } =
+        await import("../lib/settings-loader.cjs");
+      return loadManagedSettings({
+        env: args.env || process.env,
+        managedSettingsFile: args.managedSettingsFile,
+      }).settings;
+    },
     mcpServerNameReservations: serverNameReservations,
   };
   let result = await doManaged(managedLoaded.settings, {

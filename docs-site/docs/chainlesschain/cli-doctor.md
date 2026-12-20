@@ -1,5 +1,7 @@
 # doctor 命令
 
+<!-- current-public-release -->
+
 > 诊断 ChainlessChain 运行环境 — 检查依赖、配置、端口和磁盘状态
 
 ## 概述
@@ -137,7 +139,7 @@ chainlesschain doctor
 ```
   ChainlessChain Doctor
 
-  ✔ Node.js 20.11.0
+  ✔ Node.js 22.12.0
   ✔ npm 10.2.4
   ✖ Docker (Not installed (optional))
   ✖ Docker Compose (Not installed (optional))

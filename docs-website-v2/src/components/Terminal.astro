@@ -1,41 +1,33 @@
 ---
-// Animated terminal cycling through 3 demos using CSS keyframes
+const en = Astro.url.pathname.startsWith('/en/');
+const examples = en ? [
+  ['cc chat', 'Start a conversation with the configured model.', 'Example request', 'Summarize the documents I provide.', 'Check the selected provider before sharing content.'],
+  ['cc cowork analyze ./src --type style', 'Analyze the style of the selected source directory.', 'Other analysis modes', 'Use --type knowledge-graph to map the code.', 'Use --type decisions to extract decisions.'],
+  ['cc review --paths src/', 'Review changes under a specific directory.', 'Review scope', 'Include new files in the selected directory.', 'Check which files could not be reviewed.'],
+] : [
+  ['cc chat', '使用已配置的模型开始对话。', '提问示例', '请总结我提供的文档。', '发送内容前请核对所选模型服务。'],
+  ['cc cowork analyze ./src --type style', '分析指定源码目录的代码风格。', '其他分析模式', '使用 --type knowledge-graph 构建代码关系图。', '使用 --type decisions 提取开发决策。'],
+  ['cc review --paths src/', '审阅指定目录中的改动。', '审阅范围', '包含所选目录中的新文件。', '查看哪些文件未能审阅。'],
+];
 ---
 <div class="term-window">
   <div class="term-head">
     <span class="term-dot"></span>
     <span class="term-dot"></span>
     <span class="term-dot"></span>
-    <span class="term-title">~/workspace — chainlesschain</span>
+    <span class="term-title">{en ? 'Command examples' : '命令示例'}</span>
   </div>
   <div class="term-body">
     <div class="term-cycle" id="term-cycle">
-      <div class="term-slide">
-        <div><span class="term-prompt">$</span> cc chat</div>
-        <div class="term-comment"># 进入本地 AI 对话 · Ollama qwen2:7b</div>
-        <div><span class="term-accent">›</span> <span class="term-out">总结 ./docs 目录下最近更新的三篇文档</span></div>
-        <div class="term-out">🤔 正在检索本地 RAG 向量库...</div>
-        <div class="term-out">✓ web-cowork.md · 10 类任务模板 + 自动依赖安装</div>
-        <div class="term-out">✓ cli-agent.md · Claude Code 风格 agent 会话</div>
-        <div class="term-out">✓ skills.md · 146 桌面 Skills + 9 CLI Skill Packs<span class="term-caret"></span></div>
-      </div>
-      <div class="term-slide">
-        <div><span class="term-prompt">$</span> cc cowork analyze ./src</div>
-        <div class="term-comment"># 多 Agent 并行审查 · 性能 / 安全 / 可维护性</div>
-        <div class="term-out">⧖ spawning 3 sub-runtimes...</div>
-        <div class="term-out">  ├── <span class="term-accent">performance</span> reviewer · claude-opus</div>
-        <div class="term-out">  ├── <span class="term-accent">security</span>    reviewer · deepseek-r1</div>
-        <div class="term-out">  └── <span class="term-accent">maintainability</span> reviewer · qwen2:7b</div>
-        <div class="term-out">✓ 12 findings · 3 critical · report.md<span class="term-caret"></span></div>
-      </div>
-      <div class="term-slide">
-        <div><span class="term-prompt">$</span> cc skill run code-review "Review app.js"</div>
-        <div class="term-comment"># 调用 Skill Pack · 146 内置 / 9 领域包</div>
-        <div class="term-out">📦 loaded skill: code-review@1.2.0</div>
-        <div class="term-out">🔧 mounted MCP: filesystem, git</div>
-        <div class="term-out">⚙  hashline edit · 3 blocks patched</div>
-        <div class="term-out">✓ 67 lines reviewed · 4 suggestions written<span class="term-caret"></span></div>
-      </div>
+      {examples.map(([command, note, label, first, second]) => (
+        <div class="term-slide">
+          <div><span class="term-prompt">$</span> {command}</div>
+          <div class="term-comment"># {note}</div>
+          <div class="term-accent">{label}</div>
+          <div class="term-out">{first}</div>
+          <div class="term-out">{second}<span class="term-caret"></span></div>
+        </div>
+      ))}
     </div>
   </div>
 </div>

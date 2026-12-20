@@ -340,6 +340,15 @@ export function lookupRate(provider, model, table = PRICE_TABLE) {
       // An unrecognized new generation must not inherit an older family price.
       // Explicit operator overrides remain authoritative.
       if (!e.explicitOverride) {
+        // Preserve the historical Fable 5 / 5.1 rate without silently
+        // assigning it to a custom alias or a future minor generation.
+        if (
+          p === "anthropic" &&
+          e.match === "fable-5" &&
+          /fable-5[.-]\d/u.test(m) &&
+          !/fable-5[.-]1$/u.test(m)
+        )
+          continue;
         if (
           deepSeekVersioned &&
           (!e.match.startsWith("deepseek-v") ||

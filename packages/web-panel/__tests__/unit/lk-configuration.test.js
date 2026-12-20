@@ -50,6 +50,29 @@ function setup(initial = {}) {
 }
 
 describe("LK Web configuration", () => {
+  it.each([
+    ["official-model-docs", "官方文档"],
+    ["explicit-override", "用户指定"],
+    ["provider-default", "默认估算"],
+  ])("shows %s only for the saved destination", async (windowSource, label) => {
+    const { form } = setup({
+      capabilities: {
+        windowSource,
+        contextWindowTokens: 123456,
+        retirement: { state: "unverified" },
+      },
+    });
+    await form.loadConfig();
+    expect(form.modelHint.value).toContain(label);
+    expect(form.modelHint.value).toContain("123456");
+    expect(form.modelHint.value).toContain("核对模型退役安排");
+    form.configForm.baseUrl = "https://alternate.example/v1";
+    expect(form.modelHint.value).toBe("");
+    form.resetForm();
+    expect(form.modelHint.value).toContain(label);
+    form.configForm.model = "other";
+    expect(form.modelHint.value).toBe("");
+  });
   it("refreshes protocol-filtered models without changing a draft", async () => {
     const { form, ws } = setup();
     await form.loadConfig();

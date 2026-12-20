@@ -6,7 +6,7 @@
 
 - 💰 **Ed25519 钱包**: 基于 Ed25519 密钥对的数字钱包
 - 🏦 **资产管理**: 创建和管理多种数字资产
-- 🔄 **资产转移**: 安全的资产转账和交易记录
+- 🔄 **资产转移**：在本地钱包之间转移资产并记录交易
 - 🔐 **私钥加密**: AES-256-GCM + PBKDF2 保护私钥
 - 📊 **交易历史**: 完整的交易流水记录
 
@@ -27,22 +27,29 @@ wallet 命令 → wallet.js (Commander) → wallet-manager.js
 
 ## 概述
 
-CLI Phase 5 — Ed25519 数字钱包和资产管理。
+`cc wallet` 在本地数据库管理钱包、资产与交易。以下示例用于了解命令格式和查询本地状态。钱包、资产和交易记录只反映当前数据库中的操作。
 
 ## 命令概览
 
+先查询钱包、资产和历史记录。查看帮助可了解参数，避免直接创建、转移或删除数据。
+
 ```bash
-chainlesschain wallet create --name "My Wallet"    # 创建钱包
-chainlesschain wallet list                         # 列出钱包
-chainlesschain wallet balance <address>            # 查询余额
-chainlesschain wallet set-default <address>        # 设为默认钱包
-chainlesschain wallet delete <address>             # 删除钱包
-chainlesschain wallet asset <addr> <type> <name>   # 创建数字资产
-chainlesschain wallet assets [address]             # 列出资产
-chainlesschain wallet transfer <asset-id> <to>     # 转移资产
-chainlesschain wallet history [address]            # 交易历史
-chainlesschain wallet summary                      # 总览
+chainlesschain wallet list
+chainlesschain wallet assets
+chainlesschain wallet history --limit 10
+chainlesschain wallet summary
+chainlesschain wallet transfer --help
 ```
+
+写操作请在独立测试环境中验证。以下参数格式中，尖括号表示待替换的值，方括号表示选填项。
+
+| 操作         | 参数格式                                                | 影响                                                    |
+| ------------ | ------------------------------------------------------- | ------------------------------------------------------- |
+| 创建钱包     | `wallet create --name <name> --password <password>`     | 创建新密钥并保存钱包。先阅读下文的安全考虑。            |
+| 修改默认钱包 | `wallet set-default <address>`                          | 改变未指定钱包时使用的地址。                            |
+| 创建资产     | `wallet asset <name> --address <address> --type <type>` | 在指定钱包写入新资产。省略 `--address` 时使用默认钱包。 |
+| 转移资产     | `wallet transfer <asset-id> <to-address>`               | 将整项资产转移到已存在的本地钱包。                      |
+| 删除钱包     | `wallet delete <address>`                               | 删除本地钱包及其加密私钥，操作前请先备份。              |
 
 ## 功能说明
 
@@ -84,23 +91,10 @@ chainlesschain wallet summary                      # 总览
 
 ## 配置参考
 
-```bash
-# 命令选项
-chainlesschain wallet create --name <name>                 # 创建钱包
-chainlesschain wallet list                                 # 列出钱包
-chainlesschain wallet balance <address>                    # 查询余额
-chainlesschain wallet set-default <address>                # 设置默认钱包
-chainlesschain wallet delete <address>                     # 删除钱包
-chainlesschain wallet asset <address> <type> <name>        # 创建资产
-chainlesschain wallet assets [address]                     # 列出资产
-chainlesschain wallet transfer <asset-id> <to-address>     # 转移资产
-chainlesschain wallet history [address]                    # 交易历史
-chainlesschain wallet summary                              # 总览
-
-# 相关环境变量
-export CHAINLESSCHAIN_WALLET_PASSWORD=<password>           # 钱包加密密码（谨慎）
-export CHAINLESSCHAIN_DB_PATH=~/.chainlesschain/db.sqlite  # SQLite 路径
-```
+- `wallet assets --address <address>` 和 `wallet history --address <address>` 用 `--address` 筛选钱包。省略此选项时会查询所有钱包。
+- `wallet balance <address>` 需要一个位置参数。
+- `wallet asset <name>` 创建资产，`wallet assets` 查询资产。创建时可指定 `--type token`、`--type nft` 或 `--type document`。
+- `wallet create` 的口令选项为 `--password`。请勿依赖 `CHAINLESSCHAIN_WALLET_PASSWORD` 自动传入口令，该命令没有读取此变量。
 
 ## 性能指标
 
@@ -115,60 +109,55 @@ export CHAINLESSCHAIN_DB_PATH=~/.chainlesschain/db.sqlite  # SQLite 路径
 
 ## 测试覆盖率
 
-```
-✅ wallet.test.js  - 覆盖 CLI 主要路径
-  ├── 参数解析
-  ├── 正常路径
-  ├── 错误处理
-  └── JSON 输出
-```
+基础行为见 `packages/cli/__tests__/unit/wallet-manager.test.js`。同目录的 `wallet-transfer-asset-atomicity.test.js`、`wallet-setdefault-atomicity.test.js` 和 `wallet-delete-default-invariant.test.js` 分别覆盖资产转移、设置默认钱包和删除默认钱包的行为。
 
 ## 安全考虑
 
-- 私钥使用 AES-256-GCM 加密存储，PBKDF2 派生密钥
-- 每个钱包使用独立的 16 字节随机盐值
-- `delete` 操作会永久删除私钥，不可恢复
-- 转账操作记录完整交易日志
+- CLI `0.166.194` 使用 PBKDF2 派生密钥，并用 AES-256-GCM 加密私钥。该版创建钱包时如果省略口令，会使用固定的回退值。命令行参数可能出现在进程列表、终端历史或日志里。请勿用该版的无口令示例保管真实资产，也不要把口令写进技能输入。
+- 发布后的主分支已要求新建钱包提供非空口令，交互式终端会要求两次掩码输入，非交互调用可通过 `--password-stdin` 从受保护的管道读取一行。运行 `chainlesschain wallet create --help` 确认本机支持该选项。这项修复不会改写已有钱包，也不会自动更换旧口令。
+- 执行 `delete` 前确认地址、资产和备份。删除钱包会移除本地保存的加密私钥。
+- `transfer` 会修改资产的归属。`--amount` 影响记录中的金额，不会将资产拆分，请勿将其当作部分转移。
+- 查询也可能初始化本地数据表。避免在日志和截图中公开地址、持仓或交易信息。
 
 ## 使用示例
 
 ### 场景 1：创建钱包和数字资产
 
-```bash
-chainlesschain wallet create --name "主钱包"
-chainlesschain wallet asset <address> token "我的积分"
-chainlesschain wallet assets
-```
+先查看两个写入命令的参数。帮助命令不会创建钱包或资产。
 
-创建 Ed25519 钱包后在其中创建数字资产，查看资产列表确认创建成功。
+```bash
+chainlesschain wallet create --help
+chainlesschain wallet asset --help
+```
 
 ### 场景 2：查看余额和交易历史
 
 ```bash
 chainlesschain wallet list
-chainlesschain wallet balance <address>
-chainlesschain wallet history <address>
+chainlesschain wallet history --limit 10
 chainlesschain wallet summary
 ```
 
-查看所有钱包和余额，浏览指定钱包的交易流水，获取资产总览。
+按钱包筛选时，使用 `chainlesschain wallet history --address <address>`。先在本机核对完整地址，再替换占位符。
 
 ### 场景 3：转移数字资产
 
-```bash
-chainlesschain wallet transfer <asset-id> <target-address>
-chainlesschain wallet history
-```
+操作前查询资产和目标钱包，再核对转移参数。下列命令不会转移资产。
 
-将数字资产转移到目标地址，查看交易历史确认转账记录已生成。
+```bash
+chainlesschain wallet assets --json
+chainlesschain wallet list --json
+chainlesschain wallet transfer --help
+```
 
 ## 故障排查
 
-| 问题                  | 解决方案                                     |
-| --------------------- | -------------------------------------------- |
-| `create` 失败         | 确认数据库已初始化：`chainlesschain db init` |
-| `transfer` 报余额不足 | 检查资产所有权和余额                         |
-| `balance` 显示 0      | 确认钱包地址正确                             |
+| 问题                           | 解决方案                                                       |
+| ------------------------------ | -------------------------------------------------------------- |
+| `No wallets found`             | 检查当前数据库是否有默认钱包，创建资产时显式指定 `--address`。 |
+| `Destination wallet not found` | 目标地址必须对应本地已存在的钱包。                             |
+| `Asset not found`              | 从 `wallet assets --json` 查询资产 ID，避免使用钱包地址代替。  |
+| `balance` 显示 0               | 核对使用的钱包地址，再用 `wallet assets` 查看其持有的资产。    |
 
 ## 关键文件
 
@@ -184,4 +173,4 @@ chainlesschain wallet history
 
 ## 依赖
 
-- 纯 Node.js crypto（零外部依赖）
+- 密钥生成与加密使用 Node.js 内置的 `crypto` 模块，钱包和交易记录依赖本地数据库。

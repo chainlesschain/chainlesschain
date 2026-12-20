@@ -4764,10 +4764,20 @@ const _fileObservedMtimes = new Map();
 /** Record the current mtime of a file the agent just read or wrote. */
 function _recordFileObservation(filePath, fsImpl = fs) {
   try {
-    _fileObservedMtimes.set(filePath, fsImpl.statSync(filePath).mtimeMs);
+    const stat = fsImpl.statSync(filePath);
+    _fileObservedMtimes.set(filePath, stat.mtimeMs);
+    return stat;
   } catch {
     /* best-effort — a stat failure just means no freshness baseline */
   }
+}
+
+function recordVerifiedWrite(filePath, guard, fileMutationScope) {
+  const stat = _recordFileObservation(filePath);
+  guard?.invalidateFile?.(
+    filePath,
+    fileMutationScope && stat ? textFileVersion(stat) : undefined,
+  );
 }
 
 /**
@@ -6258,8 +6268,7 @@ async function executeToolInner(
           )
         : writeFileVerified(filePath, args.content);
       if (wrote.error) return attachDescriptor(wrote);
-      readFileLoopGuard?.invalidateFile?.(filePath);
-      _recordFileObservation(filePath);
+      recordVerifiedWrite(filePath, readFileLoopGuard, fileMutationScope);
       return attachDescriptor(
         await _withSubtreeInstructions(
           await _withPostEditDiagnostics(
@@ -6468,8 +6477,7 @@ async function executeToolInner(
           )
         : writeFileVerified(filePath, newContent);
       if (wrote.error) return attachDescriptor(wrote);
-      readFileLoopGuard?.invalidateFile?.(filePath);
-      _recordFileObservation(filePath);
+      recordVerifiedWrite(filePath, readFileLoopGuard, fileMutationScope);
       return attachDescriptor(
         await _withSubtreeInstructions(
           await _withPostEditDiagnostics(
@@ -6573,8 +6581,7 @@ async function executeToolInner(
           )
         : writeFileVerified(filePath, result.content);
       if (wrote.error) return attachDescriptor(wrote);
-      readFileLoopGuard?.invalidateFile?.(filePath);
-      _recordFileObservation(filePath);
+      recordVerifiedWrite(filePath, readFileLoopGuard, fileMutationScope);
       return attachDescriptor(
         await _withSubtreeInstructions(
           await _withPostEditDiagnostics(
@@ -11158,6 +11165,9 @@ export function toolResultForModel(tool, result, messages) {
     }
   });
   if (!previous) return serialized;
+  const continuationHint = result.nextRead
+    ? "Use nextRead or search_files for another section."
+    : "Use search_files or a targeted read if a detail is missing.";
   return JSON.stringify({
     path: result.path,
     alreadyRead: true,
@@ -11167,7 +11177,14 @@ export function toolResultForModel(tool, result, messages) {
     readAt: result.toolTelemetryRecord?.timestamp,
     ...(result.range ? { range: result.range } : {}),
     ...(result.nextRead ? { nextRead: result.nextRead } : {}),
-    hint: "This unchanged file page is already present in the earlier tool result. Use that content to continue the task. For more content, use nextRead or search_files for a different section; do not repeat this same read.",
+    ...(result.readProgress?.nextReadPaused
+      ? { readProgress: result.readProgress, hint: result.hint }
+      : {
+          hint:
+            "This unchanged file page is already present in the earlier tool result. Use that content to continue the task. " +
+            continuationHint +
+            " Do not repeat this same read.",
+        }),
   });
 }
 
@@ -19424,7 +19441,7 @@ export async function* agentLoop(messages, options) {
                     toolArgs.limit > 80
                       ? "The requested limit exceeds 80 lines. "
                       : "") +
-                    "Follow the last page cursor or request an unreviewed section with explicit offset and limit (1–80 lines). This refusal does not block edits. Use retained evidence for authorized changes with the tools offered, then verify the saved file."
+                    "Do not repeat a paused cursor. Request an unreviewed section with explicit offset and limit (1–80 lines). This refusal does not block edits. Use retained evidence for authorized changes with the tools offered, then verify the saved file."
                   : `${toolName} is paused for loop recovery and was not executed. Use retained findings for an authorized action or report the specific blocker; do not repeat or disguise this call.`,
               ...(searchReadRecoveryHint &&
               toolName === "read_file" &&

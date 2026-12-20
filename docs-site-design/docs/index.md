@@ -98,7 +98,7 @@ features:
 
 <!-- current-public-release -->
 
-第 23 版定向复跑首轮通过 **2/3**，第二轮修正后累计 **3/3**。CLI 0.166.193 的发布门禁独立于授权的 36+9 任务评估。 [定向复跑与验收记录](https://github.com/longfa/chainlesschain/blob/1cb770ce3ca8cd880875dc5db57c8530e066eeb1/docs/research/cli/evidence/verify01-errata22-preflight-review.md)
+CLI 0.166.194 预发布候选的 VERIFY01 36+9 中，首稿通过 **32/44**，一修后累计 **40/44**，二修后累计 **44/44**。另 1 项 Linux CLI 首装在原轮未交付。修复后[单独复测](https://github.com/longfa/chainlesschain/actions/runs/50587270351)，首次修正通过。原轮成绩保留。 [首稿复盘](https://github.com/chainlesschain/chainlesschain/blob/f303342f7ad0e421e8334459bfd29cdb337fd2c1/docs/research/cli-ide/evidence/codex-claude-20261220/first-pass-review.md)
 
 历史 CLI 0.166.191 候选首轮通过 35/45，两次修正后通过 44/45，其中独立首装 9/9。 [历史验收回执](https://github.com/longfa/chainlesschain/actions/runs/50117061035/artifacts/17159488870)
 

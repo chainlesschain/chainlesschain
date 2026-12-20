@@ -637,6 +637,17 @@ jobs:
             docker pull node:22.12.0-bookworm
             echo "CC_VERIFY01_PREFLIGHT_IMAGE_ID=$(docker image inspect node:22.12.0-bookworm --format '{{.Id}}')" >> "$GITHUB_ENV"
           fi
+      - name: Use a pre-provisioned Docker Desktop checker when pinned
+        if: (runner.os == 'Windows' || runner.os == 'macOS') && (inputs.package_set == 'latest' || inputs.package_set == 'prerelease')
+        shell: pwsh
+        env:
+          WINDOWS_IMAGE: ${{ vars.CC_VERIFY01_WINDOWS_PREFLIGHT_IMAGE_ID }}
+          MACOS_IMAGE: ${{ vars.CC_VERIFY01_MACOS_PREFLIGHT_IMAGE_ID }}
+        run: |
+          $image = if ($env:RUNNER_OS -eq 'macOS') { $env:MACOS_IMAGE } else { $env:WINDOWS_IMAGE }
+          if ($image -cmatch '\Asha256:[a-f0-9]{64}\z') {
+            Add-Content -LiteralPath $env:GITHUB_ENV -Value "CC_VERIFY01_PREFLIGHT_IMAGE_ID=$image"
+          }
       - name: Retrieve this sample's original delivery
         if: env.VERIFIED_REPAIR == 'true'
         uses: actions/download-artifact@v7

@@ -1,5 +1,9 @@
 # 更新日志
 
+## 2026-12-20 CLI 0.166.194、IDE 插件与桌面版
+
+CLI **0.166.194** 支持按目录审阅，并改进草稿读回和检查。Open VSX **0.37.230** 逐文件报告批量保存结果。JetBrains 0.4.244 已上传，公开下载仍为 **0.4.243**。桌面版 **v5.0.3.148**，移动端 **v5.0.3.145**。 [升级指南](./chainlesschain/cli-ide-update-2026-12-20-194)
+
 ## 2026-12-19 CLI 0.166.193、IDE 插件与桌面版
 
 CLI **0.166.193**、Open VSX **0.37.229** 和 JetBrains **0.4.243** 共用保留断言上下文的 VERIFY01 验收反馈。已授权的 36+9 评估最多允许三轮独立验收后的修正。桌面版 **v5.0.3.147** 提供 Windows、macOS 和 Linux 安装包。 [升级指南](./chainlesschain/cli-ide-update-2026-12-19-193)
@@ -2173,7 +2177,7 @@ c8142e573  feat(pdh):         vault FTS5 search + facetCounts API (migration v3)
 
 **剩余真机 E2E §12.3 8 场景**：picker 命中 / 自定义路径 fallback / FROM_PC 不弹 dialog / 拉取 10 文件 progress 跑完 / >1MB skip / 单文件失败 continue 等。需 Mac/Win PC + Android 双机配对环境。
 
-详见 [设计文档 §12](/design/Android_Project_Remote_Terminal_Entry#12-sub-phase-5-6-v2-sub-phase-10-v2-2026-05-18-commit-09bd0ec0f)。
+详见 [设计文档 §12](/design/Android_Project_Remote_Terminal_Entry#_12-sub-phase-5-6-v2-sub-phase-10-v2-2026-05-18-commit-09bd0ec0f)。
 
 ---
 

@@ -17,6 +17,9 @@ import {
   candidatePreflightIssue,
 } from "../src/lib/native-candidate-execution-preflight.js";
 import {
+  localPreflightDocker,
+  localPreflightHost,
+  REVIEW_IMAGE,
   reviewEnvironment,
   reviewTestSupport,
   runReviewStage,
@@ -24,6 +27,8 @@ import {
 import {
   NATIVE_TASK_ERRATA_22,
   NATIVE_TASK_ERRATA_23,
+  NATIVE_TASK_ERRATA_24,
+  NATIVE_TASK_ERRATA_25,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 
@@ -361,10 +366,85 @@ export function candidatePreflightBehaviorSpec(
   assert.ok(review?.sourcePath && review.mutants?.length);
   return {
     sourcePath: review.sourcePath,
-    mutants: [NATIVE_TASK_ERRATA_22, NATIVE_TASK_ERRATA_23].includes(taskErrata)
+    mutants: [
+      NATIVE_TASK_ERRATA_22,
+      NATIVE_TASK_ERRATA_23,
+      NATIVE_TASK_ERRATA_24,
+      NATIVE_TASK_ERRATA_25,
+    ].includes(taskErrata)
       ? review.mutants
       : review.mutants.slice(0, 1),
     ...(review.publicDiffContext ? { publicDiffContext: true } : {}),
+  };
+}
+
+// No project path, file, or credential is passed to the capability probe.
+export function inspectCandidatePreflight(
+  { files, imageId, deadline, platform = process.platform, env = process.env },
+  inspect = localPreflightDocker,
+) {
+  const skip = (reason, status = "unavailable") => ({
+    status,
+    reason,
+    deliveryStatus: "unchecked",
+  });
+  if (
+    !files.length ||
+    !files.every((file) => /\.(?:test|spec)\.[cm]?js$/u.test(file))
+  )
+    return skip("unsupported-deliverable", "non-test-deliverable");
+  if (!["linux", "win32", "darwin"].includes(platform))
+    return skip("no-qualified-local-engine", "unsupported-host");
+  if (!/^sha256:[a-f0-9]{64}$/u.test(imageId || ""))
+    return skip("image-not-pinned");
+  if (!Number.isSafeInteger(deadline) || deadline - Date.now() <= 45000)
+    return skip("insufficient-time");
+  if (
+    (env.DOCKER_HOST &&
+      (!/^(?:unix|npipe):\/{3}/u.test(env.DOCKER_HOST) ||
+        env.DOCKER_HOST !== localPreflightHost(platform))) ||
+    (env.DOCKER_CONTEXT &&
+      !["default", "desktop-linux"].includes(env.DOCKER_CONTEXT))
+  )
+    return skip("nonlocal-docker-configuration");
+  const probe = (args, timeout) =>
+    inspect("docker", args, {
+      env: reviewEnvironment(env),
+      encoding: "utf8",
+      timeout: Math.max(1, Math.min(timeout, deadline - Date.now() - 45000)),
+      windowsHide: true,
+      shell: false,
+      maxBuffer: 4096,
+    });
+  const image = probe(
+    ["image", "inspect", "--format", "{{.Id}} {{.Os}}", REVIEW_IMAGE],
+    5000,
+  );
+  if (image.error?.code === "ETIMEDOUT") return skip("probe-timeout");
+  if (image.error || image.signal || image.status !== 0)
+    return skip("local-image-unavailable");
+  if (image.stdout.trim() !== `${imageId} linux`) return skip("image-mismatch");
+  if (platform !== "linux") {
+    const daemon = probe(
+      ["info", "--format", "{{.OSType}} {{.OperatingSystem}}"],
+      15000,
+    );
+    if (daemon.error?.code === "ETIMEDOUT") return skip("probe-timeout");
+    if (
+      daemon.error ||
+      daemon.signal ||
+      daemon.status !== 0 ||
+      !/^linux Docker Desktop(?: \(containerized\))?$/u.test(
+        daemon.stdout.trim(),
+      )
+    )
+      return skip("desktop-linux-unavailable");
+  }
+  if (deadline - Date.now() <= 45000) return skip("insufficient-time");
+  return {
+    status: "ready",
+    engine: platform === "linux" ? "linux-docker" : "docker-desktop-linux",
+    imageId,
   };
 }
 
@@ -382,14 +462,8 @@ export function startNativeCandidatePreflight({
   checkBehavior = false,
   checkFinalDraft = false,
 }) {
-  if (!files.every((file) => /\.(?:test|spec)\.[cm]?js$/u.test(file)))
-    return null;
-  assert.equal(process.platform, "linux");
-  assert.match(
-    imageId || "",
-    /^sha256:[a-f0-9]{64}$/u,
-    "pin the candidate preflight checker image",
-  );
+  const capability = inspectCandidatePreflight({ files, imageId, deadline });
+  if (capability.status !== "ready") return { unchecked: capability };
   const directory = fs.mkdtempSync(path.join(scratch, "candidate-preflight-"));
   const frozen = path.join(directory, "frozen");
   const mailbox = path.join(directory, "mailbox");
@@ -401,6 +475,7 @@ export function startNativeCandidatePreflight({
   let lastFiles;
   const finalChecks = [];
   let timer;
+  let setupMs;
   let cleanupUnconfirmed = false;
   try {
     fs.mkdirSync(frozen);
@@ -417,7 +492,12 @@ export function startNativeCandidatePreflight({
         fs.readFileSync(path.join(frozen, file)),
       ),
     };
-    const setup = runReviewStage(frozen, spec, "setup", { deadline });
+    const setupStart = Date.now();
+    const setup = runReviewStage(frozen, spec, "setup", {
+      deadline,
+      candidateOnly: true,
+    });
+    setupMs = Date.now() - setupStart;
     if (setup.cleanupFailure) cleanupUnconfirmed = true;
     assert.ok(
       setup.pass,
@@ -430,7 +510,9 @@ export function startNativeCandidatePreflight({
       mode: 0o600,
     });
     const check = async (box, recheck) => {
+      const started = Date.now();
       let verdict = unreadable;
+      let reason = "invalid-or-stale-request";
       let requestId;
       let requestFiles;
       try {
@@ -478,7 +560,11 @@ export function startNativeCandidatePreflight({
           deadline,
           Date.now() + CANDIDATE_PREFLIGHT_TIMEOUT_MS - 10000,
         );
-        if (checkDeadline - Date.now() <= 45000) return;
+        if (checkDeadline - Date.now() <= 45000) {
+          reason = "insufficient-time";
+          return;
+        }
+        reason = "checker-unavailable";
         let result;
         try {
           result = await executeFile(
@@ -491,22 +577,31 @@ export function startNativeCandidatePreflight({
             },
           );
         } catch (error) {
+          if (error.killed || error.signal) reason = "checker-interrupted";
           if (error.killed || error.signal) cleanupUnconfirmed = true;
           return;
         }
         const verified = JSON.parse(result.stdout);
         if (verified.cleanupUnconfirmed) cleanupUnconfirmed = true;
-        if (!cleanupUnconfirmed) verdict = verified.diagnostic;
+        if (!cleanupUnconfirmed) {
+          verdict = verified.diagnostic;
+          if (verified.timedOut) reason = "checker-timeout";
+        }
       } catch {
         // Stale content or an unavailable runner cannot issue a candidate verdict.
       } finally {
-        const evidence = { ...verdict, files: requestFiles };
+        const evidence = {
+          ...verdict,
+          files: requestFiles,
+          elapsedMs: Date.now() - started,
+          ...(verdict.status === "unavailable" ? { reason } : {}),
+        };
         if (recheck === "final") {
           finalChecks.push(evidence);
         } else if (recheck) {
           correction = evidence;
         } else {
-          response = checkFinalDraft ? evidence : verdict;
+          response = evidence;
         }
         lastFiles = requestFiles;
         if (
@@ -544,9 +639,10 @@ export function startNativeCandidatePreflight({
         if (!fs.existsSync(path.join(box, "request.json"))) return;
         clearInterval(timer);
         operation = check(box, recheck).catch(() => {
-          if (recheck === "final") finalChecks.push(unreadable);
-          else if (recheck) correction = unreadable;
-          else response = unreadable;
+          const failed = { ...unreadable, reason: "mailbox-error" };
+          if (recheck === "final") finalChecks.push(failed);
+          else if (recheck) correction = failed;
+          else response = failed;
         });
       }, 100);
       timer.unref();
@@ -570,7 +666,10 @@ export function startNativeCandidatePreflight({
         );
       fs.rmSync(directory, { recursive: true, force: true });
       return {
-        ...(response ?? { status: "not-requested" }),
+        engine: capability.engine,
+        imageId,
+        setupMs,
+        ...(response ?? { status: "not-requested", reason: "no-request" }),
         ...(correction ? { correction } : {}),
         ...(finalChecks.length ? { finalChecks } : {}),
       };
@@ -590,10 +689,15 @@ export function deliveredPreflightStatus(preflight, candidates) {
       .find(
         (check) =>
           candidates.length > 0 &&
-          check?.files?.length === candidates.length &&
+          Array.isArray(check?.files) &&
+          check.files.length === candidates.length &&
           candidates.every(
             (c, i) =>
-              c.file === check.files[i].path &&
+              typeof c.file === "string" &&
+              c.file.length > 0 &&
+              typeof c.digest === "string" &&
+              c.digest.length > 0 &&
+              c.file === check.files[i]?.path &&
               c.digest === check.files[i].digest,
           ),
       )?.status ?? "unchecked"
@@ -605,11 +709,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === worker) {
   const spec = JSON.parse(fs.readFileSync(specPath, "utf8"));
   const receipt = runReviewStage(frozen, spec, "candidate-preflight", {
     deadline: Number(deadline),
+    candidateOnly: true,
   });
   console.log(
     JSON.stringify({
       diagnostic: candidateExecutionDiagnostic(receipt, spec.expectedFiles),
       cleanupUnconfirmed: Boolean(receipt.cleanupFailure),
+      timedOut: receipt.failure?.code === "TEST_RUNNER_INTERRUPTED",
     }),
   );
 }

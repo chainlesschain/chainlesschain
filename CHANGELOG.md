@@ -11,6 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - cc CLI 0.166.195 (candidate, 2026-12-20)
+
+- Return usable pagination guidance in duplicate reads and retained file progress. Preserve targeted reads after compaction and avoid suggesting a cursor that recovery has paused.
+- Require a wallet passphrase. Use masked prompts in terminals or standard input for automation, and keep credential options out of skill agents that have no private input channel.
+- Generate valid Web3 skill examples and refresh the wallet creation help shown by lazy-loaded commands.
+- Require a real early cutoff in the transcript history regression and a real form submission in the structured-question acceptance checks.
+
+### Fixed - cc CLI 0.166.194 (candidate, 2026-12-20)
+
+- Apply Git path filters to new files and report incomplete reviews. Keep invalid drafts out of PR comments.
+- Match concurrent tool results to their calls, preserve versioned read positions across compaction, and recover temporary MCP discovery failures between turns.
+- Refresh documented Claude model limits and endpoint retirement notices. Pair CLI 0.166.194 with Open VSX 0.37.230 and JetBrains 0.4.244 after publication checks.
+
 ### Fixed - cc CLI 0.166.193 (candidate, 2026-12-19)
 
 - Keep surrounding assertion lines in the shared VERIFY01 checker feedback so users and agents can see reordered fields.

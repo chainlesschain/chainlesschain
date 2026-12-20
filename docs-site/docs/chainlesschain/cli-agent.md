@@ -401,7 +401,7 @@ VS Code / VSCodium 扩展 `0.37.84` 在设置中增加 `chainlesschain.chat.maxT
 
 Issue 查询、artifact 下载和保存日志解析共用调查预算；同一 Issue 的网页、CLI/API 读取按同一目标识别，关联 PR 和 workflow run 保持独立。失败断言、源码位置和 suite verdict 会在上下文压缩、重启和任务交接中保留。下载日志成功不会把失败测试改记为通过，无关命令错误也不会清空此前证据。
 
-先升级 `npm i -g chainlesschain@0.166.84 --registry https://registry.npmjs.org`，检查 `cc --version`，再重启 IDE 聊天宿主。调查停滞时保留 Issue、关联 PR、run ID 和原始失败断言，围绕断言提出可证伪假设，运行定向复现与验证。重复读取仍受恢复预算限制；PR 合并或诊断命令重试成功不能替代原问题验收。
+先升级 `npm i -g chainlesschain@latest --registry https://registry.npmjs.org`，检查 `cc --version`，再重启 IDE 聊天宿主。调查停滞时保留 Issue、关联 PR、run ID 和原始失败断言，围绕断言提出可证伪假设，运行定向复现与验证。重复读取仍受恢复预算限制；PR 合并或诊断命令重试成功不能替代原问题验收。
 
 ## Linux Docker 域名出站隔离（CLI 0.166.84）
 
@@ -620,7 +620,7 @@ Context Engineering 按固定顺序排列注入内容（System Prompt → Instin
 >
 > **`!` bash 直通（v0.162.41+）**：`! <cmd>` 直接跑 shell（不经 LLM），输出回灌对话上下文（`<bash-input>/<bash-output>` 块），模型下一轮可见；Windows 走 `chcp 65001` 防乱码，120s 超时 / 30K 输出截断。
 >
-> **`#` 快捷记忆（v0.162.41+）**：`# <备注>` 一键追加到 git 根的 `cc.md`（`## Notes` 段、最新在上），本会话立即生效、之后的会话经[项目记忆](./cli-init#项目记忆)自动加载。
+> **`#` 快捷记忆（v0.162.41+）**：`# <备注>` 一键追加到 git 根的 `cc.md`（`## Notes` 段、最新在上），本会话立即生效、之后的会话经[项目记忆](./cli-init#命令参考)自动加载。
 >
 > **`/` 命令补全（v0.162.41+）**：行首输入 `/he<TAB>` 补全 REPL 命令（命令 token 输入期间生效，空格后不打扰参数）。
 

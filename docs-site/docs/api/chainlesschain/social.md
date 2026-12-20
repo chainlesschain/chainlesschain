@@ -443,23 +443,25 @@ Authorization: Bearer <token>
 
 ## CLI对应命令
 
+先查看已有身份、在线节点和联系人。输出可能包含身份标识与联系人信息，请在分享前脱敏。
+
 ```bash
-# DID管理
-chainlesschain did create
 chainlesschain did list
-chainlesschain did sign "message"
-
-# P2P消息
-chainlesschain p2p peers
-chainlesschain p2p send <peer> "msg"
-
-# 社交功能
-chainlesschain social contact add "Alice"
+chainlesschain p2p peers --online
 chainlesschain social contact list
-chainlesschain social friend add <contact-id>
-chainlesschain social post publish "Hello"
-chainlesschain social chat send <user> "msg"
 chainlesschain social stats
+```
+
+创建身份、签名、发送消息和发布动态前，先用 `--help` 核对参数。以下命令只显示帮助。
+
+```bash
+chainlesschain did create --help
+chainlesschain did sign --help
+chainlesschain p2p send --help
+chainlesschain social contact add --help
+chainlesschain social friend add --help
+chainlesschain social post publish --help
+chainlesschain social chat send --help
 ```
 
 ## 附录：规范章节补全（v5.0.3.108）

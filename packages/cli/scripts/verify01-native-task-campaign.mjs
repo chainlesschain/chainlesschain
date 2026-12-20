@@ -72,6 +72,8 @@ import {
   NATIVE_TASK_ERRATA_21,
   NATIVE_TASK_ERRATA_22,
   NATIVE_TASK_ERRATA_23,
+  NATIVE_TASK_ERRATA_24,
+  NATIVE_TASK_ERRATA_25,
   isUnattendedTaskErrata,
   isEditionTwoRunbook,
   assertNativeTaskEditionPair,
@@ -429,6 +431,8 @@ ${executionGuidance} Save the document and read it back before finishing.`;
         NATIVE_TASK_ERRATA_21,
         NATIVE_TASK_ERRATA_22,
         NATIVE_TASK_ERRATA_23,
+        NATIVE_TASK_ERRATA_24,
+        NATIVE_TASK_ERRATA_25,
       ].includes(task.taskErrata)
     )
       introduction +=
@@ -1669,32 +1673,35 @@ export async function runNativeCampaign(options) {
             environment.CC_VERIFY01_CHECK_SAVED_DRAFT = "1";
           environment.CC_VERIFY01_RECOVERY_ENTRY = entry;
           if (usesCandidateExecutionPreflight(row.recoveryPolicy)) {
-            if (process.platform === "linux") {
-              const { startNativeCandidatePreflight } =
-                await import("./verify01-native-candidate-preflight.mjs");
-              candidatePreflight = startNativeCandidatePreflight({
-                scratch,
-                workspace,
-                files: task.expectedFiles,
-                taskId: task.id,
-                taskEdition: task.taskEdition,
-                taskErrata: revisionBinding?.taskErrata,
-                imageId: process.env.CC_VERIFY01_PREFLIGHT_IMAGE_ID,
-                deadline,
-                checkBehavior: usesLkBehaviorPreflight(
-                  packageManifest.lkFollowup?.promptPolicy,
-                ),
-                checkFinalDraft:
-                  verifiedRepairPolicy && maxCandidateCorrections > 1,
-                extract: (target) =>
-                  extractNativeArchive(archive, target, deadline),
-              });
-              if (candidatePreflight)
-                environment[CANDIDATE_PREFLIGHT_ENV] =
-                  candidatePreflight.mailbox;
-              else row.candidatePreflight = { status: "non-test-deliverable" };
+            const { startNativeCandidatePreflight } =
+              await import("./verify01-native-candidate-preflight.mjs");
+            row.candidatePreflight = {
+              status: "unavailable",
+              reason: "setup-failed",
+              deliveryStatus: "unchecked",
+            };
+            const preflight = startNativeCandidatePreflight({
+              scratch,
+              workspace,
+              files: task.expectedFiles,
+              taskId: task.id,
+              taskEdition: task.taskEdition,
+              taskErrata: revisionBinding?.taskErrata,
+              imageId: process.env.CC_VERIFY01_PREFLIGHT_IMAGE_ID,
+              deadline,
+              checkBehavior: usesLkBehaviorPreflight(
+                packageManifest.lkFollowup?.promptPolicy,
+              ),
+              checkFinalDraft:
+                verifiedRepairPolicy && maxCandidateCorrections > 1,
+              extract: (target) =>
+                extractNativeArchive(archive, target, deadline),
+            });
+            if (preflight.unchecked) {
+              row.candidatePreflight = preflight.unchecked;
             } else {
-              row.candidatePreflight = { status: "unsupported-host" };
+              candidatePreflight = preflight;
+              environment[CANDIDATE_PREFLIGHT_ENV] = candidatePreflight.mailbox;
             }
           }
         }
@@ -1731,6 +1738,8 @@ export async function runNativeCampaign(options) {
               NATIVE_TASK_ERRATA_21,
               NATIVE_TASK_ERRATA_22,
               NATIVE_TASK_ERRATA_23,
+              NATIVE_TASK_ERRATA_24,
+              NATIVE_TASK_ERRATA_25,
             ].includes(revisionBinding?.taskErrata)),
       });
       if (broker.requestBudgetBinding) {
@@ -1945,6 +1954,11 @@ export async function runNativeCampaign(options) {
         try {
           row.candidatePreflight = await candidatePreflight.close();
         } catch (error) {
+          row.candidatePreflight = {
+            status: "unavailable",
+            reason: "cleanup-unconfirmed",
+            deliveryStatus: "unchecked",
+          };
           row.generationPassed = false;
           row.failure = [row.failure, redact(error.message)]
             .filter(Boolean)
@@ -2000,6 +2014,10 @@ export async function runNativeCampaign(options) {
               row.candidatePreflight,
               row.candidates,
             );
+            if (row.candidatePreflight.deliveryStatus === "unchecked")
+              row.candidatePreflight.deliveryReason =
+                row.candidatePreflight.reason ??
+                (row.candidates.length ? "draft-changed" : "missing-delivery");
           }
           for (const file of row.metadataChanges)
             if (after[file]?.type === "file") {
