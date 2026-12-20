@@ -42,6 +42,17 @@ export const REVIEW_EXCEPTIONS = Object.freeze([
     repository: "chainlesschain/chainlesschain",
     tag: "ide-jetbrains-v0.4.199",
   }),
+  // 2026-12-20: this desktop release may follow the verified Marketplace upload.
+  Object.freeze({
+    productVersion: "v5.0.3.148",
+    cliVersion: "0.166.194",
+    version: "0.4.244",
+    source: "f303342f7ad0e421e8334459bfd29cdb337fd2c1",
+    runId: 50596977875,
+    jobId: 156130641418,
+    repository: "chainlesschain/chainlesschain",
+    tag: "ide-jetbrains-v0.4.244",
+  }),
 ]);
 
 function reviewException(productVersion, version, cliVersion) {
@@ -140,6 +151,11 @@ export function verifyUploadAuthority({
   );
   assert.equal(upload.length, 1, "Exactly one official upload job is required");
   assert.equal(upload[0].run_id, run.id);
+  if (exception.jobId) {
+    assert.equal(upload[0].id, exception.jobId);
+    assert.equal(upload[0].head_sha, exception.source);
+    assert.equal(upload[0].run_attempt, uploadAttempt);
+  }
   if (exception.sourceTag) {
     assert.equal(upload[0].head_sha, tagSha);
     assert.equal(upload[0].run_attempt, uploadAttempt);

@@ -31,7 +31,7 @@ function fixture(exception = REVIEW_EXCEPTION) {
     },
     jobs: [
       {
-        id: 123,
+        id: exception.jobId ?? 123,
         run_id: runId,
         head_sha: source,
         run_attempt: 1,
@@ -54,6 +54,47 @@ test("accepts the completed official immutable upload for the authorized pairing
   const result = verifyUploadAuthority(fixture());
   assert.equal(result.uploadVerified, true);
   assert.equal(result.source, REVIEW_EXCEPTION.source);
+});
+
+test("desktop 148 accepts only the exact .244 upload for CLI .194", () => {
+  const pairing = REVIEW_EXCEPTIONS.find(
+    (e) => e.productVersion === "v5.0.3.148",
+  );
+  const verified = verifyUploadAuthority(fixture(pairing));
+  assert.equal(verified.runId, 50596977875);
+  assert.equal(verified.jobId, 156130641418);
+  assert.equal(verified.source, "f303342f7ad0e421e8334459bfd29cdb337fd2c1");
+  assert.equal(verified.tag, "ide-jetbrains-v0.4.244");
+  for (const change of [
+    (f) => {
+      f.productVersion = "v5.0.3.149";
+    },
+    (f) => {
+      f.version = "0.4.245";
+    },
+    (f) => {
+      f.cliVersion = "0.166.195";
+    },
+    (f) => {
+      f.run.id++;
+    },
+    (f) => {
+      f.jobs[0].id++;
+    },
+    (f) => {
+      f.jobs[0].head_sha = "a".repeat(40);
+    },
+    (f) => {
+      f.jobs[0].run_attempt++;
+    },
+    (f) => {
+      f.jobs[0].steps[0].conclusion = "failure";
+    },
+  ]) {
+    const f = fixture(pairing);
+    change(f);
+    assert.throws(() => verifyUploadAuthority(f));
+  }
 });
 
 test("accepts product145 only with its own verified .195 upload", () => {
