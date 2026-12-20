@@ -220,9 +220,10 @@ export const CLI_PACK_DOMAINS = {
         example: "sync status",
       },
       wallet: {
-        description: "数字资产钱包管理",
+        description:
+          "数字资产钱包管理。请在终端创建钱包，使用掩码提示或 --password-stdin。不要将口令写入技能输入。",
         subcommands: ["create", "assets", "transfer"],
-        example: 'wallet create --name "主钱包"',
+        example: "wallet assets",
       },
       org: {
         description: "组织管理与成员协作",
@@ -459,4 +460,4 @@ export const EXECUTION_MODE_DESCRIPTIONS = {
 export const AGENT_MODE_COMMANDS = new Set(["chat", "agent"]);
 
 /** 版本信息 — 用于sync检测 */
-export const PACK_SCHEMA_VERSION = "1.0.0";
+export const PACK_SCHEMA_VERSION = "1.0.1";

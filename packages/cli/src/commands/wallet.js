@@ -52,6 +52,50 @@ import {
   getWalletManagerStatsV2,
 } from "../lib/wallet-manager.js";
 
+// Keep explicit --password compatible. Prefer masked input or a protected pipe.
+export async function readNewWalletPassword(
+  options,
+  { stdin = process.stdin, stdout = process.stdout } = {},
+) {
+  if (options.password !== undefined) {
+    if (options.passwordStdin) {
+      throw new Error("Choose either --password or --password-stdin");
+    }
+    if (!options.password.trim()) {
+      throw new Error("A non-empty wallet password is required");
+    }
+    return options.password;
+  }
+  if (
+    options.passwordStdin
+      ? stdin.isTTY
+      : !stdin.isTTY || !stdout.isTTY || options.json
+  ) {
+    throw new Error(
+      "Use a terminal for the wallet prompt or pipe a password with --password-stdin",
+    );
+  }
+  const { readSecretInput } = await import("./config.js");
+  const read = async (message) => {
+    try {
+      return await readSecretInput({ stdin, message });
+    } catch {
+      throw new Error("Wallet password input failed or was cancelled");
+    }
+  };
+  const password = await read("New wallet password:");
+  if (!password.trim() || /[\r\n]/.test(password)) {
+    throw new Error("Provide a non-empty, single-line wallet password");
+  }
+  if (
+    !options.passwordStdin &&
+    password !== (await read("Confirm wallet password:"))
+  ) {
+    throw new Error("Wallet passwords do not match");
+  }
+  return password;
+}
+
 export function registerWalletCommand(program) {
   const wallet = program
     .command("wallet")
@@ -60,11 +104,23 @@ export function registerWalletCommand(program) {
   // wallet create
   wallet
     .command("create")
-    .description("Create a new wallet")
+    .description("Create a new wallet with a masked password prompt")
     .option("--name <name>", "Wallet name")
-    .option("--password <password>", "Encryption password")
+    .option(
+      "--password <password>",
+      "Encryption password (prefer the masked prompt or --password-stdin)",
+    )
+    .option("--password-stdin", "Read one password from piped stdin")
     .option("--json", "Output as JSON")
     .action(async (options) => {
+      let password;
+      try {
+        password = await readNewWalletPassword(options);
+      } catch (err) {
+        logger.error(err.message);
+        process.exitCode = 1;
+        return;
+      }
       try {
         const ctx = await bootstrap({ verbose: program.opts().verbose });
         if (!ctx.db) {
@@ -72,7 +128,7 @@ export function registerWalletCommand(program) {
           process.exit(1);
         }
         const db = ctx.db.getDatabase();
-        const w = createWallet(db, options.name, options.password);
+        const w = createWallet(db, options.name, password);
 
         if (options.json) {
           console.log(JSON.stringify(w, null, 2));
@@ -387,7 +443,12 @@ export function registerWalletCommand(program) {
         const db = ctx.db.getDatabase();
         const txns = getTransactions(db, {
           address: options.address,
-          limit: numericOption(options.limit, { name: "--limit", integer: true, min: 1, fallback: 20 }),
+          limit: numericOption(options.limit, {
+            name: "--limit",
+            integer: true,
+            min: 1,
+            fallback: 20,
+          }),
         });
 
         if (options.json) {

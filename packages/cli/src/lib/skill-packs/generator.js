@@ -161,12 +161,12 @@ ${commandDocs}
  */
 export function generateDirectHandler(domainKey, domainDef) {
   const commandList = Object.keys(domainDef.commands).join('", "');
-  const commandGuide = Object.entries(domainDef.commands)
-    .map(
-      ([cmd, info]) =>
-        `    ${cmd}: '${info.example ? `chainlesschain ${info.example}` : `chainlesschain ${cmd}`}'`,
-    )
-    .join(",\n");
+  const commandGuide = Object.fromEntries(
+    Object.entries(domainDef.commands).map(([cmd, info]) => [
+      cmd,
+      `chainlesschain ${info.example || cmd}`,
+    ]),
+  );
 
   return `/**
  * ${domainDef.displayName} — 直接执行处理器
@@ -220,9 +220,7 @@ const handler = {
     if (!args.length) {
       return {
         success: false,
-        error: "请提供要执行的指令。示例：\\n" + JSON.stringify({
-${commandGuide}
-        }, null, 2),
+        error: "请提供要执行的指令。示例：\\n" + JSON.stringify(${JSON.stringify(commandGuide)}, null, 2),
       };
     }
 
@@ -234,6 +232,12 @@ ${commandGuide}
         success: false,
         error: \`指令 "\${command}" 不在此技能包中。可用指令: \${[...VALID_COMMANDS].join(", ")}\`,
       };
+    }
+
+    // A direct skill has no private input channel and includes the command in
+    // its receipt. Keep wallet passwords out of both the broker and the reply.
+    if (command === "wallet" && args.some(arg => /^--password(?:-stdin)?(?:=|$)/.test(arg))) {
+      return { success: false, error: "请在终端中创建钱包。不要把口令传入技能。" };
     }
 
     // Build CLI args — add --json for structured output when supported
@@ -315,7 +319,11 @@ function generateAgentHandler(domainKey, domainDef) {
       const ex = info.example
         ? `chainlesschain ${info.example}`
         : `chainlesschain ${cmd}`;
-      return `    { command: '${cmd}', description: '${info.description}', example: '${ex}' }`;
+      return JSON.stringify({
+        command: cmd,
+        description: info.description,
+        example: ex,
+      });
     })
     .join(",\n");
 
@@ -394,13 +402,6 @@ export function generateHybridHandler(domainKey, domainDef) {
     .join(", ");
 
   const commandList = Object.keys(domainDef.commands).join('", "');
-  const commandGuide = Object.entries(domainDef.commands)
-    .filter(([cmd, info]) => !info.isAgentMode && !AGENT_MODE_COMMANDS.has(cmd))
-    .map(
-      ([cmd, info]) =>
-        `    ${cmd}: '${info.example ? `chainlesschain ${info.example}` : `chainlesschain ${cmd}`}'`,
-    )
-    .join(",\n");
 
   return `/**
  * ${domainDef.displayName} — 混合执行处理器

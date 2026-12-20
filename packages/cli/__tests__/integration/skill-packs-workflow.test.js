@@ -309,14 +309,19 @@ describe("Handler content consistency with schema", () => {
     }
   });
 
-  it("agent handler lists all schema commands in COMMANDS array", () => {
+  it("agent handler returns every command, description and example from the schema", async () => {
     const handlerPath = path.join(tmpDir, "cli-agent-mode-pack", "handler.js");
-    const content = fs.readFileSync(handlerPath, "utf-8");
+    const { createRequire } = await import("node:module");
+    const handler = createRequire(import.meta.url)(handlerPath);
     const agentDef = CLI_PACK_DOMAINS["cli-agent-mode-pack"];
-
-    for (const cmd of Object.keys(agentDef.commands)) {
-      expect(content).toContain(`'${cmd}'`);
-    }
+    const { result } = await handler.execute({ input: "" });
+    expect(result.availableCommands).toEqual(
+      Object.entries(agentDef.commands).map(([command, info]) => ({
+        command,
+        description: info.description,
+        example: `chainlesschain ${info.example || command}`,
+      })),
+    );
   });
 
   it("direct handler uses shell:true for cross-platform support", () => {

@@ -19,6 +19,9 @@ import {
   getWalletSummary,
 } from "../../src/lib/wallet-manager.js";
 
+const createTestWallet = (db, name) =>
+  createWallet(db, name, "wallet-test-fixture");
+
 describe("Wallet Manager", () => {
   let db;
 
@@ -63,6 +66,23 @@ describe("Wallet Manager", () => {
   // ─── createWallet ─────────────────────────────────────
 
   describe("createWallet", () => {
+    it.each([undefined, null, "", "  ", 123])(
+      "rejects a missing or invalid password before touching the database (%s)",
+      (password) => {
+        expect(() => createWallet(db, "Test", password)).toThrow(/password/);
+        expect(db.tables.size).toBe(0);
+      },
+    );
+
+    it("preserves existing wallets when a later creation is refused", () => {
+      const first = createTestWallet(db, "First");
+      const before = { ...getWallet(db, first.address) };
+      expect(() => createWallet(db, "Second")).toThrow(/password/);
+      expect(getWallet(db, first.address)).toEqual(before);
+      expect(getAllWallets(db)).toHaveLength(1);
+      expect(getDefaultWallet(db).address).toBe(first.address);
+    });
+
     it("should create a wallet", () => {
       const w = createWallet(db, "My Wallet", "password123");
       expect(w.address).toMatch(/^0x/);
@@ -72,18 +92,18 @@ describe("Wallet Manager", () => {
     });
 
     it("should set first wallet as default", () => {
-      const w = createWallet(db, "First");
+      const w = createTestWallet(db, "First");
       expect(w.isDefault).toBe(true);
     });
 
     it("should not set subsequent wallets as default", () => {
-      createWallet(db, "First");
-      const second = createWallet(db, "Second");
+      createTestWallet(db, "First");
+      const second = createTestWallet(db, "Second");
       expect(second.isDefault).toBe(false);
     });
 
     it("should create wallet without name", () => {
-      const w = createWallet(db);
+      const w = createTestWallet(db);
       expect(w.address).toMatch(/^0x/);
     });
   });
@@ -92,7 +112,7 @@ describe("Wallet Manager", () => {
 
   describe("getWallet", () => {
     it("should find a wallet by address", () => {
-      const w = createWallet(db, "Test");
+      const w = createTestWallet(db, "Test");
       const found = getWallet(db, w.address);
       expect(found).toBeDefined();
       expect(found.address).toBe(w.address);
@@ -108,8 +128,8 @@ describe("Wallet Manager", () => {
 
   describe("getAllWallets", () => {
     it("should return all wallets", () => {
-      createWallet(db, "W1");
-      createWallet(db, "W2");
+      createTestWallet(db, "W1");
+      createTestWallet(db, "W2");
       expect(getAllWallets(db)).toHaveLength(2);
     });
 
@@ -123,8 +143,8 @@ describe("Wallet Manager", () => {
 
   describe("setDefaultWallet", () => {
     it("should set a wallet as default", () => {
-      createWallet(db, "W1");
-      const w2 = createWallet(db, "W2");
+      createTestWallet(db, "W1");
+      const w2 = createTestWallet(db, "W2");
       const ok = setDefaultWallet(db, w2.address);
       expect(ok).toBe(true);
     });
@@ -139,7 +159,7 @@ describe("Wallet Manager", () => {
 
   describe("deleteWallet", () => {
     it("should delete a wallet", () => {
-      const w = createWallet(db, "Test");
+      const w = createTestWallet(db, "Test");
       const ok = deleteWallet(db, w.address);
       expect(ok).toBe(true);
       expect(getWallet(db, w.address)).toBeNull();
@@ -155,7 +175,7 @@ describe("Wallet Manager", () => {
 
   describe("getBalance", () => {
     it("should return wallet balance", () => {
-      const w = createWallet(db, "Test");
+      const w = createTestWallet(db, "Test");
       const bal = getBalance(db, w.address);
       expect(bal.balance).toBe("0");
       expect(bal.address).toBe(w.address);
@@ -171,7 +191,7 @@ describe("Wallet Manager", () => {
 
   describe("createAsset", () => {
     it("should create a digital asset", () => {
-      const w = createWallet(db, "Test");
+      const w = createTestWallet(db, "Test");
       const asset = createAsset(
         db,
         w.address,
@@ -196,7 +216,7 @@ describe("Wallet Manager", () => {
 
   describe("getAssets", () => {
     it("should get assets for a wallet", () => {
-      const w = createWallet(db, "Test");
+      const w = createTestWallet(db, "Test");
       createAsset(db, w.address, "token", "T1");
       createAsset(db, w.address, "nft", "N1");
       const assets = getAssets(db, w.address);
@@ -206,8 +226,8 @@ describe("Wallet Manager", () => {
 
   describe("getAllAssets", () => {
     it("should get all assets", () => {
-      const w1 = createWallet(db, "W1");
-      const w2 = createWallet(db, "W2");
+      const w1 = createTestWallet(db, "W1");
+      const w2 = createTestWallet(db, "W2");
       createAsset(db, w1.address, "token", "T1");
       createAsset(db, w2.address, "nft", "N1");
       expect(getAllAssets(db)).toHaveLength(2);
@@ -218,8 +238,8 @@ describe("Wallet Manager", () => {
 
   describe("transferAsset", () => {
     it("should transfer an asset", () => {
-      const w1 = createWallet(db, "W1");
-      const w2 = createWallet(db, "W2");
+      const w1 = createTestWallet(db, "W1");
+      const w2 = createTestWallet(db, "W2");
       const asset = createAsset(db, w1.address, "token", "T1");
       const tx = transferAsset(db, asset.id, w2.address);
 
@@ -241,7 +261,7 @@ describe("Wallet Manager", () => {
       // mirror that — a transfer to a non-existent address would move the asset
       // out of the sender's wallet to an address no wallet owns, so it vanishes
       // from every summary/getAssets view (permanently orphaned).
-      const w1 = createWallet(db, "W1");
+      const w1 = createTestWallet(db, "W1");
       const asset = createAsset(db, w1.address, "token", "T1");
 
       expect(() =>
@@ -259,8 +279,8 @@ describe("Wallet Manager", () => {
 
   describe("getTransactions", () => {
     it("should return transactions", () => {
-      const w1 = createWallet(db, "W1");
-      const w2 = createWallet(db, "W2");
+      const w1 = createTestWallet(db, "W1");
+      const w2 = createTestWallet(db, "W2");
       const asset = createAsset(db, w1.address, "token", "T1");
       transferAsset(db, asset.id, w2.address);
       const txns = getTransactions(db);
@@ -277,7 +297,7 @@ describe("Wallet Manager", () => {
 
   describe("getWalletSummary", () => {
     it("should return summary statistics", () => {
-      const w = createWallet(db, "Test");
+      const w = createTestWallet(db, "Test");
       createAsset(db, w.address, "token", "T1");
       const summary = getWalletSummary(db);
       expect(summary.walletCount).toBe(1);
