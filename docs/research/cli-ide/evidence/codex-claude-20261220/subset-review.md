@@ -62,6 +62,22 @@
 
 在 Windows 隔离目录从公开 npm 安装 0.166.194，以上三次推荐均可复现。修正后分别用单 worker 和双 worker 运行四套 CLI 测试，两次均为 183 项通过、1 项平台跳过。首次并行运行的远程读循环用例曾触发 90 秒超时，之后以原时限复跑通过。另有 20 项出站调用清单测试通过。
 
+## 勘误 25 的 `verify-08` 单题复测
+
+生成使用 [462514abec 的候选构建](https://github.com/longfa/chainlesschain/actions/runs/50613906767)和[锁定清单](../../../cli/verify01-package-sets/2026-12-20-lk-candidate194-462514a-errata25-verify08.json)。项目源码仍冻结为 `880aa659c923a313bf682a87a854adaa36b76866`。复测沿用 macOS VS Code 原生入口，每份交付由 Linux 独立验收。原轮和 12 项复测的成绩保留。[单题运行](https://github.com/longfa/chainlesschain/actions/runs/50615220889)
+
+首稿在第 11 次请求写入，最终消费 72 个请求。独立验收通过 59 项基线，两项新增用例出现非断言错误。稿件从 JSONL 会话存储调用未导出的 `createSession` 和 `deleteSession`。题面引用的现有回归明确采用 `startSession`，也展示了隔离存储和清理方式。冻结实现与基线一致，验收按用例报错判定首稿失败。[首稿交付](https://github.com/longfa/chainlesschain/actions/runs/50615220889/job/156180642528) · [独立验收](https://github.com/longfa/chainlesschain/actions/runs/50615220889/job/156185087783)
+
+一修采用 `startSession`，并使用独立临时宿主目录完成清理。独立验收通过 59 项基线和 2 项新增测试，检出全部 4 项行为变异。首稿计分 0/1，一修后累计 1/1，待定 0，外部中断 0。两稿合计 144 个请求，已知用量 3,219,907 token。[一修独立验收](https://github.com/longfa/chainlesschain/actions/runs/50615220889/job/156194563567) · [逐稿回执](./rerun-verify08-errata25/verify01-verdicts.json) · [逐请求用量](./rerun-verify08-errata25/verify01-usage.csv)
+
+### CLI 重复读取提示
+
+用首稿回执重放重复页摘要时，第 83、204、335、375、392、404、438、443、455 条记录均可复现无游标时仍推荐 `nextRead` 的问题。例如第 83 条读取了 `session-transcript-history.js` 的第 451 至 528 行，已经到达文件末尾。这些是离线重放结果。在线运行启用了上下文规划，不能据此认定 9 次提示都送达了模型。
+
+修正[重复页摘要](../../../../../packages/cli/src/runtime/agent-core.js)，有可用游标时才推荐继续，暂停游标仍保留原有说明。用同样的尾页输入运行 CLI 进程时，还复现了[读取进度摘要](../../../../../packages/cli/src/lib/read-file-loop-guard.js)的相同问题。进度摘要保留 `reachedEnd: false`，仍能区分仅覆盖末尾与已覆盖全文件。缺少游标时引导定向读取或搜索，存在游标时引导继续翻页。
+
+[重复页回归](../../../../../packages/cli/__tests__/unit/agent-core-read-file-range.test.js)和[读取进度回归](../../../../../packages/cli/__tests__/unit/read-file-loop-guard.test.js)均在修改前重现错误，修改后通过。首稿 14 次重复读取的离线重放中，9 次无效建议全部消失。用本地模拟模型分别经真实 CLI 命令和 VS Code 聊天进程连接器执行末页与中间页，共通过 4 个进程用例。CLI 两套回归通过 132 项，跳过 1 项平台用例，两个 IDE 的适配器回归通过 56 项，出站清单回归通过 20 项。
+
 提示修复与勘误 25 均晚于 CLI 0.166.194 的发布提交。工程重放使用受信任的代码读取保存事件，没有执行模型稿件，也没有给原稿改分。
 
 ## 离线复核

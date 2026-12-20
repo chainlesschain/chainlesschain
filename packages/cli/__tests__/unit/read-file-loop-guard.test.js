@@ -1842,11 +1842,17 @@ describe("ReadFileLoopGuard recovery", () => {
     const { guard, batch } = fixture();
     batch({ offset: 40, limit: 1 });
     expect(guard.progressHint).toContain('"reachedEnd":false');
+    expect(guard.progressHint).toContain('"nextRead":null');
+    expect(guard.progressHint).not.toMatch(/use (?:the supplied )?nextRead/i);
     const prefix = batch({});
     expect(prefix.readSpan.start).toBe(0);
     expect(guard.progressHint).toContain('"reachedEnd":false');
     const next = batch({});
     expect(next.readSpan.start).toBe(prefix.readSpan.end);
+
+    const { guard: prefixGuard, read: readPrefix } = fixture();
+    expect(readPrefix({ offset: 1, limit: 5 }).nextRead.offset).toBe(6);
+    expect(prefixGuard.progressHint).toContain("Use the supplied nextRead");
   });
 
   it("keeps notebook/raw and hashed renderings independent and resets after edits", () => {

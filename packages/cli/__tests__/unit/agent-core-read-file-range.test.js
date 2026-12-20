@@ -1736,6 +1736,25 @@ describe("read_file offset/limit line ranges", () => {
     });
   });
 
+  it("suggests a focused search when a duplicate page has no next cursor", async () => {
+    const page = await read({ offset: 19, limit: 5 });
+    const visible = toolResultForModel("read_file", page, []);
+    const duplicate = JSON.parse(
+      toolResultForModel("read_file", page, [
+        { role: "tool", tool_call_id: "read-tail", content: visible },
+      ]),
+    );
+
+    expect(duplicate).toMatchObject({
+      alreadyRead: true,
+      previousToolCallId: "read-tail",
+      range: { startLine: 19, endLine: 20, totalLines: 20 },
+    });
+    expect(duplicate.nextRead).toBeUndefined();
+    expect(duplicate.hint).not.toContain("nextRead");
+    expect(duplicate.hint).toContain("search_files");
+  });
+
   it("does not reinject an unchanged page, but rereads after edits or compaction", async () => {
     const first = await read({ offset: 1, limit: 5 });
     const original = toolResultForModel("read_file", first, []);
@@ -1743,13 +1762,15 @@ describe("read_file offset/limit line ranges", () => {
       { role: "tool", tool_call_id: "read-1", content: original },
     ];
     const duplicate = await read({ offset: 1, limit: 5 });
-    expect(
-      JSON.parse(toolResultForModel("read_file", duplicate, messages)),
-    ).toMatchObject({
+    const collapsed = JSON.parse(
+      toolResultForModel("read_file", duplicate, messages),
+    );
+    expect(collapsed).toMatchObject({
       alreadyRead: true,
       previousToolCallId: "read-1",
       nextRead: { offset: 6 },
     });
+    expect(collapsed.hint).toContain("nextRead");
     writeFileSync(join(dir, "f.txt"), "changed content", "utf8");
     const changed = await read({ offset: 1, limit: 5 });
     expect(

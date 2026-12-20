@@ -1,0 +1,338 @@
+{
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "planDigest": "sha256:ebc886499f98056391f3457703098771989ebc31c112402232b3d8b9841c974c",
+  "packageSetDigest": "sha256:f7eaf63f3dee52d852fe286473df875004ad352868ea75c92eab2b7bebe8a0a6",
+  "formalSample": false,
+  "executionBudgets": {
+    "modelTurns": 0,
+    "physicalRequests": 72,
+    "outputTokens": 10240,
+    "ordinaryDeadlineMs": 3600000,
+    "firstRunDeadlineMs": 5400000,
+    "providerRetries": 1,
+    "contextPolicy": "provider",
+    "incompleteStreamReplay": true
+  },
+  "taskEdition": "native-maintenance-36plus9/v2",
+  "taskErrata": "native-maintenance-36plus9/v2-errata-25",
+  "taskReviewDigest": "sha256:15c3b5231839dd66849974bb81caf880acc0fcaf2296bbac9b3068f743331e0e",
+  "revisionDigest": "sha256:620c5c8f9bb8204723eb4b9f5b32d6ca608be1a2d9fa070e9a6f2043f21544dc",
+  "versions": {
+    "cli": "0.166.194",
+    "vscode": "0.37.230",
+    "jetbrains": "0.4.244",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "subset": {
+    "batch": "verify08-errata25",
+    "source": "239eadec8275d0e4a20ec73e476165038e95e4d4",
+    "snapshot": false,
+    "slots": [
+      {
+        "id": "verify-08",
+        "task": "verify-08",
+        "platform": "darwin",
+        "entry": "vscode",
+        "run": "50615220889"
+      }
+    ]
+  },
+  "runs": {
+    "50615220889": {
+      "source": "239eadec8275d0e4a20ec73e476165038e95e4d4",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50615220889",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  },
+  "requests": {
+    "file": "verify01-usage.csv",
+    "rows": 144,
+    "lfDigest": "sha256:6fffe401b94c8cac3b5383db4d00ccc43ca9c1806bbde9f2480da5a7fdcac733"
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "planned": 1,
+      "scoring": {
+        "passed": 0,
+        "failed": 1,
+        "scored": 1,
+        "external": 0,
+        "pending": 0,
+        "rate": 0
+      },
+      "cumulative": {
+        "passed": 0,
+        "failed": 1,
+        "scored": 1,
+        "external": 0,
+        "pending": 0,
+        "rate": 0
+      },
+      "failed": ["verify-08"],
+      "unresolved": [],
+      "externalAttempts": 0,
+      "requests": 72,
+      "knownUsage": 72,
+      "ready": 1,
+      "medianReadyMs": 683506,
+      "scoredPreflights": {
+        "eligible": 1,
+        "checked": 0,
+        "pairedPass": 0,
+        "pairedFail": 0,
+        "falseRejections": 0,
+        "detected": 0,
+        "uncheckedReasons": {
+          "image-not-pinned": 1
+        }
+      }
+    },
+    {
+      "round": 1,
+      "planned": 1,
+      "scoring": {
+        "passed": 1,
+        "failed": 0,
+        "scored": 1,
+        "external": 0,
+        "pending": 0,
+        "rate": 1
+      },
+      "cumulative": {
+        "passed": 1,
+        "failed": 0,
+        "scored": 1,
+        "external": 0,
+        "pending": 0,
+        "rate": 1
+      },
+      "failed": [],
+      "unresolved": [],
+      "externalAttempts": 0,
+      "requests": 72,
+      "knownUsage": 72,
+      "ready": 1,
+      "medianReadyMs": 920342,
+      "scoredPreflights": {
+        "eligible": 1,
+        "checked": 0,
+        "pairedPass": 0,
+        "pairedFail": 0,
+        "falseRejections": 0,
+        "detected": 0,
+        "uncheckedReasons": {
+          "image-not-pinned": 1
+        }
+      }
+    },
+    {
+      "round": 2,
+      "planned": 0,
+      "scoring": {
+        "passed": 0,
+        "failed": 0,
+        "scored": 0,
+        "external": 0,
+        "pending": 0,
+        "rate": null
+      },
+      "cumulative": {
+        "passed": 1,
+        "failed": 0,
+        "scored": 1,
+        "external": 0,
+        "pending": 0,
+        "rate": 1
+      },
+      "failed": [],
+      "unresolved": [],
+      "externalAttempts": 0,
+      "requests": 0,
+      "knownUsage": 0,
+      "ready": 0,
+      "medianReadyMs": null,
+      "scoredPreflights": {
+        "eligible": 0,
+        "checked": 0,
+        "pairedPass": 0,
+        "pairedFail": 0,
+        "falseRejections": 0,
+        "detected": 0,
+        "uncheckedReasons": {}
+      }
+    },
+    {
+      "round": 3,
+      "planned": 0,
+      "scoring": {
+        "passed": 0,
+        "failed": 0,
+        "scored": 0,
+        "external": 0,
+        "pending": 0,
+        "rate": null
+      },
+      "cumulative": {
+        "passed": 1,
+        "failed": 0,
+        "scored": 1,
+        "external": 0,
+        "pending": 0,
+        "rate": 1
+      },
+      "failed": [],
+      "unresolved": [],
+      "externalAttempts": 0,
+      "requests": 0,
+      "knownUsage": 0,
+      "ready": 0,
+      "medianReadyMs": null,
+      "scoredPreflights": {
+        "eligible": 0,
+        "checked": 0,
+        "pairedPass": 0,
+        "pairedFail": 0,
+        "falseRejections": 0,
+        "detected": 0,
+        "uncheckedReasons": {}
+      }
+    }
+  ],
+  "acceptanceRetries": [],
+  "interrupted": [],
+  "attempts": [
+    {
+      "run": "50615220889",
+      "id": "verify-08",
+      "task": "verify-08",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "vscode",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17361284929,
+        "digest": "sha256:9b197bf9e5515ae8fc13489c0a5800950bd72f37916264f6f1709509c4db1673",
+        "summaryDigest": "sha256:ab09c42d5cd8a22ad23f23b9b5ff9652a09c43b14e33f515821a020f5666fb8d",
+        "readyMs": 683506,
+        "elapsedMs": 683506,
+        "changed": true,
+        "requestsBeforeWrite": 11,
+        "filesVerified": true,
+        "scopeVerified": true,
+        "streamVerified": true,
+        "files": [
+          "sha256:7c58285974316db861a750c9362f9bf391b3b6f96fb4ca2ba28189f024bba319"
+        ]
+      },
+      "usage": {
+        "physical": 72,
+        "verifiedUsage": 72,
+        "verifiedKnownTokens": 1677479,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "id": 17362343458,
+        "digest": "sha256:04ad1391f444190f4676397b5cfecb67e1f04259831074a998ee8aa7d31f4a57",
+        "deliverySummary": "sha256:ab09c42d5cd8a22ad23f23b9b5ff9652a09c43b14e33f515821a020f5666fb8d",
+        "checkedFiles": [
+          "sha256:7c58285974316db861a750c9362f9bf391b3b6f96fb4ca2ba28189f024bba319"
+        ],
+        "run": "50615220889",
+        "summaryDigest": "sha256:df6d4a93b22eb5f9f8f1e8238faf56b12f9f6bb2fcfdaf992cb969015fce24b6",
+        "setup": "sha256:91aa77c3a71b0f4544c8455b784ab1c741e61838573d2954f0d9baf6487f133f",
+        "check": "sha256:813899467bb4551162e27a97f411d5d86bacdc598fa420fb7b0dba625a622605",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 0,
+        "nonAssertionFailures": 2
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50615220889",
+      "id": "verify-08",
+      "task": "verify-08",
+      "round": 1,
+      "platform": "darwin",
+      "entry": "vscode",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17362489722,
+        "digest": "sha256:9b410c21c3c40a2c9c3174eae3eae2e6197018b70a5cf61a64965cda775973cb",
+        "summaryDigest": "sha256:6402b0ff0ac152447a4f72882242ffb14500e74f72dbeeaedb12f15ffaf79f78",
+        "readyMs": 920342,
+        "elapsedMs": 920342,
+        "changed": true,
+        "requestsBeforeWrite": 13,
+        "filesVerified": true,
+        "scopeVerified": true,
+        "streamVerified": true,
+        "files": [
+          "sha256:158fdd5aa8944a656ad385c5aaa257f57070ffd982589a44b61e47f3991a2bd1"
+        ],
+        "predecessor": {
+          "source": "sha256:ab09c42d5cd8a22ad23f23b9b5ff9652a09c43b14e33f515821a020f5666fb8d",
+          "check": "sha256:813899467bb4551162e27a97f411d5d86bacdc598fa420fb7b0dba625a622605",
+          "feedback": "sha256:bf1ee95e3299156acab3f63b24a71c25b1fb2daa651cb7af32821d12eadee55d",
+          "files": [
+            "sha256:7c58285974316db861a750c9362f9bf391b3b6f96fb4ca2ba28189f024bba319"
+          ]
+        }
+      },
+      "usage": {
+        "physical": 72,
+        "verifiedUsage": 72,
+        "verifiedKnownTokens": 1542428,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "id": 17363702121,
+        "digest": "sha256:e0cf4599e3359189819cc8b45c5f0a6d9d561bb1db6cd8504ed37335dcaf4c3a",
+        "deliverySummary": "sha256:6402b0ff0ac152447a4f72882242ffb14500e74f72dbeeaedb12f15ffaf79f78",
+        "checkedFiles": [
+          "sha256:158fdd5aa8944a656ad385c5aaa257f57070ffd982589a44b61e47f3991a2bd1"
+        ],
+        "previousCheck": "sha256:813899467bb4551162e27a97f411d5d86bacdc598fa420fb7b0dba625a622605",
+        "run": "50615220889",
+        "summaryDigest": "sha256:8a07ce7696bc829d096849f5eb9195fdc3bfe2600c5c44e70c9f48ff19a653c5",
+        "setup": "sha256:aaccd6f68beb974ed6cd5dd8b7700a6482fa5d5fe3308ff69134b65ec06fce77",
+        "check": "sha256:0ebf9375a087e42bfdffd46d37c5785896cd6063037496ebaebe27e1a2fd9d82",
+        "previousSource": "sha256:ab09c42d5cd8a22ad23f23b9b5ff9652a09c43b14e33f515821a020f5666fb8d",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    }
+  ]
+}

@@ -11165,6 +11165,9 @@ export function toolResultForModel(tool, result, messages) {
     }
   });
   if (!previous) return serialized;
+  const continuationHint = result.nextRead
+    ? "Use nextRead or search_files for another section."
+    : "Use search_files or a targeted read if a detail is missing.";
   return JSON.stringify({
     path: result.path,
     alreadyRead: true,
@@ -11177,7 +11180,10 @@ export function toolResultForModel(tool, result, messages) {
     ...(result.readProgress?.nextReadPaused
       ? { readProgress: result.readProgress, hint: result.hint }
       : {
-          hint: "This unchanged file page is already present in the earlier tool result. Use that content to continue the task. For more content, use nextRead or search_files for a different section; do not repeat this same read.",
+          hint:
+            "This unchanged file page is already present in the earlier tool result. Use that content to continue the task. " +
+            continuationHint +
+            " Do not repeat this same read.",
         }),
   });
 }

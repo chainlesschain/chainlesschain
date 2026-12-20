@@ -1475,11 +1475,19 @@ export class ReadFileLoopGuard {
     });
     while (entries.length && JSON.stringify(entries).length > 6000)
       entries.shift();
-    return entries.length
-      ? READ_PROGRESS_HEADER +
-          serializeRetainedContext(entries, 6000) +
-          "\nUse nextRead for unfinished scans. reachedEnd means full coverage, not task completion. Use the findings or search for specific missing details instead of restarting the scan."
-      : null;
+    if (entries.length === 0) return null;
+    const continuationHint = entries.some(
+      (entry) => entry.reachedEnd === false && entry.nextRead,
+    )
+      ? "Use the supplied nextRead for unfinished scans. "
+      : "";
+    return (
+      READ_PROGRESS_HEADER +
+      serializeRetainedContext(entries, 6000) +
+      "\n" +
+      continuationHint +
+      "reachedEnd describes file coverage. Use the findings, a focused search or a targeted read for a missing detail."
+    );
   }
 
   get findingsHint() {
