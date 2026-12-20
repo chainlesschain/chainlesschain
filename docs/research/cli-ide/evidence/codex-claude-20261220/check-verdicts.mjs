@@ -389,6 +389,15 @@ console.log(
           ? corrections / histories.length
           : null,
         correctionCounts: tally(histories, (drafts) => drafts.length - 1),
+        passedAfterCorrection: rounds.slice(1).map(({ round }) => ({
+          round,
+          samples: all
+            .filter(
+              (a) => a.round === round && scored(a) && a.outcome === "passed",
+            )
+            .map((a) => a.id)
+            .sort(),
+        })),
         timed: count,
         medianGenerationMs: count
           ? (durations[(count - 1) >> 1] + durations[count >> 1]) / 2

@@ -540,7 +540,7 @@ async function replaySavedDrafts(entry, steps, verdicts, observe, userTask) {
   const box = fs.mkdtempSync(path.join(workspace, "operator-"));
   vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
   const checks = [];
-  const slots = ["", "correction", "final-1", "final-2"];
+  const slots = ["", "correction", "final-1", "final-2", "final-3"];
   for (const slot of slots.slice(1)) fs.mkdirSync(path.join(box, slot));
   const timer = setInterval(() => {
     for (const slot of slots) {
@@ -629,7 +629,7 @@ it.each(["cli", "vscode", "jetbrains"])(
     );
     expect(checks).toEqual([
       ["", 43, draftDigest(first)],
-      ["final-1", 70, draftDigest(second)],
+      ["final-1", 69, draftDigest(second)],
       ["final-2", 71, draftDigest(last)],
     ]);
     expect(
@@ -639,6 +639,65 @@ it.each(["cli", "vscode", "jetbrains"])(
     expect(draftHint(-2)).toContain("CANDIDATE_EXECUTION_FAILED");
     expect(draftHint(-1)).toContain("Saved draft passed preflight.");
     expect(draftHint(-1)).not.toContain("CANDIDATE_EXECUTION_FAILED");
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "checks a late edit to a passed draft while multiple edits remain on %s",
+  async (entry) => {
+    const saved = "// first checked draft\n";
+    const revised = "// changed fixture\n";
+    const fixed = "// another edit\n";
+    const last = "// corrected fixture\n";
+    const checks = await replaySavedDrafts(
+      entry,
+      [
+        [22, saved],
+        [61, "// interim\n"],
+        [66],
+        [67, revised],
+        [68],
+        [69, fixed],
+        [70],
+        [71, last],
+        [72],
+      ],
+      {
+        "": { status: "passed" },
+        "final-1": { ...failedDraft, line: 46 },
+        "final-2": { ...failedDraft, line: 65 },
+        "final-3": { status: "passed" },
+      },
+    );
+    expect(checks).toEqual([
+      ["", 22, draftDigest(saved)],
+      ["final-1", 67, draftDigest(revised)],
+      ["final-2", 70, draftDigest(fixed)],
+      ["final-3", 71, draftDigest(last)],
+    ]);
+    expect(draftHint(4)).toContain('"line":46');
+    expect(draftHint(4)).not.toContain("passed preflight");
+    expect(requests[4].tools.map((t) => t.function.name)).toContain(
+      "write_file",
+    );
+    expect(draftHint(-2)).toContain('"line":65');
+    expect(draftHint(-2)).not.toContain('"line":46');
+    expect(draftHint(-1)).toContain("Saved draft passed preflight.");
+    expect(draftHint(-1)).not.toContain("CANDIDATE_EXECUTION_FAILED");
+  },
+);
+
+it.each([67, 69])(
+  "checks a first save at request %i without waiting until request 71",
+  async (n) => {
+    const saved = "// late first save\n";
+    const checks = await replaySavedDrafts(
+      "cli",
+      [[66], [n, saved], [70], [71], [72]],
+      { "": failedDraft },
+    );
+    expect(checks).toEqual([["", n, draftDigest(saved)]]);
+    expect(draftHint(2)).toContain("CANDIDATE_EXECUTION_FAILED");
   },
 );
 
@@ -915,6 +974,50 @@ it("checks a late edit to a passed correction even when retries skip the last to
   expect(draftHint(-2)).toContain("Saved draft passed preflight.");
   expect(draftHint(-1)).toContain('"line":7');
   expect(draftHint(-1)).not.toMatch(/"line":13|passed preflight/u);
+});
+
+it("uses a single early recheck for a changed pass and keeps the final check", async () => {
+  const first = "// original\n";
+  const edit = "// second version\n";
+  const last = "// third version\n";
+  const checks = await replaySavedDrafts(
+    "cli",
+    [[8, first], [66], [67, first], [68, edit], [69, last], [70], [71], [72]],
+    {
+      "": { status: "passed" },
+      "final-1": { status: "passed" },
+      "final-2": failedDraft,
+    },
+  );
+  expect(checks).toEqual([
+    ["", 8, draftDigest(first)],
+    ["final-1", 68, draftDigest(edit)],
+    ["final-2", 70, draftDigest(last)],
+  ]);
+  expect(draftHint(-1)).toContain("CANDIDATE_EXECUTION_FAILED");
+  expect(draftHint(-1)).not.toContain("passed preflight");
+});
+
+it("keeps a late failure visible when the model tries to finish before repair", async () => {
+  const first = "// original\n";
+  const edit = "// changed\n";
+  const last = "// repair\n";
+  const checks = await replaySavedDrafts(
+    "jetbrains",
+    [[8, first], [66], [67, edit], [68, null], [69, last], [70], [71], [72]],
+    {
+      "": { status: "passed" },
+      "final-1": failedDraft,
+      "final-2": { status: "passed" },
+    },
+  );
+  expect(checks).toEqual([
+    ["", 8, draftDigest(first)],
+    ["final-1", 67, draftDigest(edit)],
+    ["final-2", 70, draftDigest(last)],
+  ]);
+  expect(draftHint(4)).toContain("CANDIDATE_EXECUTION_FAILED");
+  expect(draftHint(-1)).not.toContain("CANDIDATE_EXECUTION_FAILED");
 });
 
 it("does not push repairs or request another check for an unchanged pass", async () => {
@@ -1382,7 +1485,7 @@ async function driveNativeDelivery(entry, allowedTools, maxTurns) {
 
 it.each([
   ["cli", 42, "native-delivery-recovery-v8", 43],
-  ["jetbrains", 66, "native-delivery-recovery-v8", 68],
+  ["jetbrains", 66, "native-delivery-recovery-v8", 67],
   ["vscode", 42, "native-delivery-recovery-v8", 43],
   ["jetbrains", 42, NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY, null],
 ])(

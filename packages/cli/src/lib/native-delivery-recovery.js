@@ -178,6 +178,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   let staticWarningFiles;
   let observedWrite = false;
   let initialCheckpoint = false;
+  let checkedLateEdit = false;
   let finalCheckpoint = false;
   let finalStatusRequested = false;
   let exhaustedReported = false;
@@ -242,20 +243,38 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
     );
   }
 
-  async function physicalCheckpoint(state, consecutiveReadOnlyRounds = 0) {
+  async function physicalCheckpoint(
+    state,
+    consecutiveReadOnlyRounds = 0,
+    saved = false,
+  ) {
     const remaining = state.remainingPhysicalRequests;
     if (remaining === 0 || remaining > 6) return null;
     const final = remaining === 1;
+    // A late rewrite can invalidate a pass. Check one such save while the
+    // model can still inspect the diagnostic, edit, and verify the repair.
+    const checkEdit =
+      saved &&
+      checkSavedDraft &&
+      finalCheckFiles &&
+      !failedDraft &&
+      !checkedLateEdit &&
+      remaining > 2 &&
+      remaining < 6;
+    const repeatNotice = remaining > 2 && initialCheckpoint;
     if (final && finalStatusRequested) return null;
     if (final) finalStatusRequested = true;
     if (!final) {
-      if (remaining > 2 && initialCheckpoint) return null;
+      if (repeatNotice && !checkEdit) return null;
       if (remaining === 2 && finalCheckpoint) return null;
       initialCheckpoint = true;
       if (remaining === 2) finalCheckpoint = true;
     }
     const receipt = await snapshot();
     const { files } = receipt;
+    const revised =
+      receipt.status === "verified" && !sameDraft(files, finalCheckFiles);
+    if (repeatNotice && !revised) return null;
     const pending = files
       .filter((f) => f.status !== "changed")
       .map((f) => f.path);
@@ -272,12 +291,12 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
     const firstCheck = final && !executionRequested && !finalCheckFiles;
     let feedback;
     if (
-      remaining <= 2 &&
+      (remaining <= 2 || checkEdit) &&
       checkSavedDraft &&
-      receipt.status === "verified" &&
-      (firstCheck || finalCheckFiles) &&
-      !sameDraft(files, finalCheckFiles)
+      revised &&
+      (firstCheck || finalCheckFiles)
     ) {
+      if (checkEdit) checkedLateEdit = true;
       const verdict = await checkFinalDraft(receipt, remaining, firstCheck);
       options.signal?.throwIfAborted();
       if (verdict?.issue) {
@@ -452,7 +471,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
       if (receipt.status !== "verified") return null;
       if (sameDraft(receipt.files, finalCheckFiles)) {
         const checked =
-          refreshRejectedDraft() &&
+          (refreshRejectedDraft() || (physicalBudget && checkSavedDraft)) &&
           sameDraft(receipt.files, lastFinalCheck?.files)
             ? lastFinalCheck
             : checkedCorrection;
@@ -737,12 +756,13 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
           };
         }
       }
+      const saved = hasFileContentChanges && consecutiveReadOnlyRounds === 0;
       if (
         continuationKind &&
         continuationKind !== "unchanged-delivery-continuation"
       )
         return state
-          ? physicalCheckpoint(state, consecutiveReadOnlyRounds)
+          ? physicalCheckpoint(state, consecutiveReadOnlyRounds, saved)
           : null;
       // Leave time for a repair, and catch a draft saved after the first check.
       if (
@@ -753,13 +773,13 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
           (checkSavedDraft &&
             hasFileContentChanges &&
             !executionRequested &&
-            remaining > 6))
+            (remaining > 6 || (state && saved))))
       ) {
         const repair = await continuation(remaining, true);
         if (repair) return repair;
       }
       return state
-        ? physicalCheckpoint(state, consecutiveReadOnlyRounds)
+        ? physicalCheckpoint(state, consecutiveReadOnlyRounds, saved)
         : deliveryCheckpoint(remaining, consecutiveReadOnlyRounds);
     },
     continuation: physicalBudget ? checkFinalDelivery : continuation,

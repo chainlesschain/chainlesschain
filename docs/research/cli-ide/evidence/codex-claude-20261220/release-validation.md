@@ -1,6 +1,6 @@
 # 0.166.194 候选包与发布前复核
 
-[实施进展](../../implementation/cli-ide-codex-claude-progress-2026-12-20.md) · [工程重放](./README.md) · [候选包清单](../../../cli/verify01-package-sets/2026-12-20-lk-candidate194-errata23-v8-three-corrections.json) · [第 23 次题版勘误](../../../cli/verify01-project-revisions/2026-12-19-lk-task-edition-2-errata-23.json)
+[实施进展](../../implementation/cli-ide-codex-claude-progress-2026-12-20.md) · [逐项首稿复盘](./first-pass-review.md) · [工程重放](./README.md) · [候选包清单](../../../cli/verify01-package-sets/2026-12-20-lk-candidate194-errata23-v8-three-corrections.json) · [第 23 次题版勘误](../../../cli/verify01-project-revisions/2026-12-19-lk-task-edition-2-errata-23.json)
 
 ## 结论
 
@@ -66,7 +66,7 @@ node docs/research/cli-ide/evidence/codex-claude-20261220/check-verdicts.mjs
 | `verify-08`、`first-run-darwin-vscode`   | 普通任务在 JSONL store 上调用了由 `session-transcript-history.js` 导出的函数。首装稿要求未创建的会话读取时报错，冻结实现返回空数组。   |
 | `verify-27`、`verify-28`                 | 前者第 61 行深比较遗漏 `kind: "text"`，后者第 72 行用了 `field.enum`，归一化结果为 `field.options`。                                   |
 
-`verify-04` 与 `verify-06` 都在第 71 次请求后修改，最新错误在只允许文字回答的第 72 次送达。两项仍可参加独立拒收后的修正。可以在后续实验中测试对已改稿提前复查，比较新增延迟和首稿检出率，本次没有增加请求上限。
+`verify-04` 与 `verify-06` 都在第 71 次请求后修改。最新错误在只允许文字回答的第 72 次送达。两项仍可参加独立拒收后的修正。下文记录提前复查的工程结果，保留原始拒收判定。
 
 ### 第一次修正
 
@@ -125,10 +125,15 @@ node docs/research/cli-ide/evidence/codex-claude-20261220/replay-delivery-guard.
 
 [修复 5e2cc9298c](https://github.com/longfa/chainlesschain/commit/5e2cc9298c0fa7cff7522452104194c4b5c860ff) 调整了[交付恢复逻辑](../../../../../packages/cli/src/lib/native-delivery-recovery.js)。在 v8 已启用保存稿检查时，未写入提醒仍只能使用一次，但完整文件保存后可发起首次预检。若最后一个工具回合才保存，则在最终文字报告前使用首次检查通道。不能增加请求或重新开放工具。旧版 v7、文件未变、过期回执、最后一轮首次写入、写后立即结束等由 2 个测试文件覆盖，149 项通过。
 
-[重放脚本](./replay-saved-draft.mjs)校验原事件流、三次写入的文件摘要和请求顺序。使用真实草稿字节、模拟预检通过回执，既不执行草稿也不调用模型。在 CLI、VS Code、JetBrains 三种入口配置下，原包均未发起检查。修复后都在第 43、70、71 次请求后检查相应版本。末两次结果以首次检查模拟通过为前提。工程重放只验证是否发起检查及其绑定内容，独立原判保留。
+[重放脚本](./replay-saved-draft.mjs)校验两份原事件流、各次写入的文件摘要和请求顺序。只还原文件并模拟预检通信，不执行草稿或调用模型。以下结果在 CLI、VS Code、JetBrains 三种入口配置下均一致。
+
+- `first-run-linux-jetbrains` 的原包未发起检查。提交 `5e2cc9298c` 在第 43、70、71 次请求后检查相应版本。后续复盘修复把第二次检查提前至第 69 次。三次均由模拟器返回通过，用于检查流程与字节绑定。
+- `verify-06` 的第 22 次写入曾通过旧预检。第 67 次编辑产生的版本到第 70 次请求后才送检，第 71 次请求收到第 46 行的错误，只有这一次编辑机会。修复后在第 67 次编辑后就送检，第 68 次收到同一诊断，尚可编辑 4 次。按原轨迹继续，第 71 次写出的另一处错误仍在第 72 次才可见。脚本按文件摘要复用原诊断，不预测模型会如何修改。
+- 对启用保存稿预检和物理预算的任务，剩 3 至 5 次请求时首次保存就送检。此前通过的草稿在这段时间被改写，至多提前检查一个新版本。未变稿件不重复检查，保留最后的确认机会。过期结果不能证明后续稿件通过，最终请求始终仅能提交文字。独立验收与候选修正次数不变。
 
 ```powershell
 node docs/research/cli-ide/evidence/codex-claude-20261220/replay-saved-draft.mjs <交付工件解压目录> <原包的package目录> --baseline
+node docs/research/cli-ide/evidence/codex-claude-20261220/replay-saved-draft.mjs <交付工件解压目录> <5e2cc9298c的package目录> --prior
 node docs/research/cli-ide/evidence/codex-claude-20261220/replay-saved-draft.mjs <交付工件解压目录> <修正版的package目录>
 ```
 
