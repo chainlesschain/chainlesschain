@@ -1,0 +1,273 @@
+{
+  "source": "15b1b08b4e82fc69fc5143b40b447830f4611772",
+  "project": "880aa659c923a313bf682a87a854adaa36b76866",
+  "taskReview": "sha256:b16199e6bfa0945dba74fca77ecc3ace1fa3ca54b65014d0cbfeb2f2c4f58c55",
+  "packageSet": "sha256:285169fb67c844185fe54b442250710c7e8c26b31b1cfa27cbf0eb51463c5483",
+  "policy": "native-delivery-recovery-v8",
+  "run": "https://github.com/longfa/chainlesschain/actions/runs/50311584890",
+  "newExecutions": 0,
+  "historicalPreflightDurationMs": null,
+  "rounds": {
+    "firstPass": {
+      "slots": 45,
+      "missingDelivery": [
+        "verify-01",
+        "verify-02",
+        "verify-03",
+        "verify-04",
+        "verify-05",
+        "verify-06",
+        "verify-07",
+        "verify-08",
+        "verify-09",
+        "verify-10",
+        "verify-11",
+        "verify-12",
+        "verify-13",
+        "verify-14",
+        "verify-15",
+        "verify-16",
+        "verify-17",
+        "verify-18",
+        "verify-20",
+        "verify-21",
+        "verify-22",
+        "verify-23",
+        "verify-24",
+        "verify-25",
+        "verify-26",
+        "verify-28",
+        "verify-29",
+        "verify-30",
+        "verify-31",
+        "verify-32",
+        "verify-33",
+        "verify-34",
+        "verify-35",
+        "verify-36",
+        "first-run-win32-cli",
+        "first-run-win32-vscode",
+        "first-run-linux-cli",
+        "first-run-linux-vscode",
+        "first-run-linux-jetbrains",
+        "first-run-darwin-jetbrains"
+      ],
+      "available": 5,
+      "unchecked": 3,
+      "paired": 2,
+      "knownFailures": 1,
+      "detected": 1,
+      "knownPasses": 1,
+      "falseRejections": 0,
+      "rows": [
+        {
+          "sampleId": "verify-19",
+          "platform": "win32",
+          "entry": "cli",
+          "candidateDigests": [
+            "sha256:0e26e6ef89f77180f6ab05b01e479eef81e2175587aaae6c905daeec427e3613"
+          ],
+          "sourceSummaryDigest": "sha256:8fb94d7873c4313922846ea60f0e225130a758856e1b0dc747e195e960afc743",
+          "checkReceiptDigest": "sha256:3421017e2b2e76bf903545cbe6e9f05112e7516ec58944e4ac751a14e0354af8",
+          "historicalPreflight": "unchecked",
+          "reason": "unsupported-host",
+          "outcome": "passed"
+        },
+        {
+          "sampleId": "verify-27",
+          "platform": "win32",
+          "entry": "jetbrains",
+          "candidateDigests": [
+            "sha256:eb9da5182ec816a4cdec141e90beaefbe0e8982ced8d247c56a8d3945d207968"
+          ],
+          "sourceSummaryDigest": "sha256:93764f553866dd2bdd950648ee6c55b045e1e9e42036aebf880f2b3d37dc4e63",
+          "checkReceiptDigest": "sha256:7333f06a6d84529eb32e9c064c94920e90b1da2f94a2256dd9d6ded40ffd6793",
+          "historicalPreflight": "unchecked",
+          "reason": "unsupported-host",
+          "outcome": "failed"
+        },
+        {
+          "sampleId": "first-run-win32-jetbrains",
+          "platform": "win32",
+          "entry": "jetbrains",
+          "candidateDigests": [
+            "sha256:336a40d6c77dade78a3b6e4926d81cb4ea9f28603ebd811e504e277af0811479"
+          ],
+          "sourceSummaryDigest": "sha256:98153e09dcc43dd91a6408107527f7fd9d98f74df37bee5d707627f2d5aae901",
+          "checkReceiptDigest": "sha256:acaa5781e95ca7a84d3d581a559bd95097a9e3caa4170401f71195c86debbf76",
+          "historicalPreflight": "unchecked",
+          "reason": "unsupported-host",
+          "outcome": "failed"
+        },
+        {
+          "sampleId": "first-run-darwin-cli",
+          "platform": "linux",
+          "entry": "cli",
+          "candidateDigests": [
+            "sha256:dd564d2494c8c697c9bc8c408cf4dcf51d6d960c2af8a2f0295ae2e60ca46053"
+          ],
+          "sourceSummaryDigest": "sha256:42e21c28ac5bf03f85e0d3692b187b460c3db9424153939b2f22079af618bb67",
+          "checkReceiptDigest": "sha256:25182f5ed108bc0fb4d57ee5cbee4ee61845561991a3608c716bc27c22ea8439",
+          "historicalPreflight": "passed",
+          "outcome": "passed"
+        },
+        {
+          "sampleId": "first-run-darwin-vscode",
+          "platform": "linux",
+          "entry": "vscode",
+          "candidateDigests": [
+            "sha256:f1dfc0936f9313989ed68e5395dd3f97b8bea992cda9be11a2bd7e360b05dc5e"
+          ],
+          "sourceSummaryDigest": "sha256:be43a38a46b1b9258276960e64bc31e7ad531bceefc52293756700f3931ff784",
+          "checkReceiptDigest": "sha256:d30722672cbc8abce4783d72ed4c1b3ea46fadf696b0a7d1e8cbf4c633a93ea5",
+          "historicalPreflight": "candidate-failed",
+          "outcome": "failed"
+        }
+      ]
+    },
+    "firstCorrection": {
+      "slots": 17,
+      "missingDelivery": [
+        "verify-02",
+        "verify-03",
+        "verify-04",
+        "verify-06",
+        "verify-09",
+        "verify-11",
+        "verify-12",
+        "verify-21",
+        "verify-23",
+        "verify-27",
+        "verify-28",
+        "verify-30",
+        "first-run-win32-jetbrains",
+        "first-run-linux-cli",
+        "first-run-linux-jetbrains",
+        "first-run-darwin-vscode",
+        "first-run-darwin-jetbrains"
+      ],
+      "available": 0,
+      "unchecked": 0,
+      "paired": 0,
+      "knownFailures": 0,
+      "detected": 0,
+      "knownPasses": 0,
+      "falseRejections": 0,
+      "rows": []
+    },
+    "secondCorrection": {
+      "slots": 8,
+      "missingDelivery": [],
+      "available": 8,
+      "unchecked": 5,
+      "paired": 3,
+      "knownFailures": 1,
+      "detected": 0,
+      "knownPasses": 2,
+      "falseRejections": 0,
+      "rows": [
+        {
+          "sampleId": "verify-02",
+          "platform": "win32",
+          "entry": "vscode",
+          "candidateDigests": [
+            "sha256:af729703688a13d2c3181ff9333c267235c828dea31cb94828c31e4f21d3f932"
+          ],
+          "sourceSummaryDigest": "sha256:2121d7a92915226570a3bb5bb87b7c58ad7e1aec38349c20b8aff7931e0f220f",
+          "checkReceiptDigest": "sha256:79ead93531a1490a09daf1dd7507dd124e13104799b94f358c6c588c93b86a1e",
+          "historicalPreflight": "unchecked",
+          "reason": "unsupported-host",
+          "outcome": "passed"
+        },
+        {
+          "sampleId": "verify-04",
+          "platform": "linux",
+          "entry": "cli",
+          "candidateDigests": [
+            "sha256:88e14e15ae3744b538e47e849e789ff997cc18c6d5d312f3ddad3f803540e285"
+          ],
+          "sourceSummaryDigest": "sha256:f7396ed6f67c44fc9b9a39440d83b3e2b47e6976e48e2a449b45b6aaf158d0c7",
+          "checkReceiptDigest": "sha256:79d3862db52d919aa6545d6466a526678878ffb9ca5da9f8a3463b561a02025c",
+          "historicalPreflight": "passed",
+          "outcome": "passed"
+        },
+        {
+          "sampleId": "verify-06",
+          "platform": "linux",
+          "entry": "jetbrains",
+          "candidateDigests": [
+            "sha256:59a77f96c01a6efb762e9188c9e4ab76099c64c169fdd2b84e9682834f1fa3a2"
+          ],
+          "sourceSummaryDigest": "sha256:69b0163102434eeef8f2975585efe912be4ebc9a904de9fec145c502495cb2ca",
+          "checkReceiptDigest": "sha256:48599704a4d953082d1da24fe198c92df2e260855c3c984d1b7fdf208db3decc",
+          "historicalPreflight": "passed",
+          "outcome": "passed"
+        },
+        {
+          "sampleId": "verify-09",
+          "platform": "win32",
+          "entry": "jetbrains",
+          "candidateDigests": [
+            "sha256:28950a65cd5d0bd554ebbb43ecea4a4a5f084f3c6d323112eb211db48a0eb12f"
+          ],
+          "sourceSummaryDigest": "sha256:2b9374bf00238b985e5714c2b644d54964e8d6f78164aaad60c8640629bd7a6f",
+          "checkReceiptDigest": "sha256:2b5961f2f644fc8e856d3831fd44920f438f90eb6436d885606664931f812348",
+          "historicalPreflight": "unchecked",
+          "reason": "unsupported-host",
+          "outcome": "failed"
+        },
+        {
+          "sampleId": "verify-21",
+          "platform": "win32",
+          "entry": "jetbrains",
+          "candidateDigests": [
+            "sha256:e290f991ec419e97711ad614e1f4959600c9516b47867b4d2fc7480d470215cf"
+          ],
+          "sourceSummaryDigest": "sha256:9db8a6ed42058ffdc98c6a209abd3a97e4c7bd2a53e25ecdd25f85273e6c892b",
+          "checkReceiptDigest": "sha256:c658742773ed7320bd156e7783a61f8dea8c8e56a704ae665d52366e7c949883",
+          "historicalPreflight": "unchecked",
+          "reason": "unsupported-host",
+          "outcome": "passed"
+        },
+        {
+          "sampleId": "verify-28",
+          "platform": "win32",
+          "entry": "cli",
+          "candidateDigests": [
+            "sha256:c3af0bf9e675f3680d5b597c820ebc8d2466ccd1782e170acdef7a4caca548d0"
+          ],
+          "sourceSummaryDigest": "sha256:23cda33a5c1c059ff193df0e051b38fca5a6c426feb2bafc101070694715341e",
+          "checkReceiptDigest": "sha256:07185c6be0cb4e3dd0b853454c2a3ebe851404da616e10d144460959777cf304",
+          "historicalPreflight": "unchecked",
+          "reason": "unsupported-host",
+          "outcome": "failed"
+        },
+        {
+          "sampleId": "verify-30",
+          "platform": "win32",
+          "entry": "jetbrains",
+          "candidateDigests": [
+            "sha256:856edfa6198748630d388a504d9f3fa830aa9a4bd637d6d35b21f4fa77d87612"
+          ],
+          "sourceSummaryDigest": "sha256:1fc9f2d75b89de2c0f149ab04363606290cb3e344391ae2f7633b1aef794ec98",
+          "checkReceiptDigest": "sha256:100b4b57d67da4fc826579e41f633ec65f18e5557a83d67d88b45ae9a502b7f8",
+          "historicalPreflight": "unchecked",
+          "reason": "unsupported-host",
+          "outcome": "passed"
+        },
+        {
+          "sampleId": "first-run-linux-cli",
+          "platform": "linux",
+          "entry": "cli",
+          "candidateDigests": [
+            "sha256:d98e7c7765f1f15b9b1b22d1cb509108376e201075708a3cddca0f8e427a9c44"
+          ],
+          "sourceSummaryDigest": "sha256:ff8204778338484759269ec0205b2a51ef50b83f041e5fafe6edf669ebc2e2e9",
+          "checkReceiptDigest": "sha256:d709735c584f3901ca912f0574c784ca5cf391eace8e78ae22136d667681bad3",
+          "historicalPreflight": "passed",
+          "outcome": "failed"
+        }
+      ]
+    }
+  }
+}
