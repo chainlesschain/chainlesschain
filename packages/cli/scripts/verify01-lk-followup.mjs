@@ -29,6 +29,7 @@ import {
   NATIVE_TASK_ERRATA_21,
   NATIVE_TASK_ERRATA_22,
   NATIVE_TASK_ERRATA_23,
+  NATIVE_TASK_ERRATA_24,
   isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
@@ -718,6 +719,15 @@ guidanceByErrata.set(
   NATIVE_TASK_ERRATA_23,
   guidanceByErrata.get(NATIVE_TASK_ERRATA_22),
 );
+const guidanceErrata23 = guidanceByErrata.get(NATIVE_TASK_ERRATA_23);
+guidanceByErrata.set(NATIVE_TASK_ERRATA_24, {
+  ...guidanceErrata23,
+  "verify-06": {
+    ...guidanceErrata23["verify-06"],
+    behaviorReplay:
+      "Keep Orchestrator's own decomposition and dispatch methods and the router's admission check real. You may stub downstream agentRouter.dispatch. Assert the start notification and the offline model call for decomposition independently. Distinguish that call from fallback and subsequent dispatch. Terminal success is optional.",
+  },
+});
 
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
   if (!lkFollowupBudgets(manifest, provider)) return "";
@@ -913,6 +923,7 @@ if (
       "edition-two-errata-twenty-one": { type: "boolean", default: false },
       "edition-two-errata-twenty-two": { type: "boolean", default: false },
       "edition-two-errata-twenty-three": { type: "boolean", default: false },
+      "edition-two-errata-twenty-four": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -945,6 +956,7 @@ if (
     "edition-two-errata-twenty-one": NATIVE_TASK_ERRATA_21,
     "edition-two-errata-twenty-two": NATIVE_TASK_ERRATA_22,
     "edition-two-errata-twenty-three": NATIVE_TASK_ERRATA_23,
+    "edition-two-errata-twenty-four": NATIVE_TASK_ERRATA_24,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");

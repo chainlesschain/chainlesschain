@@ -26,6 +26,7 @@ import {
   NATIVE_TASK_ERRATA_21,
   NATIVE_TASK_ERRATA_22,
   NATIVE_TASK_ERRATA_23,
+  NATIVE_TASK_ERRATA_24,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -48,6 +49,7 @@ export {
   NATIVE_TASK_ERRATA_21,
   NATIVE_TASK_ERRATA_22,
   NATIVE_TASK_ERRATA_23,
+  NATIVE_TASK_ERRATA_24,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -410,6 +412,13 @@ const taskErrata23 = {
     "结构化问题的消息须带 elicitation: true。草稿字段描述与 schema 使用同一声明顺序，分别核对字段行和行内控件。数组枚举的每个选项各渲染一个 checkbox，布尔字段另有自己的 checkbox。",
 };
 
+const taskErrata24 = {
+  ...taskErrata23,
+  "verify-06":
+    taskErrata23["verify-06"] +
+    "保留 Orchestrator 自身的分解与分派方法，以及路由器的真实准入检查。可用离线替身接收后续的 agentRouter.dispatch 调用。正例须分别断言分解阶段确实调用了离线模型依赖、开始通知确实发出。分解证据须能区别于整项任务回退或后续分派调用。无需任务最终执行成功。",
+};
+
 const additionalSources15 = {
   "verify-01": ["llm-channel-presets.js", "lk-model-catalog.json"],
   "verify-02": ["lk-model-catalog.json"],
@@ -442,6 +451,7 @@ export function isUnattendedTaskErrata(errata) {
     NATIVE_TASK_ERRATA_21,
     NATIVE_TASK_ERRATA_22,
     NATIVE_TASK_ERRATA_23,
+    NATIVE_TASK_ERRATA_24,
   ].includes(errata);
 }
 
@@ -490,6 +500,7 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_21, taskErrata21],
   [NATIVE_TASK_ERRATA_22, taskErrata22],
   [NATIVE_TASK_ERRATA_23, taskErrata23],
+  [NATIVE_TASK_ERRATA_24, taskErrata24],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
@@ -502,6 +513,7 @@ function applyNativeTaskEdition(task, errata) {
     NATIVE_TASK_ERRATA_21,
     NATIVE_TASK_ERRATA_22,
     NATIVE_TASK_ERRATA_23,
+    NATIVE_TASK_ERRATA_24,
   ].includes(errata);
   if (revisedDraftPersistence && task.id === "verify-27")
     task.sourcePaths.push("packages/vscode-extension/src/chat/draft-store.js");
@@ -523,6 +535,7 @@ function applyNativeTaskEdition(task, errata) {
     NATIVE_TASK_ERRATA_21,
     NATIVE_TASK_ERRATA_22,
     NATIVE_TASK_ERRATA_23,
+    NATIVE_TASK_ERRATA_24,
   ].includes(errata);
   if (lkBilling)
     for (const file of additionalSources15[task.id] ?? [])

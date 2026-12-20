@@ -27,6 +27,7 @@ import {
 import {
   NATIVE_TASK_ERRATA_22,
   NATIVE_TASK_ERRATA_23,
+  NATIVE_TASK_ERRATA_24,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 
@@ -364,7 +365,11 @@ export function candidatePreflightBehaviorSpec(
   assert.ok(review?.sourcePath && review.mutants?.length);
   return {
     sourcePath: review.sourcePath,
-    mutants: [NATIVE_TASK_ERRATA_22, NATIVE_TASK_ERRATA_23].includes(taskErrata)
+    mutants: [
+      NATIVE_TASK_ERRATA_22,
+      NATIVE_TASK_ERRATA_23,
+      NATIVE_TASK_ERRATA_24,
+    ].includes(taskErrata)
       ? review.mutants
       : review.mutants.slice(0, 1),
     ...(review.publicDiffContext ? { publicDiffContext: true } : {}),
