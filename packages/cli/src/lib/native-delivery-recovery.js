@@ -267,18 +267,18 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
       consecutiveReadOnlyRounds >= 2 &&
       receipt.status === "verified" &&
       sameDraft(files, failedDraft);
-    // An early pass leaves no pending correction. The model can nevertheless
-    // keep editing until only the final text request remains. Reuse the same
-    // operator mailboxes as normal completion, without adding a model turn.
+    // The last tool turn can produce either a revision or the first complete
+    // draft. The latter still needs the initial mailbox, not final-1.
+    const firstCheck = final && !executionRequested && !finalCheckFiles;
     let feedback;
     if (
       remaining <= 2 &&
       checkSavedDraft &&
       receipt.status === "verified" &&
-      finalCheckFiles &&
+      (firstCheck || finalCheckFiles) &&
       !sameDraft(files, finalCheckFiles)
     ) {
-      const verdict = await checkFinalDraft(receipt, remaining);
+      const verdict = await checkFinalDraft(receipt, remaining, firstCheck);
       options.signal?.throwIfAborted();
       if (verdict?.issue) {
         const { candidatePreflightPrompt } =
@@ -361,7 +361,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
 
   // Completion and the last two model requests share the operator's sequential
   // final-N mailboxes. A stale or unavailable reply cannot authorize synthesis.
-  async function checkFinalDraft(receipt, remaining) {
+  async function checkFinalDraft(receipt, remaining, firstCheck = false) {
     const refresh =
       refreshRejectedDraft() || (physicalBudget && checkSavedDraft);
     if (refresh && lastFinalCheck) {
@@ -373,7 +373,10 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
       lastFinalCheck = { files: receipt.files, remaining, verdict: null };
     const { requestCandidateVerdict } =
       await import("./native-candidate-execution-preflight.js");
-    const box = path.join(preflightDirectory, `final-${++finalCheckNumber}`);
+    if (firstCheck) executionRequested = true;
+    const box = firstCheck
+      ? preflightDirectory
+      : path.join(preflightDirectory, `final-${++finalCheckNumber}`);
     const verdict = await requestCandidateVerdict(
       box,
       receipt.files,
@@ -485,7 +488,13 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
         prompt: candidatePreflightPrompt(verdict.issue, feedbackOptions),
       };
     }
-    if (continuationKind) {
+    // A placeholder reminder uses the one unchanged-file continuation. It
+    // does not check a draft. On v8 the next verified save is still eligible.
+    const afterPlaceholder =
+      physicalBudget &&
+      checkSavedDraft &&
+      continuationKind === "unchanged-delivery-continuation";
+    if (continuationKind && !afterPlaceholder) {
       if (
         completeOnly ||
         !checkSavedDraft ||
@@ -516,7 +525,8 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
     const receipt = await verifyDelivery(cwd, before, {
       signal: options.signal,
     });
-    if (completeOnly && receipt.status !== "verified") return null;
+    if ((completeOnly || afterPlaceholder) && receipt.status !== "verified")
+      return null;
     const firstPass = policy !== NATIVE_DELIVERY_RECOVERY_POLICY;
     const pending = receipt.files.filter(
       ({ status }) => status === "unchanged",

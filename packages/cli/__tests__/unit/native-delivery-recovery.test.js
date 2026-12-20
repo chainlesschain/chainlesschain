@@ -558,7 +558,8 @@ async function replaySavedDrafts(entry, steps, verdicts, observe, userTask) {
   replies = steps.map(([n, draft]) => () => {
     publish(n);
     if (draft) return write("test.js", draft);
-    if (n === 72) return { role: "assistant", content: "Reported." };
+    if (n === 72 || draft === null)
+      return { role: "assistant", content: "Reported." };
     return {
       role: "assistant",
       content: "",
@@ -609,6 +610,54 @@ const failedDraft = {
 };
 
 const currentPass = "Preflight passed for this revision.";
+it.each(["cli", "vscode", "jetbrains"])(
+  "preflights the first saved draft after an unchanged delivery on %s",
+  async (entry) => {
+    const first = "// saved after reminder\n";
+    const second = "// revised\n";
+    const last = "// last edit\n";
+    const events = [];
+    const checks = await replaySavedDrafts(
+      entry,
+      [[42, null], [43, first], [66], [69, second], [70], [71, last], [72]],
+      {
+        "": { status: "passed" },
+        "final-1": failedDraft,
+        "final-2": { status: "passed" },
+      },
+      (event) => events.push(event),
+    );
+    expect(checks).toEqual([
+      ["", 43, draftDigest(first)],
+      ["final-1", 70, draftDigest(second)],
+      ["final-2", 71, draftDigest(last)],
+    ]);
+    expect(
+      events.filter((e) => e.kind === "unchanged-delivery-continuation"),
+    ).toHaveLength(1);
+    expect(draftHint(2)).toContain("Saved draft passed preflight.");
+    expect(draftHint(-2)).toContain("CANDIDATE_EXECUTION_FAILED");
+    expect(draftHint(-1)).toContain("Saved draft passed preflight.");
+    expect(draftHint(-1)).not.toContain("CANDIDATE_EXECUTION_FAILED");
+  },
+);
+
+it.each([false, true])(
+  "preflights the first draft on the last tool turn (placeholder reminder: %s)",
+  async (reminded) => {
+    const draft = "// last possible save\n";
+    const checks = await replaySavedDrafts(
+      "jetbrains",
+      [...(reminded ? [[42, null]] : []), [70], [71, draft], [72]],
+      { "": failedDraft },
+    );
+    expect(checks).toEqual([["", 71, draftDigest(draft)]]);
+    expect(draftHint(-1)).toContain("Report the unresolved failure");
+    expect(draftHint(-1)).toContain("CANDIDATE_EXECUTION_FAILED");
+    expect(draftHint(-1)).not.toContain("Save a confirmed repair");
+  },
+);
+
 it.each(["cli", "vscode", "jetbrains"])(
   "keeps the verified revision distinct from pinned earlier failures on %s",
   async (entry) => {
@@ -1179,6 +1228,9 @@ it("does not invent a zero balance when request metering is unavailable", async 
 
 it("does not report a repeated early text-only answer as successful delivery", async () => {
   vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+  const box = fs.mkdtempSync(path.join(workspace, "operator-"));
+  vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
+  vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
   const { publish } = await installMeter(72);
   replies.push(
     () => publish(1),
@@ -1189,6 +1241,7 @@ it("does not report a repeated early text-only answer as successful delivery", a
     files: [expect.objectContaining({ status: "unchanged" })],
   });
   expect(requests).toHaveLength(2);
+  expect(fs.readdirSync(box)).toEqual([]);
 });
 
 it("keeps v7 unaware of an exhausted v8 meter", async () => {
@@ -1326,6 +1379,50 @@ async function driveNativeDelivery(entry, allowedTools, maxTurns) {
         });
   return { run, output, options };
 }
+
+it.each([
+  ["cli", 42, "native-delivery-recovery-v8", 43],
+  ["jetbrains", 66, "native-delivery-recovery-v8", 68],
+  ["vscode", 42, "native-delivery-recovery-v8", 43],
+  ["jetbrains", 42, NATIVE_DELIVERY_FINAL_DRAFT_PREFLIGHT_POLICY, null],
+])(
+  "checks a saved draft before immediate completion after an unchanged delivery on %s at %i (%s)",
+  async (entry, start, policy, checkedAt) => {
+    const { publish } = await installMeter(72);
+    const box = fs.mkdtempSync(path.join(workspace, "operator-"));
+    vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", policy);
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    vi.stubEnv("CC_VERIFY01_CHECK_SAVED_DRAFT", "1");
+    vi.stubEnv("CC_VERIFY01_CANDIDATE_PREFLIGHT_DIR", box);
+    const checks = [];
+    const timer = setInterval(() => {
+      const req = path.join(box, "request.json");
+      if (checks.length || !fs.existsSync(req)) return;
+      const { id, files } = JSON.parse(fs.readFileSync(req, "utf8"));
+      checks.push([start + requests.length - 1, files[0].digest]);
+      fs.writeFileSync(
+        path.join(box, "response.json"),
+        JSON.stringify({ id, status: "passed" }),
+      );
+    }, 10);
+    const done = { role: "assistant", content: "Reported." };
+    const draft = "// saved after reminder\n";
+    replies = [done, write("test.js", draft), done].map((reply, i) => () => {
+      publish(start + i);
+      return reply;
+    });
+    try {
+      const { run } = await driveNativeDelivery(entry, ["write_file"], 20);
+      expect(run.exitCode).toBe(0);
+      expect(requests).toHaveLength(3);
+      expect(checks).toEqual(
+        checkedAt === null ? [] : [[checkedAt, draftDigest(draft)]],
+      );
+    } finally {
+      clearInterval(timer);
+    }
+  },
+);
 
 it.each(["cli", "vscode", "jetbrains"])(
   "nudges %s delivery after mixed searches without restricting useful reads or edits",
