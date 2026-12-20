@@ -6,6 +6,8 @@
 
 **候选 A** 为 [`7c7ede68db2a5985dbb82d2c7a1a81b56119d407`](https://github.com/longfa/chainlesschain/commit/7c7ede68db2a5985dbb82d2c7a1a81b56119d407)，对应 CLI `0.166.194`、VS Code 扩展 `0.37.230` 和 JetBrains 插件 `0.4.244`。复现基线为 [`7ccfa419c4`](https://github.com/longfa/chainlesschain/commit/7ccfa419c4da63276bc314030dcbf3145225685b)。下文汇总 Windows 上的工程重放和候选验证。模型回复、HTTP 故障与 IDE 授权变化使用测试数据。用户已授权本轮 VERIFY01 36+9，线上独立判定另行记录。历史成绩、工程检查与本轮线上结果分开统计。
 
+**发布前 36+9 结果**为首稿通过 32/44，一修后 40/44，二修后 44/44。45 个槽位中，Linux CLI 首装用尽 72 个物理请求仍未交稿，单列待定。主工作流缺少两项已补跑的成绩，原汇总为 `INSUFFICIENT_EVIDENCE`。详见[工作流原判、合并口径和重放边界](../evidence/codex-claude-20261220/release-validation.md#结论)及[逐项回执](../evidence/codex-claude-20261220/verify01-verdicts.json)。后续修复了反复读取旧证据缺少提醒、供应商超限的证据归因，以及占位稿提醒后首次保存漏检。后续修正版通过工程重放，未另开一轮付费模型评估。
+
 ## 1. 哪些行为变了
 
 | 样例       | 修复后可观察的结果                                                                                                                                                     | 入口与边界                                                                                    |
@@ -62,7 +64,7 @@
 
 **Windows Docker Desktop 28.4.0 的[隔离探针](../../../../packages/cli/scripts/verify01-local-preflight-smoke.mjs)通过。** 未指定镜像时，能力探测返回 `unavailable / image-not-pinned / unchecked`。固定镜像后，首次人为将时限缩短至 120 秒，冷启动超时。确认容器已清理后，以默认 10 分钟时限重试，耗时 73,469 毫秒。容器内 Node 为 22.12.0，UID 和 GID 均为 1000，只有回环接口 `lo`，`NoNewPrivs=1`，有效能力为空。`/`、`/workspace` 和 `/review` 均为只读，`/tmp` 可写。探针仅执行内置测试，没有候选稿，故环境检查为 `passed`，交付仍为 `unchecked`。
 
-macOS Docker Desktop 适配通过模拟测试，尚缺真实主机回执。模拟测试覆盖加载失败、断言失败、超时、取消、回执过期、草稿变化和不合格隔离环境。独立判定仍由 Linux 执行。比较预检收益还需核对已知通过稿及失败稿，再对照同题同入口的首轮通过率、修正次数和交付耗时中位数。
+macOS Docker Desktop 适配通过模拟测试，尚缺真实主机回执。模拟测试覆盖加载失败、断言失败、超时、取消、回执过期、草稿变化和不合格隔离环境。独立判定仍由 Linux 执行。[本轮同稿与历史同题对照](../evidence/codex-claude-20261220/release-validation.md#第二次修正与同题对照)中，16 份有绑定预检的计分稿件都与独立验收一致。额外的 [Windows 完整交付重放](../evidence/codex-claude-20261220/release-validation.md#windows-本机隔离重放的限制)在锁定依赖准备阶段中断，保留未检查。
 
 ## 4. 如何复核
 

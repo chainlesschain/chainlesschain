@@ -29,8 +29,19 @@ for (const [sample, expected] of Object.entries(samples)) {
   }
   const batches = [];
   const results = new Map();
+  let compactions = 0;
+  let refusedReads = 0;
   for (const line of read("model-stream.ndjson").trim().split(/\r?\n/u)) {
     const event = JSON.parse(line);
+    if (event.type === "compaction") compactions++;
+    if (
+      event.type === "tool_result" &&
+      event.tool === "read_file" &&
+      event.is_error
+    ) {
+      assert.match(event.error, /loop recovery/u);
+      refusedReads++;
+    }
     if (event.type === "model_response_summary") batches.push([]);
     if (event.type === "tool_use") batches.at(-1).push(event);
     if (event.type === "tool_result") results.set(event.id, event.result);
@@ -46,6 +57,18 @@ for (const [sample, expected] of Object.entries(samples)) {
     const turn = index + 1;
     const packet = JSON.parse(read(`broker/request-${turn}.effective.json`));
     const tools = new Set((packet.tools ?? []).map((t) => t.function.name));
+    if (sample === "first-run-linux-cli") {
+      const messages = JSON.stringify(packet.messages);
+      assert.ok(
+        messages.includes("packages/cli/__tests__/verify-followup-04.test.js"),
+      );
+      assert.equal(tools.has("write_file"), turn < 72);
+      assert.equal(tools.has("edit_file"), turn < 72);
+      if (turn === 67 || turn === 71)
+        assert.match(messages, /Save a complete draft/u);
+      if (turn === 71) assert.match(messages, /last opportunity to use tools/u);
+      if (turn === 72) assert.equal(tools.size, 0);
+    }
     if (tools.has("write_file") && !tools.has("search_files"))
       originalPauses.push(turn);
     const paused = guard.takeRecoveryTurn();
@@ -78,6 +101,20 @@ for (const [sample, expected] of Object.entries(samples)) {
     if (guard.stalled) stalls.push(turn);
   }
   assert.equal(fingerprint.digest("hex"), expected);
+  if (sample === "first-run-linux-cli") {
+    assert.equal(compactions, 32);
+    assert.equal(refusedReads, 14);
+    assert.equal(
+      batches.flat().filter((c) => c.tool === "read_file").length,
+      112,
+    );
+    assert.equal(
+      batches.flat().filter((c) => c.tool === "search_files").length,
+      145,
+    );
+    assert.deepEqual(writeCalls, []);
+    assert.deepEqual(batches.slice(-2), [[], []]);
+  }
   assert.deepEqual(replayPauses, originalPauses);
   assert.deepEqual(stalls, []);
   assert.ok(reminders.length > 0);
@@ -85,6 +122,8 @@ for (const [sample, expected] of Object.entries(samples)) {
     JSON.stringify({
       sample,
       turns: batches.length,
+      compactions,
+      refusedReads,
       writeCalls,
       originalPauses,
       replayPauses,
