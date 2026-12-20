@@ -132,7 +132,7 @@ const categories = [
       ['mcp add', '添加 MCP 服务器'],
       ['mcp serve', '反向暴露本机文件工具为 MCP server（root 限域 + Bearer 鉴权）'],
       ['mcp tools', '列出可用工具'],
-      ['ide status / doctor', 'IDE 桥接发现/诊断（Open VSX 与 JetBrains Marketplace 配套版本均已公开）'],
+      ['ide status / doctor', '检查已安装插件的 IDE 桥接与连接状态'],
       ['agent --ide', '编辑器内自动连接：选区随 prompt 注入、诊断回喂、编辑审批走原生 diff(可按块部分接受)、Jupyter kernel 执行、LLM 配置向导(双编辑器)、侧边栏 Chat 面板(流式对话、Plan 审批、危险操作审批卡、Esc 中断、会话续接与 /sessions 选择器)'],
       ['browse fetch', '抓取网页'],
       ['browse scrape', '爬取元素'],
@@ -511,6 +511,7 @@ const packs = [
       <h2 class="mt-3 text-3xl font-bold">限定审阅路径，继续读取大文件</h2>
       <p class="mt-5 text-lg text-muted leading-relaxed">运行 <code>cc review --paths src/</code> 只检查该目录，包括其中的新文件。JSON 结果会标明检查是否完成。上下文压缩后可以继续读取大文件。如果文件已变化，CLI 会提示原来的读取位置已失效。</p>
       <p class="mt-5 text-lg text-muted leading-relaxed">CLI 在记忆容量、字节与权限修订上限处拒绝变更并保留既有状态。Open VSX {releaseStatus.openVsxVersion} 推荐 CLI {releaseStatus.openVsxRecommendedCliVersion}，图片保存与确认绑定每次页面执行；重载或重启后先检查恢复内容，再明确发送。JetBrains {releaseStatus.jetBrainsMarketplaceVersion} 已公开，推荐 CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}。</p>
+      {releaseStatus.jetBrainsCandidateVersion !== releaseStatus.jetBrainsMarketplaceVersion && <p class="mt-3 text-sm text-muted">JetBrains {releaseStatus.jetBrainsCandidateVersion} 已上传待审，配套 CLI {releaseStatus.jetBrainsCandidateRecommendedCliVersion}。</p>}
       <p class="mt-4 text-muted leading-relaxed">公开 CLI {CLI_VERSION} 已包含有界 Memory v2、索引分页、冻结项目评估与 Linux cgroup2 恢复，来自准确发行提交 {CLI_RELEASE_COMMIT}。双 IDE 显式协议/UI 采集与身份诊断已随配对公开版发行；CLI {CLI_VERSION} 已包含数据投影恢复、回执维护与离线风险/任务描述预览；产品 v5.0.3.140 已包含个人项目的原生确认、受控任务动作与目标验收；组织共享目标、记忆面板和通知已进入产品 .140；后续 Windows 胶囊仅为实验。Linux 持久权限需管理员配置，撤销按 100 ms 轮询；Docker 整包验收仍待完成。</p>
       <p class="mt-4 text-muted leading-relaxed">VERIFY01 · 预发布候选包的 45 项任务中，44 项完成计分。首稿通过 {releaseStatus.verify01Candidate194.firstPass}，首次修正后为 {releaseStatus.verify01Candidate194.afterFirstCorrection}，第二次修正后为 {releaseStatus.verify01Candidate194.afterSecondCorrection}。Linux CLI 首装仍有 1 项待定。 <a class="text-ember hover:underline" href={releaseStatus.verify01Candidate194.evidence}>查看验收回执</a></p>
       <a class="btn-ghost mt-4" href={releaseStatus.upgradeGuide}>版本与升级步骤 ↗</a>

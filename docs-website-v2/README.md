@@ -2,7 +2,7 @@
 
 ## 当前公开版本（2026-12-20）
 
-CLI **0.166.194**、Open VSX **0.37.230** 和 JetBrains **0.4.243** 已公开。桌面下载为 **v5.0.3.147**，移动下载为 **v5.0.3.145**。CLI 审阅遵守所选路径，VS Code 按文件报告保存结果。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-20-194.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-20-194.html) · [发行核验](https://github.com/chainlesschain/chainlesschain/actions/runs/50594801631)
+CLI **0.166.194** 与 Open VSX **0.37.230** 已公开。JetBrains 公开版 **0.4.243** 推荐 CLI **0.166.193**，配套 CLI **0.166.194** 的 [JetBrains 0.4.244](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977875) 已上传，正在等待 Marketplace 审核。桌面版 [v5.0.3.148](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.148) 已发布，移动版仍为 **v5.0.3.145**。Windows 安装包没有发布者签名，macOS 版本没有 Developer ID 签名或公证。CLI 审阅遵守所选路径，VS Code 按文件报告保存结果。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-20-194.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-20-194.html) · [发行核验](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release194-public/publication-upload.json)
 
 VERIFY01 使用发布前的候选包 7c7ede68db。合并同槽补跑后，44 个已计分任务中首稿通过 32 个，首次修正后累计通过 40 个，第二次修正后累计通过 44 个。Linux CLI 首装在原轮未交稿，使用修复包单题复测后，一修通过。另选 12 个原来需要修正的样本复测，首稿通过 7/12，三修后累计通过 11/12，verify-08 未通过。详见[验证记录](https://github.com/longfa/chainlesschain/blob/7b84280c747f5a661d3e383cc583dec000fc5c7f/docs/research/cli-ide/evidence/codex-claude-20261220/release-validation.md)。
 

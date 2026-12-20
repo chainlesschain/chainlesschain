@@ -12,10 +12,10 @@
   "cliReleaseGateConclusion": "success",
   "sourceCandidateCommit": "f303342f7ad0e421e8334459bfd29cdb337fd2c1",
   "sourceHeadCommit": "f303342f7ad0e421e8334459bfd29cdb337fd2c1",
-  "documentedDesktopCommit": "1fb18134dddf9b60b10ed955b9f266aaae547051",
+  "documentedDesktopCommit": "e5f5a57a0e33d7452b7b1b625efdefd590239232",
   "postReleaseDesktopGovernanceCommit": "3fa3a4b258bbcb60b23b4298cec375661ad6f410",
-  "sourceMainStatus": "CLI 0.166.194 scopes reviews by path. Open VSX 0.37.230 reports which files were saved.",
-  "sourceMainStatusZh": "CLI 0.166.194 限定审阅路径，Open VSX 0.37.230 逐项报告保存结果。",
+  "sourceMainStatus": "CLI 0.166.194 scopes reviews by path. Open VSX 0.37.230 and the pending JetBrains 0.4.244 build report save results per file.",
+  "sourceMainStatusZh": "CLI 0.166.194 按路径限定审阅范围。Open VSX 0.37.230 和待审的 JetBrains 0.4.244 支持按文件报告保存结果。",
   "agentSdkVersion": "0.2.19",
   "pythonAgentSdkVersion": "0.2.9",
   "agentProtocolVersion": "0.1.14",
@@ -30,7 +30,7 @@
   "openVsxDownloadsDisplayZh": "8 万+",
   "openVsxDownloadsDisplayEn": "80K+",
   "jetBrainsMarketplaceVersion": "0.4.243",
-  "sourceJetBrainsVersion": "0.4.243",
+  "sourceJetBrainsVersion": "0.4.244",
   "vsCodeReleaseCommit": "f303342f7ad0e421e8334459bfd29cdb337fd2c1",
   "lastFullyGatedVsCodeVersion": "0.37.230",
   "lastFullyGatedJetBrainsVersion": "0.4.243",
@@ -57,16 +57,16 @@
     "0.166.134",
     "0.166.137"
   ],
-  "jetBrainsCandidateStatus": "JetBrains 0.4.243 is available and recommends CLI 0.166.193.",
-  "jetBrainsCandidateStatusZh": "JetBrains 0.4.243 已公开，推荐 CLI 0.166.193。",
+  "jetBrainsCandidateStatus": "JetBrains 0.4.244 was uploaded to Marketplace and is awaiting review. It targets CLI 0.166.194. The public download remains 0.4.243 for CLI 0.166.193.",
+  "jetBrainsCandidateStatusZh": "JetBrains 0.4.244 已上传至 Marketplace，正在等待审核，配套 CLI 0.166.194。当前可下载的仍是 0.4.243，推荐 CLI 0.166.193。",
   "sourceSessionCoreVersion": "0.3.27",
   "sourcePersonalDataHubVersion": "0.4.66",
-  "productVersion": "v5.0.3.147",
+  "productVersion": "v5.0.3.148",
   "sourceContextMemoryKernelVersion": "0.1.12",
-  "productReleaseWorkflowStatus": "The upstream repository publishes Windows, macOS and Linux installers at v5.0.3.147 and mobile downloads at v5.0.3.145.",
-  "jetBrainsCandidateVersion": "0.4.243",
-  "jetBrainsCandidateRecommendedCliVersion": "0.166.193",
-  "jetBrainsCandidateCommit": "0b6134d0c07a497120f62da1dea2e02c5fe8766d",
+  "productReleaseWorkflowStatus": "Desktop installers for Windows, macOS and Linux are published at v5.0.3.148. Mobile downloads remain at v5.0.3.145.",
+  "jetBrainsCandidateVersion": "0.4.244",
+  "jetBrainsCandidateRecommendedCliVersion": "0.166.194",
+  "jetBrainsCandidateCommit": "f303342f7ad0e421e8334459bfd29cdb337fd2c1",
   "jetBrainsPublicationStatus": "public-verified",
   "taskRetestStatus": "COMPLETE_VERIFIED_HISTORICAL_PUBLIC140_CORRECTED_ROUND",
   "taskRetestRecords": 45,
@@ -74,7 +74,7 @@
   "cumulativeAcceptedDeliveries": 41,
   "totalTaskSamples": 45,
   "remainingUnaccepted": 4,
-  "releaseEvidence": "https://github.com/chainlesschain/chainlesschain/actions/runs/50594801631",
+  "releaseEvidence": "https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release194-public/publication-upload.json",
   "verify01Candidate194": {
     "cliVersion": "0.166.194",
     "packageCommit": "7c7ede68db2a5985dbb82d2c7a1a81b56119d407",
@@ -107,7 +107,7 @@
     "evidence": "https://github.com/longfa/chainlesschain/blob/1cb770ce3ca8cd880875dc5db57c8530e066eeb1/docs/research/cli/evidence/verify01-errata22-preflight-review.md"
   },
   "taskEvidence": "https://github.com/chainlesschain/chainlesschain/blob/df9295e33ad04aec0aa74cab4dd242766d5556a4/docs/research/cli/verify01-36-plus-9-task-list.md",
-  "sourceSnapshotStatus": "CLI 0.166.194 is available on npm. Open VSX 0.37.230 and JetBrains 0.4.243 are available.",
+  "sourceSnapshotStatus": "CLI 0.166.194, Open VSX 0.37.230 and JetBrains 0.4.243 are public. JetBrains 0.4.244 is awaiting Marketplace review.",
   "currentReleaseModelTaskRetest": "OFFLINE_REGRESSION_ONLY",
   "verify01PaidRetest": {
     "cliVersion": "0.166.182",
@@ -251,7 +251,7 @@
       "receiptUrl": "https://github.com/chainlesschain/chainlesschain/blob/main/docs/research/cli/evidence/release121-public/publication.json"
     }
   },
-  "nativeReleaseEvidence": "https://github.com/chainlesschain/chainlesschain/blob/main/docs/research/cli/evidence/release128-public/product-publication.json",
+  "nativeReleaseEvidence": "https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.148",
   "historicalTaskRetestEvidence": "docs/research/cli/evidence/implementation-plan-2026-10-15/task-campaign-2026-10-18/next-package-105-20261018.json",
   "taskInventoryRelease": "cross-version historical inventory; not a CLI138 full-cohort rate",
   "taskInventoryReconciledAt": "2026-11-02",
@@ -544,7 +544,7 @@
       "publicListingVerified": true
     }
   },
-  "jetBrainsCandidateArtifactsUrl": "https://github.com/chainlesschain/chainlesschain/actions/runs/50002617892",
+  "jetBrainsCandidateArtifactsUrl": "https://github.com/chainlesschain/chainlesschain/actions/runs/50596977875",
   "historical138Limits": {
     "paidReadiness": "NOT_PAID_READY",
     "nativeAdmission": "NOT_ADMITTED",
@@ -691,12 +691,12 @@
       "receiptUrl": "https://github.com/chainlesschain/chainlesschain/blob/main/docs/research/cli/evidence/release141-public/jetbrains.json"
     }
   },
-  "productCandidateVersion": "v5.0.3.147",
-  "productCandidateCommit": "1fb18134dddf9b60b10ed955b9f266aaae547051",
+  "productCandidateVersion": "v5.0.3.148",
+  "productCandidateCommit": "e5f5a57a0e33d7452b7b1b625efdefd590239232",
   "productCandidateStatus": "public-verified-desktop",
-  "productCandidateWorkflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/50452267550",
-  "productCandidateStatusZh": "桌面版 v5.0.3.147 提供 Windows、macOS 和 Linux 安装包与自动更新文件。",
-  "productCandidateStatusEn": "Desktop v5.0.3.147 provides Windows, macOS and Linux installers and auto-update files.",
+  "productCandidateWorkflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/50607013983",
+  "productCandidateStatusZh": "桌面版 v5.0.3.148 提供 Windows、macOS 和 Linux 安装包。Windows 安装包没有发布者签名，macOS 版本未使用 Developer ID 签名，也未公证。",
+  "productCandidateStatusEn": "Desktop v5.0.3.148 is available for Windows, macOS and Linux. The Windows installer has no publisher signature. The macOS build has no Developer ID signature or notarization.",
   "release142Channels": {
     "cli": {
       "version": "0.166.142",
@@ -916,9 +916,9 @@
   },
   "nativeDownloadsAvailable": true,
   "productDownloadStatus": "upstream-release-available",
-  "productDownloadCheckedAt": "2026-12-15",
-  "productDownloadNoteZh": "官方 GitHub 仓库提供桌面版 v5.0.3.147 和移动版 v5.0.3.145。",
-  "productDownloadNoteEn": "The upstream repository provides desktop v5.0.3.147 and mobile v5.0.3.145.",
+  "productDownloadCheckedAt": "2026-12-20",
+  "productDownloadNoteZh": "官方 GitHub 仓库提供桌面版 v5.0.3.148 和移动版 v5.0.3.145。",
+  "productDownloadNoteEn": "The upstream repository provides desktop v5.0.3.148 and mobile v5.0.3.145.",
   "lkChannel": {
     "primary": "https://api.vv666.ai",
     "backup": "https://api.lk666.ai",
@@ -970,7 +970,7 @@
     }
   },
   "jetBrainsPublicRecommendedCliVersion": "0.166.193",
-  "jetBrainsCandidatePublicationStatus": "public-verified",
+  "jetBrainsCandidatePublicationStatus": "uploaded-pending-review",
   "release167Channels": {
     "cli": {
       "version": "0.166.167",

@@ -1,6 +1,6 @@
 # CLI 0.166.194 和 IDE 插件升级指南
 
-CLI **0.166.194** 与 Open VSX **0.37.230** 已发布。JetBrains **0.4.244** 已上传，商店公开核验完成前，下载链接仍指向 **0.4.243**，该版推荐 CLI **0.166.193**。下方命令适用于 CLI 和 VS Code 用户。
+CLI **0.166.194** 与 Open VSX **0.37.230** 已发布。[JetBrains **0.4.244** 已上传](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977875/job/156130641418)，商店公开核验完成前，下载链接仍指向 **0.4.243**，该版推荐 CLI **0.166.193**。下方命令适用于 CLI 和 VS Code 用户。新版桌面端区分并行工具调用，修复了循环错误对象导致日志处理失败的问题。
 
 ## 安装
 
@@ -12,7 +12,7 @@ cc doctor
 
 重启终端或 IDE，确认版本为 `0.166.194`。如果系统把 `cc` 识别为 C 编译器，请改用 `chainlesschain --version` 和 `chainlesschain doctor`。 [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.194) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.230) · [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330) · [IDE 安装](./ide-plugin)
 
-[桌面版 v5.0.3.147](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.147) 提供 Windows、Linux 和 macOS 安装包。macOS 请按 Intel 或 Apple Silicon 选择。Windows 安装包无发布者代码签名，macOS 安装包未启用 Apple Developer ID 签名和公证。移动端继续下载 [v5.0.3.145](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.145)。 [桌面发布配置](https://github.com/chainlesschain/chainlesschain/blob/1fb18134dddf9b60b10ed955b9f266aaae547051/.github/workflows/release.yml)
+[桌面版 v5.0.3.148](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.148) 提供 Windows、Linux 和 macOS 安装包。macOS 请按 Intel 或 Apple Silicon 选择。Windows 安装包无发布者代码签名，macOS 安装包未启用 Apple Developer ID 签名和公证。移动端继续下载 [v5.0.3.145](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.145)。 [桌面发布配置](https://github.com/chainlesschain/chainlesschain/blob/e5f5a57a0e33d7452b7b1b625efdefd590239232/.github/workflows/release.yml)
 
 ## 运行时变化
 

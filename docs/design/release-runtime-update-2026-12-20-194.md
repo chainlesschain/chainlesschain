@@ -1,6 +1,6 @@
 # CLI 0.166.194、IDE 配对和桌面发行设计
 
-CLI **0.166.194**、Open VSX **0.37.230** 和 JetBrains **0.4.244** 的源码为 [`f303342f7a`](https://github.com/chainlesschain/chainlesschain/commit/f303342f7ad0e421e8334459bfd29cdb337fd2c1)。Linux、Windows 和 macOS 的 CLI CI 与严格沙箱检查通过。npm 由 GitHub Actions 使用 OIDC 发布。 JetBrains 0.4.244 已上传，公开核验完成前推荐使用 0.4.243 及对应的 CLI 0.166.193。13 个 CLI 子包沿用已发布版本，逐一核对了公开归档的长度和 SHA-512。 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/50586538864) · [CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/50586542810) · [npm 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/50594801631)
+CLI **0.166.194**、Open VSX **0.37.230** 和 JetBrains **0.4.244** 的源码为 [`f303342f7a`](https://github.com/chainlesschain/chainlesschain/commit/f303342f7ad0e421e8334459bfd29cdb337fd2c1)。Linux、Windows 和 macOS 的 CLI CI 与严格沙箱检查通过。npm 由 GitHub Actions 使用 OIDC 发布。JetBrains 0.4.244 已上传，公开核验完成前推荐使用 0.4.243 及对应的 CLI 0.166.193。13 个 CLI 子包沿用已发布版本，逐一核对了公开归档的长度和 SHA-512。 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/50586538864) · [CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/50586542810) · [npm 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/50594801631)
 
 ## 审阅范围和编辑器保存
 
@@ -30,4 +30,6 @@ Web 和桌面端按会话、请求、轮次和调用标识匹配工具结果。�
 
 ## 桌面安装包
 
-桌面 **v5.0.3.147** 的构建提交为 [`1fb18134dd`](https://github.com/chainlesschain/chainlesschain/commit/1fb18134dddf9b60b10ed955b9f266aaae547051)。上一版对照发布工作流清单，核验了 17 项公开资产的名称、长度和摘要。 移动端下载沿用 **v5.0.3.145**。 [桌面发布工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/50452267550) · [桌面发行](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.147) · [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-20-194.html)
+桌面发布使用[官方插件上传回执](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977875/job/156130641418)核对 JetBrains 版本、提交和上传步骤。商店审核独立进行。此授权仅适用于 v5.0.3.148、CLI 0.166.194 和 JetBrains 0.4.244 的组合。桌面构建与 CLI 标签相比只改动发布策略和对应测试，保留全部 npm 包源码。
+
+桌面 **v5.0.3.148** 的构建提交为 [`e5f5a57a0e`](https://github.com/chainlesschain/chainlesschain/commit/e5f5a57a0e33d7452b7b1b625efdefd590239232)。对照发布工作流清单，核验了 17 项公开资产的名称、长度和摘要。移动端下载沿用 **v5.0.3.145**。 [桌面发布工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/50607013983) · [桌面发行](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.148) · [用户升级指南](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-20-194.html)

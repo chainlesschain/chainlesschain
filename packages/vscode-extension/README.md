@@ -2,23 +2,25 @@
 
 ChainlessChain agent workspace for VS Code-compatible editors with streaming chat, inline assistance, governed review, sessions, automation, and a localhost MCP bridge.
 
-## Release pairing
-
-Version **0.37.230** recommends CLI **`0.166.194`**. This candidate distinguishes selected files from verified saves and reports failures individually.
-
 ## Current release
 
-<!-- release229-status -->
+<!-- release230-status -->
 
-Open VSX version **0.37.229** pairs with public CLI `0.166.193`. Tag `ide-vscode-v0.37.229` identifies the verified extension.
+Open VSX version **0.37.230** pairs with public CLI `0.166.194`. Tag `ide-vscode-v0.37.230` identifies the verified extension.
 
 | Component                 | Current public status                           |
 | ------------------------- | ----------------------------------------------- |
-| VS Code extension         | **0.37.229**, verified on Open VSX              |
-| Recommended CLI           | **`chainlesschain@0.166.193`**, verified on npm |
+| VS Code extension         | **0.37.230**, verified on Open VSX              |
+| Recommended CLI           | **`chainlesschain@0.166.194`**, verified on npm |
 | Base bridge compatibility | `cc >= 0.162.190`                               |
 
-Install with `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. Using `@0.166.193` selects this pairing. [Download the verified VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.229/file/chainlesschain.chainlesschain-ide-0.37.229.vsix) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50439804128)
+Install with `npm i -g chainlesschain@0.166.194 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. Using `@0.166.194` selects this pairing. For stock VS Code, choose **Extensions → Install from VSIX** and select the Open VSX download. This release is unavailable on Microsoft Marketplace. [Download the verified VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.230/file/chainlesschain.chainlesschain-ide-0.37.230.vsix) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977097) · [Source `f303342f7a`](https://github.com/chainlesschain/chainlesschain/commit/f303342f7ad0e421e8334459bfd29cdb337fd2c1)
+
+In the 2026-12-20 release, `/review` forwards the requested paths to chat. Multi-file reviews count verified saves separately from selected files and report individual failures. If a save fails, check the unsaved editor buffer before retrying. [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-20-194.html)
+
+### Previous verified release (0.37.229)
+
+Open VSX **0.37.229** pairs with public CLI **0.166.193**. [VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.229/file/chainlesschain.chainlesschain-ide-0.37.229.vsix) · [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50439804128)
 
 ### Previous verified release (0.37.228)
 

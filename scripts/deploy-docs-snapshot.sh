@@ -37,10 +37,10 @@ for site in docs design www; do
   file_count="$(find "$dist" -type f | wc -l | tr -d ' ')"
   test "$html_count" -ge "$minimum"
   if [ "$site" = www ]; then
-    grep -Fq 'v5.0.3.147' "$dist/index.html"
+    grep -Fq 'v5.0.3.148' "$dist/index.html"
     grep -Fq 'v5.0.3.145' "$dist/index.html"
     for prefix in '' en/; do
-      grep -Fq 'releases/download/v5.0.3.147/' "$dist/${prefix}desktop/index.html"
+      grep -Fq 'releases/download/v5.0.3.148/' "$dist/${prefix}desktop/index.html"
       grep -Fq 'releases/download/v5.0.3.145/' "$dist/${prefix}mobile/index.html"
     done
     grep -Fq '8 万+' "$dist/index.html"
@@ -145,10 +145,10 @@ while IFS=$'\t' read -r site sha html files; do
     design) required="$stage/release-runtime-update-2026-12-20-194.html" ;;
     www)
       required="$stage/index.html"
-      grep -Fq 'v5.0.3.147' "$required"
+      grep -Fq 'v5.0.3.148' "$required"
       grep -Fq 'v5.0.3.145' "$required"
       for locale_prefix in '' en/; do
-        grep -Fq 'releases/download/v5.0.3.147/' "$stage/${locale_prefix}desktop/index.html"
+        grep -Fq 'releases/download/v5.0.3.148/' "$stage/${locale_prefix}desktop/index.html"
         grep -Fq 'releases/download/v5.0.3.145/' "$stage/${locale_prefix}mobile/index.html"
       done
       grep -Fq '8 万+' "$required"
@@ -198,7 +198,7 @@ for site in docs design www; do
     grep -Fq "$value" "$prefix-origin-$site.html"
   done
 done
-grep -Fq 'v5.0.3.147' "$prefix-origin-www.html"
+grep -Fq 'v5.0.3.148' "$prefix-origin-www.html"
 grep -Fq 'v5.0.3.145' "$prefix-origin-www.html"
 grep -Fq '8 万+' "$prefix-origin-www.html"
 trap - EXIT

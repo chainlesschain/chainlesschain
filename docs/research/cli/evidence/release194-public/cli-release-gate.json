@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "verifiedAt": "2026-12-20T07:09:57.225Z",
+  "repository": "chainlesschain/chainlesschain",
+  "sha": "f303342f7ad0e421e8334459bfd29cdb337fd2c1",
+  "gates": [
+    {
+      "workflow": "cli-ci.yml",
+      "name": "CLI CI",
+      "sha": "f303342f7ad0e421e8334459bfd29cdb337fd2c1",
+      "runId": 50586538864,
+      "runUrl": "https://github.com/chainlesschain/chainlesschain/actions/runs/50586538864",
+      "conclusion": "success",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ]
+    },
+    {
+      "workflow": "cli-strict-sandbox.yml",
+      "name": "CLI Strict Sandbox",
+      "sha": "f303342f7ad0e421e8334459bfd29cdb337fd2c1",
+      "runId": 50586542810,
+      "runUrl": "https://github.com/chainlesschain/chainlesschain/actions/runs/50586542810",
+      "conclusion": "success",
+      "platforms": [
+        "linux",
+        "macos",
+        "windows"
+      ]
+    }
+  ]
+}

@@ -79,30 +79,30 @@ cc ui
 
 ## PC 端安装
 
-客户端 **v5.0.3.147** 的 Windows、macOS 和 Linux 安装包由官方 GitHub 仓库提供。 [官方发行文件](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.147) · [官网桌面下载](https://www.chainlesschain.com/desktop)
+客户端 **v5.0.3.148** 的 Windows、macOS 和 Linux 安装包由官方 GitHub 仓库提供。 [官方发行文件](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.148) · [官网桌面下载](https://www.chainlesschain.com/desktop)
 
 按系统和架构对照下列文件名选择安装包。
 
 | 平台                | 该版本资产示例                                          | 安装方式                           |
 | ------------------- | ------------------------------------------------------- | ---------------------------------- |
-| Windows             | `ChainlessChain-Setup-5.0.3-alpha.147.exe`              | 运行安装程序，按向导完成安装       |
-| Windows Portable    | `ChainlessChain-Portable-5.0.3-alpha.147.exe`           | 使用便携版本，按其数据目录说明运行 |
-| macOS Apple Silicon | `ChainlessChain-5.0.3-alpha.147-arm64.dmg`              | 打开 DMG 并复制应用到 Applications |
-| macOS Intel         | `ChainlessChain-5.0.3-alpha.147.dmg`                    | 选择与 CPU 架构匹配的资产          |
-| Linux AppImage      | `ChainlessChain-5.0.3-alpha.147.AppImage`               | 赋予执行权限后运行                 |
-| Debian / Ubuntu     | `chainlesschain-desktop-vue_5.0.3-alpha.147_amd64.deb`  | 用系统包管理器安装本地 DEB         |
-| RPM 系统            | `chainlesschain-desktop-vue-5.0.3-alpha.147.x86_64.rpm` | 用对应系统包管理器安装本地 RPM     |
+| Windows             | `ChainlessChain-Setup-5.0.3-alpha.148.exe`              | 运行安装程序，按向导完成安装       |
+| Windows Portable    | `ChainlessChain-Portable-5.0.3-alpha.148.exe`           | 使用便携版本，按其数据目录说明运行 |
+| macOS Apple Silicon | `ChainlessChain-5.0.3-alpha.148-arm64.dmg`              | 打开 DMG 并复制应用到 Applications |
+| macOS Intel         | `ChainlessChain-5.0.3-alpha.148.dmg`                    | 选择与 CPU 架构匹配的资产          |
+| Linux AppImage      | `ChainlessChain-5.0.3-alpha.148.AppImage`               | 赋予执行权限后运行                 |
+| Debian / Ubuntu     | `chainlesschain-desktop-vue_5.0.3-alpha.148_amd64.deb`  | 用系统包管理器安装本地 DEB         |
+| RPM 系统            | `chainlesschain-desktop-vue-5.0.3-alpha.148.x86_64.rpm` | 用对应系统包管理器安装本地 RPM     |
 
-GitHub 发行标签为 `v5.0.3.147`，桌面文件名包含 `5.0.3-alpha.147`。
+GitHub 发行标签为 `v5.0.3.148`，桌面文件名包含 `5.0.3-alpha.148`。
 
 在保存已下载 Linux 文件的目录执行对应命令。
 
 ```bash
-chmod +x ChainlessChain-5.0.3-alpha.147.AppImage
-./ChainlessChain-5.0.3-alpha.147.AppImage
+chmod +x ChainlessChain-5.0.3-alpha.148.AppImage
+./ChainlessChain-5.0.3-alpha.148.AppImage
 
 # 或安装已下载的 Debian 资产
-sudo apt install ./chainlesschain-desktop-vue_5.0.3-alpha.147_amd64.deb
+sudo apt install ./chainlesschain-desktop-vue_5.0.3-alpha.148_amd64.deb
 ```
 
 首次启动按应用界面完成身份、存储和模型配置。原生创建、目标移交与模型草稿使用对应桌面入口和授权流程。 [桌面目标草稿](./goal-drafts-current)
@@ -114,7 +114,7 @@ sudo apt install ./chainlesschain-desktop-vue_5.0.3-alpha.147_amd64.deb
 | VS Code 兼容编辑器 | Open VSX **0.37.230** | [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.230) |
 | JetBrains          | **0.4.243**           | [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330)  |
 
-Open VSX **0.37.230** 推荐 CLI **0.166.194**。JetBrains **0.4.243** 推荐 CLI **0.166.193**。 [IDE 指南](./ide-plugin) · [商店状态](./cli-ide-update-2026-12-20-194)
+Open VSX **0.37.230** 推荐 CLI **0.166.194**。JetBrains **0.4.243** 推荐 CLI **0.166.193**。**0.4.244** 已上传待审，配套 CLI **0.166.194**。 [IDE 指南](./ide-plugin) · [商店状态](./cli-ide-update-2026-12-20-194)
 
 ## 移动端安装
 

@@ -1,0 +1,30 @@
+{
+  "schema": "chainlesschain.product-ide-upload-authorization.v1",
+  "productVersion": "v5.0.3.148",
+  "cliVersion": "0.166.194",
+  "version": "0.4.244",
+  "status": "uploaded-review-pending-authorized",
+  "publicAvailabilityVerified": false,
+  "authorization": "User authorized v5.0.3.148 before JetBrains review completes",
+  "authority": {
+    "source": "f303342f7ad0e421e8334459bfd29cdb337fd2c1",
+    "tag": "ide-jetbrains-v0.4.244",
+    "runId": 50596977875,
+    "attempt": 1,
+    "runAttempt": 1,
+    "uploadAttempt": 1,
+    "jobId": 156130641418,
+    "uploadVerified": true
+  },
+  "marketplace": {
+    "channel": "jetbrains",
+    "endpoint": "https://plugins.jetbrains.com/api/plugins/32208/updates",
+    "status": "pending",
+    "version": "0.4.244",
+    "approve": null,
+    "listed": null,
+    "hidden": null,
+    "reason": "version-not-visible",
+    "attempts": 1
+  }
+}

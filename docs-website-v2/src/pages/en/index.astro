@@ -159,7 +159,8 @@ const badges = [
           {releaseStatus.sourceMainStatus} <a class="text-ember hover:underline" href={releaseStatus.upgradeGuide}>Upgrade guide →</a>
         </p>
         <p class="mt-3 text-xs text-muted leading-relaxed max-w-3xl">
-          Open VSX {VSCODE_VERSION} recommends CLI {releaseStatus.openVsxRecommendedCliVersion}. JetBrains {JETBRAINS_VERSION} recommends CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}. <a class="text-ember hover:underline" href={releaseStatus.releaseEvidence}>Download verification</a>. The upstream GitHub repository provides <a class="text-ember hover:underline" href={DESKTOP_RELEASE_URL}>desktop {DOWNLOAD_VERSION}</a> and <a class="text-ember hover:underline" href={ANDROID_RELEASE_URL}>mobile {ANDROID_VERSION}</a>. CLI release source {SOURCE_HEAD_COMMIT}.
+          Open VSX {VSCODE_VERSION} recommends CLI {releaseStatus.openVsxRecommendedCliVersion}. The public JetBrains plugin {JETBRAINS_VERSION} recommends CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}. <a class="text-ember hover:underline" href={releaseStatus.releaseEvidence}>Release records</a>. The upstream GitHub repository provides <a class="text-ember hover:underline" href={DESKTOP_RELEASE_URL}>desktop {DOWNLOAD_VERSION}</a> and <a class="text-ember hover:underline" href={ANDROID_RELEASE_URL}>mobile {ANDROID_VERSION}</a>. CLI release source {SOURCE_HEAD_COMMIT}.
+          {releaseStatus.jetBrainsCandidateVersion !== JETBRAINS_VERSION && <span class="block mt-1">JetBrains {releaseStatus.jetBrainsCandidateVersion} has been uploaded for review and targets CLI {releaseStatus.jetBrainsCandidateRecommendedCliVersion}. <a class="text-ember hover:underline" href={releaseStatus.jetBrainsCandidateArtifactsUrl}>Upload record ↗</a></span>}
         </p>
 
         <div class="animate-fade-in-delay-3 mt-14 pt-8 border-t border-line flex flex-wrap gap-x-8 gap-y-3">

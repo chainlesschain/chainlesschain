@@ -1,8 +1,14 @@
-# 0.166.194 候选包与发布前复核
+# 0.166.194 候选包、验证与发布记录
 
 [实施进展](../../implementation/cli-ide-codex-claude-progress-2026-12-20.md) · [逐项首稿复盘](./first-pass-review.md) · [工程重放](./README.md) · [候选包清单](../../../cli/verify01-package-sets/2026-12-20-lk-candidate194-errata23-v8-three-corrections.json) · [第 23 次题版勘误](../../../cli/verify01-project-revisions/2026-12-19-lk-task-edition-2-errata-23.json)
 
-[三站逐章检查与修订记录](./docs-audit.md)
+[三站逐章检查与修订记录](./docs-audit.md) · [发行回执](../../../cli/evidence/release194-public/publication-upload.json)
+
+## 公开发行与上传
+
+发行提交 `f303342f7a` 的 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/50586538864) 与 [CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/50586542810) 在 Linux、Windows、macOS 上均通过。核对 13 个已发布子包后，由 [GitHub Actions](https://github.com/chainlesschain/chainlesschain/actions/runs/50594801631) 使用 OIDC 发布 CLI 0.166.194。已从 npm 安装并核验版本，再核对 [Open VSX 0.37.230](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977097) 的公开下载。
+
+[JetBrains 0.4.244 上传成功](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977875/job/156130641418)。此次[桌面版 v5.0.3.148](https://github.com/chainlesschain/chainlesschain/releases/tag/v5.0.3.148) 发布接受对应的上传回执。商店审核单独进行，最近核验可下载的组合仍为 JetBrains 0.4.243 与 CLI 0.166.193。桌面版 17 项资产与构建清单一致，移动版仍为 v5.0.3.145。后续主分支的读取续页提示、钱包与技能包修复以及第 25 版勘误均未包含在发行提交中。
 
 ## 结论
 
