@@ -225,12 +225,12 @@ Plan A.1 把流量切到 DataChannel 后中继路径应降到接近 LAN。
 
 - 桌面端 systray 看 ChainlessChain 图标是否变红点；如有，是高危关键字弹窗未确认 → 点桌面图标处理
 - 桌面端 DevTools 看主进程日志搜 `PtyManager.create`；如报 `shell_not_allowed`，改 `.chainlesschain/config.json` 的 `shellWhitelist`
-- 检查设备配对状态：`cc p2p devices --type mobile` 看 `trustLevel`
+- 在桌面端核对当前手机的配对和远程终端授权。`cc p2p devices --type mobile` 仅列出当前 CLI 数据库中的移动设备与状态，无法据此确认桌面端的终端权限。
 
 ### 14.2 stdout 卡住不动
 
 - Android 端右上拉刷新 → 触发 `terminal.history` 补帧
-- 看 session 在桌面端是否还活着：`cc terminal list`（Phase 4 后提供）
+- 在桌面端打开同一项目的终端面板，点击“刷新”，核对目标会话是否仍在列表中。使用 `cc ui` 时进入 `/terminal`，选择相同项目后刷新。`terminal.list` 是按项目查询会话的远程调用，npm CLI 没有对应的顶层 `terminal` 命令。
 - 中继宕机：切 LAN signaling（同 Plan C fallback 路径）
 
 ### 14.3 输出乱码

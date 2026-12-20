@@ -4,6 +4,14 @@
 
 安装和通道状态见[插件指南](./ide-plugin)与[各平台安装](./installation)。独立验收保留断言差异附近的内容。获授权的 36+9 评估记录首轮结果，每次修正都由同一入口提交并重新验收，最多三次。
 
+**后台会话分页勘误**　2026-09-14 的增量记录误写了命令名和分页参数。CLI `0.166.48` 和当前 npm 版都使用 `cc daemon status`。先运行以下查询。
+
+```bash
+cc daemon status --all --limit 20 --json
+```
+
+若返回非空 `nextCursor`，下一页使用 `cc daemon status --all --limit 20 --cursor <nextCursor> --json`，将占位符替换为上一次返回的完整游标。省略 `--all` 可只看活动会话。普通对话历史请用 `cc session list`。详见[后台 Agent](./cli-background-agents)。
+
 ## CLI 0.166.191 历史发行（2026-12-18）
 
 CLI **0.166.191** 已在 npm 公开，配套 Open VSX **0.37.227** 和 JetBrains **0.4.241**。本版完善 Windows 写入重试、相对导入诊断和草稿预检。 [安装与商店状态](./cli-ide-update-2026-12-18-191)

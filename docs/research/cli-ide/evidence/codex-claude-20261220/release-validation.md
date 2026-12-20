@@ -2,6 +2,8 @@
 
 [实施进展](../../implementation/cli-ide-codex-claude-progress-2026-12-20.md) · [逐项首稿复盘](./first-pass-review.md) · [工程重放](./README.md) · [候选包清单](../../../cli/verify01-package-sets/2026-12-20-lk-candidate194-errata23-v8-three-corrections.json) · [第 23 次题版勘误](../../../cli/verify01-project-revisions/2026-12-19-lk-task-edition-2-errata-23.json)
 
+[三站逐章检查与修订记录](./docs-audit.md)
+
 ## 结论
 
 **45 个槽位现均有独立通过记录。** 原轮计分 44 个，缺交的 Linux CLI 首装在修复包上单独复测，一修通过。另外复测的 12 个原修正样本首稿通过 7 个，三修后累计通过 11 个，`verify-08` 未通过。详见[两组复测的结果、问题与修正](./subset-review.md)。以下保留原轮口径。
