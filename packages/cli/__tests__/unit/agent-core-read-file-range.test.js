@@ -749,6 +749,72 @@ describe("read_file offset/limit line ranges", () => {
     expect(results[27].result.content).toContain("value = 2");
   });
 
+  it("allows one bounded readback of an evicted, scoped write after three earlier reviews", async () => {
+    const guard = new ReadFileLoopGuard();
+    const target = join(dir, "f.txt");
+    const context = {
+      cwd: dir,
+      hermeticExecution: true,
+      readFileLoopGuard: guard,
+      fileMutationScope: {
+        exact: true,
+        worktreeRoot: dir,
+        allowedPaths: ["f.txt"],
+      },
+    };
+    const content = Array.from(
+      { length: 105 },
+      (_, i) => `saved line ${i + 1}`,
+    ).join("\n");
+    guard.observeVisibleMessages([]);
+    const write = await executeTool(
+      "write_file",
+      { path: "f.txt", content },
+      context,
+    );
+    expect(write.success).toBe(true);
+    const args = { path: "f.txt", offset: 1, limit: 80 };
+    const read = (offset, limit) =>
+      executeTool("read_file", { path: "f.txt", offset, limit }, context);
+    const show = (page) =>
+      guard.observeVisibleMessages([
+        { role: "tool", content: JSON.stringify(page) },
+      ]);
+    show(await read(1, 64));
+    show(await read(65, 80));
+    for (const [offset, limit] of [
+      [1, 40],
+      [41, 80],
+      [1, 80],
+    ]) {
+      guard.observeVisibleMessages([]);
+      const page = await read(offset, limit);
+      expect(page.readRecovery.action).toBe("context-restore");
+      show(page);
+    }
+    expect(guard.canContinue(target, args)).toBe(false);
+    guard.observeVisibleMessages([]);
+    expect(guard.canContinue(target, { ...args, limit: 220 })).toBe(false);
+    expect(guard.canContinue(target, args)).toBe(true);
+    const denied = await executeTool("read_file", args, {
+      ...context,
+      effectiveAllowedToolNames: [],
+    });
+    expect(denied.error).toBeTruthy();
+    expect(denied.content).toBeUndefined();
+    const page = await read(1, 80);
+    expect(page.readRecovery.action).toBe("context-restore");
+    expect(page.readProgress.newContent).toBe(false);
+    expect(page.content).toContain("saved line 48");
+    expect(page.range.endLine).toBeLessThanOrEqual(80);
+    expect(page.nextRead.offset).toBe(page.range.endLine + 1);
+    expect(guard.canContinue(target, args)).toBe(false);
+    show(page);
+    guard.observeVisibleMessages([]);
+    expect(guard.canContinue(target, args)).toBe(false);
+    expect((await read(1, 80)).contentOmitted).toBe(true);
+  });
+
   it("planning between repeated EOF reads cannot evade the incomplete-task stop", async () => {
     let calls = 0;
     await expect(

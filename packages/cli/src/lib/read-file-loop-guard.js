@@ -7,6 +7,7 @@ import {
   summarizeDirectExports,
 } from "./file-import-diagnostics.js";
 import { textFileVersion } from "./text-file-encoding.js";
+import { changedReadVersion } from "./read-file-page.js";
 import {
   canProjectHostToolExcerpt,
   hostToolOutputIdentity,
@@ -258,14 +259,23 @@ export class ReadFileLoopGuard {
     this.searchReadCursors = new Map();
     this.usedSearchReadCursors = new Set();
     this.editRecoveryReads = new Map();
+    this.savedReadbacks = new Map();
     this.visiblePages = null;
     this.visiblePageCursors = new Map();
     this.visibleRequest = 0;
   }
 
   /** A verified write supersedes every rendering of the previous file. */
-  invalidateFile(filePath) {
+  invalidateFile(filePath, savedVersion) {
     const target = keyFor(filePath, {});
+    this.savedReadbacks.delete(target);
+    if (savedVersion) {
+      // Only a verified exact-scope write registers a version. Never store
+      // file bytes or derive permission to read from permission to write.
+      this.savedReadbacks.set(target, { filePath, savedVersion });
+      if (this.savedReadbacks.size > MAX_FILES)
+        this.savedReadbacks.delete(this.savedReadbacks.keys().next().value);
+    }
     const matches = (path) => keyFor(path, {}) === target;
     for (const [key, entry] of this.progress) {
       if (matches(entry.summary.path)) this.progress.delete(key);
@@ -397,12 +407,23 @@ export class ReadFileLoopGuard {
       }
     }
     this.pendingSearches.clear();
-    for (const entry of this.progress.values()) {
+    for (const [key, entry] of this.progress) {
       let delivered = false;
       let undelivered = 0;
       for (const pending of entry.pendingPages) {
         if (this.isPageVisible(pending.page)) {
           delivered = true;
+          const saved = this.savedReadbacks.get(key);
+          const range = pending.page.range;
+          if (
+            saved &&
+            saved.savedVersion === entry.fileVersion &&
+            range?.startLine === 1 &&
+            (range.startColumn ?? 1) === 1 &&
+            boundedSection(1, range.endLine) &&
+            (pending.page.nextRead?.column ?? 1) === 1
+          )
+            saved.prefixLines = Math.max(saved.prefixLines ?? 0, range.endLine);
           if (pending.moduleCallId) {
             entry.modulePages ??= new Map();
             entry.modulePages.set(
@@ -510,6 +531,34 @@ export class ReadFileLoopGuard {
               JSON.stringify(visible.range) === JSON.stringify(page.range) &&
               visible.content === page.content)),
       ) === true
+    );
+  }
+
+  // Recovery can exhaust the normal review allowance before compaction
+  // removes the saved draft. Permit one bounded, version-bound readback
+  // only after the provider actually saw this version and lost its bytes.
+  canRestoreSavedRead(filePath, args, entry) {
+    if (
+      !entry?.summary?.reachedEnd ||
+      entry.rereads.size < 3 ||
+      !boundedSection(args.offset, args.limit) ||
+      (args.column ?? 1) !== 1 ||
+      entry.lastReadRequest >= this.visibleRequest ||
+      !this.visiblePages
+    )
+      return false;
+    const key = keyFor(filePath, args);
+    const saved = this.savedReadbacks.get(key);
+    return (
+      saved?.filePath === filePath &&
+      saved.savedVersion === entry.fileVersion &&
+      (args.fileVersion === undefined ||
+        args.fileVersion === entry.fileVersion) &&
+      !this.visiblePages.some(
+        (page) =>
+          page.fileVersion === entry.fileVersion &&
+          keyFor(page.path, page) === key,
+      )
     );
   }
 
@@ -702,6 +751,11 @@ export class ReadFileLoopGuard {
   ) {
     const key = keyFor(filePath, args);
     let entry = this.progress.get(key);
+    const savedReadback = this.canRestoreSavedRead(filePath, args, entry);
+    if (savedReadback && entry.fileVersion !== fileVersion) {
+      this.savedReadbacks.delete(key);
+      return changedReadVersion();
+    }
     if (!entry || entry.fileVersion !== fileVersion) {
       entry = {
         fileVersion,
@@ -720,6 +774,14 @@ export class ReadFileLoopGuard {
     }
     let page = readPage(args);
     if (page.error || !page.readSpan) return page;
+    if (savedReadback && page.sourceRecovery) {
+      // Source-container recovery can expand a small request into a whole
+      // draft. Rebuild the last confirmed bounded prefix with the same reader.
+      const limit = this.savedReadbacks.get(key).prefixLines;
+      if (args.offset === 1 && limit && limit < args.limit)
+        page = readPage({ ...args, limit });
+      if (page.error || !page.readSpan) return page;
+    }
     if (this.canRecoverEdit(filePath, args)) {
       this.editRecoveryReads.get(key).used = true;
       // The authorized read implementation has already refreshed stat/content.
@@ -869,6 +931,17 @@ export class ReadFileLoopGuard {
       // rescans and subsequent repeats recover automatically, including when
       // the model varies offset/limit inside an already covered region.
       const independentRestore = explicitRange && canRestoreSection(page, args);
+      // Reserve synchronously, even if the safe reader cannot fit a complete
+      // statement inside the requested section. Failed projections must not
+      // turn into an unlimited retry channel.
+      if (savedReadback && !independentRestore) this.savedReadbacks.delete(key);
+      const restoreSaved =
+        savedReadback &&
+        !independentRestore &&
+        page.range?.startLine === args.offset &&
+        page.range.endLine - args.offset < args.limit &&
+        !wouldOmitReadFileContent(page) &&
+        !this.isPageVisible(page);
       const restoring =
         independentRestore ||
         (this.visiblePages !== null &&
@@ -877,11 +950,14 @@ export class ReadFileLoopGuard {
       const fingerprint = rereadFingerprint(span, restoring);
       if (
         targeted &&
-        !entry.rereads.has(fingerprint) &&
-        (entry.rereads.size < 3 || independentRestore)
+        (restoreSaved ||
+          (!entry.rereads.has(fingerprint) &&
+            (entry.rereads.size < 3 || independentRestore)))
       ) {
-        entry.rereads.set(fingerprint, page.range);
-        reread = fingerprint;
+        if (!restoreSaved) {
+          entry.rereads.set(fingerprint, page.range);
+          reread = fingerprint;
+        }
         page.readRecovery = {
           action: restoring ? "context-restore" : "targeted-review",
         };
@@ -1349,6 +1425,7 @@ export class ReadFileLoopGuard {
     return (
       entry?.summary?.reachedEnd === false ||
       (entry.rereads.size < 3 && targeted) ||
+      this.canRestoreSavedRead(filePath, args, entry) ||
       (this.visiblePages !== null &&
         independentSection(entry, args.offset, args.limit))
     );

@@ -910,6 +910,104 @@ describe("ReadFileLoopGuard recovery", () => {
     },
   );
 
+  it.each([true, false])(
+    "keeps a cut JS readback within bounds (safe prefix delivered: %s)",
+    (prefix) => {
+      const { guard, read } = fixture({ maxChars: 16000 });
+      const path = "/work/draft.js";
+      const lines = Array.from(
+        { length: 105 },
+        (_, i) => "  // saved line " + (i + 1),
+      );
+      lines[0] = "function renderColors() {";
+      lines[78] = "  render([";
+      lines[79] = '    ["first", "red"],';
+      lines[80] = '    ["second", "green"],';
+      lines[81] = "  ]);";
+      lines[104] = "}";
+      const text = lines.join("\n");
+      const show = (page) => {
+        guard.observeVisibleMessages([{ role: "tool", content: page }]);
+        guard.observeVisibleMessages([]);
+      };
+      guard.observeVisibleMessages([]);
+      guard.invalidateFile(path, "v1");
+      if (prefix)
+        show(read({ path, encoding: "utf8", offset: 1, limit: 64 }, text));
+      show(read({ path, encoding: "utf8", offset: 65, limit: 80 }, text));
+      show(read({ path, offset: 2, limit: 39 }, text));
+      show(read({ path, offset: 41, limit: 28 }, text));
+      const args = { path, encoding: "utf8", offset: 1, limit: 80 };
+      const expanded = read(args, text);
+      expect(expanded.range.endLine).toBe(105);
+      expect(expanded.sourceRecovery.requestedRange.endLine).toBe(80);
+      show(expanded);
+      expect(guard.canContinue(path, args)).toBe(true);
+      const saved = read(args, text);
+      if (!prefix) {
+        expect(saved.contentOmitted).toBe(true);
+        expect(saved.content).toBeUndefined();
+        expect(guard.canContinue(path, args)).toBe(false);
+        return;
+      }
+      expect(saved.range.endLine).toBe(64);
+      expect(saved.content).toBe(lines.slice(0, 64).join("\n"));
+      expect(saved.nextRead).toMatchObject({ fileVersion: "v1", offset: 65 });
+      expect(saved.readProgress.newContent).toBe(false);
+      expect(guard.canContinue(path, args)).toBe(false);
+      show(saved);
+      expect(guard.canContinue(path, args)).toBe(false);
+    },
+  );
+
+  it("does not register a saved prefix without a file version", () => {
+    const { guard } = fixture();
+    const path = "/work/report.md";
+    const args = { path, offset: 1, limit: 10 };
+    guard.observeVisibleMessages([]);
+    guard.invalidateFile(path);
+    const page = guard.read(args, { filePath: path }, (request) =>
+      buildReadFilePage(document, request, { filePath: path, maxChars: 2600 }),
+    );
+    guard.observeVisibleMessages([{ role: "tool", content: page }]);
+    expect(guard.savedReadbacks.size).toBe(0);
+  });
+
+  it.each(["ordinary", "unrelated", "stale", "changed"])(
+    "keeps exhausted review limits on %s file versions",
+    (kind) => {
+      const { guard, read } = fixture({ maxChars: 16000 });
+      const file = "/work/report.md";
+      const args = { offset: 1, limit: 20 };
+      guard.observeVisibleMessages([]);
+      if (kind === "ordinary") guard.invalidateFile(file);
+      else if (kind === "unrelated")
+        guard.invalidateFile("/work/other.md", "v1");
+      else guard.invalidateFile(file, kind === "stale" ? "v0" : "v1");
+      for (const request of [
+        {},
+        { offset: 1, limit: 12 },
+        { offset: 13, limit: 23 },
+        args,
+      ]) {
+        const page = read(request);
+        guard.observeVisibleMessages([{ role: "tool", content: page }]);
+        guard.observeVisibleMessages([]);
+      }
+      expect(guard.canContinue(file, { ...args, fileVersion: "v0" })).toBe(
+        false,
+      );
+      expect(guard.canContinue(file, { ...args, column: 2 })).toBe(false);
+      expect(guard.canContinue(file, args)).toBe(kind === "changed");
+      if (kind === "changed") {
+        const changed = read(args, "replacement", "v2");
+        expect(changed.code).toBe("CC_READ_FILE_VERSION_CHANGED");
+        expect(changed.content).toBeUndefined();
+        expect(guard.canContinue(file, args)).toBe(false);
+      } else expect(read(args).contentOmitted).toBe(true);
+    },
+  );
+
   it("restores the independently located pricing section after earlier focused reads and context loss", () => {
     const { guard, read } = fixture({ maxChars: 100000 });
     const source = Array.from(

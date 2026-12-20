@@ -4764,10 +4764,20 @@ const _fileObservedMtimes = new Map();
 /** Record the current mtime of a file the agent just read or wrote. */
 function _recordFileObservation(filePath, fsImpl = fs) {
   try {
-    _fileObservedMtimes.set(filePath, fsImpl.statSync(filePath).mtimeMs);
+    const stat = fsImpl.statSync(filePath);
+    _fileObservedMtimes.set(filePath, stat.mtimeMs);
+    return stat;
   } catch {
     /* best-effort — a stat failure just means no freshness baseline */
   }
+}
+
+function recordVerifiedWrite(filePath, guard, fileMutationScope) {
+  const stat = _recordFileObservation(filePath);
+  guard?.invalidateFile?.(
+    filePath,
+    fileMutationScope && stat ? textFileVersion(stat) : undefined,
+  );
 }
 
 /**
@@ -6258,8 +6268,7 @@ async function executeToolInner(
           )
         : writeFileVerified(filePath, args.content);
       if (wrote.error) return attachDescriptor(wrote);
-      readFileLoopGuard?.invalidateFile?.(filePath);
-      _recordFileObservation(filePath);
+      recordVerifiedWrite(filePath, readFileLoopGuard, fileMutationScope);
       return attachDescriptor(
         await _withSubtreeInstructions(
           await _withPostEditDiagnostics(
@@ -6468,8 +6477,7 @@ async function executeToolInner(
           )
         : writeFileVerified(filePath, newContent);
       if (wrote.error) return attachDescriptor(wrote);
-      readFileLoopGuard?.invalidateFile?.(filePath);
-      _recordFileObservation(filePath);
+      recordVerifiedWrite(filePath, readFileLoopGuard, fileMutationScope);
       return attachDescriptor(
         await _withSubtreeInstructions(
           await _withPostEditDiagnostics(
@@ -6573,8 +6581,7 @@ async function executeToolInner(
           )
         : writeFileVerified(filePath, result.content);
       if (wrote.error) return attachDescriptor(wrote);
-      readFileLoopGuard?.invalidateFile?.(filePath);
-      _recordFileObservation(filePath);
+      recordVerifiedWrite(filePath, readFileLoopGuard, fileMutationScope);
       return attachDescriptor(
         await _withSubtreeInstructions(
           await _withPostEditDiagnostics(
