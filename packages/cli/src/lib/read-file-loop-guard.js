@@ -19,6 +19,7 @@ import {
 const MAX_FILES = 12;
 const MAX_UNDELIVERED_READS = 6;
 const MAX_DELIVERY_SEARCH_OBSERVATIONS = 256;
+const DELIVERY_REUSE_HINT_INTERVAL = 3;
 const SEARCH_HINT_LIMIT = 1600;
 const READ_PROGRESS_HEADER =
   "[Current run file read progress — survives context compaction]\n";
@@ -217,6 +218,7 @@ function deliverySearchObservations(args, result) {
       ? result.matches.map(({ offset, line, column, text }) => [
           "match",
           file,
+          result.fileVersion ?? null,
           encoding,
           offset,
           line,
@@ -227,6 +229,7 @@ function deliverySearchObservations(args, result) {
           [
             "miss",
             file,
+            result.fileVersion ?? null,
             encoding,
             args.pattern,
             args.regex === true,
@@ -246,6 +249,7 @@ export class ReadFileLoopGuard {
     this.progress = new Map();
     this.repeatedBatches = 0;
     this.repeatedSearchBatches = 0;
+    this.deliveryReuseBatches = 0;
     this.recoveryOfferedAt = 0;
     this.batch = null;
     this.largeOutputs = new Set();
@@ -1142,8 +1146,10 @@ export class ReadFileLoopGuard {
       const unseen = observations.filter(
         (key) => !this.deliverySearches.has(key),
       );
-      if (unseen.length === 0) this.batch.repeatedSearch = true;
-      else this.batch.freshSearch = true;
+      if (unseen.length === 0) {
+        this.batch.repeatedSearch = true;
+        if (result.matches?.length) this.batch.reusedEvidence = true;
+      } else this.batch.freshSearch = true;
       // The same source match may carry a different, still valid page when
       // search context changes. Track its cursor separately from progress.
       const cursors = new Map();
@@ -1198,6 +1204,16 @@ export class ReadFileLoopGuard {
       }
       if (result?.readRecovery?.action === "edit-anchor-refresh")
         this.batch.advanced = true;
+      if (
+        deliverySearchArgs &&
+        result?.readRecovery?.action === "context-restore" &&
+        result.readProgress?.newContent === false
+      ) {
+        // Restoring an evicted page is useful, but it is not new coverage.
+        this.batch.restoredPage = true;
+        this.batch.reusedEvidence = true;
+        return;
+      }
       if (result?.readRecovery?.action === "context-restore")
         this.batch.advanced = true;
       if (result?.readRecovery?.action === "delivery-retry")
@@ -1255,7 +1271,20 @@ export class ReadFileLoopGuard {
 
   finishBatch() {
     if (!this.batch) return;
-    if (this.batch.advanced || this.batch.substantive) {
+    // Mixed searches can legitimately reveal new hits. A reminder after
+    // sustained reuse is advisory only, independent of admission and stalls.
+    this.deliveryReuseBatches =
+      this.batch.reusedEvidence &&
+      !this.batch.advanced &&
+      !this.batch.substantive
+        ? this.deliveryReuseBatches + 1
+        : 0;
+    // An authorized restore must still break the hard duplicate streak.
+    if (
+      this.batch.advanced ||
+      this.batch.substantive ||
+      this.batch.restoredPage
+    ) {
       this.repeatedBatches = 0;
       this.repeatedSearchBatches = 0;
       this.recoveryOfferedAt = 0;
@@ -1326,6 +1355,11 @@ export class ReadFileLoopGuard {
   }
 
   get recoveryHint() {
+    if (
+      this.deliveryReuseBatches > 0 &&
+      this.deliveryReuseBatches % DELIVERY_REUSE_HINT_INTERVAL === 0
+    )
+      return "Several turns revisited source already delivered. If the evidence supports an authorized change, save a reviewable part now or correct the existing draft, then verify it. For missing facts use a focused lookup or the exact next page. Do not guess or claim unfinished work is complete.";
     if (this.repeatedSearchBatches && !this.repeatedBatches)
       return "The same file searches returned previously seen evidence. Use the matching source already in context to make the requested change or verify the saved work. If a fact is missing, identify it before another targeted lookup.";
     return this.repeatedBatches >= 1

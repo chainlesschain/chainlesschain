@@ -51,6 +51,7 @@ import {
 import { CANDIDATE_PREFLIGHT_CONTINUATION } from "../src/lib/native-candidate-execution-preflight.js";
 import { deriveLegacyWindowsTarTree } from "./verify01-legacy-windows-tar.mjs";
 import { attestBudgetRejection } from "./verify01-native-verified-repair.mjs";
+import { nativeLkOutputEvidence } from "./verify01-lk-output-interruption.mjs";
 import {
   GRADLE_MAVEN_DNS,
   GRADLE_MAVEN_DNS_MESSAGE,
@@ -892,6 +893,13 @@ export async function checkNativeCampaign({
     } catch (error) {
       row.failure = error.message;
     }
+    const interruption = nativeLkOutputEvidence(
+      input,
+      summary,
+      row,
+      packageManifest,
+    );
+    if (interruption) row.lkOutputInterruption = interruption;
     row.finishedAt = new Date().toISOString();
     save(`${sample.id}/result.json`, row);
     save("summary.json", summary);

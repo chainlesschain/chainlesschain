@@ -10,6 +10,7 @@ import {
   nativeMavenDnsEvidence,
 } from "./verify01-native-task-checker.mjs";
 import { loadNativePackageSet } from "./verify01-native-task-campaign.mjs";
+import { verifiedLkOutputEvidence } from "./verify01-lk-output-interruption.mjs";
 import { DIAGNOSTIC } from "./verify01-volcengine-task-diagnostic.mjs";
 import {
   assertNativeTaskEditionPair,
@@ -479,7 +480,14 @@ export function collectNativeAcceptance({
         );
       }
       const terminal = row.model?.final;
-      const providerInterrupted = isExternalProviderFailure(row.brokerStatus);
+      const lkOutputInterruption = verifiedLkOutputEvidence(
+        summary,
+        row,
+        packages,
+      );
+      const providerInterrupted =
+        Boolean(lkOutputInterruption) ||
+        isExternalProviderFailure(row.brokerStatus);
       const observation = deliveryObservation(row);
       const allowanceExhausted =
         ((row.brokerStatus?.passed === false &&
@@ -551,7 +559,8 @@ export function collectNativeAcceptance({
         ...(row.gradlePreparation
           ? { gradlePreparation: row.gradlePreparation }
           : {}),
-        ...(allowanceExhausted || row.gradlePreparation
+        ...(lkOutputInterruption ? { lkOutputInterruption } : {}),
+        ...(allowanceExhausted || row.gradlePreparation || lkOutputInterruption
           ? {
               physicalRequestsStarted: row.brokerStatus.physicalRequestsStarted,
               usageCompleteRequests: row.brokerStatus.usageCompleteRequests,

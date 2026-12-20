@@ -505,6 +505,89 @@ describe("ReadFileLoopGuard recovery", () => {
       { path: file, column: 1, ...page.nextRead },
     ]);
   });
+  it("keeps delivery restores separate from duplicate and new evidence", () => {
+    const guard = new ReadFileLoopGuard();
+    const path = "/work/view.js";
+    const hit = { offset: 10, line: 2, column: 1, text: "value" };
+    function search(fileVersion, match = hit) {
+      guard.startBatch();
+      guard.record(
+        "search_files",
+        { path, fileVersion, matches: [match] },
+        false,
+        { path, pattern: "value" },
+      );
+      guard.finishBatch();
+    }
+    search("v1");
+    search("v1");
+    expect(guard.repeatCount).toBe(1);
+    // One repeated search plus two restores yields a reminder, not a pause.
+    for (let i = 0; i < 2; i++) {
+      guard.startBatch();
+      guard.record(
+        "read_file",
+        {
+          path,
+          fileVersion: "v1",
+          content: "value",
+          readRecovery: { action: "context-restore" },
+          readProgress: { newContent: false },
+        },
+        false,
+        { path, offset: i + 1, limit: 1 },
+      );
+      guard.finishBatch();
+      expect(guard.repeatCount).toBe(0);
+      expect(guard.takeRecoveryTurn()).toBe(false);
+      expect(guard.stalled).toBe(false);
+    }
+    expect(guard.recoveryHint).toContain("reviewable");
+    search("v2");
+    expect(guard.repeatCount).toBe(0);
+    expect(guard.recoveryHint).toBeNull();
+    search("v2");
+    expect(guard.repeatCount).toBe(1);
+    search("v2", { ...hit, offset: 72, line: 10 });
+    expect(guard.repeatCount).toBe(0);
+  });
+
+  it("does not suggest edits on read-only restores or when a new page advances delivery", () => {
+    const guard = new ReadFileLoopGuard();
+    const page = {
+      path: "/work/report.md",
+      content: "first",
+      readRecovery: { action: "context-restore" },
+      readProgress: { newContent: false },
+    };
+    for (let i = 0; i < 3; i++) {
+      guard.startBatch();
+      guard.record("read_file", page, false);
+      guard.finishBatch();
+    }
+    expect(guard.recoveryHint).toBeNull();
+    const args = { path: page.path, offset: 1, limit: 1 };
+    for (let i = 0; i < 3; i++) {
+      guard.startBatch();
+      guard.record("read_file", page, false, args);
+      if (i === 2) {
+        guard.record(
+          "read_file",
+          {
+            path: page.path,
+            content: "second",
+            readProgress: { newContent: true },
+          },
+          false,
+          { ...args, offset: 2 },
+        );
+      }
+      guard.finishBatch();
+    }
+    expect(guard.recoveryHint).toBeNull();
+    expect(guard.takeRecoveryTurn()).toBe(false);
+  });
+
   it("recognizes the same search hits across result caps and context widths", () => {
     const guard = new ReadFileLoopGuard();
     const first = { offset: 9401, line: 275, column: 1, text: "drawPreview" };

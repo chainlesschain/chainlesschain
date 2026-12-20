@@ -1283,6 +1283,109 @@ it("does not send a 73rd request after an unchanged delivery on the real loopbac
   });
 });
 
+async function driveNativeDelivery(entry, allowedTools, maxTurns) {
+  const output = [];
+  const options = {
+    cwd: workspace,
+    provider: "deepseek",
+    model: "deepseek-chat",
+    apiKey: "fixture",
+    baseUrl: "https://native-recovery.invalid/v1",
+    prompt: "Write independent tests.",
+    permissionMode: "acceptEdits",
+    hermeticExecution: true,
+    exactToolNames: true,
+    allowedTools,
+    deliveryPaths: ["test.js"],
+    persist: false,
+    ephemeral: true,
+    outputFormat: "stream-json",
+    stream: false,
+    maxTurns,
+    expandFileRefs: false,
+    slashMacros: false,
+    useRegisteredMcp: false,
+    projectMemory: false,
+  };
+  const deps = {
+    bootstrap: async () => ({ db: null }),
+    getApprovalGate: async () => null,
+    writeOut: (value) => output.push(value),
+    writeErr: () => {},
+  };
+  async function* input() {
+    yield JSON.stringify({ text: options.prompt }) + "\n";
+  }
+  const run =
+    entry === "cli"
+      ? await runAgentHeadless(options, deps)
+      : await runAgentHeadlessStream(withTestEvolutionIngress(options), {
+          ...deps,
+          input: input(),
+          agentLoop,
+        });
+  return { run, output, options };
+}
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "nudges %s delivery after mixed searches without restricting useful reads or edits",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    fs.writeFileSync(
+      path.join(workspace, "source.txt"),
+      "anchor\none\ntwo\nthree\n",
+    );
+    const lookup = (turn, term) => ({
+      id: `search-${turn}-${term}`,
+      type: "function",
+      function: {
+        name: "search_files",
+        arguments: JSON.stringify({ path: "source.txt", pattern: term }),
+      },
+    });
+    replies = [null, "one", "two", "three"].map((term, turn) => ({
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        lookup(turn, "anchor"),
+        ...(term ? [lookup(turn, term)] : []),
+      ],
+    }));
+    replies.push(write(), { role: "assistant", content: "Written." });
+    const { run, output, options } = await driveNativeDelivery(
+      entry,
+      ["read_file", "search_files", "write_file"],
+      30,
+    );
+    expect(run.exitCode).toBe(0);
+    const nudged = (request) =>
+      request.messages.some(
+        (message) =>
+          message.role === "system" && message.content.includes("reviewable"),
+      );
+    expect(requests.slice(0, 4).some(nudged)).toBe(false);
+    expect(nudged(requests[4])).toBe(true);
+    expect(requests[4].tools.map((tool) => tool.function.name)).toEqual(
+      expect.arrayContaining(["read_file", "search_files", "write_file"]),
+    );
+    expect(nudged(requests[5])).toBe(false);
+    expect(fs.readFileSync(path.join(workspace, "test.js"), "utf8")).toBe(
+      "// independent candidate\n",
+    );
+    const trace = inspectModelTrace(output.join(""), ["test.js"], workspace, {
+      expectedProvider: options.provider,
+      expectedModel: options.model,
+      allowSessionEnd: entry !== "cli",
+    });
+    expect(trace).toMatchObject({
+      pass: true,
+      settled: true,
+      scoped: true,
+      delivered: true,
+    });
+  },
+);
+
 it.each(["repeated searches", "repeated reads mixed with new searches"])(
   "interrupts %s during task recovery and resumes discovery after an edit",
   async (scenario) => {
@@ -1895,46 +1998,11 @@ it.each(["cli", "vscode", "jetbrains"])(
       },
       { role: "assistant", content: "Written." },
     ];
-    const output = [];
-    const options = {
-      cwd: workspace,
-      provider: "deepseek",
-      model: "deepseek-chat",
-      apiKey: "fixture",
-      baseUrl: "https://native-recovery.invalid/v1",
-      prompt: "Write independent tests.",
-      permissionMode: "acceptEdits",
-      hermeticExecution: true,
-      exactToolNames: true,
-      allowedTools: ["edit_file", "write_file"],
-      deliveryPaths: ["test.js"],
-      persist: false,
-      ephemeral: true,
-      outputFormat: "stream-json",
-      stream: false,
-      maxTurns: 6,
-      expandFileRefs: false,
-      slashMacros: false,
-      useRegisteredMcp: false,
-      projectMemory: false,
-    };
-    const deps = {
-      bootstrap: async () => ({ db: null }),
-      getApprovalGate: async () => null,
-      writeOut: (value) => output.push(value),
-      writeErr: () => {},
-    };
-    async function* input() {
-      yield JSON.stringify({ text: options.prompt }) + "\n";
-    }
-    const run =
-      entry === "cli"
-        ? await runAgentHeadless(options, deps)
-        : await runAgentHeadlessStream(withTestEvolutionIngress(options), {
-            ...deps,
-            input: input(),
-            agentLoop,
-          });
+    const { run, output, options } = await driveNativeDelivery(
+      entry,
+      ["edit_file", "write_file"],
+      6,
+    );
     expect(run.exitCode).toBe(0);
     expect(requests).toHaveLength(3);
     expect(fs.readFileSync(path.join(workspace, "test.js"), "utf8")).toBe(

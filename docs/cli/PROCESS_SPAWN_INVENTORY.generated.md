@@ -734,10 +734,10 @@ Runtime audit: brokered: 218, audited-exemption: 47, non-executable: 49, unrevie
 | `packages/cli/scripts/verify01-native-task-campaign.mjs` | 995 | `execFileSync("git", args, {` |
 | `packages/cli/scripts/verify01-native-task-campaign.mjs` | 1076 | `const committed = execFileSync("git", ["show", `${sourceSha}:${file}`], {` |
 | `packages/cli/scripts/verify01-native-task-checker.mjs` | 14 | `import { execFileSync } from "node:child_process";` |
-| `packages/cli/scripts/verify01-native-task-checker.mjs` | 519 | `execFileSync("git", ["rev-parse", "HEAD"], {` |
-| `packages/cli/scripts/verify01-native-task-checker.mjs` | 601 | `execFileSync("docker", ["image", "inspect", imageId], { encoding: "utf8" }),` |
-| `packages/cli/scripts/verify01-native-task-checker.mjs` | 623 | `execFileSync(` |
-| `packages/cli/scripts/verify01-native-task-checker.mjs` | 775 | `execFileSync(` |
+| `packages/cli/scripts/verify01-native-task-checker.mjs` | 520 | `execFileSync("git", ["rev-parse", "HEAD"], {` |
+| `packages/cli/scripts/verify01-native-task-checker.mjs` | 602 | `execFileSync("docker", ["image", "inspect", imageId], { encoding: "utf8" }),` |
+| `packages/cli/scripts/verify01-native-task-checker.mjs` | 624 | `execFileSync(` |
+| `packages/cli/scripts/verify01-native-task-checker.mjs` | 776 | `execFileSync(` |
 | `packages/cli/scripts/verify01-native-toolchain-prepare.mjs` | 6 | `import { execFileSync } from "node:child_process";` |
 | `packages/cli/scripts/verify01-native-toolchain-prepare.mjs` | 229 | `execFileSync("git", ["-C", repository, ...args], {` |
 | `packages/cli/scripts/verify01-native-toolchain.mjs` | 7 | `import { execFileSync } from "node:child_process";` |
