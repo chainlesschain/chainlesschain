@@ -3,6 +3,19 @@
   "releases": [
     {
       "productVersion": null,
+      "cliVersion": "0.166.195",
+      "cliVersions": ["0.166.195"],
+      "date": "2026-12-20",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.195 (candidate, 2026-12-20)",
+          "body": "- Return usable pagination guidance in duplicate reads and retained file progress. Preserve targeted reads after compaction and avoid suggesting a cursor that recovery has paused.\n- Require a wallet passphrase. Use masked prompts in terminals or standard input for automation, and keep credential options out of skill agents that have no private input channel.\n- Generate valid Web3 skill examples and refresh the wallet creation help shown by lazy-loaded commands.\n- Require a real early cutoff in the transcript history regression and a real form submission in the structured-question acceptance checks."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
       "cliVersion": "0.166.194",
       "cliVersions": ["0.166.194"],
       "date": "2026-12-20",
