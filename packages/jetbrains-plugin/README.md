@@ -2,11 +2,15 @@
 
 ## Release compatibility
 
-Plugin **0.4.244** recommends `chainlesschain@0.166.194`. [Upload verified](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977875) · [Source `f303342f7a`](https://github.com/chainlesschain/chainlesschain/commit/f303342f7ad0e421e8334459bfd29cdb337fd2c1). Marketplace approval is pending. If you already have this build, run `npm i -g chainlesschain@0.166.194 --registry https://registry.npmjs.org`, restart the IDE, and run `cc doctor`.
+Plugin **0.4.245** recommends `chainlesschain@0.166.195`. Run `npm i -g chainlesschain@0.166.195 --registry https://registry.npmjs.org`, restart the IDE, and run `cc doctor`. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide/versions) · [CLI upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-20-195.html)
+
+## Previous public release 0.4.244
+
+Plugin **0.4.244** recommends `chainlesschain@0.166.194`. [Download 0.4.244](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239550) · [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977875)
 
 This build forwards the requested scope in `/review` to chat. It compares saved contents with the editor document and reports save failures. Check the editor buffer before retrying a failed save. [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-20-194.html)
 
-## Latest verified Marketplace download (0.4.243)
+## Previous public release 0.4.243
 
 Plugin **0.4.243** recommends `chainlesschain@0.166.193`. Install with `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org`, restart the IDE, and run `cc doctor`. [Download 0.4.243](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50439803895/attempts/2)
 

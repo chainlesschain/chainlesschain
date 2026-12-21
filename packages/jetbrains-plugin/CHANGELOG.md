@@ -1,5 +1,9 @@
 # Changelog — ChainlessChain IDE Bridge (JetBrains)
 
+## [0.4.245] - 2026-12-21
+
+- Recommend CLI 0.166.195 for installation and upgrades.
+
 ## [0.4.244] - 2026-12-20
 
 - Verify saved contents against the editor and report failed saves. Pass the requested review scope to chat.

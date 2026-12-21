@@ -1,5 +1,9 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
+## [0.37.231] - 2026-12-21
+
+- Recommend CLI 0.166.195 for installation and upgrades.
+
 ## [0.37.230] - 2026-12-20
 
 - Count verified saves in multi-file reviews and preserve unsaved buffers when a save fails.
