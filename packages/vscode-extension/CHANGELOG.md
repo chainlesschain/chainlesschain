@@ -1,5 +1,9 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
+## [0.37.233] - Unreleased
+
+- Show incomplete directory searches and their retained result counts in chat.
+
 ## [0.37.232] - 2026-12-22
 
 - Run **Review Git Snapshot (Read-Only)** from the Command Palette to review working tree changes, staged changes, a base branch or a revision range. The report identifies skipped files and unverified findings.
