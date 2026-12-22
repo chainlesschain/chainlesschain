@@ -91,7 +91,7 @@ describe("review input and execution boundaries", () => {
         let names = "";
         const deps = fixture(
           vi.fn((args) => {
-            if (args[0] === "rev-parse") return "true";
+            if (args[0] === "rev-parse") return fakeRef(args);
             if (args[0] === "diff") return "";
             expect(args).toEqual([
               "ls-files",
@@ -159,11 +159,11 @@ describe("review input and execution boundaries", () => {
 
   it("uses the same pathspec before verifying or anchoring model-supplied files", async () => {
     const git = vi.fn((args) => {
-      if (args[0] === "rev-parse") return "true";
+      if (args[0] === "rev-parse") return fakeRef(args);
       if (args[0] === "ls-files") return "";
-      if (!args.includes("--name-only")) return "patch";
-      expect(args).toEqual(["diff", "--name-only", "-z", "HEAD", "--", "src/"]);
-      return "src/ok.js\0";
+      expect(args.slice(-3)).toEqual([HEAD, "--", "src/"]);
+      expect(args).toContain("--raw");
+      return rawPatch("src/ok.js", true);
     });
     const deps = { ...fixture(git), readFileSync: vi.fn() };
     deps.runAgentHeadless.mockResolvedValue({
@@ -313,10 +313,27 @@ describe("buildReviewPrompt", () => {
   });
 });
 
+const HEAD = "a".repeat(40);
+const BASE = "b".repeat(40);
+const fakeRef = (args) =>
+  args.includes("--show-prefix")
+    ? ""
+    : args.includes("--is-inside-work-tree")
+      ? "true"
+      : args.at(-1) === "HEAD^{commit}"
+        ? HEAD
+        : BASE;
+function rawPatch(file, deleted = false) {
+  return `:100644 ${deleted ? "000000" : "100644"} ${BASE} ${deleted ? "0".repeat(40) : HEAD} ${deleted ? "D" : "M"}\0${file}\0\0diff --git a/${file} b/${file}\n@@ -1 +1,3 @@\n-old\n+a\n+b\n+c\n`;
+}
 /** A fake git that answers diff / stat / ls-files from a fixture. */
 function makeGit({ diff = "patch", stat = "1 file", untracked = "" } = {}) {
   return vi.fn((args) => {
-    if (args[0] === "rev-parse") return "true";
+    if (args[0] === "rev-parse") return fakeRef(args);
+    if (args[0] === "merge-base") return BASE;
+    if (args[0] === "cat-file") return args[1] === "-s" ? "6" : "a\nb\nc\n";
+    if (args.includes("--raw"))
+      return !diff || untracked ? "" : rawPatch("a.js");
     if (args[0] === "ls-files") return untracked;
     if (args[0] === "diff") return args.includes("--stat") ? stat : diff;
     return "";
@@ -583,8 +600,9 @@ describe("runReviewComment", () => {
   const prJson = JSON.stringify({
     number: 12,
     baseRefName: "main",
+    baseRefOid: BASE,
     headRefName: "feat",
-    headRefOid: "deadbeef",
+    headRefOid: HEAD,
     url: "https://gh/pr/12",
   });
   const commentDeps = (over = {}) => ({
@@ -613,7 +631,10 @@ describe("runReviewComment", () => {
     const diffCall = deps.git.mock.calls.find(
       (c) => c[0][0] === "diff" && !c[0].includes("--stat"),
     );
-    expect(diffCall[0]).toEqual(["diff", "--end-of-options", "main...HEAD"]);
+    expect(diffCall[0].slice(-3)).toEqual([BASE, HEAD, "--"]);
+    expect(deps.git).toHaveBeenCalledWith(["merge-base", "--all", BASE, HEAD], {
+      cwd: "/repo",
+    });
     // ran read-only (plan mode)
     expect(deps.runAgentHeadless.mock.calls[0][0].permissionMode).toBe("plan");
   });
@@ -658,9 +679,9 @@ describe("runReviewComment", () => {
       isError: true,
       exitCode: 1,
     });
-    expect(deps.git.mock.calls.find(([args]) => args[0] === "diff")[0]).toEqual(
-      ["diff", "--end-of-options", "main...HEAD", "--", "src/"],
-    );
+    expect(
+      deps.git.mock.calls.find(([args]) => args[0] === "diff")[0].slice(-4),
+    ).toEqual([BASE, HEAD, "--", "src/"]);
   });
 
   it("returns empty when the PR diff is empty", async () => {

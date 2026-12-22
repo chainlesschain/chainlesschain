@@ -245,6 +245,65 @@ it.each([
   },
 );
 
+it.each(["cli", "vscode", "jetbrains"])(
+  "checks declared ESM imports and explains unsupported references in the %s recovery entry",
+  async (entry) => {
+    const file = "sample.test.js";
+    fs.writeFileSync(path.join(workspace, file), "// placeholder\n");
+    fs.writeFileSync(
+      path.join(workspace, "lib.mjs"),
+      "throw Error('do not run'); export const start=1;\n",
+    );
+    vi.stubEnv("CC_FORMAL_QUALITY_EVAL_ALLOWED_FILES", JSON.stringify([file]));
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    vi.stubEnv("CC_VERIFY01_RECOVERY_POLICY", "native-delivery-recovery-v8");
+    const { publish } = await installMeter(12);
+    replies = [
+      write(file, "import {create} from './lib.mjs';import('./other.js');\n"),
+      write(file, "import {start} from './lib.mjs';\n"),
+      { role: "assistant", content: "Done." },
+    ].map((reply, i) => () => {
+      publish(i + 1);
+      return reply;
+    });
+    const { output, run } = await driveNativeDelivery(
+      entry,
+      ["read_file", "write_file"],
+      12,
+      [file],
+    );
+    expect(run.exitCode).toBe(0);
+    const events = output
+      .join("")
+      .trim()
+      .split("\n")
+      .map((row) => JSON.parse(row));
+    const warnings = events.filter(
+      (e) => e.kind === "candidate-static-preflight-checkpoint",
+    );
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0].issues).toEqual([
+      {
+        path: file,
+        code: "missing-named-export",
+        name: "create",
+        dependency: "lib.mjs",
+        line: 1,
+      },
+    ]);
+    const checks = events.filter((e) => e.kind === "candidate-import-coverage");
+    expect(checks[0].importCoverage).toContainEqual(
+      expect.objectContaining({ reason: "dynamic-import" }),
+    );
+    expect(checks.at(-1).importCoverage).toEqual([
+      expect.objectContaining({ status: "checked", dependency: "lib.mjs" }),
+    ]);
+    expect(JSON.stringify(requests[1])).toContain("missing-named-export");
+    expect(JSON.stringify(requests[2])).not.toContain("missing-named-export");
+    expect(JSON.stringify(requests)).not.toContain("do not run");
+  },
+);
+
 it("retains a terminal static warning after interim reads of an invalid draft", async () => {
   const file = "example.spec.js";
   const absolute = path.join(workspace, file);
@@ -1439,7 +1498,12 @@ it("does not send a 73rd request after an unchanged delivery on the real loopbac
   });
 });
 
-async function driveNativeDelivery(entry, allowedTools, maxTurns) {
+async function driveNativeDelivery(
+  entry,
+  allowedTools,
+  maxTurns,
+  deliveryPaths = ["test.js"],
+) {
   const output = [];
   const options = {
     cwd: workspace,
@@ -1452,7 +1516,7 @@ async function driveNativeDelivery(entry, allowedTools, maxTurns) {
     hermeticExecution: true,
     exactToolNames: true,
     allowedTools,
-    deliveryPaths: ["test.js"],
+    deliveryPaths,
     persist: false,
     ephemeral: true,
     outputFormat: "stream-json",

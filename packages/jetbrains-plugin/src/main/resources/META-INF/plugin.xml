@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>com.chainlesschain.ide</id>
     <name>ChainlessChain IDE Bridge</name>
-  <version>0.4.245</version>
+  <version>0.4.246</version>
     <vendor url="https://github.com/chainlesschain/chainlesschain">ChainlessChain</vendor>
 
     <description><![CDATA[
@@ -283,6 +283,10 @@
         </action>
         <action id="chainlesschain.ide.OpenDashboard"
                 class="com.chainlesschain.ide.intellij.OpenDashboardAction">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="chainlesschain.review.Snapshot"
+                class="com.chainlesschain.ide.intellij.SnapshotReviewAction">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
         <action id="chainlesschain.team.Monitor"

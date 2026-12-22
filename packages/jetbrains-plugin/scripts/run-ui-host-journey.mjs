@@ -231,6 +231,17 @@ export function createFakeCliEnvironment(
     );
   }
 
+  // Shell-free Windows launches resolve npm's JS entry next to the shim.
+  if (process.platform === "win32") {
+    const bin = path.join(fakeBin, "node_modules", "chainlesschain", "bin");
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(
+      path.join(bin, "chainlesschain.js"),
+      `import(${JSON.stringify(pathToFileURL(fixtureScript).href)});\n`,
+      { flag: "wx" },
+    );
+  }
+
   const canonicalRoot =
     baseEnvironment.CC_UI_CONVERSATION_RECOVERY === "1"
       ? mkdtempSync(path.join(os.tmpdir(), "cc-jb-canonical-"))

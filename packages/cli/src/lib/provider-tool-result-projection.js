@@ -132,7 +132,7 @@ function deduplicatePageHint(hint, page) {
     : hint;
 }
 
-export function projectProviderToolResults(messages, tracker) {
+export function projectProviderToolResults(messages, tracker, readProof) {
   const digests = uniqueReadDigests(messages, tracker);
   let calls = [];
   let projected = messages;
@@ -179,12 +179,14 @@ export function projectProviderToolResults(messages, tracker) {
       (key) => JSON.stringify(telemetry[key]?.args) === expectedArgs,
     );
     let changed = false;
-    if (
+    const trustedRead =
       recorded &&
       value.success !== false &&
+      recorded === readDigest(matches[0], message.content);
+    if (
+      trustedRead &&
       (telemetry.toolName === null || telemetry.toolName === fn.name) &&
       repeated.length === 2 &&
-      recorded === readDigest(matches[0], message.content) &&
       JSON.stringify(value) === message.content
     ) {
       for (const field of NULL_TELEMETRY_FIELDS) {
@@ -208,6 +210,88 @@ export function projectProviderToolResults(messages, tracker) {
       if (projected === messages) projected = messages.slice();
       projected[index] = { ...message, content: JSON.stringify(value) };
     }
+    if (readProof && trustedRead && fn.name === "read_file") {
+      readProof.set(
+        message.tool_call_id,
+        readDigest(matches[0], projected[index].content),
+      );
+    }
   }
   return projected;
+}
+
+// Run only AFTER selection: an earlier page may have been evicted. Keep the
+// canonical transcript, tool pairs, newest content, navigation and outcomes
+// intact. A page from another turn or an unproven call breaks the chain.
+export function foldSelectedReadPages(messages, proof) {
+  if (!proof?.size) return messages;
+  const pages = new Map();
+  const versions = new Map();
+  const duplicates = [];
+  let calls = [];
+  for (const [i, message] of messages.entries()) {
+    if (message.role === "assistant") {
+      calls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
+      continue;
+    }
+    if (message.role !== "tool") {
+      calls = [];
+      pages.clear();
+      versions.clear();
+      continue;
+    }
+    const call = calls.find((entry) => entry?.id === message.tool_call_id);
+    if (
+      !call ||
+      call.function?.name !== "read_file" ||
+      message.is_error ||
+      !proof.has(call.id) ||
+      proof.get(call.id) !== readDigest(call, message.content)
+    ) {
+      pages.clear();
+      continue;
+    }
+    const page = JSON.parse(message.content);
+    if (
+      !page.path ||
+      !page.fileVersion ||
+      page.subtreeInstructions?.length ||
+      page.contentOmitted ||
+      typeof page.content !== "string"
+    ) {
+      pages.clear();
+      continue;
+    }
+    if (versions.has(page.path) && versions.get(page.path) !== page.fileVersion)
+      pages.clear();
+    versions.set(page.path, page.fileVersion);
+    if (page.content.length < 512) continue;
+    const key = JSON.stringify([
+      page.path,
+      page.fileVersion,
+      page.range,
+      page.readSpan,
+      page.encoding,
+      page.hashed,
+      page.content,
+    ]);
+    const group = pages.get(key) || {};
+    if (group.last) duplicates.push({ ...group.last, group });
+    group.last = { index: i, page, id: call.id };
+    pages.set(key, group);
+  }
+  if (!duplicates.length) return messages;
+  const result = messages.slice();
+  for (const { index, page, group } of duplicates) {
+    result[index] = {
+      ...messages[index],
+      content: JSON.stringify({
+        ...page,
+        content: undefined,
+        contentOmitted: true,
+        samePageToolCallId: group.last.id,
+      }),
+    };
+  }
+  return result;
 }

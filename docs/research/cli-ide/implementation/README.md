@@ -2,6 +2,7 @@
 
 [返回 CLI / IDE 索引](../README.md)
 
+- [只读快照审阅、工具状态恢复、导入检查与用量复算（2026-12-22）](./cli-ide-codex-claude-progress-2026-12-22.md)
 - [审阅范围、保存、工具调用与长会话恢复（2026-12-20）](./cli-ide-codex-claude-progress-2026-12-20.md)
 - [Web 消息与审批、大文件续读和原生交付验收（2026-12-16）](./cli-ide-codex-claude-progress-2026-12-16.md)
 

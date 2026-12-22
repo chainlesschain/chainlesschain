@@ -12,7 +12,7 @@ const digest = (bytes) =>
   `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 const defaultReview = fileURLToPath(
   new URL(
-    "../__tests__/fixtures/model-catalog-review-2026-12-20.json",
+    "../__tests__/fixtures/model-catalog-review-2026-12-22.json",
     import.meta.url,
   ),
 );
@@ -75,7 +75,7 @@ function sourceIdentity(expectedSha) {
     "packages/cli/src/lib/llm-connection-probe.js",
     "packages/cli/src/lib/context-memory-kernel/provider-context.js",
     "packages/cli/src/commands/llm.js",
-    "packages/cli/__tests__/fixtures/model-catalog-review-2026-12-20.json",
+    "packages/cli/__tests__/fixtures/model-catalog-review-2026-12-22.json",
   ];
   const dirty =
     git(["status", "--porcelain", "--untracked-files=all", "--", ...inputs])
@@ -100,6 +100,7 @@ export function main(args = process.argv.slice(2)) {
       review: { type: "string" },
       codex: { type: "string" },
       claude: { type: "string" },
+      "claude-notes": { type: "string" },
       output: { type: "string" },
       "expected-sha": { type: "string" },
       "fail-on-drift": { type: "boolean", default: false },
@@ -108,9 +109,29 @@ export function main(args = process.argv.slice(2)) {
   });
   const review = readInput(values.review || defaultReview);
   const captured = Object.fromEntries(
-    ["codex", "claude"]
-      .filter((key) => values[key])
-      .map((key) => [key, readInput(values[key])]),
+    Object.entries({
+      codex: values.codex,
+      claude: values.claude,
+      claudeNotes: values["claude-notes"],
+    })
+      .filter(([, file]) => file)
+      .map(([key, file]) => {
+        const input = readInput(file);
+        // The source describes the expected origin of supplied bytes. Only
+        // the workflow fetches them, offline replay cannot attest a download.
+        input.binding.capturedAt = new Date().toISOString();
+        input.binding.expectedSource =
+          key === "codex"
+            ? input.text.trimStart().startsWith("<")
+              ? "https://developers.openai.com/codex/changelog"
+              : "https://api.github.com/repos/openai/codex/releases/latest"
+            : key === "claude" &&
+                (values["claude-notes"] ||
+                  input.text.trimStart().startsWith("{"))
+              ? "https://api.github.com/repos/anthropics/claude-code/releases/latest"
+              : "https://code.claude.com/docs/en/changelog.md";
+        return [key, input];
+      }),
   );
   const evidence = values.output
     ? {

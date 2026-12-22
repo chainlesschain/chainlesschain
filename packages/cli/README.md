@@ -1,5 +1,15 @@
 # chainlesschain CLI
 
+## CLI 0.166.196
+
+Install this version from npm with `npm i -g chainlesschain@0.166.196 --registry https://registry.npmjs.org`. Use Node.js 22.12.0 or later. Run `cc --version` and `cc doctor` after installation. The paired extensions are Open VSX **0.37.232** and JetBrains **0.4.246**. Marketplace availability follows each store's release process.
+
+Use `cc review --snapshot-json --staged` to review the index even when the same file has newer edits on disk. You can select a base or range instead. Check `complete`, the skipped paths and each finding's verification status. This read-only command can incur model charges. It cannot save changes or post comments. In either IDE, choose **Review Git Snapshot (Read-Only)** for this behavior.
+
+The Web Panel matches delayed tool results to the original request. Supported saved JavaScript tests can report missing local named exports. Use `cc context --sources --json` for request usage. Duplicate-page folding remains opt-in. Claude 5.6 catalog values describe documented limits and prices. Access depends on your provider.
+
+Publication uses the GitHub Actions CLI CI and CLI Strict Sandbox gates. VERIFY01 results are tracked separately. Automatic promotion remains **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
+
 ## CLI 0.166.195
 
 Install with `npm i -g chainlesschain@0.166.195 --registry https://registry.npmjs.org`. Use Node.js 22.12.0 or later, then run `cc --version` and `cc doctor`. [npm release](https://www.npmjs.com/package/chainlesschain/v/0.166.195)

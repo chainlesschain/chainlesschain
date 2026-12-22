@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - cc CLI 0.166.196 (candidate, 2026-12-22)
+
+- Keep Git review findings, verification reads and comment locations on the same revision. Reject invalid diff coordinates and stale PR targets. Keep distinct issues on the same line separate.
+- Add a read-only snapshot review for the CLI and both IDEs. Restore tool results received out of order in the Web Panel and desktop client.
+- Update Claude 5.6 context and price metadata. Detect missing named exports in supported saved JavaScript tests without executing dependencies.
+- Report per-request usage in `cc context --sources --json`. Keep duplicate file-page folding opt-in while evaluating its effect on task completion.
+
 ### Fixed - cc CLI 0.166.195 (candidate, 2026-12-20)
 
 - Return usable pagination guidance in duplicate reads and retained file progress. Preserve targeted reads after compaction and avoid suggesting a cursor that recovery has paused.

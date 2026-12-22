@@ -179,7 +179,15 @@ function registerConversationIPC({
       let conversations = [];
 
       try {
-        if (projectId) {
+        if (options.globalOnly === true) {
+          conversations = database.db
+            .prepare(
+              `SELECT * FROM conversations
+               WHERE context_type = 'global' AND project_id IS NULL
+               ORDER BY updated_at DESC LIMIT ?`,
+            )
+            .all(limit);
+        } else if (projectId) {
           conversations = database.db
             .prepare(
               `
@@ -459,7 +467,12 @@ function registerConversationIPC({
       // 尝试使用 createMessage 方法
       try {
         if (database.createMessage) {
-          const result = await database.createMessage(flatData);
+          // The database method serializes metadata itself. Only the SQL
+          // fallback below needs its flattened JSON representation.
+          const result = await database.createMessage({
+            ...flatData,
+            metadata: messageData.metadata ?? null,
+          });
           return { success: true, data: result };
         }
       } catch (methodError) {
@@ -478,6 +491,13 @@ function registerConversationIPC({
         (col) => col.name === "message_type",
       );
       const hasMetadata = tableInfo.some((col) => col.name === "metadata");
+
+      if (
+        messageData.metadata?.codingAgent &&
+        !(hasMessageType && hasMetadata)
+      ) {
+        return { success: false, error: "当前数据库不支持保存工具记录" };
+      }
 
       if (hasMessageType && hasMetadata) {
         database.db
@@ -569,6 +589,61 @@ function registerConversationIPC({
         .prepare("PRAGMA table_info(messages)")
         .all();
       const hasMetadata = tableInfo.some((col) => col.name === "metadata");
+
+      // A late result can update only this assistant's tool evidence. Compare
+      // the exact stored JSON so a concurrent edit cannot be overwritten.
+      if (updateData.expectedAgentRevision !== undefined) {
+        const { conversationId, expectedAgentRevision } = updateData;
+        const agent = metadata?.codingAgent;
+        if (
+          !hasMetadata ||
+          !conversationId ||
+          !Number.isSafeInteger(expectedAgentRevision) ||
+          expectedAgentRevision < 1 ||
+          agent?.revision !== expectedAgentRevision + 1 ||
+          !Array.isArray(agent.steps)
+        ) {
+          return { success: false, error: "工具记录版本无效" };
+        }
+        const row = database.db
+          .prepare(
+            "SELECT metadata FROM messages WHERE id = ? AND conversation_id = ? AND role = 'assistant'",
+          )
+          .get(id, conversationId);
+        const saved = row?.metadata && JSON.parse(row.metadata);
+        const previous = saved?.codingAgent;
+        if (
+          previous?.revision !== expectedAgentRevision ||
+          !agent.requestId ||
+          !agent.sessionId ||
+          previous.requestId !== agent.requestId ||
+          previous.sessionId !== agent.sessionId
+        ) {
+          return { success: false, error: "工具记录版本不匹配" };
+        }
+        const result = database.db
+          .prepare(
+            "UPDATE messages SET metadata = ? WHERE id = ? AND conversation_id = ? AND role = 'assistant' AND metadata = ?",
+          )
+          .run(
+            JSON.stringify({
+              ...saved,
+              codingAgent: {
+                ...previous,
+                revision: agent.revision,
+                steps: agent.steps,
+              },
+            }),
+            id,
+            conversationId,
+            row.metadata,
+          );
+        if (result.changes !== 1) {
+          return { success: false, error: "工具记录已更改" };
+        }
+        await database.saveToFile?.();
+        return { success: true };
+      }
 
       // 构建更新SQL
       const updates = [];
@@ -1692,7 +1767,9 @@ function registerConversationIPC({
         functionCaller = new FunctionCaller({ enableToolMasking: false });
       } catch (err) {
         logger.warn("[Agent Chat] FunctionCaller not available:", err.message);
-        if (governed) throw err;
+        if (governed) {
+          throw err;
+        }
         // Fall back to regular chat
         const result = await llmManager.chat(messages, options);
         return {

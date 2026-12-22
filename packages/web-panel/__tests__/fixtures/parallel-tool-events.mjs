@@ -1,4 +1,16 @@
 // Shared agentLoop input for WS forwarding, Web and desktop consumers.
+export const replayOrders = ["SEF", "ESF", "ESEF", "SFE", "SEFS", "EFS"];
+
+export function replayToolEvents(order, end = {}) {
+  const identity = { tool: "read_file", turn_id: "turn", tool_use_id: "call" };
+  const events = {
+    S: { ...identity, type: "tool-executing", args: { path: "a" } },
+    E: { ...identity, type: "tool-result", result: "A", ...end },
+    F: { type: "response-complete", content: "finished" },
+  };
+  return [...order].map((key) => events[key]);
+}
+
 export function parallelToolEvents(reverse = false) {
   const start = (path) => ({
     type: "tool-executing",

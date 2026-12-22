@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { useChatStore } from "../../src/stores/chat.js";
 import { useWsStore } from "../../src/stores/ws.js";
-import { parallelToolEvents } from "../fixtures/parallel-tool-events.mjs";
+import {
+  parallelToolEvents,
+  replayOrders,
+  replayToolEvents,
+} from "../fixtures/parallel-tool-events.mjs";
 
 let chat, ws, socket;
 class Socket {
@@ -67,6 +71,80 @@ afterEach(() => {
 });
 
 describe("session delivery over the panel socket", () => {
+  it.each(replayOrders)("settles a reordered call once (%s)", async (order) => {
+    await chat.submitUserInput("s", "read");
+    const id = socket.sent.at(-1).id;
+    const count = socket.sent.length;
+    for (const { type, ...payload } of replayToolEvents(order))
+      socket.emit(type, id, payload);
+    const tools = chat.messages.s.filter((row) => row.role === "tool");
+    expect(tools).toHaveLength(1);
+    expect(tools[0]).toMatchObject({
+      status: "done",
+      input: { path: "a" },
+      result: "A",
+    });
+    expect(tools[0].unpaired).toBeFalsy();
+    expect(chat.getIsLoading("s")).toBe(false);
+    expect(socket.sent).toHaveLength(count);
+  });
+
+  it.each([
+    [{ error: "failed" }, "failed", "failed"],
+    [
+      { permission_decision: { decision: "deny" } },
+      "failed",
+      "Permission denied",
+    ],
+    [{ type: "tool-skipped", reason: "skipped" }, "interrupted", "skipped"],
+    [{ result: false }, "done", null],
+    [{ result: 0 }, "done", null],
+  ])(
+    "keeps the original result on late input (%o)",
+    async (end, status, error) => {
+      await chat.submitUserInput("s", "read");
+      const id = socket.sent.at(-1).id;
+      for (const { type, ...payload } of replayToolEvents("EFS", end))
+        socket.emit(type, id, payload);
+      expect(chat.messages.s[1]).toMatchObject({
+        status,
+        input: { path: "a" },
+        result: end.result ?? "A",
+        error,
+      });
+    },
+  );
+
+  it("limits late results to missing evidence on an exact call, leaving a newer turn alone", async () => {
+    await chat.submitUserInput("s", "read");
+    const id = socket.sent.at(-1).id;
+    const [start, end, final] = replayToolEvents("SEF");
+    const emit = ({ type, ...payload }) => socket.emit(type, id, payload);
+    emit(start);
+    emit(final);
+    await chat.submitUserInput("s", "next");
+    const next = socket.sent.at(-1).id;
+    emit({ ...start, tool_use_id: "new" });
+    emit({ ...end, tool_use_id: "new" });
+    emit({ ...end, tool_use_id: undefined });
+    emit({ ...end, turn_id: undefined });
+    emit({ ...end, turn_id: "t2" });
+    emit({ ...end, tool: "different" });
+    expect(chat.messages.s[1].status).toBe("pending");
+    emit(end);
+    emit({ ...end, result: "replayed" });
+    expect(chat.messages.s.filter((r) => r.role === "tool")).toHaveLength(1);
+    expect(chat.messages.s[1]).toMatchObject({ status: "done", result: "A" });
+    expect(chat.delivery.s).toMatchObject({
+      requestId: next,
+      status: "pending",
+    });
+    expect(chat.getIsLoading("s")).toBe(true);
+    expect(
+      socket.sent.filter((f) => f.type === "session-message"),
+    ).toHaveLength(2);
+  });
+
   it.each([false, true])(
     "settles each call once, including failures and falsy outputs (reverse=%s)",
     async (reverse) => {

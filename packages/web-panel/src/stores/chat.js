@@ -386,6 +386,13 @@ export const useChatStore = defineStore("chat", () => {
       type === "session-interrupted"
         ? p.interruptedRequestId || msg.interruptedRequestId || msg.requestId
         : msg.requestId || (!msg.eventId && msg.id);
+    const toolEvent = type === "tool-executing" || type === "tool-result";
+    // A late frame may only fill a missing half of a known, closed call. It
+    // must not acknowledge a newer submission or reopen its loading state.
+    const settleOnly =
+      toolEvent &&
+      requestId &&
+      requestId !== transport.activeRequest(sessionId);
     if (
       ![
         "response-token",
@@ -395,7 +402,8 @@ export const useChatStore = defineStore("chat", () => {
         "session-interrupted",
         "error",
       ].includes(type) ||
-      !transport.acceptEvent(sessionId, requestId, type, msg.code || p.code)
+      (!settleOnly &&
+        !transport.acceptEvent(sessionId, requestId, type, msg.code || p.code))
     )
       return;
 
@@ -423,24 +431,27 @@ export const useChatStore = defineStore("chat", () => {
           (item) => item.role !== "tool",
         ).length;
       }
-    } else if (type === "tool-executing" || type === "tool-result") {
+    } else if (toolEvent) {
       const paired = pairToolEvent(
         msgs.filter((row) => row.role === "tool"),
         msg,
         requestId || transport.activeRequest(sessionId) || null,
+        { settleOnly },
       );
       if (!paired) return;
       const { row, fields, input } = paired;
       if (fields.status === "completed") fields.status = "done";
-      if (row) Object.assign(row, fields);
-      else
+      if (row) {
+        Object.assign(row, fields);
+        if (input !== undefined) row.input = input;
+      } else
         msgs.push({
           role: "tool",
           ...fields,
           input: input ?? null,
           timestamp: Date.now(),
         });
-      if (type === "tool-executing") setSessionLoading(sessionId, true);
+      if (!row && type === "tool-executing") setSessionLoading(sessionId, true);
     } else if (type === "session-interrupted") {
       transport.finish(sessionId, true);
     } else if (type === "error") {

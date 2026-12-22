@@ -130,6 +130,36 @@ test("the chat panel shows an early static diagnostic without fixture text", () 
   );
 });
 
+test("the candidate notice shows only validated import facts", () => {
+  for (const kind of [
+    "candidate-static-preflight-checkpoint",
+    "candidate-static-preflight-continuation",
+  ]) {
+    const issue = {
+      code: "missing-named-export",
+      path: "tests/a.test.js",
+      line: 2,
+      name: "createSession",
+      dependency: "src/store.mjs",
+      stdout: "private",
+    };
+    const map = () =>
+      mapAgentEvent(
+        { type: "native_delivery_recovery", kind, issues: [issue] },
+        createTurnState(),
+      );
+    assert.equal(
+      map().text,
+      "Candidate preflight: Missing named export at tests/a.test.js:2. Check the import of createSession from src/store.mjs. Independent acceptance is pending.",
+    );
+    issue.dependency = "../outside.js";
+    assert.doesNotMatch(map().text, /outside|private/);
+    issue.dependency = "src/store.mjs";
+    issue.name = "private\ntext";
+    assert.doesNotMatch(map().text, /private/);
+  }
+});
+
 test("provider stream interruption explicitly preserves unknown usage and no replay", () => {
   const code = "CC_CHAT_COMPLETIONS_STREAM_FAILED";
   for (const [category, explanation] of [

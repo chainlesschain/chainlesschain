@@ -166,6 +166,7 @@ function candidateCheckNotice(event) {
     ![
       "candidate-execution-preflight-continuation",
       "candidate-static-preflight-checkpoint",
+      "candidate-static-preflight-continuation",
       "candidate-correction-failed",
       "candidate-unresolved-at-completion",
     ].includes(event.kind) ||
@@ -175,6 +176,7 @@ function candidateCheckNotice(event) {
   const reasons = {
     "javascript-syntax": "JavaScript syntax issue",
     "unbound-identifier": "Missing declaration or import",
+    "missing-named-export": "Missing named export",
     "vitest-commonjs-require": "Vitest requires an import",
     CANDIDATE_ASSERTION_FAILED: "Assertion failed",
     CANDIDATE_EXECUTION_FAILED: "Test execution failed",
@@ -191,6 +193,14 @@ function candidateCheckNotice(event) {
       : "";
   const lengths = issue.lengths;
   let explanation;
+  if (
+    issue.code === "missing-named-export" &&
+    typeof issue.name === "string" &&
+    /^[A-Za-z_$][\w$]{0,127}$/u.test(issue.name) &&
+    isWorkspaceFile(issue.dependency) &&
+    /\.m?js$/u.test(issue.dependency)
+  )
+    explanation = `Check the import of ${issue.name} from ${issue.dependency}.`;
   if (issue.code === "CANDIDATE_EXECUTION_FAILED")
     explanation = PREFLIGHT_EXECUTION_REASONS.get(issue.reason);
   if (issue.code === "CANDIDATE_ASSERTION_FAILED")

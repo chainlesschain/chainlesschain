@@ -1,5 +1,11 @@
 # Changelog — ChainlessChain IDE Bridge (JetBrains)
 
+## [0.4.246] - 2026-12-22
+
+- Run **Review Git Snapshot (Read-Only)** from Tools to review working tree changes, staged changes, a base branch or a revision range. The report identifies skipped files and unverified findings.
+- Show the missing JavaScript export and its module when the CLI flags an invalid import during draft checks.
+- Recommend CLI 0.166.196 for snapshot review and draft checks.
+
 ## [0.4.245] - 2026-12-21
 
 - Recommend CLI 0.166.195 for installation and upgrades.

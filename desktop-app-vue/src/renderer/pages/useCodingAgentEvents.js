@@ -4,6 +4,7 @@ import {
   finishToolRows,
 } from "../../../../packages/web-panel/src/shared/tool-event-pairing.mjs";
 import { createLogger } from "@/utils/logger";
+import { createAssistantWriter } from "./coding-agent-history.js";
 
 /**
  * AIChatPage 的 coding-agent 事件处理 (FAMILY-... SFC 拆分第三步)。
@@ -34,6 +35,7 @@ export function useCodingAgentEvents({
   currentHighRiskToolNames,
 }) {
   const agentLogger = createLogger("AIChatPageCodingAgent");
+  const persist = createAssistantWriter(agentLogger);
 
   const findMessageById = (messageId) =>
     messages.value.find((message) => message.id === messageId);
@@ -88,7 +90,9 @@ export function useCodingAgentEvents({
         [requestKey(requestId, sessionId)]: assistantMessage.id,
       };
     }
-    return assistantMessage;
+    // Return the reactive row used by subsequent IPC events, including while
+    // the first persistence call is awaiting its reply.
+    return messages.value.at(-1);
   };
 
   const clearPendingAgentMessage = (requestId, sessionId) => {
@@ -109,7 +113,14 @@ export function useCodingAgentEvents({
       event.requestId,
       event.sessionId,
     );
-    const paired = pairToolEvent(assistantMessage.steps, event);
+    const paired = pairToolEvent(
+      assistantMessage.steps,
+      event,
+      event.requestId,
+      {
+        settleOnly: assistantMessage.finalized,
+      },
+    );
     if (!paired) {
       return;
     }
@@ -122,14 +133,24 @@ export function useCodingAgentEvents({
       params: input ?? {},
       result: null,
       error: null,
-      startedAt: event.timestamp,
+      startedAt: fields.resultReceived ? null : event.timestamp,
       logs: [],
     };
     Object.assign(step, fields);
-    if (row && step.startedAt) {
+    if (input !== undefined) {
+      step.params = input ?? {};
+      step.startedAt = event.timestamp;
+    }
+    if (fields.resultReceived) {
+      step.finishedAt = event.timestamp;
+    }
+    if (step.startedAt && step.finishedAt) {
       step.duration =
-        new Date(event.timestamp).getTime() -
+        new Date(step.finishedAt).getTime() -
         new Date(step.startedAt).getTime();
+      if (!Number.isFinite(step.duration) || step.duration < 0) {
+        delete step.duration;
+      }
     }
     const failed = step.status === "failed";
     step.logs.push({
@@ -146,6 +167,9 @@ export function useCodingAgentEvents({
     if (!row) {
       assistantMessage.steps.push(step);
     }
+    if (assistantMessage.finalized) {
+      return persist(assistantMessage, activeConversationId.value);
+    }
     if (
       event.type === "tool-blocked" ||
       (event.type === "tool.call.failed" && event.payload.reason)
@@ -158,28 +182,11 @@ export function useCodingAgentEvents({
   };
 
   const persistAssistantMessage = async (assistantMessage) => {
-    if (
-      !assistantMessage ||
-      assistantMessage.persisted ||
-      !activeConversationId.value
-    ) {
+    if (assistantMessage.finalized) {
       return;
     }
-
-    try {
-      await globalThis.window.electronAPI.conversation.addMessage(
-        activeConversationId.value,
-        {
-          role: "assistant",
-          content: assistantMessage.content,
-          steps: assistantMessage.steps || [],
-          preview: assistantMessage.preview || null,
-        },
-      );
-      assistantMessage.persisted = true;
-    } catch (error) {
-      agentLogger.error("persistAssistantMessage failed:", error);
-    }
+    assistantMessage.finalized = true;
+    await persist(assistantMessage, activeConversationId.value);
   };
 
   const handleCodingAgentEvent = async (event) => {
@@ -223,8 +230,7 @@ export function useCodingAgentEvents({
       case "tool-error":
       case "tool.call.skipped":
       case "tool-skipped":
-        applyToolEvent(event);
-        break;
+        return applyToolEvent(event);
       case "plan.approval_required":
       case "plan-ready": {
         const assistantMessage = ensurePendingAgentMessage(
@@ -282,6 +288,9 @@ export function useCodingAgentEvents({
           event.requestId,
           event.sessionId,
         );
+        if (assistantMessage.finalized) {
+          return;
+        }
         assistantMessage.content =
           event.payload.content || assistantMessage.content || "已完成";
         assistantMessage.timestamp = Date.now();
@@ -367,6 +376,9 @@ export function useCodingAgentEvents({
           event.requestId,
           event.sessionId,
         );
+        if (assistantMessage.finalized) {
+          return;
+        }
         assistantMessage.content = event.payload.message
           ? `抱歉，Agent 执行失败：${event.payload.message}`
           : "抱歉，Agent 执行失败。";

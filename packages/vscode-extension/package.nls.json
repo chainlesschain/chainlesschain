@@ -11,6 +11,7 @@
   "cmd.appServerPilot.startTurn.title": "ChainlessChain: App Server Pilot Start Turn",
   "cmd.appServerPilot.steerTurn.title": "ChainlessChain: App Server Pilot Steer Turn",
   "cmd.appServerPilot.interrupt.title": "ChainlessChain: App Server Pilot Interrupt Turn",
+  "cmd.review.snapshot.title": "ChainlessChain: Review Git Snapshot (Read-Only)",
   "cmd.team.monitor.title": "ChainlessChain: Team Monitor",
   "cmd.session.prStatus.title": "ChainlessChain: Show PR / CI Status",
   "cmd.background.agents.title": "ChainlessChain: Background Agents",

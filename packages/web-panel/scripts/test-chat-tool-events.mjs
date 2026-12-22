@@ -5,20 +5,31 @@ import { once } from "node:events";
 import { chromium } from "playwright";
 import { preview } from "vite";
 import { WebSocketServer } from "ws";
-import { parallelToolEvents } from "../__tests__/fixtures/parallel-tool-events.mjs";
+import {
+  parallelToolEvents,
+  replayOrders,
+  replayToolEvents,
+} from "../__tests__/fixtures/parallel-tool-events.mjs";
 import { WebSocketInteractionAdapter } from "../../cli/src/lib/interaction-adapter.js";
 
 const host = "127.0.0.1";
 const server = new WebSocketServer({ host, port: 0 });
 await once(server, "listening");
-const sessions = ["ordered", "reversed", "legacy", "reconnect"].map((id) => ({
+const sessions = [
+  "ordered",
+  "reversed",
+  "legacy",
+  "reconnect",
+  ...replayOrders,
+].map((id) => ({
   id,
   title: "Test " + id,
   type: "agent",
 }));
 const requests = [];
 let current,
-  resumed = false;
+  resumed = false,
+  closedResumed = false;
 server.on("connection", (socket) => {
   current = socket;
   socket.on("message", (data) => {
@@ -29,6 +40,23 @@ server.on("connection", (socket) => {
     if (frame.type === "session-list")
       return reply("session.list", { sessions });
     if (frame.type === "session-resume") {
+      const closed = requests.find(
+        (r) => r.sessionId === sessionId && sessionId === replayOrders.at(-1),
+      );
+      if (closed) {
+        closedResumed = true;
+        return reply("session.resumed", {
+          record: sessions.find((s) => s.id === sessionId),
+          history: [
+            { role: "user", content: closed.content },
+            { role: "assistant", content: "finished" },
+          ],
+          stateSnapshot: {
+            lastAcceptedRequestId: closed.id,
+            run: { status: "completed", requestId: closed.id },
+          },
+        });
+      }
       const active = requests.find(
         (r) => r.sessionId === sessionId && sessionId === "reconnect",
       );
@@ -184,6 +212,15 @@ try {
     await page.getByText("read_file · Unmatched", { exact: true }).count(),
     2,
   );
+  for (const [i, reason] of [
+    [0, "No matching tool result received."],
+    [2, "No unique call for this result."],
+  ]) {
+    const card = page.locator(".tool-msg").nth(i);
+    await card.locator(".cb-action").click();
+    await card.getByText(reason, { exact: true }).waitFor();
+    await card.locator(".cb-action").click();
+  }
 
   const start = await submit("reconnect");
   const call = {
@@ -214,7 +251,25 @@ try {
   await page.getByText("Finished reconnect", { exact: true }).waitFor();
   assert.deepEqual(await rows("reconnect"), [["a", "done", "resumed"]]);
   assert.equal(await page.locator(".cb-action--done").count(), 1);
-  assert.equal(requests.length, 4);
+  for (const order of replayOrders) {
+    const emit = await submit(order);
+    for (const { type, ...payload } of replayToolEvents(order))
+      emit(type, payload);
+    await page.getByText("finished", { exact: true }).waitFor();
+    await page.locator(".cb-action--done").waitFor();
+    assert.deepEqual(await rows(order), [["a", "done", "A"]]);
+    assert.equal(await page.locator(".tool-msg").count(), 1);
+  }
+  current.terminate();
+  await waitFor(() => closedResumed);
+  await page.waitForFunction((id) => {
+    const chat = globalThis.document
+      .querySelector("#app")
+      .__vue_app__.config.globalProperties.$pinia._s.get("chat");
+    return !chat.refreshing[id] && !chat.getIsLoading(id);
+  }, replayOrders.at(-1));
+  assert.deepEqual(await rows(replayOrders.at(-1)), [["a", "done", "A"]]);
+  assert.equal(requests.length, sessions.length);
   assert.deepEqual(errors, []);
   console.log(
     JSON.stringify({
@@ -224,6 +279,8 @@ try {
       perOrder: expected.length,
       legacyPending: 4,
       reconnected: resumed,
+      closedResumed,
+      replayOrders,
     }),
   );
 } catch (error) {

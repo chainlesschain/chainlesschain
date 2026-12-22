@@ -1015,6 +1015,7 @@ final class ConversationView {
                 runHandoff();
                 return;
             case "/review":
+                append("ℹ Prompt-based working tree review. For a checked scope, use Tools → Review Git Snapshot.\n");
                 input.setText(SlashCommands.reviewPrompt(rawArgs));
                 sendCurrentInput();
                 return;

@@ -251,6 +251,9 @@
                   @toggle="toggleToolDetail(i)"
                 />
                 <div v-if="expandedTools.has(i)" class="tool-detail">
+                  <div v-if="msg.status === 'pending'">
+                    {{ pendingToolReason(msg) }}
+                  </div>
                   <pre class="tool-detail__pre tool-detail__pre--input">{{
                     JSON.stringify(msg.input, null, 2)
                   }}</pre>
@@ -492,6 +495,15 @@ function toToolItem(msg, index) {
     detail: toolDetail(msg),
     status: msg.status,
   };
+}
+
+function pendingToolReason(msg) {
+  const en = locale.value === "en";
+  if (msg.unpaired)
+    return en ? "No unique call for this result." : "无法确定结果对应的调用。";
+  return en
+    ? "No matching tool result received."
+    : "尚未收到可匹配的工具结果。";
 }
 
 function toolDetail(msg) {

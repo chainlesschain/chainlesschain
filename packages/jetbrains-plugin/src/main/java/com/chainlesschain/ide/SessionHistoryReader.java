@@ -21,10 +21,14 @@ public final class SessionHistoryReader {
         HistoryUnavailable(String sessionId) { super("Inspect the saved session with cc session verify " + sessionId); }
     }
     static final class CaptureFailure extends IOException {
+        final int exit;
+        final String stderr;
         final String stdout;
         CaptureFailure(int exit, String stdout, String stderr) {
             super("Saved history unavailable (CLI exit " + exit + "): " + stderr.substring(0, Math.min(500, stderr.length())));
             this.stdout = stdout;
+            this.exit = exit;
+            this.stderr = stderr;
         }
     }
 

@@ -136,6 +136,9 @@
                 />
                 <!-- eslint-enable vue/no-v-html -->
 
+                <div v-if="message.syncFailed" role="alert">
+                  当前结果尚未同步，请重新打开对话核对已保存的记录。
+                </div>
                 <!-- 执行步骤 -->
                 <div
                   v-if="message.steps && message.steps.length > 0"
@@ -1366,6 +1369,7 @@ import {
 } from "./aiChatPageWorktreeUtils";
 import { useAiChatWorktree } from "./useAiChatWorktree";
 import { useCodingAgentEvents } from "./useCodingAgentEvents";
+import { restoreConversationMessages } from "./coding-agent-history";
 import { useAiChatHarness } from "./useAiChatHarness";
 import { useAgentApprovals } from "./useAgentApprovals";
 
@@ -1784,14 +1788,21 @@ const ensureCodingAgentSession = async (
 
 const loadConversations = async () => {
   // 检查 API 是否可用
-  if (!window.electronAPI?.conversation?.list) {
+  const api = window.electronAPI?.conversation;
+  if (!api?.list && !api?.getRecent) {
     conversations.value = [];
     return;
   }
 
   try {
     // 从数据库加载对话列表
-    const data = await window.electronAPI.conversation.list();
+    const response = api.list
+      ? await api.list()
+      : await api.getRecent({ globalOnly: true, limit: 100 });
+    if (response?.success === false) {
+      throw new Error("Cannot load conversations");
+    }
+    const data = response?.conversations ?? response;
     conversations.value = (data || []).map((conv) => ({
       id: conv.id,
       title: conv.title,
@@ -1820,14 +1831,10 @@ const loadConversationMessages = async (conversationId) => {
   try {
     const data =
       await window.electronAPI.conversation.getMessages(conversationId);
-    messages.value = data.map((msg) => ({
-      id: msg.id,
-      role: msg.role,
-      content: msg.content,
-      timestamp: msg.created_at,
-      steps: msg.steps || [],
-      preview: msg.preview || null,
-    }));
+    if (conversationId !== activeConversationId.value) {
+      return;
+    }
+    messages.value = restoreConversationMessages(data);
 
     // 滚动到底部
     await nextTick();
@@ -1842,9 +1849,15 @@ const loadConversationMessages = async (conversationId) => {
 const handleNewConversation = async () => {
   try {
     persistHarnessUiState();
-    const conversation = await window.electronAPI.conversation.create({
+    const response = await window.electronAPI.conversation.create({
+      id: crypto.randomUUID(),
+      context_type: "global",
       title: "新对话",
     });
+    const conversation = response?.data ?? response;
+    if (response?.success === false || !conversation?.id) {
+      throw new Error("Conversation creation not confirmed");
+    }
 
     conversations.value.unshift({
       id: conversation.id,

@@ -3,6 +3,19 @@
   "releases": [
     {
       "productVersion": null,
+      "cliVersion": "0.166.196",
+      "cliVersions": ["0.166.196"],
+      "date": "2026-12-22",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.196 (candidate, 2026-12-22)",
+          "body": "- Keep Git review findings, verification reads and comment locations on the same revision. Reject invalid diff coordinates and stale PR targets. Keep distinct issues on the same line separate.\n- Add a read-only snapshot review for the CLI and both IDEs. Restore tool results received out of order in the Web Panel and desktop client.\n- Update Claude 5.6 context and price metadata. Detect missing named exports in supported saved JavaScript tests without executing dependencies.\n- Report per-request usage in `cc context --sources --json`. Keep duplicate file-page folding opt-in while evaluating its effect on task completion."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
       "cliVersion": "0.166.195",
       "cliVersions": ["0.166.195"],
       "date": "2026-12-20",

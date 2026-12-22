@@ -6,6 +6,7 @@ import {
   normalizeContextItem,
 } from "@chainlesschain/context-memory-kernel";
 import { resolveModelCapabilityProfile } from "../model-capabilities.js";
+import { foldSelectedReadPages } from "../provider-tool-result-projection.js";
 import {
   hasDefaultCodingGuidance,
   projectCodingToolGuidance,
@@ -583,9 +584,13 @@ export async function prepareCanonicalProviderContext(
     }
   }
   // Image restoration replaces content only, preserving the expansion order.
-  const restoredMessages = restoreContextImageTransport(
+  const restored = restoreContextImageTransport(
     expanded.messages,
     imageTransport.captures,
+  );
+  const restoredMessages = foldSelectedReadPages(
+    restored,
+    options.contextMemoryReadProof,
   );
   const rows = plan.selected.map((item, selectedIndex) => ({
     selectedIndex,
@@ -608,6 +613,12 @@ export async function prepareCanonicalProviderContext(
     if (index < 0)
       throw new TypeError("Provider message source is outside its plan");
     matchedMessages.add(index);
+    if (
+      source.messageIndexes.some(
+        (slot) => restoredMessages[slot] !== restored[slot],
+      )
+    )
+      rows[index].derived = true;
     rows[index].slots = source.messageIndexes.map((index) => ({
       kind: "message",
       index,

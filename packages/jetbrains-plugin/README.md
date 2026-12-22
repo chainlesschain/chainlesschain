@@ -2,7 +2,17 @@
 
 ## Release compatibility
 
-Plugin **0.4.245** recommends `chainlesschain@0.166.195`. Run `npm i -g chainlesschain@0.166.195 --registry https://registry.npmjs.org`, restart the IDE, and run `cc doctor`. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide/versions) · [CLI upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-20-195.html)
+Plugin **0.4.246** recommends `chainlesschain@0.166.196` for Git snapshot review and JavaScript import diagnostics. Once available, install with `npm i -g chainlesschain@0.166.196 --registry https://registry.npmjs.org`, restart the IDE, and run `cc doctor`. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide/versions)
+
+## Git snapshot review in 0.4.246
+
+In a trusted project, select **Tools → ChainlessChain: Review Git Snapshot (Read-Only)**. Choose the working tree, staged changes, a base branch or a revision range such as `HEAD~1..HEAD`. Enter one literal file or folder relative to the project, or leave the path empty for all changes in that scope. Unsaved editor edits are excluded.
+
+This action uses the configured CLI model and can consume tokens. The report shows the snapshot, files, skipped paths, failures and verification status. It does not apply edits or publish comments. If your CLI lacks `review --snapshot-json`, use `/review` in chat for a prompt-based working tree review. The plugin never resends your request automatically.
+
+## Previous public release 0.4.245
+
+Plugin **0.4.245** recommends `chainlesschain@0.166.195`. [Download 0.4.245](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240159) · [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50837263492) · [CLI upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-20-195.html)
 
 ## Previous public release 0.4.244
 
@@ -738,7 +748,7 @@ This summary is pinned to the repository's versioned, secret-free
 [`PUBLIC_IDE_CAPABILITY_MANIFEST.generated.json`](../../docs/cli/PUBLIC_IDE_CAPABILITY_MANIFEST.generated.json).
 The base IDE/Doctor contract requires `cc >= 0.162.190`; feature-specific sections below may require a newer CLI.
 
-- JetBrains actions: **40** registered entries
+- JetBrains actions: **41** registered entries
 - Doctor entries: `chainlesschain.ide.DiagnoseBridge`
 - Bridge capability schema: **v1** (20 mapped tools)
 - Drift check: `npm run ide:capabilities:check` from the repository root
@@ -748,6 +758,7 @@ The base IDE/Doctor contract requires `cc >= 0.162.190`; feature-specific sectio
 - `chainlesschain.ide.ShowStatus`
 - `chainlesschain.ide.ShowActivity`
 - `chainlesschain.ide.OpenDashboard`
+- `chainlesschain.review.Snapshot`
 - `chainlesschain.team.Monitor`
 - `chainlesschain.session.PrStatus`
 - `chainlesschain.session.ModelInputs`
