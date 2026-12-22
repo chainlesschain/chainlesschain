@@ -1,0 +1,178 @@
+[
+  {
+    "run": "50976654373",
+    "round": 1,
+    "id": "first-run-darwin-vscode",
+    "entry": "vscode",
+    "predecessorRun": "50940293400",
+    "generationJob": 157375130527,
+    "checkRunId": 157375130527,
+    "label": "macos-15-intel",
+    "arch": "x64",
+    "delivery": {
+      "id": 17512054872,
+      "digest": "sha256:9aa5dffa6eb93f08103a198c0b9649581f8ce370cbc58c4809e3d09107185550",
+      "arch": "x64",
+      "subset": true
+    },
+    "acceptanceJob": {
+      "id": 157379954829,
+      "checkRunId": 157379954829,
+      "label": "ubuntu-24.04"
+    }
+  },
+  {
+    "run": "50976654373",
+    "round": 1,
+    "id": "verify-08",
+    "entry": "vscode",
+    "predecessorRun": "50940293400",
+    "generationJob": 157375130542,
+    "checkRunId": 157375130542,
+    "label": "macos-15-intel",
+    "arch": "x64",
+    "delivery": {
+      "id": 17514135467,
+      "digest": "sha256:b8e0820b2f02a8ba46733f5389671512c385d1a44fbbee7da4b6c02c606ec31c",
+      "arch": "x64",
+      "subset": true
+    },
+    "acceptanceJob": {
+      "id": 157379954657,
+      "checkRunId": 157379954657,
+      "label": "ubuntu-24.04"
+    }
+  },
+  {
+    "run": "50976741936",
+    "round": 1,
+    "id": "verify-36",
+    "entry": "jetbrains",
+    "predecessorRun": "50940293400",
+    "generationJob": 157375416753,
+    "checkRunId": 157375416753,
+    "label": "macos-15-intel",
+    "arch": "x64",
+    "delivery": {
+      "id": 17514012570,
+      "digest": "sha256:e556188bc8259b296b99b8cc5340330c51f2738a498a1a9362705bec936cb5bb",
+      "arch": "x64",
+      "subset": true
+    },
+    "acceptanceJob": {
+      "id": 157388155314,
+      "checkRunId": 157388155314,
+      "label": "ubuntu-24.04"
+    }
+  },
+  {
+    "run": "50976741936",
+    "round": 1,
+    "id": "verify-18",
+    "entry": "jetbrains",
+    "predecessorRun": "50940293400",
+    "generationJob": 157375416863,
+    "checkRunId": 157375416863,
+    "label": "macos-15-intel",
+    "arch": "x64",
+    "delivery": {
+      "id": 17513669397,
+      "digest": "sha256:cd4eb74648573d4310fb99d8e541159277f0a17ab49a215fe2f640bb3abd58a9",
+      "arch": "x64",
+      "subset": true
+    },
+    "acceptanceJob": {
+      "id": 157388155197,
+      "checkRunId": 157388155197,
+      "label": "ubuntu-24.04"
+    }
+  },
+  {
+    "run": "50980627766",
+    "round": 1,
+    "id": "verify-36",
+    "entry": "jetbrains",
+    "predecessorRun": "50940293400",
+    "generationJob": 157388128148,
+    "checkRunId": 157388128148,
+    "label": "macos-15-intel",
+    "arch": "x64",
+    "delivery": {
+      "id": 17516620266,
+      "digest": "sha256:50456b1dea19d616cee2a860b113903de98768914022f0c72aff5e0d00f58e15",
+      "arch": "x64",
+      "subset": true
+    },
+    "acceptanceJob": {
+      "id": 157399860381,
+      "checkRunId": 157399860381,
+      "label": "ubuntu-24.04"
+    }
+  },
+  {
+    "run": "50979459034",
+    "round": 2,
+    "id": "first-run-darwin-vscode",
+    "entry": "vscode",
+    "predecessorRun": "50976654373",
+    "generationJob": 157384311968,
+    "checkRunId": 157384311968,
+    "label": "macos-15-intel",
+    "arch": "x64",
+    "delivery": {
+      "id": 17512979921,
+      "digest": "sha256:9ca9bd95ce61cd7fe15474fff30c04881cbc8356b3289570a6692230e21c1fc6",
+      "arch": "x64",
+      "subset": true
+    },
+    "acceptanceJob": {
+      "id": 157388310653,
+      "checkRunId": 157388310653,
+      "label": "ubuntu-24.04"
+    }
+  },
+  {
+    "run": "50981782309",
+    "round": 3,
+    "id": "first-run-darwin-vscode",
+    "entry": "vscode",
+    "predecessorRun": "50979459034",
+    "generationJob": 157391850032,
+    "checkRunId": 157391850032,
+    "label": "macos-15-intel",
+    "arch": "x64",
+    "delivery": {
+      "id": 17514708398,
+      "digest": "sha256:5dcd1a9491d00e3ab4c0ee3d73b8aa8b4dc44f9110a5315c5d130d0640128305",
+      "arch": "x64",
+      "subset": true
+    },
+    "acceptanceJob": {
+      "id": 157395744177,
+      "checkRunId": 157395744177,
+      "label": "ubuntu-24.04"
+    }
+  },
+  {
+    "run": "50985088288",
+    "round": 2,
+    "id": "verify-36",
+    "entry": "jetbrains",
+    "predecessorRun": "50980627766",
+    "generationJob": 157402505243,
+    "checkRunId": 157402505243,
+    "label": "macos-15-intel",
+    "arch": "x64",
+    "delivery": {
+      "id": 17518345016,
+      "digest": "sha256:8bc19a9611933abd6668d138fa8365f46a21138cf63ee4a558a3980c95358c22",
+      "arch": "x64",
+      "subset": true
+    },
+    "acceptanceJob": {
+      "id": 157412195015,
+      "checkRunId": 157412195015,
+      "label": "ubuntu-24.04"
+    }
+  }
+]

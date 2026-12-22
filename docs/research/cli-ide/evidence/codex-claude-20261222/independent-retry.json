@@ -1,0 +1,103 @@
+{
+  "original": {
+    "sample": "verify-11",
+    "round": 1,
+    "run": "50940293400",
+    "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+    "id": 17513060929,
+    "digest": "sha256:beee13d87d295a7ee2855f7132c8e4a8c40667a67d286df0f6fc4868342fcda8",
+    "summaryDigest": "sha256:ebf0227f2090833c76636aa2ed1fdb874f4efb20f972eb67ffa453a6a2380e55",
+    "deliverySummary": "sha256:541764941a4688415527c166f2d1e78e9e4b0160e5b0b27a32da0ec58c6d36f4",
+    "previousCheck": "sha256:801370e9aa41456899f6f9f7a4cbf6f0d97af7c6bcc2c7b75308be66a0281f78",
+    "setup": "sha256:9be9ca6ede0bff08963753e76f4861221c2c9be7d6eb5192aed85e1670c3e3cb",
+    "check": null,
+    "independentOutcome": "unresolved",
+    "eligible": false,
+    "files": [
+      "sha256:63479beb427ea91072ce7d6279188e37e5ca54c192352ed9dce7ef9ff120173c"
+    ],
+    "stage": "setup",
+    "code": "SQLITE_NATIVE_PREBUILD_INSTALL_FAILED",
+    "classification": "normalized-setup-detail"
+  },
+  "delivery": {
+    "run": "50940293400",
+    "id": 17511003419,
+    "digest": "sha256:af0c6f92a861d111eb46a41c808fa6a1f9f370c14d17a3fe278dee7e082e2ad0",
+    "summaryDigest": "sha256:541764941a4688415527c166f2d1e78e9e4b0160e5b0b27a32da0ec58c6d36f4",
+    "physicalRequests": 23
+  },
+  "retry": {
+    "sample": "verify-11",
+    "round": 1,
+    "run": "50978471979",
+    "source": "620d58636a3cecce2ebf918b02d90ba34bbca349",
+    "id": 17513663839,
+    "digest": "sha256:6999aeb4bfb01fcd3dcc40ea71f14aed54e260a76a3098a52cb8f65fdcc42a25",
+    "summaryDigest": "sha256:bc22ddcb8689e2fdd5f1d1319c1b956f05c6020052f236e261011e9d867770a8",
+    "deliverySummary": "sha256:541764941a4688415527c166f2d1e78e9e4b0160e5b0b27a32da0ec58c6d36f4",
+    "previousCheck": "sha256:801370e9aa41456899f6f9f7a4cbf6f0d97af7c6bcc2c7b75308be66a0281f78",
+    "setup": "sha256:3f319f5901b956fb96ddb3758596c9b26d311c358601f041a156cdfdb9fa36da",
+    "check": "sha256:e191d08531c66b6869fa7974889884bde755357191792cd4026c7d8bbf2acb6b",
+    "independentOutcome": "failed",
+    "eligible": true,
+    "files": [
+      "sha256:63479beb427ea91072ce7d6279188e37e5ca54c192352ed9dce7ef9ff120173c"
+    ]
+  },
+  "unresolvedMutation": {
+    "sample": "verify-21",
+    "round": 1,
+    "run": "50940293400",
+    "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+    "id": 17513020419,
+    "digest": "sha256:cfb2a82d9b61ce0ce4e9a381c691bc6a88bda430535f6aeaedb0b700fd53248c",
+    "summaryDigest": "sha256:3edff9659497e0c13726b1ba12f9044b0fb8318eee09aec5e0c29ffb49931915",
+    "deliverySummary": "sha256:9add8297d899e7f9003b867025d45981ec1387d3bec51700539eec1f2126253d",
+    "previousCheck": "sha256:fb658485e994b9e2dca05ae3d66d1b8cc709fa0b09984efd35c879620e093a85",
+    "setup": "sha256:04afdb4c8afa0a47baa1a6cd34c392056e6dce5bebde1fa3e3a16ddbc94094f3",
+    "check": "sha256:1cf21c202798418a81489a5e931c113549a6d8c959282ec70fea2765e1a026c5",
+    "independentOutcome": "unresolved",
+    "eligible": false,
+    "files": [
+      "sha256:db39dafa111b0e85081e6e5013767aead6d0bd21d741dfa0a7f0db872f377f00"
+    ],
+    "stage": "mutation",
+    "code": "MUTANT_NOT_REJECTED_BY_ASSERTION",
+    "assertionFailures": 0,
+    "nonAssertionFailures": 1
+  },
+  "jobs": {
+    "50978471979": {
+      "run": "50978471979",
+      "sha": "620d58636a3cecce2ebf918b02d90ba34bbca349",
+      "round": 1,
+      "acceptance": {
+        "job": 157381154091,
+        "conclusion": "failure",
+        "attempt": 1,
+        "label": "ubuntu-24.04",
+        "checkRunId": 157381154091
+      }
+    },
+    "50979492510": {
+      "run": "50979492510",
+      "sha": "620d58636a3cecce2ebf918b02d90ba34bbca349",
+      "round": 2,
+      "acceptance": {
+        "job": 157390346542,
+        "conclusion": "success",
+        "attempt": 1,
+        "label": "ubuntu-24.04",
+        "checkRunId": 157390346542
+      },
+      "generation": {
+        "job": 157384369047,
+        "conclusion": "success",
+        "attempt": 1,
+        "label": "windows-latest",
+        "checkRunId": 157384369047
+      }
+    }
+  }
+}

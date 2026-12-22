@@ -1,0 +1,491 @@
+{
+  "asOf": "2026-12-22T05:13:35.428Z",
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "host": "IntelliJ IDEA 2025.2",
+  "previous": {
+    "run": "50565777962",
+    "cli": "0.166.194",
+    "jetbrains": "0.4.244",
+    "errata": 23
+  },
+  "current": {
+    "cli": "0.166.196",
+    "jetbrains": "0.4.246",
+    "errata": 25,
+    "packageSource": "8492e904356025998407e34a78597cc079017991",
+    "executionSource": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8"
+  },
+  "slots": [
+    {
+      "id": "first-run-darwin-jetbrains",
+      "platform": "darwin",
+      "task": "verify-09",
+      "run": "50966627243",
+      "previous": [
+        {
+          "round": 0,
+          "status": "passed",
+          "acceptance": 17345958544
+        }
+      ],
+      "checks": [
+        {
+          "round": 0,
+          "delivery": 17511097568,
+          "acceptance": 17509674522,
+          "status": "passed",
+          "checkedAt": "2026-12-22T04:26:32.290Z",
+          "checkDigest": "sha256:6454297f472ff8b8bab2028a993b2325afc0c66ecf0c9830c7d4f39722413395"
+        }
+      ]
+    },
+    {
+      "id": "first-run-linux-jetbrains",
+      "platform": "linux",
+      "task": "verify-06",
+      "run": "50940293400",
+      "previous": [
+        {
+          "round": 0,
+          "status": "failed",
+          "acceptance": 17346017169
+        },
+        {
+          "round": 1,
+          "status": "passed",
+          "acceptance": 17347805288
+        }
+      ],
+      "checks": [
+        {
+          "round": 0,
+          "delivery": 17500184614,
+          "acceptance": 17510400746,
+          "status": "passed",
+          "checkedAt": "2026-12-22T04:10:53.202Z",
+          "checkDigest": "sha256:45f5bc71a2373a330243c900f32f316ff51495905ca19c1051c760de8a989c3b"
+        }
+      ]
+    },
+    {
+      "id": "first-run-win32-jetbrains",
+      "platform": "win32",
+      "task": "verify-03",
+      "run": "50940293400",
+      "previous": [
+        {
+          "round": 0,
+          "status": "failed",
+          "acceptance": 17345534626
+        },
+        {
+          "round": 1,
+          "status": "failed",
+          "acceptance": 17347586477
+        },
+        {
+          "round": 2,
+          "status": "passed",
+          "acceptance": 17347834799
+        }
+      ],
+      "checks": [
+        {
+          "round": 0,
+          "delivery": 17500329737,
+          "acceptance": 17509788829,
+          "status": "failed",
+          "checkedAt": "2026-12-22T04:08:08.022Z",
+          "checkDigest": "sha256:483b36efa6a9fa7fd243cc97253b678ebc9ba06d7ab36cf27cea91187e3e4930"
+        },
+        {
+          "round": 1,
+          "delivery": 17511431350,
+          "acceptance": 17512327119,
+          "status": "failed",
+          "checkedAt": "2026-12-22T04:50:39.289Z",
+          "checkDigest": "sha256:be29297612921f1e5dc662572ba561c9d56834b8984e1bd32706c8733bdc0e58"
+        },
+        {
+          "round": 2,
+          "delivery": 17514185736,
+          "acceptance": 17512594630,
+          "status": "passed",
+          "checkedAt": "2026-12-22T05:12:14.990Z",
+          "checkDigest": "sha256:6fd8ff61c7df8f82280d824ce3e6d23858ff762143209a1e1b19e649be078648"
+        }
+      ]
+    },
+    {
+      "id": "verify-03",
+      "platform": "win32",
+      "task": "verify-03",
+      "run": "50940293400",
+      "previous": [
+        {
+          "round": 0,
+          "status": "failed",
+          "acceptance": 17346146904
+        },
+        {
+          "round": 1,
+          "status": "passed",
+          "acceptance": 17347038898
+        }
+      ],
+      "checks": [
+        {
+          "round": 0,
+          "delivery": 17501895113,
+          "acceptance": 17510550432,
+          "status": "failed",
+          "checkedAt": "2026-12-22T04:08:36.774Z",
+          "checkDigest": "sha256:cbff5607f0233780b1f5e416fc40ad9fc98f5d05027856f73498f48d24226bc2"
+        },
+        {
+          "round": 1,
+          "delivery": 17509974773,
+          "acceptance": 17513035637,
+          "status": "failed",
+          "checkedAt": "2026-12-22T04:50:36.419Z",
+          "checkDigest": "sha256:35f8c1dc5e001e0802f4de7e03a1e7b8854cc702e876256b4c5c0515b375106b"
+        },
+        {
+          "round": 2,
+          "delivery": 17514107091,
+          "acceptance": 17514131949,
+          "status": "passed",
+          "checkedAt": "2026-12-22T05:12:12.453Z",
+          "checkDigest": "sha256:777b8ece1b40d0e0a22658c22b88aaf75c321ce26090a072da87e1546b2a5783"
+        }
+      ]
+    },
+    {
+      "id": "verify-06",
+      "platform": "linux",
+      "task": "verify-06",
+      "run": "50951355955",
+      "previous": [
+        {
+          "round": 0,
+          "status": "failed",
+          "acceptance": 17345658530
+        },
+        {
+          "round": 1,
+          "status": "passed",
+          "acceptance": 17347785419
+        }
+      ],
+      "checks": [
+        {
+          "round": 0,
+          "delivery": 17504196165,
+          "acceptance": 17504455851,
+          "status": "failed",
+          "checkedAt": "2026-12-22T02:38:40.314Z",
+          "checkDigest": "sha256:d20dc3bfce32c1f67c7fe8702d1723a25da17453c80700bcdee8219dbf9cfb78"
+        },
+        {
+          "round": 1,
+          "delivery": 17505481449,
+          "acceptance": 17505671270,
+          "status": "failed",
+          "checkedAt": "2026-12-22T02:58:37.148Z",
+          "checkDigest": "sha256:5bc1e6253c5f71a3cdc79bce3752527e258ba769c09c72a88d748d7300e54c88"
+        },
+        {
+          "round": 2,
+          "delivery": 17506910889,
+          "acceptance": 17507181145,
+          "status": "failed",
+          "checkedAt": "2026-12-22T03:17:43.386Z",
+          "checkDigest": "sha256:b767425eee4f1c3083a31f5a8faa56606490bca028e82393a857bfc2fa6bcc19"
+        },
+        {
+          "round": 3,
+          "delivery": 17507387587,
+          "acceptance": 17508555254,
+          "status": "passed",
+          "checkedAt": "2026-12-22T03:37:29.127Z",
+          "checkDigest": "sha256:5227a45f6905decc3b6a024a2db4f6922dc9a85f04c815bc4ec1abd601648d04"
+        }
+      ]
+    },
+    {
+      "id": "verify-09",
+      "platform": "darwin",
+      "task": "verify-09",
+      "run": "50968967445",
+      "previous": [
+        {
+          "round": 0,
+          "status": "passed",
+          "acceptance": 17346401154
+        }
+      ],
+      "checks": [
+        {
+          "round": 0,
+          "delivery": 17512576468,
+          "acceptance": 17512248050,
+          "status": "failed",
+          "checkedAt": "2026-12-22T04:47:35.110Z",
+          "checkDigest": "sha256:3b3ebae132f638f2ff98523db5104de483b210920826c53524638b8691b03e93"
+        },
+        {
+          "round": 1,
+          "delivery": 17513717019,
+          "acceptance": 17514172174,
+          "status": "passed",
+          "checkedAt": "2026-12-22T05:13:32.877Z",
+          "checkDigest": "sha256:c3f4097cc5adc7dfd0669d54595a9460d26cb8220cf3961c795538c58b5154bb"
+        }
+      ]
+    },
+    {
+      "id": "verify-12",
+      "platform": "win32",
+      "task": "verify-12",
+      "run": "50940293400",
+      "previous": [
+        {
+          "round": 0,
+          "status": "passed",
+          "acceptance": 17345574264
+        }
+      ],
+      "checks": [
+        {
+          "round": 0,
+          "delivery": 17500672409,
+          "acceptance": 17510550400,
+          "status": "failed",
+          "checkedAt": "2026-12-22T04:08:25.781Z",
+          "checkDigest": "sha256:47496d2283475a0b8a9f95a2623055c0c46b51739919c2be2a9795423f04f9b7"
+        },
+        {
+          "round": 1,
+          "delivery": 17510498460,
+          "acceptance": 17512351833,
+          "status": "passed",
+          "checkedAt": "2026-12-22T04:50:39.295Z",
+          "checkDigest": "sha256:8956e188860677c140a89b33b0de0531a035df72b68f77aa36d344c72d95c8ae"
+        }
+      ]
+    },
+    {
+      "id": "verify-15",
+      "platform": "linux",
+      "task": "verify-15",
+      "run": "50940293400",
+      "previous": [
+        {
+          "round": 0,
+          "status": "passed",
+          "acceptance": 17345658572
+        }
+      ],
+      "checks": [
+        {
+          "round": 0,
+          "delivery": 17504026022,
+          "acceptance": 17509983989,
+          "status": "passed",
+          "checkedAt": "2026-12-22T04:11:55.885Z",
+          "checkDigest": "sha256:8b60e6884ec62ff31eba40f290b06cd0f9f3dfbb3b957b785505d511fe03b64e"
+        }
+      ]
+    },
+    {
+      "id": "verify-18",
+      "platform": "darwin",
+      "task": "verify-18",
+      "run": "50940293400",
+      "previous": [
+        {
+          "round": 0,
+          "status": "passed",
+          "acceptance": 17345269582
+        }
+      ],
+      "checks": [
+        {
+          "round": 0,
+          "delivery": 17509006014,
+          "acceptance": 17510376275,
+          "status": "failed",
+          "checkedAt": "2026-12-22T04:13:57.986Z",
+          "checkDigest": "sha256:2eb58e96ce48ef758f53edcb2d9799a8147ba07fe4ccc3c40d0b6fddfb042c20"
+        }
+      ]
+    },
+    {
+      "id": "verify-21",
+      "platform": "win32",
+      "task": "verify-21",
+      "run": "50940293400",
+      "previous": [
+        {
+          "round": 0,
+          "status": "passed",
+          "acceptance": 17345872954
+        }
+      ],
+      "checks": [
+        {
+          "round": 0,
+          "delivery": 17500237652,
+          "acceptance": 17510430506,
+          "status": "failed",
+          "checkedAt": "2026-12-22T04:08:21.128Z",
+          "checkDigest": "sha256:fb658485e994b9e2dca05ae3d66d1b8cc709fa0b09984efd35c879620e093a85"
+        },
+        {
+          "round": 1,
+          "delivery": 17511341859,
+          "acceptance": 17513020419,
+          "status": "unresolved",
+          "checkedAt": "2026-12-22T04:51:32.602Z",
+          "checkDigest": "sha256:1cf21c202798418a81489a5e931c113549a6d8c959282ec70fea2765e1a026c5"
+        }
+      ]
+    },
+    {
+      "id": "verify-24",
+      "platform": "linux",
+      "task": "verify-24",
+      "run": "50940293400",
+      "previous": [
+        {
+          "round": 0,
+          "status": "passed",
+          "acceptance": 17345837217
+        }
+      ],
+      "checks": [
+        {
+          "round": 0,
+          "delivery": 17502865692,
+          "acceptance": 17510506181,
+          "status": "passed",
+          "checkedAt": "2026-12-22T04:11:37.647Z",
+          "checkDigest": "sha256:7e85a54fb2e6c4c7db8df0e945a0c114bc866fc30202da978e599be61011ef89"
+        }
+      ]
+    },
+    {
+      "id": "verify-27",
+      "platform": "darwin",
+      "task": "verify-27",
+      "run": "50968967445",
+      "previous": [
+        {
+          "round": 0,
+          "status": "failed",
+          "acceptance": 17346585430
+        },
+        {
+          "round": 1,
+          "status": "passed",
+          "acceptance": 17346828475
+        }
+      ],
+      "checks": [
+        {
+          "round": 0,
+          "delivery": 17511791736,
+          "acceptance": 17512985402,
+          "status": "failed",
+          "checkedAt": "2026-12-22T04:47:22.650Z",
+          "checkDigest": "sha256:0fee474cb5b3aa65d95eca60de405f5dd7dbd889402fcbae2bea7f67ae824d2b"
+        },
+        {
+          "round": 1,
+          "delivery": 17513827514,
+          "acceptance": 17513039435,
+          "status": "failed",
+          "checkedAt": "2026-12-22T05:13:35.428Z",
+          "checkDigest": "sha256:3ed90f085fc8bb87c9050fcff4bc28d12f8db51a760a9dc7a00981bc49912623"
+        }
+      ]
+    },
+    {
+      "id": "verify-30",
+      "platform": "win32",
+      "task": "verify-30",
+      "run": "50940293400",
+      "previous": [
+        {
+          "round": 0,
+          "status": "passed",
+          "acceptance": 17345469568
+        }
+      ],
+      "checks": [
+        {
+          "round": 0,
+          "delivery": 17500489512,
+          "acceptance": 17509357545,
+          "status": "failed",
+          "checkedAt": "2026-12-22T04:08:46.665Z",
+          "checkDigest": "sha256:599813b8c084b7caa029bde901066d273b5cfe188c2f22645e90013c4b14ea70"
+        },
+        {
+          "round": 1,
+          "delivery": 17511773180,
+          "acceptance": 17512792476,
+          "status": "passed",
+          "checkedAt": "2026-12-22T04:52:54.389Z",
+          "checkDigest": "sha256:27c0aecd61bc87d7e3b92049e7998d112af34484e091e283c3b879d06def1e2a"
+        }
+      ]
+    },
+    {
+      "id": "verify-33",
+      "platform": "linux",
+      "task": "verify-33",
+      "run": "50940293400",
+      "previous": [
+        {
+          "round": 0,
+          "status": "passed",
+          "acceptance": 17346351612
+        }
+      ],
+      "checks": [
+        {
+          "round": 0,
+          "delivery": 17499984973,
+          "acceptance": 17509269248,
+          "status": "passed",
+          "checkedAt": "2026-12-22T04:12:32.570Z",
+          "checkDigest": "sha256:6fe5a91f81b827982397b8da1846253728a7f40ebac514de354adfac12a922fa"
+        }
+      ]
+    },
+    {
+      "id": "verify-36",
+      "platform": "darwin",
+      "task": "verify-36",
+      "run": "50940293400",
+      "previous": [
+        {
+          "round": 0,
+          "status": "passed",
+          "acceptance": 17346625242
+        }
+      ],
+      "checks": [
+        {
+          "round": 0,
+          "delivery": 17508843181,
+          "acceptance": 17509244607,
+          "status": "failed",
+          "checkedAt": "2026-12-22T04:14:41.387Z",
+          "checkDigest": "sha256:b63856e45731ab523af8a46203e8dff327758516e06f1e028fd72289a3ce5986"
+        }
+      ]
+    }
+  ]
+}

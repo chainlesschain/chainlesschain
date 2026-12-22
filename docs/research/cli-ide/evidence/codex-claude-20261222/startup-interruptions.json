@@ -1,0 +1,45 @@
+[
+  {
+    "run": "50976741936",
+    "id": "verify-36",
+    "round": 1,
+    "entry": "jetbrains",
+    "platform": "darwin",
+    "stage": "ide_startup",
+    "code": "JETBRAINS_IDEA_DNS_LOOKUP_FAILED",
+    "job": 157375416753,
+    "diagnosticArtifact": 17514012570,
+    "artifactDigest": "sha256:e556188bc8259b296b99b8cc5340330c51f2738a498a1a9362705bec936cb5bb",
+    "diagnosticSummary": "sha256:dffd5aaba3e3417b652be8989ac9bccacca1c5046cff563191f34501d89bd550",
+    "ideLogDigest": "sha256:c92b07e107e044d10aa93cdf7eea3287f4fb670a178332cc49282f5bd9850d3a",
+    "dnsErrors": 4,
+    "dependency": "ideaIC:2025.2",
+    "previousCheck": "sha256:b63856e45731ab523af8a46203e8dff327758516e06f1e028fd72289a3ce5986",
+    "previousDelivery": "sha256:c32652824617cc766ef118910fbd9b00736a0461e0e4a686b3636a13d3738c85",
+    "seedFiles": [
+      "sha256:2db2d2580fadc08304225a4d6d358659e932b8da9c32ce675546e9d1e2deb39c"
+    ],
+    "physicalRequests": 0,
+    "unknownUsage": 0,
+    "deliveredNewDraft": false,
+    "correctionsUsed": 0,
+    "attribution": "external",
+    "scheduledRetry": "50980627766",
+    "retryJob": 157388128148,
+    "retryArtifact": 17516620266,
+    "independentAcceptance": {
+      "run": "50976741936",
+      "id": 17514093851,
+      "digest": "sha256:5471106b6d9ef764e38d467d901f2c86b8cc5869e6c39b3079e2f6323aedabea",
+      "summaryDigest": "sha256:57d7dd8e4d65ea41f3a338d04aa99b5b8f4d2342e907e76cd9b23d132361649d",
+      "deliverySummary": "sha256:dffd5aaba3e3417b652be8989ac9bccacca1c5046cff563191f34501d89bd550",
+      "setup": "sha256:0c9513c4c78fca30d4edb622e9c5290da46365a7c802c5347dcf1775721ca78f",
+      "check": null,
+      "independentOutcome": "unresolved",
+      "code": "no-result-event",
+      "stage": "task_execution"
+    },
+    "predecessorRun": "50940293400",
+    "predecessorAcceptance": 17509244607
+  }
+]

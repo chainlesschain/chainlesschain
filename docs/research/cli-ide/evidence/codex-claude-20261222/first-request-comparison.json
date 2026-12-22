@@ -1,0 +1,5038 @@
+{
+  "schema": "chainlesschain.verify01-first-request-comparison/v1",
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "baseline": {
+    "executionSources": {
+      "50565777962": "5a02f7c7ee2608d48d3ee9a5c9e43f280f483b27",
+      "50570106891": "9813fb8b2604698c3971868cad14e922f8eeaddf",
+      "50571552405": "5a02f7c7ee2608d48d3ee9a5c9e43f280f483b27"
+    },
+    "packageBuildRun": 50563460923,
+    "versions": {
+      "cli": "0.166.194",
+      "vscode": "0.37.230",
+      "jetbrains": "0.4.244",
+      "vscodeHost": "1.132.0",
+      "jetbrainsHost": "2025.2"
+    },
+    "candidateCommit": "7c7ede68db2a5985dbb82d2c7a1a81b56119d407",
+    "taskErrata": "native-maintenance-36plus9/v2-errata-23",
+    "packageSetDigest": "sha256:bbf93d717049b4ab9c09dd0db70e4c4904c57ba99d17ad52ddc7a54f567d934f",
+    "planDigest": "sha256:f11f6b88ea079dbe29ca855fc8b525d9eba98983567027d859bf9857dcaab101"
+  },
+  "current": {
+    "executionSources": {
+      "50940293400": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "50951355955": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "50961405789": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "50961679668": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "50962518722": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "50964616993": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "50966627243": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "50968967445": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8"
+    },
+    "packageBuildRun": 50936558334,
+    "versions": {
+      "cli": "0.166.196",
+      "vscode": "0.37.232",
+      "jetbrains": "0.4.246",
+      "vscodeHost": "1.132.0",
+      "jetbrainsHost": "2025.2"
+    },
+    "candidateCommit": "8492e904356025998407e34a78597cc079017991",
+    "taskErrata": "native-maintenance-36plus9/v2-errata-25",
+    "packageSetDigest": "sha256:89822be83b7a29cf2edd36135763123db846ae937634b1033da2319c6345449c",
+    "planDigest": "sha256:ebc886499f98056391f3457703098771989ebc31c112402232b3d8b9841c974c"
+  },
+  "shared": {
+    "runtimeProvider": "custom",
+    "permissionMode": "acceptEdits",
+    "reviewRequested": false,
+    "model": "gpt-6.2-sol",
+    "provider": "lk",
+    "policyDigest": "sha256:c02b76a8aeff7dabe6a4d6d2b1e1c29e24be36c04987411adbd2bce183b53847",
+    "recovery": "native-delivery-recovery-v8",
+    "budget": {
+      "modelTurns": 0,
+      "physicalRequests": 72,
+      "outputTokens": 10240,
+      "ordinaryDeadlineMs": 3600000,
+      "firstRunDeadlineMs": 5400000,
+      "providerRetries": 1,
+      "contextPolicy": "provider",
+      "incompleteStreamReplay": true
+    },
+    "firstTools": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "edit_file_hashed",
+      "search_files",
+      "list_dir"
+    ]
+  },
+  "summary": {
+    "all": {
+      "n": 45,
+      "passed194": 32,
+      "passed196": 23,
+      "checkerScriptSame": 38,
+      "firstRequestSame": 14,
+      "firstToolSequenceSame": 7,
+      "firstToolArgumentsSame": 1,
+      "inputTokensSame": 4,
+      "v194": {
+        "sum": {
+          "physicalRequests": 1762,
+          "dispatchStarted": 1762,
+          "retries": 3,
+          "observedToolCalls": 3895,
+          "knownTokens": 45161779,
+          "unknownUsageRequests": 3,
+          "allSixTools": 1116,
+          "restrictedToolSubset": 633,
+          "withoutTools": 13,
+          "preExecutionDenials": 0
+        },
+        "medians": {
+          "firstToolCalls": 3,
+          "requestsBeforeFirstWrite": 8,
+          "physicalRequests": 34
+        },
+        "hintSampleCounts": {
+          "staticFeedback": 5
+        },
+        "outcomeCounts": {
+          "passed": 32,
+          "failed": 12,
+          "unresolved": 1
+        },
+        "firstToolCalls": 141,
+        "firstToolCounts": {
+          "read_file": 118,
+          "write_file": 0,
+          "edit_file": 0,
+          "edit_file_hashed": 0,
+          "search_files": 20,
+          "list_dir": 3
+        },
+        "preflightCounts": {
+          "image-not-pinned": 29,
+          "no-request": 2,
+          "passed": 11,
+          "candidate-failed": 2,
+          "unsupported-deliverable": 1
+        },
+        "egressSampleCounts": {
+          "changedReadHint": 0,
+          "changedReadHintAtOrBeforeFirstWrite": 0,
+          "duplicatePageMarker": 0,
+          "missingNamedExport": 0
+        }
+      },
+      "v196": {
+        "sum": {
+          "physicalRequests": 1338,
+          "dispatchStarted": 1338,
+          "retries": 2,
+          "observedToolCalls": 2667,
+          "knownTokens": 27590537,
+          "unknownUsageRequests": 2,
+          "allSixTools": 1106,
+          "restrictedToolSubset": 226,
+          "withoutTools": 6,
+          "preExecutionDenials": 0
+        },
+        "medians": {
+          "firstToolCalls": 4,
+          "requestsBeforeFirstWrite": 7,
+          "physicalRequests": 23
+        },
+        "hintSampleCounts": {
+          "pausedBoundary": 23,
+          "reuseReminder": 17,
+          "pausedCursor": 13,
+          "staticFeedback": 4,
+          "missingNamedExport": 1
+        },
+        "outcomeCounts": {
+          "passed": 23,
+          "failed": 22
+        },
+        "firstToolCalls": 159,
+        "firstToolCounts": {
+          "read_file": 130,
+          "write_file": 0,
+          "edit_file": 0,
+          "edit_file_hashed": 0,
+          "search_files": 28,
+          "list_dir": 1
+        },
+        "preflightCounts": {
+          "image-not-pinned": 29,
+          "candidate-failed": 3,
+          "passed": 12,
+          "unsupported-deliverable": 1
+        },
+        "egressSampleCounts": {
+          "changedReadHint": 28,
+          "changedReadHintAtOrBeforeFirstWrite": 11,
+          "duplicatePageMarker": 0,
+          "missingNamedExport": 1
+        }
+      }
+    },
+    "paired": {
+      "n": 39,
+      "passed194": 32,
+      "passed196": 21,
+      "checkerScriptSame": 38,
+      "firstRequestSame": 13,
+      "firstToolSequenceSame": 7,
+      "firstToolArgumentsSame": 1,
+      "inputTokensSame": 4,
+      "v194": {
+        "sum": {
+          "physicalRequests": 1383,
+          "dispatchStarted": 1383,
+          "retries": 3,
+          "observedToolCalls": 2959,
+          "knownTokens": 36569690,
+          "unknownUsageRequests": 3,
+          "allSixTools": 950,
+          "restrictedToolSubset": 424,
+          "withoutTools": 9,
+          "preExecutionDenials": 0
+        },
+        "medians": {
+          "firstToolCalls": 3,
+          "requestsBeforeFirstWrite": 7,
+          "physicalRequests": 29
+        },
+        "hintSampleCounts": {
+          "staticFeedback": 5
+        },
+        "outcomeCounts": {
+          "passed": 32,
+          "failed": 7
+        },
+        "firstToolCalls": 122,
+        "firstToolCounts": {
+          "read_file": 104,
+          "write_file": 0,
+          "edit_file": 0,
+          "edit_file_hashed": 0,
+          "search_files": 15,
+          "list_dir": 3
+        },
+        "preflightCounts": {
+          "image-not-pinned": 26,
+          "passed": 11,
+          "candidate-failed": 1,
+          "unsupported-deliverable": 1
+        },
+        "egressSampleCounts": {
+          "changedReadHint": 0,
+          "changedReadHintAtOrBeforeFirstWrite": 0,
+          "duplicatePageMarker": 0,
+          "missingNamedExport": 0
+        }
+      },
+      "v196": {
+        "sum": {
+          "physicalRequests": 963,
+          "dispatchStarted": 963,
+          "retries": 1,
+          "observedToolCalls": 1931,
+          "knownTokens": 19575649,
+          "unknownUsageRequests": 1,
+          "allSixTools": 813,
+          "restrictedToolSubset": 147,
+          "withoutTools": 3,
+          "preExecutionDenials": 0
+        },
+        "medians": {
+          "firstToolCalls": 4,
+          "requestsBeforeFirstWrite": 6,
+          "physicalRequests": 18
+        },
+        "hintSampleCounts": {
+          "pausedBoundary": 19,
+          "reuseReminder": 11,
+          "pausedCursor": 8,
+          "staticFeedback": 3,
+          "missingNamedExport": 1
+        },
+        "outcomeCounts": {
+          "passed": 21,
+          "failed": 18
+        },
+        "firstToolCalls": 138,
+        "firstToolCounts": {
+          "read_file": 112,
+          "write_file": 0,
+          "edit_file": 0,
+          "edit_file_hashed": 0,
+          "search_files": 25,
+          "list_dir": 1
+        },
+        "preflightCounts": {
+          "image-not-pinned": 26,
+          "passed": 11,
+          "candidate-failed": 1,
+          "unsupported-deliverable": 1
+        },
+        "egressSampleCounts": {
+          "changedReadHint": 22,
+          "changedReadHintAtOrBeforeFirstWrite": 8,
+          "duplicatePageMarker": 0,
+          "missingNamedExport": 1
+        }
+      }
+    },
+    "identicalFirstBody": {
+      "n": 14,
+      "passed194": 11,
+      "passed196": 8,
+      "checkerScriptSame": 12,
+      "firstRequestSame": 14,
+      "firstToolSequenceSame": 4,
+      "firstToolArgumentsSame": 1,
+      "inputTokensSame": 3
+    },
+    "identicalPaired": {
+      "n": 13,
+      "passed194": 11,
+      "passed196": 8,
+      "checkerScriptSame": 12,
+      "firstRequestSame": 13,
+      "firstToolSequenceSame": 4,
+      "firstToolArgumentsSame": 1,
+      "inputTokensSame": 3
+    },
+    "regressions": {
+      "n": 12,
+      "passed194": 12,
+      "passed196": 0,
+      "checkerScriptSame": 12,
+      "firstRequestSame": 3,
+      "firstToolSequenceSame": 4,
+      "firstToolArgumentsSame": 0,
+      "inputTokensSame": 1,
+      "v194": {
+        "sum": {
+          "physicalRequests": 631,
+          "dispatchStarted": 631,
+          "retries": 1,
+          "observedToolCalls": 1301,
+          "knownTokens": 16739980,
+          "unknownUsageRequests": 1,
+          "allSixTools": 417,
+          "restrictedToolSubset": 209,
+          "withoutTools": 5,
+          "preExecutionDenials": 0
+        },
+        "medians": {
+          "firstToolCalls": 3.5,
+          "requestsBeforeFirstWrite": 13.5,
+          "physicalRequests": 67.5
+        },
+        "hintSampleCounts": {
+          "staticFeedback": 3
+        },
+        "outcomeCounts": {
+          "passed": 12
+        },
+        "firstToolCalls": 39,
+        "firstToolCounts": {
+          "read_file": 38,
+          "write_file": 0,
+          "edit_file": 0,
+          "edit_file_hashed": 0,
+          "search_files": 1,
+          "list_dir": 0
+        },
+        "preflightCounts": {
+          "image-not-pinned": 12
+        },
+        "egressSampleCounts": {
+          "changedReadHint": 0,
+          "changedReadHintAtOrBeforeFirstWrite": 0,
+          "duplicatePageMarker": 0,
+          "missingNamedExport": 0
+        }
+      },
+      "v196": {
+        "sum": {
+          "physicalRequests": 308,
+          "dispatchStarted": 308,
+          "retries": 0,
+          "observedToolCalls": 627,
+          "knownTokens": 6215009,
+          "unknownUsageRequests": 0,
+          "allSixTools": 256,
+          "restrictedToolSubset": 51,
+          "withoutTools": 1,
+          "preExecutionDenials": 0
+        },
+        "medians": {
+          "firstToolCalls": 3.5,
+          "requestsBeforeFirstWrite": 6,
+          "physicalRequests": 20.5
+        },
+        "hintSampleCounts": {
+          "pausedBoundary": 5,
+          "reuseReminder": 3,
+          "pausedCursor": 3,
+          "staticFeedback": 1
+        },
+        "outcomeCounts": {
+          "failed": 12
+        },
+        "firstToolCalls": 39,
+        "firstToolCounts": {
+          "read_file": 33,
+          "write_file": 0,
+          "edit_file": 0,
+          "edit_file_hashed": 0,
+          "search_files": 5,
+          "list_dir": 1
+        },
+        "preflightCounts": {
+          "image-not-pinned": 12
+        },
+        "egressSampleCounts": {
+          "changedReadHint": 6,
+          "changedReadHintAtOrBeforeFirstWrite": 2,
+          "duplicatePageMarker": 0,
+          "missingNamedExport": 0
+        }
+      }
+    },
+    "byEntry": {
+      "cli": {
+        "n": 13,
+        "passed194": 11,
+        "passed196": 8,
+        "checkerScriptSame": 12,
+        "firstRequestSame": 13,
+        "firstToolSequenceSame": 4,
+        "firstToolArgumentsSame": 1,
+        "inputTokensSame": 3
+      },
+      "vscode": {
+        "n": 13,
+        "passed194": 11,
+        "passed196": 9,
+        "checkerScriptSame": 13,
+        "firstRequestSame": 0,
+        "firstToolSequenceSame": 1,
+        "firstToolArgumentsSame": 0,
+        "inputTokensSame": 0
+      },
+      "jetbrains": {
+        "n": 13,
+        "passed194": 10,
+        "passed196": 4,
+        "checkerScriptSame": 13,
+        "firstRequestSame": 0,
+        "firstToolSequenceSame": 2,
+        "firstToolArgumentsSame": 0,
+        "inputTokensSame": 1
+      }
+    },
+    "byPlatform": {
+      "win32": {
+        "n": 14,
+        "passed194": 10,
+        "passed196": 4,
+        "checkerScriptSame": 14,
+        "firstRequestSame": 4,
+        "firstToolSequenceSame": 2,
+        "firstToolArgumentsSame": 0,
+        "inputTokensSame": 2
+      },
+      "linux": {
+        "n": 12,
+        "passed194": 11,
+        "passed196": 11,
+        "checkerScriptSame": 12,
+        "firstRequestSame": 4,
+        "firstToolSequenceSame": 0,
+        "firstToolArgumentsSame": 0,
+        "inputTokensSame": 1
+      },
+      "darwin": {
+        "n": 13,
+        "passed194": 11,
+        "passed196": 6,
+        "checkerScriptSame": 12,
+        "firstRequestSame": 5,
+        "firstToolSequenceSame": 5,
+        "firstToolArgumentsSame": 1,
+        "inputTokensSame": 1
+      }
+    }
+  },
+  "samples": [
+    {
+      "id": "first-run-darwin-cli",
+      "platform": "darwin",
+      "entry": "cli",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": true,
+      "hostArchSame": true,
+      "firstRequestSame": true,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:7fc5214a343aeee9556552b225896bc0052eb4aab9b8d74ed3fb35064b85d782",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17343526807,
+        "acceptanceArtifact": 17346520755,
+        "firstRequestSha256": "sha256:93ff824924b0f46062787462026c501df437d45058acae038372c206908eec7a",
+        "firstResponseMode": "json",
+        "firstInputTokens": 9307,
+        "firstCompletionTokens": 143,
+        "firstTotalTokens": 9450,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 6,
+        "physicalRequests": 36,
+        "dispatchStarted": 36,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 65,
+        "observedToolCounts": {
+          "read_file": 29,
+          "search_files": 27,
+          "write_file": 1,
+          "edit_file": 8
+        },
+        "knownTokens": 793846,
+        "unknownUsageRequests": 0,
+        "allSixTools": 36,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:7fc5214a343aeee9556552b225896bc0052eb4aab9b8d74ed3fb35064b85d782",
+        "egress": {
+          "firstChangedReadHint": 7,
+          "changedReadHintAtOrBeforeFirstWrite": true,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17501779015,
+        "acceptanceArtifact": 17509659686,
+        "firstRequestSha256": "sha256:93ff824924b0f46062787462026c501df437d45058acae038372c206908eec7a",
+        "firstResponseMode": "json",
+        "firstInputTokens": 9307,
+        "firstCompletionTokens": 84,
+        "firstTotalTokens": 9391,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 16,
+        "physicalRequests": 66,
+        "dispatchStarted": 66,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 118,
+        "observedToolCounts": {
+          "read_file": 66,
+          "search_files": 43,
+          "write_file": 1,
+          "edit_file": 8
+        },
+        "knownTokens": 1454802,
+        "unknownUsageRequests": 0,
+        "allSixTools": 59,
+        "restrictedToolSubset": 7,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 7,
+          "reuseReminder": 8,
+          "pausedCursor": 12
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "first-run-darwin-jetbrains",
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": false,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:32feda007a85317cb3303d8606cb10810d7fa468cd9792c9e8af8ff23ecee4f1",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17345675240,
+        "acceptanceArtifact": 17345958544,
+        "firstRequestSha256": "sha256:69b307da973428cae5ba8a80cab08a6d295ba973481a7f629cfffda8078c7900",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 20208,
+        "firstCompletionTokens": 73,
+        "firstTotalTokens": 20281,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 17,
+        "physicalRequests": 23,
+        "dispatchStarted": 23,
+        "retries": 1,
+        "requestErrors": {
+          "DIAGNOSTIC_LK_PROVIDER_ERROR": 1
+        },
+        "observedToolCalls": 23,
+        "observedToolCounts": {
+          "read_file": 16,
+          "search_files": 6,
+          "write_file": 1
+        },
+        "knownTokens": 929225,
+        "unknownUsageRequests": 1,
+        "allSixTools": 23,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50966627243",
+        "checkerScriptDigest": "sha256:32feda007a85317cb3303d8606cb10810d7fa468cd9792c9e8af8ff23ecee4f1",
+        "egress": {
+          "firstChangedReadHint": 10,
+          "changedReadHintAtOrBeforeFirstWrite": true,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17511097568,
+        "acceptanceArtifact": 17509674522,
+        "firstRequestSha256": "sha256:03fb60ba0d35abe2eddb7603362d8436ed01a4800e3b3f1028937f7ac894f2a0",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9997,
+        "firstCompletionTokens": 367,
+        "firstTotalTokens": 10364,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 4
+        },
+        "requestsBeforeFirstWrite": 11,
+        "physicalRequests": 31,
+        "dispatchStarted": 31,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 57,
+        "observedToolCounts": {
+          "read_file": 38,
+          "search_files": 16,
+          "write_file": 2,
+          "edit_file": 1
+        },
+        "knownTokens": 632505,
+        "unknownUsageRequests": 0,
+        "allSixTools": 28,
+        "restrictedToolSubset": 3,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedCursor": 10,
+          "pausedBoundary": 11
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "first-run-darwin-vscode",
+      "platform": "darwin",
+      "entry": "vscode",
+      "paired39": false,
+      "taskUnchanged": false,
+      "checkerScriptSame": false,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:c7de14001732b0f589c39fcad3c8ca27d983185e5092b4bfc2379a3d834f9e4b",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17344311998,
+        "acceptanceArtifact": 17345119887,
+        "firstRequestSha256": "sha256:7d527dbfcb6c807a162eea7eedbca8757a51aab013ad033e9d8bd807a26128be",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 10785,
+        "firstCompletionTokens": 30,
+        "firstTotalTokens": 10815,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 43,
+        "physicalRequests": 64,
+        "dispatchStarted": 64,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 63,
+        "observedToolCounts": {
+          "read_file": 31,
+          "search_files": 31,
+          "write_file": 1
+        },
+        "knownTokens": 1477005,
+        "unknownUsageRequests": 0,
+        "allSixTools": 43,
+        "restrictedToolSubset": 21,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:ac1cf3ed19322ef8fe7769d54de1af18b86514302bbb0cc2eeca367bf51c4188",
+        "egress": {
+          "firstChangedReadHint": 11,
+          "changedReadHintAtOrBeforeFirstWrite": true,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17505175275,
+        "acceptanceArtifact": 17510620792,
+        "firstRequestSha256": "sha256:4a3c489a2352a47ed9c80ca49cbe2469a9106e7d8770a4374328fc760427162f",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9723,
+        "firstCompletionTokens": 212,
+        "firstTotalTokens": 9935,
+        "firstToolCalls": 5,
+        "firstToolCounts": {
+          "read_file": 5
+        },
+        "requestsBeforeFirstWrite": 16,
+        "physicalRequests": 69,
+        "dispatchStarted": 69,
+        "retries": 1,
+        "requestErrors": {
+          "DIAGNOSTIC_LK_INCOMPLETE_STREAM": 1
+        },
+        "observedToolCalls": 147,
+        "observedToolCounts": {
+          "read_file": 101,
+          "search_files": 41,
+          "write_file": 3,
+          "edit_file": 2
+        },
+        "knownTokens": 1428974,
+        "unknownUsageRequests": 1,
+        "allSixTools": 46,
+        "restrictedToolSubset": 23,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "reuseReminder": 11,
+          "pausedBoundary": 29,
+          "pausedCursor": 46
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "first-run-linux-cli",
+      "platform": "linux",
+      "entry": "cli",
+      "paired39": false,
+      "taskUnchanged": true,
+      "checkerScriptSame": null,
+      "firstSystemSame": true,
+      "hostArchSame": true,
+      "firstRequestSame": true,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": null,
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": null,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17342906915,
+        "acceptanceArtifact": 17346311164,
+        "firstRequestSha256": "sha256:8d1a0812e6b18dc03e0f9a37e63620c1bc47bef5809c9cac525df7cbdc738c9f",
+        "firstResponseMode": "json",
+        "firstInputTokens": 9633,
+        "firstCompletionTokens": 184,
+        "firstTotalTokens": 9817,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 4
+        },
+        "requestsBeforeFirstWrite": null,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 257,
+        "observedToolCounts": {
+          "read_file": 112,
+          "search_files": 145
+        },
+        "knownTokens": 1741374,
+        "unknownUsageRequests": 0,
+        "allSixTools": 8,
+        "restrictedToolSubset": 63,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "no-request",
+        "independentOutcome": "unresolved"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:6de24e004423e4867970c44e2cd99220098e7d4e72f1308d2d6de43feea23441",
+        "egress": {
+          "firstChangedReadHint": 10,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17499439699,
+        "acceptanceArtifact": 17510180773,
+        "firstRequestSha256": "sha256:8d1a0812e6b18dc03e0f9a37e63620c1bc47bef5809c9cac525df7cbdc738c9f",
+        "firstResponseMode": "json",
+        "firstInputTokens": 4606,
+        "firstCompletionTokens": 28,
+        "firstTotalTokens": 4634,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 7,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 151,
+        "observedToolCounts": {
+          "read_file": 85,
+          "search_files": 57,
+          "write_file": 2,
+          "edit_file": 6,
+          "list_dir": 1
+        },
+        "knownTokens": 1640250,
+        "unknownUsageRequests": 0,
+        "allSixTools": 60,
+        "restrictedToolSubset": 11,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 10,
+          "reuseReminder": 14,
+          "pausedCursor": 29
+        },
+        "executionPreflight": "candidate-failed",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "first-run-linux-jetbrains",
+      "platform": "linux",
+      "entry": "jetbrains",
+      "paired39": false,
+      "taskUnchanged": false,
+      "checkerScriptSame": false,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:41bad5d71a92799a39ccf0cfe0ac7f329513ed2f401ae844d02db9d7ce27ef7b",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17344195572,
+        "acceptanceArtifact": 17346017169,
+        "firstRequestSha256": "sha256:fb3d3842ec8af42747096dd70c9f050f83d64df1c732135d7274f32ea7982075",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 11088,
+        "firstCompletionTokens": 29,
+        "firstTotalTokens": 11117,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 43,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 83,
+        "observedToolCounts": {
+          "read_file": 37,
+          "search_files": 43,
+          "write_file": 2,
+          "edit_file": 1
+        },
+        "knownTokens": 1663409,
+        "unknownUsageRequests": 0,
+        "allSixTools": 49,
+        "restrictedToolSubset": 22,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "no-request",
+        "independentOutcome": "failed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:a81c58e3570b74d9821179179fe372bbd3fbf91e4332567e5663b4d5c2ebbca3",
+        "egress": {
+          "firstChangedReadHint": 16,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17500184614,
+        "acceptanceArtifact": 17510400746,
+        "firstRequestSha256": "sha256:9eff29031ee92be1b2e27190d51a85e558075814a8f6916ccbe788386eecf1d8",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 4936,
+        "firstCompletionTokens": 238,
+        "firstTotalTokens": 5174,
+        "firstToolCalls": 5,
+        "firstToolCounts": {
+          "read_file": 5
+        },
+        "requestsBeforeFirstWrite": 7,
+        "physicalRequests": 25,
+        "dispatchStarted": 25,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 60,
+        "observedToolCounts": {
+          "read_file": 34,
+          "search_files": 23,
+          "write_file": 1,
+          "edit_file": 1,
+          "edit_file_hashed": 1
+        },
+        "knownTokens": 510520,
+        "unknownUsageRequests": 0,
+        "allSixTools": 22,
+        "restrictedToolSubset": 3,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "reuseReminder": 16
+        },
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "first-run-linux-vscode",
+      "platform": "linux",
+      "entry": "vscode",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:b3f6382afdd52ee9f8bddedeb6e8d35c337f255e68451153cf38849315a955c8",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17342129945,
+        "acceptanceArtifact": 17345981512,
+        "firstRequestSha256": "sha256:f9345343e1819e4f7331ce9eab315deb3ca85904081dd2a6dcf564bd7400549b",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 10847,
+        "firstCompletionTokens": 29,
+        "firstTotalTokens": 10876,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 8,
+        "physicalRequests": 15,
+        "dispatchStarted": 15,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 14,
+        "observedToolCounts": {
+          "read_file": 9,
+          "search_files": 4,
+          "write_file": 1
+        },
+        "knownTokens": 345848,
+        "unknownUsageRequests": 0,
+        "allSixTools": 15,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:b3f6382afdd52ee9f8bddedeb6e8d35c337f255e68451153cf38849315a955c8",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17501610811,
+        "acceptanceArtifact": 17510665778,
+        "firstRequestSha256": "sha256:fa6134f2ae7f0bc4e9e1ff74569fee209bf04190fd970a147351bf193039e530",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 4581,
+        "firstCompletionTokens": 201,
+        "firstTotalTokens": 4782,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "search_files": 2,
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 7,
+        "dispatchStarted": 7,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 14,
+        "observedToolCounts": {
+          "search_files": 3,
+          "read_file": 10,
+          "write_file": 1
+        },
+        "knownTokens": 110881,
+        "unknownUsageRequests": 0,
+        "allSixTools": 7,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "first-run-win32-cli",
+      "platform": "win32",
+      "entry": "cli",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": true,
+      "hostArchSame": true,
+      "firstRequestSame": true,
+      "firstToolSequenceSame": true,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:defaea42a74ae4ce3b80e524064296e1c0be991116e52aac923afcf6891aa3a2",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17341720923,
+        "acceptanceArtifact": 17344894593,
+        "firstRequestSha256": "sha256:5fe43c211a648c734e26670c6baa588bb2efac845bcc0bd41b4d446972ec7b24",
+        "firstResponseMode": "json",
+        "firstInputTokens": 9460,
+        "firstCompletionTokens": 240,
+        "firstTotalTokens": 9700,
+        "firstToolCalls": 7,
+        "firstToolCounts": {
+          "read_file": 7
+        },
+        "requestsBeforeFirstWrite": 5,
+        "physicalRequests": 17,
+        "dispatchStarted": 17,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 35,
+        "observedToolCounts": {
+          "read_file": 29,
+          "search_files": 3,
+          "write_file": 1,
+          "edit_file": 2
+        },
+        "knownTokens": 357631,
+        "unknownUsageRequests": 0,
+        "allSixTools": 17,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:defaea42a74ae4ce3b80e524064296e1c0be991116e52aac923afcf6891aa3a2",
+        "egress": {
+          "firstChangedReadHint": 8,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17498463247,
+        "acceptanceArtifact": 17509633271,
+        "firstRequestSha256": "sha256:5fe43c211a648c734e26670c6baa588bb2efac845bcc0bd41b4d446972ec7b24",
+        "firstResponseMode": "json",
+        "firstInputTokens": 8777,
+        "firstCompletionTokens": 367,
+        "firstTotalTokens": 9144,
+        "firstToolCalls": 7,
+        "firstToolCounts": {
+          "read_file": 7
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 18,
+        "dispatchStarted": 18,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 47,
+        "observedToolCounts": {
+          "read_file": 26,
+          "search_files": 19,
+          "write_file": 2
+        },
+        "knownTokens": 363916,
+        "unknownUsageRequests": 0,
+        "allSixTools": 18,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 8,
+          "reuseReminder": 10
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "first-run-win32-jetbrains",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:df263e49ffdc28b4f2ae672a9648ed7ed3690263fbcbda83b552cde183c170f9",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17343031290,
+        "acceptanceArtifact": 17345534626,
+        "firstRequestSha256": "sha256:430199b13633e3b4c7f30d09034501824ea1c2d3679049bba51c75a917c43a42",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 12034,
+        "firstCompletionTokens": 31,
+        "firstTotalTokens": 12065,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 19,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 145,
+        "observedToolCounts": {
+          "read_file": 63,
+          "search_files": 79,
+          "write_file": 2,
+          "edit_file": 1
+        },
+        "knownTokens": 1652649,
+        "unknownUsageRequests": 0,
+        "allSixTools": 39,
+        "restrictedToolSubset": 32,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:df263e49ffdc28b4f2ae672a9648ed7ed3690263fbcbda83b552cde183c170f9",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17500329737,
+        "acceptanceArtifact": 17509788829,
+        "firstRequestSha256": "sha256:19d257f5879e0cb93d84958dea38916708b0ecc8389581d04c0d77c4933ebc7e",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 7146,
+        "firstCompletionTokens": 467,
+        "firstTotalTokens": 7613,
+        "firstToolCalls": 8,
+        "firstToolCounts": {
+          "read_file": 5,
+          "search_files": 3
+        },
+        "requestsBeforeFirstWrite": 10,
+        "physicalRequests": 12,
+        "dispatchStarted": 12,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 37,
+        "observedToolCounts": {
+          "read_file": 24,
+          "search_files": 12,
+          "write_file": 1
+        },
+        "knownTokens": 209401,
+        "unknownUsageRequests": 0,
+        "allSixTools": 7,
+        "restrictedToolSubset": 5,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "first-run-win32-vscode",
+      "platform": "win32",
+      "entry": "vscode",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:12d3dfda17deecd4a3e14f725eb6d14ca810e486cab9f73d9ad997ef1b74cbdc",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17342130704,
+        "acceptanceArtifact": 17345523003,
+        "firstRequestSha256": "sha256:e417674af72c035eac1bdfa0411fb75a4540af279b0e5b434b5d7fd415b92130",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9672,
+        "firstCompletionTokens": 260,
+        "firstTotalTokens": 9932,
+        "firstToolCalls": 6,
+        "firstToolCounts": {
+          "read_file": 6
+        },
+        "requestsBeforeFirstWrite": 38,
+        "physicalRequests": 41,
+        "dispatchStarted": 41,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 151,
+        "observedToolCounts": {
+          "read_file": 76,
+          "search_files": 74,
+          "write_file": 1
+        },
+        "knownTokens": 871673,
+        "unknownUsageRequests": 0,
+        "allSixTools": 9,
+        "restrictedToolSubset": 32,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:12d3dfda17deecd4a3e14f725eb6d14ca810e486cab9f73d9ad997ef1b74cbdc",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17499542200,
+        "acceptanceArtifact": 17508354837,
+        "firstRequestSha256": "sha256:dd9b615cdd9d5490986e177de1a9b68512d586b2688c3b617737bef1ca2ffd63",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 4611,
+        "firstCompletionTokens": 288,
+        "firstTotalTokens": 4899,
+        "firstToolCalls": 6,
+        "firstToolCounts": {
+          "search_files": 3,
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 6,
+        "dispatchStarted": 6,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 15,
+        "observedToolCounts": {
+          "search_files": 6,
+          "read_file": 8,
+          "write_file": 1
+        },
+        "knownTokens": 80189,
+        "unknownUsageRequests": 0,
+        "allSixTools": 6,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-01",
+      "platform": "win32",
+      "entry": "cli",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": true,
+      "hostArchSame": true,
+      "firstRequestSame": true,
+      "firstToolSequenceSame": true,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:defaea42a74ae4ce3b80e524064296e1c0be991116e52aac923afcf6891aa3a2",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17342320276,
+        "acceptanceArtifact": 17345598183,
+        "firstRequestSha256": "sha256:4426058bf6e16e12c7a917b68e1d02f9e66214a4a771113d5a4208b544c96ea6",
+        "firstResponseMode": "json",
+        "firstInputTokens": 9420,
+        "firstCompletionTokens": 248,
+        "firstTotalTokens": 9668,
+        "firstToolCalls": 7,
+        "firstToolCounts": {
+          "read_file": 7
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 6,
+        "dispatchStarted": 6,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 21,
+        "observedToolCounts": {
+          "read_file": 14,
+          "search_files": 6,
+          "write_file": 1
+        },
+        "knownTokens": 117672,
+        "unknownUsageRequests": 0,
+        "allSixTools": 6,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:defaea42a74ae4ce3b80e524064296e1c0be991116e52aac923afcf6891aa3a2",
+        "egress": {
+          "firstChangedReadHint": 29,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17499332097,
+        "acceptanceArtifact": 17510545203,
+        "firstRequestSha256": "sha256:4426058bf6e16e12c7a917b68e1d02f9e66214a4a771113d5a4208b544c96ea6",
+        "firstResponseMode": "json",
+        "firstInputTokens": 9420,
+        "firstCompletionTokens": 387,
+        "firstTotalTokens": 9807,
+        "firstToolCalls": 7,
+        "firstToolCounts": {
+          "read_file": 7
+        },
+        "requestsBeforeFirstWrite": 11,
+        "physicalRequests": 53,
+        "dispatchStarted": 53,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 101,
+        "observedToolCounts": {
+          "read_file": 53,
+          "search_files": 44,
+          "write_file": 4
+        },
+        "knownTokens": 1194943,
+        "unknownUsageRequests": 0,
+        "allSixTools": 45,
+        "restrictedToolSubset": 8,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 29,
+          "reuseReminder": 45
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-02",
+      "platform": "win32",
+      "entry": "vscode",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:12d3dfda17deecd4a3e14f725eb6d14ca810e486cab9f73d9ad997ef1b74cbdc",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17342296069,
+        "acceptanceArtifact": 17346101431,
+        "firstRequestSha256": "sha256:70566107de5495c2ee75d7ef2f6fe80db173f961f28098227acff141db375834",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9632,
+        "firstCompletionTokens": 241,
+        "firstTotalTokens": 9873,
+        "firstToolCalls": 6,
+        "firstToolCounts": {
+          "read_file": 6
+        },
+        "requestsBeforeFirstWrite": 15,
+        "physicalRequests": 22,
+        "dispatchStarted": 22,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 45,
+        "observedToolCounts": {
+          "read_file": 30,
+          "search_files": 13,
+          "write_file": 1,
+          "edit_file": 1
+        },
+        "knownTokens": 468774,
+        "unknownUsageRequests": 0,
+        "allSixTools": 13,
+        "restrictedToolSubset": 9,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:12d3dfda17deecd4a3e14f725eb6d14ca810e486cab9f73d9ad997ef1b74cbdc",
+        "egress": {
+          "firstChangedReadHint": 13,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17498534221,
+        "acceptanceArtifact": 17509472870,
+        "firstRequestSha256": "sha256:9d8b594c50d16cd43ef25bf0daf005fe4de928d4f20bdcaa2d8ded76ea38d680",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9630,
+        "firstCompletionTokens": 212,
+        "firstTotalTokens": 9842,
+        "firstToolCalls": 5,
+        "firstToolCounts": {
+          "read_file": 5
+        },
+        "requestsBeforeFirstWrite": 8,
+        "physicalRequests": 42,
+        "dispatchStarted": 42,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 73,
+        "observedToolCounts": {
+          "read_file": 43,
+          "search_files": 26,
+          "write_file": 2,
+          "edit_file": 2
+        },
+        "knownTokens": 778329,
+        "unknownUsageRequests": 0,
+        "allSixTools": 37,
+        "restrictedToolSubset": 5,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 13,
+          "reuseReminder": 15,
+          "staticFeedback": 19
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-03",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:df263e49ffdc28b4f2ae672a9648ed7ed3690263fbcbda83b552cde183c170f9",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17342694048,
+        "acceptanceArtifact": 17346146904,
+        "firstRequestSha256": "sha256:2b1bb2d0bedd94a1a6d77d19ccda218997ec2bb8261c0a7af4c265bff0ddf8d4",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 10727,
+        "firstCompletionTokens": 314,
+        "firstTotalTokens": 11041,
+        "firstToolCalls": 7,
+        "firstToolCounts": {
+          "search_files": 6,
+          "list_dir": 1
+        },
+        "requestsBeforeFirstWrite": 25,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 254,
+        "observedToolCounts": {
+          "search_files": 104,
+          "list_dir": 1,
+          "read_file": 142,
+          "write_file": 3,
+          "edit_file": 4
+        },
+        "knownTokens": 1660030,
+        "unknownUsageRequests": 0,
+        "allSixTools": 38,
+        "restrictedToolSubset": 33,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:df263e49ffdc28b4f2ae672a9648ed7ed3690263fbcbda83b552cde183c170f9",
+        "egress": {
+          "firstChangedReadHint": 18,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": true
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17501895113,
+        "acceptanceArtifact": 17510550432,
+        "firstRequestSha256": "sha256:94ae167cfca5dc0c36e2febd5ca5110df83f00764b24810490683c90b2f4538b",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 8383,
+        "firstCompletionTokens": 533,
+        "firstTotalTokens": 8916,
+        "firstToolCalls": 8,
+        "firstToolCounts": {
+          "search_files": 3,
+          "read_file": 5
+        },
+        "requestsBeforeFirstWrite": 11,
+        "physicalRequests": 33,
+        "dispatchStarted": 33,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 113,
+        "observedToolCounts": {
+          "search_files": 43,
+          "read_file": 68,
+          "write_file": 1,
+          "edit_file": 1
+        },
+        "knownTokens": 683274,
+        "unknownUsageRequests": 0,
+        "allSixTools": 18,
+        "restrictedToolSubset": 15,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "missingNamedExport": 12,
+          "staticFeedback": 12,
+          "reuseReminder": 18,
+          "pausedCursor": 28
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-04",
+      "platform": "linux",
+      "entry": "cli",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": true,
+      "hostArchSame": true,
+      "firstRequestSame": true,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:6de24e004423e4867970c44e2cd99220098e7d4e72f1308d2d6de43feea23441",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17341909103,
+        "acceptanceArtifact": 17345793140,
+        "firstRequestSha256": "sha256:ed706c19378dc0d0db3b29aad9c7b5d2eac4ce9b3d06cb73bed5597124ab04a6",
+        "firstResponseMode": "json",
+        "firstInputTokens": 10843,
+        "firstCompletionTokens": 31,
+        "firstTotalTokens": 10874,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 31,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 196,
+        "observedToolCounts": {
+          "read_file": 86,
+          "search_files": 108,
+          "write_file": 1,
+          "edit_file": 1
+        },
+        "knownTokens": 1636801,
+        "unknownUsageRequests": 0,
+        "allSixTools": 30,
+        "restrictedToolSubset": 41,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "candidate-failed",
+        "independentOutcome": "failed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:6de24e004423e4867970c44e2cd99220098e7d4e72f1308d2d6de43feea23441",
+        "egress": {
+          "firstChangedReadHint": 47,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17499239985,
+        "acceptanceArtifact": 17509868744,
+        "firstRequestSha256": "sha256:ed706c19378dc0d0db3b29aad9c7b5d2eac4ce9b3d06cb73bed5597124ab04a6",
+        "firstResponseMode": "json",
+        "firstInputTokens": 4539,
+        "firstCompletionTokens": 185,
+        "firstTotalTokens": 4724,
+        "firstToolCalls": 5,
+        "firstToolCounts": {
+          "read_file": 3,
+          "search_files": 2
+        },
+        "requestsBeforeFirstWrite": 12,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 133,
+        "observedToolCounts": {
+          "read_file": 65,
+          "search_files": 61,
+          "list_dir": 2,
+          "write_file": 2,
+          "edit_file": 3
+        },
+        "knownTokens": 1517678,
+        "unknownUsageRequests": 0,
+        "allSixTools": 48,
+        "restrictedToolSubset": 23,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "reuseReminder": 47,
+          "pausedBoundary": 66
+        },
+        "executionPreflight": "candidate-failed",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-05",
+      "platform": "linux",
+      "entry": "vscode",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50570106891",
+        "checkerScriptDigest": "sha256:b3f6382afdd52ee9f8bddedeb6e8d35c337f255e68451153cf38849315a955c8",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17343583045,
+        "acceptanceArtifact": 17343074113,
+        "firstRequestSha256": "sha256:e4fb1184274e0462caba28caa4ee2d5b860c8b08e888848d74a16c3679fa5637",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9596,
+        "firstCompletionTokens": 79,
+        "firstTotalTokens": 9675,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 10,
+        "dispatchStarted": 10,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 18,
+        "observedToolCounts": {
+          "read_file": 10,
+          "search_files": 7,
+          "write_file": 1
+        },
+        "knownTokens": 195577,
+        "unknownUsageRequests": 0,
+        "allSixTools": 10,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:b3f6382afdd52ee9f8bddedeb6e8d35c337f255e68451153cf38849315a955c8",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17501072019,
+        "acceptanceArtifact": 17509797288,
+        "firstRequestSha256": "sha256:aa75fd3ebd802da24bff92e56b706b8985aa6b402e134309a140adc50a51fd41",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 4536,
+        "firstCompletionTokens": 60,
+        "firstTotalTokens": 4596,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "search_files": 1
+        },
+        "requestsBeforeFirstWrite": 5,
+        "physicalRequests": 8,
+        "dispatchStarted": 8,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 15,
+        "observedToolCounts": {
+          "search_files": 10,
+          "read_file": 4,
+          "write_file": 1
+        },
+        "knownTokens": 127831,
+        "unknownUsageRequests": 0,
+        "allSixTools": 8,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-06",
+      "platform": "linux",
+      "entry": "jetbrains",
+      "paired39": false,
+      "taskUnchanged": false,
+      "checkerScriptSame": false,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:41bad5d71a92799a39ccf0cfe0ac7f329513ed2f401ae844d02db9d7ce27ef7b",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17344325057,
+        "acceptanceArtifact": 17345658530,
+        "firstRequestSha256": "sha256:ce1cc378d98699d60c7205419aa0ef013d87e529494562fc2a385ceee50ca9a0",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9809,
+        "firstCompletionTokens": 287,
+        "firstTotalTokens": 10096,
+        "firstToolCalls": 5,
+        "firstToolCounts": {
+          "search_files": 4,
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 22,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 216,
+        "observedToolCounts": {
+          "search_files": 93,
+          "read_file": 115,
+          "write_file": 3,
+          "edit_file": 5
+        },
+        "knownTokens": 1584159,
+        "unknownUsageRequests": 0,
+        "allSixTools": 34,
+        "restrictedToolSubset": 37,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "candidate-failed",
+        "independentOutcome": "failed"
+      },
+      "v196": {
+        "run": "50951355955",
+        "checkerScriptDigest": "sha256:a81c58e3570b74d9821179179fe372bbd3fbf91e4332567e5663b4d5c2ebbca3",
+        "egress": {
+          "firstChangedReadHint": 18,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17504196165,
+        "acceptanceArtifact": 17504455851,
+        "firstRequestSha256": "sha256:d52448dcbd4c0c96826aebe1484eb06cdd54994e7d8935fe9c69062a177c0d68",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9924,
+        "firstCompletionTokens": 248,
+        "firstTotalTokens": 10172,
+        "firstToolCalls": 5,
+        "firstToolCounts": {
+          "search_files": 3,
+          "read_file": 2
+        },
+        "requestsBeforeFirstWrite": 7,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 181,
+        "observedToolCounts": {
+          "search_files": 65,
+          "read_file": 107,
+          "write_file": 1,
+          "edit_file": 7,
+          "list_dir": 1
+        },
+        "knownTokens": 1577577,
+        "unknownUsageRequests": 0,
+        "allSixTools": 56,
+        "restrictedToolSubset": 15,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "reuseReminder": 18,
+          "pausedCursor": 61
+        },
+        "executionPreflight": "candidate-failed",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-07",
+      "platform": "darwin",
+      "entry": "cli",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": true,
+      "hostArchSame": false,
+      "firstRequestSame": true,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:7fc5214a343aeee9556552b225896bc0052eb4aab9b8d74ed3fb35064b85d782",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17343213221,
+        "acceptanceArtifact": 17345074950,
+        "firstRequestSha256": "sha256:4c01038c077605d165b02018cfc52d0ab0269ec96c145c8495a35c13cddb2c50",
+        "firstResponseMode": "json",
+        "firstInputTokens": 9266,
+        "firstCompletionTokens": 204,
+        "firstTotalTokens": 9470,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 13,
+        "dispatchStarted": 13,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 25,
+        "observedToolCounts": {
+          "read_file": 13,
+          "search_files": 8,
+          "write_file": 1,
+          "edit_file": 3
+        },
+        "knownTokens": 277412,
+        "unknownUsageRequests": 0,
+        "allSixTools": 13,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      },
+      "v196": {
+        "run": "50961405789",
+        "checkerScriptDigest": "sha256:7fc5214a343aeee9556552b225896bc0052eb4aab9b8d74ed3fb35064b85d782",
+        "egress": {
+          "firstChangedReadHint": 7,
+          "changedReadHintAtOrBeforeFirstWrite": true,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17507142426,
+        "acceptanceArtifact": 17507805838,
+        "firstRequestSha256": "sha256:4c01038c077605d165b02018cfc52d0ab0269ec96c145c8495a35c13cddb2c50",
+        "firstResponseMode": "json",
+        "firstInputTokens": 4252,
+        "firstCompletionTokens": 31,
+        "firstTotalTokens": 4283,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 13,
+        "physicalRequests": 28,
+        "dispatchStarted": 28,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 34,
+        "observedToolCounts": {
+          "read_file": 18,
+          "search_files": 13,
+          "write_file": 1,
+          "edit_file": 2
+        },
+        "knownTokens": 586144,
+        "unknownUsageRequests": 0,
+        "allSixTools": 28,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 7
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-08",
+      "platform": "darwin",
+      "entry": "vscode",
+      "paired39": false,
+      "taskUnchanged": false,
+      "checkerScriptSame": false,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:c7de14001732b0f589c39fcad3c8ca27d983185e5092b4bfc2379a3d834f9e4b",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17344512582,
+        "acceptanceArtifact": 17345873645,
+        "firstRequestSha256": "sha256:e01e29abb265ca3589d0520fc474ae960b7a49288247224c631e966a580fcc91",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9526,
+        "firstCompletionTokens": 296,
+        "firstTotalTokens": 9822,
+        "firstToolCalls": 5,
+        "firstToolCounts": {
+          "search_files": 1,
+          "read_file": 4
+        },
+        "requestsBeforeFirstWrite": 71,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 288,
+        "observedToolCounts": {
+          "search_files": 199,
+          "read_file": 88,
+          "write_file": 1
+        },
+        "knownTokens": 1549136,
+        "unknownUsageRequests": 0,
+        "allSixTools": 6,
+        "restrictedToolSubset": 65,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:ac1cf3ed19322ef8fe7769d54de1af18b86514302bbb0cc2eeca367bf51c4188",
+        "egress": {
+          "firstChangedReadHint": 9,
+          "changedReadHintAtOrBeforeFirstWrite": true,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17505374668,
+        "acceptanceArtifact": 17510136772,
+        "firstRequestSha256": "sha256:983c01180ea58cf5de16b7926ee545ad7ce0c14e5a8022062381c605f2bec4bb",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 14305,
+        "firstCompletionTokens": 56,
+        "firstTotalTokens": 14361,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 14,
+        "physicalRequests": 65,
+        "dispatchStarted": 65,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 107,
+        "observedToolCounts": {
+          "read_file": 57,
+          "search_files": 44,
+          "list_dir": 1,
+          "write_file": 3,
+          "edit_file": 2
+        },
+        "knownTokens": 1357406,
+        "unknownUsageRequests": 0,
+        "allSixTools": 58,
+        "restrictedToolSubset": 7,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 9,
+          "reuseReminder": 39,
+          "pausedCursor": 42
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-09",
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": false,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": true,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:32feda007a85317cb3303d8606cb10810d7fa468cd9792c9e8af8ff23ecee4f1",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17345487181,
+        "acceptanceArtifact": 17346401154,
+        "firstRequestSha256": "sha256:d918d8867275fcc79c3b60ca6f0bb2da06450c6c94535708e1328f435ae52c08",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 10269,
+        "firstCompletionTokens": 193,
+        "firstTotalTokens": 10462,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 4
+        },
+        "requestsBeforeFirstWrite": 13,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 212,
+        "observedToolCounts": {
+          "read_file": 118,
+          "search_files": 87,
+          "write_file": 4,
+          "edit_file": 3
+        },
+        "knownTokens": 1523545,
+        "unknownUsageRequests": 0,
+        "allSixTools": 46,
+        "restrictedToolSubset": 25,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50968967445",
+        "checkerScriptDigest": "sha256:32feda007a85317cb3303d8606cb10810d7fa468cd9792c9e8af8ff23ecee4f1",
+        "egress": {
+          "firstChangedReadHint": 5,
+          "changedReadHintAtOrBeforeFirstWrite": true,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17512576468,
+        "acceptanceArtifact": 17512248050,
+        "firstRequestSha256": "sha256:072d9dd76c9ea07957f1081c63fde072b9f96d507f0b99cf1c99b72c17cbc63b",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 5255,
+        "firstCompletionTokens": 212,
+        "firstTotalTokens": 5467,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 4
+        },
+        "requestsBeforeFirstWrite": 8,
+        "physicalRequests": 10,
+        "dispatchStarted": 10,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 31,
+        "observedToolCounts": {
+          "read_file": 25,
+          "search_files": 5,
+          "write_file": 1
+        },
+        "knownTokens": 158877,
+        "unknownUsageRequests": 0,
+        "allSixTools": 7,
+        "restrictedToolSubset": 3,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 5,
+          "pausedCursor": 7
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-10",
+      "platform": "win32",
+      "entry": "cli",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": true,
+      "hostArchSame": true,
+      "firstRequestSame": true,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:91e36ccf76707b97bf819337f43abec3f61fed348bda63f9ce99ed4affd08a02",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17341319426,
+        "acceptanceArtifact": 17345912211,
+        "firstRequestSha256": "sha256:a73cb2bdbc2f47cc67f13e2aa32f8c56cbf704f1aefbad5cfbe76774c6403514",
+        "firstResponseMode": "json",
+        "firstInputTokens": 9332,
+        "firstCompletionTokens": 197,
+        "firstTotalTokens": 9529,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 4
+        },
+        "requestsBeforeFirstWrite": 50,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 234,
+        "observedToolCounts": {
+          "read_file": 91,
+          "search_files": 139,
+          "write_file": 2,
+          "edit_file": 2
+        },
+        "knownTokens": 3217354,
+        "unknownUsageRequests": 0,
+        "allSixTools": 26,
+        "restrictedToolSubset": 45,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "staticFeedback": 51
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:91e36ccf76707b97bf819337f43abec3f61fed348bda63f9ce99ed4affd08a02",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17500310913,
+        "acceptanceArtifact": 17509282553,
+        "firstRequestSha256": "sha256:a73cb2bdbc2f47cc67f13e2aa32f8c56cbf704f1aefbad5cfbe76774c6403514",
+        "firstResponseMode": "json",
+        "firstInputTokens": 9332,
+        "firstCompletionTokens": 176,
+        "firstTotalTokens": 9508,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 5,
+        "physicalRequests": 26,
+        "dispatchStarted": 26,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 40,
+        "observedToolCounts": {
+          "read_file": 21,
+          "search_files": 14,
+          "write_file": 2,
+          "edit_file": 3
+        },
+        "knownTokens": 507091,
+        "unknownUsageRequests": 0,
+        "allSixTools": 26,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-11",
+      "platform": "win32",
+      "entry": "vscode",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:b6768c22c3604f25cabf9f39f5b6db08d53114c8c498c1e94b29fa0f834c791e",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17342400360,
+        "acceptanceArtifact": 17346031962,
+        "firstRequestSha256": "sha256:c578e707523f7b19f2ee2516c9ccd67147eb6f4fc28aa44a41812608ca4cbc5c",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 10874,
+        "firstCompletionTokens": 31,
+        "firstTotalTokens": 10905,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 26,
+        "physicalRequests": 71,
+        "dispatchStarted": 71,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 71,
+        "observedToolCounts": {
+          "read_file": 44,
+          "search_files": 25,
+          "write_file": 1,
+          "edit_file": 1
+        },
+        "knownTokens": 1817242,
+        "unknownUsageRequests": 0,
+        "allSixTools": 58,
+        "restrictedToolSubset": 13,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:b6768c22c3604f25cabf9f39f5b6db08d53114c8c498c1e94b29fa0f834c791e",
+        "egress": {
+          "firstChangedReadHint": 9,
+          "changedReadHintAtOrBeforeFirstWrite": true,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17500665496,
+        "acceptanceArtifact": 17510500341,
+        "firstRequestSha256": "sha256:667a2f0eb06b76d3c959e62a2dc415cf26565b1d057dd285ab9364d447a19c71",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9637,
+        "firstCompletionTokens": 171,
+        "firstTotalTokens": 9808,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 25,
+        "physicalRequests": 59,
+        "dispatchStarted": 59,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 161,
+        "observedToolCounts": {
+          "read_file": 82,
+          "search_files": 72,
+          "write_file": 1,
+          "edit_file": 6
+        },
+        "knownTokens": 1241136,
+        "unknownUsageRequests": 0,
+        "allSixTools": 40,
+        "restrictedToolSubset": 19,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedCursor": 9,
+          "pausedBoundary": 12,
+          "reuseReminder": 13
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-12",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:829d98e854de34c388f8a6476026e6286ef3311205e6f9dcd8a53153e6ab3071",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17342507315,
+        "acceptanceArtifact": 17345574264,
+        "firstRequestSha256": "sha256:0121325ebda913894481a0f494bba79d8b92e732e096444e3a89df68f8b0c5e1",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 10671,
+        "firstCompletionTokens": 82,
+        "firstTotalTokens": 10753,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 5,
+        "physicalRequests": 7,
+        "dispatchStarted": 7,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 8,
+        "observedToolCounts": {
+          "read_file": 6,
+          "search_files": 1,
+          "write_file": 1
+        },
+        "knownTokens": 113718,
+        "unknownUsageRequests": 0,
+        "allSixTools": 7,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:829d98e854de34c388f8a6476026e6286ef3311205e6f9dcd8a53153e6ab3071",
+        "egress": {
+          "firstChangedReadHint": 9,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17500672409,
+        "acceptanceArtifact": 17510550400,
+        "firstRequestSha256": "sha256:5407a77fd6beba9d513257f014fba112a64c172bc792f06e7938b94506ce14ff",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 5534,
+        "firstCompletionTokens": 240,
+        "firstTotalTokens": 5774,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 3,
+          "search_files": 1
+        },
+        "requestsBeforeFirstWrite": 6,
+        "physicalRequests": 9,
+        "dispatchStarted": 9,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 12,
+        "observedToolCounts": {
+          "read_file": 8,
+          "search_files": 3,
+          "write_file": 1
+        },
+        "knownTokens": 141146,
+        "unknownUsageRequests": 0,
+        "allSixTools": 9,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 9
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-13",
+      "platform": "linux",
+      "entry": "cli",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": true,
+      "hostArchSame": true,
+      "firstRequestSame": true,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50571552405",
+        "checkerScriptDigest": "sha256:9ee2c2c9b601bef8a62f4a71f84dbdb04743434127e055015d654fb5888778d0",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17343914893,
+        "acceptanceArtifact": 17344546369,
+        "firstRequestSha256": "sha256:18481557482ab346c9fc98b9586b4d9f85bbfceed6d4b941aebc1ee84e34d6f2",
+        "firstResponseMode": "json",
+        "firstInputTokens": 37432,
+        "firstCompletionTokens": 573,
+        "firstTotalTokens": 38005,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 8,
+        "physicalRequests": 61,
+        "dispatchStarted": 61,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 109,
+        "observedToolCounts": {
+          "read_file": 78,
+          "search_files": 23,
+          "write_file": 1,
+          "edit_file": 7
+        },
+        "knownTokens": 2669219,
+        "unknownUsageRequests": 0,
+        "allSixTools": 53,
+        "restrictedToolSubset": 8,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:9ee2c2c9b601bef8a62f4a71f84dbdb04743434127e055015d654fb5888778d0",
+        "egress": {
+          "firstChangedReadHint": 13,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17499877470,
+        "acceptanceArtifact": 17510277074,
+        "firstRequestSha256": "sha256:18481557482ab346c9fc98b9586b4d9f85bbfceed6d4b941aebc1ee84e34d6f2",
+        "firstResponseMode": "json",
+        "firstInputTokens": 3954,
+        "firstCompletionTokens": 27,
+        "firstTotalTokens": 3981,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 8,
+        "physicalRequests": 20,
+        "dispatchStarted": 20,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 20,
+        "observedToolCounts": {
+          "read_file": 15,
+          "list_dir": 2,
+          "write_file": 1,
+          "edit_file": 2
+        },
+        "knownTokens": 353858,
+        "unknownUsageRequests": 0,
+        "allSixTools": 20,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "reuseReminder": 13
+        },
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-14",
+      "platform": "linux",
+      "entry": "vscode",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:39d29c732db503cfb054707288c0ff366622b08c841321a6190e5d6877ff9afe",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17342748038,
+        "acceptanceArtifact": 17345827875,
+        "firstRequestSha256": "sha256:610227d0de5842635fdbf078ae8a7684beb18c02c3de6340ea107378dadda90f",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 10568,
+        "firstCompletionTokens": 28,
+        "firstTotalTokens": 10596,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 7,
+        "physicalRequests": 11,
+        "dispatchStarted": 11,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 10,
+        "observedToolCounts": {
+          "read_file": 8,
+          "write_file": 1,
+          "search_files": 1
+        },
+        "knownTokens": 248880,
+        "unknownUsageRequests": 0,
+        "allSixTools": 11,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:39d29c732db503cfb054707288c0ff366622b08c841321a6190e5d6877ff9afe",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17501535850,
+        "acceptanceArtifact": 17510071634,
+        "firstRequestSha256": "sha256:a06c39e19befe9a84079e73ac89cee07af08afd554dd6c4d6b46c16b34357a3a",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 4346,
+        "firstCompletionTokens": 172,
+        "firstTotalTokens": 4518,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 4
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 7,
+        "dispatchStarted": 7,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 15,
+        "observedToolCounts": {
+          "read_file": 10,
+          "search_files": 4,
+          "write_file": 1
+        },
+        "knownTokens": 122543,
+        "unknownUsageRequests": 0,
+        "allSixTools": 7,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-15",
+      "platform": "linux",
+      "entry": "jetbrains",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:b01238234601cf8eebd330382ce6fb9c83db8b49b0aa9b5e35c5c3797bfedf66",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17342874647,
+        "acceptanceArtifact": 17345658572,
+        "firstRequestSha256": "sha256:2ff50ad32c7c3989251e84ef73919d495c64858f00f829824b4fe35c28ca247c",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 10545,
+        "firstCompletionTokens": 31,
+        "firstTotalTokens": 10576,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 5,
+        "physicalRequests": 43,
+        "dispatchStarted": 43,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 42,
+        "observedToolCounts": {
+          "read_file": 30,
+          "write_file": 2,
+          "search_files": 8,
+          "edit_file": 2
+        },
+        "knownTokens": 1057797,
+        "unknownUsageRequests": 0,
+        "allSixTools": 41,
+        "restrictedToolSubset": 2,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:b01238234601cf8eebd330382ce6fb9c83db8b49b0aa9b5e35c5c3797bfedf66",
+        "egress": {
+          "firstChangedReadHint": 22,
+          "changedReadHintAtOrBeforeFirstWrite": true,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17504026022,
+        "acceptanceArtifact": 17509983989,
+        "firstRequestSha256": "sha256:4bf28dbbcc26bf331c3b6ecb76775b27143fe447f534762a10078ceaa4da795b",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9362,
+        "firstCompletionTokens": 170,
+        "firstTotalTokens": 9532,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 25,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 1,
+        "requestErrors": {
+          "DIAGNOSTIC_LK_INCOMPLETE_STREAM": 1
+        },
+        "observedToolCalls": 132,
+        "observedToolCounts": {
+          "read_file": 82,
+          "search_files": 41,
+          "write_file": 4,
+          "edit_file": 5
+        },
+        "knownTokens": 1552689,
+        "unknownUsageRequests": 1,
+        "allSixTools": 56,
+        "restrictedToolSubset": 15,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 22,
+          "pausedCursor": 22,
+          "reuseReminder": 23
+        },
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-16",
+      "platform": "darwin",
+      "entry": "cli",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": true,
+      "hostArchSame": false,
+      "firstRequestSame": true,
+      "firstToolSequenceSame": true,
+      "firstToolArgumentsSame": true,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:2da3e9cf2428ed9c4d49d60560a8d218434a0076f75dc9bfc7bdd1d56f149996",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17343244637,
+        "acceptanceArtifact": 17346277183,
+        "firstRequestSha256": "sha256:f7debc8a5f69109c9fa212de014539a5f4ff5b9bd0dc5eae592cba6fd2fa0709",
+        "firstResponseMode": "json",
+        "firstInputTokens": 9135,
+        "firstCompletionTokens": 290,
+        "firstTotalTokens": 9425,
+        "firstToolCalls": 5,
+        "firstToolCounts": {
+          "read_file": 5
+        },
+        "requestsBeforeFirstWrite": 25,
+        "physicalRequests": 34,
+        "dispatchStarted": 34,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 68,
+        "observedToolCounts": {
+          "read_file": 36,
+          "search_files": 29,
+          "write_file": 2,
+          "edit_file": 1
+        },
+        "knownTokens": 786810,
+        "unknownUsageRequests": 0,
+        "allSixTools": 14,
+        "restrictedToolSubset": 20,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50961405789",
+        "checkerScriptDigest": "sha256:2da3e9cf2428ed9c4d49d60560a8d218434a0076f75dc9bfc7bdd1d56f149996",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17506024431,
+        "acceptanceArtifact": 17507412365,
+        "firstRequestSha256": "sha256:f7debc8a5f69109c9fa212de014539a5f4ff5b9bd0dc5eae592cba6fd2fa0709",
+        "firstResponseMode": "json",
+        "firstInputTokens": 15510,
+        "firstCompletionTokens": 512,
+        "firstTotalTokens": 16022,
+        "firstToolCalls": 5,
+        "firstToolCounts": {
+          "read_file": 5
+        },
+        "requestsBeforeFirstWrite": 6,
+        "physicalRequests": 11,
+        "dispatchStarted": 11,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 31,
+        "observedToolCounts": {
+          "read_file": 20,
+          "search_files": 10,
+          "write_file": 1
+        },
+        "knownTokens": 242740,
+        "unknownUsageRequests": 0,
+        "allSixTools": 10,
+        "restrictedToolSubset": 1,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-17",
+      "platform": "darwin",
+      "entry": "vscode",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": false,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:74e57a3f1343605985524b65cc05badd5a46c7f96e795e9af34790501fd1d823",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17344600764,
+        "acceptanceArtifact": 17345893120,
+        "firstRequestSha256": "sha256:456b6dd1b665dd2026deea850306d4fb6abb08f29959f7e575fd9e8a2013282f",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9351,
+        "firstCompletionTokens": 271,
+        "firstTotalTokens": 9622,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "search_files": 1,
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 8,
+        "dispatchStarted": 8,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 15,
+        "observedToolCounts": {
+          "search_files": 4,
+          "read_file": 10,
+          "write_file": 1
+        },
+        "knownTokens": 154063,
+        "unknownUsageRequests": 0,
+        "allSixTools": 8,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50962518722",
+        "checkerScriptDigest": "sha256:74e57a3f1343605985524b65cc05badd5a46c7f96e795e9af34790501fd1d823",
+        "egress": {
+          "firstChangedReadHint": 6,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17505934928,
+        "acceptanceArtifact": 17508445061,
+        "firstRequestSha256": "sha256:4d65ff899077025841c945c8af8c4ca99e4dea47dfb99c4e803c96d6790b8c8e",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 4339,
+        "firstCompletionTokens": 179,
+        "firstTotalTokens": 4518,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 3,
+          "search_files": 1
+        },
+        "requestsBeforeFirstWrite": 3,
+        "physicalRequests": 7,
+        "dispatchStarted": 7,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 11,
+        "observedToolCounts": {
+          "read_file": 8,
+          "search_files": 1,
+          "write_file": 1,
+          "edit_file": 1
+        },
+        "knownTokens": 137705,
+        "unknownUsageRequests": 0,
+        "allSixTools": 7,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 6
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-18",
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": true,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:09066726b1ba52073890f607b1aba1db2fd4bdd72b0c66b9de4b864d0109afce",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17344974261,
+        "acceptanceArtifact": 17345269582,
+        "firstRequestSha256": "sha256:5dbfd4a8ee99edcf5a84085cf7b09979afa3740c29ba4f0de4452c7fa9c905ce",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9433,
+        "firstCompletionTokens": 89,
+        "firstTotalTokens": 9522,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 13,
+        "physicalRequests": 55,
+        "dispatchStarted": 55,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 95,
+        "observedToolCounts": {
+          "read_file": 47,
+          "search_files": 46,
+          "write_file": 1,
+          "edit_file": 1
+        },
+        "knownTokens": 1500788,
+        "unknownUsageRequests": 0,
+        "allSixTools": 38,
+        "restrictedToolSubset": 17,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:09066726b1ba52073890f607b1aba1db2fd4bdd72b0c66b9de4b864d0109afce",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17509006014,
+        "acceptanceArtifact": 17510376275,
+        "firstRequestSha256": "sha256:25b93c2163852cbacbc60b85fe16c4763928c047bab0d1cd56a367d7459ba8fb",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 13977,
+        "firstCompletionTokens": 58,
+        "firstTotalTokens": 14035,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 8,
+        "dispatchStarted": 8,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 12,
+        "observedToolCounts": {
+          "read_file": 8,
+          "search_files": 3,
+          "write_file": 1
+        },
+        "knownTokens": 140903,
+        "unknownUsageRequests": 0,
+        "allSixTools": 8,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-19",
+      "platform": "win32",
+      "entry": "cli",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": true,
+      "hostArchSame": true,
+      "firstRequestSame": true,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:ab4003571f720d2c6c20f4ea698903d1b5bf91d116c237700f7920f15b405f05",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17342540537,
+        "acceptanceArtifact": 17345298562,
+        "firstRequestSha256": "sha256:94a176cc0431d53a413fdfe802eccaf64a8b036727227eabe4811785bc535b46",
+        "firstResponseMode": "json",
+        "firstInputTokens": 9314,
+        "firstCompletionTokens": 270,
+        "firstTotalTokens": 9584,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 4
+        },
+        "requestsBeforeFirstWrite": 7,
+        "physicalRequests": 64,
+        "dispatchStarted": 64,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 105,
+        "observedToolCounts": {
+          "read_file": 51,
+          "search_files": 32,
+          "write_file": 1,
+          "edit_file": 14,
+          "edit_file_hashed": 7
+        },
+        "knownTokens": 1435004,
+        "unknownUsageRequests": 0,
+        "allSixTools": 60,
+        "restrictedToolSubset": 4,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "staticFeedback": 26
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:ab4003571f720d2c6c20f4ea698903d1b5bf91d116c237700f7920f15b405f05",
+        "egress": {
+          "firstChangedReadHint": 41,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17500525819,
+        "acceptanceArtifact": 17508943119,
+        "firstRequestSha256": "sha256:94a176cc0431d53a413fdfe802eccaf64a8b036727227eabe4811785bc535b46",
+        "firstResponseMode": "json",
+        "firstInputTokens": 4255,
+        "firstCompletionTokens": 23,
+        "firstTotalTokens": 4278,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "list_dir": 1
+        },
+        "requestsBeforeFirstWrite": 12,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 136,
+        "observedToolCounts": {
+          "list_dir": 1,
+          "read_file": 62,
+          "search_files": 68,
+          "write_file": 4,
+          "edit_file": 1
+        },
+        "knownTokens": 1613476,
+        "unknownUsageRequests": 0,
+        "allSixTools": 44,
+        "restrictedToolSubset": 27,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "reuseReminder": 41,
+          "pausedCursor": 54
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-20",
+      "platform": "win32",
+      "entry": "vscode",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:45f30a6553bac7440d94d80d9f0bad5d3f2b13a94c9a4d83cf9bf8468c6e91a6",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17341767223,
+        "acceptanceArtifact": 17345807168,
+        "firstRequestSha256": "sha256:1b3bce3e0a119bb03f88d767f9e328e133a4c8fe3834f442000cd3e6dd6b93b1",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9384,
+        "firstCompletionTokens": 275,
+        "firstTotalTokens": 9659,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "search_files": 1,
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 3,
+        "physicalRequests": 5,
+        "dispatchStarted": 5,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 7,
+        "observedToolCounts": {
+          "search_files": 1,
+          "read_file": 5,
+          "write_file": 1
+        },
+        "knownTokens": 80272,
+        "unknownUsageRequests": 0,
+        "allSixTools": 5,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:45f30a6553bac7440d94d80d9f0bad5d3f2b13a94c9a4d83cf9bf8468c6e91a6",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17500167323,
+        "acceptanceArtifact": 17510125803,
+        "firstRequestSha256": "sha256:7a3ef1d38cd8f63c512c18b7e40311995c5cb0006bb6c308c2ab513715105e1a",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9385,
+        "firstCompletionTokens": 177,
+        "firstTotalTokens": 9562,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 5,
+        "physicalRequests": 14,
+        "dispatchStarted": 14,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 25,
+        "observedToolCounts": {
+          "read_file": 16,
+          "search_files": 6,
+          "write_file": 1,
+          "edit_file": 2
+        },
+        "knownTokens": 295145,
+        "unknownUsageRequests": 0,
+        "allSixTools": 14,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-21",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:c7a0c31585df1961951938429b3f8b11c9f4b08a0937db5a7bea7549f518eb01",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17343270409,
+        "acceptanceArtifact": 17345872954,
+        "firstRequestSha256": "sha256:fd5b9407dd23aea7fce2fe65664c3bad0f498dbbd694da45c9a3f05a68d06474",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9435,
+        "firstCompletionTokens": 258,
+        "firstTotalTokens": 9693,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 3,
+          "search_files": 1
+        },
+        "requestsBeforeFirstWrite": 28,
+        "physicalRequests": 39,
+        "dispatchStarted": 39,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 94,
+        "observedToolCounts": {
+          "read_file": 53,
+          "search_files": 39,
+          "write_file": 2
+        },
+        "knownTokens": 857410,
+        "unknownUsageRequests": 0,
+        "allSixTools": 26,
+        "restrictedToolSubset": 13,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:c7a0c31585df1961951938429b3f8b11c9f4b08a0937db5a7bea7549f518eb01",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17500237652,
+        "acceptanceArtifact": 17510430506,
+        "firstRequestSha256": "sha256:22504f77eccecb4e623bae5e29537bd04a908c07a73ac4951a83c26de3fefcc4",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 4377,
+        "firstCompletionTokens": 179,
+        "firstTotalTokens": 4556,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 2,
+          "search_files": 1
+        },
+        "requestsBeforeFirstWrite": 5,
+        "physicalRequests": 33,
+        "dispatchStarted": 33,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 78,
+        "observedToolCounts": {
+          "read_file": 40,
+          "search_files": 31,
+          "write_file": 3,
+          "edit_file": 4
+        },
+        "knownTokens": 645602,
+        "unknownUsageRequests": 0,
+        "allSixTools": 31,
+        "restrictedToolSubset": 2,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "staticFeedback": 24
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-22",
+      "platform": "linux",
+      "entry": "cli",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": true,
+      "hostArchSame": true,
+      "firstRequestSame": true,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:72470ca1f4534bdf594ffcf965575ee3ff36d5386c137d102fdb242d667bed76",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17343131287,
+        "acceptanceArtifact": 17345722329,
+        "firstRequestSha256": "sha256:6f1529c15230f8c872109b9fa605c399abb54e4be33b8dc20c384059caf04df2",
+        "firstResponseMode": "json",
+        "firstInputTokens": 8923,
+        "firstCompletionTokens": 85,
+        "firstTotalTokens": 9008,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 7,
+        "physicalRequests": 34,
+        "dispatchStarted": 34,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 77,
+        "observedToolCounts": {
+          "read_file": 46,
+          "search_files": 27,
+          "write_file": 1,
+          "edit_file": 3
+        },
+        "knownTokens": 721444,
+        "unknownUsageRequests": 0,
+        "allSixTools": 29,
+        "restrictedToolSubset": 5,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:72470ca1f4534bdf594ffcf965575ee3ff36d5386c137d102fdb242d667bed76",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17500197064,
+        "acceptanceArtifact": 17508943627,
+        "firstRequestSha256": "sha256:6f1529c15230f8c872109b9fa605c399abb54e4be33b8dc20c384059caf04df2",
+        "firstResponseMode": "json",
+        "firstInputTokens": 4835,
+        "firstCompletionTokens": 146,
+        "firstTotalTokens": 4981,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 2,
+        "physicalRequests": 4,
+        "dispatchStarted": 4,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 5,
+        "observedToolCounts": {
+          "read_file": 4,
+          "write_file": 1
+        },
+        "knownTokens": 50151,
+        "unknownUsageRequests": 0,
+        "allSixTools": 4,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-23",
+      "platform": "linux",
+      "entry": "vscode",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:c968a8e66cc6ad0e3c6f5fa0827f0ebd48e151a5c2bb5a1ade7880a8c2947f19",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17343291754,
+        "acceptanceArtifact": 17345448966,
+        "firstRequestSha256": "sha256:ebc931a28e341f2541389c8972624b980ec485df392a848cb42531f7f3cce1a0",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9378,
+        "firstCompletionTokens": 83,
+        "firstTotalTokens": 9461,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 9,
+        "dispatchStarted": 9,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 11,
+        "observedToolCounts": {
+          "read_file": 9,
+          "write_file": 1,
+          "search_files": 1
+        },
+        "knownTokens": 171550,
+        "unknownUsageRequests": 0,
+        "allSixTools": 9,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:c968a8e66cc6ad0e3c6f5fa0827f0ebd48e151a5c2bb5a1ade7880a8c2947f19",
+        "egress": {
+          "firstChangedReadHint": 5,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17501870618,
+        "acceptanceArtifact": 17508979771,
+        "firstRequestSha256": "sha256:0f5d778b01c6571850c5381d37e476c65e0ec588e37c7a7f01853227e3efaa07",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 4354,
+        "firstCompletionTokens": 167,
+        "firstTotalTokens": 4521,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 3,
+        "physicalRequests": 33,
+        "dispatchStarted": 33,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 78,
+        "observedToolCounts": {
+          "read_file": 46,
+          "search_files": 29,
+          "write_file": 1,
+          "edit_file": 2
+        },
+        "knownTokens": 649477,
+        "unknownUsageRequests": 0,
+        "allSixTools": 30,
+        "restrictedToolSubset": 3,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 5
+        },
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-24",
+      "platform": "linux",
+      "entry": "jetbrains",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:ac98831efd4c1aa305b65f70f3dc9552b19fde86651b524cfdcad34794c77673",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17343996370,
+        "acceptanceArtifact": 17345837217,
+        "firstRequestSha256": "sha256:e5dda67af9fb0bdb49929789a9a7c144256989faba97f0e978327cde5625f379",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9330,
+        "firstCompletionTokens": 273,
+        "firstTotalTokens": 9603,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "search_files": 1,
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 3,
+        "physicalRequests": 5,
+        "dispatchStarted": 5,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 8,
+        "observedToolCounts": {
+          "search_files": 1,
+          "read_file": 6,
+          "write_file": 1
+        },
+        "knownTokens": 94231,
+        "unknownUsageRequests": 0,
+        "allSixTools": 5,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:ac98831efd4c1aa305b65f70f3dc9552b19fde86651b524cfdcad34794c77673",
+        "egress": {
+          "firstChangedReadHint": 6,
+          "changedReadHintAtOrBeforeFirstWrite": true,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17502865692,
+        "acceptanceArtifact": 17510506181,
+        "firstRequestSha256": "sha256:ba15e75d8aa6ed29f33d861e5210cfe427ba70834df98d4ffdb5f0bfe31e5886",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9330,
+        "firstCompletionTokens": 162,
+        "firstTotalTokens": 9492,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 9,
+        "physicalRequests": 49,
+        "dispatchStarted": 49,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 110,
+        "observedToolCounts": {
+          "read_file": 57,
+          "search_files": 50,
+          "write_file": 1,
+          "edit_file": 2
+        },
+        "knownTokens": 1070905,
+        "unknownUsageRequests": 0,
+        "allSixTools": 38,
+        "restrictedToolSubset": 11,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 6,
+          "reuseReminder": 8,
+          "pausedCursor": 33
+        },
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-25",
+      "platform": "darwin",
+      "entry": "cli",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": true,
+      "hostArchSame": false,
+      "firstRequestSame": true,
+      "firstToolSequenceSame": true,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:8f97d33b9e2ea76045efa3d4e2807d4806417137535fb25cdc1508e4dbb08ae6",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17343444674,
+        "acceptanceArtifact": 17345074964,
+        "firstRequestSha256": "sha256:a2a0996d046a6b93049b6842343e85445f40a316aeae7ceec2f8af351651a9bc",
+        "firstResponseMode": "json",
+        "firstInputTokens": 8924,
+        "firstCompletionTokens": 200,
+        "firstTotalTokens": 9124,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 5,
+        "physicalRequests": 15,
+        "dispatchStarted": 15,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 32,
+        "observedToolCounts": {
+          "read_file": 14,
+          "search_files": 15,
+          "write_file": 1,
+          "edit_file": 2
+        },
+        "knownTokens": 328035,
+        "unknownUsageRequests": 0,
+        "allSixTools": 15,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "staticFeedback": 9
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50961679668",
+        "checkerScriptDigest": "sha256:8f97d33b9e2ea76045efa3d4e2807d4806417137535fb25cdc1508e4dbb08ae6",
+        "egress": {
+          "firstChangedReadHint": 7,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17506694515,
+        "acceptanceArtifact": 17508065470,
+        "firstRequestSha256": "sha256:a2a0996d046a6b93049b6842343e85445f40a316aeae7ceec2f8af351651a9bc",
+        "firstResponseMode": "json",
+        "firstInputTokens": 4836,
+        "firstCompletionTokens": 122,
+        "firstTotalTokens": 4958,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 7,
+        "dispatchStarted": 7,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 10,
+        "observedToolCounts": {
+          "read_file": 7,
+          "search_files": 2,
+          "write_file": 1
+        },
+        "knownTokens": 138037,
+        "unknownUsageRequests": 0,
+        "allSixTools": 7,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 7
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-26",
+      "platform": "darwin",
+      "entry": "vscode",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:553d500e8a8b40ebb75d14416a67eaf0450e7135494e52d3167b838c68dbea74",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17344574135,
+        "acceptanceArtifact": 17346770065,
+        "firstRequestSha256": "sha256:120ad9f7423d970bd99520de2fcaca70df57775d28df38537bfcb7545a0b0017",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9402,
+        "firstCompletionTokens": 177,
+        "firstTotalTokens": 9579,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 14,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 137,
+        "observedToolCounts": {
+          "read_file": 91,
+          "search_files": 39,
+          "list_dir": 1,
+          "write_file": 2,
+          "edit_file": 4
+        },
+        "knownTokens": 1576367,
+        "unknownUsageRequests": 0,
+        "allSixTools": 55,
+        "restrictedToolSubset": 16,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "staticFeedback": 15
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:553d500e8a8b40ebb75d14416a67eaf0450e7135494e52d3167b838c68dbea74",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17506691414,
+        "acceptanceArtifact": 17510655604,
+        "firstRequestSha256": "sha256:0d74e43b86542cf87a59534fa7b38556343791805dd50e77d40e2c8ce60c86eb",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 5979,
+        "firstCompletionTokens": 283,
+        "firstTotalTokens": 6262,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "search_files": 2,
+          "read_file": 2
+        },
+        "requestsBeforeFirstWrite": 7,
+        "physicalRequests": 14,
+        "dispatchStarted": 14,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 22,
+        "observedToolCounts": {
+          "search_files": 9,
+          "read_file": 12,
+          "write_file": 1
+        },
+        "knownTokens": 217240,
+        "unknownUsageRequests": 0,
+        "allSixTools": 14,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-27",
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": false,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:39354524d2580c263f52467a6f996384d4d9387a10f086aa2b60c97f7cf0c718",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17345508161,
+        "acceptanceArtifact": 17346585430,
+        "firstRequestSha256": "sha256:b33ecc570a6ea59a92975398e0b62fa3eb4929ca2ef270d1a557209168686d91",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9494,
+        "firstCompletionTokens": 125,
+        "firstTotalTokens": 9619,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "search_files": 1
+        },
+        "requestsBeforeFirstWrite": 7,
+        "physicalRequests": 20,
+        "dispatchStarted": 20,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 41,
+        "observedToolCounts": {
+          "search_files": 15,
+          "read_file": 24,
+          "write_file": 1,
+          "edit_file": 1
+        },
+        "knownTokens": 401191,
+        "unknownUsageRequests": 0,
+        "allSixTools": 20,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "staticFeedback": 8
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      },
+      "v196": {
+        "run": "50968967445",
+        "checkerScriptDigest": "sha256:39354524d2580c263f52467a6f996384d4d9387a10f086aa2b60c97f7cf0c718",
+        "egress": {
+          "firstChangedReadHint": 9,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17511791736,
+        "acceptanceArtifact": 17512985402,
+        "firstRequestSha256": "sha256:fc0ee90a2b7f146d3fa65bb4f382edf58144f14125f095a86655f8bc47e54c1e",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 5558,
+        "firstCompletionTokens": 206,
+        "firstTotalTokens": 5764,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 4
+        },
+        "requestsBeforeFirstWrite": 7,
+        "physicalRequests": 23,
+        "dispatchStarted": 23,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 67,
+        "observedToolCounts": {
+          "read_file": 36,
+          "search_files": 28,
+          "write_file": 2,
+          "edit_file": 1
+        },
+        "knownTokens": 446416,
+        "unknownUsageRequests": 0,
+        "allSixTools": 23,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 9
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-28",
+      "platform": "win32",
+      "entry": "cli",
+      "paired39": false,
+      "taskUnchanged": false,
+      "checkerScriptSame": false,
+      "firstSystemSame": true,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:fbde93c548b638efa81dbaa052dc69f8663ec7ab4741b35485116a9d05ac1ff3",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17341229998,
+        "acceptanceArtifact": 17346101477,
+        "firstRequestSha256": "sha256:86f7c4ab817976a6ff77d8ed3052fd089f014718222933f306ad217c1acc0e95",
+        "firstResponseMode": "json",
+        "firstInputTokens": 9145,
+        "firstCompletionTokens": 167,
+        "firstTotalTokens": 9312,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 5,
+        "physicalRequests": 27,
+        "dispatchStarted": 27,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 29,
+        "observedToolCounts": {
+          "read_file": 14,
+          "search_files": 10,
+          "write_file": 3,
+          "list_dir": 1,
+          "edit_file": 1
+        },
+        "knownTokens": 577006,
+        "unknownUsageRequests": 0,
+        "allSixTools": 26,
+        "restrictedToolSubset": 1,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:300443cc777571f119675ef27a78534038ee6700a83c6da84f97bd1c41d81171",
+        "egress": {
+          "firstChangedReadHint": 22,
+          "changedReadHintAtOrBeforeFirstWrite": true,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17498503823,
+        "acceptanceArtifact": 17509484650,
+        "firstRequestSha256": "sha256:fb657ebaa9508ceb839d2f116af1f864d290edd16533a1a8aa4eb099e63b2894",
+        "firstResponseMode": "json",
+        "firstInputTokens": 9260,
+        "firstCompletionTokens": 168,
+        "firstTotalTokens": 9428,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 4
+        },
+        "requestsBeforeFirstWrite": 27,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 90,
+        "observedToolCounts": {
+          "read_file": 68,
+          "search_files": 17,
+          "write_file": 2,
+          "edit_file": 3
+        },
+        "knownTokens": 1500161,
+        "unknownUsageRequests": 0,
+        "allSixTools": 51,
+        "restrictedToolSubset": 20,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedCursor": 22,
+          "staticFeedback": 28,
+          "reuseReminder": 31,
+          "pausedBoundary": 41
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-29",
+      "platform": "win32",
+      "entry": "vscode",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:765a4181e4c18c1da9115306b863cebcb8b8014fc948ab77a9ea0b3368d40788",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17341199034,
+        "acceptanceArtifact": 17344894785,
+        "firstRequestSha256": "sha256:b700866bfef881ef400412d55fde17b7d1a6751db9c86998894d530f86ee3b5f",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9500,
+        "firstCompletionTokens": 107,
+        "firstTotalTokens": 9607,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "search_files": 1
+        },
+        "requestsBeforeFirstWrite": 5,
+        "physicalRequests": 11,
+        "dispatchStarted": 11,
+        "retries": 1,
+        "requestErrors": {
+          "DIAGNOSTIC_LK_PROVIDER_ERROR": 1
+        },
+        "observedToolCalls": 18,
+        "observedToolCounts": {
+          "search_files": 6,
+          "read_file": 10,
+          "write_file": 1,
+          "edit_file": 1
+        },
+        "knownTokens": 188203,
+        "unknownUsageRequests": 1,
+        "allSixTools": 11,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:765a4181e4c18c1da9115306b863cebcb8b8014fc948ab77a9ea0b3368d40788",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17499223432,
+        "acceptanceArtifact": 17509943105,
+        "firstRequestSha256": "sha256:c6f4f05c3e6e8a7cafa64f69bb54f93596117657fd83b29878a1f8ecdbae80ff",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 6174,
+        "firstCompletionTokens": 349,
+        "firstTotalTokens": 6523,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "search_files": 2,
+          "read_file": 2
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 7,
+        "dispatchStarted": 7,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 15,
+        "observedToolCounts": {
+          "search_files": 7,
+          "read_file": 7,
+          "write_file": 1
+        },
+        "knownTokens": 130709,
+        "unknownUsageRequests": 0,
+        "allSixTools": 7,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-30",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:a65a30600d262e09d298c22596ba3b35d52e33049ffb2c1c4a640661283aafe2",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17342842571,
+        "acceptanceArtifact": 17345469568,
+        "firstRequestSha256": "sha256:ed86c9cc4aa8ede29fc1cf6f18d628764a2d42e60c02ab7b75c3db9f72bc3cb2",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9655,
+        "firstCompletionTokens": 169,
+        "firstTotalTokens": 9824,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 23,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 171,
+        "observedToolCounts": {
+          "read_file": 90,
+          "search_files": 77,
+          "write_file": 1,
+          "edit_file": 3
+        },
+        "knownTokens": 1593278,
+        "unknownUsageRequests": 0,
+        "allSixTools": 42,
+        "restrictedToolSubset": 29,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:a65a30600d262e09d298c22596ba3b35d52e33049ffb2c1c4a640661283aafe2",
+        "egress": {
+          "firstChangedReadHint": 9,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17500489512,
+        "acceptanceArtifact": 17509357545,
+        "firstRequestSha256": "sha256:87b4304e5557ec5d35e72b857b4788c463f0c29a65bf7811d8d4dec197299d54",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 4623,
+        "firstCompletionTokens": 232,
+        "firstTotalTokens": 4855,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "search_files": 1,
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 6,
+        "physicalRequests": 27,
+        "dispatchStarted": 27,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 48,
+        "observedToolCounts": {
+          "search_files": 13,
+          "read_file": 28,
+          "write_file": 1,
+          "edit_file": 6
+        },
+        "knownTokens": 554303,
+        "unknownUsageRequests": 0,
+        "allSixTools": 27,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 9
+        },
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-31",
+      "platform": "linux",
+      "entry": "cli",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": true,
+      "hostArchSame": true,
+      "firstRequestSame": true,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:ea639f491404a27f1308fa4eb51b511e96a48f3477db5b573a38e5214f3bd215",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17343720770,
+        "acceptanceArtifact": 17345917962,
+        "firstRequestSha256": "sha256:87d92d1e0f05391aba4e8a1440a3d6f2181a08fef472e28c319f712166979f86",
+        "firstResponseMode": "json",
+        "firstInputTokens": 34286,
+        "firstCompletionTokens": 927,
+        "firstTotalTokens": 35213,
+        "firstToolCalls": 6,
+        "firstToolCounts": {
+          "read_file": 6
+        },
+        "requestsBeforeFirstWrite": 10,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 178,
+        "observedToolCounts": {
+          "read_file": 112,
+          "search_files": 61,
+          "write_file": 2,
+          "edit_file": 3
+        },
+        "knownTokens": 3105402,
+        "unknownUsageRequests": 0,
+        "allSixTools": 38,
+        "restrictedToolSubset": 33,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:ea639f491404a27f1308fa4eb51b511e96a48f3477db5b573a38e5214f3bd215",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17501525002,
+        "acceptanceArtifact": 17509869270,
+        "firstRequestSha256": "sha256:87d92d1e0f05391aba4e8a1440a3d6f2181a08fef472e28c319f712166979f86",
+        "firstResponseMode": "json",
+        "firstInputTokens": 3957,
+        "firstCompletionTokens": 36,
+        "firstTotalTokens": 3993,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "search_files": 1
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 7,
+        "dispatchStarted": 7,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 14,
+        "observedToolCounts": {
+          "search_files": 1,
+          "read_file": 12,
+          "write_file": 1
+        },
+        "knownTokens": 97715,
+        "unknownUsageRequests": 0,
+        "allSixTools": 7,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-32",
+      "platform": "linux",
+      "entry": "vscode",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:aca6d58e9e9a7633048af1983f7e20c800cb796bf634f293d1b1109e59ce3aa5",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17342653677,
+        "acceptanceArtifact": 17346051685,
+        "firstRequestSha256": "sha256:62f35508aeb7dac671dcc3d25a6d02d6752c934e4f57ffda6494193d35ea12f7",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9381,
+        "firstCompletionTokens": 197,
+        "firstTotalTokens": 9578,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 3,
+          "list_dir": 1
+        },
+        "requestsBeforeFirstWrite": 8,
+        "physicalRequests": 29,
+        "dispatchStarted": 29,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 58,
+        "observedToolCounts": {
+          "read_file": 36,
+          "list_dir": 1,
+          "search_files": 16,
+          "write_file": 2,
+          "edit_file": 3
+        },
+        "knownTokens": 633211,
+        "unknownUsageRequests": 0,
+        "allSixTools": 29,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:aca6d58e9e9a7633048af1983f7e20c800cb796bf634f293d1b1109e59ce3aa5",
+        "egress": {
+          "firstChangedReadHint": 7,
+          "changedReadHintAtOrBeforeFirstWrite": true,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17500114329,
+        "acceptanceArtifact": 17510730568,
+        "firstRequestSha256": "sha256:65cbc81efdc6ae7f3119c6fc95c1e0397fc2e6fc5d28cd2253f9cbda0acad2a5",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 15801,
+        "firstCompletionTokens": 199,
+        "firstTotalTokens": 16000,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 8,
+        "physicalRequests": 18,
+        "dispatchStarted": 18,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 30,
+        "observedToolCounts": {
+          "read_file": 15,
+          "search_files": 13,
+          "write_file": 1,
+          "edit_file": 1
+        },
+        "knownTokens": 352785,
+        "unknownUsageRequests": 0,
+        "allSixTools": 18,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 7
+        },
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-33",
+      "platform": "linux",
+      "entry": "jetbrains",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:199717e5832c5b561c396aec1417dced1ebbc0d4ad475423be8092c8af88cb6d",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17343444179,
+        "acceptanceArtifact": 17346351612,
+        "firstRequestSha256": "sha256:b0ef19222bc6d0b9f84dc74fdbcc0cd0baa4af2e4416371212dc3ef0d2c3bdca",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9537,
+        "firstCompletionTokens": 235,
+        "firstTotalTokens": 9772,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "search_files": 3,
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 6,
+        "dispatchStarted": 6,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 11,
+        "observedToolCounts": {
+          "search_files": 3,
+          "read_file": 7,
+          "write_file": 1
+        },
+        "knownTokens": 111149,
+        "unknownUsageRequests": 0,
+        "allSixTools": 6,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:199717e5832c5b561c396aec1417dced1ebbc0d4ad475423be8092c8af88cb6d",
+        "egress": {
+          "firstChangedReadHint": 8,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17499984973,
+        "acceptanceArtifact": 17509269248,
+        "firstRequestSha256": "sha256:72240527aa805c161a26a2a9a275bb13607ed8ca2dc04c35028ba395577e7f8c",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9536,
+        "firstCompletionTokens": 219,
+        "firstTotalTokens": 9755,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 4
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 12,
+        "dispatchStarted": 12,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 23,
+        "observedToolCounts": {
+          "read_file": 15,
+          "search_files": 6,
+          "write_file": 1,
+          "edit_file": 1
+        },
+        "knownTokens": 250246,
+        "unknownUsageRequests": 0,
+        "allSixTools": 12,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {
+          "pausedBoundary": 8
+        },
+        "executionPreflight": "passed",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-34",
+      "platform": "darwin",
+      "entry": "cli",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": false,
+      "firstSystemSame": true,
+      "hostArchSame": false,
+      "firstRequestSame": true,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:ce627336b6e6fd3269682245dafa77eb794fa1512c3141ffcbf076c110d6e758",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17343379675,
+        "acceptanceArtifact": 17346131572,
+        "firstRequestSha256": "sha256:aeeffa5b2c30862a7497c3caae0b9f652b5dffe18ae720adaaa4857e5db6f90d",
+        "firstResponseMode": "json",
+        "firstInputTokens": 8008,
+        "firstCompletionTokens": 155,
+        "firstTotalTokens": 8163,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 2,
+          "list_dir": 1
+        },
+        "requestsBeforeFirstWrite": 5,
+        "physicalRequests": 7,
+        "dispatchStarted": 7,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 16,
+        "observedToolCounts": {
+          "read_file": 9,
+          "list_dir": 1,
+          "search_files": 5,
+          "write_file": 1
+        },
+        "knownTokens": 128746,
+        "unknownUsageRequests": 0,
+        "allSixTools": 7,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "unsupported-deliverable",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50961679668",
+        "checkerScriptDigest": "sha256:a0442a72acbee9fd553d6f70b10dd2aa03ebe7604faf01b6015850eb1079c3b2",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17507126581,
+        "acceptanceArtifact": 17507452867,
+        "firstRequestSha256": "sha256:aeeffa5b2c30862a7497c3caae0b9f652b5dffe18ae720adaaa4857e5db6f90d",
+        "firstResponseMode": "json",
+        "firstInputTokens": 3712,
+        "firstCompletionTokens": 288,
+        "firstTotalTokens": 4000,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "search_files": 2,
+          "read_file": 2
+        },
+        "requestsBeforeFirstWrite": 4,
+        "physicalRequests": 6,
+        "dispatchStarted": 6,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 8,
+        "observedToolCounts": {
+          "search_files": 2,
+          "read_file": 4,
+          "write_file": 2
+        },
+        "knownTokens": 93542,
+        "unknownUsageRequests": 0,
+        "allSixTools": 6,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "unsupported-deliverable",
+        "independentOutcome": "passed"
+      }
+    },
+    {
+      "id": "verify-35",
+      "platform": "darwin",
+      "entry": "vscode",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": false,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": true,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:e4ec4e25c1413d4c118faf2f684c545c6ca45d621e3f5fa88819ef369b510f8b",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17345845123,
+        "acceptanceArtifact": 17346077805,
+        "firstRequestSha256": "sha256:006e7f14c53792a78d781b444a3ba5db8a65b7cfa930b5f9fe90f3f51c571f2d",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 30573,
+        "firstCompletionTokens": 565,
+        "firstTotalTokens": 31138,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 4
+        },
+        "requestsBeforeFirstWrite": 53,
+        "physicalRequests": 72,
+        "dispatchStarted": 72,
+        "retries": 1,
+        "requestErrors": {
+          "DIAGNOSTIC_LK_PROVIDER_ERROR": 1
+        },
+        "observedToolCalls": 103,
+        "observedToolCounts": {
+          "read_file": 57,
+          "search_files": 44,
+          "write_file": 2
+        },
+        "knownTokens": 2368664,
+        "unknownUsageRequests": 1,
+        "allSixTools": 24,
+        "restrictedToolSubset": 47,
+        "withoutTools": 1,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50964616993",
+        "checkerScriptDigest": "sha256:e4ec4e25c1413d4c118faf2f684c545c6ca45d621e3f5fa88819ef369b510f8b",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "x64",
+        "deliveryArtifact": 17508686228,
+        "acceptanceArtifact": 17509050671,
+        "firstRequestSha256": "sha256:aa3684c141590433ddbe31c091e9fbc28c20aa144cb0b84246a61e5fa7fc40ff",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 4539,
+        "firstCompletionTokens": 184,
+        "firstTotalTokens": 4723,
+        "firstToolCalls": 4,
+        "firstToolCounts": {
+          "read_file": 4
+        },
+        "requestsBeforeFirstWrite": 6,
+        "physicalRequests": 9,
+        "dispatchStarted": 9,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 14,
+        "observedToolCounts": {
+          "read_file": 9,
+          "search_files": 4,
+          "write_file": 1
+        },
+        "knownTokens": 154425,
+        "unknownUsageRequests": 0,
+        "allSixTools": 9,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    },
+    {
+      "id": "verify-36",
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "paired39": true,
+      "taskUnchanged": true,
+      "checkerScriptSame": true,
+      "firstSystemSame": false,
+      "hostArchSame": true,
+      "firstRequestSame": false,
+      "firstToolSequenceSame": false,
+      "firstToolArgumentsSame": false,
+      "v194": {
+        "run": "50565777962",
+        "checkerScriptDigest": "sha256:80b399d0a431039f24c5ab23e549ed06d251841ef12086d5ee8020388b6bc375",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17345463808,
+        "acceptanceArtifact": 17346625242,
+        "firstRequestSha256": "sha256:44308ba7a3b4fa60a2bb21d3d219751574ccd0ca4e2e3bf6befcb6f16bf8b9d4",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 9402,
+        "firstCompletionTokens": 193,
+        "firstTotalTokens": 9595,
+        "firstToolCalls": 3,
+        "firstToolCounts": {
+          "read_file": 3
+        },
+        "requestsBeforeFirstWrite": 5,
+        "physicalRequests": 18,
+        "dispatchStarted": 18,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 36,
+        "observedToolCounts": {
+          "read_file": 19,
+          "search_files": 14,
+          "write_file": 1,
+          "edit_file": 2
+        },
+        "knownTokens": 378979,
+        "unknownUsageRequests": 0,
+        "allSixTools": 18,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "passed"
+      },
+      "v196": {
+        "run": "50940293400",
+        "checkerScriptDigest": "sha256:80b399d0a431039f24c5ab23e549ed06d251841ef12086d5ee8020388b6bc375",
+        "egress": {
+          "firstChangedReadHint": null,
+          "changedReadHintAtOrBeforeFirstWrite": false,
+          "duplicatePageMarker": false,
+          "missingNamedExport": false
+        },
+        "hostArch": "arm64",
+        "deliveryArtifact": 17508843181,
+        "acceptanceArtifact": 17509244607,
+        "firstRequestSha256": "sha256:bf54f3d341f921cfe9acf89744a733f4529cbc028c2d78f1c1a9ccadc353f7ec",
+        "firstResponseMode": "sse",
+        "firstInputTokens": 4382,
+        "firstCompletionTokens": 78,
+        "firstTotalTokens": 4460,
+        "firstToolCalls": 1,
+        "firstToolCounts": {
+          "read_file": 1
+        },
+        "requestsBeforeFirstWrite": 9,
+        "physicalRequests": 23,
+        "dispatchStarted": 23,
+        "retries": 0,
+        "requestErrors": {},
+        "observedToolCalls": 26,
+        "observedToolCounts": {
+          "read_file": 16,
+          "search_files": 7,
+          "write_file": 2,
+          "edit_file": 1
+        },
+        "knownTokens": 476894,
+        "unknownUsageRequests": 0,
+        "allSixTools": 23,
+        "restrictedToolSubset": 0,
+        "withoutTools": 0,
+        "preExecutionDenials": 0,
+        "firstHintRequest": {},
+        "executionPreflight": "image-not-pinned",
+        "independentOutcome": "failed"
+      }
+    }
+  ]
+}
