@@ -814,6 +814,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
       else { add("info", "nothing to retry yet — send a message first"); }
     },
     "/review": (scope) => {
+      add("info", "Prompt-based working tree review. For a checked scope, use Review Git Snapshot in the Command Palette.");
       input.value = ccSlash.reviewPrompt(scope);
       send();
     },

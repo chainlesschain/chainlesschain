@@ -56,6 +56,18 @@
 
     <!-- 步骤内容(可折叠) -->
     <div v-if="isExpanded" class="step-content">
+      <div
+        v-if="
+          step.status === 'pending' && (step.unpaired || 'startEventId' in step)
+        "
+        class="step-description"
+      >
+        {{
+          step.unpaired
+            ? "无法确定结果对应的调用。"
+            : "尚未收到可匹配的工具结果。"
+        }}
+      </div>
       <!-- 步骤描述 -->
       <div v-if="step.description" class="step-description">
         {{ step.description }}

@@ -1,8 +1,14 @@
+/* global window */
 import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { useCodingAgentEvents } from "../../src/renderer/pages/useCodingAgentEvents.js";
-import { parallelToolEvents } from "../../../packages/web-panel/__tests__/fixtures/parallel-tool-events.mjs";
+import {
+  parallelToolEvents,
+  replayOrders,
+  replayToolEvents,
+} from "../../../packages/web-panel/__tests__/fixtures/parallel-tool-events.mjs";
+import { restoreConversationMessages } from "../../src/renderer/pages/coding-agent-history.js";
 
 vi.mock("ant-design-vue", () => ({
   message: { warning: vi.fn(), error: vi.fn() },
@@ -16,7 +22,7 @@ const {
   CODING_AGENT_EVENT_CHANNEL,
 } = require("../../src/main/ai-engine/code-agent/coding-agent-events.js");
 
-function setup() {
+function setup(conversationId = null) {
   const bridge = new EventEmitter();
   const messages = ref([]);
   const session = ref("s");
@@ -25,7 +31,7 @@ function setup() {
     currentCodingAgentSessionId: session,
     agentMessageByRequestId: ref({}),
     processedCodingAgentEventIds: new Set(),
-    activeConversationId: ref(null),
+    activeConversationId: ref(conversationId),
     isThinking: ref(true),
   });
   const received = [];
@@ -60,6 +66,121 @@ function setup() {
 }
 
 describe("Coding Agent bridge through main → renderer tool steps", () => {
+  it.each(replayOrders)(
+    "persists a single reconciled call and can reopen it (%s)",
+    async (order) => {
+      const { messages, send, received } = setup("conv");
+      let stored;
+      const addMessage = vi.fn(async (_conversation, row) => {
+        await Promise.resolve();
+        stored = structuredClone(row);
+        return { success: true };
+      });
+      const updateMessage = vi.fn(
+        async ({ id, conversationId, expectedAgentRevision, metadata }) => {
+          if (
+            stored.id !== id ||
+            conversationId !== "conv" ||
+            expectedAgentRevision !== stored.metadata.codingAgent.revision
+          ) {
+            return { success: false };
+          }
+          stored.metadata = structuredClone(metadata);
+          return { success: true };
+        },
+      );
+      const previous = window.electronAPI;
+      try {
+        window.electronAPI = { conversation: { addMessage, updateMessage } };
+        for (const [i, event] of replayToolEvents(order).entries()) {
+          send(event, "id-" + i);
+        }
+        await Promise.all(received);
+        const [saved] = restoreConversationMessages({
+          success: true,
+          data: [stored],
+        });
+        expect(saved.steps).toEqual(messages.value[0].steps);
+        expect(saved.steps).toHaveLength(1);
+        expect(saved.steps[0]).toMatchObject({
+          status: "completed",
+          params: { path: "a" },
+          result: "A",
+          startSequence: expect.any(Number),
+          resultSequence: expect.any(Number),
+        });
+        expect(addMessage).toHaveBeenCalledTimes(1);
+        expect(updateMessage).toHaveBeenCalledTimes(
+          ["SFE", "EFS"].includes(order) ? 1 : 0,
+        );
+        messages.value = [saved];
+        const [start, end] = replayToolEvents("SE");
+        send(start, "duplicate");
+        send({ ...start, tool_use_id: "unknown" }, "new");
+        send({ ...end, result: "duplicate" }, "other");
+        await Promise.all(received);
+        expect(messages.value).toHaveLength(1);
+        expect(messages.value[0].steps).toHaveLength(1);
+        expect(messages.value[0].steps[0].result).toBe("A");
+      } finally {
+        window.electronAPI = previous;
+      }
+    },
+  );
+
+  it.each(["insert", "update"])(
+    "reports %s failure without duplicating an assistant message",
+    async (operation) => {
+      const { messages, send, received } = setup("conv");
+      const addMessage = vi.fn(async () => ({
+        success: operation !== "insert",
+      }));
+      const updateMessage = vi.fn(async () => ({ success: false }));
+      const previous = window.electronAPI;
+      try {
+        window.electronAPI = { conversation: { addMessage, updateMessage } };
+        for (const [i, event] of replayToolEvents("SFEF").entries()) {
+          send(event, "id-" + i);
+        }
+        await Promise.all(received);
+        expect(messages.value[0].syncFailed).toBe(true);
+        expect(messages.value[0].steps[0].result).toBe("A");
+        expect(addMessage).toHaveBeenCalledTimes(1);
+        expect(updateMessage).toHaveBeenCalledTimes(
+          operation === "update" ? 1 : 0,
+        );
+      } finally {
+        window.electronAPI = previous;
+      }
+    },
+  );
+
+  it.each([
+    [{ error: "failed" }, "failed", "failed"],
+    [
+      { permission_decision: { decision: "deny" } },
+      "failed",
+      "Permission denied",
+    ],
+    [{ type: "tool-skipped", reason: "skipped" }, "interrupted", "skipped"],
+    [{ result: false }, "completed", null],
+    [{ result: 0 }, "completed", null],
+  ])(
+    "keeps outcome and status on late input (%o)",
+    async (end, status, error) => {
+      const { messages, send, received } = setup();
+      for (const [i, event] of replayToolEvents("EFS", end).entries()) {
+        send(event, "id-" + i);
+      }
+      await Promise.all(received);
+      expect(messages.value[0].steps[0]).toMatchObject({
+        status,
+        params: { path: "a" },
+        result: end.result ?? "A",
+        error,
+      });
+    },
+  );
   it.each([false, true])(
     "pairs same-name parallel calls, duplicates and reused IDs (reverse=%s)",
     async (reverse) => {

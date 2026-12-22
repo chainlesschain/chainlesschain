@@ -1,12 +1,22 @@
 # chainlesschain CLI
 
+## CLI 0.166.196
+
+Install this version from npm with `npm i -g chainlesschain@0.166.196 --registry https://registry.npmjs.org`. Use Node.js 22.12.0 or later. Run `cc --version` and `cc doctor` after installation. The paired extensions are Open VSX **0.37.232** and JetBrains **0.4.246**. Marketplace availability follows each store's release process.
+
+Use `cc review --snapshot-json --staged` to review the index even when the same file has newer edits on disk. You can select a base or range instead. Check `complete`, the skipped paths and each finding's verification status. This read-only command can incur model charges. It cannot save changes or post comments. In either IDE, choose **Review Git Snapshot (Read-Only)** for this behavior.
+
+The Web Panel matches delayed tool results to the original request. Supported saved JavaScript tests can report missing local named exports. Use `cc context --sources --json` for request usage. Duplicate-page folding remains opt-in. Claude 5.6 catalog values describe documented limits and prices. Access depends on your provider.
+
+Publication uses the GitHub Actions CLI CI and CLI Strict Sandbox gates. VERIFY01 results are tracked separately. Automatic promotion remains **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
+
 ## CLI 0.166.195
 
 Install with `npm i -g chainlesschain@0.166.195 --registry https://registry.npmjs.org`. Use Node.js 22.12.0 or later, then run `cc --version` and `cc doctor`. [npm release](https://www.npmjs.com/package/chainlesschain/v/0.166.195)
 
 Read progress and duplicate page summaries suggest a continuation only when they have a usable cursor. Creating a wallet requires a nonempty passphrase. The terminal prompts with masked input, and automation can supply it through `--password-stdin`. The built-in Web3 skill templates load correctly and reject credential options when they have no private input channel.
 
-Open VSX **0.37.230** and the uploaded JetBrains **0.4.244** recommend CLI **0.166.194**. The latest verified Marketplace download, JetBrains **0.4.243**, recommends CLI **0.166.193**. A configured external CLI can use **0.166.195** with the existing protocol. Restart the IDE after changing the CLI. [IDE installation and compatibility](https://docs.chainlesschain.com/chainlesschain/ide-plugin.html)
+Open VSX **0.37.231** and JetBrains **0.4.245** both recommend CLI **0.166.195**. Restart the IDE after updating the CLI, then run Doctor in the IDE. [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.231) · [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240159) · [IDE installation and compatibility](https://docs.chainlesschain.com/chainlesschain/ide-plugin.html)
 
 The release uses the project's GitHub Actions CLI CI and CLI Strict Sandbox gates. VERIFY01 uses separate authorization and independent acceptance. Its errata 25 retest of `verify-08` passed on the first correction with the earlier repair candidate. Pagination changes made after that candidate were validated with recorded inputs and process tests. Automatic promotion remains on hold (**NOT_PAID_READY / NOT_ADMITTED / HOLD**). [Retest and fixes](../../docs/research/cli-ide/evidence/codex-claude-20261220/subset-review.md)
 
@@ -14,7 +24,7 @@ The release uses the project's GitHub Actions CLI CI and CLI Strict Sandbox gate
 
 CLI **0.166.194** is available on npm and pairs with Open VSX **0.37.230**. For the CLI or VS Code extension, run `npm i -g chainlesschain@0.166.194 --registry https://registry.npmjs.org`, restart your terminal or editor, then run `cc --version` and `cc doctor`. Microsoft Marketplace has no release for this version. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.194) · [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.230) · [npm publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50594801631) · [Open VSX publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977097) · [CLI and IDE source `f303342f7a`](https://github.com/chainlesschain/chainlesschain/commit/f303342f7ad0e421e8334459bfd29cdb337fd2c1)
 
-The [JetBrains **0.4.244** upload](https://github.com/chainlesschain/chainlesschain/actions/runs/50596977875) is verified. Marketplace approval is pending. This build recommends CLI **0.166.194**. The latest verified Marketplace download is [**0.4.243**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239330), which recommends CLI **0.166.193**. To use that pairing, run `npm i -g chainlesschain@0.166.193 --registry https://registry.npmjs.org` and restart the IDE.
+[JetBrains **0.4.244**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239550) is public and its download matches the official upload. Open VSX **0.37.230** and JetBrains **0.4.244** both recommend CLI **0.166.194**.
 
 The 2026-12-20 release scopes reviews to the requested paths, reports omitted files, and matches parallel tool results by call ID. The CLI preserves page cursors across context compaction and can retry MCP discovery on later turns. Repeated reads can prompt a partial save. With saved-draft checks enabled, a complete draft remains eligible for preflight after a reminder about unchanged files. [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-ide-update-2026-12-20-194.html) · [Runtime design](https://design.chainlesschain.com/release-runtime-update-2026-12-20-194.html)
 

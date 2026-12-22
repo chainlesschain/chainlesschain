@@ -270,7 +270,31 @@ const CLAUDE_DECEMBER_LIMITS = Object.freeze({
 });
 const CLAUDE_OVERVIEW = "https://platform.claude.com/docs/en/models/overview";
 
+const CLAUDE_56 = Object.freeze({
+  ...CLAUDE_DECEMBER_LIMITS,
+  catalogVersion: "2026-12-22",
+  reviewedAt: "2026-12-22",
+  pricingTerms: Object.freeze({
+    cacheReadMultiplier: 0.05,
+    cacheWriteMultiplier: 1.25,
+    cacheWrite1hMultiplier: 2,
+  }),
+  sources: Object.freeze([
+    CLAUDE_OVERVIEW,
+    "https://platform.claude.com/docs/en/about-claude/pricing",
+    "https://github.com/anthropics/claude-code/releases/tag/v2.1.354",
+  ]),
+});
+
 export const DOCUMENTED_ANTHROPIC_MODELS = Object.freeze({
+  "claude-opus-5-6": Object.freeze({
+    ...CLAUDE_56,
+    pricing: Object.freeze({ in: 4, out: 20 }),
+  }),
+  "claude-sonnet-5-6": Object.freeze({
+    ...CLAUDE_56,
+    pricing: Object.freeze({ in: 2, out: 10 }),
+  }),
   "claude-fable-5-2": Object.freeze({
     ...CLAUDE_DECEMBER_LIMITS,
     pricing: Object.freeze({ in: 8, out: 40 }),

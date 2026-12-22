@@ -18,6 +18,7 @@
 
 import chalk from "chalk";
 import { logger } from "../lib/logger.js";
+import { requestUsage } from "../lib/context-request-usage.js";
 
 /**
  * Bucket message tokens by role. tool_calls carried on assistant messages are
@@ -101,9 +102,11 @@ export function registerContextCommand(program) {
       let recordedModel = "";
       let recordedProvider = "";
       let recordedContextSources = null;
+      let usageReport = null;
       let recordedWindow = null;
       try {
         const sessionEvents = readEvents(sessionId) || [];
+        if (options.sources) usageReport = requestUsage(sessionEvents);
         const start = sessionEvents.find((e) => e.type === "session_start");
         recordedModel = start?.data?.model || "";
         recordedProvider = start?.data?.provider || "";
@@ -302,6 +305,7 @@ export function registerContextCommand(program) {
               counts,
               overflows: total > window,
               contextMemoryKernel: canonicalReport,
+              ...(usageReport ? { requestUsage: usageReport } : {}),
               ...(sourceReport
                 ? {
                     sources: sourceReport.ranked,
@@ -389,6 +393,13 @@ export function registerContextCommand(program) {
         );
       }
 
+      if (usageReport) {
+        logger.log(
+          `Requests: ${usageReport.requests.length} (${usageReport.unknown} unknown usage), ` +
+            `${usageReport.retries.length} retries, ${usageReport.compactionsAfter.length} compactions. ` +
+            "Use --sources --json for per-request counts.",
+        );
+      }
       if (sourceReport) {
         logger.log("");
         logger.log(

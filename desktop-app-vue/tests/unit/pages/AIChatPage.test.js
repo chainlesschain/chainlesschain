@@ -1,3 +1,4 @@
+/* global window, document */
 /**
  * AIChatPage 组件测试
  * 测试AI聊天页面的所有功能
@@ -416,6 +417,49 @@ describe("AIChatPage", () => {
       expect(wrapper.vm.messages).toHaveLength(2);
     });
 
+    it("通过原生 IPC 的最近对话和消息封装恢复工具记录", async () => {
+      const api = window.electronAPI.conversation;
+      delete api.list;
+      api.getRecent = vi.fn(async () => ({
+        success: true,
+        conversations: mockConversations,
+      }));
+      const steps = [{ id: "step", status: "completed", result: false }];
+      api.getMessages.mockResolvedValue({
+        success: true,
+        data: [
+          {
+            id: "assistant",
+            role: "assistant",
+            content: "完毕",
+            metadata: {
+              codingAgent: {
+                sessionId: "session",
+                requestId: "request",
+                revision: 2,
+                steps,
+              },
+            },
+          },
+        ],
+      });
+      wrapper = mount(AIChatPage, createPageMountOptions());
+      await nextTick();
+      await nextTick();
+      await nextTick();
+      expect(api.getRecent).toHaveBeenCalledWith({
+        globalOnly: true,
+        limit: 100,
+      });
+      expect(wrapper.vm.messages[0]).toMatchObject({
+        id: "assistant",
+        revision: 2,
+        persisted: true,
+        finalized: true,
+        steps,
+      });
+    });
+
     it("处理API不可用的情况", async () => {
       delete window.electronAPI.conversation.list;
 
@@ -520,6 +564,8 @@ describe("AIChatPage", () => {
       await wrapper.vm.handleNewConversation();
 
       expect(window.electronAPI.conversation.create).toHaveBeenCalledWith({
+        id: expect.any(String),
+        context_type: "global",
         title: "新对话",
       });
       expect(wrapper.vm.conversations[0].id).toBe("conv-new");

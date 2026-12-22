@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { canonicalDigest } from "@chainlesschain/context-memory-kernel";
-import { lookupRate, estimateCost } from "../../src/lib/llm-pricing.js";
+import {
+  lookupRate,
+  estimateCost,
+  mergePricing,
+} from "../../src/lib/llm-pricing.js";
 import {
   resolveAgentOutputBudget,
   resolveModelCapabilityProfile,
@@ -17,13 +21,15 @@ import {
 
 describe("versioned model capability profiles", () => {
   it.each([
+    ["claude-sonnet-5-6", 8192, "2026-12-22"],
+    ["claude-opus-5-6", 8192, "2026-12-22"],
     ["claude-fable-5-2", 8192],
     ["claude-sonnet-5-5", 8192],
     ["claude-opus-5-5", 8192],
     ["claude-haiku-5-5", 4096],
   ])(
     "keeps advertised limits independent of requests and endpoints for %s",
-    (model, cap) => {
+    (model, cap, reviewedAt = "2026-12-20") => {
       const profile = (overrides = {}) =>
         resolveModelCapabilityProfile({
           provider: "anthropic",
@@ -32,8 +38,8 @@ describe("versioned model capability profiles", () => {
           ...overrides,
         });
       expect(profile()).toMatchObject({
-        catalogVersion: "2026-12-20",
-        reviewedAt: "2026-12-20",
+        catalogVersion: reviewedAt,
+        reviewedAt,
         windowSource: "official-model-docs",
         contextWindowTokens: 1000000,
         advertisedMaxOutputTokens: 128000,
@@ -59,6 +65,52 @@ describe("versioned model capability profiles", () => {
           advertisedMaxOutputTokens: null,
           sources: [],
         });
+    },
+  );
+
+  it.each([
+    ["claude-opus-5-6", 4, 20],
+    ["claude-sonnet-5-6", 2, 10],
+  ])(
+    "prices only the reviewed %s ID and supported standard service",
+    (model, input, output) => {
+      const target = { provider: "anthropic", model };
+      expect(
+        estimateCost({ ...target, inputTokens: 1e6, outputTokens: 1e6 }),
+      ).toMatchObject({
+        matched: true,
+        inputCost: input,
+        outputCost: output,
+        totalCost: input + output,
+      });
+      expect(
+        estimateCost({
+          ...target,
+          cacheReadTokens: 1e6,
+          cacheCreationTokens: 2e6,
+          cacheCreation5mTokens: 1e6,
+          cacheCreation1hTokens: 1e6,
+        }),
+      ).toMatchObject({
+        matched: true,
+        cacheReadCost: input * 0.05,
+        cacheCreationCost: input * 3.25,
+      });
+      expect(estimateCost({ ...target, serviceTier: "fast" }).matched).toBe(
+        false,
+      );
+      expect(estimateCost({ ...target, cacheCreationTokens: 1 }).matched).toBe(
+        false,
+      );
+      for (const extra of ["-custom", "-20261221", ".1"])
+        expect(lookupRate("anthropic", model + extra)).toBeNull();
+      const table = mergePricing({
+        anthropic: [{ match: model, in: 8, out: 16 }],
+      });
+      expect(lookupRate("anthropic", model, table)).toMatchObject({
+        in: 8,
+        out: 16,
+      });
     },
   );
 

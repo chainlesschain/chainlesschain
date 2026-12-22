@@ -2,31 +2,50 @@ import { resolveModelCapabilityProfile } from "./model-capabilities.js";
 import { lookupRate } from "./llm-pricing.js";
 import { isDeepStrictEqual } from "node:util";
 
-function codexReleaseVersion(source) {
-  const trimmed = source.trim();
-  if (!trimmed.startsWith("<")) {
-    let release;
-    try {
-      release = JSON.parse(trimmed);
-    } catch {
-      return undefined;
-    }
-    const match =
-      /^rust-v((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/u.exec(
-        release?.tag_name,
-      );
-    if (
-      !release ||
-      Array.isArray(release) ||
-      !match ||
-      release.draft !== false ||
-      release.prerelease !== false ||
-      release.html_url !==
-        `https://github.com/openai/codex/releases/tag/${release.tag_name}`
-    )
-      return undefined;
-    return match[1];
+function githubReleaseVersion(source, name) {
+  let release;
+  try {
+    release = JSON.parse(source);
+  } catch {
+    return undefined;
   }
+  const [repo, prefix] =
+    name === "codex"
+      ? ["openai/codex", "rust-v"]
+      : ["anthropics/claude-code", "v"];
+  if (
+    !release ||
+    Array.isArray(release) ||
+    typeof release.tag_name !== "string" ||
+    !release.tag_name.startsWith(prefix) ||
+    release.draft !== false ||
+    release.prerelease !== false ||
+    release.html_url !==
+      "https://github.com/" + repo + "/releases/tag/" + release.tag_name
+  )
+    return undefined;
+  const version = release.tag_name.slice(prefix.length);
+  return /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u.test(version)
+    ? version
+    : undefined;
+}
+
+function claudeNotesVersion(source) {
+  const visible = source
+    .replace(/<!--[\s\S]*?-->/gu, "")
+    .replace(/<(script|style|template|nav|aside)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/^(?:```|~~~)[^\n]*\n[\s\S]*?^(?:```|~~~)[ \t]*$/gmu, "");
+  // Take the first release heading, even when a document mixes formats.
+  const match =
+    /<Update\s+label="(\d+\.\d+\.\d+)"|^##[ \t]+(\d+\.\d+\.\d+)(?=[ \t]|$)|^\*\*(\d+\.\d+\.\d+)\*\*[ \t]*$/mu.exec(
+      visible,
+    );
+  return match && (match[1] || match[2] || match[3]);
+}
+
+function codexReleaseVersion(source) {
+  if (!source.trimStart().startsWith("<"))
+    return githubReleaseVersion(source, "codex");
   // Retain explicit release-heading snapshots. Product navigation, mobile/app
   // versions and links in old release notes are not CLI release identities.
   const visible = source
@@ -149,20 +168,19 @@ export function reviewModelCatalog(review, snapshots = {}) {
   const upstream = [];
   for (const [name, source] of Object.entries(snapshots)) {
     if (
-      !["codex", "claude"].includes(name) ||
+      !["codex", "claude", "claudeNotes"].includes(name) ||
       typeof source !== "string" ||
       source.length > 16 * 1024 * 1024
     )
       throw new TypeError("Invalid upstream release snapshot");
-    const content = source
-      .replace(/<!--[\s\S]*?-->/gu, "")
-      .replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
-    const text = content.replace(/<[^>]+>/g, " ");
+    if (name === "claudeNotes") continue;
     const version =
       name === "codex"
         ? codexReleaseVersion(source)
-        : /<Update\s+label="(\d+\.\d+\.\d+)"/u.exec(content)?.[1] ||
-          /^##\s+(\d+\.\d+\.\d+)/m.exec(text)?.[1];
+        : snapshots.claudeNotes !== undefined ||
+            /^[{[]/u.test(source.trimStart())
+          ? githubReleaseVersion(source, "claude")
+          : claudeNotesVersion(source);
     if (!version)
       throw new Error(
         `Cannot identify the ${name} release in the official snapshot`,
@@ -173,6 +191,17 @@ export function reviewModelCatalog(review, snapshots = {}) {
       observedVersion: version,
       reviewRequired: version !== review.upstream[name],
     });
+  }
+  if (snapshots.claudeNotes !== undefined) {
+    const claude = upstream.find((row) => row.name === "claude");
+    const notesVersion = claudeNotesVersion(snapshots.claudeNotes);
+    if (!claude || !notesVersion)
+      throw new Error(
+        "Cannot identify the Claude release and notes in the official snapshots",
+      );
+    claude.notesVersion = notesVersion;
+    claude.sourcesDisagree = notesVersion !== claude.observedVersion;
+    claude.reviewRequired ||= claude.sourcesDisagree;
   }
   return {
     schema: "chainlesschain.model-catalog-review-result/v1",

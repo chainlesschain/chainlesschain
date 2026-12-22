@@ -1,0 +1,1555 @@
+{
+  "schema": "cc.search-nul.engineering-replay/v1",
+  "scope": "Windows x64. Local deterministic provider only. Source CLI -p, real VS Code extension host, Java AgentChatSession and ChatEvents bridge without IntelliJ GUI. No model scores.",
+  "frozen": "880aa659c923a313bf682a87a854adaa36b76866",
+  "gitFiles": 6617,
+  "inScope": 6456,
+  "inventoryDigest": "sha256:99bbe2daeb5519a33ff4bf73cf4e141256e39c2623a3f10eb4aa29aa58ecc588",
+  "excluded": 161,
+  "changes": [
+    {
+      "file": "packages/cli/src/lib/packer/project-assets-collector.js",
+      "atLine": 144,
+      "frozen": "0292c07caa29b27c081c9d0b1d17f1a2822cddcc63cd7be180d120cee26b1bbe",
+      "escaped": "86979280df2382b174d3ebe1257545f25f393d6e9f74d494cbc536e7fde06477",
+      "astEqual": true,
+      "worktreeAstEqual": true,
+      "worktreeMatchesAfterLF": true
+    },
+    {
+      "file": "packages/cli/src/lib/session-branch.js",
+      "atLine": 50,
+      "frozen": "61df22d34370923ef08383f251255959e81ddc56344dc45a4262b1d157bf8529",
+      "escaped": "5ed4efa8771943ee28721d7e3703dd3f8abe39a0d316904057959c4457e3cc64",
+      "astEqual": true,
+      "worktreeAstEqual": true,
+      "worktreeMatchesAfterLF": true
+    },
+    {
+      "file": "packages/personal-data-hub/__tests__/adapters/social-xiaohongshu-adb-cookies-extension.test.js",
+      "atLine": 155,
+      "frozen": "0d96164f7c66f516e7a07c7db7be6f94c4ce57a79e834fc33aefc979a1f56f10",
+      "escaped": "3e8e0711ea84a43817effecc2c8f4dbed40db15aea9e093741041a33812e026c",
+      "astEqual": true,
+      "worktreeAstEqual": true,
+      "worktreeMatchesAfterLF": false
+    },
+    {
+      "file": "packages/personal-data-hub/__tests__/social-douyin-im-direct-read.test.js",
+      "atLine": 401,
+      "frozen": "f63dac05aacc99381b03c92ae62730f90f7fe0c01ffc51daa6a9c2500052d896",
+      "escaped": "a581245f40280918dbe7f6a15eea35c351022a8b001f449ca3bec3d37c8fb7a0",
+      "astEqual": true,
+      "worktreeAstEqual": true,
+      "worktreeMatchesAfterLF": true
+    }
+  ],
+  "receipts": 40,
+  "uniqueArtifacts": 17,
+  "uniqueTasks": 16,
+  "byRun": {
+    "50940293400": 36,
+    "50951355955": 4
+  },
+  "byScope": {
+    "packages/cli/src": 30,
+    "packages/cli/src/lib": 2,
+    "packages/cli": 4,
+    "packages": 4
+  },
+  "hosts": [
+    {
+      "host": "cli",
+      "version": "0.166.196",
+      "source": "8492e904356025998407e34a78597cc079017991",
+      "platform": "win32",
+      "node": "v22.20.0",
+      "native": "Search replay complete.",
+      "secondTerminal": "Search replay complete.",
+      "calls": 1,
+      "completeBefore": 0,
+      "completeAfter": 1,
+      "matchingArchive": 1,
+      "hitListDeltas": 0,
+      "paged": 0,
+      "zeroHits": 0,
+      "additionalProbes": [
+        {
+          "name": "lib-packer",
+          "scope": "packages/cli/src/lib",
+          "pattern": "overall.update",
+          "from": 0,
+          "to": 1,
+          "added": ["packer/project-assets-collector.js"]
+        },
+        {
+          "name": "all-packer",
+          "scope": "packages",
+          "pattern": "overall.update",
+          "from": 0,
+          "to": 1,
+          "added": ["cli/src/lib/packer/project-assets-collector.js"]
+        },
+        {
+          "name": "branch",
+          "scope": "packages/cli/src/lib",
+          "pattern": "export function deriveBranchId(",
+          "from": 0,
+          "to": 1,
+          "added": ["session-branch.js"]
+        },
+        {
+          "name": "xhs",
+          "scope": "packages/personal-data-hub/__tests__",
+          "pattern": "writes tmp .db file on happy path (valid sqlite magic)",
+          "from": 0,
+          "to": 1,
+          "added": ["adapters/social-xiaohongshu-adb-cookies-extension.test.js"]
+        },
+        {
+          "name": "douyin",
+          "scope": "packages/personal-data-hub/__tests__",
+          "pattern": "<file with SQLite magic header> routes to direct IM read",
+          "from": 0,
+          "to": 1,
+          "added": ["social-douyin-im-direct-read.test.js"]
+        },
+        {
+          "name": "fork",
+          "scope": "packages/cli/src",
+          "pattern": "withTranscriptForkMessages",
+          "from": 2,
+          "to": 2,
+          "added": []
+        }
+      ],
+      "receiptSha256": "a8f648eb3a5d2bf725cd8aa95693e6cfbfb5e6d67f835a117dd1a837ec3e2cb1"
+    },
+    {
+      "host": "vscode",
+      "version": "0.37.232",
+      "source": "8492e904356025998407e34a78597cc079017991",
+      "platform": "win32",
+      "node": "v22.20.0",
+      "native": {
+        "vscode": "1.145.2",
+        "extension": "0.37.232",
+        "compactions": 0,
+        "terminal": "Search replay complete.",
+        "sourceHost": true
+      },
+      "secondTerminal": {
+        "vscode": "1.145.2",
+        "extension": "0.37.232",
+        "compactions": 0,
+        "terminal": "Search replay complete.",
+        "sourceHost": true
+      },
+      "calls": 25,
+      "completeBefore": 0,
+      "completeAfter": 25,
+      "matchingArchive": 25,
+      "hitListDeltas": 0,
+      "paged": 1,
+      "zeroHits": 2,
+      "additionalProbes": [
+        {
+          "name": "lib-packer",
+          "scope": "packages/cli/src/lib",
+          "pattern": "overall.update",
+          "from": 0,
+          "to": 1,
+          "added": ["packer/project-assets-collector.js"]
+        },
+        {
+          "name": "all-packer",
+          "scope": "packages",
+          "pattern": "overall.update",
+          "from": 0,
+          "to": 1,
+          "added": ["cli/src/lib/packer/project-assets-collector.js"]
+        },
+        {
+          "name": "branch",
+          "scope": "packages/cli/src/lib",
+          "pattern": "export function deriveBranchId(",
+          "from": 0,
+          "to": 1,
+          "added": ["session-branch.js"]
+        },
+        {
+          "name": "xhs",
+          "scope": "packages/personal-data-hub/__tests__",
+          "pattern": "writes tmp .db file on happy path (valid sqlite magic)",
+          "from": 0,
+          "to": 1,
+          "added": ["adapters/social-xiaohongshu-adb-cookies-extension.test.js"]
+        },
+        {
+          "name": "douyin",
+          "scope": "packages/personal-data-hub/__tests__",
+          "pattern": "<file with SQLite magic header> routes to direct IM read",
+          "from": 0,
+          "to": 1,
+          "added": ["social-douyin-im-direct-read.test.js"]
+        },
+        {
+          "name": "fork",
+          "scope": "packages/cli/src",
+          "pattern": "withTranscriptForkMessages",
+          "from": 2,
+          "to": 2,
+          "added": []
+        }
+      ],
+      "receiptSha256": "e53e6c3414f01a0d132c4f438599afe19a3336dc7804573e8975d81cd75d93ef"
+    },
+    {
+      "host": "jetbrains",
+      "version": "0.4.246",
+      "source": "8492e904356025998407e34a78597cc079017991",
+      "platform": "win32",
+      "node": "v22.20.0",
+      "javac": "javac 21.0.8",
+      "native": "JetBrains turn_end OK, compactions=0",
+      "secondTerminal": "JetBrains turn_end OK, compactions=0",
+      "calls": 14,
+      "completeBefore": 0,
+      "completeAfter": 14,
+      "matchingArchive": 14,
+      "hitListDeltas": 0,
+      "paged": 1,
+      "zeroHits": 0,
+      "additionalProbes": [
+        {
+          "name": "lib-packer",
+          "scope": "packages/cli/src/lib",
+          "pattern": "overall.update",
+          "from": 0,
+          "to": 1,
+          "added": ["packer/project-assets-collector.js"]
+        },
+        {
+          "name": "all-packer",
+          "scope": "packages",
+          "pattern": "overall.update",
+          "from": 0,
+          "to": 1,
+          "added": ["cli/src/lib/packer/project-assets-collector.js"]
+        },
+        {
+          "name": "branch",
+          "scope": "packages/cli/src/lib",
+          "pattern": "export function deriveBranchId(",
+          "from": 0,
+          "to": 1,
+          "added": ["session-branch.js"]
+        },
+        {
+          "name": "xhs",
+          "scope": "packages/personal-data-hub/__tests__",
+          "pattern": "writes tmp .db file on happy path (valid sqlite magic)",
+          "from": 0,
+          "to": 1,
+          "added": ["adapters/social-xiaohongshu-adb-cookies-extension.test.js"]
+        },
+        {
+          "name": "douyin",
+          "scope": "packages/personal-data-hub/__tests__",
+          "pattern": "<file with SQLite magic header> routes to direct IM read",
+          "from": 0,
+          "to": 1,
+          "added": ["social-douyin-im-direct-read.test.js"]
+        },
+        {
+          "name": "fork",
+          "scope": "packages/cli/src",
+          "pattern": "withTranscriptForkMessages",
+          "from": 2,
+          "to": 2,
+          "added": []
+        }
+      ],
+      "receiptSha256": "28f4258a483768e2aeb9816a57e2cfc68343b054bff5bb675d0c1ae908405937"
+    }
+  ],
+  "observations": [
+    {
+      "run": "50940293400",
+      "task": "verify-01",
+      "platform": "win32",
+      "host": "cli",
+      "seq": null,
+      "toolResultOrdinal": 69,
+      "artifact": 17499332097,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src/lib",
+        "pattern": "gpt-4o",
+        "content_search": true,
+        "maxMatches": 20,
+        "contextChars": 250
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 10,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "8630355a5b39fa24ce8825d07dcf56b85762c947c63699321a9385f944aeba26"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 10,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "8630355a5b39fa24ce8825d07dcf56b85762c947c63699321a9385f944aeba26"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "first-run-darwin-vscode",
+      "platform": "darwin",
+      "host": "vscode",
+      "seq": 42,
+      "toolResultOrdinal": 14,
+      "artifact": 17505175275,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "content_search": true,
+        "pattern": "withTranscriptForkMessages",
+        "maxMatches": 10
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "85af8f85330566c3ddbeb1fe5244e50380f0aa1283bfb58cf0464f47b309995e"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "85af8f85330566c3ddbeb1fe5244e50380f0aa1283bfb58cf0464f47b309995e"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "first-run-darwin-vscode",
+      "platform": "darwin",
+      "host": "vscode",
+      "seq": 165,
+      "toolResultOrdinal": 41,
+      "artifact": 17505175275,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "withTranscriptForkMessages",
+        "content_search": true,
+        "maxMatches": 8
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "85af8f85330566c3ddbeb1fe5244e50380f0aa1283bfb58cf0464f47b309995e"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "85af8f85330566c3ddbeb1fe5244e50380f0aa1283bfb58cf0464f47b309995e"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-02",
+      "platform": "win32",
+      "host": "vscode",
+      "seq": 58,
+      "toolResultOrdinal": 18,
+      "artifact": 17498534221,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "content_search": true,
+        "pattern": "resolveModelCapabilityProfile(",
+        "maxMatches": 8
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 8,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "bdb8678959c30233e283661508726109407e5e86a71315bfedc8878bc5aef5e8"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 8,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "bdb8678959c30233e283661508726109407e5e86a71315bfedc8878bc5aef5e8"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-02",
+      "platform": "win32",
+      "host": "vscode",
+      "seq": 121,
+      "toolResultOrdinal": 32,
+      "artifact": 17498534221,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "content_search": true,
+        "pattern": "resolveModelCapabilityProfile("
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 8,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "bdb8678959c30233e283661508726109407e5e86a71315bfedc8878bc5aef5e8"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 8,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "bdb8678959c30233e283661508726109407e5e86a71315bfedc8878bc5aef5e8"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-05",
+      "platform": "linux",
+      "host": "vscode",
+      "seq": 32,
+      "toolResultOrdinal": 8,
+      "artifact": 17501072019,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "content_search": true,
+        "pattern": ".assertDispatchAvailable()",
+        "maxMatches": 10
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 0,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 0,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-08",
+      "platform": "darwin",
+      "host": "vscode",
+      "seq": 70,
+      "toolResultOrdinal": 16,
+      "artifact": 17505374668,
+      "round": 0,
+      "args": {
+        "pattern": "withTranscriptForkMessages(",
+        "caseSensitive": true,
+        "content_search": true,
+        "directory": "packages/cli",
+        "maxMatches": 20,
+        "offset": 0,
+        "regex": false
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "9fa64bf714fa639711f0f9ecff8d04af4b83dfa682f2558005d577a8d53df613"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "9fa64bf714fa639711f0f9ecff8d04af4b83dfa682f2558005d577a8d53df613"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-08",
+      "platform": "darwin",
+      "host": "vscode",
+      "seq": 157,
+      "toolResultOrdinal": 33,
+      "artifact": 17505374668,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "withTranscriptForkMessages",
+        "content_search": true
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "85af8f85330566c3ddbeb1fe5244e50380f0aa1283bfb58cf0464f47b309995e"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "85af8f85330566c3ddbeb1fe5244e50380f0aa1283bfb58cf0464f47b309995e"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-08",
+      "platform": "darwin",
+      "host": "vscode",
+      "seq": 369,
+      "toolResultOrdinal": 83,
+      "artifact": 17505374668,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "withTranscriptForkMessages|createSessionTranscriptBranchProjection",
+        "regex": true,
+        "content_search": true,
+        "maxMatches": 12
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 4,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "a8854365bd4bd890c0398b2a6b9546227d006d7c536264afc08312b0356e0585"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 4,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "a8854365bd4bd890c0398b2a6b9546227d006d7c536264afc08312b0356e0585"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-08",
+      "platform": "darwin",
+      "host": "vscode",
+      "seq": 428,
+      "toolResultOrdinal": 96,
+      "artifact": 17505374668,
+      "round": 0,
+      "args": {
+        "pattern": "withTranscriptForkMessages\\(|createSessionTranscriptBranchProjection\\(",
+        "caseSensitive": true,
+        "content_search": true,
+        "directory": "packages/cli/src",
+        "maxMatches": 10,
+        "regex": true
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 4,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "a8854365bd4bd890c0398b2a6b9546227d006d7c536264afc08312b0356e0585"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 4,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "a8854365bd4bd890c0398b2a6b9546227d006d7c536264afc08312b0356e0585"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-11",
+      "platform": "win32",
+      "host": "vscode",
+      "seq": 24,
+      "toolResultOrdinal": 6,
+      "artifact": 17500665496,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "classifyLateBackgroundInteractionSettlement",
+        "content_search": true,
+        "maxMatches": 15
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "df2a01c30e93d7146df1896bbd733a562646f2b86e416e3a4f907149b7c22f53"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "df2a01c30e93d7146df1896bbd733a562646f2b86e416e3a4f907149b7c22f53"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-11",
+      "platform": "win32",
+      "host": "vscode",
+      "seq": 107,
+      "toolResultOrdinal": 33,
+      "artifact": 17500665496,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "classifyLateBackgroundInteractionSettlement",
+        "content_search": true,
+        "maxMatches": 8
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "df2a01c30e93d7146df1896bbd733a562646f2b86e416e3a4f907149b7c22f53"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "df2a01c30e93d7146df1896bbd733a562646f2b86e416e3a4f907149b7c22f53"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-11",
+      "platform": "win32",
+      "host": "vscode",
+      "seq": 185,
+      "toolResultOrdinal": 57,
+      "artifact": 17500665496,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "classifyLateBackgroundInteractionSettlement(",
+        "content_search": true,
+        "maxMatches": 10
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "df2a01c30e93d7146df1896bbd733a562646f2b86e416e3a4f907149b7c22f53"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "df2a01c30e93d7146df1896bbd733a562646f2b86e416e3a4f907149b7c22f53"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-11",
+      "platform": "win32",
+      "host": "vscode",
+      "seq": 487,
+      "toolResultOrdinal": 140,
+      "artifact": 17500665496,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "classifyLateBackgroundInteractionSettlement(",
+        "content_search": true
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "df2a01c30e93d7146df1896bbd733a562646f2b86e416e3a4f907149b7c22f53"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "df2a01c30e93d7146df1896bbd733a562646f2b86e416e3a4f907149b7c22f53"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-11",
+      "platform": "win32",
+      "host": "vscode",
+      "seq": 546,
+      "toolResultOrdinal": 154,
+      "artifact": 17500665496,
+      "round": 0,
+      "args": {
+        "pattern": "classifyLateBackgroundInteractionSettlement",
+        "directory": "packages/cli/src",
+        "content_search": true
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "df2a01c30e93d7146df1896bbd733a562646f2b86e416e3a4f907149b7c22f53"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "df2a01c30e93d7146df1896bbd733a562646f2b86e416e3a4f907149b7c22f53"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-14",
+      "platform": "linux",
+      "host": "vscode",
+      "seq": 32,
+      "toolResultOrdinal": 8,
+      "artifact": 17501535850,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "resolveImages(",
+        "content_search": true
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 3,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "bf85ca9e3835dd2eb4dd1786c1cc2a7e6e52dbf016c11c6f324910bb5581ba0e"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 3,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "bf85ca9e3835dd2eb4dd1786c1cc2a7e6e52dbf016c11c6f324910bb5581ba0e"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-20",
+      "platform": "win32",
+      "host": "vscode",
+      "seq": 19,
+      "toolResultOrdinal": 4,
+      "artifact": 17500167323,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "buildPermissionDecision",
+        "content_search": true,
+        "maxMatches": 20
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "392f37e5a2854ead88d67d687c909f0db3c82df5ea64e916f32100c56159d22f"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "392f37e5a2854ead88d67d687c909f0db3c82df5ea64e916f32100c56159d22f"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-23",
+      "platform": "linux",
+      "host": "vscode",
+      "seq": 45,
+      "toolResultOrdinal": 11,
+      "artifact": 17501870618,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "buildOutcomeReport",
+        "content_search": true
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "60672c491a4e55a46a297249891b5229c3ff993d262550ad672bd96f4bb16c00"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "60672c491a4e55a46a297249891b5229c3ff993d262550ad672bd96f4bb16c00"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-23",
+      "platform": "linux",
+      "host": "vscode",
+      "seq": 82,
+      "toolResultOrdinal": 21,
+      "artifact": 17501870618,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli",
+        "pattern": "verify-23",
+        "content_search": true,
+        "maxMatches": 20
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 1,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "6253e0a851a458dab6b0012c0ac52c18fcca24d0f6af4b7d7b0c83dcc14dc638"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 1,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "6253e0a851a458dab6b0012c0ac52c18fcca24d0f6af4b7d7b0c83dcc14dc638"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-23",
+      "platform": "linux",
+      "host": "vscode",
+      "seq": 94,
+      "toolResultOrdinal": 25,
+      "artifact": 17501870618,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "passRate:",
+        "content_search": true,
+        "maxMatches": 30
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 7,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "b3f60a2a28026c7bff20749ae4a753dc977db918756a9862c1d3919be746f615"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 7,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "b3f60a2a28026c7bff20749ae4a753dc977db918756a9862c1d3919be746f615"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-23",
+      "platform": "linux",
+      "host": "vscode",
+      "seq": 162,
+      "toolResultOrdinal": 40,
+      "artifact": 17501870618,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "attributable",
+        "content_search": true,
+        "maxMatches": 35
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 4,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "f2a2ae5399728627fbb4b4a32163a3b79122c072841bbf18464a601e50d70386"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 4,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "f2a2ae5399728627fbb4b4a32163a3b79122c072841bbf18464a601e50d70386"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-23",
+      "platform": "linux",
+      "host": "vscode",
+      "seq": 249,
+      "toolResultOrdinal": 64,
+      "artifact": 17501870618,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "content_search": true,
+        "pattern": "attributable",
+        "maxMatches": 20
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 4,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "f2a2ae5399728627fbb4b4a32163a3b79122c072841bbf18464a601e50d70386"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 4,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "f2a2ae5399728627fbb4b4a32163a3b79122c072841bbf18464a601e50d70386"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-26",
+      "platform": "darwin",
+      "host": "vscode",
+      "seq": 50,
+      "toolResultOrdinal": 13,
+      "artifact": 17506691414,
+      "round": 0,
+      "args": {
+        "directory": "packages",
+        "pattern": "vendor/elicitation-schema/index.js",
+        "content_search": true,
+        "maxMatches": 12
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 4,
+        "hits": 3,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "27c2ca5a6bd61d1982c35be9884970ded20a9f33c736a5a72641a622ecdad1bc"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 3,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "27c2ca5a6bd61d1982c35be9884970ded20a9f33c736a5a72641a622ecdad1bc"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-32",
+      "platform": "linux",
+      "host": "vscode",
+      "seq": 92,
+      "toolResultOrdinal": 22,
+      "artifact": 17500114329,
+      "round": 0,
+      "args": {
+        "directory": "packages",
+        "content_search": true,
+        "pattern": "new JSDOM",
+        "maxMatches": 25
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 4,
+        "hits": 0,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 0,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-32",
+      "platform": "linux",
+      "host": "vscode",
+      "seq": 101,
+      "toolResultOrdinal": 23,
+      "artifact": 17500114329,
+      "round": 0,
+      "args": {
+        "directory": "packages",
+        "content_search": true,
+        "pattern": "chat-html.js",
+        "maxMatches": 40
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 4,
+        "hits": 24,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "c8ae18cc50ac3e8a20202398565f71a718290ef9b89e162ec04fd9f77fff8356"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 24,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "c8ae18cc50ac3e8a20202398565f71a718290ef9b89e162ec04fd9f77fff8356"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-32",
+      "platform": "linux",
+      "host": "vscode",
+      "seq": 102,
+      "toolResultOrdinal": 24,
+      "artifact": 17500114329,
+      "round": 0,
+      "args": {
+        "directory": "packages",
+        "content_search": true,
+        "pattern": "happy-dom",
+        "maxMatches": 20
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 4,
+        "hits": 20,
+        "hasMore": true,
+        "nextOffset": 20,
+        "matchesSHA256": "11fc96854f6b18ae71cefbd0b60e2f8f73f2d7f0e8aed85e909db8ef5360e863"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 20,
+        "hasMore": true,
+        "nextOffset": 20,
+        "matchesSHA256": "11fc96854f6b18ae71cefbd0b60e2f8f73f2d7f0e8aed85e909db8ef5360e863"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-12",
+      "platform": "win32",
+      "host": "jetbrains",
+      "seq": 16,
+      "toolResultOrdinal": 4,
+      "artifact": 17500672409,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "background-command-argv",
+        "content_search": true
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 4,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "013c023ca448fb7d4d3a38dc1bce9c58a72183c7490a338455df7f7d9dcddf16"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 4,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "013c023ca448fb7d4d3a38dc1bce9c58a72183c7490a338455df7f7d9dcddf16"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-12",
+      "platform": "win32",
+      "host": "jetbrains",
+      "seq": 57,
+      "toolResultOrdinal": 12,
+      "artifact": 17500672409,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "stripFirstTurnPromptArgv",
+        "content_search": true
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "c296d194dd499bd39f0f814df73bce661445091198202aff44d077d26deb82c7"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "c296d194dd499bd39f0f814df73bce661445091198202aff44d077d26deb82c7"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-15",
+      "platform": "linux",
+      "host": "jetbrains",
+      "seq": 123,
+      "toolResultOrdinal": 28,
+      "artifact": 17504026022,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "scopedStore.revoke",
+        "content_search": true,
+        "maxMatches": 8
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 1,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "2c32a4926907465fa6e9498c224c4424d6687270bd475f6b845a419f6748d04d"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 1,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "2c32a4926907465fa6e9498c224c4424d6687270bd475f6b845a419f6748d04d"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-15",
+      "platform": "linux",
+      "host": "jetbrains",
+      "seq": 259,
+      "toolResultOrdinal": 59,
+      "artifact": 17504026022,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": ".revoke(",
+        "content_search": true,
+        "maxMatches": 12
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 12,
+        "hasMore": true,
+        "nextOffset": 12,
+        "matchesSHA256": "b336c9bc89b9f27d4880622da45056e1152feca3492d4d11235e24dd323b888f"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 12,
+        "hasMore": true,
+        "nextOffset": 12,
+        "matchesSHA256": "b336c9bc89b9f27d4880622da45056e1152feca3492d4d11235e24dd323b888f"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-21",
+      "platform": "win32",
+      "host": "jetbrains",
+      "seq": 24,
+      "toolResultOrdinal": 6,
+      "artifact": 17500237652,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "content_search": true,
+        "pattern": "readOnly: true",
+        "maxMatches": 15
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 12,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "80dd8c2c0969e65cd4b8a63358228d246d5a5be225547ca4586ac55cbc998551"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 12,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "80dd8c2c0969e65cd4b8a63358228d246d5a5be225547ca4586ac55cbc998551"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-21",
+      "platform": "win32",
+      "host": "jetbrains",
+      "seq": 73,
+      "toolResultOrdinal": 21,
+      "artifact": 17500237652,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "content_search": true,
+        "pattern": "readOnly: true",
+        "maxMatches": 25
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 12,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "80dd8c2c0969e65cd4b8a63358228d246d5a5be225547ca4586ac55cbc998551"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 12,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "80dd8c2c0969e65cd4b8a63358228d246d5a5be225547ca4586ac55cbc998551"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-21",
+      "platform": "win32",
+      "host": "jetbrains",
+      "seq": 119,
+      "toolResultOrdinal": 36,
+      "artifact": 17500237652,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "content_search": true,
+        "pattern": "new SegmentedMemoryPort",
+        "maxMatches": 12
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 1,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "98d511bb9f3cfb785305e4f6b44c6d0e2a12741e442e37b5bb937831d45a30c2"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 1,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "98d511bb9f3cfb785305e4f6b44c6d0e2a12741e442e37b5bb937831d45a30c2"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-21",
+      "platform": "win32",
+      "host": "jetbrains",
+      "seq": 160,
+      "toolResultOrdinal": 45,
+      "artifact": 17500237652,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "content_search": true,
+        "pattern": "readOnly: true",
+        "maxMatches": 25
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 12,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "80dd8c2c0969e65cd4b8a63358228d246d5a5be225547ca4586ac55cbc998551"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 12,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "80dd8c2c0969e65cd4b8a63358228d246d5a5be225547ca4586ac55cbc998551"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-21",
+      "platform": "win32",
+      "host": "jetbrains",
+      "seq": 288,
+      "toolResultOrdinal": 75,
+      "artifact": 17500237652,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "content_search": true,
+        "pattern": "readOnly: true",
+        "maxMatches": 20
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 12,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "80dd8c2c0969e65cd4b8a63358228d246d5a5be225547ca4586ac55cbc998551"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 12,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "80dd8c2c0969e65cd4b8a63358228d246d5a5be225547ca4586ac55cbc998551"
+      }
+    },
+    {
+      "run": "50940293400",
+      "task": "verify-24",
+      "platform": "linux",
+      "host": "jetbrains",
+      "seq": 25,
+      "toolResultOrdinal": 7,
+      "artifact": 17502865692,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "evaluateStrictEvalGate",
+        "content_search": true
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 3,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "2ef94bb06421e50cecbec4ffdb549fafa3c0d4b3b241c50dd5f39ebeb5525667"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 3,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "2ef94bb06421e50cecbec4ffdb549fafa3c0d4b3b241c50dd5f39ebeb5525667"
+      }
+    },
+    {
+      "run": "50951355955",
+      "task": "verify-06",
+      "platform": "linux",
+      "host": "jetbrains",
+      "seq": 176,
+      "toolResultOrdinal": 48,
+      "artifact": 17504196165,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli/src/lib",
+        "pattern": "function createChatFn",
+        "content_search": true,
+        "maxMatches": 5
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 1,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "94fd91da556271ad8ca44e65d778bfbd7f874286a6ea4a5a44158a1427aef057"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 1,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "94fd91da556271ad8ca44e65d778bfbd7f874286a6ea4a5a44158a1427aef057"
+      }
+    },
+    {
+      "run": "50951355955",
+      "task": "verify-06",
+      "platform": "linux",
+      "host": "jetbrains",
+      "seq": 217,
+      "toolResultOrdinal": 56,
+      "artifact": 17504196165,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli",
+        "pattern": "chainlesschain.test.evolution-composition-factory",
+        "content_search": true
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "3f15244c027c2aed57475bce745f3010e7b1bf3429eddab9e07ad2ebba7daaab"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "3f15244c027c2aed57475bce745f3010e7b1bf3429eddab9e07ad2ebba7daaab"
+      }
+    },
+    {
+      "run": "50951355955",
+      "task": "verify-06",
+      "platform": "linux",
+      "host": "jetbrains",
+      "seq": 256,
+      "toolResultOrdinal": 65,
+      "artifact": 17504196165,
+      "round": 0,
+      "args": {
+        "directory": "packages/cli",
+        "pattern": "evolution-composition-factory",
+        "content_search": true,
+        "maxMatches": 10
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "3f15244c027c2aed57475bce745f3010e7b1bf3429eddab9e07ad2ebba7daaab"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 2,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "3f15244c027c2aed57475bce745f3010e7b1bf3429eddab9e07ad2ebba7daaab"
+      }
+    },
+    {
+      "run": "50951355955",
+      "task": "verify-06",
+      "platform": "linux",
+      "host": "jetbrains",
+      "seq": 74,
+      "toolResultOrdinal": 22,
+      "artifact": 17505481449,
+      "round": 1,
+      "args": {
+        "directory": "packages/cli/src",
+        "pattern": "callWrapper",
+        "content_search": true,
+        "maxMatches": 10
+      },
+      "observed": {
+        "code": "ERR_SEARCH_INCOMPLETE",
+        "undecodable": 2,
+        "hits": 4,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "7442b1c5c1232337438a89fb01e2544510d521e8b3fb8f80faf82f1323ab63a0"
+      },
+      "after": {
+        "code": null,
+        "undecodable": 0,
+        "hits": 4,
+        "hasMore": false,
+        "nextOffset": null,
+        "matchesSHA256": "7442b1c5c1232337438a89fb01e2544510d521e8b3fb8f80faf82f1323ab63a0"
+      }
+    }
+  ]
+}

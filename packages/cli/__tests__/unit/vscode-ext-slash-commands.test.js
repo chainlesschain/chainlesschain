@@ -209,13 +209,20 @@ describe("chat HTML slash-command integration", () => {
     const handlers = html.match(/const LOCAL_SLASH = (\{[\s\S]*?\n\s*\});/);
     expect(handlers).toBeTruthy();
     const sent = [];
+    const notices = [];
     const input = { value: "" };
     const local = new Function(
       "ccSlash",
       "input",
       "send",
+      "add",
       "return " + handlers[1],
-    )(slash, input, () => sent.push(input.value));
+    )(
+      slash,
+      input,
+      () => sent.push(input.value),
+      (kind, text) => notices.push({ kind, text }),
+    );
     const scope = '"src/中文 目录" --fix';
     for (const args of ["", scope]) {
       const route = slash.routeSlashCommand("/review", args);
@@ -223,6 +230,13 @@ describe("chat HTML slash-command integration", () => {
       local[route.command](route.args);
     }
     expect(sent).toHaveLength(2);
+    expect(notices).toHaveLength(2);
+    for (const notice of notices) {
+      expect(notice.kind).toBe("info");
+      expect(notice.text).toContain("Prompt-based working tree review");
+      expect(notice.text).toContain("Review Git Snapshot");
+      expect(notice.text).not.toContain(scope);
+    }
     expect(sent[0]).toContain("read-only");
     expect(sent[0]).toContain("Do not edit files");
     expect(sent[0]).toMatch(

@@ -116,7 +116,11 @@ export function createDeliveryCheckpoint(cwd, before, signal) {
 }
 
 /** Opt-in native campaign policy; never increases the loop or broker budgets. */
-export async function createNativeDeliveryRecovery(options, env = process.env) {
+export async function createNativeDeliveryRecovery(
+  options,
+  env = process.env,
+  checkExports,
+) {
   const entry = env.CC_VERIFY01_RECOVERY_ENTRY;
   const policy = env.CC_VERIFY01_RECOVERY_POLICY;
   if (
@@ -176,6 +180,33 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   let terminalReminderIssued = false;
   let staticCheckFiles;
   let staticWarningFiles;
+  const importChecks = [];
+  async function inspectDraft(files) {
+    const { inspectNativeCandidate } =
+      await import("./native-candidate-static-preflight.js");
+    const importCoverage = [];
+    const issues = await inspectNativeCandidate(
+      cwd,
+      files,
+      options.signal,
+      undefined,
+      {
+        checkExports,
+        importCoverage,
+      },
+    );
+    if (importCoverage.length)
+      importChecks.push({
+        type: "native-delivery-recovery",
+        kind: "candidate-import-coverage",
+        files,
+        importCoverage: structuredClone(importCoverage),
+      });
+    return {
+      issues,
+      ...(issues.some((issue) => issue.dependency) && { importCoverage }),
+    };
+  }
   let observedWrite = false;
   let initialCheckpoint = false;
   let checkedLateEdit = false;
@@ -561,13 +592,8 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
         sameDraft(receipt.files, staticWarningFiles)
       )
         return null;
-      const { inspectNativeCandidate } =
-        await import("./native-candidate-static-preflight.js");
-      const issues = await inspectNativeCandidate(
-        cwd,
-        receipt.files,
-        options.signal,
-      );
+      const inspection = await inspectDraft(receipt.files);
+      const { issues } = inspection;
       if (options.signal?.aborted) return null;
       if (!issues.length) {
         if (
@@ -629,7 +655,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
         attempt: 1,
         remainingModelTurns: remaining,
         files: receipt.files,
-        issues,
+        ...inspection,
         prompt: `Static readback found potential syntax, declaration, or test loading issues in the expected test files: ${JSON.stringify(issues)}. For vitest-commonjs-require, use an ESM import or dynamic import of Vitest. Check the indicated lines and correct confirmed issues using the existing tools and write scope, then finish this same task. Tests have not run.`,
       };
     }
@@ -661,6 +687,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
   return {
     policy,
     before,
+    takeImportChecks: () => importChecks.splice(0),
     ...(physicalBudget && {
       observeBudget,
       physicalState,
@@ -669,7 +696,13 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
         passedDraft = undefined;
         return files;
       },
-      async matchesDraft(files) {
+      async matchesDraft(files, importCoverage) {
+        if (importCoverage?.length) {
+          const { refreshImportCoverage } =
+            await import("./candidate-module-exports.js");
+          if (!(await refreshImportCoverage(importCoverage, checkExports)))
+            return false;
+        }
         const current = await snapshot();
         return current.status === "verified" && sameDraft(current.files, files);
       },
@@ -712,13 +745,8 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
           receipt.status === "verified" &&
           !sameDraft(receipt.files, staticCheckFiles)
         ) {
-          const { inspectNativeCandidate } =
-            await import("./native-candidate-static-preflight.js");
-          const issues = await inspectNativeCandidate(
-            cwd,
-            receipt.files,
-            options.signal,
-          );
+          const inspection = await inspectDraft(receipt.files);
+          const { issues } = inspection;
           if (options.signal?.aborted) return null;
           staticCheckFiles = receipt.files;
           staticWarningFiles = issues.length ? receipt.files : undefined;
@@ -727,7 +755,7 @@ export async function createNativeDeliveryRecovery(options, env = process.env) {
               kind: "candidate-static-preflight-checkpoint",
               remainingModelTurns: remaining,
               files: receipt.files,
-              issues,
+              ...inspection,
               prompt: `Static readback of the saved candidate found ${JSON.stringify(issues)}. Check the indicated declarations and imports in the saved files, repair confirmed issues, and read back the edit before completing this task. Tests have not run.`,
             };
           }

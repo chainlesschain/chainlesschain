@@ -48,7 +48,9 @@ export function hashContent(content) {
 }
 
 function splitLines(content) {
-  return String(content ?? "").split("\n");
+  const lines = String(content ?? "").split("\n");
+  if (lines.at(-1) === "") lines.pop();
+  return lines;
 }
 
 /** Normalize a line for matching — trailing CR + surrounding whitespace only,
@@ -92,7 +94,7 @@ export function makeCommentAnchor({
     anchorLine: inRange ? String(lines[idx]) : "",
     contextBefore: inRange ? lines.slice(Math.max(0, idx - radius), idx) : [],
     contextAfter: inRange ? lines.slice(idx + 1, idx + 1 + radius) : [],
-    status: ANCHOR_STATUS.CURRENT,
+    status: inRange ? ANCHOR_STATUS.CURRENT : ANCHOR_STATUS.OUTDATED,
   };
 }
 
@@ -129,7 +131,11 @@ export function reanchorComment(anchor, newContent) {
   const newHash = hashContent(newContent);
 
   // Unchanged file → the coordinate is still true.
-  if (newHash === anchor.baseHash) {
+  if (
+    newHash === anchor.baseHash &&
+    Number.isSafeInteger(previousLine) &&
+    previousLine > 0
+  ) {
     return {
       ...anchor,
       status: ANCHOR_STATUS.CURRENT,
@@ -222,8 +228,20 @@ export function markResolved(anchor, resolvedReason = "") {
  */
 export function reconcileComments(anchors, newContent, { resolvedIds } = {}) {
   const resolved = new Set([...(resolvedIds || [])].map((x) => String(x)));
-  const comments = (Array.isArray(anchors) ? anchors : []).map((a) => {
-    if (a && a.id != null && resolved.has(String(a.id))) {
+  const list = Array.isArray(anchors) ? anchors : [];
+  const counts = new Map();
+  for (const a of list) {
+    for (const id of new Set([a?.id, a?.legacyId])) {
+      if (id != null) counts.set(String(id), (counts.get(String(id)) || 0) + 1);
+    }
+  }
+  const comments = list.map((a) => {
+    const match = [a?.id, a?.legacyId].find(
+      (id) => id != null && resolved.has(String(id)),
+    );
+    if (match != null) {
+      if (counts.get(String(match)) > 1)
+        return { ...a, status: ANCHOR_STATUS.AMBIGUOUS, line: null };
       return markResolved(a, "marked resolved by caller");
     }
     return reanchorComment(a, newContent);

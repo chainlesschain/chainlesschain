@@ -190,7 +190,8 @@ public final class ChatEvents {
 
     private static Map<String, Object> candidateCheckNotice(Map<String, Object> event) {
         String kind = str(event, "kind", "");
-        if (!Set.of("candidate-execution-preflight-continuation", "candidate-static-preflight-checkpoint", "candidate-correction-failed",
+        if (!Set.of("candidate-execution-preflight-continuation", "candidate-static-preflight-checkpoint",
+                "candidate-static-preflight-continuation", "candidate-correction-failed",
                 "candidate-unresolved-at-completion").contains(kind)
                 || !(event.get("issues") instanceof List<?> issues) || issues.isEmpty()
                 || !(issues.get(0) instanceof Map<?, ?> issue)
@@ -199,6 +200,7 @@ public final class ChatEvents {
         String reason = switch (code) {
             case "javascript-syntax" -> "JavaScript syntax issue";
             case "unbound-identifier" -> "Missing declaration or import";
+            case "missing-named-export" -> "Missing named export";
             case "vitest-commonjs-require" -> "Vitest requires an import";
             case "CANDIDATE_ASSERTION_FAILED" -> "Assertion failed";
             case "CANDIDATE_EXECUTION_FAILED" -> "Test execution failed";
@@ -212,6 +214,12 @@ public final class ChatEvents {
         String line = issue.get("line") instanceof Number n && n.doubleValue() == n.intValue()
                 && n.intValue() > 0 && n.intValue() <= 131072 ? ":" + n.intValue() : "";
         String detail = "";
+        if ("missing-named-export".equals(code) && issue.get("name") instanceof String name
+                && name.matches("[A-Za-z_$][A-Za-z0-9_$]{0,127}")
+                && issue.get("dependency") instanceof String dependency && isWorkspaceFile(dependency)
+                && (dependency.endsWith(".js") || dependency.endsWith(".mjs"))) {
+            detail = " Check the import of " + name + " from " + dependency + ".";
+        }
         if (issue.get("reason") instanceof String category
                 && ("CANDIDATE_EXECUTION_FAILED".equals(code) || "CANDIDATE_ASSERTION_FAILED".equals(code))) {
             String explanation = PREFLIGHT_PROMISE_REASONS.get(category);

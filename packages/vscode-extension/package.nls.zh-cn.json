@@ -12,6 +12,7 @@
   "cmd.appServerPilot.startTurn.title": "ChainlessChain：App Server 试点开始轮次",
   "cmd.appServerPilot.steerTurn.title": "ChainlessChain：App Server 试点调整当前任务",
   "cmd.appServerPilot.interrupt.title": "ChainlessChain：App Server 试点中断轮次",
+  "cmd.review.snapshot.title": "ChainlessChain：审阅 Git 快照（只读）",
   "cmd.team.monitor.title": "ChainlessChain：团队任务监控",
   "cmd.background.agents.title": "ChainlessChain：后台 Agent 面板",
   "cmd.sessions.workbench.title": "ChainlessChain：会话工作台（跨端会话入口）",

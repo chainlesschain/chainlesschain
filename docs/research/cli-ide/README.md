@@ -10,13 +10,14 @@
 
 | 分类                                       | 记录数 | 内容                                            |
 | ------------------------------------------ | -----: | ----------------------------------------------- |
-| [计划与差距复核](./plans/README.md)        |     11 | 共享计划、差距分析与整体实施状态                |
-| [功能实施进度](./implementation/README.md) |     56 | 输入恢复、Goal、模型配置、MCP、Memory 与 Skills |
+| [计划与差距复核](./plans/README.md)        |     12 | 共享计划、差距分析与整体实施状态                |
+| [功能实施进度](./implementation/README.md) |     57 | 输入恢复、Goal、模型配置、MCP、Memory 与 Skills |
 | [验收与复测](./validation/README.md)       |     15 | 原生任务、辅助修复、验收与回归复测              |
 | [发布与文档同步](./releases/README.md)     |     16 | 发行候选、发布门禁、公开配对与文档同步          |
 
 ## 常用入口
 
+- [对照 Claude Code 与 Codex 的差距与实施方案（2026-12-22）](./plans/cli-ide-codex-claude-gap-review-2026-12-22.md) · [实施与验收记录](./implementation/cli-ide-codex-claude-progress-2026-12-22.md)
 - [对照 Claude Code 与 Codex 的差距与实施方案（2026-12-20）](./plans/cli-ide-codex-claude-gap-review-2026-12-20.md) · [离线复现与历史验收复算](./evidence/codex-claude-20261220/README.md) · [实施与验收记录](./implementation/cli-ide-codex-claude-progress-2026-12-20.md)
 - [对照 Claude Code 与 Codex 的差距与实施计划（2026-12-16）](./plans/cli-ide-codex-claude-gap-review-2026-12-16.md) · [复现代码与测试结果](./evidence/codex-claude-20261216/README.md) · [实施与验收记录](./implementation/cli-ide-codex-claude-progress-2026-12-16.md)
 - [对照 Codex 与 Claude Code 的差距与优化建议（2026-12-13）](./plans/cli-ide-codex-claude-gap-review-2026-12-13.md) · [离线复核](./evidence/codex-claude-20261213/README.md)

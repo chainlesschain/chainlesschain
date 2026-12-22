@@ -145,6 +145,76 @@ describe("reviewed model catalog drift", () => {
       );
     },
   );
+  const stableClaude = {
+    tag_name: "v2.1.354",
+    html_url: "https://github.com/anthropics/claude-code/releases/tag/v2.1.354",
+    draft: false,
+    prerelease: false,
+  };
+  it.each([
+    { tag_name: "v2.1.354-beta.1" },
+    { tag_name: "v2.1.0354" },
+    { tag_name: ["v2.1.354"] },
+    { html_url: "https://github.com/other/claude-code/releases/tag/v2.1.354" },
+    {
+      html_url:
+        "https://github.com/anthropics/claude-code/releases/tag/v2.1.355",
+    },
+    { draft: true },
+    { prerelease: true },
+    { prerelease: "false" },
+  ])("rejects non-official Claude release metadata %j", (change) => {
+    expect(() =>
+      reviewModelCatalog(latestReview, {
+        claude: JSON.stringify({ ...stableClaude, ...change }),
+      }),
+    ).toThrow(/Cannot identify/);
+  });
+  it.each([
+    "**2.1.354**",
+    "## 2.1.354",
+    '<Update label="2.1.354">release</Update>',
+  ])("recognizes standalone and supplemental Claude notes %s", (heading) => {
+    const notes =
+      "<!-- **9.9.9** -->\n" +
+      heading +
+      "\r\n\r\nDecember 21, 2026\r\n## 2.1.353";
+    expect(
+      reviewModelCatalog(latestReview, { claude: notes }).reviewRequired,
+    ).toBe(false);
+    const result = reviewModelCatalog(latestReview, {
+      claude: JSON.stringify(stableClaude),
+      claudeNotes: notes,
+    });
+    expect(result.upstream[0]).toMatchObject({
+      observedVersion: "2.1.354",
+      notesVersion: "2.1.354",
+      sourcesDisagree: false,
+      reviewRequired: false,
+    });
+    expect(result.automaticEnablement).toBe(false);
+  });
+  it("does not let changelog notes silently replace a missing or unreadable release", () => {
+    for (const claude of [
+      undefined,
+      "**2.1.354**",
+      "Service unavailable",
+      JSON.stringify({ message: "Error" }),
+    ]) {
+      expect(() =>
+        reviewModelCatalog(latestReview, {
+          ...(claude && { claude }),
+          claudeNotes: "**2.1.354**",
+        }),
+      ).toThrow(/Cannot identify/);
+    }
+    expect(() =>
+      reviewModelCatalog(latestReview, {
+        claude: JSON.stringify(stableClaude),
+        claudeNotes: "Offline",
+      }),
+    ).toThrow(/Cannot identify/);
+  });
   it("reads the official Claude MDX release label without stripping its version", () => {
     const result = reviewModelCatalog(review, {
       claude:
@@ -206,7 +276,7 @@ describe("reviewed model catalog drift", () => {
 const latestReview = JSON.parse(
   readFileSync(
     new URL(
-      "../fixtures/model-catalog-review-2026-12-20.json",
+      "../fixtures/model-catalog-review-2026-12-22.json",
       import.meta.url,
     ),
     "utf8",

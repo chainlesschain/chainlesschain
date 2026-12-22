@@ -36,6 +36,10 @@ import { firstBalancedJson } from "../lib/json-schema-output.js";
 import { executionBroker } from "../lib/process-execution-broker/index.js";
 import { redactSecrets } from "../lib/secret-scan.js";
 import {
+  createReviewSnapshot,
+  sensitiveReviewFile,
+} from "../lib/review-snapshot.js";
+import {
   dedupeFindings,
   buildReviewReport,
   findingKey,
@@ -154,6 +158,9 @@ function resolveFixerExecutionBoundary(options, fix) {
 export function gitCli(args, { cwd } = {}) {
   const res = _deps.spawnSync("git", args, {
     cwd,
+    ...(args.includes("--stdin") && args[0] === "hash-object"
+      ? { input: "" }
+      : {}),
     encoding: "utf-8",
     windowsHide: true,
     maxBuffer: 256 * 1024 * 1024,
@@ -460,29 +467,33 @@ function readReviewFile(root, rel, limit) {
       count += n;
     }
     const text = bytes.toString("utf8");
-    if (text.includes("\u0000")) return { reason: "binary" };
+    if (text.includes("\u0000") || text.includes("\uFFFD"))
+      return { reason: "binary" };
     return { text: text.slice(0, limit), truncated: text.length > limit };
   } finally {
     fs.closeSync(fd);
   }
 }
 
-function collectUntracked(cwd, git, paths) {
-  const list = git(
-    [
-      "ls-files",
-      "--others",
-      "--exclude-standard",
-      "-z",
-      ...reviewPathspec(paths),
-    ],
-    { cwd },
-  )
-    .split("\0")
-    .filter(Boolean);
-  if (!list.length) return { blocks: "", files: [], skipped: [] };
+function collectUntracked(cwd, git, paths, capture = false) {
+  const enumerate = () =>
+    git(
+      [
+        "ls-files",
+        "--others",
+        "--exclude-standard",
+        "-z",
+        ...reviewPathspec(paths),
+      ],
+      { cwd },
+    );
+  const original = enumerate();
+  const list = original.split("\0").filter(Boolean);
+  const current = () => enumerate() === original;
+  if (!list.length) return { blocks: "", files: [], skipped: [], current };
 
-  const parts = [];
+  const parts = new Map();
+  const contents = new Map();
   const included = [];
   const skipped = [];
   const root = fs.realpathSync.native(cwd);
@@ -507,15 +518,31 @@ function collectUntracked(cwd, git, paths) {
       skipped.push({ path: rel, reason: file.reason });
       continue;
     }
-    if (file.truncated) skipped.push({ path: rel, reason: "truncated" });
+    if (capture && sensitiveReviewFile(rel, file.text)) {
+      skipped.push({ path: rel, reason: "sensitive" });
+      continue;
+    }
+    if (capture && !file.truncated) contents.set(rel, file.text);
+    if (file.truncated) {
+      skipped.push({ path: rel, reason: "truncated" });
+      if (capture) continue;
+    }
     const body = file.text + (file.truncated ? "\n[... file truncated]" : "");
     total += file.text.length;
     included.push(rel);
-    parts.push(`New file \`${rel}\`:\n\`\`\`\n${body}\n\`\`\``);
+    parts.set(rel, `New file \`${rel}\`:\n\`\`\`\n${body}\n\`\`\``);
   }
+  const render = (files) =>
+    files.length
+      ? "Untracked new files:\n\n" +
+        files.map((file) => parts.get(file)).join("\n\n")
+      : "";
   return {
-    blocks: parts.length ? "Untracked new files:\n\n" + parts.join("\n\n") : "",
+    blocks: render(included),
+    render,
     files: included,
+    contents,
+    current,
     skipped,
   };
 }
@@ -524,8 +551,44 @@ function collectUntracked(cwd, git, paths) {
  * Collect the diff (+ untracked new files) for a review scope. Shared by
  * runReview and runReviewComment. Returns the (possibly truncated) diff.
  */
-function collectReviewDiff(scopeOpts, { cwd, git, includeUntracked }) {
+function collectReviewDiff(
+  scopeOpts,
+  { cwd, git, includeUntracked, capture = false },
+) {
   const { args: diffArgs, scope, label } = resolveDiffArgs(scopeOpts, false);
+  if (capture) {
+    const untracked =
+      scope === "working" && includeUntracked
+        ? collectUntracked(cwd, git, scopeOpts.paths, true)
+        : { blocks: "", files: [], skipped: [] };
+    const snapshot = createReviewSnapshot({
+      cwd,
+      git,
+      scope,
+      opts: scopeOpts,
+      untracked,
+      readFile: (file, limit) =>
+        readReviewFile(fs.realpathSync.native(cwd), file, limit),
+      maxDiffChars: MAX_DIFF_CHARS,
+    });
+    if (untracked.render) {
+      untracked.files = untracked.files.filter((file) =>
+        snapshot.contents.has(file),
+      );
+      untracked.blocks = untracked.render(untracked.files);
+    }
+    return {
+      snapshot,
+      scope,
+      label,
+      untracked,
+      diff: snapshot.diff,
+      summary: `Snapshot ${snapshot.info.id} (${snapshot.info.left} → ${snapshot.info.right}). Only the supplied files are readable. Use right-side hunk coordinates and these exact paths: ${JSON.stringify(snapshot.info.files)}`,
+      hasDiff: Boolean(snapshot.diff),
+      hasUntracked: Boolean(untracked.blocks),
+      truncated: snapshot.truncated,
+    };
+  }
   const { args: statArgs } = resolveDiffArgs(scopeOpts, true);
   let diff = "";
   let summary = "";
@@ -583,7 +646,12 @@ function resolvePr(cwd, gh) {
   let out;
   try {
     out = gh(
-      ["pr", "view", "--json", "number,baseRefName,headRefName,headRefOid,url"],
+      [
+        "pr",
+        "view",
+        "--json",
+        "number,baseRefName,baseRefOid,headRefName,headRefOid,url",
+      ],
       { cwd },
     );
   } catch (err) {
@@ -609,21 +677,16 @@ function resolvePr(cwd, gh) {
   return { ...pr, repo };
 }
 
-// Let Git interpret pathspecs (including globs and exclusions) for model
-// output too. Never forward an out-of-scope claim to a verifier or PR.
-function scopedFindings(scope, cwd, git, untracked = []) {
-  if (!reviewPathspec(scope.paths).length) return null;
-  let allowed;
-  return ({ path: file }) => {
-    if (!allowed) {
-      const { args } = resolveDiffArgs(scope);
-      args.splice(1, 0, "--name-only", "-z");
-      allowed = new Set([
-        ...git(args, { cwd }).split("\0").filter(Boolean),
-        ...untracked,
-      ]);
-    }
-    return allowed.has(file);
+function snapshotOptions(snapshot) {
+  return {
+    allowedTools: ["read_file"],
+    exactToolNames: true,
+    reviewSnapshotRead: snapshot.read,
+    hermeticExecution: true,
+    useRegisteredMcp: false,
+    ide: false,
+    jetbrains: false,
+    ephemeral: true,
   };
 }
 
@@ -773,12 +836,23 @@ export async function runReviewComment(options = {}, deps = {}) {
 
   const pr = (deps.resolvePr || resolvePr)(cwd, gh);
 
-  // Default the scope to the PR's base branch (review the PR's changes) unless
-  // the user gave an explicit scope.
+  // Local branch names may be stale. Even explicit ranges must describe
+  // the exact PR, from its merge base through the advertised head.
+  const oid = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u;
+  const mismatch = {
+    empty: false,
+    pr,
+    findings: [],
+    isError: true,
+    complete: false,
+    exitCode: 1,
+    failure: "pr-target-mismatch",
+  };
+  if (!oid.test(pr.baseRefOid) || !oid.test(pr.headRefOid)) return mismatch;
   const explicitScope = options.staged || options.base || options.range;
   const scopeOpts = {
     staged: options.staged === true,
-    base: options.base || (explicitScope ? null : pr.baseRefName),
+    base: options.base || (explicitScope ? null : pr.baseRefOid),
     range: options.range || null,
     paths: options.paths ?? [],
   };
@@ -787,7 +861,32 @@ export async function runReviewComment(options = {}, deps = {}) {
     cwd,
     git,
     includeUntracked: false,
+    capture: true,
   });
+  const snapshot = collected.snapshot;
+  if (
+    explicitScope &&
+    snapshot.info.left !==
+      git(["merge-base", "--all", pr.baseRefOid, pr.headRefOid], { cwd }).trim()
+  )
+    return mismatch;
+  if (
+    snapshot.info.skipped.length ||
+    snapshot.info.right !== pr.headRefOid ||
+    git(["rev-parse", "--show-prefix"], { cwd }).trim()
+  ) {
+    return {
+      empty: false,
+      pr,
+      findings: [],
+      isError: true,
+      complete: false,
+      exitCode: 1,
+      failure: snapshot.info.skipped.length
+        ? "incomplete-input"
+        : "pr-target-mismatch",
+    };
+  }
   if (!collected.hasDiff && !collected.hasUntracked) {
     return { empty: true, pr, findings: [] };
   }
@@ -829,6 +928,7 @@ export async function runReviewComment(options = {}, deps = {}) {
       apiKey: options.apiKey,
       outputFormat: "text",
       permissionMode: "plan",
+      ...snapshotOptions(snapshot),
       maxTurns: Number.isFinite(options.maxTurns) ? options.maxTurns : 20,
       cwd,
       expandFileRefs: false,
@@ -837,16 +937,16 @@ export async function runReviewComment(options = {}, deps = {}) {
   );
 
   const parsed = parseFindingsResult(outcome?.result);
-  const inScope = scopedFindings(scopeOpts, cwd, git);
   const failure = reviewRunFailed(outcome)
     ? "runner-error"
     : !parsed.valid
       ? "invalid-findings"
       : collected.truncated
         ? "diff-truncated"
-        : inScope && !parsed.findings.every(inScope)
-          ? "outside-scope"
-          : null;
+        : parsed.findings.map(snapshot.validate).find(Boolean) ||
+          (snapshot.info.skipped.length || !snapshot.current()
+            ? "snapshot-changed"
+            : null);
   return {
     empty: false,
     pr,
@@ -965,16 +1065,19 @@ export function renderMultiFinderReport(
 }
 
 /** Build a skeptic verifier's prompt for one finding. Pure. */
-export function buildVerifierPrompt(f = {}) {
+export function buildVerifierPrompt(f = {}, snapshot) {
   return [
-    "You are a SKEPTICAL code reviewer. Independently verify the finding below by reading the actual code with your tools. Assume it is WRONG until you can reproduce it; default to REFUTED if you cannot.",
+    "You are a SKEPTICAL code reviewer. Independently verify the finding below by reading the actual code with your tools. Refute only if the evidence contradicts it.",
+    snapshot
+      ? `Snapshot ${snapshot.info.id} (${snapshot.info.left} → ${snapshot.info.right}). Right-side line ${f.line}: ${JSON.stringify(snapshot.line(f))}. Read surrounding lines with read_file. If evidence is unavailable, reply {"reproduced":null,"reason":"unavailable"}.`
+      : "",
     `Finding: [${f.severity}] ${f.path}:${f.line}`,
     f.title ? `Claim: ${f.title}` : "",
     f.evidence || f.failureScenario
       ? `Details: ${f.evidence || f.failureScenario}`
       : "",
     "",
-    'Reply with ONLY a JSON object (no prose): {"reproduced": true|false, "confidence": 0.0-1.0, "reason": "one line"}. Set reproduced=true ONLY if the defect is real and reachable.',
+    `Reply with ONLY a JSON object (no prose): {"reproduced": true|false${snapshot ? "|null" : ""}, "confidence": 0.0-1.0, "reason": "one line"}. Set reproduced=true ONLY if the defect is real and reachable.`,
   ]
     .filter((l) => l !== "")
     .join("\n");
@@ -1030,7 +1133,7 @@ export async function runVerifierPass(findings, ctx = {}, deps = {}) {
       outcome = await run(
         {
           ...(ctx.baseOptions || {}),
-          prompt: buildVerifierPrompt(f),
+          prompt: buildVerifierPrompt(f, ctx.snapshot),
           outputFormat: "text",
         },
         {
@@ -1053,7 +1156,16 @@ export async function runVerifierPass(findings, ctx = {}, deps = {}) {
     if (v && exactVerdict?.trim() === text.trim()) {
       verdicts[findingKey(f)] = v;
     } else {
-      failures.push({ ...context, code: "invalid-verdict" });
+      let unavailable = false;
+      try {
+        unavailable = ctx.snapshot && JSON.parse(text)?.reproduced === null;
+      } catch {
+        /* Malformed verdict. */
+      }
+      failures.push({
+        ...context,
+        code: unavailable ? "unverified" : "invalid-verdict",
+      });
     }
   }
   Object.defineProperty(verdicts, "failures", {
@@ -1126,7 +1238,12 @@ export async function runMultiFinderReview(ctx = {}, deps = {}) {
       byDimension[dim.key] = 0;
       continue;
     }
-    const found = parsed.findings.map((f) => ({
+    const valid = parsed.findings.filter((f) => {
+      const code = ctx.snapshot?.validate(f);
+      if (code) failures.push({ stage: "finder", dimension: dim.key, code });
+      return !code;
+    });
+    const found = valid.map((f) => ({
       path: f.path,
       line: f.line,
       severity: f.severity,
@@ -1151,35 +1268,31 @@ export async function runMultiFinderReview(ctx = {}, deps = {}) {
     verifiedCount = Object.values(verdicts).filter((v) => v.verified).length;
   }
 
-  // P1-1: read each referenced file's current content so every finding's output
-  // carries a re-anchorable comment anchor (file + base hash + line + context),
-  // not just a bare line number — an IDE diff review can then relocate or stale
-  // the comment after the agent's fix instead of reusing a dead coordinate.
-  // Best-effort: an unreadable path is simply skipped (no anchor for it).
-  const reviewCwd = ctx.baseOptions?.cwd || process.cwd();
-  const fileContents = new Map();
-  for (const p of new Set(all.map((f) => f && f.path).filter(Boolean))) {
-    try {
-      if (deps.readFileSync) {
-        fileContents.set(
-          p,
-          deps.readFileSync(path.resolve(reviewCwd, p), "utf-8"),
-        );
-      } else {
-        const file = readReviewFile(
-          fs.realpathSync.native(reviewCwd),
-          p,
-          MAX_DIFF_CHARS,
-        );
-        if (!file.reason && !file.truncated) fileContents.set(p, file.text);
-      }
-    } catch {
-      /* file gone / binary / outside tree — no anchor, never fail the review */
+  // A bare diff without a captured revision cannot establish an anchor.
+  const fileContents = ctx.snapshot?.contents;
+  const stale = ctx.snapshot && !ctx.snapshot.current();
+  if (stale) failures.push({ stage: "input", code: "snapshot-changed" });
+  if (
+    ctx.snapshot?.info.skipped.some((s) => s.reason === "snapshot-unavailable")
+  )
+    failures.push({ stage: "input", code: "snapshot-unavailable" });
+  const report = buildReviewReport(all, {
+    verdicts,
+    fileContents,
+    snapshotId: ctx.snapshot?.info.id,
+  });
+  if (stale)
+    for (const f of report.findings) {
+      if (f.anchor) Object.assign(f.anchor, { status: "outdated", line: null });
     }
-  }
-
-  const report = buildReviewReport(all, { verdicts, fileContents });
   const meta = {
+    ...(ctx.snapshot
+      ? {
+          schema: "chainlesschain.review/v1",
+          scope: ctx.scope,
+          snapshot: ctx.snapshot.info,
+        }
+      : {}),
     byDimension,
     complete: failures.length === 0,
     failures: failures.map(({ stage, dimension, code }) => ({
@@ -1200,6 +1313,7 @@ export async function runMultiFinderReview(ctx = {}, deps = {}) {
     scope: ctx.scope,
     empty: false,
     multi: true,
+    ...(ctx.snapshot ? { snapshot: ctx.snapshot.info } : {}),
     complete: meta.complete,
     report,
     byDimension,
@@ -1216,6 +1330,34 @@ export async function runMultiFinderReview(ctx = {}, deps = {}) {
  * @returns {Promise<{exitCode:number, isError:boolean, scope:string, empty?:boolean}>}
  */
 export async function runReview(options = {}, deps = {}) {
+  if (options.snapshotJson) {
+    if (options.base === "" || options.range === "")
+      throw new Error("Empty review revision");
+    if (
+      options.single ||
+      options.fix ||
+      options.comment ||
+      [options.base, options.range, options.staged].filter(Boolean).length > 1
+    ) {
+      throw new Error("--snapshot-json requires one read-only review scope");
+    }
+    options = {
+      ...options,
+      multi: true,
+      verify: true,
+      outputFormat: "json",
+      paths: (options.paths || []).map((p) => {
+        if (
+          !p ||
+          p.includes("\0") ||
+          path.isAbsolute(p) ||
+          p.split(/[\\/]/u).includes("..")
+        )
+          throw new Error("Expected a relative review path");
+        return ":(literal)" + p.split(path.sep).join("/");
+      }),
+    };
+  }
   const cwd = options.cwd || process.cwd();
   const git = deps.git || gitCli;
   const repoCheck = deps.isGitRepo || isGitRepo;
@@ -1246,6 +1388,7 @@ export async function runReview(options = {}, deps = {}) {
   const {
     diff,
     summary,
+    snapshot,
     scope,
     label,
     untracked,
@@ -1256,20 +1399,49 @@ export async function runReview(options = {}, deps = {}) {
     cwd,
     git,
     includeUntracked: options.untracked !== false,
+    capture: useMulti,
   });
   const inputFailures = [
     ...new Set(untracked.skipped.map((entry) => entry.reason)),
   ].map((reason) => ({ stage: "input", code: "untracked-" + reason }));
-  if (truncated) inputFailures.push({ stage: "input", code: "diff-truncated" });
+  for (const reason of new Set(
+    snapshot?.info.skipped.slice(untracked.skipped.length).map((s) => s.reason),
+  ))
+    inputFailures.push({ stage: "input", code: reason });
+  if (truncated && !snapshot)
+    inputFailures.push({ stage: "input", code: "diff-truncated" });
   if (inputFailures.length) {
     const warn = deps.writeErr || ((s) => process.stderr.write(s));
     warn(
       `Review input incomplete (${inputFailures.map((f) => f.code).join(", ")}).\n`,
     );
-    if (!hasDiff && !hasUntracked)
+    if (!hasDiff && !hasUntracked && !snapshot)
       throw new Error("Review incomplete. All untracked files were skipped.");
   }
   if (!hasDiff && !hasUntracked) {
+    if (snapshot) {
+      const complete = !inputFailures.length;
+      const report = buildReviewReport([]);
+      const output = {
+        schema: "chainlesschain.review/v1",
+        scope,
+        snapshot: snapshot.info,
+        ...report,
+        complete,
+        failures: inputFailures,
+      };
+      if (options.outputFormat === "json")
+        (deps.writeOut || ((s) => process.stdout.write(s)))(
+          JSON.stringify(output) + "\n",
+        );
+      return {
+        ...output,
+        report,
+        empty: complete,
+        isError: !complete,
+        exitCode: complete ? 0 : 1,
+      };
+    }
     return { exitCode: 0, isError: false, scope, empty: true, complete: true };
   }
 
@@ -1324,7 +1496,7 @@ export async function runReview(options = {}, deps = {}) {
         label,
         scope,
         untrackedBlocks: untracked.blocks,
-        inScope: scopedFindings(scopeOpts, cwd, git, untracked.files),
+        snapshot,
         truncated,
         inputFailures,
         verify: useVerify,
@@ -1332,6 +1504,7 @@ export async function runReview(options = {}, deps = {}) {
         writeOut: deps.writeOut,
         writeErr: deps.writeErr,
         baseOptions: {
+          ...snapshotOptions(snapshot),
           model: options.model,
           provider: options.provider,
           baseUrl: options.baseUrl,
@@ -1440,6 +1613,10 @@ export function registerReviewCommand(program) {
       "Force a single-pass review even at high effort (disables the multi-finder auto-enable)",
     )
     .option("--json", "Emit the agent result envelope as JSON")
+    .option(
+      "--snapshot-json",
+      "Read-only verified JSON review with literal paths and snapshot coverage",
+    )
     .action(async (effortArg, options) => {
       try {
         const merged = {
@@ -1456,6 +1633,8 @@ export function registerReviewCommand(program) {
 
         // Pre-flight messaging on stderr so stdout stays a clean payload.
         const mode = resolveReviewMode(merged);
+        if (merged.snapshotJson && merged.comment)
+          throw new Error("--snapshot-json cannot post comments");
         const effort = normalizeEffort(merged.effort);
         validateReviewOptions(merged);
         const { label } = resolveDiffArgs({
@@ -1526,6 +1705,17 @@ export function registerReviewCommand(program) {
             }
           }
           try {
+            const current = resolvePr(merged.cwd, ghCli);
+            if (
+              current.headRefOid !== res.pr.headRefOid ||
+              current.baseRefOid !== res.pr.baseRefOid ||
+              current.number !== res.pr.number ||
+              current.repo !== res.pr.repo ||
+              current.baseRefName !== res.pr.baseRefName
+            )
+              throw new Error(
+                "PR changed after review. Review the new revision before posting.",
+              );
             postReviewComments(res.pr, res.findings, {
               cwd: merged.cwd,
               commitId: res.pr.headRefOid,
@@ -1542,16 +1732,17 @@ export function registerReviewCommand(program) {
           return;
         }
 
-        logger.info(
-          chalk.gray(
-            `Reviewing ${label} · ${effort} effort · ${modeLabel}` +
-              (merged.fix ? " · applying fixes" : " · read-only"),
-          ),
-        );
+        if (!merged.snapshotJson)
+          logger.info(
+            chalk.gray(
+              `Reviewing ${label} · ${effort} effort · ${modeLabel}` +
+                (merged.fix ? " · applying fixes" : " · read-only"),
+            ),
+          );
 
         const result = await runReview(merged, {});
 
-        if (result.empty) {
+        if (result.empty && !merged.snapshotJson) {
           logger.log(chalk.gray("No changes to review."));
           return;
         }

@@ -53,6 +53,32 @@ final class ReviewNativeJourneyTest {
     }
 
     @Test
+    void snapshotReviewShowsPartialCoverageAndDoesNotResendToOlderCli() throws Exception {
+        String literal = "src/中文 dir/a & b.txt";
+        for (String path : List.of(literal, "--fix", "legacy")) {
+            frame.runJs("""
+                    var manager = Packages.com.intellij.openapi.actionSystem.ActionManager.getInstance();
+                    var action = manager.getAction("chainlesschain.review.Snapshot");
+                    manager.tryToExecute(action, null, component, "ReviewFixture", false);
+                    """, true);
+            String dialog = "//div[@title='ChainlessChain · Review Git Snapshot']";
+            find(dialog + "//div[@class='JComboBox']").runJs("component.setSelectedIndex(1);", true);
+            find(dialog + "//div[@name='snapshot-review-path']").runJs("component.setText(" + JSON.toJson(path) + ");", true);
+            find(dialog + "//div[@text='Review']").runJs("component.doClick();", true);
+            String report = find(dialog + "//div[@name='snapshot-review-report']").callJs("component.getText();", true);
+            find(dialog + "//div[@text='Close']").runJs("component.doClick();", true);
+            if ("legacy".equals(path)) {
+                assertTrue(report.contains("/review in chat"), report);
+            } else {
+                assertTrue(report.contains("Review incomplete"), report);
+                assertTrue(report.contains("fixture-head → index"), report);
+                assertTrue(report.contains("Skipped binary.bin · binary"), report);
+                assertTrue(report.contains(path + ":4 · fixture-comment · verified"), report);
+            }
+        }
+    }
+
+    @Test
     void sendsReviewScopeAsDataInTheOrdinaryChatTurn() throws Exception {
         frame.runJs("""
                 var manager = Packages.com.intellij.openapi.wm.ToolWindowManager.getInstance(component.getProject());

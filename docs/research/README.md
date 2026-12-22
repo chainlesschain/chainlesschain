@@ -6,7 +6,11 @@
 
 根目录保留分类索引；跨 CLI / IDE 的计划、实施、验收和发布记录统一收录于 [CLI / IDE 联合实施与验证](./cli-ide/README.md)。
 
-最新进展见 [2026-12-20 编程助手实施与验收记录](./cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-20.md)。覆盖 CLI 审阅、IDE 保存、并行工具结果、搜索与续读、MCP 恢复、模型配置和隔离预检。可对照[原实施方案](./cli-ide/plans/cli-ide-codex-claude-gap-review-2026-12-20.md)与[基线复现和历史验收复算](./cli-ide/evidence/codex-claude-20261220/README.md)。
+[2026-12-22 Claude Code 与 Codex 对照及实施方案](./cli-ide/plans/cli-ide-codex-claude-gap-review-2026-12-22.md)复核了审阅版本与评论定位、Claude 5.6 规格、工具事件乱序和首稿预检，附复现步骤与分批验收条件。
+
+最新进展见 [2026-12-22 实施与验收记录](./cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-22.md)。包含快照审阅用法、双 IDE 与浏览器重放、桌面历史恢复和请求用量对照。
+
+上轮的 [2026-12-20 编程助手实施与验收记录](./cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-20.md)覆盖 CLI 审阅、IDE 保存、并行工具结果、搜索与续读、MCP 恢复、模型配置和隔离预检。可对照[原实施方案](./cli-ide/plans/cli-ide-codex-claude-gap-review-2026-12-20.md)与[基线复现和历史验收复算](./cli-ide/evidence/codex-claude-20261220/README.md)。
 
 [2026-12-16 对照报告](./cli-ide/plans/cli-ide-codex-claude-gap-review-2026-12-16.md)覆盖 Web 消息与审批、大文件续读和原生交付，并附[复现代码与测试结果](./cli-ide/evidence/codex-claude-20261216/README.md)和[实施与原生验收记录](./cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-16.md)。
 

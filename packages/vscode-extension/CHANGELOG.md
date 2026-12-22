@@ -1,5 +1,15 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
+## [0.37.232] - 2026-12-22
+
+- Run **Review Git Snapshot (Read-Only)** from the Command Palette to review working tree changes, staged changes, a base branch or a revision range. The report identifies skipped files and unverified findings.
+- Show the missing JavaScript export and its module when the CLI flags an invalid import during draft checks.
+- Recommend CLI 0.166.196 for snapshot review and draft checks.
+
+## [0.37.231] - 2026-12-21
+
+- Recommend CLI 0.166.195 for installation and upgrades.
+
 ## [0.37.230] - 2026-12-20
 
 - Count verified saves in multi-file reviews and preserve unsaved buffers when a save fails.

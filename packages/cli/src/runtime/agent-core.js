@@ -4271,6 +4271,8 @@ export async function executeTool(name, args, context = {}) {
       hostResourceBudget: context.hostResourceBudget || null,
       readFileCache: context.readFileCache || null,
       readFileAccess,
+      candidateExportCheck: context.candidateExportCheck,
+      reviewSnapshotRead: context.reviewSnapshotRead,
       readFilePageMaxChars: context.readFilePageMaxChars,
       readFileLoopGuard: context.readFileLoopGuard || null,
       taskProgressTracker: context.taskProgressTracker || null,
@@ -5942,6 +5944,8 @@ async function executeToolInner(
     hostResourceBudget = null,
     readFileCache = null,
     readFileAccess = null,
+    candidateExportCheck = null,
+    reviewSnapshotRead = null,
     readFilePageMaxChars = MAX_TOOL_RESULT_CHARS,
     readFileLoopGuard = null,
     unattendedActionPolicy = null,
@@ -6040,6 +6044,55 @@ async function executeToolInner(
       };
       if (readFileAccess && filePath !== readFileAccess.path)
         return attachDescriptor(pathChanged);
+      // A saved-test check uses exactly the same read admission. This
+      // host-only request never projects file bytes into the transcript or
+      // counts the check as a page delivered to the model.
+      if (candidateExportCheck) {
+        if (
+          reviewSnapshotRead ||
+          !readFileAccess ||
+          path.resolve(await fs.promises.realpath(cwd), args.path) !==
+            readFileAccess.canonicalPath ||
+          candidateExportCheck.path !== args.path
+        )
+          return attachDescriptor(pathChanged);
+        const { checkDeclaredExports } =
+          await import("../lib/candidate-module-exports.js");
+        return attachDescriptor({
+          candidateExports: await checkDeclaredExports(
+            cwd,
+            args.path,
+            candidateExportCheck.requested,
+            signal,
+          ),
+        });
+      }
+      // A read-only review freezes the new side of the diff. Apply the usual
+      // authorization above, but never substitute the live checkout or load
+      // its subtree instructions when the reviewed object is unavailable.
+      if (reviewSnapshotRead) {
+        const entry = reviewSnapshotRead(filePath);
+        if (!entry || (args.encoding && args.encoding !== "utf8")) {
+          return attachDescriptor({
+            code: "CC_REVIEW_SNAPSHOT_UNAVAILABLE",
+            error: "Only UTF-8 files in this review snapshot are available.",
+          });
+        }
+        if (args.fileVersion != null && args.fileVersion !== entry.fileVersion)
+          return attachDescriptor(changedReadVersion());
+        return attachDescriptor(
+          buildReadFilePage(
+            args.hashed === true ? annotateLines(entry.content) : entry.content,
+            { ...args, encoding: "utf8" },
+            {
+              filePath,
+              fileVersion: entry.fileVersion,
+              maxChars: resultMaxChars,
+              measureBytes: measurePageBytes,
+            },
+          ),
+        );
+      }
       let page;
       try {
         const readPageWithinBudget = async (readSignal) => {
@@ -15948,7 +16001,40 @@ export async function* agentLoop(messages, options) {
     !options.subAgentDepth &&
     options.permissionMode !== "plan" &&
     options.subAgentContract?.permissionMode !== "plan";
-  const nativeDeliveryRecovery = await createNativeDeliveryRecovery(options);
+  // The callback runs only after the loop has captured its effective tools.
+  const checkExports = async (path, requested) => {
+    if (
+      options.checkSavedTestExports === false ||
+      process.env.CC_SAVED_TEST_EXPORTS === "0"
+    )
+      return { reason: "disabled" };
+    if (
+      !toolContext.effectiveAllowedToolNames.includes("read_file") ||
+      toolContext.reviewSnapshotRead ||
+      options.shouldYieldToUser?.() === true
+    )
+      return null;
+    try {
+      const result = await executeTool(
+        "read_file",
+        { path },
+        {
+          ...toolContext,
+          toolCallId: `saved-import-${randomUUID()}`,
+          candidateExportCheck: { path, requested },
+        },
+      );
+      return result?.error ? null : result?.candidateExports;
+    } catch {
+      throwIfAborted(signal);
+      return null;
+    }
+  };
+  const nativeDeliveryRecovery = await createNativeDeliveryRecovery(
+    options,
+    process.env,
+    checkExports,
+  );
   const deliveryBefore =
     nativeDeliveryRecovery?.before ?? options.deliveryCheckpointSnapshot;
   const deliveryCheckpoint =
@@ -16076,6 +16162,7 @@ export async function* agentLoop(messages, options) {
     skillAllowlist: options.skillAllowlist ?? null,
     effectiveAllowedToolNames,
     fileMutationScope,
+    reviewSnapshotRead: options.reviewSnapshotRead,
     hermeticExecution,
     cwd: options.cwd || process.cwd(),
     planManager: options.planManager || null,
@@ -16547,11 +16634,13 @@ export async function* agentLoop(messages, options) {
         const { inspectNativeCandidate } =
           await import("../lib/native-candidate-static-preflight.js");
         const inspected = [];
-        const issues = await inspectNativeCandidate(
+        const importCoverage = [];
+        let issues = await inspectNativeCandidate(
           cwd,
           files,
           signal,
           inspected,
+          { checkExports, importCoverage },
         );
         throwIfAborted(signal);
         const checkedPaths = new Set(inspected.map(({ path }) => path));
@@ -16584,6 +16673,18 @@ export async function* agentLoop(messages, options) {
           );
           if (JSON.stringify(current) !== versions) {
             execution.status = "workspace-changed";
+            issues = issues.filter((issue) => !issue.dependency);
+            for (const row of importCoverage) {
+              if (row.status === "checked") {
+                row.status = "skipped";
+                row.reason = "draft-changed";
+              }
+            }
+          } else if (importCoverage.length) {
+            const { refreshImportCoverage } =
+              await import("../lib/candidate-module-exports.js");
+            if (!(await refreshImportCoverage(importCoverage, checkExports)))
+              issues = issues.filter((issue) => !issue.dependency);
           }
           executionFeedback = savedTestExecutionFeedback(execution);
         }
@@ -16592,6 +16693,7 @@ export async function* agentLoop(messages, options) {
           check: "javascript-static",
           inspected,
           unverified,
+          ...(importCoverage.length ? { importCoverage } : {}),
           testExecution: execution?.status || "not-run",
           ...(execution
             ? {
@@ -16604,6 +16706,8 @@ export async function* agentLoop(messages, options) {
         if (issues.length) {
           const { path, line, code, name } = issues[0];
           warning = `Saved test static check: ${path}:${line} ${code}${name ? ` (${name})` : ""}.`;
+          if (issues[0].dependency)
+            warning += ` No matching named export in ${JSON.stringify(issues[0].dependency)}. Verify the public declarations.`;
           if (!execution) warning += " Tests have not run.";
         }
         if (warning || executionFeedback) {
@@ -16632,6 +16736,8 @@ export async function* agentLoop(messages, options) {
     // Compaction can consume physical requests. Let signed profiles take
     // their checkpoint only after that work, before selecting tools.
     let checkpoint = deliveryState ? null : await checkDelivery();
+    if (nativeDeliveryRecovery)
+      yield* nativeDeliveryRecovery.takeImportChecks();
     if (checkpoint) {
       appendMessages(
         markRuntimeOnlySessionMessage({
@@ -17563,6 +17669,7 @@ export async function* agentLoop(messages, options) {
       if (deliveryState?.remainingPhysicalRequests === 0)
         yield* nativeDeliveryRecovery.observeBudget(remainingTurns);
       checkpoint = await checkDelivery();
+      yield* nativeDeliveryRecovery.takeImportChecks();
       if (checkpoint) {
         const { prompt, feedbackPrompt, ...evidence } = checkpoint;
         const reminder = markRuntimeOnlySessionMessage({
@@ -17780,7 +17887,12 @@ export async function* agentLoop(messages, options) {
     if (deliveryState && draftFeedback) {
       // The IDE may have saved another revision while the host delivered
       // the check event. Revalidate even a verdict issued in this turn.
-      if (!(await nativeDeliveryRecovery.matchesDraft(draftFeedback.files))) {
+      if (
+        !(await nativeDeliveryRecovery.matchesDraft(
+          draftFeedback.files,
+          draftFeedback.importCoverage,
+        ))
+      ) {
         draftFeedback = undefined;
         correctionIssue = null;
       } else if (draftFeedback.passed && !passedDraft) {
@@ -18052,7 +18164,18 @@ export async function* agentLoop(messages, options) {
       };
     }
 
-    callMessages = projectProviderToolResults(callMessages, readTelemetry);
+    const readProof =
+      options.foldDuplicateReads === true ||
+      (options.foldDuplicateReads === undefined &&
+        process.env.CC_FOLD_DUPLICATE_READS === "1" &&
+        !hermeticExecution)
+        ? new Map()
+        : null;
+    callMessages = projectProviderToolResults(
+      callMessages,
+      readTelemetry,
+      readProof,
+    );
 
     // Per-span unified ids (P2 observability): the run-level default attributes
     // stamp session/agent/workflow ids on every span, but turn/prompt ids are
@@ -18077,6 +18200,7 @@ export async function* agentLoop(messages, options) {
             getProviderToolDefinitions(iterationToolOptions),
           contextMemoryTrustedSystemIndexes,
           contextMemoryOptionalReadContextId: optionalReadContextId,
+          contextMemoryReadProof: readProof,
           contextMemoryDeliveryReminder: dispatchReminder,
           // Independent review uses its existing merged requirement journal and
           // validates every original requirement after planning below.
@@ -18843,6 +18967,8 @@ export async function* agentLoop(messages, options) {
       const continuation = await nativeDeliveryRecovery?.continuation(
         budget.remaining(),
       );
+      if (nativeDeliveryRecovery)
+        yield* nativeDeliveryRecovery.takeImportChecks();
       if (continuation) {
         appendMessages(
           markRuntimeOnlySessionMessage({

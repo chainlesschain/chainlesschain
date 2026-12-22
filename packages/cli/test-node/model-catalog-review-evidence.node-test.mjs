@@ -14,7 +14,7 @@ const script = path.join(
 );
 const reviewPath = path.join(
   repository,
-  "packages/cli/__tests__/fixtures/model-catalog-review-2026-12-20.json",
+  "packages/cli/__tests__/fixtures/model-catalog-review-2026-12-22.json",
 );
 const sha = execFileSync("git", ["-C", repository, "rev-parse", "HEAD"], {
   encoding: "utf8",
@@ -112,6 +112,44 @@ test("stable official GitHub JSON drift preserves raw bytes and completes review
   assert.equal(result.evidence.inputs.codex.bytes, codex.length);
   assert.equal(result.evidence.result.upstream[0].observedVersion, "0.160.1");
   assert.equal(result.evidence.result.automaticEnablement, false);
+});
+
+test("the release identity takes precedence over stale notes and preserves both observations", (t) => {
+  const claude = JSON.stringify({
+    tag_name: "v2.1.354",
+    html_url: "https://github.com/anthropics/claude-code/releases/tag/v2.1.354",
+    draft: false,
+    prerelease: false,
+  });
+  const notes = "**2.1.353**\r\n\r\nDecember 18, 2026";
+  const result = capture(t, ["--fail-on-drift"], {
+    claude,
+    "claude-notes": notes,
+  });
+  assert.equal(result.status, 2, result.stderr);
+  const { inputs, result: review } = result.evidence;
+  assert.equal(inputs.claude.digest, hash(claude));
+  assert.equal(inputs.claudeNotes.digest, hash(notes));
+  assert.ok(Number.isFinite(Date.parse(inputs.claudeNotes.capturedAt)));
+  assert.equal(
+    inputs.claude.expectedSource,
+    "https://api.github.com/repos/anthropics/claude-code/releases/latest",
+  );
+  assert.equal(
+    inputs.claudeNotes.expectedSource,
+    "https://code.claude.com/docs/en/changelog.md",
+  );
+  assert.deepEqual(review.upstream, [
+    {
+      name: "claude",
+      observedVersion: "2.1.354",
+      reviewedVersion: "2.1.354",
+      notesVersion: "2.1.353",
+      sourcesDisagree: true,
+      reviewRequired: true,
+    },
+  ]);
+  assert.equal(review.automaticEnablement, false);
 });
 
 test("wrong-repository release JSON remains a saved failed observation", (t) => {

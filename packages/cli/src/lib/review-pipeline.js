@@ -20,7 +20,7 @@
  * or stale the comment after the agent edits the file, never reusing a dead line.
  */
 
-import { makeCommentAnchor } from "./review-comment-anchor.js";
+import { hashContent, makeCommentAnchor } from "./review-comment-anchor.js";
 
 /** The finder dimensions a full review fans out across. */
 export const REVIEW_DIMENSIONS = Object.freeze([
@@ -70,14 +70,22 @@ function normTitle(title) {
   return String(title || "")
     .toLowerCase()
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 80);
+    .trim();
 }
 
 /** Dedup identity: same file location + same issue (title). Category-agnostic so
  *  two finders reporting one bug under different categories merge. */
 export function findingKey(f) {
-  return `${f?.path || ""}:${f?.line ?? ""}:${normTitle(f?.title)}`;
+  const title = normTitle(f?.title);
+  return JSON.stringify([
+    f?.path || "",
+    f?.line ?? null,
+    f?.endLine ?? f?.line ?? null,
+    title ||
+      normTitle(
+        f?.body || f?.evidence || f?.failureScenario || f?.failure_scenario,
+      ),
+  ]);
 }
 
 function unionField(group, keys) {
@@ -140,6 +148,10 @@ export function dedupeFindings(findings) {
     if (cats.length) merged.categories = cats;
     const dims = unionField(group, ["dimension", "dimensions"]);
     if (dims.length) merged.dimensions = dims;
+    const evidence = unionField(group, ["evidence"]);
+    if (evidence.length) merged.evidence = evidence.join("\n");
+    const bodies = unionField(group, ["body"]);
+    if (bodies.length) merged.body = bodies.join("\n");
     if (group.length > 1) merged.mergedCount = group.length;
     return merged;
   });
@@ -199,7 +211,7 @@ function lookupContent(fileContents, filePath) {
   return fileContents[filePath];
 }
 
-function toOutputFinding(f, fileContents) {
+function toOutputFinding(f, fileContents, snapshotId) {
   const line = Number.isFinite(Number(f.line))
     ? Math.floor(Number(f.line))
     : null;
@@ -212,6 +224,7 @@ function toOutputFinding(f, fileContents) {
     failure_scenario: failureScenario,
     evidence: String(f.evidence || ""),
     confidence: clampConfidence(f.confidence),
+    ...(snapshotId ? { verified: f.verified === true } : {}),
   };
   // P1-1: anchor the comment to the CODE it addresses, not to a coordinate, so
   // an IDE diff review can relocate/stale it after edits (never reuse a dead
@@ -225,8 +238,11 @@ function toOutputFinding(f, fileContents) {
         content,
         line,
         comment: failureScenario || out.evidence,
-        id: `${out.path}:${line}:${out.category}`,
+        id: hashContent(
+          JSON.stringify([snapshotId || hashContent(content), findingKey(f)]),
+        ),
       });
+      out.anchor.legacyId = `${out.path}:${line}:${out.category}`;
     }
   }
   return out;
@@ -245,13 +261,20 @@ function toOutputFinding(f, fileContents) {
  */
 export function buildReviewReport(
   rawFindings,
-  { verdicts = {}, minConfidence = 0, fileContents = null } = {},
+  {
+    verdicts = {},
+    minConfidence = 0,
+    fileContents = null,
+    snapshotId = null,
+  } = {},
 ) {
   const deduped = dedupeFindings(rawFindings);
   const verified = applyVerdicts(deduped, verdicts);
   const filtered = filterByConfidence(verified, { minConfidence });
   const ranked = rankFindings(filtered);
-  const findings = ranked.map((f) => toOutputFinding(f, fileContents));
+  const findings = ranked.map((f) =>
+    toOutputFinding(f, fileContents, snapshotId),
+  );
 
   const bySeverity = { Critical: 0, High: 0, Medium: 0, Low: 0, Note: 0 };
   const byCategory = {};

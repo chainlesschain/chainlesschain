@@ -3119,6 +3119,7 @@ async function runAgentHeadlessInWorkspace(
     enabledToolNames,
     disabledTools,
     exactToolNames: options.exactToolNames === true,
+    reviewSnapshotRead: options.reviewSnapshotRead,
     fileMutationScope,
     hermeticExecution,
     reviewChanges: options.reviewChanges === true,
@@ -4242,6 +4243,17 @@ async function runAgentHeadlessInWorkspace(
           }
           case "saved-test-check": {
             latestSavedTestCheck = { ...event, type: "saved_test_check" };
+            if (isText && event.importCoverage?.length) {
+              const skipped = event.importCoverage.filter(
+                (row) => row.status === "skipped",
+              );
+              if (skipped.length) {
+                const reasons = [...new Set(skipped.map((row) => row.reason))];
+                writeErr(
+                  `  Static import checks skipped: ${skipped.length} (${reasons.join(", ")}).\n`,
+                );
+              }
+            }
             if (isText && event.execution) {
               const { command, executed, firstError, status } = event.execution;
               writeErr(

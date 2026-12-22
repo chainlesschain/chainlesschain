@@ -76,6 +76,21 @@ class ChatEventsTest {
     }
 
     @Test
+    void preflightShowsOnlyValidatedImportFacts() {
+        for (String kind : List.of("candidate-static-preflight-checkpoint", "candidate-static-preflight-continuation")) {
+            for (String dependency : List.of("src/store.mjs", "../outside.js")) {
+                var issue = Map.of("code", "missing-named-export", "name", "createSession", "path", "tests/a.test.js",
+                        "line", 2, "dependency", dependency, "stdout", "private");
+                var notice = ChatEvents.mapAgentEvent(Map.of("type", "native_delivery_recovery", "kind",
+                        kind, "issues", List.of(issue)), new ChatEvents.TurnState());
+                assertEquals("Candidate preflight: Missing named export at tests/a.test.js:2. "
+                        + (dependency.startsWith(".") ? "" : "Check the import of createSession from src/store.mjs. ")
+                        + "Independent acceptance is pending.", notice.get("text"));
+            }
+        }
+    }
+
+    @Test
     void failedBackgroundTestsAndToolDenialsCarryTheirDiagnostics() {
         var failed = ChatEvents.mapAgentEvent(Map.of("type", "tool_result", "tool", "check_shell", "is_error", false,
                 "result", Map.of("status", "failed", "exitCode", 3, "stdout", "x".repeat(800) + " failed assertion", "stderr", "test error")), new ChatEvents.TurnState());

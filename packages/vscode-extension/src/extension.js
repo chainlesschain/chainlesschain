@@ -390,6 +390,10 @@ async function activate(context) {
   }
   _output = vscode.window.createOutputChannel("ChainlessChain IDE");
   context.subscriptions.push(_output);
+  const reviewOutput = vscode.window.createOutputChannel(
+    "ChainlessChain · Git Review",
+  );
+  context.subscriptions.push(reviewOutput);
   _activityLog = new ActivityLog({ max: 200 });
 
   context.subscriptions.push(
@@ -1452,6 +1456,9 @@ async function activate(context) {
           }
         }
       },
+    ),
+    vscode.commands.registerCommand("chainlesschain.review.snapshot", () =>
+      require("./ui/snapshot-review.js").reviewSnapshot(vscode, reviewOutput),
     ),
     // Worktree parallel tasks (P1 #9): list agent task worktrees with change
     // footprint + merge-conflict preview; new isolated task / merge / discard.

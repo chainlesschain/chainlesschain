@@ -1,6 +1,10 @@
 import { Parser } from "acorn";
 import { analyze } from "eslint-scope";
 import { captureGoalWorkspace } from "./goal-workspace-evidence.js";
+import {
+  createImportInspector,
+  refreshImportCoverage,
+} from "./candidate-module-exports.js";
 
 const TEST_GLOBALS = new Set([
   ...Object.getOwnPropertyNames(globalThis),
@@ -36,9 +40,16 @@ const MAX_ISSUES = 8;
 
 class CandidateParser extends Parser {
   vitestRequires = new Set();
+  imports = [];
 
   finishNode(node, type) {
     const parsed = super.finishNode(node, type);
+    if (
+      type === "ImportDeclaration" ||
+      type === "ImportExpression" ||
+      (type === "CallExpression" && parsed.callee.name === "require")
+    )
+      this.imports.push(parsed);
     if (
       type === "CallExpression" &&
       parsed.callee.type === "Identifier" &&
@@ -52,7 +63,7 @@ class CandidateParser extends Parser {
   }
 }
 
-function inspectSource(source, file) {
+function inspectSource(source, file, imports) {
   const sourceType = file.endsWith(".cjs") ? "script" : "module";
   const parser = new CandidateParser(
     {
@@ -81,6 +92,7 @@ function inspectSource(source, file) {
     }
     return [issue];
   }
+  for (const node of parser.imports) imports.push(node);
   const { globalScope } = analyze(ast, {
     ecmaVersion: 2024,
     sourceType,
@@ -110,9 +122,20 @@ function inspectSource(source, file) {
   return [...issues.values()];
 }
 
-/** Inspect only exact changed JS tests after a fenced, bounded workspace read. */
-export async function inspectNativeCandidate(cwd, files, signal, inspected) {
+/**
+ * Check only exact changed JS tests. Additional dependency reads require an
+ * explicit authorized checkExports callback. Without one, syntax and binding
+ * checks still run and importCoverage reports read-unavailable.
+ */
+export async function inspectNativeCandidate(
+  cwd,
+  files,
+  signal,
+  inspected,
+  { checkExports, importCoverage = [] } = {},
+) {
   const issues = [];
+  const inspectImports = createImportInspector(checkExports, importCoverage);
   for (const file of files) {
     if (signal?.aborted || issues.length >= MAX_ISSUES) break;
     if (
@@ -134,7 +157,45 @@ export async function inspectNativeCandidate(cwd, files, signal, inspected) {
       const source = new TextDecoder("utf-8", { fatal: true }).decode(
         snapshot.artifactBytes,
       );
-      const found = inspectSource(source, file.path);
+      const imports = [];
+      const found = inspectSource(source, file.path, imports);
+      const start = importCoverage.length;
+      if (imports.length && found.length < MAX_ISSUES) {
+        const importIssues = await inspectImports(
+          file,
+          snapshot.workspaceId,
+          imports,
+        );
+        const rows = importCoverage.slice(start);
+        if (rows.some((row) => row.status === "checked")) {
+          await refreshImportCoverage(rows, checkExports);
+          const current = await captureGoalWorkspace(
+            cwd,
+            { tool: "read_file", args: { path: file.path } },
+            { signal, limits: { maxFileBytes: MAX_TEST_BYTES, maxMs: 1000 } },
+          );
+          if (
+            current.artifacts?.[0]?.digest !== file.digest ||
+            current.workspaceId !== snapshot.workspaceId
+          ) {
+            importCoverage.splice(start, rows.length, {
+              path: file.path,
+              status: "skipped",
+              reason: "draft-changed",
+            });
+            continue;
+          }
+          found.push(
+            ...importIssues.filter((issue) =>
+              rows.some(
+                (row) =>
+                  row.dependency === issue.dependency &&
+                  row.status === "checked",
+              ),
+            ),
+          );
+        }
+      }
       inspected?.push({ path: file.path, digest: file.digest });
       issues.push(...found.map((issue) => ({ path: file.path, ...issue })));
     } catch {

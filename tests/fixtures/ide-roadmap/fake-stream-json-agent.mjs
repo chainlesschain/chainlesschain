@@ -616,6 +616,53 @@ if (argv.includes("--version")) {
   await exitAfterStdout(0);
 }
 
+if (argv[0] === "review" && argv[1] === "--snapshot-json") {
+  trace({ direction: "command", command: "review", cwd: process.cwd(), argv });
+  if (argv.at(-1) === "--paths=legacy") {
+    await new Promise((resolve) =>
+      process.stderr.write(
+        "error: unknown option '--snapshot-json'\n",
+        resolve,
+      ),
+    );
+    await exitAfterStdout(1);
+  }
+  const file = argv.at(-1).slice("--paths=".length);
+  if (
+    argv.length !== 4 ||
+    argv[2] !== "--staged" ||
+    !argv[3].startsWith("--paths=")
+  )
+    await exitAfterStdout(2);
+  emit({
+    schema: "chainlesschain.review/v1",
+    scope: "staged",
+    snapshot: {
+      id: "fixture-snapshot",
+      left: "fixture-head",
+      right: "index",
+      files: [file],
+      skipped: [{ path: "binary.bin", reason: "binary" }],
+    },
+    complete: false,
+    failures: [{ stage: "input", code: "binary" }],
+    findings: [
+      {
+        path: file,
+        line: 4,
+        severity: "High",
+        category: "correctness",
+        failure_scenario: "Fixture claim",
+        evidence: "Fixture evidence",
+        verified: true,
+        anchor: { id: "fixture-comment", line: 4, status: "current" },
+      },
+    ],
+    summary: { total: 1 },
+  });
+  await exitAfterStdout(1);
+}
+
 // Hold before importing/initializing the real store. On a cold Windows start
 // its first ACL setup can otherwise consume the host's entire init deadline.
 const fixtureAgentSessionId =
