@@ -1,4 +1,4 @@
-import { parse } from "acorn";
+import { parse, parseExpressionAt } from "acorn";
 import { canProjectHostToolExcerpt } from "./tool-result-preview.js";
 
 /**
@@ -16,7 +16,7 @@ export function recoverCompleteSourceRead(
   if (
     typeof page?.content !== "string" ||
     typeof page.fileVersion !== "string" ||
-    !/\.(?:[cm]?js)$/iu.test(page.path || "") ||
+    !/\.(?:[cm]?js|json)$/iu.test(page.path || "") ||
     args.hashed === true ||
     !page.range ||
     !page.readSpan ||
@@ -24,6 +24,9 @@ export function recoverCompleteSourceRead(
     canProjectHostToolExcerpt(page.content, "read_file")
   )
     return page;
+
+  if (/\.json$/iu.test(page.path))
+    return recoverJsonRecords(page, source, args, maxChars, serializedLength);
 
   let program;
   let tokens = 0;
@@ -130,6 +133,96 @@ export function recoverCompleteSourceRead(
       },
       hint: "Only a complete source prefix was returned. Continue with nextRead at the first unseen line.",
     };
+  }
+  return page;
+}
+
+// Align a cut JSON page to complete records in one array. Inspect the same
+// bounded snapshot, never evaluate it or expose lines outside this page.
+function recoverJsonRecords(page, source, args, maxChars, serializedLength) {
+  if ((args.column ?? 1) !== 1 || !source.isWellFormed()) return page;
+  let root;
+  try {
+    // Acorn provides offsets, but accepts more than JSON. The entire file
+    // must also pass the JSON grammar and the existing evidence boundary.
+    JSON.parse(source);
+    if (!canProjectHostToolExcerpt(source, "read_file")) return page;
+    let tokens = 0;
+    root = parseExpressionAt(source, 0, {
+      ecmaVersion: "latest",
+      onToken() {
+        if (++tokens > 32768) throw new RangeError("JSON recovery token bound");
+      },
+    });
+  } catch {
+    return page;
+  }
+  const arrays =
+    root.type === "ArrayExpression"
+      ? [root]
+      : root.type === "ObjectExpression"
+        ? root.properties
+            .map((p) => p.value)
+            .filter((v) => v.type === "ArrayExpression")
+        : [];
+  const from = page.readSpan.start;
+  const until = page.readSpan.end;
+  const lineEnd = /[ \t]*,?[ \t\r]*\n/uy;
+  for (const array of arrays) {
+    if (array.end <= from || array.start >= until) continue;
+    const records = [];
+    let start;
+    for (const node of array.elements) {
+      if (node.start < from) continue;
+      if (node.end > until) break;
+      if (node.type !== "ObjectExpression") {
+        if (records.length) break;
+        continue;
+      }
+      if (!records.length) {
+        start = node.start;
+        while (
+          start > 0 &&
+          (source[start - 1] === " " || source[start - 1] === "\t")
+        )
+          start--;
+        if (start < from || (start && source[start - 1] !== "\n")) continue;
+      }
+      lineEnd.lastIndex = node.end;
+      if (lineEnd.test(source) && lineEnd.lastIndex <= until)
+        records.push(lineEnd.lastIndex);
+    }
+    if (!records.length) continue;
+    // Preserve the original separators. Shrink only at record boundaries
+    // to leave room for the metadata and the provider's delivery envelope.
+    for (let size = records.length; size > 0; size = Math.floor(size / 2)) {
+      const end = records[size - 1];
+      const content = source.slice(start, end);
+      const recovered = surroundingStatements(
+        page,
+        source,
+        args,
+        start,
+        end,
+        content,
+      );
+      if (recovered.nextRead) {
+        recovered.nextRead = {
+          path: args.path,
+          offset: recovered.range.endLine + 1,
+          limit: page.nextRead?.limit ?? args.limit ?? 2000,
+          ...(args.raw === true ? { raw: true } : {}),
+        };
+      }
+      recovered.sourceRecovery.action = "complete-json-records";
+      recovered.sourceRecovery.note =
+        "Only complete array records within the requested lines are shown. The range covers the original text. Earlier lines outside it were omitted.";
+      if (
+        serializedLength(recovered) <= Math.max(0, maxChars - 2048) &&
+        canProjectHostToolExcerpt(content, "read_file")
+      )
+        return recovered;
+    }
   }
   return page;
 }

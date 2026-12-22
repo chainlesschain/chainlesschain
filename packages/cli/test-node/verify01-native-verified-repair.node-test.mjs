@@ -23,6 +23,7 @@ import {
   LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
   LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
   LK_PUBLIC_CASE_FEEDBACK_POLICY,
+  LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY,
   lkFollowupGuidance,
   lkFollowupBudgets,
 } from "../scripts/verify01-lk-followup.mjs";
@@ -109,6 +110,9 @@ test("LK accepts public load locations only through an explicit feedback policy"
   manifest.lkFollowup.failureFeedbackPolicy = "public-failure-callsites-v3";
   assert.deepEqual(lkFollowupBudgets(manifest, "lk"), previous);
   manifest.lkFollowup.failureFeedbackPolicy = LK_PUBLIC_CASE_FEEDBACK_POLICY;
+  assert.deepEqual(lkFollowupBudgets(manifest, "lk"), previous);
+  manifest.lkFollowup.failureFeedbackPolicy =
+    LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY;
   assert.deepEqual(lkFollowupBudgets(manifest, "lk"), previous);
   manifest.lkFollowup.failureFeedbackPolicy = "unknown";
   assert.throws(() => lkFollowupBudgets(manifest, "lk"));
@@ -701,6 +705,13 @@ test("v4 gives the same entry just the verified public passing case numbers", (t
     prior.evidence.messages,
   );
   assert.match(updated.evidence.messages.at(-1), /2 cases\): 1\./);
+  assert.deepEqual(
+    testedDraft({
+      ...options,
+      failureFeedbackPolicy: LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY,
+    }).evidence.messages,
+    updated.evidence.messages,
+  );
   assert.doesNotMatch(
     JSON.stringify(updated.evidence),
     /do not disclose|baseline\.test/,
@@ -716,6 +727,84 @@ test("v4 gives the same entry just the verified public passing case numbers", (t
         failureFeedbackPolicy: LK_PUBLIC_CASE_FEEDBACK_POLICY,
       }),
     /digest mismatch/,
+  );
+});
+
+test("v5 retains original-source totals without relying on hidden tests", (t) => {
+  const { options, row, candidate, save } = fixture(t, "mutation");
+  const result = reportedCases(candidate.file);
+  result.failure = row.check.failure;
+  const [version, baseline, run] = result.executions;
+  const report = JSON.parse(baseline.stdout);
+  report.testResults[0].name = "/workspace/" + candidate.file;
+  run.stdout = JSON.stringify(report);
+  run.exitCode = 0;
+  result.tests.push({ ...result.tests[0], kind: "candidate" });
+  result.executions.push(
+    { ...version, stdout: "private syntax" },
+    { ...version, stdout: "private mutation" },
+  );
+  const policy = LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY;
+  const paths = [candidate.file];
+  assert.equal(
+    passedCandidateCases(result, paths, LK_PUBLIC_CASE_FEEDBACK_POLICY),
+    null,
+  );
+  assert.deepEqual(passedCandidateCases(result, paths, policy), {
+    total: 2,
+    allPassed: true,
+  });
+  for (const change of [
+    (r) => r.tests[1].total++,
+    (r) => (r.tests[1].kind = "baseline"),
+    (r) => r.executions[2].command.pop(),
+    (r) => (r.executions[2].exitCode = 1),
+    (r) => (r.executions[2].stdout = baseline.stdout),
+    (r) => (r.failure.outcome = "unverified"),
+    (r) => (r.cleanupFailure = "failed"),
+  ]) {
+    const invalid = structuredClone(result);
+    change(invalid);
+    assert.equal(passedCandidateCases(invalid, paths, policy), null);
+  }
+  for (const change of [
+    (r) => r.numPendingTests++,
+    (r) => r.numTodoTests++,
+    (r) => (r.testResults[0].assertionResults[1].status = "skipped"),
+    (r) => r.testResults[0].assertionResults[1].failureMessages.push("private"),
+    (r) => (r.testResults[0].name = "/workspace/another.test.js"),
+  ]) {
+    const invalid = structuredClone(result);
+    const body = structuredClone(report);
+    change(body);
+    invalid.executions[2].stdout = JSON.stringify(body);
+    assert.equal(passedCandidateCases(invalid, paths, policy), null);
+  }
+  row.check.receiptDigest = save(options.acceptanceDir, row.check.receiptPath, {
+    ...result,
+    taskId: row.taskId,
+  });
+  save(options.acceptanceDir, row.sampleId + "/result.json", row);
+  const summary = JSON.parse(
+    fs.readFileSync(path.join(options.acceptanceDir, "summary.json")),
+  );
+  summary.samples = [row];
+  save(options.acceptanceDir, "summary.json", summary);
+  const prior = testedDraft({
+    ...options,
+    failureFeedbackPolicy: LK_PUBLIC_CASE_FEEDBACK_POLICY,
+  });
+  assert.deepEqual(prior.evidence.messages, []);
+  const updated = testedDraft({ ...options, failureFeedbackPolicy: policy });
+  assert.equal(updated.evidence.messages.length, 2);
+  assert.match(updated.evidence.messages[0], /missed a changed behavior/);
+  assert.match(
+    updated.evidence.messages[1],
+    /^All 2 cases passed.*Add a separate test/,
+  );
+  assert.doesNotMatch(
+    JSON.stringify(updated.evidence.messages),
+    /private|do not disclose|baseline\.test/,
   );
 });
 

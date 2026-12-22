@@ -19621,6 +19621,33 @@ export async function* agentLoop(messages, options) {
         explicitPrCloseActionGuard.admission(toolName, toolArgs) ||
         preflightToolExecutionAuthority(toolName, toolArgs, toolContext);
       if (earlyAuthorityDenial) {
+        if (
+          earlyAuthorityDenial.code === TOOL_RECOVERY_PAUSED_CODE &&
+          toolName === "read_file" &&
+          typeof toolArgs?.path === "string"
+        ) {
+          const file = path.resolve(
+            toolContext.cwd || process.cwd(),
+            toolArgs.path,
+          );
+          const range = readFileLoopGuard.visibleReadRange(file, toolArgs);
+          const tail =
+            !pausedTools.has(toolName) &&
+            readFileLoopGuard.savedReadTail(file, toolArgs);
+          if (range) {
+            earlyAuthorityDenial.visibleRange = range;
+            earlyAuthorityDenial.error =
+              "read_file was paused and did not run. The previous result for lines " +
+              range.startLine +
+              "-" +
+              range.endLine +
+              " is still visible and covers this section. Reuse that result without repeating the read.";
+          } else if (tail) {
+            earlyAuthorityDenial.nextReads = [{ ...tail }];
+            earlyAuthorityDenial.error =
+              "read_file was paused and did not run. To finish the clipped saved-file read, use the exact arguments in nextReads[0].";
+          }
+        }
         remoteReadLoopGuard.record(toolName, earlyAuthorityDenial, toolArgs);
         readFileLoopGuard.record(
           toolName,

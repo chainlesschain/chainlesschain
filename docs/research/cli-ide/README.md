@@ -17,6 +17,7 @@
 
 ## 常用入口
 
+- [VERIFY01 上次首稿失败的 22 题复测与 CLI、IDE 修复（2026-12-22 启动）](./evidence/verify01-retest-20261222/README.md) · [工具问题与回放](./evidence/verify01-retest-20261222/cli-tool-fixes.md)
 - [对照 Claude Code 与 Codex 的差距与实施方案（2026-12-22）](./plans/cli-ide-codex-claude-gap-review-2026-12-22.md) · [实施与验收记录](./implementation/cli-ide-codex-claude-progress-2026-12-22.md)
 - [对照 Claude Code 与 Codex 的差距与实施方案（2026-12-20）](./plans/cli-ide-codex-claude-gap-review-2026-12-20.md) · [离线复现与历史验收复算](./evidence/codex-claude-20261220/README.md) · [实施与验收记录](./implementation/cli-ide-codex-claude-progress-2026-12-20.md)
 - [对照 Claude Code 与 Codex 的差距与实施计划（2026-12-16）](./plans/cli-ide-codex-claude-gap-review-2026-12-16.md) · [复现代码与测试结果](./evidence/codex-claude-20261216/README.md) · [实施与验收记录](./implementation/cli-ide-codex-claude-progress-2026-12-16.md)

@@ -12,6 +12,8 @@ import {
   LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
   LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
   LK_PUBLIC_CASE_FEEDBACK_POLICY,
+  LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY,
+  LK_MUTATION_GUIDANCE,
 } from "./verify01-lk-followup.mjs";
 import {
   parseAgentStream,
@@ -935,6 +937,13 @@ function publicLoadFailure({ name, message }, paths) {
   return [{ message: detail, locations: locations.slice(0, 2) }];
 }
 
+function usePublicCaseFeedback(policy) {
+  return (
+    policy === LK_PUBLIC_CASE_FEEDBACK_POLICY ||
+    policy === LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY
+  );
+}
+
 /** Keep public assertion sites visible even below a long Vitest/Chai stack. */
 export function candidateFailureMessages(failure, paths, policy) {
   if (
@@ -948,7 +957,7 @@ export function candidateFailureMessages(failure, paths, policy) {
   if (failure.stage !== "candidate") return [];
   const includeLoads =
     policy === LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY ||
-    policy === LK_PUBLIC_CASE_FEEDBACK_POLICY;
+    usePublicCaseFeedback(policy);
   const includeCallers =
     includeLoads || policy === LK_PUBLIC_FAILURE_FEEDBACK_POLICY;
   const fileFailures = failure.fileFailures ?? [];
@@ -1032,7 +1041,7 @@ export function candidateFailureMessages(failure, paths, policy) {
     0,
   );
   // Leave space for the bounded list of previously passing cases.
-  const messageLimit = policy === LK_PUBLIC_CASE_FEEDBACK_POLICY ? 5660 : 5920;
+  const messageLimit = usePublicCaseFeedback(policy) ? 5660 : 5920;
   const diffLimit = Math.min(
     1000,
     Math.floor((messageLimit - headerChars - note.length) / selected.length),
@@ -1045,20 +1054,28 @@ export function candidateFailureMessages(failure, paths, policy) {
 }
 
 // The enclosing receipt was checked against the independently accepted archive.
-// Use the failed public candidate run only. Never infer passes from omitted
-// failures, copy test titles, or expose a baseline or mutation transcript.
-export function passedCandidateCases(receipt, paths) {
+// Only the public candidate execution can attest to passing cases. Neither
+// missing failures nor hidden control outcomes provide positive evidence.
+export function passedCandidateCases(receipt, paths, policy) {
   const failure = receipt?.failure;
+  const allPassed =
+    policy === LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY &&
+    failure?.stage === "mutation" &&
+    failure.code === "MUTANT_NOT_REJECTED_BY_ASSERTION" &&
+    failure.outcome === "behavior_change_survived";
   if (
     receipt?.stage !== "check" ||
     receipt.pass !== false ||
-    failure?.stage !== "candidate" ||
-    failure.code !== "CANDIDATE_REGRESSION" ||
+    (!allPassed &&
+      (failure?.stage !== "candidate" ||
+        failure.code !== "CANDIDATE_REGRESSION")) ||
     receipt.cleanupFailure ||
     !Array.isArray(receipt.executions) ||
-    receipt.executions.length !== 3 ||
+    (allPassed
+      ? receipt.executions.length < 5
+      : receipt.executions.length !== 3) ||
     !Array.isArray(receipt.tests) ||
-    receipt.tests.length !== 1 ||
+    receipt.tests.length !== (allPassed ? 2 : 1) ||
     receipt.tests[0]?.kind !== "baseline" ||
     !Array.isArray(paths) ||
     paths.length !== 1
@@ -1083,7 +1100,7 @@ export function passedCandidateCases(receipt, paths) {
   if (
     !clean(version, 0) ||
     !clean(baseline, 0) ||
-    !clean(run, 1) ||
+    !clean(run, allPassed ? 0 : 1) ||
     !isDeepStrictEqual(version.command, ["node", "--version"]) ||
     !isDeepStrictEqual(baseline.command, cmd) ||
     !isDeepStrictEqual(run.command, [
@@ -1103,11 +1120,11 @@ export function passedCandidateCases(receipt, paths) {
     const suite = report.testResults?.[0];
     const cases = suite?.assertionResults;
     if (
-      report.success !== false ||
+      report.success !== allPassed ||
       !Array.isArray(report.testResults) ||
       report.testResults.length !== 1 ||
       suite?.name !== "/workspace/" + paths[0] ||
-      suite.status !== "failed" ||
+      suite.status !== (allPassed ? "passed" : "failed") ||
       suite.message ||
       !Array.isArray(cases) ||
       cases.length > 1000 ||
@@ -1126,12 +1143,18 @@ export function passedCandidateCases(receipt, paths) {
     }
     const failed = cases.length - passed.length;
     if (
-      !failed ||
+      (allPassed ? failed !== 0 : !failed) ||
       !passed.length ||
       report.numPassedTests !== passed.length ||
       report.numFailedTests !== failed
     )
       return null;
+    if (allPassed) {
+      const stats = parseReviewTests({ ...run, status: 0 });
+      if (!isDeepStrictEqual(receipt.tests[1], { kind: "candidate", ...stats }))
+        return null;
+      return { total: cases.length, allPassed: true };
+    }
     try {
       parseReviewTests({ ...run, status: run.exitCode });
     } catch (error) {
@@ -1306,12 +1329,18 @@ export function testedDraft({
         files.map(({ file }) => file),
         failureFeedbackPolicy,
       );
-  if (failureFeedbackPolicy === LK_PUBLIC_CASE_FEEDBACK_POLICY) {
+  if (usePublicCaseFeedback(failureFeedbackPolicy)) {
     const previous = passedCandidateCases(
       receipt,
       files.map(({ file }) => file),
+      failureFeedbackPolicy,
     );
-    if (previous) {
+    if (previous?.allPassed) {
+      if (!messages.length) messages.push(LK_MUTATION_GUIDANCE);
+      messages.push(
+        `All ${previous.total} cases passed on the original source in the preceding draft. Preserve the working assertions. Add a separate test for missing behavior and check the diff for unrelated changes.`,
+      );
+    } else if (previous) {
       const list =
         previous.passed.join(", ") + (previous.omitted ? " (partial)" : "");
       messages.push(

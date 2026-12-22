@@ -3,6 +3,23 @@ const test = require("node:test");
 const { errorDiagnostic } = require("../src/chat/agent-diagnostics");
 const { mapAgentEvent, createTurnState } = require("../src/chat/chat-events");
 
+test("an interrupted approval ends the turn without reporting success", () => {
+  const terminal = mapAgentEvent(
+    {
+      type: "result",
+      subtype: "interrupted",
+      interrupted: true,
+      is_error: false,
+      turn: 1,
+    },
+    createTurnState(),
+  );
+  assert.equal(terminal.kind, "turn_end");
+  assert.equal(terminal.isError, false);
+  assert.equal(terminal.terminalNotice, true);
+  assert.match(terminal.text, /interrupted/u);
+});
+
 test("partial directory search retains usable counts without printing paths", () => {
   const result = {
     code: "ERR_SEARCH_INCOMPLETE",

@@ -23,6 +23,7 @@ import {
   createNativeDeliveryRecovery,
 } from "../../src/lib/native-delivery-recovery.js";
 import { IterationBudget } from "../../src/lib/iteration-budget.js";
+import { ReadFileLoopGuard } from "../../src/lib/read-file-loop-guard.js";
 import { TaskProgressTracker } from "../../src/lib/task-progress-tracker.js";
 import { messagesToContextItems } from "../../src/lib/context-memory-kernel/message-adapter.js";
 import exitCodes from "../../src/lib/exit-codes.cjs";
@@ -697,6 +698,59 @@ it.each(["cli", "vscode", "jetbrains"])(
     expect(draftHint(2)).toContain("Saved draft passed preflight.");
     expect(draftHint(-2)).toContain("CANDIDATE_EXECUTION_FAILED");
     expect(draftHint(-1)).toContain("Saved draft passed preflight.");
+    expect(draftHint(-1)).not.toContain("CANDIDATE_EXECUTION_FAILED");
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "rechecks a changed rejected draft before the last edit on %s",
+  async (entry) => {
+    const saves = ["initial", "revision", "fresh", "fixture", "last"].map(
+      (s) => "// " + s + "\n",
+    );
+    const checks = await replaySavedDrafts(
+      entry,
+      [
+        [29, saves[0]],
+        [32, saves[1]],
+        [33],
+        [34],
+        [39, saves[2]],
+        [40],
+        [41],
+        [43, saves[3]],
+        [44],
+        [45],
+        [66],
+        [67, saves[4]],
+        [68],
+        [70],
+        [71],
+        [72],
+      ],
+      {
+        "": failedDraft,
+        correction: { ...failedDraft, line: 36 },
+        "final-1": { ...failedDraft, line: 46 },
+        "final-2": { ...failedDraft, line: 65 },
+        "final-3": { status: "passed" },
+      },
+    );
+    expect(checks).toEqual([
+      ["", 29, draftDigest(saves[0])],
+      ["correction", 34, draftDigest(saves[1])],
+      ["final-1", 41, draftDigest(saves[2])],
+      ["final-2", 66, draftDigest(saves[3])],
+      ["final-3", 70, draftDigest(saves[4])],
+    ]);
+    expect(draftHint(7)).toContain('"line":46');
+    expect(draftHint(11)).toContain('"line":65');
+    expect(draftHint(11)).not.toContain('"line":46');
+    expect(requests[11].tools.map((t) => t.function.name)).toContain(
+      "write_file",
+    );
+    expect(draftHint(-2)).toContain("Saved draft passed preflight.");
+    expect(draftHint(-1)).toContain("Preflight passed for this revision.");
     expect(draftHint(-1)).not.toContain("CANDIDATE_EXECUTION_FAILED");
   },
 );
@@ -1703,6 +1757,396 @@ it.each(["repeated searches", "repeated reads mixed with new searches"])(
 );
 
 it.each(["cli", "vscode", "jetbrains"])(
+  "offers the missing saved lines once when a %s recovery read is clipped",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    const source = path.join(workspace, "test.js");
+    const text = Array.from({ length: 79 }, (_, i) =>
+      ("// row " + (i + 1)).padEnd(50, "."),
+    ).join("\n");
+    // Recreate earlier provider selections and the smaller result budget
+    // at the boundary of the first authorized read. Tool access, the saved
+    // version, recovery admission and the next page all use the agent loop.
+    const original = ReadFileLoopGuard.prototype.read;
+    vi.spyOn(ReadFileLoopGuard.prototype, "read").mockImplementationOnce(
+      function (args, info, readPage, advance) {
+        for (const [offset, limit] of [
+          [1, 80],
+          [1, 80],
+          [1, 40],
+          [41, 40],
+        ]) {
+          const page = original.call(
+            this,
+            { ...args, offset, limit },
+            info,
+            readPage,
+            advance,
+          );
+          this.observeVisibleMessages([{ role: "tool", content: page }]);
+          this.observeVisibleMessages([]);
+        }
+        return original.call(
+          this,
+          args,
+          info,
+          (request) => readPage(request, 2048 + 2 + 74 * 52),
+          advance,
+        );
+      },
+    );
+    const call = (id, name, args) => ({
+      id,
+      type: "function",
+      function: { name, arguments: JSON.stringify(args) },
+    });
+    const batch = (...tool_calls) => ({
+      role: "assistant",
+      content: "",
+      tool_calls,
+    });
+    const read = (id, offset, limit) =>
+      call(id, "read_file", { path: source, offset, limit });
+    const search = (id) =>
+      batch(call(id, "search_files", { path: "test.js", pattern: "row 1" }));
+    replies = [
+      write("test.js", text),
+      batch(read("clip", 1, 80)),
+      search("s1"),
+      search("s2"),
+      search("s3"),
+      batch(
+        read("too-long", 75, 10),
+        read("finish", 75, 5),
+        read("spent", 75, 5),
+      ),
+    ];
+    const { events } = await drive(30);
+    const result = (id) =>
+      events.find((e) => e.type === "tool-result" && e.tool_use_id === id)
+        ?.result;
+    expect(result("clip")).toMatchObject({
+      range: { endLine: 74 },
+      nextRead: { offset: 75, limit: 5 },
+    });
+    expect(result("too-long")).toMatchObject({
+      code: "CC_TOOL_RECOVERY_PAUSED",
+      nextReads: [result("clip").nextRead],
+    });
+    expect(result("finish")).toMatchObject({
+      range: { startLine: 75, endLine: 79 },
+      content: text.split("\n").slice(74).join("\n"),
+    });
+    expect(result("spent")).toMatchObject({ code: "CC_TOOL_RECOVERY_PAUSED" });
+    expect(fs.readFileSync(source, "utf8")).toBe(text);
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "reports the intervening unread lines without consuming the next %s page",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    const file = "messages.js";
+    const lines = Array.from({ length: 44 }, (_, i) => "// message " + (i + 1));
+    fs.writeFileSync(path.join(workspace, file), lines.join("\n"));
+    const read = (id, offset, limit) => ({
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id,
+          type: "function",
+          function: {
+            name: "read_file",
+            arguments: JSON.stringify({ path: file, offset, limit }),
+          },
+        },
+      ],
+    });
+    const output = (req, id) =>
+      JSON.parse(req.messages.find((m) => m.tool_call_id === id).content);
+    replies = [
+      read("start", 1, 10),
+      read("later", 21, 10),
+      read("missing", 11, 10),
+    ];
+    await drive(15);
+    const later = output(requests[2], "later");
+    expect(later.readProgress.unreadRange).toEqual({
+      startLine: 11,
+      endLine: 20,
+    });
+    expect(later.nextRead.offset).toBe(31);
+    expect(later.content).toBe(lines.slice(20, 30).join("\n"));
+    const missing = output(requests[3], "missing");
+    expect(missing.content).toBe(lines.slice(10, 20).join("\n"));
+    expect(missing.readProgress.unreadRange).toBeUndefined();
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "offers a complete saved statement to %s only through an explicit new read",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    const lines = [
+      "// before",
+      "const data = {",
+      '  "id": 1,',
+      '  "ok": true,',
+      "};",
+      "// after",
+    ];
+    const file = "test.js";
+    const original = ReadFileLoopGuard.prototype.read;
+    vi.spyOn(ReadFileLoopGuard.prototype, "read").mockImplementationOnce(
+      function (args, info, readPage, advance) {
+        for (const [offset, limit] of [
+          [1, 6],
+          [1, 1],
+          [6, 1],
+          [2, 4],
+        ]) {
+          const result = original.call(
+            this,
+            { ...args, offset, limit },
+            info,
+            readPage,
+            advance,
+          );
+          this.observeVisibleMessages([{ role: "tool", content: result }]);
+          this.observeVisibleMessages([]);
+        }
+        return original.call(this, args, info, readPage, advance);
+      },
+    );
+    const read = (id, args) => ({
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id,
+          type: "function",
+          function: { name: "read_file", arguments: JSON.stringify(args) },
+        },
+      ],
+    });
+    const output = (req, id) =>
+      JSON.parse(req.messages.find((m) => m.tool_call_id === id).content);
+    replies = [
+      write(file, lines.join("\n")),
+      read("cut-statement", { path: file, offset: 2, limit: 3 }),
+      (req) => {
+        const cut = output(req, "cut-statement");
+        expect(cut.content).toBeUndefined();
+        expect(cut.recoveryRead).toMatchObject({
+          path: file,
+          offset: 2,
+          limit: 4,
+          fileVersion: expect.any(String),
+        });
+        return read("exact-statement", cut.recoveryRead);
+      },
+    ];
+    await drive(15);
+    const complete = output(requests[3], "exact-statement");
+    expect(complete.content).toBe(lines.slice(1, 5).join("\n"));
+    expect(complete.readProgress.newContent).toBe(false);
+    expect(fs.readFileSync(path.join(workspace, file), "utf8")).toBe(
+      lines.join("\n"),
+    );
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "finishes a previously clipped section after %s context loss without granting another review",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    const file = "pricing.js";
+    const source = Array.from({ length: 145 }, (_, i) =>
+      ("// row " + (i + 1)).padEnd(40, "."),
+    ).join("\n");
+    fs.writeFileSync(path.join(workspace, file), source);
+    const original = ReadFileLoopGuard.prototype.read;
+    // Seed earlier reviews with the approved reader, including the smaller
+    // page the provider saw and then evicted. The current calls go through
+    // the agent, real file permissions and model projection.
+    vi.spyOn(ReadFileLoopGuard.prototype, "read").mockImplementationOnce(
+      function (args, info, readPage, advance) {
+        for (const [offset, limit, budget] of [
+          [1, 145],
+          [5, 20],
+          [30, 19],
+          [60, 65, 4096],
+        ]) {
+          const result = original.call(
+            this,
+            { ...args, offset, limit },
+            info,
+            (r) => readPage(r, budget),
+            advance,
+          );
+          if (budget) expect(result.truncated).toBe(true);
+          this.observeVisibleMessages([{ role: "tool", content: result }]);
+          this.observeVisibleMessages([]);
+        }
+        return original.call(this, args, info, readPage, advance);
+      },
+    );
+    const read = (id) => ({
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id,
+          type: "function",
+          function: {
+            name: "read_file",
+            arguments: JSON.stringify({ path: file, offset: 60, limit: 65 }),
+          },
+        },
+      ],
+    });
+    replies = [read("finish-section"), read("repeat-section")];
+    const { events } = await drive(12);
+    const result = (id) =>
+      events.find((e) => e.type === "tool-result" && e.tool_use_id === id)
+        ?.result;
+    expect(result("finish-section")).toMatchObject({
+      range: { startLine: 60, endLine: 124 },
+      readRecovery: { action: "context-restore" },
+      readProgress: { newContent: false },
+    });
+    const visible = requests[1].messages.find(
+      (m) => m.tool_call_id === "finish-section",
+    );
+    expect(JSON.parse(visible.content).content).toBe(
+      source.split("\n").slice(59, 124).join("\n"),
+    );
+    expect(result("repeat-section")).toMatchObject({
+      contentOmitted: true,
+      visibleRange: { startLine: 60, endLine: 124 },
+    });
+    expect(result("repeat-section").recoveryRead).toBeUndefined();
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "delivers complete JSON records to %s across two authorized pages",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    const file = "inventory.json";
+    const source = JSON.stringify(
+      {
+        items: Array.from({ length: 50 }, (_, i) => ({
+          id: i,
+          label: "record " + i,
+        })),
+      },
+      null,
+      2,
+    );
+    fs.writeFileSync(path.join(workspace, file), source);
+    const read = (id, args) => ({
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id,
+          type: "function",
+          function: { name: "read_file", arguments: JSON.stringify(args) },
+        },
+      ],
+    });
+    let page;
+    replies = [
+      read("page1", { path: file, offset: 1, limit: 12 }),
+      (request) => {
+        page = JSON.parse(
+          request.messages.find((m) => m.tool_call_id === "page1").content,
+        );
+        expect(page.sourceRecovery.action).toBe("complete-json-records");
+        expect(page.content).toBe(
+          source.slice(page.readSpan.start, page.readSpan.end),
+        );
+        expect(page.content).toContain("record 0");
+        expect(page.contentOmitted).toBeUndefined();
+        return read("page2", page.nextRead);
+      },
+      (request) => {
+        const next = JSON.parse(
+          request.messages.find((m) => m.tool_call_id === "page2").content,
+        );
+        expect(next.fileVersion).toBe(page.fileVersion);
+        expect(next.readSpan.start).toBe(page.readSpan.end);
+        expect(next.content).toContain("record 2");
+        expect(next.contentOmitted).toBeUndefined();
+        return write();
+      },
+    ];
+    const { events } = await drive(15);
+    expect(events.at(-1)).toMatchObject({
+      type: "run-ended",
+      reason: "complete",
+    });
+    expect(
+      events.filter((e) => e.type === "tool-result" && e.tool === "read_file"),
+    ).toHaveLength(2);
+    expect(fs.readFileSync(path.join(workspace, file), "utf8")).toBe(source);
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "does not keep recommending an omitted excerpt on %s",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    const file = "repeated.js";
+    const text =
+      'const values = [\n  {"value": 1, "value": 2}\n];\nconst ready = true;\nuse(ready);';
+    fs.writeFileSync(path.join(workspace, file), text);
+    const get = (id, offset, limit) => ({
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id,
+          type: "function",
+          function: {
+            name: "read_file",
+            arguments: JSON.stringify({ path: file, offset, limit }),
+          },
+        },
+      ],
+    });
+    replies = [
+      get("first", 1, 3),
+      get("other", 4, 1),
+      get("repeat", 1, 3),
+      (request) => {
+        const result = (id) =>
+          JSON.parse(
+            request.messages.find((m) => m.tool_call_id === id).content,
+          );
+        expect(result("first").nextRead.offset).toBe(1);
+        expect(result("other").content).toContain("ready");
+        expect(result("repeat").contentOmitted).toBe(true);
+        expect(result("repeat").nextRead).toBeUndefined();
+        expect(result("repeat").hint).toContain("search_files");
+        return write();
+      },
+    ];
+    const { events } = await drive(15);
+    expect(events.at(-1)).toMatchObject({
+      type: "run-ended",
+      reason: "complete",
+    });
+    expect(fs.readFileSync(path.join(workspace, file), "utf8")).toBe(text);
+    expect(fs.readFileSync(path.join(workspace, "test.js"), "utf8")).toBe(
+      "// independent candidate\n",
+    );
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
   "honors a visible unfinished page during %s delivery recovery without admitting a different range",
   async (entry) => {
     vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
@@ -1751,6 +2195,11 @@ it.each(["cli", "vscode", "jetbrains"])(
         expect(tools).toContain("read_file");
         expect(tools).not.toContain("search_files");
         return batch(
+          call("review-visible", "read_file", {
+            path: source,
+            offset: 64,
+            limit: 16,
+          }),
           call("changed-cursor", "read_file", { ...cursor, offset: 102 }),
           // Omitted UTF-8 must identify the same page and consume the same slot.
           call("continue-page", "read_file", {
@@ -1766,6 +2215,14 @@ it.each(["cli", "vscode", "jetbrains"])(
     const result = (id) =>
       events.find((e) => e.type === "tool-result" && e.tool_use_id === id)
         ?.result;
+    expect(result("review-visible")).toMatchObject({
+      code: "CC_TOOL_RECOVERY_PAUSED",
+      error: expect.stringContaining("lines 1-100"),
+      visibleRange: { startLine: 1, endLine: 100 },
+      nextReads: [cursor],
+    });
+    expect(result("review-visible")).not.toHaveProperty("content");
+    expect(result("changed-cursor")).not.toHaveProperty("visibleRange");
     expect(result("changed-cursor")).toMatchObject({
       code: "CC_TOOL_RECOVERY_PAUSED",
       nextReads: [cursor],
@@ -1781,6 +2238,82 @@ it.each(["cli", "vscode", "jetbrains"])(
       type: "run-ended",
       reason: "complete",
     });
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "leaves a long %s draft untouched and offers one authorized read on a missing literal",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    const file = "test.js";
+    const lines = Array.from({ length: 128 }, (_, i) => "// item " + i);
+    lines[53] = "  deliveryQuantity: actual,";
+    lines[92] = "  await checkValue(";
+    lines[93] = "    currentItem,";
+    const content = lines.join("\n");
+    const call = (id, name, args) => ({
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id,
+          type: "function",
+          function: { name, arguments: JSON.stringify(args) },
+        },
+      ],
+    });
+    const reject = (id, old_string) =>
+      call(id, "edit_file", { path: file, old_string, new_string: "wrong" });
+    const inspect = (id, line) => (request) => {
+      const result = JSON.parse(
+        request.messages.find((m) => m.tool_call_id === id).content,
+      );
+      expect(result.error).toMatch(/old_string not found/u);
+      expect(result.contextLine).toBe(line);
+      expect(result).not.toHaveProperty("content");
+      expect(result.recoveryRead.offset).toBe(line - 10);
+      return call("inspect-" + id, "read_file", result.recoveryRead);
+    };
+    const save = write(file, content);
+    save.tool_calls[0].id = "second-save";
+    replies = [
+      write(file, content + "\n"),
+      reject("field", "deliveryQuantity: previous,"),
+      inspect("field", 54),
+      save,
+      reject("block", ["// changed", lines[92], lines[93]].join("\n")),
+      inspect("block", 93),
+      call("prior-edit", "edit_file", {
+        path: file,
+        old_string: lines[21],
+        new_string: "// renamed",
+      }),
+      reject("indent", "await checkValue(\n  currentItem,"),
+      (request) => {
+        const result = JSON.parse(
+          request.messages.find((m) => m.tool_call_id === "indent").content,
+        );
+        expect(result.hint).toMatch(
+          /indentation.*line 93.*2 spaces.*0 spaces/i,
+        );
+        return inspect("indent", 93)(request);
+      },
+    ];
+    const { events } = await drive(24);
+    for (const id of ["field", "block", "indent"]) {
+      const result = events.find(
+        (e) => e.type === "tool-result" && e.tool_use_id === "inspect-" + id,
+      )?.result;
+      expect(result).toMatchObject({
+        readRecovery: { action: "edit-anchor-refresh" },
+        content: expect.stringContaining(
+          id === "field" ? lines[53] : lines[92],
+        ),
+      });
+    }
+    expect(fs.readFileSync(path.join(workspace, file), "utf8")).toBe(
+      content.replace(lines[21], "// renamed"),
+    );
   },
 );
 

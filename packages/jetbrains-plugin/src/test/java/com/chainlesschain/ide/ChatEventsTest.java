@@ -15,6 +15,17 @@ import org.junit.jupiter.api.Test;
 /** Real JUnit 5 coverage for the pure {@link ChatEvents} layer. */
 class ChatEventsTest {
     @Test
+    void interruptedApprovalEndsTheTurnWithoutReportingSuccess() {
+        var terminal = ChatEvents.mapAgentEvent(Map.of(
+                "type", "result", "subtype", "interrupted", "interrupted", true,
+                "is_error", false, "turn", 1), new ChatEvents.TurnState());
+        assertEquals("turn_end", terminal.get("kind"));
+        assertEquals(false, terminal.get("isError"));
+        assertEquals(true, terminal.get("interrupted"));
+        assertTrue(terminal.get("text").toString().contains("interrupted"));
+    }
+
+    @Test
     void partialDirectorySearchShowsCountsWithoutDisclosingPaths() {
         Map<String, Object> result = new LinkedHashMap<>(Map.of(
                 "code", "ERR_SEARCH_INCOMPLETE", "truncated", true, "error", "Partial results",

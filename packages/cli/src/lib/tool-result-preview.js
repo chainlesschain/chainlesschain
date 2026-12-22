@@ -265,6 +265,13 @@ export function safeHostToolResultForModel(tool, result) {
     if (tool === "read_file") {
       safe.readProgress = { ...result.readProgress, newContent: false };
       safe.reachedEnd = false;
+      if (result.readProgress?.repeatedOmission) {
+        delete safe.nextRead;
+        safe.content = `Text omitted (${text.length} chars). This same excerpt was already withheld. Its content has not been inspected.`;
+        safe.hint =
+          "Do not repeat this range. Expanding it may also fail. Use a focused search_files query for a known name or read a different complete statement.";
+        continue;
+      }
       const { startLine, startColumn = 1 } = result.range ?? {};
       const hasStart =
         Number.isSafeInteger(startLine) &&

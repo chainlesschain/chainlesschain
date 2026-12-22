@@ -64,6 +64,10 @@ export const LK_CANDIDATE_CONTRACT_POLICY =
 export const LK_VERIFIED_REPAIR_POLICY = "source-verified-candidate-repair-v12";
 export const LK_PUBLIC_FAILURE_FEEDBACK_POLICY = "public-failure-callsites-v2";
 export const LK_PUBLIC_CASE_FEEDBACK_POLICY = "public-failure-callsites-v4";
+export const LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY =
+  "public-failure-callsites-v5";
+export const LK_MUTATION_GUIDANCE =
+  "Your tests passed on the unchanged source but missed a changed behavior. Trace each distinct public branch exercised by the draft. Pair a valid input for that branch with a nearby input that changes the observable result. Derive the expected result independently and identify any branch still untested.";
 export const LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY =
   "public-failure-callsites-v3";
 
@@ -304,6 +308,7 @@ export function lkFollowupBudgets(manifest, provider) {
         LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
         LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
         LK_PUBLIC_CASE_FEEDBACK_POLICY,
+        LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY,
       ].includes(profile.failureFeedbackPolicy),
       "unknown LK failure feedback policy",
     );

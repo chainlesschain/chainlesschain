@@ -52,6 +52,116 @@ function fixture({ maxChars: defaultMaxChars = 2600 } = {}) {
 }
 
 describe("ReadFileLoopGuard recovery", () => {
+  it("marks skipped lines after an undelivered prefix, without moving the cursor", () => {
+    const { guard, read } = fixture({ maxChars: 16000 });
+    const text = [
+      'const invalid = {"q":1,"q":2};',
+      "// skipped",
+      "const done=true;",
+      "done;",
+    ].join("\n");
+    guard.observeVisibleMessages([]);
+    const denied = safeHostToolResultForModel(
+      "read_file",
+      read({ offset: 1, limit: 1, encoding: "utf8" }, text),
+    );
+    expect(denied.contentOmitted).toBe(true);
+    guard.observeVisibleMessages([{ role: "tool", content: denied }]);
+    const next = read({ offset: 3, limit: 1, encoding: "utf8" }, text);
+    expect(next.readProgress.unreadRange).toEqual({ startLine: 1, endLine: 2 });
+    expect(next.nextRead.offset).toBe(4);
+    expect(next.hint).toContain("1-2");
+    expect(next.content).toBe("const done=true;");
+    expect(
+      read({ offset: 3, limit: 1, encoding: "utf8" }, text, "v2").readProgress
+        .unreadRange,
+    ).toBeUndefined();
+  });
+  it("tracks a confirmed prefix independently of tail reads and partial lines", () => {
+    const { guard, read } = fixture({ maxChars: 16000 });
+    const show = (page) =>
+      guard.observeVisibleMessages([{ role: "tool", content: page }]);
+    const page = (offset, limit) => read({ offset, limit, encoding: "utf8" });
+    guard.observeVisibleMessages([]);
+    show(page(1, 6));
+    show(page(32, 9));
+    show(page(7, 6));
+    const next = page(21, 4);
+    expect(next.readProgress.unreadRange).toEqual({
+      startLine: 13,
+      endLine: 20,
+    });
+    expect(next.nextRead.offset).toBe(25);
+    show(next);
+    expect(page(26, 2).readProgress.unreadRange).toBeUndefined();
+    const other = fixture();
+    other.guard.observeVisibleMessages([]);
+    const clip = other.read(
+      { offset: 1, limit: 4, encoding: "utf8" },
+      document,
+      "v1",
+      2060,
+    );
+    expect(clip.nextRead.column).toBeGreaterThan(1);
+    other.guard.observeVisibleMessages([{ role: "tool", content: clip }]);
+    expect(
+      other.read({ offset: 5, limit: 1, encoding: "utf8" }).readProgress
+        .unreadRange,
+    ).toBeUndefined();
+  });
+
+  it("identifies a paused section only inside a visible, intact read of the same version", () => {
+    const { guard, read } = fixture({ maxChars: 16000 });
+    const args = { offset: 64, limit: 18, encoding: "utf8" };
+    const text = Array.from({ length: 98 }, (_, i) => "line " + (i + 1)).join(
+      "\n",
+    );
+    guard.observeVisibleMessages([]);
+    const page = read(args, text);
+    const visible = (value) =>
+      guard.observeVisibleMessages([{ role: "tool", content: value }]);
+    const match = (changes = {}) =>
+      guard.visibleReadRange(page.path, { offset: 64, limit: 16, ...changes });
+    expect(match()).toBeNull();
+    visible(page);
+    for (const [offset, limit] of [
+      [64, 16],
+      [64, 18],
+      [68, 12],
+    ]) {
+      expect(match({ offset, limit })).toEqual({ startLine: 64, endLine: 81 });
+    }
+    for (const changed of [
+      { offset: 61, limit: 22 },
+      { limit: 19 },
+      { column: 2 },
+      { fileVersion: "old" },
+      { encoding: "utf16le" },
+      { hashed: true },
+      { raw: true },
+      { offset: undefined },
+    ])
+      expect(match(changed)).toBeNull();
+    for (const changed of [
+      { content: "altered" },
+      { contentOmitted: true },
+      { contentTruncated: true },
+      { truncated: true },
+      { readSpan: undefined },
+      { hashed: true },
+      { fileVersion: "old" },
+      { nextRead: { ...page.nextRead, column: 9 } },
+    ]) {
+      visible({ ...page, ...changed });
+      expect(match()).toBeNull();
+    }
+    guard.observeVisibleMessages([]);
+    expect(match()).toBeNull();
+    visible(page);
+    guard.invalidateFile(page.path);
+    expect(match()).toBeNull();
+  });
+
   const sections = Array.from(
     { length: 600 },
     (_, i) => `line ${i + 1} ${"x".repeat(90)}`,
@@ -922,6 +1032,62 @@ describe("ReadFileLoopGuard recovery", () => {
     },
   );
 
+  it.each(["same", "stale", "unsaved"])(
+    "offers one exact, version-bound read of a complete saved statement (%s)",
+    (kind) => {
+      const { guard, read } = fixture({ maxChars: 16000 });
+      const path = "/work/setup.js";
+      const lines = [
+        "// before",
+        "const data = {",
+        '  "id": 1,',
+        '  "ok": true,',
+        "};",
+        "// after",
+      ];
+      const text = lines.join("\n");
+      const call = (offset, limit) => ({
+        path,
+        offset,
+        limit,
+        encoding: "utf8",
+      });
+      const show = (page) => {
+        guard.observeVisibleMessages([{ role: "tool", content: page }]);
+        guard.observeVisibleMessages([]);
+      };
+      guard.observeVisibleMessages([]);
+      if (kind !== "unsaved") guard.invalidateFile(path, "v1");
+      for (const args of [call(1, 6), call(1, 1), call(6, 1), call(2, 4)])
+        show(read(args, text));
+      const cut = call(2, 3);
+      const withheld = read(cut, text);
+      expect(withheld.contentOmitted).toBe(true);
+      expect(withheld.content).toBeUndefined();
+      const request = withheld.recoveryRead;
+      if (kind === "unsaved") {
+        expect(request).toBeUndefined();
+        return;
+      }
+      expect(request).toEqual({ ...call(2, 4), fileVersion: "v1" });
+      expect(guard.canContinue(path, cut)).toBe(false);
+      expect(guard.canContinue(path, call(2, 4))).toBe(false);
+      expect(guard.canContinue(path, request)).toBe(true);
+      expect(read(cut, text).recoveryRead).toBeUndefined();
+      if (kind === "stale") {
+        expect(read(request, text + "\nnew", "v2").code).toBe(
+          "CC_READ_FILE_VERSION_CHANGED",
+        );
+        return;
+      }
+      const delivered = read(request, text);
+      expect(delivered.content).toBe(lines.slice(1, 5).join("\n"));
+      expect(delivered.readProgress.newContent).toBe(false);
+      show(delivered);
+      expect(read(request, text).contentOmitted).toBe(true);
+    },
+  );
+
   it.each([true, false])(
     "keeps a cut JS readback within bounds (safe prefix delivered: %s)",
     (prefix) => {
@@ -972,6 +1138,93 @@ describe("ReadFileLoopGuard recovery", () => {
     },
   );
 
+  it.each(["current", "changed", "superseded", "clipped again"])(
+    "finishes only the visible, clipped portion of a saved readback (%s version)",
+    (state) => {
+      const { guard, read } = fixture({ maxChars: 16000 });
+      const file = "/work/report.md";
+      const text = Array(79).fill("x".repeat(50)).join("\n");
+      const args = { offset: 1, limit: 80, encoding: "utf8" };
+      const observe = (page) =>
+        guard.observeVisibleMessages([{ role: "tool", content: page }]);
+      guard.observeVisibleMessages([]);
+      guard.invalidateFile(file, "v1");
+      for (const [offset, limit] of [
+        [1, 80],
+        [1, 80],
+        [1, 40],
+        [41, 40],
+      ]) {
+        observe(read({ ...args, offset, limit }, text));
+        guard.observeVisibleMessages([]);
+      }
+      const cut = read(args, text, "v1", 2048 + 2 + 74 * 52);
+      const tail = { offset: 75, limit: 5 };
+      expect(cut.nextRead).toMatchObject({ ...tail, fileVersion: "v1" });
+      expect(cut.readProgress.nextReadPaused).toBeUndefined();
+      expect(guard.canContinue(file, tail)).toBe(false);
+      observe({ ...cut, content: "altered" });
+      expect(guard.canContinue(file, tail)).toBe(false);
+      observe(cut);
+      expect(guard.hasVisiblePageContinuation).toBe(true);
+      expect(guard.continuationReads(file, { ...tail, limit: 10 })).toEqual([
+        cut.nextRead,
+      ]);
+      for (const changes of [
+        { limit: 10 },
+        { limit: 80 },
+        { offset: 74 },
+        { column: 2 },
+        { fileVersion: "old" },
+        { raw: true },
+        { hashed: true },
+        { encoding: "utf16le" },
+      ])
+        expect(guard.canFollowVisiblePage(file, { ...tail, ...changes })).toBe(
+          false,
+        );
+      expect(guard.canContinue(file, { ...tail, limit: 80 })).toBe(false);
+      expect(guard.canContinue(file, tail)).toBe(true);
+      expect(guard.canContinue(file, cut.nextRead)).toBe(true);
+      guard.observeVisibleMessages([]);
+      expect(guard.canContinue(file, tail)).toBe(false);
+      observe(cut);
+      if (state === "superseded") {
+        guard.invalidateFile(file, "v2");
+        expect(guard.continuationReads(file, tail)).toEqual([]);
+        expect(guard.canFollowVisiblePage(file, tail)).toBe(false);
+        return;
+      }
+      if (state === "changed") {
+        expect(read(tail, text + "edited", "v2")).toMatchObject({
+          code: "CC_READ_FILE_VERSION_CHANGED",
+        });
+      } else if (state === "clipped again") {
+        const middle = read(cut.nextRead, text, "v1", 2048 + 2 + 2 * 52);
+        expect(middle.nextRead).toMatchObject({
+          offset: 77,
+          limit: 3,
+          fileVersion: "v1",
+        });
+        observe(middle);
+        expect(guard.canContinue(file, tail)).toBe(false);
+        expect(guard.canContinue(file, middle.nextRead)).toBe(true);
+        const last = read(middle.nextRead, text);
+        expect(middle.content + last.content).toBe(
+          text.slice(cut.readSpan.end),
+        );
+        expect(guard.canContinue(file, middle.nextRead)).toBe(false);
+      } else {
+        const last = read(tail, text);
+        expect(last.content).toBe(text.slice(cut.readSpan.end));
+        expect(last.readProgress.newContent).toBe(false);
+        expect(last.nextRead).toBeUndefined();
+      }
+      expect(guard.canContinue(file, tail)).toBe(false);
+      expect(guard.continuationReads(file, tail)).toEqual([]);
+    },
+  );
+
   it("does not register a saved prefix without a file version", () => {
     const { guard } = fixture();
     const path = "/work/report.md";
@@ -1017,6 +1270,70 @@ describe("ReadFileLoopGuard recovery", () => {
         expect(changed.content).toBeUndefined();
         expect(guard.canContinue(file, args)).toBe(false);
       } else expect(read(args).contentOmitted).toBe(true);
+    },
+  );
+
+  it.each(["unchanged", "changed"])(
+    "checks the %s file version before finishing a clipped, evicted review",
+    (revision) => {
+      const { guard, read } = fixture({ maxChars: 16000 });
+      const args = { offset: 60, limit: 65, encoding: "utf8" };
+      const source = Array.from(
+        { length: 152 },
+        (_, i) => "source line " + (i + 1) + " " + "x".repeat(23),
+      ).join("\n");
+      const deliver = (page) =>
+        guard.observeVisibleMessages([{ role: "tool", content: page }]);
+      guard.observeVisibleMessages([]);
+      for (const request of [
+        {},
+        { offset: 5, limit: 17 },
+        { offset: 28, limit: 15 },
+      ]) {
+        deliver(read(request, source));
+        guard.observeVisibleMessages([]);
+      }
+      const clipped = read(args, source, "v1", 4096);
+      expect(clipped.truncated).toBe(true);
+      expect(clipped.range.startLine).toBe(60);
+      expect(clipped.readRecovery.action).toBe("context-restore");
+      deliver(clipped);
+      expect(read(args, source).contentOmitted).toBe(true);
+      guard.observeVisibleMessages([]);
+      for (const changed of [
+        { limit: 64 },
+        { column: 2 },
+        { fileVersion: "v0" },
+      ]) {
+        expect(
+          guard.canContinue("/work/report.md", { ...args, ...changed }),
+        ).toBe(false);
+      }
+      expect(read({ ...args, limit: 64 }, source).contentOmitted).toBe(true);
+      expect(read(args, source, "v1", 4096).contentOmitted).toBe(true);
+      expect(
+        read(args, source.replace("source line 60", "altered row 60"))
+          .contentOmitted,
+      ).toBe(true);
+      const pinned = { ...args, fileVersion: "v1" };
+      expect(guard.canContinue("/work/report.md", args)).toBe(false);
+      expect(guard.canContinue("/work/report.md", pinned)).toBe(true);
+      if (revision === "changed") {
+        const stale = read(pinned, source + "\nnew", "v2");
+        expect(stale.code).toBe("CC_READ_FILE_VERSION_CHANGED");
+        expect(stale.content).toBeUndefined();
+        expect(guard.canContinue("/work/report.md", pinned)).toBe(false);
+        expect(read(args, source + "\nnew", "v2").fileVersion).toBe("v2");
+        return;
+      }
+      const full = read(args, source);
+      expect(full.content).toBe(source.split("\n").slice(59, 124).join("\n"));
+      expect(full.readRecovery.action).toBe("context-restore");
+      expect(full.readProgress.newContent).toBe(false);
+      expect(guard.canContinue("/work/report.md", pinned)).toBe(false);
+      deliver(full);
+      guard.observeVisibleMessages([]);
+      expect(read(args, source).contentOmitted).toBe(true);
     },
   );
 
@@ -1117,6 +1434,41 @@ describe("ReadFileLoopGuard recovery", () => {
     ]);
     expect(entry.undeliveredReads).toBe(0);
     expect(entry.summary.reachedEnd).toBe(true);
+  });
+
+  it("stops suggesting a repeatedly withheld cursor without blocking other reads", () => {
+    const { guard, read } = fixture({ maxChars: 8000 });
+    const source =
+      'const values = [\n  {"value": 1, "value": 2}\n];\nconst ready = true;\nuse(ready);';
+    const args = { offset: 1, limit: 3, encoding: "utf8" };
+    const deliver = (request, version = "v1") => {
+      const result = safeHostToolResultForModel(
+        "read_file",
+        read(request, source, version),
+      );
+      guard.observeVisibleMessages([
+        { role: "tool", content: JSON.stringify(result) },
+      ]);
+      return result;
+    };
+    guard.observeVisibleMessages([]);
+    const first = deliver(args);
+    expect(first.contentOmitted).toBe(true);
+    expect(first.nextRead).toMatchObject({ offset: 1, limit: 3 });
+    expect(deliver({ offset: 4, limit: 1 }).content).toBe(
+      "const ready = true;",
+    );
+    const repeat = deliver(args);
+    expect(repeat).toMatchObject({
+      contentOmitted: true,
+      reachedEnd: false,
+      readProgress: { newContent: false, repeatedOmission: true },
+    });
+    expect(repeat.nextRead).toBeUndefined();
+    expect(repeat.hint).toContain("search_files");
+    expect(repeat.content).not.toContain("values");
+    expect(deliver({ offset: 5, limit: 1 }).content).toBe("use(ready);");
+    expect(deliver(args, "v2").nextRead).toMatchObject({ offset: 1, limit: 3 });
   });
 
   it("does not consume source coverage or successful rereads for omitted pages", () => {
@@ -1650,6 +2002,136 @@ describe("ReadFileLoopGuard recovery", () => {
     expect(
       guard.literalEditRecovery(file, "v2", document.repeat(4), "missing", 0),
     ).toEqual({});
+  });
+
+  it("locates only a unique saved block with an indentation mismatch", () => {
+    const { guard, read } = fixture({ maxChars: 16000 });
+    const file = "/work/report.md";
+    const lines = Array.from({ length: 100 }, (_, i) => "// line " + (i + 1));
+    lines[50] = "    const request = {";
+    lines[51] = "      retry: true,";
+    lines[52] = "    };";
+    const content = lines.join("\n");
+    const old = "  const request = {\n    retry: true,\n  };";
+    const offer = (text = content, wanted = old, version = "v1") =>
+      guard.literalEditRecovery(file, version, text, wanted, 0);
+    const save = () =>
+      guard.invalidateFile(file, undefined, {
+        version: "v1",
+        edit: { content, oldString: lines[21] },
+      });
+    expect(offer()).toEqual({});
+    save();
+    expect(offer(content, old, "v2")).toEqual({});
+    const result = offer();
+    expect(result).toMatchObject({
+      contextLine: 51,
+      recoveryRead: { offset: 41, limit: 80, fileVersion: "v1" },
+    });
+    expect(result.hint).toMatch(/indentation.*line 51.*4 spaces.*2 spaces/i);
+    expect(result).not.toHaveProperty("lastEditLine");
+    expect(result.hint).not.toContain("retry");
+    expect(offer()).toEqual(result);
+    expect(read(result.recoveryRead, content).readRecovery.action).toBe(
+      "edit-anchor-refresh",
+    );
+    expect(offer()).toEqual({});
+    for (const [text, wanted] of [
+      [content + "\n" + lines.slice(50, 53).join("\n"), old],
+      [content, old.replace("true", "false")],
+      [content, old.replace("true", " true")],
+      [content, old + " "],
+      [content, old.replaceAll("\n", "\r\n")],
+      [content, "  };"],
+      [content + "x".repeat(262144), old],
+    ]) {
+      save();
+      const fallback = offer(text, wanted);
+      expect(fallback).toMatchObject({ lastEditLine: 22 });
+      expect(fallback.hint).not.toMatch(/indentation/i);
+    }
+    save();
+    const mixed = offer(
+      content.replace("      retry", "\tretry"),
+      old.replace("  const", "    const"),
+    );
+    expect(mixed.hint).toMatch(/indentation.*line 52.*1 tab.*4 spaces/i);
+    save();
+    const withNewline = offer(content, old + "\n");
+    expect(withNewline).toMatchObject({
+      contextLine: 51,
+      recoveryRead: { offset: 41, limit: 80, fileVersion: "v1" },
+    });
+    save();
+    const noFinalNewline = offer(lines.slice(0, 53).join("\n"), old + "\n");
+    expect(noFinalNewline).toMatchObject({ lastEditLine: 22 });
+  });
+
+  it("keeps the mismatched end of a full recovery window within the suggested read", () => {
+    const { guard, read } = fixture({ maxChars: 16000 });
+    const file = "/work/report.md";
+    const lines = Array.from(
+      { length: 140 },
+      (_, i) => `    item${i + 1}: true,`,
+    );
+    const content = lines.join("\n");
+    const target = lines.slice(40, 120);
+    target[79] = `  ${target[79].trimStart()}`;
+    guard.invalidateFile(file, undefined, { version: "v1" });
+    const result = guard.literalEditRecovery(
+      file,
+      "v1",
+      content,
+      target.join("\n"),
+      0,
+    );
+    expect(result).toMatchObject({
+      contextLine: 41,
+      recoveryRead: { offset: 41, limit: 80, fileVersion: "v1" },
+      hint: expect.stringContaining("line 120"),
+    });
+    const page = read(result.recoveryRead, content);
+    expect(page.range).toMatchObject({ startLine: 41, endLine: 120 });
+    expect(page.content).toContain(lines[119]);
+  });
+
+  it("uses only consistent, unique context on a long saved revision", () => {
+    const { guard, read } = fixture({ maxChars: 16000 });
+    const path = "/work/report.md";
+    const lines = Array.from({ length: 128 }, (_, i) => "// line " + (i + 1));
+    lines[53] = "    deliveryQuantity: actual,";
+    lines[92] = "    await checkValue(";
+    lines[93] = "      currentItem,";
+    const content = lines.join("\n");
+    const field = "deliveryQuantity: previous,";
+    const block = ["// renamed", lines[92], lines[93]].join("\n");
+    const offer = (old, text = content) =>
+      guard.literalEditRecovery(path, "v1", text, old, 0);
+    expect(offer(field)).toEqual({});
+    guard.invalidateFile(path, undefined, { version: "v1" });
+    expect(offer(field, content + "\n  deliveryQuantity: other,")).toEqual({});
+    expect(offer("Quantity: previous,")).toEqual({});
+    expect(offer("short: previous,")).toEqual({});
+    expect(offer("...........\nmissing")).toEqual({});
+    expect(offer(lines[53] + "\n" + lines[92])).toEqual({});
+    expect(offer("x".repeat(8193))).toEqual({});
+    const result = offer(field);
+    expect(result).toMatchObject({
+      contextLine: 54,
+      recoveryRead: { offset: 44, limit: 80, fileVersion: "v1" },
+    });
+    expect(offer(field)).toEqual(result);
+    expect(offer(block)).toEqual({});
+    expect(guard.canRecoverEdit(path, result.recoveryRead)).toBe(true);
+    expect(read(result.recoveryRead, content).readRecovery.action).toBe(
+      "edit-anchor-refresh",
+    );
+    expect(offer(field)).toEqual({});
+    guard.invalidateFile(path, undefined, { version: "v1" });
+    expect(offer(block)).toMatchObject({
+      contextLine: 93,
+      recoveryRead: { offset: 83, limit: 80 },
+    });
   });
 
   it("admits a small missing detail during task recovery but bounds the allowance", () => {

@@ -94,7 +94,7 @@ import {
   projectCanonicalResumeMessages,
   markRuntimeOnlySessionMessage,
 } from "../lib/session-message-provenance.js";
-import { isAbortError } from "../lib/abort-utils.js";
+import { createAbortError, isAbortError } from "../lib/abort-utils.js";
 import { expandFileRefsAsync } from "./file-ref-expander.js";
 // Per-turn helpers resolved at module load (not re-`await import`ed inside the
 // turn loop). image-input + ide-context are pure local modules; pulling them up
@@ -1333,6 +1333,15 @@ async function runTurn(
     // just the switch) so no further paid LLM call is made.
     if (stopForCost || stopForCompactionUsageUnknown) break;
   }
+  // A cooperative iterator may return silently after an approval is
+  // interrupted. Route that exit through the same settlement path as a
+  // thrown abort before treating the default end reason as completion.
+  if (
+    !responseCompleted &&
+    endReason === "complete" &&
+    loopOptions.signal?.aborted
+  )
+    throw createAbortError();
   if (
     sideEffects &&
     diffReviewFollowUps.complete(sideEffects.ledger, {
