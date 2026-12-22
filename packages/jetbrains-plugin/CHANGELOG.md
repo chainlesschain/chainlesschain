@@ -4,6 +4,7 @@
 
 - Show incomplete directory searches and retained result counts in chat.
 - Recommend CLI 0.166.197 for interrupted approval settlement and saved-draft read recovery.
+- Explain a candidate test's non-callable object method using the verified call site.
 
 ## [0.4.246] - 2026-12-22
 

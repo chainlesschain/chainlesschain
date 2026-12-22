@@ -40,6 +40,7 @@ public final class ChatEvents {
             entry("context-item-digest-mismatch", "The context item's digest does not match its canonical content."),
             entry("context-source-digest-invalid", "The source reference needs a well-formed sha256: digest."),
             entry("method-not-callable", "Check that the fixture implements the methods called by the source."),
+            entry("candidate-method-not-callable", "Check the receiver's actual API or fixture object at the indicated test call."),
             entry("authenticated-dispatch-required", "The dispatch requires an authenticated composition."),
             entry("lk-account-response-argument", "Pass the LK response object as the second argument to normalizeLkAccountPart(kind, data)."),
             entry("lk-pricing-response-shape", "The LK pricing response needs a channel_groups array."));

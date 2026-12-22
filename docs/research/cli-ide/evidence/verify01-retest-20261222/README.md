@@ -1,6 +1,6 @@
 # VERIFY01 首稿失败的 22 题复测与产品修复
 
-2026-12-22 启动，统计截至 2026-12-23 03:47（北京时间）。当前记录按已取得的独立验收结算。
+2026-12-22 启动，统计截至 2026-12-23 04:31（北京时间）。当前记录按已取得的独立验收结算。
 
 **首稿 5/20（25.0%），累计 17/20（85.0%）。** 选取的是上次完整 36+9 首稿失败的 22 题。上次该子集首稿为 0/22，三修后累计 20/22。上次全组首稿 23/45，累计 43/45。其余 23 题本次没有重新生成，不能据此估算新版本完整 45 题的成绩。
 
@@ -12,9 +12,9 @@
 
 | 阶段 |       上次同组 |          本次 | 计划 | 未判定 | 外部中断次数 | 累计通过/已判定 | 模型请求 | 失败稿用满 72 次 |
 | ---- | -------------: | ------------: | ---: | -----: | -----------: | --------------: | -------: | ---------------: |
-| 首稿 |   0/22（0.0%） | 5/20（25.0%） |   22 |      2 |           10 |            5/20 |      883 |             4/15 |
-| 一修 | 12/21（57.1%） | 5/12（41.7%） |   15 |      3 |            5 |           10/20 |      513 |              4/7 |
-| 二修 |   6/9（66.7%） |  5/7（71.4%） |    7 |      0 |            0 |           15/20 |      334 |              0/2 |
+| 首稿 |   0/22（0.0%） | 5/20（25.0%） |   22 |      2 |           12 |            5/20 |      883 |             4/15 |
+| 一修 | 12/21（57.1%） | 5/13（38.5%） |   15 |      2 |            8 |           10/20 |      716 |              5/8 |
+| 二修 |   6/9（66.7%） |  5/7（71.4%） |    8 |      1 |            0 |           15/20 |      334 |              0/2 |
 | 三修 |   2/3（66.7%） | 2/2（100.0%） |    2 |      0 |            0 |           17/20 |       77 |              0/0 |
 
 上次 `verify-21` 一修未决，上一轮记录仍为失败，没有进入二修。两次复测每轮实际需要修正的题目不同。只有对同一批样本的累计结果和逐题转变才可直接对照，各轮条件通过率受进入该轮的题目影响。
@@ -29,60 +29,68 @@
 
 单元格中数字为物理请求次数。待判定稿及外部中断不计分。上次首稿均未通过。
 
-| 样本                        | 平台与入口         | 上次通过阶段 | 首稿       | 一修       | 二修    | 三修    | 上次总请求 | 本次总请求 |
-| --------------------------- | ------------------ | ------------ | ---------- | ---------- | ------- | ------- | ---------: | ---------: |
-| `first-run-darwin-vscode`   | darwin / vscode    | 未通过       | 失败 72    | 补跑待判定 | —       | —       |        162 |         72 |
-| `first-run-linux-cli`       | linux / cli        | 一修         | 失败 72    | 失败 72    | 失败 71 | 通过 71 |         90 |        286 |
-| `first-run-win32-cli`       | win32 / cli        | 一修         | 失败 47    | 通过 6     | —       | —       |         30 |         53 |
-| `first-run-win32-jetbrains` | win32 / jetbrains  | 二修         | 失败 58    | 失败 72    | 通过 19 | —       |         40 |        149 |
-| `first-run-win32-vscode`    | win32 / vscode     | 一修         | 通过 33    | —          | —       | —       |         19 |         33 |
-| `verify-03`                 | win32 / jetbrains  | 二修         | 失败 70    | 失败 72    | 失败 63 | 通过 6  |         76 |        211 |
-| `verify-04`                 | linux / cli        | 二修         | 失败 72    | 失败 72    | 通过 59 | —       |        216 |        203 |
-| `verify-06`                 | linux / jetbrains  | 三修         | 失败 72    | 通过 72    | —       | —       |        257 |        144 |
-| `verify-07`                 | darwin / cli       | 一修         | 通过 16    | —          | —       | —       |         41 |         16 |
-| `verify-08`                 | darwin / vscode    | 一修         | 失败 33    | 补跑待判定 | —       | —       |         82 |         33 |
-| `verify-09`                 | darwin / jetbrains | 一修         | 通过 41    | —          | —       | —       |         19 |         41 |
-| `verify-10`                 | win32 / cli        | 一修         | 失败 29    | 失败 10    | 通过 11 | —       |         37 |         50 |
-| `verify-11`                 | win32 / vscode     | 二修         | 失败 20    | 通过 7     | —       | —       |        116 |         27 |
-| `verify-12`                 | win32 / jetbrains  | 一修         | 通过 62    | —          | —       | —       |         18 |         62 |
-| `verify-18`                 | darwin / jetbrains | 一修         | 补跑待判定 | —          | —       | —       |         62 |          0 |
-| `verify-19`                 | win32 / cli        | 一修         | 失败 69    | 失败 8     | 通过 72 | —       |         81 |        149 |
-| `verify-21`                 | win32 / jetbrains  | 未通过       | 失败 39    | 通过 50    | —       | —       |         48 |         89 |
-| `verify-26`                 | darwin / vscode    | 一修         | 失败 15    | 补跑待判定 | —       | —       |         21 |         15 |
-| `verify-27`                 | darwin / jetbrains | 二修         | 失败 18    | 通过 60    | —       | —       |         39 |         78 |
-| `verify-30`                 | win32 / jetbrains  | 一修         | 失败 15    | 失败 12    | 通过 39 | —       |         38 |         66 |
-| `verify-35`                 | darwin / vscode    | 三修         | 通过 30    | —          | —       | —       |         74 |         30 |
-| `verify-36`                 | darwin / jetbrains | 二修         | 补跑待判定 | —          | —       | —       |         52 |          0 |
+| 样本                        | 平台与入口         | 上次通过阶段 | 首稿       | 一修                   | 二修       | 三修    | 上次总请求 | 本次总请求 |
+| --------------------------- | ------------------ | ------------ | ---------- | ---------------------- | ---------- | ------- | ---------: | ---------: |
+| `first-run-darwin-vscode`   | darwin / vscode    | 未通过       | 失败 72    | 失败 72（linux替代）   | 补跑待判定 | —       |        162 |        144 |
+| `first-run-linux-cli`       | linux / cli        | 一修         | 失败 72    | 失败 72                | 失败 71    | 通过 71 |         90 |        286 |
+| `first-run-win32-cli`       | win32 / cli        | 一修         | 失败 47    | 通过 6                 | —          | —       |         30 |         53 |
+| `first-run-win32-jetbrains` | win32 / jetbrains  | 二修         | 失败 58    | 失败 72                | 通过 19    | —       |         40 |        149 |
+| `first-run-win32-vscode`    | win32 / vscode     | 一修         | 通过 33    | —                      | —          | —       |         19 |         33 |
+| `verify-03`                 | win32 / jetbrains  | 二修         | 失败 70    | 失败 72                | 失败 63    | 通过 6  |         76 |        211 |
+| `verify-04`                 | linux / cli        | 二修         | 失败 72    | 失败 72                | 通过 59    | —       |        216 |        203 |
+| `verify-06`                 | linux / jetbrains  | 三修         | 失败 72    | 通过 72                | —          | —       |        257 |        144 |
+| `verify-07`                 | darwin / cli       | 一修         | 通过 16    | —                      | —          | —       |         41 |         16 |
+| `verify-08`                 | darwin / vscode    | 一修         | 失败 33    | 待判定 60（linux替代） | —          | —       |         82 |         93 |
+| `verify-09`                 | darwin / jetbrains | 一修         | 通过 41    | —                      | —          | —       |         19 |         41 |
+| `verify-10`                 | win32 / cli        | 一修         | 失败 29    | 失败 10                | 通过 11    | —       |         37 |         50 |
+| `verify-11`                 | win32 / vscode     | 二修         | 失败 20    | 通过 7                 | —          | —       |        116 |         27 |
+| `verify-12`                 | win32 / jetbrains  | 一修         | 通过 62    | —                      | —          | —       |         18 |         62 |
+| `verify-18`                 | darwin / jetbrains | 一修         | 补跑待判定 | —                      | —          | —       |         62 |          0 |
+| `verify-19`                 | win32 / cli        | 一修         | 失败 69    | 失败 8                 | 通过 72    | —       |         81 |        149 |
+| `verify-21`                 | win32 / jetbrains  | 未通过       | 失败 39    | 通过 50                | —          | —       |         48 |         89 |
+| `verify-26`                 | darwin / vscode    | 一修         | 失败 15    | 待判定 71（linux替代） | —          | —       |         21 |         86 |
+| `verify-27`                 | darwin / jetbrains | 二修         | 失败 18    | 通过 60                | —          | —       |         39 |         78 |
+| `verify-30`                 | win32 / jetbrains  | 一修         | 失败 15    | 失败 12                | 通过 39    | —       |         38 |         66 |
+| `verify-35`                 | darwin / vscode    | 三修         | 通过 30    | —                      | —          | —       |         74 |         30 |
+| `verify-36`                 | darwin / jetbrains | 二修         | 补跑待判定 | —                      | —          | —       |         52 |          0 |
 
 ## 原生运行与外部中断
 
 各组均以 `confirm_live=true` 手动派发。没有运行另一整套 36+9。用同一平台及原生入口补跑未启动的样本，每个样本只计一次。运行器和依赖下载失败不消耗候选修正。
 
-| 平台与入口                       | 样本                                                                  | GitHub Actions                                                                   |
-| -------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| macos / vscode macos-15-intel    | first-run-darwin-vscode、verify-08、verify-26、verify-35              | [51074977400](https://github.com/longfa/chainlesschain/actions/runs/51074977400) |
-| windows / jetbrains              | first-run-win32-jetbrains、verify-03、verify-12、verify-21、verify-30 | [51075014119](https://github.com/longfa/chainlesschain/actions/runs/51075014119) |
-| linux / cli                      | first-run-linux-cli、verify-04                                        | [51075036842](https://github.com/longfa/chainlesschain/actions/runs/51075036842) |
-| macos / jetbrains macos-15-intel | verify-09、verify-18、verify-27、verify-36                            | [51075070614](https://github.com/longfa/chainlesschain/actions/runs/51075070614) |
-| windows / cli                    | first-run-win32-cli、verify-10、verify-19                             | [51075103894](https://github.com/longfa/chainlesschain/actions/runs/51075103894) |
-| linux / jetbrains                | verify-06                                                             | [51075142248](https://github.com/longfa/chainlesschain/actions/runs/51075142248) |
-| windows / vscode                 | first-run-win32-vscode、verify-11                                     | [51075166429](https://github.com/longfa/chainlesschain/actions/runs/51075166429) |
-| macos / cli macos-15-intel       | verify-07                                                             | [51075204670](https://github.com/longfa/chainlesschain/actions/runs/51075204670) |
-| linux / jetbrains                | verify-06                                                             | [51080164930](https://github.com/longfa/chainlesschain/actions/runs/51080164930) |
-| macos / vscode macos-15-intel    | verify-26                                                             | [51093774230](https://github.com/longfa/chainlesschain/actions/runs/51093774230) |
-| macos / vscode macos-15-intel    | verify-35                                                             | [51093837212](https://github.com/longfa/chainlesschain/actions/runs/51093837212) |
-| macos / vscode macos-15-intel    | first-run-darwin-vscode                                               | [51094447779](https://github.com/longfa/chainlesschain/actions/runs/51094447779) |
-| macos / jetbrains macos-15       | verify-18                                                             | [51094687945](https://github.com/longfa/chainlesschain/actions/runs/51094687945) |
-| macos / jetbrains macos-15       | verify-36                                                             | [51094755897](https://github.com/longfa/chainlesschain/actions/runs/51094755897) |
-| macos / vscode macos-15          | verify-08（从一修继续）                                               | [51100425721](https://github.com/longfa/chainlesschain/actions/runs/51100425721) |
-| macos / jetbrains macos-26       | verify-18                                                             | [51101323162](https://github.com/longfa/chainlesschain/actions/runs/51101323162) |
-| macos / jetbrains macos-26       | verify-36                                                             | [51101389495](https://github.com/longfa/chainlesschain/actions/runs/51101389495) |
-| macos / vscode macos-26          | verify-26（从一修继续）                                               | [51102132989](https://github.com/longfa/chainlesschain/actions/runs/51102132989) |
-| macos / jetbrains macos-15-intel | verify-18                                                             | [51151957782](https://github.com/longfa/chainlesschain/actions/runs/51151957782) |
-| macos / jetbrains macos-15-intel | verify-36                                                             | [51152012790](https://github.com/longfa/chainlesschain/actions/runs/51152012790) |
-| macos / vscode macos-15          | first-run-darwin-vscode（从一修继续）                                 | [51152064719](https://github.com/longfa/chainlesschain/actions/runs/51152064719) |
-| macos / vscode macos-15-intel    | verify-08（从一修继续）                                               | [51152103005](https://github.com/longfa/chainlesschain/actions/runs/51152103005) |
-| macos / vscode macos-15-intel    | verify-26（从一修继续）                                               | [51152159680](https://github.com/longfa/chainlesschain/actions/runs/51152159680) |
+本次最后五个已授权的 macOS 中断槽位，用 Windows / Linux 同原生入口替代，每个槽位只计一次。
+
+| 平台与入口                        | 样本                                                                  | GitHub Actions                                                                   |
+| --------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| macos / vscode macos-15-intel     | first-run-darwin-vscode、verify-08、verify-26、verify-35              | [51074977400](https://github.com/longfa/chainlesschain/actions/runs/51074977400) |
+| windows / jetbrains               | first-run-win32-jetbrains、verify-03、verify-12、verify-21、verify-30 | [51075014119](https://github.com/longfa/chainlesschain/actions/runs/51075014119) |
+| linux / cli                       | first-run-linux-cli、verify-04                                        | [51075036842](https://github.com/longfa/chainlesschain/actions/runs/51075036842) |
+| macos / jetbrains macos-15-intel  | verify-09、verify-18、verify-27、verify-36                            | [51075070614](https://github.com/longfa/chainlesschain/actions/runs/51075070614) |
+| windows / cli                     | first-run-win32-cli、verify-10、verify-19                             | [51075103894](https://github.com/longfa/chainlesschain/actions/runs/51075103894) |
+| linux / jetbrains                 | verify-06                                                             | [51075142248](https://github.com/longfa/chainlesschain/actions/runs/51075142248) |
+| windows / vscode                  | first-run-win32-vscode、verify-11                                     | [51075166429](https://github.com/longfa/chainlesschain/actions/runs/51075166429) |
+| macos / cli macos-15-intel        | verify-07                                                             | [51075204670](https://github.com/longfa/chainlesschain/actions/runs/51075204670) |
+| linux / jetbrains                 | verify-06                                                             | [51080164930](https://github.com/longfa/chainlesschain/actions/runs/51080164930) |
+| macos / vscode macos-15-intel     | verify-26                                                             | [51093774230](https://github.com/longfa/chainlesschain/actions/runs/51093774230) |
+| macos / vscode macos-15-intel     | verify-35                                                             | [51093837212](https://github.com/longfa/chainlesschain/actions/runs/51093837212) |
+| macos / vscode macos-15-intel     | first-run-darwin-vscode                                               | [51094447779](https://github.com/longfa/chainlesschain/actions/runs/51094447779) |
+| macos / jetbrains macos-15        | verify-18                                                             | [51094687945](https://github.com/longfa/chainlesschain/actions/runs/51094687945) |
+| macos / jetbrains macos-15        | verify-36                                                             | [51094755897](https://github.com/longfa/chainlesschain/actions/runs/51094755897) |
+| macos / vscode macos-15           | verify-08（从一修继续）                                               | [51100425721](https://github.com/longfa/chainlesschain/actions/runs/51100425721) |
+| macos / jetbrains macos-26        | verify-18                                                             | [51101323162](https://github.com/longfa/chainlesschain/actions/runs/51101323162) |
+| macos / jetbrains macos-26        | verify-36                                                             | [51101389495](https://github.com/longfa/chainlesschain/actions/runs/51101389495) |
+| macos / vscode macos-26           | verify-26（从一修继续）                                               | [51102132989](https://github.com/longfa/chainlesschain/actions/runs/51102132989) |
+| macos / jetbrains macos-15-intel  | verify-18                                                             | [51151957782](https://github.com/longfa/chainlesschain/actions/runs/51151957782) |
+| macos / jetbrains macos-15-intel  | verify-36                                                             | [51152012790](https://github.com/longfa/chainlesschain/actions/runs/51152012790) |
+| macos / vscode macos-15           | first-run-darwin-vscode（从一修继续）                                 | [51152064719](https://github.com/longfa/chainlesschain/actions/runs/51152064719) |
+| macos / vscode macos-15-intel     | verify-08（从一修继续）                                               | [51152103005](https://github.com/longfa/chainlesschain/actions/runs/51152103005) |
+| macos / vscode macos-15-intel     | verify-26（从一修继续）                                               | [51152159680](https://github.com/longfa/chainlesschain/actions/runs/51152159680) |
+| windows / jetbrains（替代 macOS） | verify-18                                                             | [51155805710](https://github.com/longfa/chainlesschain/actions/runs/51155805710) |
+| windows / jetbrains（替代 macOS） | verify-36                                                             | [51155834341](https://github.com/longfa/chainlesschain/actions/runs/51155834341) |
+| linux / vscode（替代 macOS）      | first-run-darwin-vscode（从一修继续）                                 | [51155887301](https://github.com/longfa/chainlesschain/actions/runs/51155887301) |
+| linux / vscode（替代 macOS）      | verify-08（从一修继续）                                               | [51155929414](https://github.com/longfa/chainlesschain/actions/runs/51155929414) |
+| linux / vscode（替代 macOS）      | verify-26（从一修继续）                                               | [51155988522](https://github.com/longfa/chainlesschain/actions/runs/51155988522) |
+| linux / vscode（替代 macOS）      | first-run-darwin-vscode（从二修继续）                                 | [51161925395](https://github.com/longfa/chainlesschain/actions/runs/51161925395) |
 
 | 样本及阶段                       | 中断作业                                                                                           | 原因                                  | 单项重试                                                                         |
 | -------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------- |
@@ -101,16 +109,19 @@
 | `first-run-darwin-vscode` / 一修 | [157795877378](https://github.com/longfa/chainlesschain/actions/runs/51094447779/job/157795877378) | 未分到 macOS 运行器（macos-15-intel） | [51152064719](https://github.com/longfa/chainlesschain/actions/runs/51152064719) |
 | `verify-08` / 一修               | [157794661101](https://github.com/longfa/chainlesschain/actions/runs/51100425721/job/157794661101) | 未分到 macOS 运行器（macos-15）       | [51152103005](https://github.com/longfa/chainlesschain/actions/runs/51152103005) |
 | `verify-26` / 一修               | [157800498278](https://github.com/longfa/chainlesschain/actions/runs/51102132989/job/157800498278) | 未分到 macOS 运行器（macos-26）       | [51152159680](https://github.com/longfa/chainlesschain/actions/runs/51152159680) |
+| `verify-18` / 首稿               | [157975373946](https://github.com/longfa/chainlesschain/actions/runs/51151957782/job/157975373946) | 未获运行器，按授权切换至 win32        | [51155805710](https://github.com/longfa/chainlesschain/actions/runs/51155805710) |
+| `verify-36` / 首稿               | [157975603449](https://github.com/longfa/chainlesschain/actions/runs/51152012790/job/157975603449) | 未获运行器，按授权切换至 win32        | [51155834341](https://github.com/longfa/chainlesschain/actions/runs/51155834341) |
+| `first-run-darwin-vscode` / 一修 | [157975601929](https://github.com/longfa/chainlesschain/actions/runs/51152064719/job/157975601929) | 未获运行器，按授权切换至 linux        | [51155887301](https://github.com/longfa/chainlesschain/actions/runs/51155887301) |
+| `verify-08` / 一修               | [157975816367](https://github.com/longfa/chainlesschain/actions/runs/51152103005/job/157975816367) | 未获运行器，按授权切换至 linux        | [51155929414](https://github.com/longfa/chainlesschain/actions/runs/51155929414) |
+| `verify-26` / 一修               | [157976104105](https://github.com/longfa/chainlesschain/actions/runs/51152159680/job/157976104105) | 未获运行器，按授权切换至 linux        | [51155988522](https://github.com/longfa/chainlesschain/actions/runs/51155988522) |
 
 已再次手动派发以下原样本，仍待独立判定。没有增加修正轮次。
 
-- `verify-18` / 首稿，Acquire hosted runner（queued），[运行 51151957782](https://github.com/longfa/chainlesschain/actions/runs/51151957782/job/157975373946)。
-- `verify-36` / 首稿，Acquire hosted runner（queued），[运行 51152012790](https://github.com/longfa/chainlesschain/actions/runs/51152012790/job/157975603449)。
-- `first-run-darwin-vscode` / 一修，Acquire hosted runner（queued），[运行 51152064719](https://github.com/longfa/chainlesschain/actions/runs/51152064719/job/157975601929)。
-- `verify-08` / 一修，Acquire hosted runner（queued），[运行 51152103005](https://github.com/longfa/chainlesschain/actions/runs/51152103005/job/157975816367)。
-- `verify-26` / 一修，Acquire hosted runner（queued），[运行 51152159680](https://github.com/longfa/chainlesschain/actions/runs/51152159680/job/157976104105)。
+- `verify-18` / 首稿，Native generation（in_progress），[运行 51155805710](https://github.com/longfa/chainlesschain/actions/runs/51155805710/job/157991498071)。
+- `verify-36` / 首稿，Native generation（in_progress），[运行 51155834341](https://github.com/longfa/chainlesschain/actions/runs/51155834341/job/157992007996)。
+- `first-run-darwin-vscode` / 二修，Workflow setup（queued），[运行 51161925395](https://github.com/longfa/chainlesschain/actions/runs/51161925395/job/158009211066)。
 
-21 份修正交付中，20 份在首次模型请求中找到了全部绑定反馈消息，另有 1 份确认收到原实现通过的通用通知。累计 1807 次物理请求，2 次没有完整用量。提供方错误按请求统计为 `DIAGNOSTIC_LK_PROVIDER_ERROR` 2 次。同一稿内重试不算候选修正，未获用量的请求保留空值。
+24 份修正交付中，22 份在首次模型请求中找到了全部绑定反馈消息，另有 2 份确认收到原实现通过的通用通知。累计 2010 次物理请求，2 次没有完整用量。提供方错误按请求统计为 `DIAGNOSTIC_LK_PROVIDER_ERROR` 2 次。同一稿内重试不算候选修正，未获用量的请求保留空值。
 
 在没有固定隔离镜像的宿主上，`image-not-pinned` 表示交付前无法执行本地预检。独立验收仍在 Linux 上执行，未把预检跳过当成通过或失败。
 

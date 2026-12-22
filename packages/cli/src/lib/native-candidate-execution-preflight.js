@@ -27,6 +27,8 @@ const executionHints = Object.freeze({
     "The test read a property of a null or undefined value. Check the lookup or fixture that produced the value at the indicated call site.",
   "method-not-callable":
     "A method called by the implementation was missing or not callable. Trace the indicated call into the source and check that the injected fixture implements the methods actually invoked.",
+  "candidate-method-not-callable":
+    "The candidate called an object method that is missing or not callable. Inspect the receiver's actual API and module exports or the fixture object at the indicated call site before changing the test.",
   "authenticated-dispatch-required":
     "AgentRouter.dispatch requires an authenticated composition. For an admission-only case inspect the non-dispatching admission API. For dispatch behavior inspect its required inputs and use the project's isolated test fixtures.",
   "spy-required":

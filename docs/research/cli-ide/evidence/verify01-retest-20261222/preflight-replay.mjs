@@ -8,7 +8,10 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import AdmZip from "adm-zip";
 import { createNativeDeliveryRecovery } from "../../../../../packages/cli/src/lib/native-delivery-recovery.js";
-import { candidatePreflightIssue } from "../../../../../packages/cli/src/lib/native-candidate-execution-preflight.js";
+import {
+  candidatePreflightIssue,
+  candidatePreflightPrompt,
+} from "../../../../../packages/cli/src/lib/native-candidate-execution-preflight.js";
 import { candidateExecutionDiagnostic } from "../../../../../packages/cli/scripts/verify01-native-candidate-preflight.mjs";
 const { attempts } = JSON.parse(
   fs.readFileSync(new URL("./verify01-verdicts.json", import.meta.url)),
@@ -40,8 +43,74 @@ const issue = candidatePreflightIssue(diagnostic, [{ path: file }]);
 assert.equal(issue.line, 104);
 assert.equal(issue.difference, "array index 0, expected 100000 to equal 99998");
 console.log(repair.acceptance.id, issue.difference);
-for (const id of [first, "verify-04"]) {
-  const row = attempts.find((a) => a.id === id && a.round === 0);
+const substitute = "first-run-darwin-vscode";
+const substituteFile = "packages/cli/__tests__/verify-followup-08.test.js";
+const substituteRepair = attempts.find(
+  (a) => a.id === substitute && a.round === 1 && a.acceptance,
+);
+assert.equal(substituteRepair.platform, "linux");
+assert.equal(substituteRepair.plannedPlatform, "darwin");
+const substituteCheck = open(
+  substituteRepair,
+  substituteRepair.acceptance,
+)(substitute + "/result.json").check;
+const substituteIssue = candidatePreflightIssue(
+  candidateExecutionDiagnostic(
+    { stage: "candidate-preflight", failure: substituteCheck.failure },
+    [substituteFile],
+  ),
+  [{ path: substituteFile }],
+);
+assert.deepEqual(substituteIssue, {
+  code: "CANDIDATE_EXECUTION_FAILED",
+  path: substituteFile,
+  line: 130,
+  reason: "candidate-method-not-callable",
+});
+assert.doesNotMatch(
+  candidatePreflightPrompt(substituteIssue),
+  /store\.readSession/u,
+);
+console.log(substituteRepair.acceptance.id, substituteIssue.reason);
+for (const [id, round, target, expectedEdits, expectedProbes] of [
+  [
+    first,
+    0,
+    file,
+    [13, 18, 26, 34, 56, 61, 70],
+    [
+      [13, 20],
+      [20, 30],
+      [28, "simulated"],
+      [66, "simulated"],
+      [70, 49],
+    ],
+  ],
+  [
+    "verify-04",
+    0,
+    file,
+    [29, 30, 31, 32, 39, 43, 52],
+    [
+      [29, "load"],
+      [34, 36],
+      [41, "simulated"],
+      [66, 65],
+    ],
+  ],
+  [
+    substitute,
+    1,
+    substituteFile,
+    [9, 19, 66],
+    [
+      [9, "load"],
+      [21, "load"],
+      [66, 130],
+    ],
+  ],
+]) {
+  const row = attempts.find((a) => a.id === id && a.round === round);
   const read = open(row, row.delivery);
   const pre = read("summary.json").samples[0].candidatePreflight;
   const known = new Map(
@@ -65,7 +134,7 @@ for (const id of [first, "verify-04"]) {
       const response = messages.find((m) => m.tool_call_id === c.id);
       if (!response || !JSON.parse(response.content).success) continue;
       const args = JSON.parse(c.function.arguments);
-      assert.equal(args.path, file);
+      assert.equal(args.path, target);
       if (tool === "write_file") text = args.content;
       else {
         assert.ok(text.includes(args.old_string));
@@ -74,10 +143,7 @@ for (const id of [first, "verify-04"]) {
       edits.set(n, hash(text));
     }
   }
-  assert.deepEqual(
-    [...edits.keys()],
-    id === first ? [13, 18, 26, 34, 56, 61, 70] : [29, 30, 31, 32, 39, 43, 52],
-  );
+  assert.deepEqual([...edits.keys()], expectedEdits);
   assert.equal(hash(text), row.delivery.files[0]);
   for (const key of known.keys()) assert.ok([...edits.values()].includes(key));
   for (const entry of ["cli", "vscode", "jetbrains"]) {
@@ -157,23 +223,7 @@ for (const id of [first, "verify-04"]) {
         signal.throwIfAborted();
       }
       console.log(id, entry, JSON.stringify(probes));
-      assert.deepEqual(
-        probes,
-        id === first
-          ? [
-              [13, 20],
-              [20, 30],
-              [28, "simulated"],
-              [66, "simulated"],
-              [70, 49],
-            ]
-          : [
-              [29, "load"],
-              [34, 36],
-              [41, "simulated"],
-              [66, 65],
-            ],
-      );
+      assert.deepEqual(probes, expectedProbes);
     } finally {
       clearInterval(timer);
       fs.rmSync(temp, { recursive: true, force: true });

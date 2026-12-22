@@ -63,6 +63,7 @@ class ChatEventsTest {
                 {"CANDIDATE_EXECUTION_FAILED", "import-not-callable", "The test called an import that is not callable. Check the target module's exports."},
                 {"CANDIDATE_EXECUTION_FAILED", "context-source-digest-invalid", "The source reference needs a well-formed sha256: digest."},
                 {"CANDIDATE_EXECUTION_FAILED", "method-not-callable", "Check that the fixture implements the methods called by the source."},
+                {"CANDIDATE_EXECUTION_FAILED", "candidate-method-not-callable", "Check the receiver's actual API or fixture object at the indicated test call."},
                 {"CANDIDATE_EXECUTION_FAILED", "authenticated-dispatch-required", "The dispatch requires an authenticated composition."},
                 {"CANDIDATE_ASSERTION_FAILED", "spy-required", ""},
                 {"CANDIDATE_ASSERTION_FAILED", "context-item-digest-mismatch", ""},

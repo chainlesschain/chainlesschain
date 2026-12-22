@@ -111,6 +111,11 @@ test("the chat panel shows public preflight reasons for the matching failure typ
     ],
     [
       "CANDIDATE_EXECUTION_FAILED",
+      "candidate-method-not-callable",
+      "Check the receiver's actual API or fixture object at the indicated test call.",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
       "authenticated-dispatch-required",
       "The dispatch requires an authenticated composition.",
     ],

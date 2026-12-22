@@ -359,6 +359,7 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     ],
     [[imported, candidateFrame], "import-not-callable"],
     [[missingReceiver, candidateFrame], "property-receiver-missing"],
+    [[method, candidateFrame], "candidate-method-not-callable"],
     [
       [missingReceiver.replace("undefined", "null"), candidateFrame],
       "property-receiver-missing",
@@ -429,6 +430,11 @@ test("public candidate fixture errors release only a fixed reason with a matchin
         /candidateSecret|service\.js|Service\.execute/u,
       );
     }
+    if (reason === "candidate-method-not-callable") {
+      const prompt = candidatePreflightPrompt(safe);
+      assert.match(prompt, /actual API|exports/u);
+      assert.doesNotMatch(prompt, /candidateSecret|this\.receiver/u);
+    }
     if (reason === "import-not-callable") {
       const prompt = candidatePreflightPrompt(safe);
       assert.match(prompt, /target module's actual exports/u);
@@ -477,7 +483,8 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     [missingReceiver, sourceFrame, candidateFrame],
     [missingReceiver + " suffix", candidateFrame],
     [sourceDigest + "a sha256 digest", kernelFrame, candidateFrame],
-    [method, candidateFrame],
+    [method, candidateFrame.replace(file, "private.js"), candidateFrame],
+    [method.replace("candidateSecret", "x".repeat(129)), candidateFrame],
     [method, sourceFrame.replace("src/", "hidden/"), candidateFrame],
     [method, sourceFrame, sourceFrame, candidateFrame],
     [method + " suffix", sourceFrame, candidateFrame],

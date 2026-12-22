@@ -103,10 +103,24 @@ for (const r of v.rounds) {
     } = item;
     assert.ok(v.runs[run] && source.has(id));
     const ref = source.get(id);
-    assert.deepEqual(
-      [task, entry, platform],
-      [ref.task, ref.entry, ref.platform],
-    );
+    assert.deepEqual([task, entry], [ref.task, ref.entry]);
+    assert.equal(item.plannedPlatform ?? platform, ref.platform);
+    if (item.plannedPlatform) {
+      assert.equal(item.plannedPlatform, "darwin");
+      assert.ok(["linux", "win32"].includes(platform));
+      const replaced = v.interrupted.find(
+        (i) =>
+          i.id === id &&
+          i.retryRun === run &&
+          i.round === round &&
+          i.retryPlatform === platform,
+      );
+      const inherited =
+        round &&
+        last.get(id)?.plannedPlatform === "darwin" &&
+        last.get(id)?.platform === platform;
+      assert.ok(replaced || inherited, "unbound substitute native platform");
+    }
     const key = [run, id, round].join("/");
     assert.deepEqual(item.usage, usage.get(key), key);
     usage.delete(key);
@@ -121,6 +135,11 @@ for (const r of v.rounds) {
       assert.equal(f.previousDelivery, previous.delivery.id);
       assert.equal(f.previousAcceptance, previous.acceptance.id);
       assert.equal(f.check, previous.acceptance.check);
+      if (previous.platform !== item.platform) {
+        assert.equal(previous.platform, "darwin");
+        assert.equal(item.plannedPlatform, "darwin");
+        assert.equal(f.sourceGroup, `darwin-${entry}`);
+      }
       if (a?.check) {
         assert.equal(a.previousCheck, f.check);
         assert.equal(a.previousSource, previous.delivery.summaryDigest);
@@ -199,10 +218,14 @@ for (const i of v.interrupted) {
       1,
       "retry must refer to a single attempt",
     );
+    for (const next of [...resumed, ...blockedAgain]) {
+      assert.equal(next.entry, i.entry);
+      assert.equal(next.platform, i.retryPlatform ?? i.platform);
+    }
     if (waiting) {
       assert.deepEqual(
         [waiting.platform, waiting.entry],
-        [i.platform, i.entry],
+        [i.retryPlatform ?? i.platform, i.entry],
       );
       if (i.round) {
         assert.equal(waiting.previousDelivery, i.previousDelivery);
@@ -217,5 +240,19 @@ for (const i of v.interrupted) {
     }
   }
 }
-assert.equal(pending.size, 0, "unbound pending retries");
+const plannedCorrections = new Set();
+for (const item of pending.values()) {
+  const previous = last.get(item.id);
+  assert.ok(item.round > 0 && previous && previous.round === item.round - 1);
+  assert.equal(previous.outcome, "failed");
+  assert.equal(previous.acceptance.eligible, true);
+  assert.equal(item.previousDelivery, previous.delivery.id);
+  assert.equal(item.previousAcceptance, previous.acceptance.id);
+  assert.deepEqual(
+    [item.entry, item.platform, item.plannedPlatform],
+    [previous.entry, previous.platform, previous.plannedPlatform],
+  );
+  assert.ok(!plannedCorrections.has(item.id + "/" + item.round));
+  plannedCorrections.add(item.id + "/" + item.round);
+}
 console.log(rows.length, "physical requests,", v.attempts.length, "deliveries");

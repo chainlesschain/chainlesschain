@@ -41,6 +41,8 @@ const unreadable = { status: "unavailable" };
 // Test names, callable names, property names and raw stacks stay with the operator.
 function fixtureDiagnostic(message, files) {
   const [headline, ...frames] = message.trimEnd().split(/\r?\n/u);
+  const stackSite =
+    /^\s*at (?:[^()\n]+ \()?(?:file:\/\/)?\/workspace\/([^()\n:]+):([1-9]\d*):\d+\)?$/u;
   let reason;
   let callSites;
   if (
@@ -98,16 +100,23 @@ function fixtureDiagnostic(message, files) {
     reason = "property-receiver-missing";
     callSites = frames.slice(0, 1);
   } else if (
-    /^TypeError: [A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*){1,8} is not a function$/u.test(
+    /^TypeError: [A-Za-z_$][\w$]{0,127}(?:\.[A-Za-z_$][\w$]{0,127}){1,8} is not a function$/u.test(
       headline,
-    ) &&
-    /^\s*at (?:[^()\n]+ \()?(?:file:\/\/)?\/workspace\/(?:packages\/[\w.-]+\/)?src\/(?:[\w-]+\/)*[\w.-]+\.[cm]?[jt]s:\d+:\d+\)?$/u.test(
-      frames[0],
     )
   ) {
-    // Only a direct candidate call into project source. Keep identifiers private.
-    reason = "method-not-callable";
-    callSites = frames.slice(1, 2);
+    const first = stackSite.exec(frames[0] ?? "");
+    if (first && files.includes(first[1])) {
+      reason = "candidate-method-not-callable";
+      callSites = frames.slice(0, 1);
+    } else if (
+      /^\s*at (?:[^()\n]+ \()?(?:file:\/\/)?\/workspace\/(?:packages\/[\w.-]+\/)?src\/(?:[\w-]+\/)*[\w.-]+\.[cm]?[jt]s:\d+:\d+\)?$/u.test(
+        frames[0],
+      )
+    ) {
+      // Only a direct candidate call into project source. Keep identifiers private.
+      reason = "method-not-callable";
+      callSites = frames.slice(1, 2);
+    } else return null;
   } else if (
     headline ===
       "ContextMemoryKernelError: ContextItem digest does not match canonical content" &&
@@ -148,10 +157,7 @@ function fixtureDiagnostic(message, files) {
     callSites = frames.slice(digestFrame + 3, digestFrame + 4);
   } else return null;
   for (const frame of callSites) {
-    const site =
-      /^\s*at (?:[^()\n]+ \()?(?:file:\/\/)?\/workspace\/([^()\n:]+):([1-9]\d*):\d+\)?$/u.exec(
-        frame,
-      );
+    const site = stackSite.exec(frame);
     if (site && files.includes(site[1])) {
       return {
         reason,
