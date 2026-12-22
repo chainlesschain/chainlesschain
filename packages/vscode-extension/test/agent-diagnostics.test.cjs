@@ -3,6 +3,48 @@ const test = require("node:test");
 const { errorDiagnostic } = require("../src/chat/agent-diagnostics");
 const { mapAgentEvent, createTurnState } = require("../src/chat/chat-events");
 
+test("partial directory search retains usable counts without printing paths", () => {
+  const result = {
+    code: "ERR_SEARCH_INCOMPLETE",
+    truncated: true,
+    error: "Partial results",
+    hint: "Narrow the search.",
+    matches: ["private/path.js", "other.js"],
+    undecodableFiles: 2,
+    hasMore: true,
+    nextOffset: 11,
+  };
+  const map = (patch) =>
+    mapAgentEvent(
+      {
+        type: "tool_result",
+        tool: "search_files",
+        result: { ...result, ...patch },
+      },
+      createTurnState(),
+    );
+  const notice = map({});
+  assert.equal(notice.isError, true);
+  assert.equal(
+    notice.error,
+    "Partial results Matches on this page: 2. Undecodable files: 2. Next offset: 11.",
+  );
+  assert.equal(notice.hint, result.hint);
+  assert.doesNotMatch(JSON.stringify(notice), /private|other\.js/);
+  const last = map({
+    matches: [],
+    hasMore: false,
+    nextOffset: 11,
+    undecodableFiles: -1,
+  });
+  assert.equal(last.error, "Partial results Matches on this page: 0.");
+  assert.equal(
+    map({ undecodableFiles: "secret", nextOffset: 1.2 }).error,
+    "Partial results Matches on this page: 2.",
+  );
+  assert.equal(map({ code: undefined }).isError, false);
+});
+
 test("the chat panel shows public preflight reasons for the matching failure type", () => {
   const cases = [
     [

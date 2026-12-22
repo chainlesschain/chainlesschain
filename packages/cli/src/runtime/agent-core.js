@@ -4774,12 +4774,29 @@ function _recordFileObservation(filePath, fsImpl = fs) {
   }
 }
 
-function recordVerifiedWrite(filePath, guard, fileMutationScope) {
+function recordVerifiedWrite(filePath, guard, fileMutationScope, edit) {
   const stat = _recordFileObservation(filePath);
   guard?.invalidateFile?.(
     filePath,
     fileMutationScope && stat ? textFileVersion(stat) : undefined,
+    stat ? { version: textFileVersion(stat), edit } : undefined,
   );
+}
+
+function literalEditFailure(guard, filePath, content, oldString, count) {
+  if (!guard?.literalEditRecovery) return {};
+  try {
+    return guard.literalEditRecovery(
+      filePath,
+      textFileVersion(fs.statSync(filePath)),
+      content,
+      oldString,
+      count,
+    );
+  } catch {
+    // A racing save must not hide the original edit failure.
+    return {};
+  }
 }
 
 /**
@@ -6500,7 +6517,16 @@ async function executeToolInner(
             note: "edit already applied (new_string present, old_string absent) — no change made",
           });
         }
-        return attachDescriptor({ error: "old_string not found in file" });
+        return attachDescriptor({
+          error: "old_string not found in file",
+          ...literalEditFailure(
+            readFileLoopGuard,
+            filePath,
+            content,
+            args.old_string,
+            count,
+          ),
+        });
       }
       // Require a UNIQUE match (Claude-Code Edit parity) — replacing the first
       // of several identical strings silently edits the wrong occurrence.
@@ -6508,6 +6534,13 @@ async function executeToolInner(
         return attachDescriptor({
           error: `old_string is not unique — it appears ${count} times. Add surrounding context so it matches exactly one occurrence, or pass replace_all:true to change all of them.`,
           occurrences: count,
+          ...literalEditFailure(
+            readFileLoopGuard,
+            filePath,
+            content,
+            args.old_string,
+            count,
+          ),
         });
       }
       if (args.old_string === args.new_string) {
@@ -6530,7 +6563,10 @@ async function executeToolInner(
           )
         : writeFileVerified(filePath, newContent);
       if (wrote.error) return attachDescriptor(wrote);
-      recordVerifiedWrite(filePath, readFileLoopGuard, fileMutationScope);
+      recordVerifiedWrite(filePath, readFileLoopGuard, fileMutationScope, {
+        content,
+        oldString: args.old_string,
+      });
       return attachDescriptor(
         await _withSubtreeInstructions(
           await _withPostEditDiagnostics(
@@ -16673,7 +16709,7 @@ export async function* agentLoop(messages, options) {
           );
           if (JSON.stringify(current) !== versions) {
             execution.status = "workspace-changed";
-            issues = issues.filter((issue) => !issue.dependency);
+            issues = [];
             for (const row of importCoverage) {
               if (row.status === "checked") {
                 row.status = "skipped";
@@ -17759,7 +17795,9 @@ export async function* agentLoop(messages, options) {
     // a confirmed page. Recheck visibility against the dispatched request
     // below, after context selection, before normal file authority runs.
     const pageRecoveryAvailable =
-      readToolRecoveryPaused && readFileLoopGuard.hasVisiblePageContinuation;
+      readToolRecoveryPaused &&
+      (readFileLoopGuard.hasVisiblePageContinuation ||
+        readFileLoopGuard.hasLiteralEditRecovery);
     if (newProgressIntervention) {
       lastTaskProgressIntervention = progressIntervention.key;
       // Reuse the existing warning event so CLI, REPL and IDE clients all show
@@ -18076,7 +18114,7 @@ export async function* agentLoop(messages, options) {
               ? "Repeated local inspection returned the same evidence. Use the retained findings to make the requested file change, verify the saved work, or report the precise missing fact. Searches and directory listings are paused for this turn."
               : "Repeated file reads returned the same evidence. Use the retained findings to choose a concrete next action or a focused search. Do not claim the task is complete merely because the file was read.") +
             (cursorReadAvailable
-              ? " For this turn, read_file only accepts an exact cursor from a visible unfinished page or retained search result. Reuse nextRead unchanged, including its file version and range."
+              ? " For this turn, read_file only accepts an exact cursor from a visible unfinished page, retained search result or failed edit. Reuse nextRead or recoveryRead unchanged, including its file version and range."
               : readToolRecoveryPaused
                 ? " Normal file reads are paused for this turn."
                 : ""),
@@ -19517,6 +19555,7 @@ export async function* agentLoop(messages, options) {
       // preflight runs again inside executeTool to prevent call-site drift.
       const editRecoveryRead =
         toolName === "read_file" &&
+        (toolArgs?.hashed === true || !pausedTools.has(toolName)) &&
         typeof toolArgs?.path === "string" &&
         readFileLoopGuard.canRecoverEdit(
           path.resolve(toolContext.cwd || process.cwd(), toolArgs.path),
@@ -19569,16 +19608,11 @@ export async function* agentLoop(messages, options) {
                       : "") +
                     "Do not repeat a paused cursor. Request an unreviewed section with explicit offset and limit (1–80 lines). This refusal does not block edits. Use retained evidence for authorized changes with the tools offered, then verify the saved file."
                   : `${toolName} is paused for loop recovery and was not executed. Use retained findings for an authorized action or report the specific blocker; do not repeat or disguise this call.`,
-              ...(searchReadRecoveryHint &&
-              toolName === "read_file" &&
-              typeof toolArgs?.path === "string"
+              ...(cursorReadAvailable && continuationPath
                 ? {
-                    nextReads: readFileLoopGuard.searchRecoveryReads(
-                      path.resolve(
-                        toolContext.cwd || process.cwd(),
-                        toolArgs.path,
-                      ),
-                      toolArgs.offset,
+                    nextReads: readFileLoopGuard.continuationReads(
+                      continuationPath,
+                      toolArgs,
                     ),
                   }
                 : {}),

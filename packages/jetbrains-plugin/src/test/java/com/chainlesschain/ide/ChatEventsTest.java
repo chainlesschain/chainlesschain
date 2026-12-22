@@ -15,6 +15,32 @@ import org.junit.jupiter.api.Test;
 /** Real JUnit 5 coverage for the pure {@link ChatEvents} layer. */
 class ChatEventsTest {
     @Test
+    void partialDirectorySearchShowsCountsWithoutDisclosingPaths() {
+        Map<String, Object> result = new LinkedHashMap<>(Map.of(
+                "code", "ERR_SEARCH_INCOMPLETE", "truncated", true, "error", "Partial results",
+                "hint", "Narrow the search.", "matches", List.of("private/path.js", "other.js"),
+                "undecodableFiles", 2, "hasMore", true, "nextOffset", 11));
+        Map<String, Object> event = Map.of("type", "tool_result", "tool", "search_files", "result", result);
+        var notice = ChatEvents.mapAgentEvent(event, new ChatEvents.TurnState());
+        assertEquals(true, notice.get("isError"));
+        assertEquals("Partial results Matches on this page: 2. Undecodable files: 2. Next offset: 11.", notice.get("error"));
+        assertEquals(result.get("hint"), notice.get("hint"));
+        assertFalse(notice.toString().contains("private"));
+        result.put("undecodableFiles", "secret");
+        result.put("nextOffset", 1.2);
+        assertEquals("Partial results Matches on this page: 2.",
+                ChatEvents.mapAgentEvent(event, new ChatEvents.TurnState()).get("error"));
+        result.put("matches", List.of());
+        result.put("hasMore", false);
+        result.put("nextOffset", 11);
+        result.put("undecodableFiles", -1);
+        assertEquals("Partial results Matches on this page: 0.",
+                ChatEvents.mapAgentEvent(event, new ChatEvents.TurnState()).get("error"));
+        result.remove("code");
+        assertEquals(false, ChatEvents.mapAgentEvent(event, new ChatEvents.TurnState()).get("isError"));
+    }
+
+    @Test
     void preflightExplainsOnlyPublicReasonsForTheMatchingFailureType() {
         String[][] cases = {
                 {"CANDIDATE_ASSERTION_FAILED", "unexpected-resolution", "The promise resolved when rejection was expected."},

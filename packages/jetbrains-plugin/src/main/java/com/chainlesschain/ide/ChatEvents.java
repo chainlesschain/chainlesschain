@@ -408,7 +408,20 @@ public final class ChatEvents {
             if (errText.isEmpty()) errText = errorMessage(result.get("error"));
             boolean benign = "user_not_reachable".equals(errText) || "user_timeout".equals(errText);
             boolean pollFailed = "check_shell".equals(tool) && "failed".equals(result.get("status"));
-            boolean isError = !benign && (isTrue(evt.get("is_error")) || pollFailed);
+            boolean partialSearch = "search_files".equals(tool)
+                    && "ERR_SEARCH_INCOMPLETE".equals(result.get("code"))
+                    && Boolean.TRUE.equals(result.get("truncated"));
+            boolean isError = !benign && (isTrue(evt.get("is_error")) || pollFailed || partialSearch);
+            if (partialSearch) {
+                if (errText.isEmpty()) errText = "Search incomplete.";
+                if (result.get("matches") instanceof List<?> matches)
+                    errText += " Matches on this page: " + matches.size() + ".";
+                if (result.get("undecodableFiles") instanceof Number missed && isCount(missed) && missed.longValue() > 0)
+                    errText += " Undecodable files: " + missed.longValue() + ".";
+                if (Boolean.TRUE.equals(result.get("hasMore")) && result.get("nextOffset") instanceof Number next
+                        && isCount(next) && next.longValue() > 0)
+                    errText += " Next offset: " + next.longValue() + ".";
+            }
             m.put("isError", isError);
             if (isError) {
                 if (errText.isEmpty() && pollFailed && result.get("exitCode") instanceof Number)

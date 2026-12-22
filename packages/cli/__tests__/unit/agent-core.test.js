@@ -1597,6 +1597,53 @@ describe("executeTool", () => {
     expect(readFileSync(filePath, "utf8")).toBe("foo qux baz");
   });
 
+  it("does not treat a failed edit as permission to read a saved draft", async () => {
+    const cwd = fs.realpathSync(tempDir);
+    const readFileLoopGuard = new ReadFileLoopGuard();
+    const context = {
+      cwd,
+      readFileLoopGuard,
+      effectiveAllowedToolNames: ["edit_file", "write_file"],
+    };
+    const path = "saved.txt";
+    const saved = await executeTool(
+      "write_file",
+      { path, content: "private-example" },
+      context,
+    );
+    expect(saved.success).toBe(true);
+    const failure = await executeTool(
+      "edit_file",
+      { path, old_string: "missing", new_string: "wrong" },
+      context,
+    );
+    expect(failure.recoveryRead).toMatchObject({ offset: 1, limit: 80 });
+    expect(JSON.stringify(failure)).not.toContain("private-example");
+    const blocked = await executeTool(
+      "read_file",
+      failure.recoveryRead,
+      context,
+    );
+    expect(blocked.policy).toMatchObject({
+      decision: "blocked",
+      via: "effective-tool-set",
+    });
+    expect(blocked.content).toBeUndefined();
+    const allowed = await executeTool("read_file", failure.recoveryRead, {
+      ...context,
+      effectiveAllowedToolNames: ["read_file"],
+    });
+    expect(allowed.content).toBe("private-example");
+    expect(allowed.readRecovery.action).toBe("edit-anchor-refresh");
+    writeFileSync(join(cwd, path), "external-change");
+    const stale = await executeTool("read_file", failure.recoveryRead, {
+      ...context,
+      effectiveAllowedToolNames: ["read_file"],
+    });
+    expect(stale.error).toMatch(/file changed/i);
+    expect(stale.content).toBeUndefined();
+  });
+
   it("edit_file returns error when old_string not found", async () => {
     const filePath = join(tempDir, "edit-me.txt");
     writeFileSync(filePath, "foo bar", "utf8");

@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { parentPort, workerData } from "node:worker_threads";
 import { credentialFileReason } from "./credential-guard.js";
@@ -55,6 +56,41 @@ function candidateText(file, bytes) {
   return !wide || /[\t\n\r -~]/.test(text);
 }
 
+// A NUL can be part of a valid JavaScript string. For path-only search,
+// accept that case only after parsing a complete, bounded, strict UTF-8
+// source file. Never execute a module or loosen the shared text decoder.
+function javascriptWithLiteralNul(file, bytes) {
+  if (
+    !/\.[cm]?js$/iu.test(file) ||
+    !bytes.includes(0) ||
+    credentialFileReason(file)
+  )
+    return null;
+  try {
+    const source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    for (const char of source) {
+      const code = char.charCodeAt(0);
+      if ((code > 0 && code < 9) || (code > 13 && code < 32) || code === 127)
+        return null;
+    }
+    let next = source.indexOf("\0");
+    // Load the parser only on this exceptional path.
+    const { parse, tokTypes } = createRequire(import.meta.url)("acorn");
+    parse(source, {
+      ecmaVersion: "latest",
+      sourceType: /\.cjs$/iu.test(file) ? "script" : "module",
+      onToken(token) {
+        if (token.type !== tokTypes.string) return;
+        while (next > token.start && next < token.end - 1)
+          next = source.indexOf("\0", next + 1);
+      },
+    });
+    return next === -1 ? source : null;
+  } catch {
+    return null;
+  }
+}
+
 // Retain a leading character and a lookahead at interior boundaries so ^ and
 // $ do not turn a chunk boundary into a line boundary. Literal queries fit
 // inside the overlap, just as in single-file search.
@@ -66,7 +102,8 @@ function contains(file) {
       (fs.constants.O_NONBLOCK || 0),
   );
   try {
-    if (!fs.fstatSync(fd).isFile()) return false;
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile()) return false;
     let decoder;
     let pending = "",
       prefix = 0;
@@ -80,6 +117,13 @@ function contains(file) {
         pending += decoder.decode(bytes, count > 0);
       } catch (error) {
         if (error.code !== "CC_TEXT_FILE_ENCODING") throw error;
+        if (count === stat.size && count > 0 && decoder.encoding === "utf8") {
+          const source = javascriptWithLiteralNul(file, bytes);
+          if (source !== null) {
+            matcher.lastIndex = 0;
+            return matcher.test(source);
+          }
+        }
         if (!credentialFileReason(file) && candidateText(file, bytes))
           undecodableFiles++;
         return false;

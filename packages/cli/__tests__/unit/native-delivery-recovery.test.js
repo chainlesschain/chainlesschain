@@ -1752,7 +1752,11 @@ it.each(["cli", "vscode", "jetbrains"])(
         expect(tools).not.toContain("search_files");
         return batch(
           call("changed-cursor", "read_file", { ...cursor, offset: 102 }),
-          call("continue-page", "read_file", cursor),
+          // Omitted UTF-8 must identify the same page and consume the same slot.
+          call("continue-page", "read_file", {
+            ...cursor,
+            encoding: undefined,
+          }),
           call("already-used", "read_file", cursor),
         );
       },
@@ -1764,6 +1768,7 @@ it.each(["cli", "vscode", "jetbrains"])(
         ?.result;
     expect(result("changed-cursor")).toMatchObject({
       code: "CC_TOOL_RECOVERY_PAUSED",
+      nextReads: [cursor],
     });
     expect(result("continue-page")).toMatchObject({
       content: expect.stringContaining("row-101"),
@@ -1776,6 +1781,71 @@ it.each(["cli", "vscode", "jetbrains"])(
       type: "run-ended",
       reason: "complete",
     });
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "recovers stale and ambiguous literal edits without applying guesses on %s",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    const file = "test.js";
+    const before = Array.from({ length: 160 }, (_, i) =>
+      i === 29 || i === 45
+        ? "duplicate"
+        : i === 92
+          ? "prior"
+          : "line-" + (i + 1),
+    ).join("\n");
+    const batch = (id, name, args) => ({
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        {
+          id,
+          type: "function",
+          function: { name, arguments: JSON.stringify(args) },
+        },
+      ],
+    });
+    const edit = (id, old_string, new_string) =>
+      batch(id, "edit_file", { path: file, old_string, new_string });
+    const readBack = (id, from, expected) => (request) => {
+      const reply = JSON.parse(
+        request.messages.find((m) => m.tool_call_id === from).content,
+      );
+      expect(reply).toMatchObject({
+        ...expected,
+        recoveryRead: { limit: 80, fileVersion: expect.any(String) },
+      });
+      expect(reply).not.toHaveProperty("content");
+      return batch(id, "read_file", reply.recoveryRead);
+    };
+    replies = [
+      write(file, before),
+      edit("double", "duplicate", "wrong"),
+      readBack("both", "double", { occurrences: 2, matchLines: [30, 46] }),
+      edit("apply", "prior", "updated"),
+      edit("stale", "prior", "wrong"),
+      readBack("latest", "stale", { lastEditLine: 93 }),
+      { role: "assistant", content: "Done." },
+    ];
+    const { events } = await drive(30);
+    for (const [id, word] of [
+      ["both", "duplicate"],
+      ["latest", "updated"],
+    ]) {
+      const result = events.find(
+        (e) => e.type === "tool-result" && e.tool_use_id === id,
+      )?.result;
+      expect(result).toMatchObject({
+        content: expect.stringContaining(word),
+        readRecovery: { action: "edit-anchor-refresh" },
+      });
+    }
+    expect(fs.readFileSync(path.join(workspace, file), "utf8")).toBe(
+      before.replace("prior", "updated"),
+    );
+    expect(requests).toHaveLength(7);
   },
 );
 

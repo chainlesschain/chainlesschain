@@ -218,7 +218,13 @@ it.each(
               .join("\n");
             expect(prompt).toMatch(feedback);
             expect(prompt).not.toContain("Tests have not run.");
-            if (staticIssue) {
+            if (staticIssue && expected.status === "workspace-changed") {
+              expect(receipt.firstIssue).toBeNull();
+              expect(prompt).not.toContain(
+                "unbound-identifier (missingHelper)",
+              );
+              expect(warnings).toHaveLength(0);
+            } else if (staticIssue) {
               expect(prompt).toContain("unbound-identifier (missingHelper)");
               expect(warnings).toHaveLength(1);
               expect(warnings.join("\n")).not.toContain("Tests have not run.");

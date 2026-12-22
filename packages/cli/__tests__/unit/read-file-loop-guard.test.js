@@ -319,6 +319,11 @@ describe("ReadFileLoopGuard recovery", () => {
     expect(guard.hasVisiblePageContinuation).toBe(true);
     expect(guard.canFollowVisiblePage(path, nextRead)).toBe(true);
     expect(guard.canContinue(path, nextRead)).toBe(true);
+    const implicit = { ...nextRead, encoding: undefined };
+    expect(guard.canFollowVisiblePage(path, implicit)).toBe(true);
+    expect(
+      guard.canFollowVisiblePage(path, { ...nextRead, encoding: null }),
+    ).toBe(false);
     expect(guard.canFollowVisiblePage("/work/other.md", nextRead)).toBe(false);
     for (const change of [
       { offset: nextRead.offset + 1 },
@@ -345,6 +350,7 @@ describe("ReadFileLoopGuard recovery", () => {
     ]);
     expect(guard.hasVisiblePageContinuation).toBe(false);
     guard.observeVisibleMessages([context(hint)]);
+    expect(guard.canFollowVisiblePage(path, implicit)).toBe(true);
     expect(guard.canFollowVisiblePage(path, nextRead)).toBe(true);
     const second = read(nextRead);
     expect(guard.canFollowVisiblePage(path, nextRead)).toBe(false);
@@ -375,6 +381,12 @@ describe("ReadFileLoopGuard recovery", () => {
     const page = read(args);
     guard.observeVisibleMessages([tool(page)]);
     expect(guard.canFollowVisiblePage(page.path, page.nextRead)).toBe(true);
+    expect(
+      guard.canFollowVisiblePage(page.path, {
+        ...page.nextRead,
+        encoding: undefined,
+      }),
+    ).toBe(false);
     const overlap = read({ ...args, offset: 4 });
     const pending = guard.progressHint;
     expect(guard.canFollowVisiblePage(page.path, page.nextRead)).toBe(false);
@@ -1594,6 +1606,52 @@ describe("ReadFileLoopGuard recovery", () => {
     guard.recordEditRecovery(failure);
     expect(guard.canRecoverEdit(recoveryRead.path, recoveryRead)).toBe(true);
   });
+  it("binds literal edit recovery to one exact, locally written revision", () => {
+    const { guard, read } = fixture();
+    const file = "/work/report.md";
+    const offer = () =>
+      guard.literalEditRecovery(file, "v1", document, "missing", 0);
+    expect(offer()).toEqual({});
+    guard.invalidateFile(file, undefined, { version: "v1" });
+    expect(
+      guard.literalEditRecovery(file, "other", document, "missing", 0),
+    ).toEqual({});
+    const { recoveryRead } = offer();
+    expect(recoveryRead).toMatchObject({
+      offset: 1,
+      limit: 80,
+      encoding: "utf8",
+      fileVersion: "v1",
+    });
+    expect(guard.canRecoverEdit(file, recoveryRead)).toBe(true);
+    expect(guard.canRecoverEdit("/work/different.txt", recoveryRead)).toBe(
+      false,
+    );
+    for (const change of [
+      { offset: 2 },
+      { column: 2 },
+      { limit: 81 },
+      { fileVersion: "other" },
+      { fileVersion: undefined },
+      { raw: true },
+      { hashed: true },
+      { encoding: "utf16le" },
+    ]) {
+      expect(guard.canRecoverEdit(file, { ...recoveryRead, ...change })).toBe(
+        false,
+      );
+    }
+    expect(read(recoveryRead, document, "v2").error).toMatch(/file changed/i);
+    expect(read(recoveryRead).readRecovery.action).toBe("edit-anchor-refresh");
+    expect(offer()).toEqual({});
+    expect(guard.canRecoverEdit(file, recoveryRead)).toBe(false);
+    guard.invalidateFile(file, undefined, { version: "v2" });
+    expect(offer()).toEqual({});
+    expect(
+      guard.literalEditRecovery(file, "v2", document.repeat(4), "missing", 0),
+    ).toEqual({});
+  });
+
   it("admits a small missing detail during task recovery but bounds the allowance", () => {
     const { guard, batch } = fixture();
     const content = "one\ntwo\nthree\nfour";

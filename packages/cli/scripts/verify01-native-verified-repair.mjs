@@ -11,6 +11,7 @@ import { lkDiagnosticStreamUsage } from "./verify01-lk-diagnostic-broker.mjs";
 import {
   LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
   LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
+  LK_PUBLIC_CASE_FEEDBACK_POLICY,
 } from "./verify01-lk-followup.mjs";
 import {
   parseAgentStream,
@@ -945,7 +946,9 @@ export function candidateFailureMessages(failure, paths, policy) {
       .slice(0, 8)
       .map((message) => stripVTControlCharacters(message).slice(0, 480));
   if (failure.stage !== "candidate") return [];
-  const includeLoads = policy === LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY;
+  const includeLoads =
+    policy === LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY ||
+    policy === LK_PUBLIC_CASE_FEEDBACK_POLICY;
   const includeCallers =
     includeLoads || policy === LK_PUBLIC_FAILURE_FEEDBACK_POLICY;
   const fileFailures = failure.fileFailures ?? [];
@@ -1028,15 +1031,121 @@ export function candidateFailureMessages(failure, paths, policy) {
     (total, [header]) => total + header.length + 2,
     0,
   );
+  // Leave space for the bounded list of previously passing cases.
+  const messageLimit = policy === LK_PUBLIC_CASE_FEEDBACK_POLICY ? 5660 : 5920;
   const diffLimit = Math.min(
     1000,
-    Math.floor((5920 - headerChars - note.length) / selected.length),
+    Math.floor((messageLimit - headerChars - note.length) / selected.length),
   );
   const feedback = selected.map(([header, difference]) =>
     difference ? `${header}\n${difference.slice(0, diffLimit)}` : header,
   );
   if (note) feedback.push(note);
   return feedback;
+}
+
+// The enclosing receipt was checked against the independently accepted archive.
+// Use the failed public candidate run only. Never infer passes from omitted
+// failures, copy test titles, or expose a baseline or mutation transcript.
+export function passedCandidateCases(receipt, paths) {
+  const failure = receipt?.failure;
+  if (
+    receipt?.stage !== "check" ||
+    receipt.pass !== false ||
+    failure?.stage !== "candidate" ||
+    failure.code !== "CANDIDATE_REGRESSION" ||
+    receipt.cleanupFailure ||
+    !Array.isArray(receipt.executions) ||
+    receipt.executions.length !== 3 ||
+    !Array.isArray(receipt.tests) ||
+    receipt.tests.length !== 1 ||
+    receipt.tests[0]?.kind !== "baseline" ||
+    !Array.isArray(paths) ||
+    paths.length !== 1
+  )
+    return null;
+  const [version, baseline, run] = receipt.executions;
+  const cmd = [
+    "node",
+    "/workspace/node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "/review/vitest.config.mjs",
+    "--configLoader",
+    "native",
+    "--reporter=json",
+  ];
+  const clean = (item, exit) =>
+    item?.exitCode === exit &&
+    !item.setup &&
+    item.signal === null &&
+    item.error === null;
+  if (
+    !clean(version, 0) ||
+    !clean(baseline, 0) ||
+    !clean(run, 1) ||
+    !isDeepStrictEqual(version.command, ["node", "--version"]) ||
+    !isDeepStrictEqual(baseline.command, cmd) ||
+    !isDeepStrictEqual(run.command, [
+      ...cmd,
+      "--reporter=/review/public-assertion-reporter.mjs",
+    ])
+  )
+    return null;
+  try {
+    const stats = parseReviewTests(
+      { ...baseline, status: 0 },
+      { baseline: true },
+    );
+    if (!isDeepStrictEqual({ kind: "baseline", ...stats }, receipt.tests[0]))
+      return null;
+    const report = JSON.parse(run.stdout);
+    const suite = report.testResults?.[0];
+    const cases = suite?.assertionResults;
+    if (
+      report.success !== false ||
+      !Array.isArray(report.testResults) ||
+      report.testResults.length !== 1 ||
+      suite?.name !== "/workspace/" + paths[0] ||
+      suite.status !== "failed" ||
+      suite.message ||
+      !Array.isArray(cases) ||
+      cases.length > 1000 ||
+      report.numTotalTests !== cases.length ||
+      report.numPendingTests !== 0 ||
+      report.numTodoTests !== 0
+    )
+      return null;
+    const passed = [];
+    for (const [index, test] of cases.entries()) {
+      if (!Array.isArray(test?.failureMessages)) return null;
+      if (test.status === "passed" && !test.failureMessages.length)
+        passed.push(index + 1);
+      else if (test.status !== "failed" || !test.failureMessages.length)
+        return null;
+    }
+    const failed = cases.length - passed.length;
+    if (
+      !failed ||
+      !passed.length ||
+      report.numPassedTests !== passed.length ||
+      report.numFailedTests !== failed
+    )
+      return null;
+    try {
+      parseReviewTests({ ...run, status: run.exitCode });
+    } catch (error) {
+      if (isDeepStrictEqual(error.diagnostics, failure))
+        return {
+          total: cases.length,
+          passed: passed.slice(0, 12),
+          omitted: Math.max(0, passed.length - 12),
+        };
+    }
+  } catch {
+    // An incomplete or incompatible report contributes no positive evidence.
+  }
+  return null;
 }
 
 export function readAcceptanceReceipt(directory, row, stage) {
@@ -1197,6 +1306,19 @@ export function testedDraft({
         files.map(({ file }) => file),
         failureFeedbackPolicy,
       );
+  if (failureFeedbackPolicy === LK_PUBLIC_CASE_FEEDBACK_POLICY) {
+    const previous = passedCandidateCases(
+      receipt,
+      files.map(({ file }) => file),
+    );
+    if (previous) {
+      const list =
+        previous.passed.join(", ") + (previous.omitted ? " (partial)" : "");
+      messages.push(
+        `Keep working cases intact. Passed on the original source in the preceding draft (1-based Vitest report order, ${previous.total} cases): ${list}. Check the diff for unrelated edits before saving.`,
+      );
+    }
+  }
   return {
     files,
     evidence: {

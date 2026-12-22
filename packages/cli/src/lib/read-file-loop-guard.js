@@ -27,6 +27,12 @@ const READ_PROGRESS_HEADER =
 const DELIVERY_RETRY_LINES = 20;
 const DELIVERY_RETRY_MAX_CHARS = 6000;
 
+function lineNumberAt(text, offset) {
+  let line = 1;
+  for (let i = 0; i < offset; i++) if (text.charCodeAt(i) === 10) line++;
+  return line;
+}
+
 function keyFor(filePath, args) {
   return JSON.stringify([
     process.platform === "win32" ? filePath.toLowerCase() : filePath,
@@ -259,6 +265,7 @@ export class ReadFileLoopGuard {
     this.searchReadCursors = new Map();
     this.usedSearchReadCursors = new Set();
     this.editRecoveryReads = new Map();
+    this.verifiedWrites = new Map();
     this.savedReadbacks = new Map();
     this.visiblePages = null;
     this.visiblePageCursors = new Map();
@@ -266,8 +273,18 @@ export class ReadFileLoopGuard {
   }
 
   /** A verified write supersedes every rendering of the previous file. */
-  invalidateFile(filePath, savedVersion) {
+  invalidateFile(filePath, savedVersion, write) {
     const target = keyFor(filePath, {});
+    this.verifiedWrites.delete(target);
+    if (write) {
+      const { version, edit } = write;
+      const editLine = edit
+        ? lineNumberAt(edit.content, edit.content.indexOf(edit.oldString))
+        : undefined;
+      this.verifiedWrites.set(target, { version, editLine });
+      if (this.verifiedWrites.size > MAX_FILES)
+        this.verifiedWrites.delete(this.verifiedWrites.keys().next().value);
+    }
     this.savedReadbacks.delete(target);
     if (savedVersion) {
       // Only a verified exact-scope write registers a version. Never store
@@ -562,6 +579,49 @@ export class ReadFileLoopGuard {
     );
   }
 
+  // Only suggest a bounded read of a revision saved by this run. Never
+  // return snippets, retry an edit, or authorize access to file contents.
+  literalEditRecovery(filePath, version, content, oldString, count) {
+    const write = this.verifiedWrites.get(keyFor(filePath, {}));
+    if (!write || write.version !== version || write.consumed) return {};
+    const matchLines = [];
+    let position = 0;
+    for (let i = 0; i < Math.min(count, 4); i++) {
+      const found = content.indexOf(oldString, position);
+      if (found < 0) return {};
+      matchLines.push(lineNumberAt(content, found));
+      position = found + oldString.length;
+    }
+    const anchor = matchLines[0] || write.editLine;
+    // An unrelated start-of-file page cannot locate a lost edit in a long file.
+    if (!anchor && lineNumberAt(content, content.length) > 80) return {};
+    const recoveryRead = {
+      path: filePath,
+      offset: Math.max(1, (anchor || 1) - 10),
+      limit: 80,
+      fileVersion: version,
+      encoding: "utf8",
+    };
+    write.request = recoveryRead;
+    return {
+      ...(matchLines.length
+        ? { matchLines }
+        : write.editLine
+          ? { lastEditLine: write.editLine }
+          : {}),
+      recoveryRead: { ...recoveryRead },
+      hint: matchLines.length
+        ? "Read the matching region and add unique surrounding context before editing."
+        : "The saved revision no longer matches the requested text. Read the current draft before choosing a replacement.",
+    };
+  }
+
+  get hasLiteralEditRecovery() {
+    return [...this.verifiedWrites.values()].some(
+      (write) => write.request && !write.consumed,
+    );
+  }
+
   recordEditRecovery(result) {
     if (result?.success === true && result.path) {
       this.editRecoveryReads.delete(keyFor(result.path, { hashed: true }));
@@ -614,7 +674,10 @@ export class ReadFileLoopGuard {
     if (
       !next?.fileVersion ||
       next.fileVersion !== entry.fileVersion ||
-      next.encoding !== args.encoding ||
+      // The cursor key already treats an omitted encoding as UTF-8.
+      // Do not infer any other encoding from a missing argument.
+      next.encoding !==
+        (args.encoding === undefined ? "utf8" : args.encoding) ||
       entry.summary.reachedEnd ||
       entry.confirmedCursorEnd >= entry.total ||
       !isDeepStrictEqual(next, entry.summary.nextRead)
@@ -669,6 +732,24 @@ export class ReadFileLoopGuard {
     return matching.slice(0, 8).map((read) => ({ ...read }));
   }
 
+  // Offer only cursors that can actually be used during this recovery
+  // turn. The visible page can survive compaction in retained progress
+  // even when there are no search hits for this file.
+  continuationReads(filePath, args) {
+    const reads = this.searchRecoveryReads(filePath, args.offset);
+    const edit = this.verifiedWrites.get(keyFor(filePath, args));
+    if (edit?.request && !edit.consumed) reads.unshift({ ...edit.request });
+    const next = this.progress.get(keyFor(filePath, args))?.confirmedCursor
+      ?.nextRead;
+    if (!next || !this.canFollowVisiblePage(filePath, next))
+      return reads.slice(0, 8);
+    const key = cursorKey(filePath, next);
+    return [
+      { ...next },
+      ...reads.filter((read) => cursorKey(filePath, read) !== key),
+    ].slice(0, 8);
+  }
+
   get searchRecoveryHint() {
     if (!this.hasSearchRecoveryReads) return null;
     const header = "[Retained search continuation cursors]\n";
@@ -720,7 +801,16 @@ export class ReadFileLoopGuard {
   }
 
   canRecoverEdit(filePath, args = {}) {
-    const entry = this.editRecoveryReads.get(keyFor(filePath, args));
+    const key = keyFor(filePath, args);
+    const write = this.verifiedWrites.get(key);
+    if (
+      write?.request &&
+      !write.consumed &&
+      (args.encoding === undefined || args.encoding === "utf8") &&
+      cursorKey(filePath, args) === cursorKey(filePath, write.request)
+    )
+      return true;
+    const entry = this.editRecoveryReads.get(key);
     return !!(
       entry &&
       !entry.used &&
@@ -783,7 +873,11 @@ export class ReadFileLoopGuard {
       if (page.error || !page.readSpan) return page;
     }
     if (this.canRecoverEdit(filePath, args)) {
-      this.editRecoveryReads.get(key).used = true;
+      const literal = this.verifiedWrites.get(key);
+      if (literal) {
+        if (literal.version !== fileVersion) return changedReadVersion();
+        literal.consumed = true;
+      } else this.editRecoveryReads.get(key).used = true;
       // The authorized read implementation has already refreshed stat/content.
       // Return the requested anchors even if ordinary coverage is exhausted.
       return {

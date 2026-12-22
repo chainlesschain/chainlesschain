@@ -1,0 +1,143 @@
+{
+  "verifiedOn": "2026-12-22",
+  "scope": "Windows local CLI, isolated synthetic fixtures, real provider, no IDE host, not a VERIFY01 run",
+  "commitBase": "940a615386314f88fe14438a566234e734561051",
+  "unpublished": true,
+  "sourceDigests": {
+    "packages/cli/src/lib/read-file-loop-guard.js": "sha256:079a024189b528ff58e2ae58ef8f6a830f0a48797f29d03ecdbf43676a04e72a",
+    "packages/cli/src/lib/directory-content-search-worker.js": "sha256:8a1c5e8b2243dfc37214c6ccce0bf9c7ffad5cfd2b771377f5a863c551e73786",
+    "packages/cli/src/runtime/agent-core.js": "sha256:9509ba696a0c49683c0c61f45631ceef4c0f0b72acb4fa16d53a29db1108d2ab"
+  },
+  "cases": [
+    {
+      "task": "search",
+      "startedAt": "2026-12-22T21:25:37.563000+08:00",
+      "model": "gpt-6.2-sol",
+      "durationMs": 30230,
+      "requests": 4,
+      "tokensByRequest": [
+        {
+          "input": 6439,
+          "output": 68
+        },
+        {
+          "input": 6754,
+          "output": 27
+        },
+        {
+          "input": 7434,
+          "output": 55
+        },
+        {
+          "input": 8176,
+          "output": 40
+        }
+      ],
+      "totals": {
+        "input_tokens": 28803,
+        "output_tokens": 190,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "providerErrors": [],
+      "tools": [
+        {
+          "tool": "search_files",
+          "isError": false,
+          "matchedFiles": 1,
+          "sourceHasLiteralNul": true
+        },
+        {
+          "tool": "read_file",
+          "isError": false,
+          "lines": [1, 8]
+        },
+        {
+          "tool": "read_file",
+          "isError": false,
+          "lines": [9, 16],
+          "exactCursor": true,
+          "encodingProvided": true
+        }
+      ],
+      "checks": {
+        "filenameAndRandomValueCorrect": true,
+        "omittedEncodingBranchExercised": false
+      },
+      "passed": true
+    },
+    {
+      "task": "edit",
+      "startedAt": "2026-12-22T21:26:11.659000+08:00",
+      "model": "gpt-6.2-sol",
+      "durationMs": 37580,
+      "requests": 6,
+      "tokensByRequest": [
+        {
+          "input": 7094,
+          "output": 78
+        },
+        {
+          "input": 7561,
+          "output": 33
+        },
+        {
+          "input": 7883,
+          "output": 79
+        },
+        {
+          "input": 8290,
+          "output": 43
+        },
+        {
+          "input": 8624,
+          "output": 27
+        },
+        {
+          "input": 9115,
+          "output": 87
+        }
+      ],
+      "totals": {
+        "input_tokens": 48567,
+        "output_tokens": 347,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "providerErrors": [],
+      "tools": [
+        {
+          "tool": "write_file",
+          "isError": false
+        },
+        {
+          "tool": "edit_file",
+          "isError": true,
+          "expectedRejection": true,
+          "matchLines": [2, 4]
+        },
+        {
+          "tool": "read_file",
+          "isError": false,
+          "boundRecovery": true,
+          "originalPreserved": true
+        },
+        {
+          "tool": "edit_file",
+          "isError": false,
+          "replaced": 1
+        },
+        {
+          "tool": "read_file",
+          "isError": false
+        }
+      ],
+      "checks": {
+        "onlyBlueChanged": true,
+        "trailingNewlinePreserved": true,
+        "diskAndReadbackMatch": true
+      },
+      "passed": true
+    }
+  ]
+}
