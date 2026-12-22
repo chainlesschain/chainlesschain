@@ -1,0 +1,89 @@
+﻿{
+  "exitCode": 0,
+  "elapsedMs": 39161,
+  "model": "gpt-6.2-sol",
+  "provider": "custom",
+  "tools": [
+    {
+      "tool": "write_file",
+      "error": false
+    },
+    {
+      "tool": "edit_file",
+      "error": false
+    },
+    {
+      "tool": "edit_file",
+      "error": true,
+      "contextLine": 51,
+      "offset": 41,
+      "limit": 80
+    },
+    {
+      "tool": "read_file",
+      "error": false,
+      "range": {
+        "startLine": 41,
+        "endLine": 105,
+        "totalLines": 105
+      },
+      "action": "edit-anchor-refresh"
+    },
+    {
+      "tool": "edit_file",
+      "error": false
+    },
+    {
+      "tool": "read_file",
+      "error": false,
+      "range": {
+        "startLine": 22,
+        "endLine": 53,
+        "totalLines": 105
+      }
+    }
+  ],
+  "requests": [
+    {
+      "input": 7543,
+      "output": 480
+    },
+    {
+      "input": 9232,
+      "output": 36
+    },
+    {
+      "input": 9587,
+      "output": 65
+    },
+    {
+      "input": 9997,
+      "output": 79
+    },
+    {
+      "input": 10964,
+      "output": 70
+    },
+    {
+      "input": 11381,
+      "output": 27
+    },
+    {
+      "input": 12311,
+      "output": 74
+    }
+  ],
+  "bytesMatch": true,
+  "failedEditHint": "Indentation differs at line 51: the saved draft has 4 spaces, and the requested text has 2 spaces. Read the current draft and use the exact text before editing.",
+  "finalSuccess": true,
+  "fixtureDigest": "sha256:15fd9c128acf2d46722e1464ab04a81a9502836c6a119350de7d1d65defb6318",
+  "expectedDigest": "sha256:4e7a8c613610bfbe95e206699dad50e78f7c9c464dfe3aecb3426625c3efd8dd",
+  "actualDigest": "sha256:4e7a8c613610bfbe95e206699dad50e78f7c9c464dfe3aecb3426625c3efd8dd",
+  "receiptDigest": "sha256:63f653b61b4dd0cc895e185110f1789148ddc4a18d9b555774853c48fbbca660",
+  "sourceDigest": "sha256:7ce34fe6791540b2b831690dfa345a6d1f5b12394fcfed288d3cc39b3845d441",
+  "verifiedOn": "2026-12-23",
+  "entry": "cli",
+  "platform": "win32",
+  "sourceCommit": "51b968de67d0b9eebe0377433b31c630cb8647db",
+  "synthetic": true
+}

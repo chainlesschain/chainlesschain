@@ -155,6 +155,26 @@ function pageFingerprint(page) {
     .digest("hex");
 }
 
+// Split one authorized readback only at a complete line, within its original
+// requested range. Every subsequent page must reduce the remaining allowance.
+function clippedReadTail(page, args, fileVersion) {
+  if (
+    !page.truncated ||
+    page.sourceRecovery ||
+    page.nextRead?.fileVersion !== fileVersion ||
+    (page.nextRead.column ?? 1) !== 1 ||
+    page.nextRead.offset !== page.range.endLine + 1 ||
+    page.range.startLine !== args.offset ||
+    !Number.isSafeInteger(page.range.totalLines)
+  )
+    return null;
+  const last = Math.min(page.range.totalLines, args.offset + args.limit - 1);
+  const remaining = last - page.range.endLine;
+  if (remaining <= 0 || remaining >= args.limit) return null;
+  page.nextRead = { ...page.nextRead, limit: remaining };
+  return { cursor: { ...page.nextRead }, fingerprint: pageFingerprint(page) };
+}
+
 // Reassemble only exact, simultaneously visible built-in pages. Coverage
 // counters, search results, assistant text and retained excerpts cannot prove
 // a module's export surface. Never keep a source copy after this observation.
@@ -753,7 +773,10 @@ export class ReadFileLoopGuard {
 
   get hasLiteralEditRecovery() {
     return [...this.verifiedWrites.values()].some(
-      (write) => write.request && !write.consumed,
+      (write) =>
+        write.request &&
+        (!write.consumed ||
+          this.visibleReadTail(write.request.path, write.tail)),
     );
   }
 
@@ -797,6 +820,11 @@ export class ReadFileLoopGuard {
     const entry = this.progress.get(keyFor(filePath, args));
     const tail = entry?.savedTail;
     if (!tail || tail.cursor.fileVersion !== entry.fileVersion) return null;
+    return this.visibleReadTail(filePath, tail);
+  }
+
+  visibleReadTail(filePath, tail) {
+    if (!tail) return null;
     const visible = this.visiblePageCursors.get(
       cursorKey(filePath, tail.cursor),
     );
@@ -951,6 +979,8 @@ export class ReadFileLoopGuard {
     const reads = this.searchRecoveryReads(filePath, args.offset);
     const edit = this.verifiedWrites.get(keyFor(filePath, args));
     if (edit?.request && !edit.consumed) reads.unshift({ ...edit.request });
+    const editTail = this.visibleReadTail(filePath, edit?.tail);
+    if (editTail) reads.unshift({ ...editTail });
     const next =
       this.savedReadTail(filePath, args) ??
       this.progress.get(keyFor(filePath, args))?.confirmedCursor?.nextRead;
@@ -1022,6 +1052,9 @@ export class ReadFileLoopGuard {
       (args.encoding === undefined || args.encoding === "utf8") &&
       cursorKey(filePath, args) === cursorKey(filePath, write.request)
     )
+      return true;
+    const tail = this.visibleReadTail(filePath, write?.tail);
+    if (tail && cursorKey(filePath, args) === cursorKey(filePath, tail))
       return true;
     const entry = this.editRecoveryReads.get(key);
     return !!(
@@ -1141,8 +1174,12 @@ export class ReadFileLoopGuard {
     if (this.canRecoverEdit(filePath, args)) {
       const literal = this.verifiedWrites.get(key);
       if (literal) {
-        if (literal.version !== fileVersion) return changedReadVersion();
+        if (literal.version !== fileVersion) {
+          delete literal.tail;
+          return changedReadVersion();
+        }
         literal.consumed = true;
+        literal.tail = clippedReadTail(page, args, fileVersion);
       } else this.editRecoveryReads.get(key).used = true;
       // The authorized read implementation has already refreshed stat/content.
       // Return the requested anchors even if ordinary coverage is exhausted.
@@ -1341,28 +1378,8 @@ export class ReadFileLoopGuard {
       ) {
         // Split a single authorized readback at a complete line. Never
         // extend the requested range. Every clipped tail must get shorter.
-        if (
-          restoreSaved &&
-          page.truncated &&
-          !page.sourceRecovery &&
-          page.nextRead?.fileVersion === fileVersion &&
-          (page.nextRead.column ?? 1) === 1 &&
-          page.nextRead.offset === page.range.endLine + 1 &&
-          Number.isSafeInteger(page.range.totalLines)
-        ) {
-          const last = Math.min(
-            page.range.totalLines,
-            args.offset + args.limit - 1,
-          );
-          const remaining = last - page.range.endLine;
-          if (remaining > 0 && remaining < args.limit) {
-            page.nextRead = { ...page.nextRead, limit: remaining };
-            entry.savedTail = {
-              cursor: { ...page.nextRead },
-              fingerprint: pageFingerprint(page),
-            };
-          }
-        }
+        if (restoreSaved)
+          entry.savedTail = clippedReadTail(page, args, fileVersion);
         if (finishReview) {
           entry.finishedReview = true;
           delete entry.clippedReview;

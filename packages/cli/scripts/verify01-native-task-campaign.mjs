@@ -922,6 +922,7 @@ export async function runNativeCampaign(options) {
     repairInput,
     repairSourceSha,
     repairCheckerSha,
+    repairFromMacos = false,
     repairRound = 1,
     provider = DIAGNOSTIC.provider,
   } = options;
@@ -957,6 +958,15 @@ export async function runNativeCampaign(options) {
     assert.ok(
       verifiedRepairPolicy && sampleIds?.length === 1,
       "one v12 sample required for a verified correction",
+    );
+  if (repairFromMacos)
+    assert.ok(
+      repairInput &&
+        repairSourceSha &&
+        substituteMacos &&
+        provider === "lk" &&
+        sampleIds?.length === 1,
+      "cross-host correction requires an exact independently checked macOS delivery and a single authorized LK substitute",
     );
   if (repairSourceSha !== undefined) {
     assert.ok(repairInput, "repair source requires a tested draft");
@@ -1473,6 +1483,7 @@ export async function runNativeCampaign(options) {
           packageSetDigest,
           group: summary.group,
           plannedPlatform: summary.plannedPlatform,
+          repairFromMacos,
           sample,
           task,
           failureFeedbackPolicy:
@@ -2100,6 +2111,7 @@ if (
       "repair-input": { type: "string" },
       "repair-source-sha": { type: "string" },
       "repair-checker-sha": { type: "string" },
+      "repair-from-macos": { type: "boolean", default: false },
       "repair-round": { type: "string" },
       samples: { type: "string" },
       "substitute-macos": { type: "boolean", default: false },
@@ -2118,6 +2130,7 @@ if (
     repairInput: values["repair-input"],
     repairSourceSha: values["repair-source-sha"],
     repairCheckerSha: values["repair-checker-sha"],
+    repairFromMacos: values["repair-from-macos"],
     repairRound: Number(values["repair-round"] ?? 1),
     sampleIds: parseNativeSampleIds(values.samples),
     substituteMacos: values["substitute-macos"],

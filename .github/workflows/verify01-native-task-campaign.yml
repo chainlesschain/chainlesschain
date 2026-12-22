@@ -120,6 +120,10 @@ on:
         description: "Read the original delivery and checker from a full campaign"
         type: boolean
         default: false
+      repair_existing_macos:
+        description: "Correct an independently checked native macOS subset draft using its authorized Windows or Linux substitute entry"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -250,6 +254,7 @@ jobs:
           REPAIR_CHECKER_RUN: ${{ inputs.repair_existing_checker_run }}
           REPAIR_CHECKER_COMMIT: ${{ inputs.repair_existing_checker_commit }}
           REPAIR_FULL_DELIVERY: ${{ inputs.repair_existing_full_delivery && 'true' || 'false' }}
+          REPAIR_FROM_MACOS: ${{ inputs.repair_existing_macos && 'true' || 'false' }}
           SAMPLE_SELECTION: ${{ inputs.sample_ids }}
           PACKAGE_SET_SELECTION: ${{ inputs.package_set || 'latest' }}
           FETCH_DIAGNOSTICS: ${{ inputs.fetch_diagnostics && 'true' || 'false' }}
@@ -422,6 +427,7 @@ jobs:
             const verifiedRepair = !run && provider === "lk" && JSON.parse(packageBinding.bytes.toString("utf8")).lkFollowup?.promptPolicy === LK_VERIFIED_REPAIR_POLICY;
             const maxCorrections = verifiedRepair ? (nativeManifest.lkFollowup.maxCandidateCorrections ?? 1) : 0;
             if (repairRun && (!verifiedRepair || !ids || rows.length !== 1 || run)) throw new Error("resuming correction requires explicit samples, their original execution host and entry, and the LK verified repair profile");
+            if (process.env.REPAIR_FROM_MACOS === "true" && (!repairRun || !verifiedRepair || !substituteMacos || ids?.length !== 1 || rows.length !== 1 || !["windows", "linux"].includes(selected) || process.env.REPAIR_FULL_DELIVERY === "true")) throw new Error("cross-host correction requires one independently accepted native macOS subset sample and its authorized LK substitute entry");
             if (substituteMacos && process.env.REPAIR_FULL_DELIVERY === "true") {
               if (!candidate || ids.length !== 1 || repairCommit !== process.env.GITHUB_SHA || maxCorrections < 2) throw new Error("Full substitute recovery requires the same LK candidate campaign and a single interrupted sample");
               const {substitutedCampaignCells} = await import("./packages/cli/scripts/verify01-native-acceptance-report.mjs");
@@ -669,7 +675,7 @@ jobs:
         if: env.VERIFIED_REPAIR == 'true'
         uses: actions/download-artifact@v7
         with:
-          name: verify01-native-${{ env.REPAIR_ROUND == '3' && 'repair2-' || env.REPAIR_ROUND == '2' && 'repair-' || '' }}${{ inputs.sample_ids != '' && !inputs.repair_existing_full_delivery && 'subset-delivery' || 'delivery' }}-${{ matrix.cell_id }}-${{ inputs.repair_existing_commit || github.sha }}
+          name: verify01-native-${{ env.REPAIR_ROUND == '3' && 'repair2-' || env.REPAIR_ROUND == '2' && 'repair-' || '' }}${{ inputs.sample_ids != '' && !inputs.repair_existing_full_delivery && 'subset-delivery' || 'delivery' }}-${{ inputs.repair_existing_macos && format('darwin-{0}-{1}', matrix.entry, matrix.sample_ids) || matrix.cell_id }}-${{ inputs.repair_existing_commit || github.sha }}
           path: ${{ runner.temp }}/tested-draft/delivery
           github-token: ${{ github.token }}
           run-id: ${{ inputs.repair_existing_run || github.run_id }}
@@ -677,7 +683,7 @@ jobs:
         if: env.VERIFIED_REPAIR == 'true'
         uses: actions/download-artifact@v7
         with:
-          name: verify01-native-${{ env.REPAIR_ROUND == '3' && 'repair2-' || env.REPAIR_ROUND == '2' && 'repair-' || '' }}${{ inputs.sample_ids != '' && !inputs.repair_existing_full_delivery && 'subset-acceptance' || 'acceptance' }}-${{ matrix.cell_id }}-${{ inputs.repair_existing_checker_commit || inputs.repair_existing_commit || github.sha }}
+          name: verify01-native-${{ env.REPAIR_ROUND == '3' && 'repair2-' || env.REPAIR_ROUND == '2' && 'repair-' || '' }}${{ inputs.sample_ids != '' && !inputs.repair_existing_full_delivery && 'subset-acceptance' || 'acceptance' }}-${{ inputs.repair_existing_macos && format('darwin-{0}-{1}', matrix.entry, matrix.sample_ids) || matrix.cell_id }}-${{ inputs.repair_existing_checker_commit || inputs.repair_existing_commit || github.sha }}
           path: ${{ runner.temp }}/tested-draft/acceptance
           github-token: ${{ github.token }}
           run-id: ${{ inputs.repair_existing_checker_run || inputs.repair_existing_run || github.run_id }}
@@ -739,6 +745,7 @@ jobs:
           EXECUTION_SOURCE_SHA: ${{ github.sha }}
           REPAIR_SOURCE_SHA: ${{ inputs.repair_existing_commit }}
           REPAIR_CHECKER_SHA: ${{ inputs.repair_existing_checker_commit }}
+          REPAIR_FROM_MACOS: ${{ inputs.repair_existing_macos && 'true' || 'false' }}
           NATIVE_SAMPLES: ${{ matrix.sample_ids || inputs.sample_ids }}
           SUBSTITUTE_MACOS: ${{ matrix.substitute_platform && 'true' || 'false' }}
           FETCH_DIAGNOSTICS: ${{ inputs.fetch_diagnostics && 'true' || 'false' }}
@@ -752,6 +759,9 @@ jobs:
             fi
             if [[ -n "$REPAIR_CHECKER_SHA" ]]; then
               repair+=(--repair-checker-sha "$REPAIR_CHECKER_SHA")
+            fi
+            if [[ "$REPAIR_FROM_MACOS" == 'true' ]]; then
+              repair+=(--repair-from-macos)
             fi
           else
             repair=()

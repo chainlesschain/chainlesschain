@@ -1243,6 +1243,7 @@ export function testedDraft({
   packageSetDigest,
   group,
   plannedPlatform,
+  repairFromMacos = false,
   sample,
   task,
   failureFeedbackPolicy,
@@ -1250,6 +1251,14 @@ export function testedDraft({
   const sourceBytes = read(deliveryDir, "summary.json");
   const delivery = JSON.parse(sourceBytes);
   const acceptance = JSON.parse(read(acceptanceDir, "summary.json"));
+  if (repairFromMacos) {
+    assert.equal(plannedPlatform, "darwin");
+    assert.match(group, /^(?:win32|linux)-(?:cli|vscode|jetbrains)$/u);
+  }
+  const sourceGroup = repairFromMacos
+    ? group.replace(/^(?:win32|linux)-/u, "darwin-")
+    : group;
+  const sourcePlannedPlatform = repairFromMacos ? undefined : plannedPlatform;
   assert.equal(
     acceptance.schema,
     "chainlesschain.verify01-native-task-acceptance/v1",
@@ -1270,8 +1279,8 @@ export function testedDraft({
     assert.equal(record.projectCommit, projectCommit);
     assert.equal(record.planDigest, planDigest);
     assert.equal(record.packageSetDigest, packageSetDigest);
-    assert.equal(record.group, group);
-    assert.equal(record.plannedPlatform, plannedPlatform);
+    assert.equal(record.group, sourceGroup);
+    assert.equal(record.plannedPlatform, sourcePlannedPlatform);
     assert.deepEqual(record.selectedSampleIds, [sample.id]);
     assert.equal(record.samples.length, 1);
     assert.equal(record.samples[0].sampleId, sample.id);
@@ -1361,6 +1370,7 @@ export function testedDraft({
           }
         : {}),
       sourceSummaryDigest: acceptance.sourceSummaryDigest,
+      ...(repairFromMacos ? { sourceGroup } : {}),
       checkReceiptDigest: row.check.receiptDigest,
       failureCode: failure.code,
       stage: failure.stage,

@@ -2095,6 +2095,61 @@ describe("ReadFileLoopGuard recovery", () => {
     expect(page.content).toContain(lines[119]);
   });
 
+  it("finishes a character-clipped literal edit readback only inside the visible original window", () => {
+    const { guard, read } = fixture({ maxChars: 16000 });
+    const file = "/work/report.md";
+    const lines = Array.from(
+      { length: 120 },
+      (_, i) =>
+        `    value-${String(i + 1).padStart(3, "0")}: ${"x".repeat(40)}`,
+    );
+    const content = lines.join("\n");
+    const wanted = lines.slice(40, 120);
+    wanted[79] = `  ${wanted[79].trimStart()}`;
+    guard.invalidateFile(file, undefined, { version: "v1" });
+    const { recoveryRead } = guard.literalEditRecovery(
+      file,
+      "v1",
+      content,
+      wanted.join("\n"),
+      0,
+    );
+    const first = read(
+      recoveryRead,
+      content,
+      "v1",
+      2048 + 2 + 40 * (lines[40].length + 2),
+    );
+    expect(first.readRecovery.action).toBe("edit-anchor-refresh");
+    expect(first.range.endLine).toBeLessThan(120);
+    const tail = first.nextRead;
+    expect(tail).toMatchObject({
+      offset: first.range.endLine + 1,
+      limit: 120 - first.range.endLine,
+      fileVersion: "v1",
+    });
+    expect(guard.canRecoverEdit(file, tail)).toBe(false);
+    guard.observeVisibleMessages([
+      { role: "tool", content: { ...first, content: "changed" } },
+    ]);
+    expect(guard.canRecoverEdit(file, tail)).toBe(false);
+    guard.observeVisibleMessages([{ role: "tool", content: first }]);
+    expect(guard.hasLiteralEditRecovery).toBe(true);
+    expect(guard.canRecoverEdit(file, recoveryRead)).toBe(false);
+    expect(guard.canRecoverEdit(file, { ...tail, limit: tail.limit + 1 })).toBe(
+      false,
+    );
+    expect(guard.canRecoverEdit(file, { ...tail, fileVersion: "v2" })).toBe(
+      false,
+    );
+    expect(guard.continuationReads(file, tail)).toContainEqual(tail);
+    const last = read(tail, content);
+    expect(last.readRecovery.action).toBe("edit-anchor-refresh");
+    expect(last.range.endLine).toBe(120);
+    expect(last.content).toContain(lines[119]);
+    expect(guard.canRecoverEdit(file, tail)).toBe(false);
+  });
+
   it("uses only consistent, unique context on a long saved revision", () => {
     const { guard, read } = fixture({ maxChars: 16000 });
     const path = "/work/report.md";

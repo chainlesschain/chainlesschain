@@ -2135,6 +2135,36 @@ test("a macOS substitute correction keeps both its planned and execution host", 
   );
 });
 
+test("an explicit cross-host correction reuses the independently checked native macOS draft", (t) => {
+  const { options } = fixture(t, "candidate");
+  const deliveryPath = path.join(options.deliveryDir, "summary.json");
+  const acceptancePath = path.join(options.acceptanceDir, "summary.json");
+  const delivery = JSON.parse(fs.readFileSync(deliveryPath, "utf8"));
+  const acceptance = JSON.parse(fs.readFileSync(acceptancePath, "utf8"));
+  delivery.group = acceptance.group = "darwin-jetbrains";
+  const bytes = JSON.stringify(delivery);
+  acceptance.sourceSummaryDigest = hash(bytes);
+  fs.writeFileSync(deliveryPath, bytes);
+  fs.writeFileSync(acceptancePath, JSON.stringify(acceptance));
+  const substitute = {
+    ...options,
+    group: "win32-jetbrains",
+    plannedPlatform: "darwin",
+    repairFromMacos: true,
+  };
+  const draft = testedDraft(substitute);
+  assert.equal(draft.evidence.sourceGroup, "darwin-jetbrains");
+  assert.equal(
+    draft.evidence.sourceSummaryDigest,
+    acceptance.sourceSummaryDigest,
+  );
+  assert.throws(() => testedDraft({ ...substitute, repairFromMacos: false }));
+  assert.throws(() => testedDraft({ ...substitute, group: "linux-vscode" }));
+  assert.throws(() =>
+    testedDraft({ ...substitute, plannedPlatform: undefined }),
+  );
+});
+
 test("a corrected result must be bound to its failed first-pass receipt", () => {
   const prior = {
       sampleId: "verify-09",
