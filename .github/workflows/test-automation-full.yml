@@ -229,9 +229,11 @@ jobs:
   # 创建Issue如果测试失败
   create-issue-on-failure:
     needs: [docs-scope, run-all-tests]
-    if: ${{ needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' && (failure()) }}
+    if: ${{ needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'false' && failure() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     name: Create Issue on Failure
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
 
     steps:
       - uses: actions/github-script@v8

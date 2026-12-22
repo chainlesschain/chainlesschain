@@ -35,6 +35,38 @@ const cliWindowsSandboxContractTests = [
   "__tests__/unit/windows-sandbox-adapter-temp-root.test.js",
 ];
 
+test("fork pull requests retain test results without attempting write-only PR notifications", () => {
+  const workflows = path.join(repoRoot, ".github", "workflows");
+  const sameRepository =
+    "github.event.pull_request.head.repo.full_name == github.repository";
+  for (const file of fs
+    .readdirSync(workflows)
+    .filter((name) => name.endsWith(".yml"))) {
+    const source = fs.readFileSync(path.join(workflows, file), "utf8");
+    if (!/^  pull_request:/m.test(source)) continue;
+    // Inspect the complete job section so notification-only jobs may place
+    // the same repository condition at either the job or step boundary.
+    for (const job of source.split(/^  [\w-]+:\s*$/m)) {
+      for (const step of job.split(/^      - /m).slice(1)) {
+        if (
+          !/github\.rest\.issues\.(?:createComment|updateComment|deleteComment)\(/u.test(
+            step,
+          )
+        )
+          continue;
+        const jobCondition = job.split(/^    steps:\s*$/m, 1)[0];
+        const stepCondition = step.split(/^        with:\s*$/m, 1)[0];
+        assert.ok(
+          [jobCondition, stepCondition].some((section) =>
+            section.includes(sameRepository),
+          ),
+          `${file}: PR write step must respect fork token permissions`,
+        );
+      }
+    }
+  }
+});
+
 function extractNodeVerdict(workflow, stepName) {
   const escapedStepName = stepName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = workflow.match(
