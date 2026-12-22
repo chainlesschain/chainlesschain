@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Locate unique indentation mismatches in failed literal edits, preserve exact matching for writes, and identify skipped source ranges.
 - Settle approval cancellation as an interrupted turn in CLI and IDE streams. Report incomplete directory searches with retained result counts.
 - Return earlier draft preflight verdicts, concise numeric assertion differences, and fixed diagnostics for missing object methods and expected exceptions that were never thrown. Preserve verified passing-case counts in the optional correction feedback policy.
+- Honor an authorized, version-bound `recoveryRead` during read-loop recovery when its exact tool result remains visible, including recovery of evicted source and complete saved statements.
 
 ### Fixed - cc CLI 0.166.196 (candidate, 2026-12-22)
 

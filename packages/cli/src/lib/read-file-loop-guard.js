@@ -491,10 +491,7 @@ export class ReadFileLoopGuard {
       retain(value);
       const id = message.tool_call_id;
       if (typeof id === "string" && id.length <= 256)
-        visibleTools.set(
-          id,
-          visibleTools.has(id) || !value?.readSpan ? null : value,
-        );
+        visibleTools.set(id, visibleTools.has(id) ? null : value);
       const pending = this.pendingSearches.get(message.tool_call_id);
       if (pending) {
         // Compaction may omit a whole tool batch or shorten a page. Only
@@ -521,6 +518,18 @@ export class ReadFileLoopGuard {
     }
     this.pendingSearches.clear();
     for (const [key, entry] of this.progress) {
+      for (const [cursor, offer] of entry.recoveryOffers ?? []) {
+        const visible = visibleTools.get(offer.toolCallId);
+        if (
+          visible?.path === entry.summary?.path &&
+          visible.fileVersion === entry.fileVersion &&
+          visible.readRecovery?.action === "use-findings" &&
+          visible.contentOmitted === true &&
+          isDeepStrictEqual(visible.recoveryRead, offer.cursor)
+        )
+          offer.visible = true;
+        else entry.recoveryOffers.delete(cursor);
+      }
       let delivered = false;
       let undelivered = 0;
       for (const pending of entry.pendingPages) {
@@ -860,6 +869,48 @@ export class ReadFileLoopGuard {
     );
   }
 
+  // A recoveryRead offered by the authorized reader is also a precise
+  // continuation. Require the actual tool result to survive provider context
+  // selection and consume the exact offer before reading the file again.
+  recordRecoveryRead(entry, filePath, cursor, toolCallId) {
+    if (
+      typeof toolCallId === "string" &&
+      toolCallId.length > 0 &&
+      toolCallId.length <= 256 &&
+      typeof cursor.fileVersion === "string" &&
+      cursor.fileVersion === entry.fileVersion &&
+      boundedSection(cursor.offset, cursor.limit) &&
+      this.progress.get(keyFor(filePath, cursor)) === entry
+    ) {
+      const offers = (entry.recoveryOffers ??= new Map());
+      offers.set(cursorKey(filePath, cursor), {
+        cursor: { ...cursor },
+        toolCallId,
+        visible: false,
+      });
+      if (offers.size > MAX_DELIVERY_SEARCH_OBSERVATIONS)
+        offers.delete(offers.keys().next().value);
+    }
+  }
+
+  get hasOfferedRecoveryRead() {
+    return [...this.progress.values()].some(
+      (entry) => entry.recoveryOffers?.size > 0,
+    );
+  }
+
+  canFollowRecoveryRead(filePath, args) {
+    const entry = this.progress.get(keyFor(filePath, args));
+    return (
+      entry?.recoveryOffers?.get(cursorKey(filePath, args))?.visible === true
+    );
+  }
+
+  consumeRecoveryRead(filePath, args) {
+    const entry = this.progress.get(keyFor(filePath, args));
+    entry?.recoveryOffers?.delete(cursorKey(filePath, args));
+  }
+
   // Recovery can point back to an existing tool result without granting a
   // read. Coverage counters and excerpts alone cannot establish visibility.
   visibleReadRange(filePath, args) {
@@ -977,6 +1028,10 @@ export class ReadFileLoopGuard {
   // even when there are no search hits for this file.
   continuationReads(filePath, args) {
     const reads = this.searchRecoveryReads(filePath, args.offset);
+    const offers = this.progress.get(keyFor(filePath, args))?.recoveryOffers;
+    for (const offer of offers?.values() ?? []) {
+      if (offer.visible) reads.unshift({ ...offer.cursor });
+    }
     const edit = this.verifiedWrites.get(keyFor(filePath, args));
     if (edit?.request && !edit.consumed) reads.unshift({ ...edit.request });
     const editTail = this.visibleReadTail(filePath, edit?.tail);
@@ -1087,6 +1142,7 @@ export class ReadFileLoopGuard {
   ) {
     const key = keyFor(filePath, args);
     let entry = this.progress.get(key);
+    this.consumeRecoveryRead(filePath, args);
     const finishingSaved = this.canFinishSavedRead(filePath, args);
     if (finishingSaved) delete entry.savedTail;
     const savedReadback =
@@ -1157,6 +1213,7 @@ export class ReadFileLoopGuard {
           !wouldOmitReadFileContent(exact)
         ) {
           saved.section = cursorKey(filePath, recoveryRead);
+          this.recordRecoveryRead(entry, filePath, recoveryRead, toolCallId);
           return {
             path: filePath,
             fileVersion,
@@ -1461,6 +1518,8 @@ export class ReadFileLoopGuard {
                 path: filePath,
                 offset: explicitRange ? page.range.startLine : 1,
                 limit: 80,
+                fileVersion,
+                encoding: page.encoding ?? args.encoding ?? "utf8",
                 ...(args.hashed === true ? { hashed: true } : {}),
                 ...(args.raw === true ? { raw: true } : {}),
               };
@@ -1495,11 +1554,14 @@ export class ReadFileLoopGuard {
           const canRecover =
             !visibleRange &&
             validRecoveryPage &&
+            !this.isPageVisible(recoveryPage) &&
             (!recoveryCovered ||
               ((entry.rereads.size < 3 || independentRecovery) &&
                 !entry.rereads.has(
                   rereadFingerprint(recoveryPage.readSpan, recoveryRestoring),
                 )));
+          if (canRecover)
+            this.recordRecoveryRead(entry, filePath, recoveryRead, toolCallId);
           return {
             path: filePath,
             fileVersion,
@@ -1927,7 +1989,8 @@ export class ReadFileLoopGuard {
     if (
       this.canRecoverEdit(filePath, args) ||
       this.canFollowSearch(filePath, args) ||
-      this.canFollowVisiblePage(filePath, args)
+      this.canFollowVisiblePage(filePath, args) ||
+      this.canFollowRecoveryRead(filePath, args)
     )
       return true;
     const entry = this.progress.get(keyFor(filePath, args));

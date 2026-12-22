@@ -2242,6 +2242,84 @@ it.each(["cli", "vscode", "jetbrains"])(
 );
 
 it.each(["cli", "vscode", "jetbrains"])(
+  "honors the exact bounded recoveryRead presented during %s hard recovery",
+  async (entry) => {
+    vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);
+    const file = "test.js";
+    const rows = Array.from(
+      { length: 32 },
+      (_, i) => `const row${i} = { 'kind': true, };`,
+    );
+    const source = rows.join("\n");
+    const original = ReadFileLoopGuard.prototype.read;
+    vi.spyOn(ReadFileLoopGuard.prototype, "read").mockImplementationOnce(
+      function (args, info, readPage, advance) {
+        // Recreate the two delivered versions of the same range before the
+        // provider evicts them. The next read is the actual authorized tool.
+        for (const request of [
+          { ...args, offset: undefined, limit: undefined },
+          args,
+        ]) {
+          const page = original.call(this, request, info, readPage, advance);
+          this.observeVisibleMessages([{ role: "tool", content: page }]);
+          this.observeVisibleMessages([]);
+        }
+        this.repeatedBatches = 1;
+        return original.call(this, args, info, readPage, advance);
+      },
+    );
+    const call = (id, args) => ({
+      id,
+      type: "function",
+      function: { name: "read_file", arguments: JSON.stringify(args) },
+    });
+    const batch = (...tool_calls) => ({
+      role: "assistant",
+      content: "",
+      tool_calls,
+    });
+    let cursor;
+    replies = [
+      write(file, source),
+      batch(call("offer", { path: file, offset: 1, limit: 80 })),
+      (request) => {
+        const offer = JSON.parse(
+          request.messages.find((m) => m.tool_call_id === "offer").content,
+        );
+        cursor = offer.recoveryRead;
+        expect(cursor).toMatchObject({
+          offset: 1,
+          limit: 16,
+          fileVersion: expect.any(String),
+        });
+        expect(request.tools.map((tool) => tool.function.name)).toContain(
+          "read_file",
+        );
+        return batch(
+          call("changed-bound", { ...cursor, limit: 17 }),
+          call("follow-bound", { ...cursor, path: file, encoding: undefined }),
+          call("used-bound", cursor),
+        );
+      },
+    ];
+    const { events } = await drive(15);
+    const result = (id) =>
+      events.find(
+        (event) => event.type === "tool-result" && event.tool_use_id === id,
+      )?.result;
+    expect(result("changed-bound")).toMatchObject({
+      code: "CC_TOOL_RECOVERY_PAUSED",
+      nextReads: [cursor],
+    });
+    expect(result("follow-bound").content).toBe(rows.slice(0, 16).join("\n"));
+    expect(result("used-bound")).toMatchObject({
+      code: "CC_TOOL_RECOVERY_PAUSED",
+    });
+    expect(result("used-bound").content).toBeUndefined();
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
   "leaves a long %s draft untouched and offers one authorized read on a missing literal",
   async (entry) => {
     vi.stubEnv("CC_VERIFY01_RECOVERY_ENTRY", entry);

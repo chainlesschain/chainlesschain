@@ -17,12 +17,14 @@ function fixture({ maxChars: defaultMaxChars = 2600 } = {}) {
     content = document,
     version = "v1",
     maxChars = defaultMaxChars,
+    toolCallId,
   ) => {
     const request = { path: "/work/report.md", ...args };
     const info = {
       filePath: request.path,
       fileVersion: version,
       maxChars,
+      toolCallId,
     };
     const page = (options, budget = maxChars) =>
       buildReadFilePage(content, options, {
@@ -1013,6 +1015,99 @@ describe("ReadFileLoopGuard recovery", () => {
       document.split("\n").slice(2, 6).join("\n").slice(5),
     );
   });
+
+  it.each([
+    "visible",
+    "absent",
+    "wrong-id",
+    "changed",
+    "duplicate",
+    "new-version",
+  ])(
+    "admits only a current exact recovery offer from the authorized tool (%s)",
+    (kind) => {
+      const { guard, read } = fixture({ maxChars: 16000 });
+      const path = "/work/rows.js";
+      const args = { path, offset: 1, limit: 80 };
+      const source = Array.from(
+        { length: 32 },
+        (_, i) => `const row${i} = { 'kind': true, };`,
+      ).join("\n");
+      guard.observeVisibleMessages([]);
+      for (const request of [{ path }, args]) {
+        const page = read(request, source);
+        guard.observeVisibleMessages([{ role: "tool", content: page }]);
+        guard.observeVisibleMessages([]);
+      }
+      const result = read(args, source, "v1", 16000, "authorized-read");
+      const cursor = result.recoveryRead;
+      expect(cursor).toMatchObject({
+        offset: 1,
+        limit: 16,
+        fileVersion: "v1",
+        encoding: "utf8",
+      });
+      expect(guard.hasOfferedRecoveryRead).toBe(true);
+      expect(guard.canFollowRecoveryRead(path, cursor)).toBe(false);
+      const message = {
+        role: "tool",
+        tool_call_id: "authorized-read",
+        content: result,
+      };
+      if (kind === "new-version") guard.invalidateFile(path, "v2");
+      const selected =
+        kind === "absent"
+          ? []
+          : kind === "wrong-id"
+            ? [{ ...message, tool_call_id: "other" }]
+            : kind === "duplicate"
+              ? [message, message]
+              : kind === "changed"
+                ? [
+                    {
+                      ...message,
+                      content: {
+                        ...result,
+                        recoveryRead: { ...cursor, limit: 17 },
+                      },
+                    },
+                  ]
+                : [message];
+      guard.observeVisibleMessages(selected);
+      if (kind !== "visible") {
+        expect(guard.canFollowRecoveryRead(path, cursor)).toBe(false);
+        expect(guard.hasOfferedRecoveryRead).toBe(false);
+        guard.observeVisibleMessages([message]);
+        expect(guard.canFollowRecoveryRead(path, cursor)).toBe(false);
+        return;
+      }
+      expect(guard.canFollowRecoveryRead(path, cursor)).toBe(true);
+      expect(
+        guard.canFollowRecoveryRead(path, { ...cursor, encoding: undefined }),
+      ).toBe(true);
+      for (const alteration of [
+        { offset: 2 },
+        { limit: 17 },
+        { fileVersion: undefined },
+        { encoding: "utf16le" },
+        { raw: true },
+        { hashed: true },
+        { column: 2 },
+      ])
+        expect(
+          guard.canFollowRecoveryRead(path, { ...cursor, ...alteration }),
+        ).toBe(false);
+      expect(guard.canFollowRecoveryRead("/work/another.js", cursor)).toBe(
+        false,
+      );
+      const recovered = read(cursor, source);
+      expect(recovered.content).toBe(
+        source.split("\n").slice(0, 16).join("\n"),
+      );
+      expect(guard.canFollowRecoveryRead(path, cursor)).toBe(false);
+      expect(guard.hasOfferedRecoveryRead).toBe(false);
+    },
+  );
 
   it.each(["js", "txt"])(
     "does not suggest cutting a %s container that would be withheld or expanded",

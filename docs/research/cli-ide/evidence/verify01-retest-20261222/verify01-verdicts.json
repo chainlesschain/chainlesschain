@@ -178,8 +178,8 @@
   },
   "requests": {
     "file": "verify01-usage.csv",
-    "rows": 2082,
-    "lfDigest": "sha256:1c912907650bdc8970c82871b4b24dd659f03754ab4e2aaae078107a7d8401be"
+    "rows": 2240,
+    "lfDigest": "sha256:9ef133f834be0105030959da9c12de15862fffc21941b9555b0b5943ce64cf48"
   },
   "rounds": [
     {
@@ -221,8 +221,8 @@
       ],
       "unresolved": [],
       "externalAttempts": 12,
-      "requests": 955,
-      "knownUsage": 953,
+      "requests": 1027,
+      "knownUsage": 1025,
       "ready": 21,
       "medianReadyMs": 872227,
       "scoredPreflights": {
@@ -290,11 +290,11 @@
       "planned": 9,
       "scoring": {
         "passed": 5,
-        "failed": 2,
-        "scored": 7,
+        "failed": 3,
+        "scored": 8,
         "external": 0,
-        "pending": 2,
-        "rate": 0.7142857142857143
+        "pending": 1,
+        "rate": 0.625
       },
       "cumulative": {
         "passed": 16,
@@ -304,20 +304,20 @@
         "pending": 1,
         "rate": 0.7619047619047619
       },
-      "failed": ["first-run-linux-cli", "verify-03"],
+      "failed": ["first-run-darwin-vscode", "first-run-linux-cli", "verify-03"],
       "unresolved": [],
       "externalAttempts": 0,
-      "requests": 334,
-      "knownUsage": 334,
-      "ready": 7,
-      "medianReadyMs": 775054,
+      "requests": 420,
+      "knownUsage": 418,
+      "ready": 8,
+      "medianReadyMs": 752157.5,
       "scoredPreflights": {
-        "eligible": 7,
-        "checked": 2,
+        "eligible": 8,
+        "checked": 3,
         "pairedPass": 1,
-        "pairedFail": 1,
+        "pairedFail": 2,
         "falseRejections": 0,
-        "detected": 1,
+        "detected": 2,
         "uncheckedReasons": {
           "image-not-pinned": 5
         }
@@ -325,13 +325,13 @@
     },
     {
       "round": 3,
-      "planned": 2,
+      "planned": 3,
       "scoring": {
         "passed": 2,
         "failed": 0,
         "scored": 2,
         "external": 0,
-        "pending": 0,
+        "pending": 1,
         "rate": 1
       },
       "cumulative": {
@@ -1910,6 +1910,48 @@
       "outcome": "passed"
     },
     {
+      "run": "51155834341",
+      "id": "verify-36",
+      "task": "verify-36",
+      "round": 0,
+      "platform": "win32",
+      "entry": "jetbrains",
+      "plannedPlatform": "darwin",
+      "plannedGroup": "darwin-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17593141149,
+        "digest": "sha256:7139e33446387b0b51232246b21f3c37afd2d714bc14aa966727fcca0a62a89c",
+        "files": [
+          "sha256:7e27bc4de5c7e3043865bb703c8995cbc3578e0a83296b4f59551c01ed4a36c9"
+        ],
+        "summaryDigest": "sha256:3467a7a3623d59014531b3896786450e7dc94770755c8fdca02f741590b73b84",
+        "readyMs": 2048636,
+        "elapsedMs": 2048636,
+        "changed": true,
+        "requestsBeforeWrite": 10
+      },
+      "usage": {
+        "physical": 72,
+        "verifiedUsage": 72,
+        "verifiedKnownTokens": 1927086,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": null,
+      "outcome": null
+    },
+    {
       "run": "51155887301",
       "id": "first-run-darwin-vscode",
       "task": "verify-08",
@@ -2937,6 +2979,78 @@
       "code": "CANDIDATE_REGRESSION"
     },
     {
+      "run": "51161925395",
+      "id": "first-run-darwin-vscode",
+      "task": "verify-08",
+      "round": 2,
+      "platform": "linux",
+      "entry": "vscode",
+      "plannedPlatform": "darwin",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17593555037,
+        "digest": "sha256:af06d3a5b047e879c991aa7c6237d5e00eeb2269bf86ab5c4f24543515d4642e",
+        "files": [
+          "sha256:0ba0419f6224b546355abe6cbc5af855ae3f86870a7fe62405c651fa20026ae4"
+        ],
+        "summaryDigest": "sha256:acc024080b290d767b25c92359dacc0465aa607babda8011ef24a2170fa07e61",
+        "readyMs": 678653,
+        "elapsedMs": 678653,
+        "changed": true,
+        "requestsBeforeWrite": 14,
+        "feedback": {
+          "policy": "public-failure-callsites-v4",
+          "previousDelivery": 17589884466,
+          "previousAcceptance": 17590088367,
+          "check": "sha256:b328b4f38ddca64af8b5d102d0ba0c3f6b939ef071589c5bdf3f3f7e6c0d5bbc",
+          "passedCases": [1],
+          "failureCodeVisible": true,
+          "messagesVisible": [true, true]
+        }
+      },
+      "usage": {
+        "physical": 71,
+        "verifiedUsage": 71,
+        "verifiedKnownTokens": 2218412,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "candidate-failed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 56343,
+        "checkMs": 17065,
+        "measuredChecks": 3,
+        "verdictCount": 3,
+        "issue": "CANDIDATE_BEHAVIOR_NOT_DETECTED"
+      },
+      "acceptance": {
+        "run": "51161925395",
+        "id": 17590954001,
+        "digest": "sha256:9409ae8c525a8081495a89521005c85e2fdf35dc747910cf4fe284c87b43d22a",
+        "deliverySummary": "sha256:acc024080b290d767b25c92359dacc0465aa607babda8011ef24a2170fa07e61",
+        "checkedFiles": [
+          "sha256:0ba0419f6224b546355abe6cbc5af855ae3f86870a7fe62405c651fa20026ae4"
+        ],
+        "previousCheck": "sha256:b328b4f38ddca64af8b5d102d0ba0c3f6b939ef071589c5bdf3f3f7e6c0d5bbc",
+        "firstPassCheck": "sha256:583371b62fc7fa15ddf63192907d27ff46b43e2abd7e8e2c1b65d4868f9297bb",
+        "summaryDigest": "sha256:20b8478d4846f23d10566176bd5fe04f74a65d3360a8df8b8ac58c2bc78fa1dd",
+        "setup": "sha256:fba36fb61cef6a40c59cbb314fbc945fc277da9b3b71214be0708018b426596d",
+        "check": "sha256:060b6015d56553fe6724562968640ecee1ab77a135121ece96f18ca8ee9bdcf9",
+        "previousSource": "sha256:de6d4057d9ab7690f1ba7e6bf1c510787fcb3e72fb26fa5966f822e89ad2560b",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "mutation",
+        "assertionFailures": 0,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "mutation",
+      "code": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+    },
+    {
       "run": "51075036842",
       "id": "first-run-linux-cli",
       "task": "verify-04",
@@ -3210,6 +3324,58 @@
         "eligible": false
       },
       "outcome": "passed"
+    },
+    {
+      "run": "51163529908",
+      "id": "verify-08",
+      "task": "verify-08",
+      "round": 2,
+      "platform": "linux",
+      "entry": "vscode",
+      "plannedPlatform": "darwin",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17592318280,
+        "digest": "sha256:32268daec5a5a9603aabe0cd887b04cd50e767566c55936af52f26b584b2c691",
+        "files": [
+          "sha256:2cab34ea1fab60ee7654e8a361c9d548a78e1c13804a4ba90a71e94d5b5ce9c2"
+        ],
+        "summaryDigest": "sha256:4190cd14e3efff5c852e3ebb938eea17d54331488af019f3b625f0bedb18b896",
+        "readyMs": null,
+        "elapsedMs": 264216,
+        "changed": true,
+        "requestsBeforeWrite": 8,
+        "feedback": {
+          "policy": "public-failure-callsites-v4",
+          "previousDelivery": 17588409825,
+          "previousAcceptance": 17590298972,
+          "check": "sha256:9eb548b1f1a25347551f89c026c78b8a59b54e74c52d3e8140260ccff8841881",
+          "passedCases": [],
+          "failureCodeVisible": true,
+          "messagesVisible": [true]
+        }
+      },
+      "usage": {
+        "physical": 15,
+        "verifiedUsage": 13,
+        "verifiedKnownTokens": 265702,
+        "unknownUsageIds": [12, 15]
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "candidate-failed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 59204,
+        "checkMs": 1810,
+        "measuredChecks": 1,
+        "verdictCount": 1,
+        "issue": "CANDIDATE_ASSERTION_FAILED"
+      },
+      "acceptance": null,
+      "outcome": null,
+      "stage": "broker"
     },
     {
       "run": "51075103894",
@@ -3573,45 +3739,5 @@
     "build": "51069929503",
     "commit": "038279ad945820a432df7ee8c1acf1bb1a02c00a"
   },
-  "pendingAttempts": [
-    {
-      "run": "51155834341",
-      "id": "verify-36",
-      "round": 0,
-      "entry": "jetbrains",
-      "platform": "win32",
-      "plannedPlatform": "darwin",
-      "job": 157992007996,
-      "status": "in_progress",
-      "stage": "Native generation",
-      "previousDelivery": null,
-      "previousAcceptance": null
-    },
-    {
-      "run": "51161925395",
-      "id": "first-run-darwin-vscode",
-      "round": 2,
-      "entry": "vscode",
-      "platform": "linux",
-      "plannedPlatform": "darwin",
-      "job": 158012667470,
-      "status": "in_progress",
-      "stage": "Native correction",
-      "previousDelivery": 17589884466,
-      "previousAcceptance": 17590088367
-    },
-    {
-      "run": "51163529908",
-      "id": "verify-08",
-      "round": 2,
-      "entry": "vscode",
-      "platform": "linux",
-      "plannedPlatform": "darwin",
-      "job": 158014718630,
-      "status": "queued",
-      "stage": "Workflow setup",
-      "previousDelivery": 17588409825,
-      "previousAcceptance": 17590298972
-    }
-  ]
+  "pendingAttempts": []
 }

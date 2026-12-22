@@ -6145,8 +6145,10 @@ async function executeToolInner(
           if (
             args.fileVersion !== undefined &&
             args.fileVersion !== fileVersion
-          )
+          ) {
+            readFileLoopGuard?.consumeRecoveryRead(filePath, args);
             return changedReadVersion();
+          }
           if (fileStat.size > MAX_READ_FILE_BYTES) {
             if (
               args.raw === true &&
@@ -17797,7 +17799,8 @@ export async function* agentLoop(messages, options) {
     const pageRecoveryAvailable =
       readToolRecoveryPaused &&
       (readFileLoopGuard.hasVisiblePageContinuation ||
-        readFileLoopGuard.hasLiteralEditRecovery);
+        readFileLoopGuard.hasLiteralEditRecovery ||
+        readFileLoopGuard.hasOfferedRecoveryRead);
     if (newProgressIntervention) {
       lastTaskProgressIntervention = progressIntervention.key;
       // Reuse the existing warning event so CLI, REPL and IDE clients all show
@@ -18114,7 +18117,7 @@ export async function* agentLoop(messages, options) {
               ? "Repeated local inspection returned the same evidence. Use the retained findings to make the requested file change, verify the saved work, or report the precise missing fact. Searches and directory listings are paused for this turn."
               : "Repeated file reads returned the same evidence. Use the retained findings to choose a concrete next action or a focused search. Do not claim the task is complete merely because the file was read.") +
             (cursorReadAvailable
-              ? " For this turn, read_file only accepts an exact cursor from a visible unfinished page, retained search result or failed edit. Reuse nextRead or recoveryRead unchanged, including its file version and range."
+              ? " For this turn, read_file only accepts an exact cursor from a visible unfinished page, retained search result, bounded recovery read or failed edit. Reuse nextRead or recoveryRead unchanged, including its file version and range."
               : readToolRecoveryPaused
                 ? " Normal file reads are paused for this turn."
                 : ""),
@@ -19575,6 +19578,10 @@ export async function* agentLoop(messages, options) {
           !(
             continuationPath &&
             (readFileLoopGuard.canFollowSearch(continuationPath, toolArgs) ||
+              readFileLoopGuard.canFollowRecoveryRead(
+                continuationPath,
+                toolArgs,
+              ) ||
               readFileLoopGuard.canFollowVisiblePage(
                 continuationPath,
                 toolArgs,
