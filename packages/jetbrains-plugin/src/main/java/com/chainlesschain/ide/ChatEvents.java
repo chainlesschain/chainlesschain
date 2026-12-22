@@ -228,6 +228,8 @@ public final class ChatEvents {
                 explanation = PREFLIGHT_FIXTURE_REASONS.get(category);
             if ("CANDIDATE_ASSERTION_FAILED".equals(code) && "length-property-missing".equals(category))
                 explanation = "The value has no length property. Check the return shape and intended collection or count.";
+            if ("CANDIDATE_ASSERTION_FAILED".equals(code) && "expected-error-not-thrown".equals(category))
+                explanation = "The function returned without throwing. Check that the fixture reaches the intended rejection path.";
             if (explanation != null) detail = " " + explanation;
         }
         if ("CANDIDATE_ASSERTION_FAILED".equals(code) && issue.get("lengths") instanceof Map<?, ?> lengths

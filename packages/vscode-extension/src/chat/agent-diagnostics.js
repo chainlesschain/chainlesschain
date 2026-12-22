@@ -73,6 +73,10 @@ const PREFLIGHT_ASSERTION_REASONS = new Map([
     "length-property-missing",
     "The value has no length property. Check the return shape and intended collection or count.",
   ],
+  [
+    "expected-error-not-thrown",
+    "The function returned without throwing. Check that the fixture reaches the intended rejection path.",
+  ],
 ]);
 const PROVIDER_STREAM_REASONS = {
   quota_exhausted: "The model provider reported that its quota is exhausted.",

@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Preserve versioned file-read boundaries, complete JSON records, and bounded continuations when a saved draft or edit readback is clipped.
 - Locate unique indentation mismatches in failed literal edits, preserve exact matching for writes, and identify skipped source ranges.
 - Settle approval cancellation as an interrupted turn in CLI and IDE streams. Report incomplete directory searches with retained result counts.
-- Return earlier draft preflight verdicts, concise numeric assertion differences, and a fixed diagnostic for missing object methods called directly by the candidate. Preserve verified passing-case counts in the optional correction feedback policy.
+- Return earlier draft preflight verdicts, concise numeric assertion differences, and fixed diagnostics for missing object methods and expected exceptions that were never thrown. Preserve verified passing-case counts in the optional correction feedback policy.
 
 ### Fixed - cc CLI 0.166.196 (candidate, 2026-12-22)
 

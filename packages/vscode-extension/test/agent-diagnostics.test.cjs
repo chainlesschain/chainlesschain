@@ -128,6 +128,12 @@ test("the chat panel shows public preflight reasons for the matching failure typ
     ],
     ["CANDIDATE_EXECUTION_FAILED", "length-property-missing", ""],
     [
+      "CANDIDATE_ASSERTION_FAILED",
+      "expected-error-not-thrown",
+      "The function returned without throwing. Check that the fixture reaches the intended rejection path.",
+    ],
+    ["CANDIDATE_EXECUTION_FAILED", "expected-error-not-thrown", ""],
+    [
       "CANDIDATE_EXECUTION_FAILED",
       "property-receiver-missing",
       "The test read a property of a null or undefined value. Check the lookup or fixture.",

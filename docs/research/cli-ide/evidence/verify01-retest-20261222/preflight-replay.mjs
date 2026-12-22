@@ -72,6 +72,54 @@ assert.doesNotMatch(
   /store\.readSession/u,
 );
 console.log(substituteRepair.acceptance.id, substituteIssue.reason);
+const throwRepair = attempts.find(
+  (a) => a.id === "verify-08" && a.round === 1 && a.acceptance,
+);
+assert.equal(throwRepair.platform, "linux");
+assert.equal(throwRepair.plannedPlatform, "darwin");
+const throwCheck = open(
+  throwRepair,
+  throwRepair.acceptance,
+)("verify-08/result.json").check;
+const throwIssue = candidatePreflightIssue(
+  candidateExecutionDiagnostic(
+    { stage: "candidate-preflight", failure: throwCheck.failure },
+    [substituteFile],
+  ),
+  [{ path: substituteFile }],
+);
+assert.deepEqual(throwIssue, {
+  code: "CANDIDATE_ASSERTION_FAILED",
+  path: substituteFile,
+  line: 117,
+  reason: "expected-error-not-thrown",
+});
+assert.match(candidatePreflightPrompt(throwIssue), /intended rejection path/u);
+assert.doesNotMatch(
+  candidatePreflightPrompt(throwIssue),
+  /session-history-origins|rewind/u,
+);
+console.log(throwRepair.acceptance.id, throwIssue.reason);
+const directThrow = attempts.find((a) => a.id === "verify-18" && a.round === 0);
+const directThrowFile = "packages/cli/__tests__/verify-followup-18.test.js";
+const directThrowCheck = open(
+  directThrow,
+  directThrow.acceptance,
+)("verify-18/result.json").check;
+assert.deepEqual(
+  candidateExecutionDiagnostic(
+    { stage: "candidate-preflight", failure: directThrowCheck.failure },
+    [directThrowFile],
+  ),
+  {
+    status: "candidate-failed",
+    code: "CANDIDATE_ASSERTION_FAILED",
+    path: directThrowFile,
+    line: 145,
+    reason: "expected-error-not-thrown",
+  },
+);
+console.log(directThrow.acceptance.id, "expected-error-not-thrown");
 for (const [id, round, target, expectedEdits, expectedProbes] of [
   [
     first,

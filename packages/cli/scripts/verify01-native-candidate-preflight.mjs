@@ -36,13 +36,13 @@ const executeFile = promisify(execFile);
 const worker = fileURLToPath(import.meta.url);
 const maxFileBytes = 128 * 1024;
 const unreadable = { status: "unavailable" };
+const stackSite =
+  /^\s*at (?:[^()\n]+ \()?(?:file:\/\/)?\/workspace\/([^()\n:]+):([1-9]\d*):\d+\)?$/u;
 
 // Only release fixed categories for a runner error with a candidate call site.
 // Test names, callable names, property names and raw stacks stay with the operator.
 function fixtureDiagnostic(message, files) {
   const [headline, ...frames] = message.trimEnd().split(/\r?\n/u);
-  const stackSite =
-    /^\s*at (?:[^()\n]+ \()?(?:file:\/\/)?\/workspace\/([^()\n:]+):([1-9]\d*):\d+\)?$/u;
   let reason;
   let callSites;
   if (
@@ -258,16 +258,28 @@ export function candidateExecutionDiagnostic(receipt, files) {
             "$1",
           )
       : undefined;
-  const missingLength =
+  const candidateAssertion =
     diagnosticCode === "CANDIDATE_ASSERTION_FAILED" &&
     test?.outcome === "assertion_failure" &&
-    location &&
+    location;
+  const firstFrame = message.split(/\r?\n/u, 2)[1];
+  const matcherAssertion =
+    candidateAssertion &&
+    /^\s*at Proxy\.<anonymous> \(file:\/\/\/workspace\/node_modules\/@vitest\/expect\/dist\/index\.js:\d+:\d+\)$/u.test(
+      firstFrame,
+    );
+  const missingLength =
+    matcherAssertion &&
     /^AssertionError: expected .{1,320} to have property 'length'$/u.test(
       headline,
-    ) &&
-    /^\s*at Proxy\.<anonymous> \(file:\/\/\/workspace\/node_modules\/@vitest\/expect\/dist\/index\.js:\d+:\d+\)$/u.test(
-      message.split(/\r?\n/u, 2)[1],
     );
+  const missingThrow =
+    (matcherAssertion &&
+      headline === "AssertionError: expected [Function] to throw an error") ||
+    (candidateAssertion &&
+      headline ===
+        "AssertionError: expected function to throw an error, but it didn't" &&
+      files.includes(stackSite.exec(firstFrame ?? "")?.[1]));
   const candidate = {
     status: "candidate-failed",
     code: diagnosticCode,
@@ -280,6 +292,7 @@ export function candidateExecutionDiagnostic(receipt, files) {
       ? { lengths: { expected: Number(length[1]), actual: Number(length[2]) } }
       : {}),
     ...(missingLength ? { reason: "length-property-missing" } : {}),
+    ...(missingThrow ? { reason: "expected-error-not-thrown" } : {}),
     ...(/^Error: promise rejected .* instead of resolving$/u.test(headline)
       ? { reason: "unexpected-rejection" }
       : /^Error: promise resolved .* instead of rejecting$/u.test(headline)

@@ -69,6 +69,8 @@ class ChatEventsTest {
                 {"CANDIDATE_ASSERTION_FAILED", "context-item-digest-mismatch", ""},
                 {"CANDIDATE_ASSERTION_FAILED", "length-property-missing", "The value has no length property. Check the return shape and intended collection or count."},
                 {"CANDIDATE_EXECUTION_FAILED", "length-property-missing", ""},
+                {"CANDIDATE_ASSERTION_FAILED", "expected-error-not-thrown", "The function returned without throwing. Check that the fixture reaches the intended rejection path."},
+                {"CANDIDATE_EXECUTION_FAILED", "expected-error-not-thrown", ""},
                 {"CANDIDATE_EXECUTION_FAILED", "property-receiver-missing", "The test read a property of a null or undefined value. Check the lookup or fixture."},
                 {"CANDIDATE_ASSERTION_FAILED", "property-receiver-missing", ""},
                 {"CANDIDATE_EXECUTION_FAILED", "lk-account-response-argument", "Pass the LK response object as the second argument to normalizeLkAccountPart(kind, data)."},

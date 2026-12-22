@@ -608,6 +608,32 @@ test("Vitest length diagnostics distinguish the wrong value shape from numeric l
     ]).reason,
     undefined,
   );
+  const missingThrow = "AssertionError: expected [Function] to throw an error";
+  assert.deepEqual(project(missingThrow), base);
+  assert.deepEqual(
+    project(`${missingThrow} private text\n${matcherFrame}`),
+    base,
+  );
+  const throwIssue = project(`${missingThrow}\n${matcherFrame}`);
+  assert.deepEqual(throwIssue, {
+    ...base,
+    reason: "expected-error-not-thrown",
+  });
+  const directThrow =
+    "AssertionError: expected function to throw an error, but it didn't";
+  assert.deepEqual(project(directThrow), throwIssue);
+  assert.deepEqual(project(`${directThrow}\n${matcherFrame}`), base);
+  assert.match(
+    candidatePreflightPrompt(throwIssue),
+    /intended rejection path/u,
+  );
+  assert.equal(
+    candidatePreflightIssue(
+      { ...throwIssue, code: "CANDIDATE_EXECUTION_FAILED" },
+      [{ path: file }],
+    ).reason,
+    undefined,
+  );
 });
 
 test("preflight names the unresolved relative import in the candidate file", () => {

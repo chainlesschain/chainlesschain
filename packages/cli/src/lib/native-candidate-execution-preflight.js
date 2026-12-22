@@ -50,6 +50,8 @@ const executionHints = Object.freeze({
 const assertionHints = Object.freeze({
   "length-property-missing":
     "The value checked by the length assertion does not have a length property. Verify the actual return shape and check the intended collection or count field.",
+  "expected-error-not-thrown":
+    "The function returned without throwing. Verify that the fixture reaches the intended rejection path and that a valid control reaches the behavior under test.",
 });
 
 const hintsByCode = Object.freeze({
