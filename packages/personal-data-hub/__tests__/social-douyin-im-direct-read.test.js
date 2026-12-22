@@ -398,7 +398,7 @@ describe("DouyinAdapter — sync() input routing (sniff)", () => {
     // (which uses real fs) returns true; the fake driver supplies the rows.
     const dbFile = path.join(tmpDir, "123_im.db");
     const header = Buffer.alloc(100);
-    header.write("SQLite format 3 ", 0, "latin1");
+    header.write("SQLite format 3\x00", 0, "latin1");
     fs.writeFileSync(dbFile, header);
 
     const a = new DouyinAdapter();

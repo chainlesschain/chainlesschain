@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 
 import { draftUsage } from "../scripts/report-draft-usage.mjs";
 import { requestUsage } from "../src/lib/context-request-usage.js";
@@ -163,6 +164,168 @@ test("saved draft receipts bind the right independent verdict without exposing r
   assert.equal(draftUsage(v, csv).drafts[0].binding, "legacy-attempt-only");
   record.acceptance.checkedFiles = [hash];
   assert.throws(() => draftUsage(v, csv), /mismatched/);
+});
+
+const usageHeader =
+  "run,sample,round,request,retryOf,mode,http,error,elapsedMs,inputTokens,completionTokens,totalTokens\n";
+function archivedUsage() {
+  const hash = "sha256:" + "2".repeat(64);
+  const record = {
+    run: "2",
+    id: "verify-06",
+    round: 0,
+    delivery: { summaryDigest: hash },
+    acceptance: {
+      summaryDigest: hash,
+      deliverySummary: hash,
+      independentOutcome: "passed",
+    },
+    usage: {
+      physical: 2,
+      verifiedUsage: 1,
+      verifiedKnownTokens: 22268,
+      unknownUsageIds: [1],
+    },
+  };
+  const interruption = {
+    run: "1",
+    id: record.id,
+    round: 0,
+    missingDelivery: true,
+    stage: "Bootstrap exact Gradle",
+    code: "HTTP_429",
+    retryRun: record.run,
+    detail: "private",
+  };
+  // The retry settles independently. LK may report extra reasoning tokens
+  // in total_tokens (see verify01-lk-diagnostic-broker.node-test.mjs).
+  const csv =
+    usageHeader +
+    "2,verify-06,0,1,,sse,200,DIAGNOSTIC_LK_INCOMPLETE_STREAM,25,,,\n" +
+    "2,verify-06,0,2,1,sse,200,,10,21933,310,22268\n";
+  const verdicts = {
+    planDigest: hash,
+    packageSetDigest: hash,
+    attempts: [record],
+    interrupted: [interruption],
+  };
+  return { csv, verdicts, record, interruption };
+}
+
+test("no-delivery interruptions stay separate from retries, usage and the independent verdict", () => {
+  const { csv, verdicts, interruption } = archivedUsage();
+  const report = draftUsage(verdicts, csv);
+  assert.deepEqual(report.interrupted, [
+    {
+      key: "1/verify-06/0",
+      stage: "Bootstrap exact Gradle",
+      code: "HTTP_429",
+      retryKey: "2/verify-06/0",
+    },
+  ]);
+  assert.deepEqual(report.rounds[0], {
+    drafts: 1,
+    requests: 2,
+    unknown: 1,
+    knownTokens: 22268,
+  });
+  const [draft] = report.drafts;
+  assert.equal(draft.outcome, "passed");
+  assert.equal(draft.requests[0].error, "DIAGNOSTIC_LK_INCOMPLETE_STREAM");
+  assert.equal(draft.requests[0].totalTokens, null);
+  assert.equal(draft.requests[1].retryOf, 1);
+  assert.equal(draft.requests[1].outputTokens, 310);
+  assert.equal(draft.requests[1].additionalTokens, 25);
+  interruption.stage = interruption.code = "private";
+  assert.doesNotMatch(JSON.stringify(draftUsage(verdicts, csv)), /private/u);
+  assert.throws(
+    () => draftUsage(verdicts, csv + "1,verify-06,0,1,,sse,200,,10,1,2,3\n"),
+    /no-delivery/u,
+  );
+  verdicts.attempts.push(interruption);
+  assert.throws(() => draftUsage(verdicts, csv), /Duplicate/u);
+});
+
+test("external, reclassified and pending attempts keep distinct independent outcomes", () => {
+  const { verdicts, record } = archivedUsage();
+  record.usage = {
+    physical: null,
+    verifiedKnownTokens: 0,
+    verifiedUsage: 0,
+    unknownUsageIds: [],
+  };
+  record.acceptance.independentOutcome = record.outcome = "external";
+  const draft = () => draftUsage(verdicts, usageHeader).drafts[0];
+  assert.equal(draft().outcome, "external");
+  assert.equal(draft().expectedRequests, null);
+  record.acceptance.independentOutcome = "unresolved";
+  record.providerProof = { detail: "private" };
+  assert.equal(draft().outcome, "unresolved");
+  assert.equal(draft().recordedOutcome, "external");
+  assert.doesNotMatch(JSON.stringify(draft()), /private/u);
+  record.acceptance = null;
+  assert.equal(draft().recordedOutcome, "external");
+  record.outcome = "pending";
+  assert.equal(draft().outcome, null);
+  assert.equal(draft().binding, "no-acceptance");
+  record.outcome = "passed";
+  assert.throws(draft, /outcome/u);
+});
+
+test("CSV metadata binds normalized bytes and row count, including the trailing newline", () => {
+  const { csv, verdicts } = archivedUsage();
+  verdicts.requests = {
+    rows: 2,
+    lfDigest: "sha256:" + createHash("sha256").update(csv).digest("hex"),
+  };
+  assert.deepEqual(
+    draftUsage(verdicts, "\uFEFF" + csv.replaceAll("\n", "\r\n")),
+    draftUsage(verdicts, csv),
+  );
+  assert.throws(
+    () => draftUsage(verdicts, csv.replace(",25,", ",26,")),
+    /digest/u,
+  );
+  assert.throws(() => draftUsage(verdicts, csv.trimEnd()), /digest/u);
+  verdicts.requests.rows++;
+  assert.throws(() => draftUsage(verdicts, csv), /count/u);
+});
+
+test("a malformed verdict file cannot echo private diagnostics", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-verdict-"));
+  const file = path.join(dir, "verify01-verdicts.json");
+  t.after(() => {
+    fs.rmSync(file, { force: true });
+    fs.rmdirSync(dir);
+  });
+  fs.writeFileSync(file, "private-trace");
+  const script = fileURLToPath(
+    new URL("../scripts/report-draft-usage.mjs", import.meta.url),
+  );
+  assert.throws(
+    () => execFileSync(process.execPath, [script, dir], { stdio: "pipe" }),
+    (err) => {
+      assert.match(err.stderr.toString(), /Cannot read archived verdicts/u);
+      assert.doesNotMatch(err.stderr.toString(), /private-trace/u);
+      return true;
+    },
+  );
+});
+
+test("reject invalid modes, partial or inconsistent counters, orphan rows and misbound usage", () => {
+  const { csv, verdicts, record } = archivedUsage();
+  for (const broken of [
+    csv.replace("sse", "private"),
+    csv.replace("25,,,", "25,10,,"),
+    csv.replace("21933,310", "21959,310"),
+    csv + "3,verify-01,0,1,,json,200,,10,1,2,3\n",
+  ])
+    assert.throws(() => draftUsage(verdicts, broken));
+  record.usage.unknownUsageIds = [2];
+  assert.throws(() => draftUsage(verdicts, csv), /ledger/u);
+  record.usage.unknownUsageIds = [1];
+  record.usage.verifiedUsage = 2;
+  assert.throws(() => draftUsage(verdicts, csv), /ledger/u);
 });
 
 function batch(versions = ["v1", "v1"], size = 1500, page = null) {
