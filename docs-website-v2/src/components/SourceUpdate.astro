@@ -54,7 +54,7 @@ const items = english
       <p class="mt-3 text-sm text-muted">
         {english
           ? releaseStatus.vsCodeCandidateStatus
-          : `Open VSX ${releaseStatus.vsCodeCandidateVersion} 尚未上架。公开下载仍为 ${releaseStatus.openVsxVersion}。`}
+          : `Open VSX ${releaseStatus.vsCodeCandidateVersion} 尚未核验上架。公开下载仍为 ${releaseStatus.openVsxVersion}。`}
       </p>
     )}
     {showJetBrainsCandidate && (
@@ -66,9 +66,7 @@ const items = english
       </p>
     )}
     <p class="mt-3 text-sm text-muted">
-      {english
-        ? "CLI 0.166.195 suggests another page only when a continuation cursor is available. Wallet creation requires a passphrase and supports masked input or --password-stdin."
-        : "CLI 0.166.195 仅在有续读游标时建议继续翻页。创建钱包需要口令，可通过终端掩码提示或 --password-stdin 输入。"}
+      {english ? releaseStatus.sourceMainStatus : releaseStatus.sourceMainStatusZh}
       <a class="text-ember hover:underline" href={releaseStatus.runtimeDesign}>{english ? " Runtime design and release evidence" : " 运行时设计与发行证据"}</a>
     </p>
     <p class="mt-3 text-sm text-muted">

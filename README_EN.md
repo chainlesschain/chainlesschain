@@ -1,5 +1,15 @@
 # ChainlessChain - Personal Mobile AI Management System Based on USB Key and SIMKey
 
+## CLI 0.166.196
+
+CLI **0.166.196** is available on npm through GitHub Actions OIDC. With Node.js 22.12.0 or later, run `npm i -g chainlesschain@0.166.196 --registry https://registry.npmjs.org`, then `cc --version` and `cc doctor`.
+
+Use `cc review --snapshot-json --staged` to inspect staged changes even if the file has newer edits on disk. This read-only command may incur model charges. The Web Panel now matches delayed tool results to the original request. Duplicate-page folding remains off by default.
+
+[VS Code **0.37.232**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.232) is available on Open VSX and recommends CLI **0.166.196**. For standard VS Code, install the VSIX manually. This release skips Microsoft Marketplace. [JetBrains **0.4.246**](https://github.com/chainlesschain/chainlesschain/actions/runs/50997252836) has been uploaded for review. The public [JetBrains **0.4.245**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240159) release recommends CLI **0.166.195**.
+
+[npm](https://www.npmjs.com/package/chainlesschain/v/0.166.196) · [Release evidence](docs/research/cli/evidence/release196-public/publication.json) · [36+9 results and limitations](docs/research/cli-ide/evidence/codex-claude-20261222/release-validation.md)
+
 ## CLI 0.166.195
 
 CLI **0.166.195** is available on npm through GitHub Actions OIDC. Install with `npm i -g chainlesschain@0.166.195 --registry https://registry.npmjs.org`, then run `cc --version` and `cc doctor`. This release fixes read continuation guidance, requires a wallet passphrase and updates the built-in Web3 skill templates. [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-20-195.html) · [Runtime design](https://design.chainlesschain.com/release-runtime-update-2026-12-20-195.html) · [Publication evidence](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release195-public/publication.json)

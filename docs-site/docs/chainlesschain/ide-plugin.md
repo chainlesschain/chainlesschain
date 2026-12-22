@@ -2,7 +2,9 @@
 
 <!-- current-public-release -->
 
-[Open VSX **0.37.231**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.231) 和 [JetBrains **0.4.245**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240159) 都推荐配套 CLI **0.166.195**。更新插件和 CLI 后，重启编辑器并运行 Doctor。 [升级指南](./cli-update-2026-12-20-195)
+[Open VSX **0.37.232**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.232) 推荐 CLI **0.166.196**。[JetBrains **0.4.245**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240159) 推荐 CLI **0.166.195**。JetBrains 0.4.246 已上传，等待 Marketplace 审核或上架。该版配套 CLI 0.166.196。 [上传记录](https://github.com/chainlesschain/chainlesschain/actions/runs/50997252836/attempts/2) [升级指南](./cli-update-2026-12-22-196)
+
+在 VS Code 兼容编辑器的命令面板中搜索“审阅 Git 快照（只读）”。打开受信任的 Git 项目，保存文件，选择范围，可选填一个相对路径。结果显示在只读报告中。若已安装的插件没有快照命令，请在项目终端使用 `cc review --snapshot-json`。聊天中的 `/review` 仍按提示审阅工作区。 审阅可能调用收费模型，只读命令不会修改文件或发布 PR 评论。
 
 首次安装请从[安装与首次配置](#安装与首次配置)开始。更新 CLI 后，重启 IDE 聊天宿主并在编辑器内核对实际使用的可执行文件。商店审核与 CLI 发布可能不同步，请按已安装插件的兼容提示选择 CLI。
 

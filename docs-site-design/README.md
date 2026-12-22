@@ -1,8 +1,8 @@
 # ChainlessChain 设计文档网站
 
-## 当前公开版本（2026-12-20）
+## 当前公开版本（2026-12-22）
 
-CLI **0.166.195** 已在 npm 发布。[Open VSX **0.37.230**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.230) 和 [JetBrains **0.4.244**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239550) 已公开，两款插件均推荐 CLI **0.166.194**。桌面和移动下载版本分别为 **v5.0.3.148** 与 **v5.0.3.145**。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-20-195.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-20-195.html) · [发行回执](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release195-public/publication.json)
+CLI **0.166.196** 已在 npm 发布，支持只读审阅 Git 快照和逐次查看模型用量。[Open VSX **0.37.232**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.232) 推荐 CLI **0.166.196**。[JetBrains **0.4.245**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240159) 推荐 CLI **0.166.195**。JetBrains 0.4.246 已上传，等待 Marketplace 审核或上架。该版配套 CLI 0.166.196。 [上传记录](https://github.com/chainlesschain/chainlesschain/actions/runs/50997252836/attempts/2) [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-22-196.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-22-196.html) · [发行工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/50989435116)
 
 ## 2026-12-10 网站与文档同步
 

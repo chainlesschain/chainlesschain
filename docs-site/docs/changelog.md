@@ -1,5 +1,9 @@
 # 更新日志
 
+## 2026-12-22 CLI 0.166.196
+
+支持只读审阅 Git 快照、识别跳过的文件和查看逐次请求用量。修复 Web 面板工具结果乱序显示，并补充 JavaScript 具名导入检查。 [升级指南](./chainlesschain/cli-update-2026-12-22-196) · [发行工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/50989435116)
+
 ## 2026-12-20 CLI 0.166.195
 
 改进分页、钱包口令输入和内置 Web3 技能。现有 IDE 插件保留各自的配套版本。 [升级指南](./chainlesschain/cli-update-2026-12-20-195) · [发行工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/50649604352)

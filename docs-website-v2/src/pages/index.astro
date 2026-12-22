@@ -157,7 +157,7 @@ const badges = [
         </p>
         <p class="mt-3 text-xs text-muted leading-relaxed max-w-3xl">
           Open VSX {VSCODE_VERSION} 推荐 CLI {releaseStatus.openVsxRecommendedCliVersion}。JetBrains 公开版 {JETBRAINS_VERSION} 推荐 CLI {releaseStatus.jetBrainsPublicRecommendedCliVersion}。<a class="text-ember hover:underline" href={releaseStatus.releaseEvidence}>查看发行记录</a>。官方 GitHub 仓库提供<a class="text-ember hover:underline" href={DESKTOP_RELEASE_URL}>桌面版 {DOWNLOAD_VERSION}</a>和<a class="text-ember hover:underline" href={ANDROID_RELEASE_URL}>移动版 {ANDROID_VERSION}</a>。CLI 发布源码为 {SOURCE_HEAD_COMMIT}。
-          {releaseStatus.jetBrainsCandidateVersion !== JETBRAINS_VERSION && <span class="block mt-1">JetBrains {releaseStatus.jetBrainsCandidateVersion} 已上传待审，配套 CLI {releaseStatus.jetBrainsCandidateRecommendedCliVersion}。 <a class="text-ember hover:underline" href={releaseStatus.jetBrainsCandidateArtifactsUrl}>上传记录 ↗</a></span>}
+          {releaseStatus.jetBrainsCandidatePublicationStatus === "uploaded-pending-review" && <span class="block mt-1">JetBrains {releaseStatus.jetBrainsCandidateVersion} 已上传待审，配套 CLI {releaseStatus.jetBrainsCandidateRecommendedCliVersion}。 <a class="text-ember hover:underline" href={releaseStatus.jetBrainsCandidateArtifactsUrl}>上传记录 ↗</a></span>}
         </p>
 
         <!-- Trust badges -->

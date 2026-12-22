@@ -1,5 +1,15 @@
 # ChainlessChain - 基于U盘和SIMKey的个人移动AI管理系统
 
+## CLI 0.166.196
+
+CLI **0.166.196** 已通过 GitHub Actions OIDC 发布。使用 Node.js 22.12.0 或更新版本，运行 `npm i -g chainlesschain@0.166.196 --registry https://registry.npmjs.org`，再用 `cc --version` 和 `cc doctor` 检查安装。
+
+同一文件存在未暂存修改时，`cc review --snapshot-json --staged` 只审阅暂存区快照。命令只读，调用模型可能计费。Web 面板可将延迟到达的工具结果关联到原请求。重复读取折叠默认关闭。
+
+[VS Code **0.37.232**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.232) 已在 Open VSX 上架，推荐 CLI **0.166.196**。标准版 VS Code 请下载 VSIX 手动安装，本次未发布到 Microsoft Marketplace。[JetBrains **0.4.246**](https://github.com/chainlesschain/chainlesschain/actions/runs/50997252836) 已上传，等待商店审核。当前公开的 [JetBrains **0.4.245**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240159) 推荐 CLI **0.166.195**。
+
+[npm](https://www.npmjs.com/package/chainlesschain/v/0.166.196) · [发行回执](docs/research/cli/evidence/release196-public/publication.json) · [36+9 效果与局限](docs/research/cli-ide/evidence/codex-claude-20261222/release-validation.md)
+
 ## CLI 0.166.195
 
 CLI **0.166.195** 已通过 GitHub Actions OIDC 发布。运行 `npm i -g chainlesschain@0.166.195 --registry https://registry.npmjs.org` 更新 CLI，再运行 `cc --version` 和 `cc doctor`。本次修正分页提示、钱包创建口令和内置 Web3 技能模板。 [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-20-195.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-20-195.html) · [发行回执](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release195-public/publication.json)

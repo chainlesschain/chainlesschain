@@ -92,6 +92,14 @@
 - CLI CI 初次运行的 macOS 集成测试分片 7/8 未获执行器，无执行步骤。重试该分片及后续作业均通过。
 - 等待期间启动过 macOS 延后流程。其中 [Windows 数据恢复用例](https://github.com/chainlesschain/chainlesschain/actions/runs/50985703730/job/157404659633) 在 30 秒超时。该流程未用于发布。[三平台 CLI CI 的同一用例](https://github.com/chainlesschain/chainlesschain/actions/runs/50962892100/job/157399766327) 用时 4.018 秒，288 个测试文件均通过。本地 Windows 分别用时 3.400、3.435、3.374 秒。未复现超时原因，保留原超时限制。
 
+[GitHub Actions OIDC 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/50989435116)完成后，核验 [npm 上的 CLI 0.166.196](https://www.npmjs.com/package/chainlesschain/v/0.166.196) 与 [发行记录](../../../cli/evidence/release196-public/publication.json)。`latest` 已指向该版本。9,835,130 字节的归档与发行清单的 SHA-256、SHA-512 及 registry integrity 一致。npm 来源证明指向同一标签和工作流，签名验证缺失与无效项均为零。隔离安装后，`cc --version` 返回 `0.166.196`，`cc review --help` 含暂存、基线、区间和只读快照参数。
+
+[Open VSX 0.37.232](https://github.com/chainlesschain/chainlesschain/actions/runs/50997251925) 与 [JetBrains 0.4.246](https://github.com/chainlesschain/chainlesschain/actions/runs/50997252836) 在 npm 回读通过后按发行提交触发。 [Open VSX 公开版本](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.232)已上架，`latest` 和插件清单为 0.37.232。商店归档与官方 VSIX 的 SHA-256 一致，见[下载核验](../../../cli/evidence/release196-public/open-vsx-public-readback.json)。未向 Microsoft Marketplace 发布。
+
+JetBrains 的 [Linux 2024.2 作业](https://github.com/chainlesschain/chainlesschain/actions/runs/50997252836/job/157449004457)在解析 Kotlin Gradle 依赖时连续遇到 Maven HTTP 429。仅重试该作业和后续步骤，[同一标签的重试](https://github.com/chainlesschain/chainlesschain/actions/runs/50997252836/job/157475587629)通过。两个 IDE 版本在 Linux、Windows、macOS 上的六项 JetBrains 宿主检查均通过。[上传作业](https://github.com/chainlesschain/chainlesschain/actions/runs/50997252836/job/157482371260)于北京时间 2026 年 12 月 22 日 16:29 完成。已核验[官方插件包和上传回执](../../../cli/evidence/release196-public/jetbrains-upload.json)。16:32 检查时，商店仍未公开 0.4.246，审核字段未知，0.4.245 仍可见。
+
+桌面版 v5.0.3.149 未发布。该版本的发布检查要求两个商店均可验证，JetBrains 上传回执不能替代公开上架记录。当前桌面版保持 v5.0.3.148，移动版保持 v5.0.3.145。
+
 ## 怎样复算
 
 在仓库根目录按顺序核对[独立判定](./verify01-verdicts.json)、[逐请求用量](./verify01-usage.csv)和[配对差异](./compare-rounds.mjs)。
