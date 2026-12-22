@@ -1,8 +1,9 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
-## [0.37.233] - Unreleased
+## [0.37.233] - 2026-12-23
 
 - Show incomplete directory searches and their retained result counts in chat.
+- Recommend CLI 0.166.197 for interrupted approval settlement and saved-draft read recovery.
 
 ## [0.37.232] - 2026-12-22
 

@@ -1,5 +1,11 @@
 # chainlesschain CLI
 
+## CLI 0.166.197 release candidate
+
+This source candidate is intended for Open VSX **0.37.233** and JetBrains **0.4.247**. After npm publication, install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`, then run `cc --version` and `cc doctor`. Node.js 22.12.0 or later is required.
+
+File tools recover clipped, version-bound pages and locate unique indentation differences after a failed edit. CLI and IDE streams report interrupted approvals correctly, and incomplete directory searches expose their remaining result counts. Draft preflight checks return actionable feedback earlier when enabled. The [task replay and independent acceptance records](../../docs/research/cli-ide/evidence/verify01-retest-20261222/README.md) track engineering fixes and the frozen model-task cohort. Automatic promotion remains **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
+
 ## CLI 0.166.196
 
 Install this version from npm with `npm i -g chainlesschain@0.166.196 --registry https://registry.npmjs.org`. Use Node.js 22.12.0 or later. Run `cc --version` and `cc doctor` after installation. The paired extensions are Open VSX **0.37.232** and JetBrains **0.4.246**. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.196)

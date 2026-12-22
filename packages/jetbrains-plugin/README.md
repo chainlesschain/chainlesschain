@@ -2,7 +2,7 @@
 
 ## Release compatibility
 
-Plugin **0.4.246** recommends `chainlesschain@0.166.196` for Git snapshot review and JavaScript import diagnostics. Once available, install with `npm i -g chainlesschain@0.166.196 --registry https://registry.npmjs.org`, restart the IDE, and run `cc doctor`. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide/versions)
+Source candidate **0.4.247** recommends `chainlesschain@0.166.197` for saved-draft read recovery and interrupted approval settlement. After CLI publication, install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`, restart the IDE, and run `cc doctor`. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide/versions)
 
 ## Git snapshot review in 0.4.246
 

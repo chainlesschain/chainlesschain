@@ -4,7 +4,7 @@ ChainlessChain agent workspace for VS Code-compatible editors with streaming cha
 
 ## Next release candidate
 
-Source candidate **0.37.233** recommends CLI **0.166.196**. The extension has not been published. It adds chat diagnostics for incomplete directory searches. CLI 0.166.196 is available on npm.
+Source candidate **0.37.233** recommends CLI **0.166.197**. The extension has not been published. It adds chat diagnostics for incomplete directory searches and relies on the updated CLI for interrupted approval settlement and version-bound readbacks. CLI 0.166.197 will be published and verified first.
 
 ## Git snapshot review in 0.37.232
 
