@@ -963,8 +963,15 @@ export async function runNativeCampaign(options) {
   }
   if (repairCheckerSha !== undefined) {
     assert.ok(
-      repairInput && repairSourceSha && repairRound === 1,
-      "separate checker source requires an exact first-pass delivery source",
+      repairInput &&
+        repairSourceSha &&
+        (repairRound === 1 ||
+          (provider === "lk" &&
+            !substituteMacos &&
+            projectRevisionFile &&
+            packageManifest?.nativeDeliveryRecovery ===
+              NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY)),
+      "separate checker source requires an exact first-pass or LK v8 correction delivery",
     );
     assert.match(repairCheckerSha, /^[a-f0-9]{40}$/u);
   }

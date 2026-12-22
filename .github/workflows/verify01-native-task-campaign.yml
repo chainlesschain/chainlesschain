@@ -81,6 +81,11 @@ on:
         description: "Optional completed delivery artifact run ID; performs acceptance only without paid model calls"
         type: string
         default: ""
+      accept_existing_round:
+        description: "Acceptance only for an existing delivery. Rounds 1-3 require the original LK correction and its interrupted setup."
+        type: choice
+        options: ["0", "1", "2", "3"]
+        default: "0"
       accept_existing_commit:
         description: "Exact delivery execution commit, required together with the existing run ID"
         type: string
@@ -104,7 +109,7 @@ on:
         type: string
         default: ""
       repair_existing_checker_run:
-        description: "Optional acceptance-only run for an original full-campaign delivery"
+        description: "Optional independent checker run for the exact original delivery"
         type: string
         default: ""
       repair_existing_checker_commit:
@@ -162,6 +167,7 @@ jobs:
       groups: ${{ steps.select.outputs.groups }}
       sample_key: ${{ steps.select.outputs.sample_key }}
       acceptance_matrix: ${{ steps.select.outputs.acceptance_matrix }}
+      accept_correction: ${{ steps.select.outputs.accept_correction }}
       verified_repair: ${{ steps.select.outputs.verified_repair }}
       second_repair: ${{ steps.select.outputs.second_repair }}
       third_repair: ${{ steps.select.outputs.third_repair }}
@@ -235,6 +241,7 @@ jobs:
           SUBSTITUTE_MACOS: ${{ inputs.substitute_macos && 'true' || 'false' }}
           ENTRY_SELECTION: ${{ inputs.entries || 'all' }}
           DELIVERY_RUN: ${{ inputs.accept_existing_run }}
+          ACCEPT_ROUND: ${{ inputs.accept_existing_round || '0' }}
           DELIVERY_COMMIT: ${{ inputs.accept_existing_commit }}
           EXISTING_FULL_DELIVERY: ${{ inputs.accept_existing_full_delivery && 'true' || 'false' }}
           RESUME_ROUND: ${{ inputs.repair_existing_round }}
@@ -268,14 +275,16 @@ jobs:
             const provider = nativeProviderProfile(process.env.NATIVE_PROVIDER || "volcengine").provider;
             const run = process.env.DELIVERY_RUN, commit = process.env.DELIVERY_COMMIT;
             if (!!run !== !!commit || (run && (!/^[1-9][0-9]+$/.test(run) || !/^[a-f0-9]{40}$/.test(commit)))) throw new Error("paired exact delivery run and commit required");
+            const acceptRound = process.env.ACCEPT_ROUND || "0";
+            if (!/^[0-3]$/.test(acceptRound) || (acceptRound !== "0" && !run)) throw new Error("correction acceptance requires an existing delivery run and exact round");
             const repairRun = process.env.REPAIR_RUN, repairCommit = process.env.REPAIR_COMMIT;
             if (!!repairRun !== !!repairCommit || (repairRun && (!/^[1-9][0-9]+$/.test(repairRun) || !/^[a-f0-9]{40}$/.test(repairCommit)))) throw new Error("paired original run and exact repair source commit required");
             const checkerRun = process.env.REPAIR_CHECKER_RUN, checkerCommit = process.env.REPAIR_CHECKER_COMMIT;
             if (!!checkerRun !== !!checkerCommit ||
                 (checkerRun && (!/^[1-9][0-9]+$/.test(checkerRun) || !/^[a-f0-9]{40}$/.test(checkerCommit) ||
-                  !repairRun || checkerRun === repairRun || process.env.REPAIR_FULL_DELIVERY !== "true" ||
-                  process.env.RESUME_ROUND !== "1" || process.env.SUBSTITUTE_MACOS === "true"))) {
-              throw new Error("A separate checker requires its run and commit and an original full-campaign first correction");
+                  !repairRun || checkerRun === repairRun || process.env.SUBSTITUTE_MACOS === "true" ||
+                  (process.env.RESUME_ROUND === "1" ? process.env.REPAIR_FULL_DELIVERY !== "true" : !["2", "3"].includes(process.env.RESUME_ROUND))))) {
+              throw new Error("A separate checker requires its own run and commit and the original delivery");
             }
             if (process.env.REPAIR_FULL_DELIVERY === "true" && !repairRun) throw new Error("full repair draft selection requires an original run");
             const packageSet = process.env.PACKAGE_SET_SELECTION || "latest";
@@ -402,6 +411,14 @@ jobs:
                 (!candidate || provider !== "lk" || selected !== "linux" || entries.length !== 1 ||
                  entries[0] !== "jetbrains" || ids?.length !== 1 || ids[0] !== LK_LINUX_JETBRAINS_RETRY_SAMPLE ||
                  substituteMacos || run || repairRun)) throw new Error("The LK request-exhaustion retry is bound to the Linux JetBrains first run");
+            if (acceptRound !== "0" || (checkerRun && process.env.RESUME_ROUND !== "1")) {
+              if (provider !== "lk" || ids?.length !== 1 || rows.length !== 1 || substituteMacos ||
+                  nativeManifest?.nativeDeliveryRecovery !== "native-delivery-recovery-v8" ||
+                  nativeManifest.lkFollowup?.promptPolicy !== LK_VERIFIED_REPAIR_POLICY ||
+                  !project.revisionBinding || Number(acceptRound) > (nativeManifest.lkFollowup.maxCandidateCorrections ?? 1))
+                throw new Error("a separate correction check requires one original LK v8 sample and its authorized round");
+            }
+            if (acceptRound !== "0") fs.appendFileSync(process.env.GITHUB_OUTPUT, `accept_correction=${acceptRound}\n`);
             const verifiedRepair = !run && provider === "lk" && JSON.parse(packageBinding.bytes.toString("utf8")).lkFollowup?.promptPolicy === LK_VERIFIED_REPAIR_POLICY;
             const maxCorrections = verifiedRepair ? (nativeManifest.lkFollowup.maxCandidateCorrections ?? 1) : 0;
             if (repairRun && (!verifiedRepair || !ids || rows.length !== 1 || run)) throw new Error("resuming correction requires explicit samples, their original execution host and entry, and the LK verified repair profile");
@@ -910,8 +927,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 115
     env:
-      VERIFIED_REPAIR: ${{ inputs.repair_existing_run != '' && 'true' || 'false' }}
-      REPAIR_ROUND: ${{ inputs.repair_existing_round || '1' }}
+      VERIFIED_REPAIR: ${{ (inputs.repair_existing_run != '' || needs.validate.outputs.accept_correction != '') && 'true' || 'false' }}
+      REPAIR_ROUND: ${{ needs.validate.outputs.accept_correction || inputs.repair_existing_round || '1' }}
     strategy:
       fail-fast: false
       # Only isolated Linux checks run at higher concurrency. Generation
@@ -939,10 +956,21 @@ jobs:
           path: ${{ runner.temp }}/native-delivery
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: ${{ inputs.accept_existing_run || github.run_id }}
+      - name: Retrieve the interrupted setup for this exact correction
+        if: needs.validate.outputs.accept_correction != ''
+        uses: actions/download-artifact@v7
+        with:
+          name: verify01-native-${{ env.REPAIR_ROUND == '3' && 'repair3-' || env.REPAIR_ROUND == '2' && 'repair2-' || 'repair-' }}${{ inputs.accept_existing_full_delivery && 'acceptance' || 'subset-acceptance' }}-${{ matrix.cell_id }}-${{ inputs.accept_existing_commit }}
+          path: ${{ runner.temp }}/interrupted-acceptance
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.accept_existing_run }}
       - name: Bind fresh provider delivery identity before acceptance
         if: inputs.provider == 'openai' || inputs.provider == 'lk' || inputs.fresh_volcengine_round
         env:
           EXPECTED_DELIVERY_SHA: ${{ inputs.accept_existing_commit || github.sha }}
+          ACCEPT_CORRECTION: ${{ needs.validate.outputs.accept_correction }}
+          EXPECTED_GROUP: ${{ matrix.group }}
+          EXPECTED_SAMPLE: ${{ matrix.sample_ids }}
         shell: bash
         run: |
           node --input-type=module <<'NODE'
@@ -952,7 +980,8 @@ jobs:
             import {validateNativePackageSetFile} from "./packages/cli/scripts/verify01-native-retest-plan.mjs";
             import {loadNativeProjectRevision} from "./packages/cli/scripts/verify01-project-revision.mjs";
             import {DIAGNOSTIC} from "./packages/cli/scripts/verify01-volcengine-task-diagnostic.mjs";
-            const summary = JSON.parse(fs.readFileSync(path.join(process.env.RUNNER_TEMP, "native-delivery", "summary.json"), "utf8"));
+            const delivery = fs.readFileSync(path.join(process.env.RUNNER_TEMP, "native-delivery", "summary.json"));
+            const summary = JSON.parse(delivery);
             const packageBinding = validateNativePackageSetFile(process.env.NATIVE_PACKAGE_SET_FILE);
             const basePlanDir = "docs/research/cli/verify01-plan-2026-10-13-volcengine";
             const project = loadNativeProjectRevision({
@@ -963,6 +992,11 @@ jobs:
               baseProjectCommit: DIAGNOSTIC.projectCommit, basePlanDigest: DIAGNOSTIC.planDigest,
             });
             assertNativeProviderIdentity(summary, process.env.NATIVE_PROVIDER, process.env.EXPECTED_DELIVERY_SHA, packageBinding, project);
+            if (process.env.ACCEPT_CORRECTION) {
+              const {assertInterruptedCorrectionSetup} = await import("./packages/cli/scripts/verify01-native-task-checker.mjs");
+              assertInterruptedCorrectionSetup(delivery, path.join(process.env.RUNNER_TEMP, "interrupted-acceptance"),
+                Number(process.env.ACCEPT_CORRECTION), process.env.EXPECTED_GROUP, process.env.EXPECTED_SAMPLE);
+            }
           NODE
       - name: Pin independent Linux checker image
         run: |
@@ -1017,7 +1051,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: verify01-native-${{ env.REPAIR_ROUND == '3' && 'repair3-' || env.REPAIR_ROUND == '2' && 'repair2-' || env.VERIFIED_REPAIR == 'true' && 'repair-' || '' }}${{ inputs.sample_ids != '' && 'subset-acceptance' || 'acceptance' }}-${{ matrix.cell_id || matrix.group }}-${{ github.sha }}
+          name: verify01-native-${{ env.REPAIR_ROUND == '3' && 'repair3-' || env.REPAIR_ROUND == '2' && 'repair2-' || env.VERIFIED_REPAIR == 'true' && 'repair-' || '' }}${{ inputs.sample_ids != '' && !(needs.validate.outputs.accept_correction != '' && inputs.accept_existing_full_delivery) && 'subset-acceptance' || 'acceptance' }}-${{ matrix.cell_id || matrix.group }}-${{ github.sha }}
           path: ${{ runner.temp }}/native-acceptance/
           include-hidden-files: true
           if-no-files-found: warn
