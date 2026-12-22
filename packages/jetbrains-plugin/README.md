@@ -2,13 +2,17 @@
 
 ## Release compatibility
 
-Source candidate **0.4.247** recommends `chainlesschain@0.166.197` for saved-draft read recovery and interrupted approval settlement. After CLI publication, install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`, restart the IDE, and run `cc doctor`. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide/versions)
+Plugin **0.4.247** is the current release candidate and recommends `chainlesschain@0.166.197` for saved-draft read recovery and interrupted approval settlement. After CLI publication, install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`, restart the IDE, and run `cc doctor`. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide/versions)
 
 ## Git snapshot review in 0.4.246
 
 In a trusted project, select **Tools → ChainlessChain: Review Git Snapshot (Read-Only)**. Choose the working tree, staged changes, a base branch or a revision range such as `HEAD~1..HEAD`. Enter one literal file or folder relative to the project, or leave the path empty for all changes in that scope. Unsaved editor edits are excluded.
 
 This action uses the configured CLI model and can consume tokens. The report shows the snapshot, files, skipped paths, failures and verification status. It does not apply edits or publish comments. If your CLI lacks `review --snapshot-json`, use `/review` in chat for a prompt-based working tree review. The plugin never resends your request automatically.
+
+## Previous public release 0.4.246
+
+Plugin **0.4.246** recommends `chainlesschain@0.166.196`. [Download 0.4.246](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240378) · [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50997252836/attempts/2) · [CLI upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-22-196.html)
 
 ## Previous public release 0.4.245
 

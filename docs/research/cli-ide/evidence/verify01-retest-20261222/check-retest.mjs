@@ -241,6 +241,60 @@ for (const i of v.interrupted) {
   }
 }
 const plannedCorrections = new Set();
+const retriedExternal = new Set();
+for (const i of v.externalRetries ?? []) {
+  const original = v.attempts.find(
+    (x) => x.run === i.run && x.id === i.id && x.round === i.round,
+  );
+  assert.ok(original && original.outcome === "external" && original.acceptance);
+  assert.deepEqual(
+    [
+      original.entry,
+      original.platform,
+      original.stage,
+      original.code,
+      original.delivery.id,
+      original.acceptance.id,
+    ],
+    [i.entry, i.platform, i.stage, i.code, i.delivery, i.acceptance],
+  );
+  assert.ok(
+    v.runs[i.retryRun] && i.retryRun !== i.run && !retriedExternal.has(i.run),
+  );
+  retriedExternal.add(i.run);
+  const sameSlot = (x) =>
+    x.run === i.retryRun && x.id === i.id && x.round === i.round;
+  const retry = v.attempts.find(sameSlot);
+  const waiting = pending.get([i.retryRun, i.id, i.round].join("/"));
+  const interrupted = v.interrupted.find(sameSlot);
+  const replacement = retry ?? waiting ?? interrupted;
+  assert.ok(
+    replacement && [retry, waiting, interrupted].filter(Boolean).length === 1,
+  );
+  assert.deepEqual(
+    [replacement.entry, replacement.platform],
+    [original.entry, original.platform],
+  );
+  if (retry) {
+    assert.equal(
+      retry.delivery.feedback.previousAcceptance,
+      original.delivery.feedback.previousAcceptance,
+    );
+    assert.equal(
+      retry.delivery.feedback.previousDelivery,
+      original.delivery.feedback.previousDelivery,
+    );
+  } else if (waiting) {
+    assert.equal(
+      waiting.previousAcceptance,
+      original.delivery.feedback.previousAcceptance,
+    );
+    assert.equal(
+      waiting.previousDelivery,
+      original.delivery.feedback.previousDelivery,
+    );
+  }
+}
 for (const item of pending.values()) {
   const previous = last.get(item.id);
   assert.ok(item.round > 0 && previous && previous.round === item.round - 1);
