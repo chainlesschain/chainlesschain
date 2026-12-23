@@ -1,0 +1,108 @@
+{
+  "run": 51211402038,
+  "commit": "38d3d5180ef912d598f9d909b43fb4d02755fd91",
+  "attempt": 1,
+  "interruption": {
+    "stage": "Prepare pinned Gradle and project dependencies before build assertions",
+    "reason": "Maven Central HTTP 429 Too Many Requests during Gradle configuration",
+    "artifactId": 17616373053,
+    "artifactName": "jetbrains-release-gradle-bootstrap-1"
+  },
+  "jobs": [
+    {
+      "id": 158178691006,
+      "name": "Public IDE capability manifest (drift gate)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158179186801,
+      "name": "Browser evidence (linux)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158179186901,
+      "name": "Browser evidence (macos)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158179186918,
+      "name": "Browser evidence (windows)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158179186945,
+      "name": "JetBrains real host (ubuntu-latest, 2025.2)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158179187000,
+      "name": "JetBrains real host (macos-15-intel, 2025.2)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158179187005,
+      "name": "JetBrains real host (macos-15-intel, 2024.2)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158179187016,
+      "name": "JetBrains real host (ubuntu-latest, 2024.2)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158179187026,
+      "name": "JetBrains real host (windows-latest, 2025.2)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158179187113,
+      "name": "JetBrains real host (windows-latest, 2024.2)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158179190863,
+      "name": "VS Code extension (macOS host gate)",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 158179191319,
+      "name": "VS Code extension (immutable candidate)",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 158179191406,
+      "name": "VS Code extension (Windows host gate)",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 158179191624,
+      "name": "VS Code Remote-SSH container (scoped trusted cell)",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 158179192794,
+      "name": "IDE roadmap evidence (trusted scoped aggregate)",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 158193664789,
+      "name": "Browser evidence (three-OS required aggregate)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158195845179,
+      "name": "VS Code extension (Linux host gate + publish)",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 158219378028,
+      "name": "JetBrains plugin (build + publish)",
+      "conclusion": "failure"
+    },
+    {
+      "id": 158221784280,
+      "name": "JetBrains Marketplace (post-publish verification)",
+      "conclusion": "skipped"
+    }
+  ]
+}

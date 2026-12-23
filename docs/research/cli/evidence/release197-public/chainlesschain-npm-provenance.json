@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "verifiedAt": "2026-12-23T00:43:13.709Z",
+  "verifier": "npm audit signatures --include-attestations",
+  "package": "chainlesschain",
+  "version": "0.166.197",
+  "sha512": "9baaeabc86a843085709a9dd87432d7aac1a7cbc24f63197df95463d042a681a4ca4459bf9b78febd5fd8ae836d58d30a0730a187ed1c9afa77201da5ed56876",
+  "repository": "https://github.com/chainlesschain/chainlesschain",
+  "workflow": ".github/workflows/npm-publish.yml",
+  "ref": "refs/tags/v-npm-0-166-197",
+  "commit": "c1b7fe266d1602b382702c22515fd93d16ccacda",
+  "builder": "https://github.com/actions/runner/github-hosted",
+  "invocationId": "https://github.com/chainlesschain/chainlesschain/actions/runs/51205006163/attempts/1",
+  "runId": 51205006163,
+  "attempt": 1,
+  "anchorMode": "exact-release",
+  "audit": {
+    "invalid": 0,
+    "missing": 0
+  }
+}

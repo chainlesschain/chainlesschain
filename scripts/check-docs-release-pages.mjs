@@ -106,7 +106,28 @@ for (const { site, host, pages, guide } of [
       );
     }
   }
-  console.log(`${host}: ${pages.length} current release pages verified`);
+  const guidePage = `${guide}.html`;
+  const guideHtml = await readFile(new URL(guidePage.slice(1), dist), "utf8");
+  for (const marker of [
+    currentRelease.cli,
+    currentRelease.vscode,
+    currentRelease.jetbrains,
+    "VERIFY01",
+    "NOT_PAID_READY",
+  ]) {
+    assert.ok(
+      guideHtml.includes(marker),
+      `${host}${guidePage} is missing ${marker}`,
+    );
+  }
+  if (publicCommit) {
+    assert.equal(
+      await fetchPublic(host, guidePage),
+      guideHtml,
+      `${host}${guidePage} differs from the built page`,
+    );
+  }
+  console.log(`${host}: ${pages.length + 1} current release pages verified`);
 }
 
 const website = "www.chainlesschain.com";

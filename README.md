@@ -1,6 +1,20 @@
 # ChainlessChain - 基于U盘和SIMKey的个人移动AI管理系统
 
-## CLI 0.166.196
+## CLI 0.166.197
+
+CLI **0.166.197** 已通过 GitHub Actions OIDC 发布。使用 Node.js 22.12.0 或更新版本，运行 `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`，再用 `cc --version` 和 `cc doctor` 检查安装。
+
+文件工具可以续读已保存草稿与编辑回读的截断余页，识别唯一段落的缩进差异，提示未读行段与不完整搜索。审批取消按中断状态结算，草稿预检反馈更及时。
+
+[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) 推荐 CLI **0.166.197**。[JetBrains **0.4.246**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240378) 推荐 CLI **0.166.196**。JetBrains 0.4.247 已上传，等待商店审核或上架，配套 CLI 0.166.197。[上传记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace 本次未发布。
+
+CLI CI 和 CLI Strict Sandbox 均通过发行提交的 Linux 与 Windows 门禁。按仓库发布规则记录 macOS 容量延后检查。两个 IDE 均通过三平台发行门禁。
+
+从上次完整 36+9 选取的 22 个首稿失败样本，冻结候选 0.166.196 的复测首稿 6/22，最多三修累计 21/22（95.5%）。剩余 1 项的候选测试未能通过断言拒绝变异。待判定 0 项，外部中断 21 次独立记录。后续工具修复通过原始轨迹回放和独立真实模型小测试验证。
+
+[npm](https://www.npmjs.com/package/chainlesschain/v/0.166.197) · [发行回执](docs/research/cli/evidence/release197-public/publication.json) · [复测与修复](./docs/research/cli-ide/evidence/verify01-retest-20261222/README.md) · [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-23-197.html)
+
+## CLI 0.166.196（2026-12-22 发行记录）
 
 CLI **0.166.196** 已通过 GitHub Actions OIDC 发布。使用 Node.js 22.12.0 或更新版本，运行 `npm i -g chainlesschain@0.166.196 --registry https://registry.npmjs.org`，再用 `cc --version` 和 `cc doctor` 检查安装。
 

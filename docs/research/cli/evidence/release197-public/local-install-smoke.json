@@ -1,0 +1,12 @@
+{
+  "version": "0.166.197",
+  "node": "22.20.0",
+  "npm": "10.9.3",
+  "registryInstall": "passed",
+  "exactDirectChildren": 10,
+  "agentCapabilities": "passed",
+  "capabilitiesSha256": "5a5694f616a709bc9d694a8b8c18baf207342e2fae43642e0c0d0cdd6954510b",
+  "doctorExitCode": 1,
+  "doctorConfiguredEnvironment": false,
+  "doctorObserved": "Version and installed dependencies verified. The isolated first-install environment has not completed setup or model deployment admission."
+}

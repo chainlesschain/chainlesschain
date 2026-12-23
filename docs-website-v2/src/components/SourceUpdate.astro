@@ -70,6 +70,10 @@ const items = english
       <a class="text-ember hover:underline" href={releaseStatus.runtimeDesign}>{english ? " Runtime design and release evidence" : " 运行时设计与发行证据"}</a>
     </p>
     <p class="mt-3 text-sm text-muted">
+      {english ? "The 22 failed first-pass samples were retested on the frozen 0.166.196 candidate. First pass: " : "上次首稿失败的 22 个样本使用冻结的 0.166.196 候选复测。首稿："}{releaseStatus.verify01RecoveryRetest.firstPass}{english ? ", total after corrections: " : "，修正后累计："}{releaseStatus.verify01RecoveryRetest.cumulative}{english ? ". The remaining test did not reject a mutant by assertion. Pending corrections: " : "。剩余一项的候选测试未能通过断言拒绝变异。待修正判定："}{releaseStatus.verify01RecoveryRetest.pendingCorrections}{english ? ", external interruptions: " : "，外部中断："}{releaseStatus.verify01RecoveryRetest.externalAttempts}{english ? ". Subsequent product fixes were verified through trace replays and separate live-model smoke tests." : "。后续产品修复已通过原始轨迹回放及真实模型小测试验证。"}
+      <a class="text-ember hover:underline" href={releaseStatus.verify01RecoveryRetest.evidence}>{english ? " Retest record ↗" : " 复测记录 ↗"}</a>
+    </p>
+    <p class="mt-3 text-sm text-muted">
       {english
         ? "The public CLI includes goal transfer-to-project and signed restore-transfer commands. Native import requires a matching newer desktop build and explicit confirmation; imported goals remain paused. Memory correction and durable continuation retain their existing contracts; native-client acceptance remains separately scoped."
         : "公开 CLI 已包含 goal transfer-to-project 与签名 restore-transfer 命令。原生导入仍需匹配的新桌面构建和显式确认，新目标保持暂停。Memory 修正与持久续跑保留原有约定，原生客户端验收仍单独记录。"}

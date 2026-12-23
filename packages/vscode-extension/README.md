@@ -2,9 +2,11 @@
 
 ChainlessChain agent workspace for VS Code-compatible editors with streaming chat, inline assistance, governed review, sessions, automation, and a localhost MCP bridge.
 
-## Next release candidate
+## Release pairing
 
-Source candidate **0.37.233** recommends CLI **0.166.197**. The extension has not been published. It adds chat diagnostics for incomplete directory searches and relies on the updated CLI for interrupted approval settlement and version-bound readbacks. CLI 0.166.197 will be published and verified first.
+Version **0.37.233** recommends CLI **0.166.197**. Install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`.
+
+The extension reports incomplete directory searches and uses CLI 0.166.197 for saved-draft read recovery and interrupted approval settlement.
 
 ## Git snapshot review in 0.37.232
 
@@ -14,17 +16,21 @@ This action uses the configured CLI model and can consume tokens. The **Chainles
 
 ## Current release
 
-<!-- release232-status -->
+<!-- release233-status -->
 
-Open VSX version **0.37.232** pairs with public CLI `0.166.196`. Tag `ide-vscode-v0.37.232` identifies the verified extension.
+Open VSX version **0.37.233** pairs with public CLI `0.166.197`. Tag `ide-vscode-v0.37.233` identifies the verified extension.
 
 | Component                 | Current public status                           |
 | ------------------------- | ----------------------------------------------- |
-| VS Code extension         | **0.37.232**, verified on Open VSX              |
-| Recommended CLI           | **`chainlesschain@0.166.196`**, verified on npm |
+| VS Code extension         | **0.37.233**, verified on Open VSX              |
+| Recommended CLI           | **`chainlesschain@0.166.197`**, verified on npm |
 | Base bridge compatibility | `cc >= 0.162.190`                               |
 
-Install with `npm i -g chainlesschain@0.166.196 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. Using `@0.166.196` selects this pairing. For stock VS Code, choose **Extensions → Install from VSIX** and select the Open VSX download. [Download the verified VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.232/file/chainlesschain.chainlesschain-ide-0.37.232.vsix) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/50997251925) · [Source `5c1a0eb7c5`](https://github.com/chainlesschain/chainlesschain/commit/5c1a0eb7c55fa3ae30cf58a88fed27fe97d84303) · [CLI upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-22-196.html)
+Install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. Using `@0.166.197` selects this pairing. [Verified VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.233/file/chainlesschain.chainlesschain-ide-0.37.233.vsix) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/51211401838) · [Source 38d3d5180e](https://github.com/chainlesschain/chainlesschain/commit/38d3d5180ef912d598f9d909b43fb4d02755fd91) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-23-197.html)
+
+### Previous verified release (0.37.232)
+
+Open VSX **0.37.232** pairs with public CLI **0.166.196**. [VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.232/file/chainlesschain.chainlesschain-ide-0.37.232.vsix) · [Publication](https://github.com/chainlesschain/chainlesschain/actions/runs/50997251925)
 
 ### Previous verified release (0.37.231)
 

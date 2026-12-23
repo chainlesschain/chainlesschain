@@ -1,10 +1,14 @@
 # chainlesschain CLI
 
-## CLI 0.166.197 release candidate
+## CLI 0.166.197
 
-This source candidate is intended for Open VSX **0.37.233** and JetBrains **0.4.247**. After npm publication, install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`, then run `cc --version` and `cc doctor`. Node.js 22.12.0 or later is required.
+Install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`. Node.js 22.12.0 or later is required. Run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.197)
 
-File tools recover clipped, version-bound pages and locate unique indentation differences after a failed edit. CLI and IDE streams report interrupted approvals correctly, and incomplete directory searches expose their remaining result counts. Draft preflight checks return actionable feedback earlier when enabled. The [task replay and independent acceptance records](../../docs/research/cli-ide/evidence/verify01-retest-20261222/README.md) track engineering fixes and the frozen model-task cohort. Automatic promotion remains **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
+[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) recommends CLI **0.166.197**. [JetBrains **0.4.246**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240378) recommends CLI **0.166.196**. JetBrains 0.4.247 was uploaded for Marketplace review and targets CLI 0.166.197. [Upload](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace is deferred.
+
+CLI CI and CLI Strict Sandbox passed the exact-release Linux and Windows gates. The npm gate records the macOS hosted-capacity deferral. Both IDE extensions passed their three-platform release gates. The 22 previously failed first-pass samples were retested using the frozen 0.166.196 candidate. 6/22 passed initially, and 21/22 (95.5%) passed after up to three corrections. The remaining candidate test did not reject a mutant by assertion. No verdicts remain pending, and 21 external interruptions are recorded separately. The subsequent tool fixes were verified through original-trace replays and separate live-model smoke tests.
+
+File tools recover version-bound clipped reads and identify unique indentation mismatches. CLI and IDE streams settle interrupted approvals correctly. Enabled draft preflight returns feedback sooner. Automatic promotion remains **NOT_PAID_READY / NOT_ADMITTED / HOLD**. [Replay and acceptance evidence](../../docs/research/cli-ide/evidence/verify01-retest-20261222/README.md) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-23-197.html)
 
 ## CLI 0.166.196
 
