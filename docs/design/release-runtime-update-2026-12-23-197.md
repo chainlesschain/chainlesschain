@@ -2,7 +2,7 @@
 
 ## 触发证据
 
-从上次完整 36+9 选取的 22 个首稿失败样本，冻结候选 0.166.196 的复测首稿 6/22，最多三修累计 21/22（95.5%）。剩余 `first-run-darwin-vscode` 使用 Linux 替代宿主，第三次修正独立验收仍返回 `MUTANT_NOT_REJECTED_BY_ASSERTION`。待判定 0 项，外部中断 21 次独立记录。后续工具修复通过原始轨迹回放和独立真实模型小测试验证。
+从上次完整 VERIFY01 36+9 选取的 22 个首稿失败样本，冻结候选 0.166.196 的复测首稿 6/22，最多三修累计 21/22（95.5%）。剩余 `first-run-darwin-vscode` 使用 Linux 替代宿主，第三次修正独立验收仍返回 `MUTANT_NOT_REJECTED_BY_ASSERTION`。待判定 0 项，外部中断 21 次独立记录。后续工具修复通过原始轨迹回放和独立真实模型小测试验证。
 
 [原生判定、逐请求用量与触发回放](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli-ide/evidence/verify01-retest-20261222/README.md)
 
