@@ -112,9 +112,9 @@ sudo apt install ./chainlesschain-desktop-vue_5.0.3-alpha.148_amd64.deb
 | IDE                | 配套插件版本          | 商店入口                                                                              |
 | ------------------ | --------------------- | ------------------------------------------------------------------------------------- |
 | VS Code 兼容编辑器 | Open VSX **0.37.233** | [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) |
-| JetBrains          | **0.4.246**           | [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240378)  |
+| JetBrains          | **0.4.247**           | [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746)  |
 
-[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) 推荐 CLI **0.166.197**。[JetBrains **0.4.246**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240378) 推荐 CLI **0.166.196**。JetBrains 0.4.247 已上传，等待商店审核或上架，配套 CLI 0.166.197。[上传记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace 本次未发布。 [升级指南](./cli-update-2026-12-23-197)
+[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) 推荐 CLI **0.166.197**。[JetBrains **0.4.247**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746) 推荐 CLI **0.166.197**。两个插件的公开版本均已核验。[JetBrains 发行记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace 本次未发布。 [升级指南](./cli-update-2026-12-23-197)
 
 ## 移动端安装
 

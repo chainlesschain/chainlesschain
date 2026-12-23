@@ -6,7 +6,7 @@ CLI **0.166.197** 已通过 GitHub Actions OIDC 发布。使用 Node.js 22.12.0 
 
 文件工具可以续读已保存草稿与编辑回读的截断余页，识别唯一段落的缩进差异，提示未读行段与不完整搜索。审批取消按中断状态结算，草稿预检反馈更及时。
 
-[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) 推荐 CLI **0.166.197**。[JetBrains **0.4.246**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240378) 推荐 CLI **0.166.196**。JetBrains 0.4.247 已上传，等待商店审核或上架，配套 CLI 0.166.197。[上传记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace 本次未发布。
+[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) 推荐 CLI **0.166.197**。[JetBrains **0.4.247**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746) 推荐 CLI **0.166.197**。两个插件的公开版本均已核验。[JetBrains 发行记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace 本次未发布。
 
 CLI CI 和 CLI Strict Sandbox 均通过发行提交的 Linux 与 Windows 门禁。按仓库发布规则记录 macOS 容量延后检查。两个 IDE 均通过三平台发行门禁。
 
