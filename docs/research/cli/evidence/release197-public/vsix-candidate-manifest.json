@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "artifact": "chainlesschain-ide.vsix",
+  "bytes": 808572,
+  "sha256": "c3585925f8c0c5c1e44f79f18bd11251f5360b6fd3cbfc569076d587511a5730",
+  "sha512": "2902db12eb6c410e83d5e187bae995a6ccc0d3c660a6d06604b0a54a5f192a1b9a4a4d20aa1ffac7993c48506bd89d5eaf7ae8f545bf979c9e08b30a86ba1364",
+  "package": "chainlesschain-ide",
+  "publisher": "chainlesschain",
+  "version": "0.37.233",
+  "vsixmanifestIdentity": {
+    "id": "chainlesschain-ide",
+    "publisher": "chainlesschain",
+    "version": "0.37.233"
+  },
+  "commit": "38d3d5180ef912d598f9d909b43fb4d02755fd91",
+  "workflowRun": "https://github.com/chainlesschain/chainlesschain/actions/runs/51211401838",
+  "createdAt": "2026-12-23T00:49:43.547Z"
+}

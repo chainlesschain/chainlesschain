@@ -1,0 +1,76 @@
+{
+  "run": 51211401838,
+  "commit": "38d3d5180ef912d598f9d909b43fb4d02755fd91",
+  "jobs": [
+    {
+      "id": 158178690294,
+      "name": "Public IDE capability manifest (drift gate)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158179071420,
+      "name": "Browser evidence (linux)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158179071431,
+      "name": "VS Code extension (immutable candidate)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158179071477,
+      "name": "Browser evidence (macos)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158179071494,
+      "name": "Browser evidence (windows)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158179074282,
+      "name": "JetBrains real host (${{ matrix.os }}, ${{ matrix.ide.version }})",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 158181366869,
+      "name": "VS Code extension (macOS host gate)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158181366937,
+      "name": "VS Code Remote-SSH container (scoped trusted cell)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158181367135,
+      "name": "VS Code extension (Windows host gate)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158182619476,
+      "name": "IDE roadmap evidence (trusted scoped aggregate)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158184231891,
+      "name": "Browser evidence (three-OS required aggregate)",
+      "conclusion": "success"
+    },
+    {
+      "id": 158186636774,
+      "name": "JetBrains plugin (build + publish)",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 158186637617,
+      "name": "JetBrains Marketplace (post-publish verification)",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 158193207716,
+      "name": "VS Code extension (Linux host gate + publish)",
+      "conclusion": "success"
+    }
+  ]
+}

@@ -2,7 +2,11 @@
 
 ## Release compatibility
 
-Plugin **0.4.247** is the current release candidate and recommends `chainlesschain@0.166.197` for saved-draft read recovery and interrupted approval settlement. After CLI publication, install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`, restart the IDE, and run `cc doctor`. [Marketplace versions](https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide/versions)
+Plugin **0.4.247** is the current release candidate and recommends `chainlesschain@0.166.197`. Install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`, restart the IDE, and run `cc doctor`. [Release](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-23-197.html)
+
+## Marketplace availability
+
+The new plugin was uploaded for Marketplace review. The current public JetBrains **0.4.246** recommends CLI **0.166.196**. [Download](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240378)
 
 ## Git snapshot review in 0.4.246
 

@@ -1,0 +1,46 @@
+{
+  "version": "0.166.197",
+  "tag": "v-npm-0-166-197",
+  "commit": "c1b7fe266d1602b382702c22515fd93d16ccacda",
+  "npmRun": 51205006163,
+  "npmWorkflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/51205006163",
+  "registryLatest": "0.166.197",
+  "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.197.tgz",
+  "archiveBytes": 9843900,
+  "archiveSha256": "88b1a27910d20b397cb8953a4a7171a9aad09cd71b5c5379431e36e948c65036",
+  "integrity": "sha512-m6rqvIaoQwhXCandh0MteqwafLwk9jGX35VGPQQqaBpMpEWb+beP69X9iug21Y0woHMKGH7Rya+ncgHaXtVodg==",
+  "gateArtifact": "cli-release-gate.json",
+  "provenance": "chainlesschain-npm-provenance.json",
+  "packageArtifact": "chainlesschain-release.json",
+  "npmChildInstall": "cli-public-child-install.json",
+  "childrenVerified": "workspace-child-readback.json",
+  "verifiedChildCount": 13,
+  "pairedIdeVersions": {
+    "openVsx": {
+      "version": "0.37.233",
+      "recommendedCliVersion": "0.166.197",
+      "commit": "38d3d5180ef912d598f9d909b43fb4d02755fd91",
+      "publicStatus": "ready",
+      "receipt": "open-vsx-public-readback.json",
+      "jobs": "vscode-release-jobs.json"
+    },
+    "jetbrains": {
+      "version": "0.4.246",
+      "recommendedCliVersion": "0.166.196",
+      "commit": "5c1a0eb7c55fa3ae30cf58a88fed27fe97d84303",
+      "publicStatus": "ready",
+      "receipt": "jetbrains-marketplace-readback.json"
+    },
+    "jetbrainsUpload": {
+      "version": "0.4.247",
+      "recommendedCliVersion": "0.166.197",
+      "commit": "38d3d5180ef912d598f9d909b43fb4d02755fd91",
+      "upload": "success",
+      "marketplace": "pending",
+      "receipt": "jetbrains-upload.json",
+      "jobs": "jetbrains-release-jobs.json",
+      "priorAttempt": "jetbrains-release-attempt-1.json"
+    }
+  },
+  "upstreamMergeCommit": "7e882037a9d7dc5ba74a0293f5cbd0bf65b5d5cc"
+}

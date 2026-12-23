@@ -1,8 +1,12 @@
 # ChainlessChain 设计文档网站
 
-## 当前公开版本（2026-12-22）
+## 当前公开版本（2026-12-23）
 
-CLI **0.166.196** 已在 npm 发布，支持只读审阅 Git 快照和逐次查看模型用量。[Open VSX **0.37.232**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.232) 推荐 CLI **0.166.196**。[JetBrains **0.4.245**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240159) 推荐 CLI **0.166.195**。JetBrains 0.4.246 已上传，等待 Marketplace 审核或上架。该版配套 CLI 0.166.196。 [上传记录](https://github.com/chainlesschain/chainlesschain/actions/runs/50997252836/attempts/2) [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-22-196.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-22-196.html) · [发行工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/50989435116)
+CLI **0.166.197** 已在 npm 发布。[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) 推荐 CLI **0.166.197**。[JetBrains **0.4.246**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240378) 推荐 CLI **0.166.196**。JetBrains 0.4.247 已上传，等待商店审核或上架，配套 CLI 0.166.197。[上传记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace 本次未发布。 CLI CI 和 CLI Strict Sandbox 均通过发行提交的 Linux 与 Windows 门禁。按仓库发布规则记录 macOS 容量延后检查。
+
+从上次完整 36+9 选取的 22 个首稿失败样本，冻结候选 0.166.196 的复测首稿 6/22，最多三修累计 21/22。未获首稿评分 0 项，尚待修正判定 0 项，外部中断 21 次独立记录。后续工具修复通过原始轨迹回放和独立真实模型小测试验证。
+
+[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-23-197.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-23-197.html) · [发行工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/51205006163) · [复测证据](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli-ide/evidence/verify01-retest-20261222/README.md)
 
 ## 2026-12-10 网站与文档同步
 

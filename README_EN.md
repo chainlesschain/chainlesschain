@@ -1,6 +1,20 @@
 # ChainlessChain - Personal Mobile AI Management System Based on USB Key and SIMKey
 
-## CLI 0.166.196
+## CLI 0.166.197
+
+CLI **0.166.197** is available on npm through GitHub Actions OIDC. With Node.js 22.12.0 or later, run `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`, then `cc --version` and `cc doctor`.
+
+File tools recover bounded clipped readbacks, locate unique indentation mismatches, and indicate unread ranges and incomplete searches. Interrupted approval requests settle correctly, and enabled draft preflight checks deliver earlier feedback.
+
+[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) recommends CLI **0.166.197**. [JetBrains **0.4.246**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240378) recommends CLI **0.166.196**. JetBrains 0.4.247 was uploaded for Marketplace review and targets CLI 0.166.197. [Upload](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace is deferred.
+
+CLI CI and CLI Strict Sandbox passed the exact-release Linux and Windows gates. The npm gate records the macOS hosted-capacity deferral. Both IDE extensions passed their three-platform release gates.
+
+The 22 previously failed first-pass samples were retested using the frozen 0.166.196 candidate. 6/22 passed initially, and 21/22 (95.5%) passed after up to three corrections. The remaining candidate test did not reject a mutant by assertion. No verdicts remain pending, and 21 external interruptions are recorded separately. The subsequent tool fixes were verified through original-trace replays and separate live-model smoke tests.
+
+[npm](https://www.npmjs.com/package/chainlesschain/v/0.166.197) · [Release evidence](docs/research/cli/evidence/release197-public/publication.json) · [Retest and fixes](./docs/research/cli-ide/evidence/verify01-retest-20261222/README.md) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-23-197.html)
+
+## CLI 0.166.196 (December 22 release record)
 
 CLI **0.166.196** is available on npm through GitHub Actions OIDC. With Node.js 22.12.0 or later, run `npm i -g chainlesschain@0.166.196 --registry https://registry.npmjs.org`, then `cc --version` and `cc doctor`.
 
