@@ -30,6 +30,6 @@ CLI CI 和 CLI Strict Sandbox 均通过发行提交的 Linux 与 Windows 门禁�
 
 IDE 发行使用提交 `38d3d5180ef912d598f9d909b43fb4d02755fd91`。VS Code 通过三平台宿主门禁，公开 VSIX 与 CI 成品哈希一致。JetBrains 的六个真实宿主组合均通过，首次构建遭遇 Maven Central HTTP 429，重试同一标签后构建、兼容性检查和上传均成功。[VS Code 工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/51211401838) · [JetBrains 工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038)
 
-[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) 推荐 CLI **0.166.197**。[JetBrains **0.4.246**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240378) 推荐 CLI **0.166.196**。JetBrains 0.4.247 已上传，等待商店审核或上架，配套 CLI 0.166.197。[上传记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace 本次未发布。
+[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) 推荐 CLI **0.166.197**。[JetBrains **0.4.247**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746) 推荐 CLI **0.166.197**。两个插件的公开版本均已核验。[JetBrains 发行记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace 本次未发布。
 
 工程验证和模型任务独立计分继续保留原回执。自动晋级为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。

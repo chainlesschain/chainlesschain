@@ -4,7 +4,7 @@
 
 Install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`. Node.js 22.12.0 or later is required. Run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.197)
 
-[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) recommends CLI **0.166.197**. [JetBrains **0.4.246**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240378) recommends CLI **0.166.196**. JetBrains 0.4.247 was uploaded for Marketplace review and targets CLI 0.166.197. [Upload](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace is deferred.
+[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) recommends CLI **0.166.197**. [JetBrains **0.4.247**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746) recommends CLI **0.166.197**. Both public IDE versions have been verified. [JetBrains release](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace is deferred.
 
 CLI CI and CLI Strict Sandbox passed the exact-release Linux and Windows gates. The npm gate records the macOS hosted-capacity deferral. Both IDE extensions passed their three-platform release gates. The 22 previously failed first-pass samples were retested using the frozen 0.166.196 candidate. 6/22 passed initially, and 21/22 (95.5%) passed after up to three corrections. The remaining candidate test did not reject a mutant by assertion. No verdicts remain pending, and 21 external interruptions are recorded separately. The subsequent tool fixes were verified through original-trace replays and separate live-model smoke tests.
 

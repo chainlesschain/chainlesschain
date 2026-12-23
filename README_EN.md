@@ -6,7 +6,7 @@ CLI **0.166.197** is available on npm through GitHub Actions OIDC. With Node.js 
 
 File tools recover bounded clipped readbacks, locate unique indentation mismatches, and indicate unread ranges and incomplete searches. Interrupted approval requests settle correctly, and enabled draft preflight checks deliver earlier feedback.
 
-[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) recommends CLI **0.166.197**. [JetBrains **0.4.246**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240378) recommends CLI **0.166.196**. JetBrains 0.4.247 was uploaded for Marketplace review and targets CLI 0.166.197. [Upload](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace is deferred.
+[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) recommends CLI **0.166.197**. [JetBrains **0.4.247**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746) recommends CLI **0.166.197**. Both public IDE versions have been verified. [JetBrains release](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace is deferred.
 
 CLI CI and CLI Strict Sandbox passed the exact-release Linux and Windows gates. The npm gate records the macOS hosted-capacity deferral. Both IDE extensions passed their three-platform release gates.
 

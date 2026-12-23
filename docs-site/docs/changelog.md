@@ -2,7 +2,7 @@
 
 ## 2026-12-23 CLI 0.166.197
 
-改进版本绑定的文件读回、JSON 分页、编辑失败缩进定位、审批中断状态与草稿预检反馈。[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) 推荐 CLI **0.166.197**。[JetBrains **0.4.246**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240378) 推荐 CLI **0.166.196**。JetBrains 0.4.247 已上传，等待商店审核或上架，配套 CLI 0.166.197。[上传记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace 本次未发布。 [升级指南](./chainlesschain/cli-update-2026-12-23-197) · [发行工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/51205006163)
+改进版本绑定的文件读回、JSON 分页、编辑失败缩进定位、审批中断状态与草稿预检反馈。[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) 推荐 CLI **0.166.197**。[JetBrains **0.4.247**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746) 推荐 CLI **0.166.197**。两个插件的公开版本均已核验。[JetBrains 发行记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace 本次未发布。 [升级指南](./chainlesschain/cli-update-2026-12-23-197) · [发行工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/51205006163)
 
 ## 2026-12-22 CLI 0.166.196
 
