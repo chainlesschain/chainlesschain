@@ -40,6 +40,7 @@ public final class ChatEvents {
             entry("context-item-digest-mismatch", "The context item's digest does not match its canonical content."),
             entry("context-source-digest-invalid", "The source reference needs a well-formed sha256: digest."),
             entry("method-not-callable", "Check that the fixture implements the methods called by the source."),
+            entry("candidate-method-not-callable", "Check the receiver's actual API or fixture object at the indicated test call."),
             entry("authenticated-dispatch-required", "The dispatch requires an authenticated composition."),
             entry("lk-account-response-argument", "Pass the LK response object as the second argument to normalizeLkAccountPart(kind, data)."),
             entry("lk-pricing-response-shape", "The LK pricing response needs a channel_groups array."));
@@ -227,6 +228,8 @@ public final class ChatEvents {
                 explanation = PREFLIGHT_FIXTURE_REASONS.get(category);
             if ("CANDIDATE_ASSERTION_FAILED".equals(code) && "length-property-missing".equals(category))
                 explanation = "The value has no length property. Check the return shape and intended collection or count.";
+            if ("CANDIDATE_ASSERTION_FAILED".equals(code) && "expected-error-not-thrown".equals(category))
+                explanation = "The function returned without throwing. Check that the fixture reaches the intended rejection path.";
             if (explanation != null) detail = " " + explanation;
         }
         if ("CANDIDATE_ASSERTION_FAILED".equals(code) && issue.get("lengths") instanceof Map<?, ?> lengths
@@ -408,7 +411,20 @@ public final class ChatEvents {
             if (errText.isEmpty()) errText = errorMessage(result.get("error"));
             boolean benign = "user_not_reachable".equals(errText) || "user_timeout".equals(errText);
             boolean pollFailed = "check_shell".equals(tool) && "failed".equals(result.get("status"));
-            boolean isError = !benign && (isTrue(evt.get("is_error")) || pollFailed);
+            boolean partialSearch = "search_files".equals(tool)
+                    && "ERR_SEARCH_INCOMPLETE".equals(result.get("code"))
+                    && Boolean.TRUE.equals(result.get("truncated"));
+            boolean isError = !benign && (isTrue(evt.get("is_error")) || pollFailed || partialSearch);
+            if (partialSearch) {
+                if (errText.isEmpty()) errText = "Search incomplete.";
+                if (result.get("matches") instanceof List<?> matches)
+                    errText += " Matches on this page: " + matches.size() + ".";
+                if (result.get("undecodableFiles") instanceof Number missed && isCount(missed) && missed.longValue() > 0)
+                    errText += " Undecodable files: " + missed.longValue() + ".";
+                if (Boolean.TRUE.equals(result.get("hasMore")) && result.get("nextOffset") instanceof Number next
+                        && isCount(next) && next.longValue() > 0)
+                    errText += " Next offset: " + next.longValue() + ".";
+            }
             m.put("isError", isError);
             if (isError) {
                 if (errText.isEmpty() && pollFailed && result.get("exitCode") instanceof Number)

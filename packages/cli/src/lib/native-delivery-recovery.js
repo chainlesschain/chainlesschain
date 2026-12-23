@@ -409,8 +409,16 @@ export async function createNativeDeliveryRecovery(
     checkSavedDraft &&
     Boolean(checkedCorrection?.verdict.issue);
 
-  // Completion and the last two model requests share the operator's sequential
-  // final-N mailboxes. A stale or unavailable reply cannot authorize synthesis.
+  // Give one changed draft time for an edit after the correction failed.
+  // Keep the six-request checkpoint and both final checks independent.
+  const canRefreshDuringReview = (remaining) =>
+    physicalBudget &&
+    refreshRejectedDraft() &&
+    failedDraft &&
+    (remaining === 6 || (remaining > 6 && !lastFinalCheck));
+
+  // Review, completion and final checks share sequential final-N mailboxes.
+  // A stale or unavailable reply cannot authorize synthesis.
   async function checkFinalDraft(receipt, remaining, firstCheck = false) {
     const refresh =
       refreshRejectedDraft() || (physicalBudget && checkSavedDraft);
@@ -453,6 +461,15 @@ export async function createNativeDeliveryRecovery(
   }
   async function checkCorrection(receipt, remaining) {
     if (checkedCorrection) {
+      if (canRefreshDuringReview(remaining)) {
+        if (
+          !candidateChanged(receipt.files) ||
+          sameDraft(receipt.files, checkedCorrection.files) ||
+          sameDraft(receipt.files, lastFinalCheck?.files)
+        )
+          return null;
+        return checkFinalDraft(receipt, remaining);
+      }
       if (sameDraft(receipt.files, checkedCorrection.files))
         return checkedCorrection.verdict;
       if (!refreshRejectedDraft() || (remaining !== 2 && remaining !== 1))
@@ -712,6 +729,11 @@ export async function createNativeDeliveryRecovery(
     },
     shouldCheckEarlyCorrection(remaining, consecutiveReadOnlyRounds) {
       if (remaining === 2 && refreshRejectedDraft()) return true;
+      if (
+        canRefreshDuringReview(remaining) &&
+        (remaining === 6 || consecutiveReadOnlyRounds === 2)
+      )
+        return true;
       return (
         earlyPreflight &&
         rejectedFiles?.length > 0 &&

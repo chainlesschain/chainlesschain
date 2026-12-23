@@ -34,6 +34,125 @@ const read = (content, args = {}, maxChars = 12000, version = "v1") =>
     },
   );
 
+describe("complete JSON records from a cut read", () => {
+  const filePath = "/work/records.json";
+  const items = Array.from({ length: 16 }, (_, i) => ({
+    name: "item-" + i,
+    options: ["a", "b"],
+  }));
+  const query = (text, args = {}, maxChars = 6000) =>
+    buildReadFilePage(
+      text,
+      { path: "records.json", encoding: "utf8", offset: 1, limit: 22, ...args },
+      { filePath, fileVersion: "v1", maxChars },
+    );
+  it.each(["\n", "\r\n"])(
+    "keeps original record bytes and a versioned next page with %j separators",
+    (separator) => {
+      const text = JSON.stringify({ metadata: 1, items }, null, 2).replaceAll(
+        "\n",
+        separator,
+      );
+      const result = query(text, { raw: true });
+      expect(result.sourceRecovery).toMatchObject({
+        action: "complete-json-records",
+        requestedRange: { startLine: 1, endLine: 22 },
+      });
+      expect(result.range).toMatchObject({ startLine: 4, endLine: 17 });
+      expect(result.content).toEqual(
+        text.slice(result.readSpan.start, result.readSpan.end),
+      );
+      expect(result.content).toContain("item-0");
+      expect(result.content).not.toContain("item-2");
+      expect(result.nextRead).toMatchObject({
+        path: "records.json",
+        fileVersion: "v1",
+        offset: 18,
+        limit: 22,
+        raw: true,
+        encoding: "utf8",
+      });
+      expect(
+        safeHostToolResultForModel("read_file", result).contentOmitted,
+      ).toBeUndefined();
+      const next = query(text, result.nextRead);
+      expect(next.readSpan.start).toBe(result.readSpan.end);
+      expect(next.content).toContain("item-2");
+      expect(next.content).not.toContain("item-1");
+    },
+  );
+  it("does not count omitted metadata or gaps as confirmed file coverage", () => {
+    const guard = new ReadFileLoopGuard();
+    const text = JSON.stringify({ metadata: 1, items }, null, 2);
+    guard.observeVisibleMessages([]);
+    const deliver = (args) => {
+      const page = guard.read(
+        args,
+        { filePath, fileVersion: "v1" },
+        (request) => query(text, request),
+      );
+      const safe = safeHostToolResultForModel("read_file", page);
+      expect(safe.contentOmitted).toBeUndefined();
+      guard.observeVisibleMessages([{ role: "tool", content: safe }]);
+      return safe;
+    };
+    const first = deliver({
+      path: "records.json",
+      encoding: "utf8",
+      offset: 1,
+      limit: 22,
+    });
+    const next = deliver(first.nextRead);
+    const entry = [...guard.progress.values()][0];
+    expect(first.readSpan.start).toBeGreaterThan(0);
+    expect(entry.confirmedSpans).toEqual([
+      [first.readSpan.start, next.readSpan.end],
+    ]);
+    expect(entry.summary.readThrough).toBe(0);
+    expect(entry.summary.reachedEnd).toBe(false);
+  });
+
+  it("never leaves the requested span when it starts inside a record", () => {
+    const source = JSON.stringify(items, null, 2);
+    const result = query(source, { offset: 6, limit: 19 });
+    expect(result.sourceRecovery?.action).toBe("complete-json-records");
+    expect(result.range).toMatchObject({ startLine: 9, endLine: 22 });
+    expect(result.readSpan.start).toBeGreaterThanOrEqual(
+      result.sourceRecovery.requestedSpan.start,
+    );
+    expect(result.readSpan.end).toBeLessThanOrEqual(
+      result.sourceRecovery.requestedSpan.end,
+    );
+    expect(result.content).toEqual(
+      source.slice(result.readSpan.start, result.readSpan.end),
+    );
+  });
+  it("does not extract records from a rejected document or widen a single-line request", () => {
+    const source = JSON.stringify({ metadata: 1, items }, null, 2);
+    for (const text of [
+      source.slice(0, -1),
+      source + " garbage",
+      source.replace('"metadata": 1,', '"metadata": 1, "metadata": 2,'),
+      source + " ".repeat(512 * 1024),
+    ]) {
+      const result = query(text);
+      expect(result.sourceRecovery).toBeUndefined();
+      expect(
+        safeHostToolResultForModel("read_file", result).contentOmitted,
+      ).toBe(true);
+    }
+    for (const args of [
+      { column: 2 },
+      { hashed: true },
+      { limit: 1 },
+      { limit: 4 },
+    ]) {
+      expect(query(source, args).sourceRecovery).toBeUndefined();
+    }
+    expect(query(source, {}, 2200).sourceRecovery).toBeUndefined();
+  });
+});
+
 describe("complete source recovery from the current read snapshot", () => {
   it("recovers a cut object from the same cursor on a standalone call", () => {
     const snapshot = [

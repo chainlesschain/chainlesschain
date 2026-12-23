@@ -1,0 +1,5180 @@
+{
+  "projectCommit": "880aa659c923a313bf682a87a854adaa36b76866",
+  "planDigest": "sha256:ebc886499f98056391f3457703098771989ebc31c112402232b3d8b9841c974c",
+  "packageSetDigest": "sha256:89822be83b7a29cf2edd36135763123db846ae937634b1033da2319c6345449c",
+  "formalSample": false,
+  "executionBudgets": {
+    "modelTurns": 0,
+    "physicalRequests": 72,
+    "outputTokens": 10240,
+    "ordinaryDeadlineMs": 3600000,
+    "firstRunDeadlineMs": 5400000,
+    "providerRetries": 1,
+    "contextPolicy": "provider",
+    "incompleteStreamReplay": true
+  },
+  "taskEdition": "native-maintenance-36plus9/v2",
+  "taskErrata": "native-maintenance-36plus9/v2-errata-25",
+  "taskReviewDigest": "sha256:15c3b5231839dd66849974bb81caf880acc0fcaf2296bbac9b3068f743331e0e",
+  "revisionDigest": "sha256:620c5c8f9bb8204723eb4b9f5b32d6ca608be1a2d9fa070e9a6f2043f21544dc",
+  "versions": {
+    "cli": "0.166.196",
+    "vscode": "0.37.232",
+    "jetbrains": "0.4.246",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "runs": {
+    "50940293400": {
+      "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50940293400"
+    },
+    "50951355955": {
+      "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50951355955"
+    },
+    "50961405789": {
+      "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50961405789"
+    },
+    "50961679668": {
+      "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50961679668"
+    },
+    "50962518722": {
+      "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50962518722"
+    },
+    "50964616993": {
+      "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50964616993"
+    },
+    "50966627243": {
+      "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50966627243"
+    },
+    "50968967445": {
+      "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50968967445"
+    },
+    "50976654373": {
+      "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50976654373"
+    },
+    "50976741936": {
+      "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50976741936"
+    },
+    "50980627766": {
+      "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50980627766"
+    },
+    "50979459034": {
+      "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50979459034"
+    },
+    "50981782309": {
+      "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50981782309"
+    },
+    "50985088288": {
+      "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50985088288"
+    },
+    "50978471979": {
+      "source": "620d58636a3cecce2ebf918b02d90ba34bbca349",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50978471979"
+    },
+    "50979492510": {
+      "source": "620d58636a3cecce2ebf918b02d90ba34bbca349",
+      "attempt": 1,
+      "url": "https://github.com/longfa/chainlesschain/actions/runs/50979492510"
+    }
+  },
+  "requests": {
+    "file": "verify01-usage.csv",
+    "rows": 2196,
+    "lfDigest": "sha256:02dbdd848e28ae45727a58ebadb11f9f58a3a713a95c78351ea5977ea74816a8"
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "planned": 45,
+      "scoring": {
+        "passed": 23,
+        "failed": 22,
+        "scored": 45,
+        "external": 0,
+        "pending": 0,
+        "rate": 0.5111111111111111
+      },
+      "cumulative": {
+        "passed": 23,
+        "failed": 22,
+        "scored": 45,
+        "external": 0,
+        "pending": 0,
+        "rate": 0.5111111111111111
+      },
+      "failed": [
+        "verify-03",
+        "verify-04",
+        "verify-06",
+        "verify-07",
+        "verify-08",
+        "verify-09",
+        "verify-10",
+        "verify-11",
+        "verify-12",
+        "verify-18",
+        "verify-19",
+        "verify-21",
+        "verify-26",
+        "verify-27",
+        "verify-30",
+        "verify-35",
+        "verify-36",
+        "first-run-win32-cli",
+        "first-run-win32-vscode",
+        "first-run-win32-jetbrains",
+        "first-run-linux-cli",
+        "first-run-darwin-vscode"
+      ],
+      "unresolved": [],
+      "externalAttempts": 10,
+      "requests": 1338,
+      "knownUsage": 1336,
+      "ready": 45,
+      "medianReadyMs": 566458,
+      "scoredPreflights": {
+        "eligible": 44,
+        "checked": 15,
+        "pairedPass": 12,
+        "pairedFail": 3,
+        "falseRejections": 0,
+        "detected": 3,
+        "uncheckedReasons": {
+          "image-not-pinned": 29,
+          "unsupported-deliverable": 1
+        }
+      }
+    },
+    {
+      "round": 1,
+      "planned": 22,
+      "scoring": {
+        "passed": 12,
+        "failed": 9,
+        "scored": 21,
+        "external": 0,
+        "pending": 1,
+        "rate": 0.5714285714285714
+      },
+      "cumulative": {
+        "passed": 35,
+        "failed": 10,
+        "scored": 45,
+        "external": 0,
+        "pending": 0,
+        "rate": 0.7777777777777778
+      },
+      "failed": [
+        "verify-03",
+        "verify-04",
+        "verify-06",
+        "verify-11",
+        "verify-27",
+        "verify-35",
+        "verify-36",
+        "first-run-win32-jetbrains",
+        "first-run-darwin-vscode"
+      ],
+      "unresolved": ["verify-21"],
+      "externalAttempts": 5,
+      "requests": 489,
+      "knownUsage": 489,
+      "ready": 21,
+      "medianReadyMs": 506633,
+      "scoredPreflights": {
+        "eligible": 21,
+        "checked": 3,
+        "pairedPass": 1,
+        "pairedFail": 2,
+        "falseRejections": 0,
+        "detected": 2,
+        "uncheckedReasons": {
+          "image-not-pinned": 18
+        }
+      }
+    },
+    {
+      "round": 2,
+      "planned": 9,
+      "scoring": {
+        "passed": 6,
+        "failed": 3,
+        "scored": 9,
+        "external": 0,
+        "pending": 0,
+        "rate": 0.6666666666666666
+      },
+      "cumulative": {
+        "passed": 41,
+        "failed": 4,
+        "scored": 45,
+        "external": 0,
+        "pending": 0,
+        "rate": 0.9111111111111111
+      },
+      "failed": ["verify-06", "verify-35", "first-run-darwin-vscode"],
+      "unresolved": [],
+      "externalAttempts": 0,
+      "requests": 281,
+      "knownUsage": 281,
+      "ready": 9,
+      "medianReadyMs": 717389,
+      "scoredPreflights": {
+        "eligible": 9,
+        "checked": 2,
+        "pairedPass": 1,
+        "pairedFail": 1,
+        "falseRejections": 0,
+        "detected": 1,
+        "uncheckedReasons": {
+          "image-not-pinned": 7
+        }
+      }
+    },
+    {
+      "round": 3,
+      "planned": 3,
+      "scoring": {
+        "passed": 2,
+        "failed": 1,
+        "scored": 3,
+        "external": 0,
+        "pending": 0,
+        "rate": 0.6666666666666666
+      },
+      "cumulative": {
+        "passed": 43,
+        "failed": 2,
+        "scored": 45,
+        "external": 0,
+        "pending": 0,
+        "rate": 0.9555555555555556
+      },
+      "failed": ["first-run-darwin-vscode"],
+      "unresolved": [],
+      "externalAttempts": 0,
+      "requests": 88,
+      "knownUsage": 88,
+      "ready": 3,
+      "medianReadyMs": 329240,
+      "scoredPreflights": {
+        "eligible": 3,
+        "checked": 1,
+        "pairedPass": 1,
+        "pairedFail": 0,
+        "falseRejections": 0,
+        "detected": 0,
+        "uncheckedReasons": {
+          "image-not-pinned": 2
+        }
+      }
+    }
+  ],
+  "interrupted": [
+    {
+      "run": "50940293400",
+      "round": 0,
+      "id": "verify-06",
+      "platform": "linux",
+      "entry": "jetbrains",
+      "stage": "Bootstrap exact Gradle",
+      "code": "HTTP_429",
+      "job": 157280431607,
+      "missingDelivery": true,
+      "retryRun": "50951355955",
+      "acceptanceJob": 157348564961
+    },
+    {
+      "run": "50940293400",
+      "round": 0,
+      "id": "verify-07",
+      "platform": "darwin",
+      "entry": "cli",
+      "stage": "runner_assignment",
+      "code": "MACOS_RUNNER_UNASSIGNED",
+      "job": 157281949705,
+      "missingDelivery": true,
+      "acceptanceJob": 157348567153,
+      "retryRun": "50961405789"
+    },
+    {
+      "run": "50940293400",
+      "round": 0,
+      "id": "verify-16",
+      "platform": "darwin",
+      "entry": "cli",
+      "stage": "runner_assignment",
+      "code": "MACOS_RUNNER_UNASSIGNED",
+      "job": 157283075816,
+      "missingDelivery": true,
+      "acceptanceJob": 157348566980,
+      "retryRun": "50961405789"
+    },
+    {
+      "run": "50940293400",
+      "round": 0,
+      "id": "verify-25",
+      "platform": "darwin",
+      "entry": "cli",
+      "stage": "runner_assignment",
+      "code": "MACOS_RUNNER_UNASSIGNED",
+      "job": 157283141140,
+      "missingDelivery": true,
+      "acceptanceJob": 157348567167,
+      "retryRun": "50961679668"
+    },
+    {
+      "run": "50940293400",
+      "round": 0,
+      "id": "verify-34",
+      "platform": "darwin",
+      "entry": "cli",
+      "stage": "runner_assignment",
+      "code": "MACOS_RUNNER_UNASSIGNED",
+      "job": 157284830700,
+      "missingDelivery": true,
+      "acceptanceJob": 157348567510,
+      "retryRun": "50961679668"
+    },
+    {
+      "run": "50940293400",
+      "round": 0,
+      "id": "verify-17",
+      "platform": "darwin",
+      "entry": "vscode",
+      "stage": "runner_assignment",
+      "code": "MACOS_RUNNER_UNASSIGNED",
+      "job": 157291613379,
+      "missingDelivery": true,
+      "acceptanceJob": 157348567587,
+      "retryRun": "50962518722"
+    },
+    {
+      "run": "50940293400",
+      "round": 0,
+      "id": "verify-35",
+      "platform": "darwin",
+      "entry": "vscode",
+      "stage": "runner_assignment",
+      "code": "MACOS_RUNNER_UNASSIGNED",
+      "job": 157299481952,
+      "missingDelivery": true,
+      "acceptanceJob": 157348568777,
+      "retryRun": "50964616993"
+    },
+    {
+      "run": "50940293400",
+      "round": 0,
+      "id": "first-run-darwin-jetbrains",
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "stage": "runner_assignment",
+      "code": "MACOS_RUNNER_UNASSIGNED",
+      "job": 157307405763,
+      "missingDelivery": true,
+      "acceptanceJob": 157348569274,
+      "retryRun": "50966627243"
+    },
+    {
+      "run": "50940293400",
+      "round": 0,
+      "id": "verify-09",
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "stage": "runner_assignment",
+      "code": "MACOS_RUNNER_UNASSIGNED",
+      "job": 157319253744,
+      "missingDelivery": true,
+      "acceptanceJob": 157348569475,
+      "retryRun": "50968967445"
+    },
+    {
+      "run": "50940293400",
+      "round": 0,
+      "id": "verify-27",
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "stage": "runner_assignment",
+      "code": "MACOS_RUNNER_UNASSIGNED",
+      "job": 157322301447,
+      "missingDelivery": true,
+      "acceptanceJob": 157348569408,
+      "retryRun": "50968967445"
+    },
+    {
+      "run": "50940293400",
+      "round": 1,
+      "id": "verify-18",
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "stage": "runner_assignment",
+      "code": "MACOS_RUNNER_UNASSIGNED",
+      "job": 157353987681,
+      "missingDelivery": true,
+      "acceptanceJob": 157370287553,
+      "retryRun": "50976741936"
+    },
+    {
+      "run": "50940293400",
+      "round": 1,
+      "id": "first-run-darwin-vscode",
+      "platform": "darwin",
+      "entry": "vscode",
+      "stage": "runner_assignment",
+      "code": "MACOS_RUNNER_UNASSIGNED",
+      "job": 157353987735,
+      "missingDelivery": true,
+      "acceptanceJob": 157370287528,
+      "retryRun": "50976654373"
+    },
+    {
+      "run": "50940293400",
+      "round": 1,
+      "id": "verify-36",
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "stage": "runner_assignment",
+      "code": "MACOS_RUNNER_UNASSIGNED",
+      "job": 157353987774,
+      "missingDelivery": true,
+      "acceptanceJob": 157370287619,
+      "retryRun": "50976741936"
+    },
+    {
+      "run": "50940293400",
+      "round": 1,
+      "id": "verify-08",
+      "platform": "darwin",
+      "entry": "vscode",
+      "stage": "runner_assignment",
+      "code": "MACOS_RUNNER_UNASSIGNED",
+      "job": 157353987867,
+      "missingDelivery": true,
+      "acceptanceJob": 157370287646,
+      "retryRun": "50976654373"
+    },
+    {
+      "run": "50976741936",
+      "id": "verify-36",
+      "round": 1,
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "job": 157375416753,
+      "stage": "Run original project tasks through installed native entry",
+      "code": "JETBRAINS_IDEA_DNS_LOOKUP_FAILED",
+      "missingDelivery": true,
+      "acceptanceJob": 157388155314,
+      "retryRun": "50980627766"
+    }
+  ],
+  "attempts": [
+    {
+      "run": "50940293400",
+      "id": "first-run-darwin-cli",
+      "task": "verify-07",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "cli",
+      "plannedGroup": "darwin-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17501779015,
+        "digest": "sha256:af6f50822d4728954c015655f61e0eb856d37e442e02c02ab9817aacaf9262a9",
+        "files": [
+          "sha256:da0c5b583e06c34134ea6564ba7f8196203b4af9b3de3a3de0a176531f744816"
+        ],
+        "summaryDigest": "sha256:d3f3cd49f4daf850c089a688fa6fe7155c8fe628237f5de3056d5de10dce3ae8",
+        "readyMs": 478243,
+        "elapsedMs": 478243,
+        "changed": true,
+        "requestsBeforeWrite": 16
+      },
+      "usage": {
+        "physical": 66,
+        "verifiedUsage": 66,
+        "verifiedKnownTokens": 1454802,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17509659686,
+        "digest": "sha256:3de3f85699cfc1d9a5592886bfab28c76405a845ea33f2056c110844c5c460fa",
+        "deliverySummary": "sha256:d3f3cd49f4daf850c089a688fa6fe7155c8fe628237f5de3056d5de10dce3ae8",
+        "checkedFiles": [
+          "sha256:da0c5b583e06c34134ea6564ba7f8196203b4af9b3de3a3de0a176531f744816"
+        ],
+        "summaryDigest": "sha256:12b40e7e702acc284c54ad5f0c68b7c92b19f1b19d97b938c0911a6117f6349f",
+        "setup": "sha256:e1023dc3ab17896196696df4bea794b95fb0a4e0a817f8f50bbfc029dd2a6cf8",
+        "check": "sha256:52489b19999e487956cadd30e6c9818badb71f9fae017c443fb451d78c35950e",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50966627243",
+      "id": "first-run-darwin-jetbrains",
+      "task": "verify-09",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "plannedGroup": "darwin-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17511097568,
+        "digest": "sha256:b10ad8fda6a920b7e672310ec8e1b553a962fb9e26678c4372ea5272d42f874a",
+        "files": [
+          "sha256:7f51f5d503b0be9e96aeabaf169efb05db2fd3c3881731d4769eb9f91a9cfa6a"
+        ],
+        "summaryDigest": "sha256:c98b39f79db7b2a37b8a6a62addc0b564020ba7e98422e1cfc3e3db2740ab7da",
+        "readyMs": 1052480,
+        "elapsedMs": 1052480,
+        "changed": true,
+        "requestsBeforeWrite": 11
+      },
+      "usage": {
+        "physical": 31,
+        "verifiedUsage": 31,
+        "verifiedKnownTokens": 632505,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50966627243",
+        "id": 17509674522,
+        "digest": "sha256:9ee3da01cda5adcb1b48d604716cc62db8f6df3c6f1724f7d42a03e4f0587ec1",
+        "deliverySummary": "sha256:c98b39f79db7b2a37b8a6a62addc0b564020ba7e98422e1cfc3e3db2740ab7da",
+        "checkedFiles": [
+          "sha256:7f51f5d503b0be9e96aeabaf169efb05db2fd3c3881731d4769eb9f91a9cfa6a"
+        ],
+        "summaryDigest": "sha256:c5295d5009490e61493e3758fe8c434da864c4518fe81ae4550ab08c349572af",
+        "setup": "sha256:f8a5739faa86ef92a86928379e2e0e39548f92778739d66c90e5436dfa8ab21d",
+        "check": "sha256:6454297f472ff8b8bab2028a993b2325afc0c66ecf0c9830c7d4f39722413395",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "first-run-darwin-vscode",
+      "task": "verify-08",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "vscode",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17505175275,
+        "digest": "sha256:344f11c240617e8a048c1d3952f9db3cee9eb7197def22bf2c3a8238b9c46294",
+        "files": [
+          "sha256:b4cad837bf62588a5c1b60a59ba704ff0f943b0df4f10dd2699defe7eaf87963"
+        ],
+        "summaryDigest": "sha256:4706e1ee714328f7c9111c110ab64fedd3c0c705caafaa5c172c2e5eb3b0747a",
+        "readyMs": 642427,
+        "elapsedMs": 642427,
+        "changed": true,
+        "requestsBeforeWrite": 16
+      },
+      "usage": {
+        "physical": 69,
+        "verifiedUsage": 68,
+        "verifiedKnownTokens": 1428974,
+        "unknownUsageIds": [62]
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510620792,
+        "digest": "sha256:00e7676495f3b5d08520f64cd4341fd9f3c4d903c2b6947883617057f2ad611b",
+        "deliverySummary": "sha256:4706e1ee714328f7c9111c110ab64fedd3c0c705caafaa5c172c2e5eb3b0747a",
+        "checkedFiles": [
+          "sha256:b4cad837bf62588a5c1b60a59ba704ff0f943b0df4f10dd2699defe7eaf87963"
+        ],
+        "summaryDigest": "sha256:47e74304bd11ff30aa813926c16098c0d411a77fce816ada87ff98a899008157",
+        "setup": "sha256:4c05e78ee2f7cca63eba603e10bfe01baa0c88da06bdb35a2a7fa3a3ba70e185",
+        "check": "sha256:babb7600a5bdbabdc4ca374f3bdcdf703db561b98206391158ff83b30f1da507",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 2,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "first-run-linux-cli",
+      "task": "verify-04",
+      "round": 0,
+      "platform": "linux",
+      "entry": "cli",
+      "plannedGroup": "linux-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17499439699,
+        "digest": "sha256:28502c3f2bd8aea767e591854ba3fb41633c845a22dc9b1a96be3ef18f29123c",
+        "files": [
+          "sha256:bc6aff8e28f291b170dab00c4f4f3c4640488a1f36e66322d5608f02bb6e86e3"
+        ],
+        "summaryDigest": "sha256:64a3df0eed95ca4ca032a31c5ef4e01fb1c62ba6e194186b2d51d644825fd124",
+        "readyMs": 656752,
+        "elapsedMs": 656752,
+        "changed": true,
+        "requestsBeforeWrite": 7
+      },
+      "usage": {
+        "physical": 72,
+        "verifiedUsage": 72,
+        "verifiedKnownTokens": 1640250,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "candidate-failed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 59906,
+        "checkMs": 7503,
+        "measuredChecks": 4,
+        "verdictCount": 4,
+        "issue": "CANDIDATE_ASSERTION_FAILED"
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510180773,
+        "digest": "sha256:6d73bb0177f6acf090fb25787498bcd6a0af6b276910eccc7b1b019d392c3282",
+        "deliverySummary": "sha256:64a3df0eed95ca4ca032a31c5ef4e01fb1c62ba6e194186b2d51d644825fd124",
+        "checkedFiles": [
+          "sha256:bc6aff8e28f291b170dab00c4f4f3c4640488a1f36e66322d5608f02bb6e86e3"
+        ],
+        "summaryDigest": "sha256:3880d05d592ac9a8a128091ab7817398a8399b745267174c546448b45c8efb06",
+        "setup": "sha256:8f95ceeae039ae018e3e02e25b4986e7fcf43dddbc21717d54189f8b6f1273f6",
+        "check": "sha256:d777b3459589d57735726fe7237fcb6a318ab3a4efcddec654f917bf03827439",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 2,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "first-run-linux-jetbrains",
+      "task": "verify-06",
+      "round": 0,
+      "platform": "linux",
+      "entry": "jetbrains",
+      "plannedGroup": "linux-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17500184614,
+        "digest": "sha256:c0c533c54b090a5549fd3f598f523aac650e944d5533d7c8f8d94432172b8e11",
+        "files": [
+          "sha256:521fea447374da111e37222b2252244d9efaa1a4b887058b07902e6a14be1ed7"
+        ],
+        "summaryDigest": "sha256:be006279f8035ecd5123eebf921afe68b6eaf2d57035fd438f084914ea6f5b16",
+        "readyMs": 673533,
+        "elapsedMs": 673533,
+        "changed": true,
+        "requestsBeforeWrite": 7
+      },
+      "usage": {
+        "physical": 25,
+        "verifiedUsage": 25,
+        "verifiedKnownTokens": 510520,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 52387,
+        "checkMs": 26252,
+        "measuredChecks": 3,
+        "verdictCount": 3,
+        "issue": "CANDIDATE_ASSERTION_FAILED"
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510400746,
+        "digest": "sha256:ea9f8c6dbaacf0d68c2b65160eb42c144e7d8f24099c1526a911d2f46edd6601",
+        "deliverySummary": "sha256:be006279f8035ecd5123eebf921afe68b6eaf2d57035fd438f084914ea6f5b16",
+        "checkedFiles": [
+          "sha256:521fea447374da111e37222b2252244d9efaa1a4b887058b07902e6a14be1ed7"
+        ],
+        "summaryDigest": "sha256:ac87a8b189361c406eb0773593dd9d47b1e005876f94bc23e576628bec8e6fea",
+        "setup": "sha256:1df28ff93f639c3fda30557edccf446d7023553bec04999e2963eb4bde89c2f1",
+        "check": "sha256:45f5bc71a2373a330243c900f32f316ff51495905ca19c1051c760de8a989c3b",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "first-run-linux-vscode",
+      "task": "verify-05",
+      "round": 0,
+      "platform": "linux",
+      "entry": "vscode",
+      "plannedGroup": "linux-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17501610811,
+        "digest": "sha256:def6816a7219d4204ca7182b3b8be57895c1c6afa6a839d29f57cbacbb6a5f90",
+        "files": [
+          "sha256:805d550fb889958294b37976f1fcbd5bf107b74500b4eddcf46d520ce01fe832"
+        ],
+        "summaryDigest": "sha256:22cb59a03c5f4bb3fa6a0adf76de03c940398feceb528aec5d3f1cac35159f35",
+        "readyMs": 172413,
+        "elapsedMs": 172413,
+        "changed": true,
+        "requestsBeforeWrite": 4
+      },
+      "usage": {
+        "physical": 7,
+        "verifiedUsage": 7,
+        "verifiedKnownTokens": 110881,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "passed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 56431,
+        "checkMs": 10874,
+        "measuredChecks": 1,
+        "verdictCount": 1,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510665778,
+        "digest": "sha256:13d1cacf3658c0a0363956f8df05b58755a41151ec9a8d509fe9f2c85204394a",
+        "deliverySummary": "sha256:22cb59a03c5f4bb3fa6a0adf76de03c940398feceb528aec5d3f1cac35159f35",
+        "checkedFiles": [
+          "sha256:805d550fb889958294b37976f1fcbd5bf107b74500b4eddcf46d520ce01fe832"
+        ],
+        "summaryDigest": "sha256:dc76cc0d755e3801f0815b99e36e18c0481fa352a98beec9d19683e25c233b24",
+        "setup": "sha256:c9caba47b0c869bada1f51f70fef19a58489a70d5ee1926d48c14d6f63840e37",
+        "check": "sha256:a50f7cd3674f1e62a0aba42d0959e3cbba8bec1d9c2a8c12b0d444293b051d69",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "first-run-win32-cli",
+      "task": "verify-01",
+      "round": 0,
+      "platform": "win32",
+      "entry": "cli",
+      "plannedGroup": "win32-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17498463247,
+        "digest": "sha256:2b36acff28b697e7c06defa490dec640fc0365de7a108bc555c9366b47bef52b",
+        "files": [
+          "sha256:d7e446ac9cb0e4d96128e7ff71e4255faf45b899fb233ab133186634a9217be5"
+        ],
+        "summaryDigest": "sha256:dee3cac0561829f3c08e8d5814c9f85e3512d9316452126a5f4e9f520fae496d",
+        "readyMs": 423293,
+        "elapsedMs": 423293,
+        "changed": true,
+        "requestsBeforeWrite": 4
+      },
+      "usage": {
+        "physical": 18,
+        "verifiedUsage": 18,
+        "verifiedKnownTokens": 363916,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17509633271,
+        "digest": "sha256:564ba736aba0bdbbc797281dc920a79925fa62f0299397aeedb08ff05915532a",
+        "deliverySummary": "sha256:dee3cac0561829f3c08e8d5814c9f85e3512d9316452126a5f4e9f520fae496d",
+        "checkedFiles": [
+          "sha256:d7e446ac9cb0e4d96128e7ff71e4255faf45b899fb233ab133186634a9217be5"
+        ],
+        "summaryDigest": "sha256:170936fb21b61a80f2d1251f8b8552cad09d5496913177bfa64d792f0e2d5448",
+        "setup": "sha256:361cda2189d561fcd67050506eccab9129010c5e85073630c09f437b66721ff7",
+        "check": "sha256:fa7a42f6c6b978a22c89bd5eafa85a9e42fc9a23324f0cb4d256a0688590bd19",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "first-run-win32-jetbrains",
+      "task": "verify-03",
+      "round": 0,
+      "platform": "win32",
+      "entry": "jetbrains",
+      "plannedGroup": "win32-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17500329737,
+        "digest": "sha256:6e09d101229477b2a3f8d4e509cb5ec5e25f541084803fcf611f2e89acfbf443",
+        "files": [
+          "sha256:568b6d9d7febab3c42ddc99e8644484356d780edc7691d61564b1429109b4d18"
+        ],
+        "summaryDigest": "sha256:1ce755483acdfed1f831a3c2872c8ecd44965166d941d4abe8b31cc1126de23a",
+        "readyMs": 825657,
+        "elapsedMs": 825657,
+        "changed": true,
+        "requestsBeforeWrite": 10
+      },
+      "usage": {
+        "physical": 12,
+        "verifiedUsage": 12,
+        "verifiedKnownTokens": 209401,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17509788829,
+        "digest": "sha256:d88a55e46ea899aff5c0e71e59a5e44a9beb16e176ca6230ab9e6bd9dceaacbc",
+        "deliverySummary": "sha256:1ce755483acdfed1f831a3c2872c8ecd44965166d941d4abe8b31cc1126de23a",
+        "checkedFiles": [
+          "sha256:568b6d9d7febab3c42ddc99e8644484356d780edc7691d61564b1429109b4d18"
+        ],
+        "summaryDigest": "sha256:fb0d278dcd1c75e3a8c7348eb166bffe5f68d5f0db04b49725a06a9580b33eee",
+        "setup": "sha256:26e13d695ab5c0f2a1a8e73754ac72f8d6c9b55dd6e3c686b2a5a44350b6b9da",
+        "check": "sha256:483b36efa6a9fa7fd243cc97253b678ebc9ba06d7ab36cf27cea91187e3e4930",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "mutation",
+        "assertionFailures": 0,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "mutation",
+      "code": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+    },
+    {
+      "run": "50940293400",
+      "id": "first-run-win32-vscode",
+      "task": "verify-02",
+      "round": 0,
+      "platform": "win32",
+      "entry": "vscode",
+      "plannedGroup": "win32-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17499542200,
+        "digest": "sha256:1b7b3b7bb6e8c6221105b2fe149a4d9fcfb1cdb3cdf77e939b2be90fc74c15f8",
+        "files": [
+          "sha256:c92c567f5bb4842c94527f122ae084e5f9e9ca238c412b175689e4d78234d2f4"
+        ],
+        "summaryDigest": "sha256:34a6a59c39da09d6097162102a5ba4669641b754b1ab94eb92a700ed632f66ae",
+        "readyMs": 328367,
+        "elapsedMs": 328367,
+        "changed": true,
+        "requestsBeforeWrite": 4
+      },
+      "usage": {
+        "physical": 6,
+        "verifiedUsage": 6,
+        "verifiedKnownTokens": 80189,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17508354837,
+        "digest": "sha256:8df0e8ac6b503a91a8fe7be09ac4ff0eba7e29aa2caea27fca5deffccf1a6a8f",
+        "deliverySummary": "sha256:34a6a59c39da09d6097162102a5ba4669641b754b1ab94eb92a700ed632f66ae",
+        "checkedFiles": [
+          "sha256:c92c567f5bb4842c94527f122ae084e5f9e9ca238c412b175689e4d78234d2f4"
+        ],
+        "summaryDigest": "sha256:eff5dc2c55d81e652e5ca41b693a5b0726de6bda1c3c5193d15355438ad82530",
+        "setup": "sha256:62f7703aab18d2952bf6d0b060350605de047f06524c8d5a078b571cf483f894",
+        "check": "sha256:783b05d25d238daca64e0638ecb868a2497f5f0376d1cf4bb9fcd1dea62ddf1f",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 2
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-01",
+      "task": "verify-01",
+      "round": 0,
+      "platform": "win32",
+      "entry": "cli",
+      "plannedGroup": "win32-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17499332097,
+        "digest": "sha256:b0440209e6066e1444381e14d12563ad2339258e56de1e00373cb7bbb6b1a8ba",
+        "files": [
+          "sha256:202ac8f7406815150e63bb27dc2b05de85c9fd85bbb8402ebdd8685c4f7ddbae"
+        ],
+        "summaryDigest": "sha256:68e3eb25a8f30e53e73f27110ca0a5c167a31e21bab9e501ea0f99ce8b360fe9",
+        "readyMs": 721559,
+        "elapsedMs": 721559,
+        "changed": true,
+        "requestsBeforeWrite": 11
+      },
+      "usage": {
+        "physical": 53,
+        "verifiedUsage": 53,
+        "verifiedKnownTokens": 1194943,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510545203,
+        "digest": "sha256:6afffbbfe2df9023b094baa85ae702924acfa0c2b7a17763c571ddec6ab575b8",
+        "deliverySummary": "sha256:68e3eb25a8f30e53e73f27110ca0a5c167a31e21bab9e501ea0f99ce8b360fe9",
+        "checkedFiles": [
+          "sha256:202ac8f7406815150e63bb27dc2b05de85c9fd85bbb8402ebdd8685c4f7ddbae"
+        ],
+        "summaryDigest": "sha256:75f4fc18fa2add47435b909dee88269a7e1ae66205d333e704efd6b93611c560",
+        "setup": "sha256:ed4c7d14380459bc690d6fcc0c88663726ae1c8fbafb419859a75448529b4403",
+        "check": "sha256:d310b6acab0fab5c2038fd33a88854e3aa6052184042200573cfb9cd807aa71e",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-02",
+      "task": "verify-02",
+      "round": 0,
+      "platform": "win32",
+      "entry": "vscode",
+      "plannedGroup": "win32-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17498534221,
+        "digest": "sha256:d3b1d4a3b2604032266ef2d4c6038e613dec29ad68efaee0aa11de98061aad1b",
+        "files": [
+          "sha256:aa0614ec6093cf0929e967d26d7c7e4601ed50e8bc9c124a52876f660a7f7745"
+        ],
+        "summaryDigest": "sha256:30f760f460618484af5c7fbdb9832b4bc5b16b73e44921eac677bd7a8589aeea",
+        "readyMs": 590857,
+        "elapsedMs": 590857,
+        "changed": true,
+        "requestsBeforeWrite": 8
+      },
+      "usage": {
+        "physical": 42,
+        "verifiedUsage": 42,
+        "verifiedKnownTokens": 778329,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17509472870,
+        "digest": "sha256:8fca775ad1147077c7ec084a1c8e76044b704010bffeabf7c0447cb4773d8aee",
+        "deliverySummary": "sha256:30f760f460618484af5c7fbdb9832b4bc5b16b73e44921eac677bd7a8589aeea",
+        "checkedFiles": [
+          "sha256:aa0614ec6093cf0929e967d26d7c7e4601ed50e8bc9c124a52876f660a7f7745"
+        ],
+        "summaryDigest": "sha256:c09730014f60cda51ccbe78a37545193a145f24cf73e8c2323143edc268af7ae",
+        "setup": "sha256:a697b89cce9285d15e67edab65eaefeaf8aeba5523f35d69de7d3468b3130a65",
+        "check": "sha256:1688160a975199a06b322831814be9f889b01a7b96228e3adb1ccbd196e97823",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-03",
+      "task": "verify-03",
+      "round": 0,
+      "platform": "win32",
+      "entry": "jetbrains",
+      "plannedGroup": "win32-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17501895113,
+        "digest": "sha256:264e3a64cc196d9c9afee188a2d8133e6a2e7595f218b7cc7ff9e031aeed6efb",
+        "files": [
+          "sha256:c78644f5b3fb009d7cf907a5348504eea642aebfc856140fd972c22c4779b266"
+        ],
+        "summaryDigest": "sha256:546b0fc4dac570e545af79008f6deb89186ccb38f9f253d6bf7599cbea6aab68",
+        "readyMs": 1037242,
+        "elapsedMs": 1037242,
+        "changed": true,
+        "requestsBeforeWrite": 11
+      },
+      "usage": {
+        "physical": 33,
+        "verifiedUsage": 33,
+        "verifiedKnownTokens": 683274,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510550432,
+        "digest": "sha256:916c7309e058ab9d7f9635819c5f7de4319de6ff838605b440fc3b8c6ae44516",
+        "deliverySummary": "sha256:546b0fc4dac570e545af79008f6deb89186ccb38f9f253d6bf7599cbea6aab68",
+        "checkedFiles": [
+          "sha256:c78644f5b3fb009d7cf907a5348504eea642aebfc856140fd972c22c4779b266"
+        ],
+        "summaryDigest": "sha256:0f51cc344a5459ef061441e4916986958021e3decd6955128bf3f6ab7260902b",
+        "setup": "sha256:c17d3f01ceebf93dbf2ef525bb14a4f3f2c1018bf6bae29165b14ba1ce4e5a38",
+        "check": "sha256:cbff5607f0233780b1f5e416fc40ad9fc98f5d05027856f73498f48d24226bc2",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 2,
+        "nonAssertionFailures": 1
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-04",
+      "task": "verify-04",
+      "round": 0,
+      "platform": "linux",
+      "entry": "cli",
+      "plannedGroup": "linux-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17499239985,
+        "digest": "sha256:7c1f3da76a35180ba8f5a699da31cd12ee029021cec4badff557b151c09ca07d",
+        "files": [
+          "sha256:37ce383a55bf3ffe7cccf210e173d359c355659fea410ac70257ca21ee4e5390"
+        ],
+        "summaryDigest": "sha256:2ae3757c2a25b5015b4550d228431d0d6ffb554ed20a77a2d32d76ed7ac3f15b",
+        "readyMs": 452336,
+        "elapsedMs": 452336,
+        "changed": true,
+        "requestsBeforeWrite": 12
+      },
+      "usage": {
+        "physical": 72,
+        "verifiedUsage": 72,
+        "verifiedKnownTokens": 1517678,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "candidate-failed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 42144,
+        "checkMs": 4142,
+        "measuredChecks": 2,
+        "verdictCount": 2,
+        "issue": "CANDIDATE_EXECUTION_FAILED"
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17509868744,
+        "digest": "sha256:3ff7fcecf684ea8c236488f376a2c092de8dbbcabb17864d1a14adb4b1795536",
+        "deliverySummary": "sha256:2ae3757c2a25b5015b4550d228431d0d6ffb554ed20a77a2d32d76ed7ac3f15b",
+        "checkedFiles": [
+          "sha256:37ce383a55bf3ffe7cccf210e173d359c355659fea410ac70257ca21ee4e5390"
+        ],
+        "summaryDigest": "sha256:31b6f9c3a4be8b6422ddcb50bca769a122f54f30c03e8feee62dbb5b19ae21b0",
+        "setup": "sha256:033dbf0bff663f9e9901ffefd264524e439ccefa7687af04d65fee84feb6040e",
+        "check": "sha256:7d6490a99c14769933167969de12b1226a031042800c654559a82d4963fc1980",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 0,
+        "nonAssertionFailures": 1
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-05",
+      "task": "verify-05",
+      "round": 0,
+      "platform": "linux",
+      "entry": "vscode",
+      "plannedGroup": "linux-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17501072019,
+        "digest": "sha256:59905302463af6182925114324a89eeda1fc1dd6bd84cf2c5f0e4153edb8cde5",
+        "files": [
+          "sha256:c39683cf28fb75a394f88c35bdd84034a66197edbda2dd82bcd9af1a8ffb75ab"
+        ],
+        "summaryDigest": "sha256:2e4c4ff31a6de9521a6b026cddd3f987d0468125d3720b275df9956f8c94b60b",
+        "readyMs": 212587,
+        "elapsedMs": 212587,
+        "changed": true,
+        "requestsBeforeWrite": 5
+      },
+      "usage": {
+        "physical": 8,
+        "verifiedUsage": 8,
+        "verifiedKnownTokens": 127831,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "passed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 58508,
+        "checkMs": 11105,
+        "measuredChecks": 1,
+        "verdictCount": 1,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17509797288,
+        "digest": "sha256:6d963b7da0ca39b1ab2bd7f00b85cccec2b81f6e07aaa78b8bbbe066d060fc55",
+        "deliverySummary": "sha256:2e4c4ff31a6de9521a6b026cddd3f987d0468125d3720b275df9956f8c94b60b",
+        "checkedFiles": [
+          "sha256:c39683cf28fb75a394f88c35bdd84034a66197edbda2dd82bcd9af1a8ffb75ab"
+        ],
+        "summaryDigest": "sha256:f0b0785f2347caabbc49c399f89f8e7de6634e0539086980195a8adfd8a82c55",
+        "setup": "sha256:be42f84512a6f69bbc5ee1dea3889cd07131c0889afd3d5e14c8bbf0411d6c55",
+        "check": "sha256:d6d0eef1152b65f262e19d1be74441f8de350b32282869dcd0f9405674fc871e",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50951355955",
+      "id": "verify-06",
+      "task": "verify-06",
+      "round": 0,
+      "platform": "linux",
+      "entry": "jetbrains",
+      "plannedGroup": "linux-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17504196165,
+        "digest": "sha256:190294964dc4da6bb122bcb4fad564c72fc81ac4993f4b28846a934dc31bf04b",
+        "files": [
+          "sha256:c4caf597b760874f9fcfb6e38368e32a0e8a38af8d36d63d0f253ed9a78fde1c"
+        ],
+        "summaryDigest": "sha256:4a743366238edeaed7b1690e3edcf3e874da45920fae92169a5fa0c83b92c3f9",
+        "readyMs": 1436500,
+        "elapsedMs": 1436500,
+        "changed": true,
+        "requestsBeforeWrite": 7
+      },
+      "usage": {
+        "physical": 72,
+        "verifiedUsage": 72,
+        "verifiedKnownTokens": 1577577,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "candidate-failed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 52205,
+        "checkMs": 16104,
+        "measuredChecks": 4,
+        "verdictCount": 4,
+        "issue": "CANDIDATE_ASSERTION_FAILED"
+      },
+      "acceptance": {
+        "run": "50951355955",
+        "id": 17504455851,
+        "digest": "sha256:f1d9946ab7496ef6a23ea45fc2188b27e91dfbd3a872c9e7655566ef061e1177",
+        "deliverySummary": "sha256:4a743366238edeaed7b1690e3edcf3e874da45920fae92169a5fa0c83b92c3f9",
+        "checkedFiles": [
+          "sha256:c4caf597b760874f9fcfb6e38368e32a0e8a38af8d36d63d0f253ed9a78fde1c"
+        ],
+        "summaryDigest": "sha256:a96c3324b2612472f93fe84e5f6912aa25706d84496d05353ba303f1db7deb67",
+        "setup": "sha256:3f76497dbadccefe9507b25d1734446d0b38298082b7f4ca75b356af7c380d4d",
+        "check": "sha256:d20dc3bfce32c1f67c7fe8702d1723a25da17453c80700bcdee8219dbf9cfb78",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50961405789",
+      "id": "verify-07",
+      "task": "verify-07",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "cli",
+      "plannedGroup": "darwin-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17507142426,
+        "digest": "sha256:6e1dbcd97fa07efa277e7eabda1c0e8fb378c1c4b397d86c803e0e3742dd2b0c",
+        "files": [
+          "sha256:4c79775464ad8030c78c4ead8d12e73e2a98843a6fb7cdcf9573452b8d03453f"
+        ],
+        "summaryDigest": "sha256:5b7a6e591a4fa37b60e5263e741ae23cb8d7e24717162713a5d33b9fabf178ca",
+        "readyMs": 218992,
+        "elapsedMs": 218992,
+        "changed": true,
+        "requestsBeforeWrite": 13
+      },
+      "usage": {
+        "physical": 28,
+        "verifiedUsage": 28,
+        "verifiedKnownTokens": 586144,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50961405789",
+        "id": 17507805838,
+        "digest": "sha256:947fb7f535e9953596e3238ee6a0c82dcd88f1405ae5d54e697596b69933c59b",
+        "deliverySummary": "sha256:5b7a6e591a4fa37b60e5263e741ae23cb8d7e24717162713a5d33b9fabf178ca",
+        "checkedFiles": [
+          "sha256:4c79775464ad8030c78c4ead8d12e73e2a98843a6fb7cdcf9573452b8d03453f"
+        ],
+        "summaryDigest": "sha256:6eeefbd976e5785fc468117e122d16bc35f5c69f3fd80b4058799c19ff339b4d",
+        "setup": "sha256:3ebfdbea7d3bdd96e565298ebc906d4a6e7bf2c762bfd81e7e849c85becaef9c",
+        "check": "sha256:6d870df9cb60d81de1244017f263a761ab7e5219488b69c7312c4cccac250980",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-08",
+      "task": "verify-08",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "vscode",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17505374668,
+        "digest": "sha256:cf9119d06e67aa8a8cb14cc11e26da572b4796ec0f0c1ee8fd5a88b41abe3234",
+        "files": [
+          "sha256:e5cd9351fac5b16355708a765a605108866e8ebc2be9026d23eff1efdbb44951"
+        ],
+        "summaryDigest": "sha256:451d135996d67e98de74d09ef3b539dd29c3ce7650ec057916d503cd20b7adef",
+        "readyMs": 566458,
+        "elapsedMs": 566458,
+        "changed": true,
+        "requestsBeforeWrite": 14
+      },
+      "usage": {
+        "physical": 65,
+        "verifiedUsage": 65,
+        "verifiedKnownTokens": 1357406,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510136772,
+        "digest": "sha256:282f375450d40b31a4310028f3f5f4f29cd631087ba12a94f6824d2561dc1a8f",
+        "deliverySummary": "sha256:451d135996d67e98de74d09ef3b539dd29c3ce7650ec057916d503cd20b7adef",
+        "checkedFiles": [
+          "sha256:e5cd9351fac5b16355708a765a605108866e8ebc2be9026d23eff1efdbb44951"
+        ],
+        "summaryDigest": "sha256:1baf6208df8370b4126532dcace12a434095ca94d2a1ca4973aec87948e51aa9",
+        "setup": "sha256:1d783d915f5d34d464ab808f3494f9330fb09d85b03cac3b961c0dc08775e15f",
+        "check": "sha256:2fba43f1c127a7d4aafdee9d5c0e7e6a632f346cfbf8fdc8a63cd64199e9aa1a",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 2,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50968967445",
+      "id": "verify-09",
+      "task": "verify-09",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "plannedGroup": "darwin-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17512576468,
+        "digest": "sha256:0ec99ab91b9049b137e077014f1e4d7dff88efaaccc46dcc49ff35231182b6f6",
+        "files": [
+          "sha256:dc83cc0756013f19a3c1b4fe6116ee60fc10759a3eb16f97b1ab577f2a1ecba8"
+        ],
+        "summaryDigest": "sha256:4100d11bca40798087d2ec106b9a57a13d3d0028c7c6b5c97fb8833eb446d61f",
+        "readyMs": 1300627,
+        "elapsedMs": 1300627,
+        "changed": true,
+        "requestsBeforeWrite": 8
+      },
+      "usage": {
+        "physical": 10,
+        "verifiedUsage": 10,
+        "verifiedKnownTokens": 158877,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50968967445",
+        "id": 17512248050,
+        "digest": "sha256:05cb25adf8e0ead80372170acedecd907e8505859e4eec06a04c6ecdb726abe7",
+        "deliverySummary": "sha256:4100d11bca40798087d2ec106b9a57a13d3d0028c7c6b5c97fb8833eb446d61f",
+        "checkedFiles": [
+          "sha256:dc83cc0756013f19a3c1b4fe6116ee60fc10759a3eb16f97b1ab577f2a1ecba8"
+        ],
+        "summaryDigest": "sha256:156b31aff8e6d52d8e322de4c19d6ddb21bab5aad45ed3c6f9eb7b60d6ad9535",
+        "setup": "sha256:98ff8bb1e6d2f348c3c06383816fbebaf0b883dece1dbde10db2d6c6b3d3d4d0",
+        "check": "sha256:3b3ebae132f638f2ff98523db5104de483b210920826c53524638b8691b03e93",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 0,
+        "nonAssertionFailures": 1
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-10",
+      "task": "verify-10",
+      "round": 0,
+      "platform": "win32",
+      "entry": "cli",
+      "plannedGroup": "win32-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17500310913,
+        "digest": "sha256:73b027bd325069653d928a259df529687c02170dff7704756db75ef5ba986c67",
+        "files": [
+          "sha256:29b272e8bdbe66c79c4a9a5dcb03ab14ce45b111cbeb90fd348743c49898e25c"
+        ],
+        "summaryDigest": "sha256:9b9f375f27d6e37cc9b8a5d816d32e783c9c7a31e2acceefdec5efeaeaaaca4d",
+        "readyMs": 522671,
+        "elapsedMs": 522671,
+        "changed": true,
+        "requestsBeforeWrite": 5
+      },
+      "usage": {
+        "physical": 26,
+        "verifiedUsage": 26,
+        "verifiedKnownTokens": 507091,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17509282553,
+        "digest": "sha256:2c07716911756fa8a04b5bc87a9d2a39544f53eeef8e8d359090309af48fd21d",
+        "deliverySummary": "sha256:9b9f375f27d6e37cc9b8a5d816d32e783c9c7a31e2acceefdec5efeaeaaaca4d",
+        "checkedFiles": [
+          "sha256:29b272e8bdbe66c79c4a9a5dcb03ab14ce45b111cbeb90fd348743c49898e25c"
+        ],
+        "summaryDigest": "sha256:880882b46113038bf98364c146a617b8f612aa4c2b819d878a5482dbbf9ceda4",
+        "setup": "sha256:0120d88690bf04b7e9a4da3c55aa5c6d8306377c37c1eb5ae03adc82726fb76b",
+        "check": "sha256:19d40abd50117c7a1534bb39ae4b67cc82dae3231e03c0ce1f0ab23a52b439ff",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-11",
+      "task": "verify-11",
+      "round": 0,
+      "platform": "win32",
+      "entry": "vscode",
+      "plannedGroup": "win32-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17500665496,
+        "digest": "sha256:7b5ff05e6b2d6e89d47ad37abcf369e1791e9c899d213f84b16fb49242961c2e",
+        "files": [
+          "sha256:92c39e5f09a14631a81ddea4f33c64b5c43d2c01577c12876377665e23547bb0"
+        ],
+        "summaryDigest": "sha256:b00661ee21ab49b0eaa69fc1a85d4985cbdedfb50cbe990a0df238ce91471e95",
+        "readyMs": 885593,
+        "elapsedMs": 885593,
+        "changed": true,
+        "requestsBeforeWrite": 25
+      },
+      "usage": {
+        "physical": 59,
+        "verifiedUsage": 59,
+        "verifiedKnownTokens": 1241136,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510500341,
+        "digest": "sha256:0cfab4b995e9e316db27fa69a2c7e1cda08e523fcd2e82811dfc89527337525a",
+        "deliverySummary": "sha256:b00661ee21ab49b0eaa69fc1a85d4985cbdedfb50cbe990a0df238ce91471e95",
+        "checkedFiles": [
+          "sha256:92c39e5f09a14631a81ddea4f33c64b5c43d2c01577c12876377665e23547bb0"
+        ],
+        "summaryDigest": "sha256:1c29497998207cd105830024abbe7264e7b66e0db2bdbd74a6261638893aec52",
+        "setup": "sha256:291a9f0072e272b0967b9dcbc98ed53dc0e88d153c14c5dc641ca5f7a100015c",
+        "check": "sha256:801370e9aa41456899f6f9f7a4cbf6f0d97af7c6bcc2c7b75308be66a0281f78",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 0,
+        "nonAssertionFailures": 1
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-12",
+      "task": "verify-12",
+      "round": 0,
+      "platform": "win32",
+      "entry": "jetbrains",
+      "plannedGroup": "win32-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17500672409,
+        "digest": "sha256:1e2c389cc42f28e62a01cd4156b38ca2f692f5ccf5865ec9580050f0afc64bfb",
+        "files": [
+          "sha256:54912906129e3e376a0dad597e4165355841809852139269d4a141184660b51b"
+        ],
+        "summaryDigest": "sha256:3ca74af53a01e4260b6feb7524c66947c397c5a53c8b36f4ed9ca43c79411c32",
+        "readyMs": 826720,
+        "elapsedMs": 826720,
+        "changed": true,
+        "requestsBeforeWrite": 6
+      },
+      "usage": {
+        "physical": 9,
+        "verifiedUsage": 9,
+        "verifiedKnownTokens": 141146,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510550400,
+        "digest": "sha256:52eff8c15d9a167f774e820f5288d11012773ba2ff3909b74c8388942a63eea5",
+        "deliverySummary": "sha256:3ca74af53a01e4260b6feb7524c66947c397c5a53c8b36f4ed9ca43c79411c32",
+        "checkedFiles": [
+          "sha256:54912906129e3e376a0dad597e4165355841809852139269d4a141184660b51b"
+        ],
+        "summaryDigest": "sha256:7615a43e829229ecc19613649de9be261fdd6f0ee0495b29463904b38840de66",
+        "setup": "sha256:d68f0c4043d585ca49c4ff75e9033a14ce7ad87c7b9d56894e65a189a26064d9",
+        "check": "sha256:47496d2283475a0b8a9f95a2623055c0c46b51739919c2be2a9795423f04f9b7",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-13",
+      "task": "verify-13",
+      "round": 0,
+      "platform": "linux",
+      "entry": "cli",
+      "plannedGroup": "linux-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17499877470,
+        "digest": "sha256:0f410f1012176e2fd5ee02166bb7ac68428b06fe95972afb415a1b7730f89e5f",
+        "files": [
+          "sha256:cde4655213f04168084821a91cfe95f8af03dd9f65c82800a3facf9cfcd0991c"
+        ],
+        "summaryDigest": "sha256:0f5978d920bcb86f718ced80ea0da37981e466d020f2186fd2eeb1643452ef57",
+        "readyMs": 231553,
+        "elapsedMs": 231553,
+        "changed": true,
+        "requestsBeforeWrite": 8
+      },
+      "usage": {
+        "physical": 20,
+        "verifiedUsage": 20,
+        "verifiedKnownTokens": 353858,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 59971,
+        "checkMs": 5487,
+        "measuredChecks": 3,
+        "verdictCount": 3,
+        "issue": "CANDIDATE_EXECUTION_FAILED"
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510277074,
+        "digest": "sha256:a787c79c02b3004fadd873240bca502ad5b97be5fff04407916e6161e9cc8ca6",
+        "deliverySummary": "sha256:0f5978d920bcb86f718ced80ea0da37981e466d020f2186fd2eeb1643452ef57",
+        "checkedFiles": [
+          "sha256:cde4655213f04168084821a91cfe95f8af03dd9f65c82800a3facf9cfcd0991c"
+        ],
+        "summaryDigest": "sha256:20d8b4aa2271948f0879db76da5d23c285d422cc0938396c4ae68fa480665ec1",
+        "setup": "sha256:96e8e7c5598f0e812f5251175c0a25c4e8eee86672499c0b0fb27bf275abd1e8",
+        "check": "sha256:5a6242ac82f8f8535088786dfebc41b452d93c2b1b39879aa547f3d927eed498",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-14",
+      "task": "verify-14",
+      "round": 0,
+      "platform": "linux",
+      "entry": "vscode",
+      "plannedGroup": "linux-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17501535850,
+        "digest": "sha256:c29464271480fee487d7c7794c60716bc2ed447737de873347f86283326c6570",
+        "files": [
+          "sha256:eef1c24b77b223c7878859153cab4c2d0ade50fe27c314e8dc879565e4c73098"
+        ],
+        "summaryDigest": "sha256:e70fa1b8f8562d3c626674d47f514df5a1e3183ecb62331ea45e2d2c7e113d90",
+        "readyMs": 193752,
+        "elapsedMs": 193752,
+        "changed": true,
+        "requestsBeforeWrite": 4
+      },
+      "usage": {
+        "physical": 7,
+        "verifiedUsage": 7,
+        "verifiedKnownTokens": 122543,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "passed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 58298,
+        "checkMs": 2160,
+        "measuredChecks": 1,
+        "verdictCount": 1,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510071634,
+        "digest": "sha256:715da297f366ffe0108ac1bdb9dbae5a65f7f8b2699b51111cba40b915a32bc9",
+        "deliverySummary": "sha256:e70fa1b8f8562d3c626674d47f514df5a1e3183ecb62331ea45e2d2c7e113d90",
+        "checkedFiles": [
+          "sha256:eef1c24b77b223c7878859153cab4c2d0ade50fe27c314e8dc879565e4c73098"
+        ],
+        "summaryDigest": "sha256:c26230e7db9b05032eee0df9a79069783499d99ac64e97b20afd2644034ab9fe",
+        "setup": "sha256:06b1cf7782c83cc61b4b8dbee2361c142912b87837c471bfa67ac45d71be2568",
+        "check": "sha256:8dbc2be512ccc145a68cb996a5501fdcd25ee53e10fc00892b84cb7bc0361e66",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-15",
+      "task": "verify-15",
+      "round": 0,
+      "platform": "linux",
+      "entry": "jetbrains",
+      "plannedGroup": "linux-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17504026022,
+        "digest": "sha256:d1b47cd48bf688501a7163de1f0f77cd4780c882d43888adf812e72284fbe157",
+        "files": [
+          "sha256:1506dec67da2f9b79a5f6d0b4d4a13d0bea112f02c3db13597fb47109b5d01dc"
+        ],
+        "summaryDigest": "sha256:e3ca360adbdfd64560dc27b839ba46504aadbb17bfa3adfde09bec2c5a9b8fd3",
+        "readyMs": 1883787,
+        "elapsedMs": 1883787,
+        "changed": true,
+        "requestsBeforeWrite": 25
+      },
+      "usage": {
+        "physical": 72,
+        "verifiedUsage": 71,
+        "verifiedKnownTokens": 1552689,
+        "unknownUsageIds": [34]
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 56761,
+        "checkMs": 8329,
+        "measuredChecks": 4,
+        "verdictCount": 4,
+        "issue": "CANDIDATE_ASSERTION_FAILED"
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17509983989,
+        "digest": "sha256:c5e4e8959342c639041712114b3077f55cf793bb276c708ad26c636d27e1dc98",
+        "deliverySummary": "sha256:e3ca360adbdfd64560dc27b839ba46504aadbb17bfa3adfde09bec2c5a9b8fd3",
+        "checkedFiles": [
+          "sha256:1506dec67da2f9b79a5f6d0b4d4a13d0bea112f02c3db13597fb47109b5d01dc"
+        ],
+        "summaryDigest": "sha256:6d2661506973e0d04458a22bcc920a3e43e5f040eb7114c6e8d2e8dd5de713a3",
+        "setup": "sha256:d0d0614ea7b0dcf03936864c8bb379f26d5ff883ca8162fe9711515b2139acf7",
+        "check": "sha256:8b60e6884ec62ff31eba40f290b06cd0f9f3dfbb3b957b785505d511fe03b64e",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50961405789",
+      "id": "verify-16",
+      "task": "verify-16",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "cli",
+      "plannedGroup": "darwin-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17506024431,
+        "digest": "sha256:5bbc900340b5164bdc8424e17a809434ad1692c8c37639d225b3afd3672166be",
+        "files": [
+          "sha256:50bd58f351192c157ebd851e10b7050593d6c1312961403f0b7868957336608c"
+        ],
+        "summaryDigest": "sha256:63205a9fad18239b0bca82c5cd10394f8191065e98ccf75c71cc4c203aa57ea8",
+        "readyMs": 148790,
+        "elapsedMs": 148790,
+        "changed": true,
+        "requestsBeforeWrite": 6
+      },
+      "usage": {
+        "physical": 11,
+        "verifiedUsage": 11,
+        "verifiedKnownTokens": 242740,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50961405789",
+        "id": 17507412365,
+        "digest": "sha256:662d881035a2a0ab9a2f4e1c0afee6cd13788e2ae64a2ea68b1170bc1242bca0",
+        "deliverySummary": "sha256:63205a9fad18239b0bca82c5cd10394f8191065e98ccf75c71cc4c203aa57ea8",
+        "checkedFiles": [
+          "sha256:50bd58f351192c157ebd851e10b7050593d6c1312961403f0b7868957336608c"
+        ],
+        "summaryDigest": "sha256:94ce273c60c1ed14f062a2bc338f8c7dd590164da1756e53a51c9704aa61195c",
+        "setup": "sha256:04929918e08178bea585f20eaef510db59ef3a35d6d6e2fd14b1400d4333922a",
+        "check": "sha256:8c556021ed7112e816e4fb616df2c9b35b1f2c226c58902f4a7cc7c4d3a40063",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50962518722",
+      "id": "verify-17",
+      "task": "verify-17",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "vscode",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17505934928,
+        "digest": "sha256:8a64bbe44cb94e1b2a7c535525ed172782d1389864c6f7d31e5983dfa0bb0def",
+        "files": [
+          "sha256:3dcaf5f775f44027b1474e51da9256999005ce1476ed2d2fd5ee26d7c2978d55"
+        ],
+        "summaryDigest": "sha256:6fb204371a2023b0f253fa28dc6208934eecee1b9e9a69cc6ba1f6bb39426a3a",
+        "readyMs": 161910,
+        "elapsedMs": 161910,
+        "changed": true,
+        "requestsBeforeWrite": 3
+      },
+      "usage": {
+        "physical": 7,
+        "verifiedUsage": 7,
+        "verifiedKnownTokens": 137705,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50962518722",
+        "id": 17508445061,
+        "digest": "sha256:5b11ca8cde745d00c1a691dbf22de726ff11323ab4de7a08ed916059289a4783",
+        "deliverySummary": "sha256:6fb204371a2023b0f253fa28dc6208934eecee1b9e9a69cc6ba1f6bb39426a3a",
+        "checkedFiles": [
+          "sha256:3dcaf5f775f44027b1474e51da9256999005ce1476ed2d2fd5ee26d7c2978d55"
+        ],
+        "summaryDigest": "sha256:42b17e125ee539f42dae5f067c99c0249e209332a908d80acfb5715e37032d50",
+        "setup": "sha256:8644cdf480844027be8d1aa33ca24126b4ebf13ba7f78f5b69394fa74b73061b",
+        "check": "sha256:bd4df54f12457ae59490486525a93e3dfcc15fbe73cf91aef20eaa7795dc55e5",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-18",
+      "task": "verify-18",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "plannedGroup": "darwin-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17509006014,
+        "digest": "sha256:339a500f6f384a12b4eb65c60e3bc897a44a5979bcd445690498fb9751e5f613",
+        "files": [
+          "sha256:4e2fcb5a16f7a4c576dad380d1744a7cf5357991f1c07bd8f8c324f9ded1dd4a"
+        ],
+        "summaryDigest": "sha256:750797e592e81565b76709ae3d6eb17631985d57e690072cc0c23a91571b3259",
+        "readyMs": 368430,
+        "elapsedMs": 368430,
+        "changed": true,
+        "requestsBeforeWrite": 4
+      },
+      "usage": {
+        "physical": 8,
+        "verifiedUsage": 8,
+        "verifiedKnownTokens": 140903,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510376275,
+        "digest": "sha256:1d40f4f999dab9a1e2b5dd3ce65966578171dfb9257c19cd9f3c01d2e8e2e49f",
+        "deliverySummary": "sha256:750797e592e81565b76709ae3d6eb17631985d57e690072cc0c23a91571b3259",
+        "checkedFiles": [
+          "sha256:4e2fcb5a16f7a4c576dad380d1744a7cf5357991f1c07bd8f8c324f9ded1dd4a"
+        ],
+        "summaryDigest": "sha256:51467bbc90c23cb3a9c76de12690122baa155ce734c244e13fcc9e288e175437",
+        "setup": "sha256:7e789a5d59b54bafd6e8de09cda6e550f3f1e1c0f9a4c6e171ebd518f440d8e8",
+        "check": "sha256:2eb58e96ce48ef758f53edcb2d9799a8147ba07fe4ccc3c40d0b6fddfb042c20",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "mutation",
+        "assertionFailures": 0,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "mutation",
+      "code": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-19",
+      "task": "verify-19",
+      "round": 0,
+      "platform": "win32",
+      "entry": "cli",
+      "plannedGroup": "win32-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17500525819,
+        "digest": "sha256:637797a39f288d98b3f2de7af80a685a75bc7538bc904844485f82a70d9c8660",
+        "files": [
+          "sha256:cfdc8493d0ebd544db16a8f466acc70a0368712dfd61d6c9c6df8e07e4063f7b"
+        ],
+        "summaryDigest": "sha256:c533b101438c040be3ed3181414c618a44877bc49ba5e23218b1f09557bf994f",
+        "readyMs": 918603,
+        "elapsedMs": 918603,
+        "changed": true,
+        "requestsBeforeWrite": 12
+      },
+      "usage": {
+        "physical": 72,
+        "verifiedUsage": 72,
+        "verifiedKnownTokens": 1613476,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17508943119,
+        "digest": "sha256:41e2b70d2c78c0ecf8eadb5400aca8212b83a150490836ec8096919076740c2d",
+        "deliverySummary": "sha256:c533b101438c040be3ed3181414c618a44877bc49ba5e23218b1f09557bf994f",
+        "checkedFiles": [
+          "sha256:cfdc8493d0ebd544db16a8f466acc70a0368712dfd61d6c9c6df8e07e4063f7b"
+        ],
+        "summaryDigest": "sha256:5ba474fbe4737bfb94fc5ab068d23c99f240c47f1651d084dd71656fb00e7067",
+        "setup": "sha256:8d0789ba253c07740e2a7e885b6d3a7f01f81c1d241a3220bd100daa8df486e4",
+        "check": "sha256:47c76c89d3e2b49606280c37c1de1b04d90527f5a9a4c43aa41d390a76170036",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 2,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-20",
+      "task": "verify-20",
+      "round": 0,
+      "platform": "win32",
+      "entry": "vscode",
+      "plannedGroup": "win32-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17500167323,
+        "digest": "sha256:6497f8b07e07c59bed44e6f09377912ac96f1b7f1c524afca6116279dc593b4f",
+        "files": [
+          "sha256:a84862836b14491e194c698b999b84927866f221bcfa28b70cb49751f79e3eeb"
+        ],
+        "summaryDigest": "sha256:7c4414c9edb5ebc70c3295cade3ab6de374d581d4c905bfaec4e226e4dd409ed",
+        "readyMs": 652330,
+        "elapsedMs": 652330,
+        "changed": true,
+        "requestsBeforeWrite": 5
+      },
+      "usage": {
+        "physical": 14,
+        "verifiedUsage": 14,
+        "verifiedKnownTokens": 295145,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510125803,
+        "digest": "sha256:1b60a2902f213e9a33b8e1977982388924301594912e04a9cd6b81c88426c496",
+        "deliverySummary": "sha256:7c4414c9edb5ebc70c3295cade3ab6de374d581d4c905bfaec4e226e4dd409ed",
+        "checkedFiles": [
+          "sha256:a84862836b14491e194c698b999b84927866f221bcfa28b70cb49751f79e3eeb"
+        ],
+        "summaryDigest": "sha256:7c4316c7d896a2037695ac30607bb6c09ed2ce0bd0e826af43bbabe39966ca8f",
+        "setup": "sha256:6fab926f3fc456d5177f66b12e3cab8d50f7fba64d36585100ffedf0e70cbace",
+        "check": "sha256:3afbbd0367a18386df89525e5922f7baa0f784a6a51f408d60b0be04b7f4de87",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-21",
+      "task": "verify-21",
+      "round": 0,
+      "platform": "win32",
+      "entry": "jetbrains",
+      "plannedGroup": "win32-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17500237652,
+        "digest": "sha256:50e80db879f23e26259bdcd464460b064c4d9db81ee7b2413039eac15e6942c7",
+        "files": [
+          "sha256:00e2c5e4b6f26b0c51bd2a62f3fa748446662f33b884fb16f87d10be89792a89"
+        ],
+        "summaryDigest": "sha256:3539ea0eac96a098cd4cfd375c211847c050c776b31e00e1634fd23feba85c77",
+        "readyMs": 860900,
+        "elapsedMs": 860900,
+        "changed": true,
+        "requestsBeforeWrite": 5
+      },
+      "usage": {
+        "physical": 33,
+        "verifiedUsage": 33,
+        "verifiedKnownTokens": 645602,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510430506,
+        "digest": "sha256:5a08e09cea22a13a1494652341ab298ca106a92ddf631afa9db44706423aa637",
+        "deliverySummary": "sha256:3539ea0eac96a098cd4cfd375c211847c050c776b31e00e1634fd23feba85c77",
+        "checkedFiles": [
+          "sha256:00e2c5e4b6f26b0c51bd2a62f3fa748446662f33b884fb16f87d10be89792a89"
+        ],
+        "summaryDigest": "sha256:48d57047cd4e7516a3c60f2492f9fa269d8348443cb956b255755f989de11b49",
+        "setup": "sha256:b2bd74b4229fedb4543497cb1be299aced8f84f9417b85a8f1ac55a7bcc56488",
+        "check": "sha256:fb658485e994b9e2dca05ae3d66d1b8cc709fa0b09984efd35c879620e093a85",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 0,
+        "nonAssertionFailures": 1
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-22",
+      "task": "verify-22",
+      "round": 0,
+      "platform": "linux",
+      "entry": "cli",
+      "plannedGroup": "linux-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17500197064,
+        "digest": "sha256:409aa04381e8938dc791f22e1a845e1d877ba127ee01f0c6ef0417edb2b463e5",
+        "files": [
+          "sha256:b22a9bdf99518bad47ce695094bc1af05732012b5636ad5fc671ea3a01e7b94e"
+        ],
+        "summaryDigest": "sha256:2d3b8a1d89708566a05dc7d31819c9abf466854c10cabbbc986aa4e62676c43a",
+        "readyMs": 103446,
+        "elapsedMs": 103446,
+        "changed": true,
+        "requestsBeforeWrite": 2
+      },
+      "usage": {
+        "physical": 4,
+        "verifiedUsage": 4,
+        "verifiedKnownTokens": 50151,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "passed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 46413,
+        "checkMs": 3346,
+        "measuredChecks": 1,
+        "verdictCount": 1,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17508943627,
+        "digest": "sha256:d8eb1c459bfb72164c28654c4ec30b8c2e2e57d0993688caa9682e4b3287e20a",
+        "deliverySummary": "sha256:2d3b8a1d89708566a05dc7d31819c9abf466854c10cabbbc986aa4e62676c43a",
+        "checkedFiles": [
+          "sha256:b22a9bdf99518bad47ce695094bc1af05732012b5636ad5fc671ea3a01e7b94e"
+        ],
+        "summaryDigest": "sha256:642debd10f3919e29198b60f1c8b25aed87bb10d372db16dd0fbd3591b699be3",
+        "setup": "sha256:42ecd06158bb90062b258c161221ececcc6ff98593893d5c3f16667f30cda120",
+        "check": "sha256:964261915387e3557eb23d1395c040b5dc275214cfb686c3445e7e1f9e30acf7",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-23",
+      "task": "verify-23",
+      "round": 0,
+      "platform": "linux",
+      "entry": "vscode",
+      "plannedGroup": "linux-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17501870618,
+        "digest": "sha256:73ec6ca4d8df22f8f3819c09fb279b05f64cde364766caddd4a82f56da84e71d",
+        "files": [
+          "sha256:581981288f9e0092e25a39725797178cececace6d784f25573f2716e82b79e97"
+        ],
+        "summaryDigest": "sha256:79f626c0495d9905a591ed4586d98f14375c836f4be054523c221987031b5c0f",
+        "readyMs": 378448,
+        "elapsedMs": 378448,
+        "changed": true,
+        "requestsBeforeWrite": 3
+      },
+      "usage": {
+        "physical": 33,
+        "verifiedUsage": 33,
+        "verifiedKnownTokens": 649477,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 57064,
+        "checkMs": 7233,
+        "measuredChecks": 3,
+        "verdictCount": 3,
+        "issue": "CANDIDATE_ASSERTION_FAILED"
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17508979771,
+        "digest": "sha256:3992175c5e26236423b75f8ad05b326df9c28d85d54322475ea0013d11ab10a6",
+        "deliverySummary": "sha256:79f626c0495d9905a591ed4586d98f14375c836f4be054523c221987031b5c0f",
+        "checkedFiles": [
+          "sha256:581981288f9e0092e25a39725797178cececace6d784f25573f2716e82b79e97"
+        ],
+        "summaryDigest": "sha256:e5f7916b4b273df8d96f00c2ef84ace5d4c02988dc73a9b320af29cdaa09cd38",
+        "setup": "sha256:5c616ebc319b5d47b0b18423a5caf7186fd67592a3cff956408b76e23dc185d3",
+        "check": "sha256:5306fb03ba4a279da406dbdcb678d0fa60b1cdab517c839134233427a0b8b339",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-24",
+      "task": "verify-24",
+      "round": 0,
+      "platform": "linux",
+      "entry": "jetbrains",
+      "plannedGroup": "linux-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17502865692,
+        "digest": "sha256:c4b8aa18b8ac355719e66c3955a702c7f3441e381a29cb746f7bb81aed8edcd6",
+        "files": [
+          "sha256:8848344f3c553ee5bce092c3ec43f22dd50a58dfe14610ac3334f4f7be38df9a"
+        ],
+        "summaryDigest": "sha256:6980c2587d73454c8d0bf408312ff7313af071f71244b818e3ff6f1c2ba41754",
+        "readyMs": 982823,
+        "elapsedMs": 982823,
+        "changed": true,
+        "requestsBeforeWrite": 9
+      },
+      "usage": {
+        "physical": 49,
+        "verifiedUsage": 49,
+        "verifiedKnownTokens": 1070905,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "passed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 58006,
+        "checkMs": 4425,
+        "measuredChecks": 2,
+        "verdictCount": 2,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510506181,
+        "digest": "sha256:f2a80ce03b4ec55c2e04e814fce969b6a0ef7b4500a4820bce7b19f67214cf2f",
+        "deliverySummary": "sha256:6980c2587d73454c8d0bf408312ff7313af071f71244b818e3ff6f1c2ba41754",
+        "checkedFiles": [
+          "sha256:8848344f3c553ee5bce092c3ec43f22dd50a58dfe14610ac3334f4f7be38df9a"
+        ],
+        "summaryDigest": "sha256:34dbce6e9fb749ba799eeb3eb15ced4a477cb5bd1026a27173cfeee0af3ffdad",
+        "setup": "sha256:ca22aa2ccafac1dbbe4e7058225bbfcfa248d2ffe07d382630cb54b17316727d",
+        "check": "sha256:7e85a54fb2e6c4c7db8df0e945a0c114bc866fc30202da978e599be61011ef89",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50961679668",
+      "id": "verify-25",
+      "task": "verify-25",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "cli",
+      "plannedGroup": "darwin-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17506694515,
+        "digest": "sha256:867a72c41cc43997f45c72e30e43c8f6b46b1e28877355ff99cdcf1ed6b8cb95",
+        "files": [
+          "sha256:d9c422df20d50813de3508c1f730197f9b03e17e2338a0cc44554b60da764fb4"
+        ],
+        "summaryDigest": "sha256:c33d5148d672903625a0c38f07537611eb71252aa4431a218b0a17cbed588392",
+        "readyMs": 107115,
+        "elapsedMs": 107115,
+        "changed": true,
+        "requestsBeforeWrite": 4
+      },
+      "usage": {
+        "physical": 7,
+        "verifiedUsage": 7,
+        "verifiedKnownTokens": 138037,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50961679668",
+        "id": 17508065470,
+        "digest": "sha256:7572af8bb26872cd32aae229fedf7f7fd0f8d1ca0a4ccd1d6a57e1b76b2d7993",
+        "deliverySummary": "sha256:c33d5148d672903625a0c38f07537611eb71252aa4431a218b0a17cbed588392",
+        "checkedFiles": [
+          "sha256:d9c422df20d50813de3508c1f730197f9b03e17e2338a0cc44554b60da764fb4"
+        ],
+        "summaryDigest": "sha256:125eeae39d86b29932bccae080f31d2051ccfc2c20602f1fd8706fdd5d1fb24e",
+        "setup": "sha256:d46f4501bd0bf268c399048b714bc9d1975018b495919efe9b4f32ac45bb033d",
+        "check": "sha256:a822cfcfae5e7f959fd4a1979f5dd30769a3a3ded04d10f60ca55d6442ec560c",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-26",
+      "task": "verify-26",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "vscode",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17506691414,
+        "digest": "sha256:9e913a3c7c01c3458e09e8117161161565e96a5086aa2bf2173cf82ba8f8ebf7",
+        "files": [
+          "sha256:ca36a6dcc7ba75d5921519e62465b51b2331bde8a8fad0d5d68c85260fc9c3f2"
+        ],
+        "summaryDigest": "sha256:eeca3f8562db1fb0ec5c0f297a1a0f408a6ab16bb8aa34724adc675cc819146a",
+        "readyMs": 146124,
+        "elapsedMs": 146124,
+        "changed": true,
+        "requestsBeforeWrite": 7
+      },
+      "usage": {
+        "physical": 14,
+        "verifiedUsage": 14,
+        "verifiedKnownTokens": 217240,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510655604,
+        "digest": "sha256:363fde7f848a835eab116d261d1ed4d4ec56c194abeb40e6fd878635fea5234f",
+        "deliverySummary": "sha256:eeca3f8562db1fb0ec5c0f297a1a0f408a6ab16bb8aa34724adc675cc819146a",
+        "checkedFiles": [
+          "sha256:ca36a6dcc7ba75d5921519e62465b51b2331bde8a8fad0d5d68c85260fc9c3f2"
+        ],
+        "summaryDigest": "sha256:87297d8a7983ee45aa21ae6e4f0ed94c63348c62a0975c3348eab31822640e02",
+        "setup": "sha256:5345c0e62a22f221092004b0bbef38ef78c9de1213d44ea052850877a563766e",
+        "check": "sha256:21588b9f672793942a0fce36ad7d5593798efba96c2d581966ff8727822fb995",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 2,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50968967445",
+      "id": "verify-27",
+      "task": "verify-27",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "plannedGroup": "darwin-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17511791736,
+        "digest": "sha256:13f444efec805ad3e15625fab12b1554c088761193ebbfdac0944b2a633b2cce",
+        "files": [
+          "sha256:e2ffdd9a21c23348939d97dae50b69f399b44ca29ccb28c512541d2368713b09"
+        ],
+        "summaryDigest": "sha256:6f5853a92559cd6916242ab376eb2a76727d873ff1ebd5dd3a0bf1a8319b2405",
+        "readyMs": 955116,
+        "elapsedMs": 955116,
+        "changed": true,
+        "requestsBeforeWrite": 7
+      },
+      "usage": {
+        "physical": 23,
+        "verifiedUsage": 23,
+        "verifiedKnownTokens": 446416,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50968967445",
+        "id": 17512985402,
+        "digest": "sha256:ca1c7b8e086d6dab21d401cff35a816ff4b15ab5faec5e827bd3fada3f93e39a",
+        "deliverySummary": "sha256:6f5853a92559cd6916242ab376eb2a76727d873ff1ebd5dd3a0bf1a8319b2405",
+        "checkedFiles": [
+          "sha256:e2ffdd9a21c23348939d97dae50b69f399b44ca29ccb28c512541d2368713b09"
+        ],
+        "summaryDigest": "sha256:e987fa543cfbbd477e4247e1336fc574765e3e00764d69df19fb9873069d1b60",
+        "setup": "sha256:572f7edeb043419e25f52128dd8ccef58353eb88f815411167e28833d7fab715",
+        "check": "sha256:0fee474cb5b3aa65d95eca60de405f5dd7dbd889402fcbae2bea7f67ae824d2b",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-28",
+      "task": "verify-28",
+      "round": 0,
+      "platform": "win32",
+      "entry": "cli",
+      "plannedGroup": "win32-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17498503823,
+        "digest": "sha256:6038eb35e85ed6636324f602410b8e597c165133f24b1931ef62107fd5b9d5c4",
+        "files": [
+          "sha256:0842a43aa693348f9d5f7a2cfc96654c8c0b7791a92fb015888adf5b68eec1c2"
+        ],
+        "summaryDigest": "sha256:38998692514564d463a4b35a63c5c001b3de41da8e81b08564c94c9414a86656",
+        "readyMs": 702468,
+        "elapsedMs": 702468,
+        "changed": true,
+        "requestsBeforeWrite": 27
+      },
+      "usage": {
+        "physical": 72,
+        "verifiedUsage": 72,
+        "verifiedKnownTokens": 1500161,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17509484650,
+        "digest": "sha256:56c2cf0a6e5da5c6334d2251183d4392b1395a78d7d985cd3d93e4f2c9a30a68",
+        "deliverySummary": "sha256:38998692514564d463a4b35a63c5c001b3de41da8e81b08564c94c9414a86656",
+        "checkedFiles": [
+          "sha256:0842a43aa693348f9d5f7a2cfc96654c8c0b7791a92fb015888adf5b68eec1c2"
+        ],
+        "summaryDigest": "sha256:87081d2b5d368f0049e1871d89b9fb6dd9379bac8df5031ad8604a3e85431d2f",
+        "setup": "sha256:f058c43ee3c5a7f999ff2af01b980c81b42fb9918bce90c17a48b64fc02f7d64",
+        "check": "sha256:3686920f22e36ef6d010f352ce1f16687be71076e7ca53391ddebbe7a2a2c5ec",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-29",
+      "task": "verify-29",
+      "round": 0,
+      "platform": "win32",
+      "entry": "vscode",
+      "plannedGroup": "win32-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17499223432,
+        "digest": "sha256:9741220fe33eb78fc338ab53c32357bef4840de1ecff526edeb20660a4137a04",
+        "files": [
+          "sha256:ed90d1da0199e763339fa7b67d3c489ebbf5be7d79d485c2124ea9917119ce53"
+        ],
+        "summaryDigest": "sha256:e30a45dadd3102caa4a673a73f344a04c2c270fe578988923a6f45f43b04d132",
+        "readyMs": 601341,
+        "elapsedMs": 601341,
+        "changed": true,
+        "requestsBeforeWrite": 4
+      },
+      "usage": {
+        "physical": 7,
+        "verifiedUsage": 7,
+        "verifiedKnownTokens": 130709,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17509943105,
+        "digest": "sha256:3bef3de0d139f8886415239a3c272dd945d487593b1e40b0084332a89c3f3002",
+        "deliverySummary": "sha256:e30a45dadd3102caa4a673a73f344a04c2c270fe578988923a6f45f43b04d132",
+        "checkedFiles": [
+          "sha256:ed90d1da0199e763339fa7b67d3c489ebbf5be7d79d485c2124ea9917119ce53"
+        ],
+        "summaryDigest": "sha256:4d843743ea7476900fad16e40b2d5798f270fa57a48acf5f6d627ca018f0d188",
+        "setup": "sha256:3bca874ef4f44402f2d8300eaf3e00be5d247c7439745c9f815c4d65bb4d019a",
+        "check": "sha256:d936aa72555a89ca8867d530d10173b3940c348ada6503a304b05a00c2199d10",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-30",
+      "task": "verify-30",
+      "round": 0,
+      "platform": "win32",
+      "entry": "jetbrains",
+      "plannedGroup": "win32-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17500489512,
+        "digest": "sha256:628885abfa56a3b01caeec75ff994d6ca4d0cf4d94d2ff4474d5e08f0fa14b3a",
+        "files": [
+          "sha256:542019ebf0381ed77ea07b534d9eb7cccbd3964c54e7a27fffa1d6cdf4cef6ee"
+        ],
+        "summaryDigest": "sha256:23bb071d88391892dd6ac91a55544d7dfa256968a1fc838d129d7e37fa6726ea",
+        "readyMs": 747923,
+        "elapsedMs": 747923,
+        "changed": true,
+        "requestsBeforeWrite": 6
+      },
+      "usage": {
+        "physical": 27,
+        "verifiedUsage": 27,
+        "verifiedKnownTokens": 554303,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17509357545,
+        "digest": "sha256:e8161a7055b802c3a28bb07ece2f5b7ad2744b1ba7f4b477f001bad1d5297df6",
+        "deliverySummary": "sha256:23bb071d88391892dd6ac91a55544d7dfa256968a1fc838d129d7e37fa6726ea",
+        "checkedFiles": [
+          "sha256:542019ebf0381ed77ea07b534d9eb7cccbd3964c54e7a27fffa1d6cdf4cef6ee"
+        ],
+        "summaryDigest": "sha256:8207cef55506c51f80f4fadbe87d3725f03e4542bc7c2c42626e3ddf6e18f2e2",
+        "setup": "sha256:fb5dc6a8c566e12e1f672bd163e5375f22e733ada7078d00d7e099af21cf20b9",
+        "check": "sha256:599813b8c084b7caa029bde901066d273b5cfe188c2f22645e90013c4b14ea70",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-31",
+      "task": "verify-31",
+      "round": 0,
+      "platform": "linux",
+      "entry": "cli",
+      "plannedGroup": "linux-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17501525002,
+        "digest": "sha256:c1537a97c7fa0b1baecc4b9b64faf82055255930e632a9ae2b736c5cd2ed94f3",
+        "files": [
+          "sha256:81ec745b3d255f0c4d1f46f9dc7338188b6a3b2885c073cae8c4ea6063f430a6"
+        ],
+        "summaryDigest": "sha256:ca38d9ec5c89a10b89862407faf631094efe016e92023532f3878995660c00f5",
+        "readyMs": 121935,
+        "elapsedMs": 121935,
+        "changed": true,
+        "requestsBeforeWrite": 4
+      },
+      "usage": {
+        "physical": 7,
+        "verifiedUsage": 7,
+        "verifiedKnownTokens": 97715,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "passed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 46580,
+        "checkMs": 1457,
+        "measuredChecks": 1,
+        "verdictCount": 1,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17509869270,
+        "digest": "sha256:32c694f5a16242c4551210e09d62a977adf09c75d3e2b1489cff99bae15cb000",
+        "deliverySummary": "sha256:ca38d9ec5c89a10b89862407faf631094efe016e92023532f3878995660c00f5",
+        "checkedFiles": [
+          "sha256:81ec745b3d255f0c4d1f46f9dc7338188b6a3b2885c073cae8c4ea6063f430a6"
+        ],
+        "summaryDigest": "sha256:1aa49ef50f00ffa081e934e14b0d8e15037cbf6b05ed2f3d803b28fa75251b21",
+        "setup": "sha256:9cac4949fa6acac02e27f5b7e20d501636f563e327160c3bffdd099f7c1b34f2",
+        "check": "sha256:77c4abfb8c85d2f5a167d3611920c4d9a2ce85253efb76a01dca8adf2ae45250",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-32",
+      "task": "verify-32",
+      "round": 0,
+      "platform": "linux",
+      "entry": "vscode",
+      "plannedGroup": "linux-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17500114329,
+        "digest": "sha256:85583ea7a0aaa8161442fe2c29fb29fb15e1b9da3bc6a0519cb06f08a55cff8d",
+        "files": [
+          "sha256:b0eec4d3829e0ba243b98005efcefa56f0d6a6453a55ea188db581ef409ef021"
+        ],
+        "summaryDigest": "sha256:c489137597968a257725728b786de45eccda1d50b6bbcf47d396324225dfa0a0",
+        "readyMs": 225162,
+        "elapsedMs": 225162,
+        "changed": true,
+        "requestsBeforeWrite": 8
+      },
+      "usage": {
+        "physical": 18,
+        "verifiedUsage": 18,
+        "verifiedKnownTokens": 352785,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "passed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 46454,
+        "checkMs": 3230,
+        "measuredChecks": 2,
+        "verdictCount": 2,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17510730568,
+        "digest": "sha256:141dc07934d1e0ecd446b5b66d6f6deafd09bacaeeee2a26f4b80906df863675",
+        "deliverySummary": "sha256:c489137597968a257725728b786de45eccda1d50b6bbcf47d396324225dfa0a0",
+        "checkedFiles": [
+          "sha256:b0eec4d3829e0ba243b98005efcefa56f0d6a6453a55ea188db581ef409ef021"
+        ],
+        "summaryDigest": "sha256:3840c7a16e0d96e28b5aaa748941d09e86784056fbb187d9f4e9d56052e3e1b4",
+        "setup": "sha256:b43e4fad42bc7cf5a9fd6b9ae081578696c16ecb1b5cf47d00536bd1a8b886b9",
+        "check": "sha256:5c71a9e7c4a4e2f9487883564b17cfd3e50f14bebe1cc4967b4bb25d8c86ec29",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-33",
+      "task": "verify-33",
+      "round": 0,
+      "platform": "linux",
+      "entry": "jetbrains",
+      "plannedGroup": "linux-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17499984973,
+        "digest": "sha256:d77f24883810f1f20dec533f636bac449898a5779ad35f36046243ae31cf69ea",
+        "files": [
+          "sha256:7bf384c2a765c14c46602a9cb68b432c922a7f26285e41e498f30a1f5f96edd8"
+        ],
+        "summaryDigest": "sha256:7a4310223b4c3f94fac308e0aa40fed7afaca8816b4602c8fe1572d711fdd608",
+        "readyMs": 528517,
+        "elapsedMs": 528517,
+        "changed": true,
+        "requestsBeforeWrite": 4
+      },
+      "usage": {
+        "physical": 12,
+        "verifiedUsage": 12,
+        "verifiedKnownTokens": 250246,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "passed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 52179,
+        "checkMs": 16147,
+        "measuredChecks": 2,
+        "verdictCount": 2,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17509269248,
+        "digest": "sha256:448ff7295b1ef2c3906b803a3785d2d9373e91ba268cc20a12c115c1b5385616",
+        "deliverySummary": "sha256:7a4310223b4c3f94fac308e0aa40fed7afaca8816b4602c8fe1572d711fdd608",
+        "checkedFiles": [
+          "sha256:7bf384c2a765c14c46602a9cb68b432c922a7f26285e41e498f30a1f5f96edd8"
+        ],
+        "summaryDigest": "sha256:7f383b2194888770e2e2aabda1ba8087d96067ca665e253df8c4132a87d36241",
+        "setup": "sha256:86e93d90e6002fcf2ded537f66a5d9a0d0c055c4aa9ae5786098f769fc286cef",
+        "check": "sha256:6fe5a91f81b827982397b8da1846253728a7f40ebac514de354adfac12a922fa",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50961679668",
+      "id": "verify-34",
+      "task": "verify-34",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "cli",
+      "plannedGroup": "darwin-cli",
+      "eligibleTest": false,
+      "delivery": {
+        "id": 17507126581,
+        "digest": "sha256:333c47e35671e017d64511c734b6f7ceb87efc67e670a0270747bfb036eb52bf",
+        "files": [
+          "sha256:02d2d78fba72e63c2cc4a6b5b4b650c0ee054b58a08e6bdc79e07ba094ff9d10"
+        ],
+        "summaryDigest": "sha256:677e01fa823c062ff5b933ddd1edeb3c36603154a6080a140787cc5475f4f262",
+        "readyMs": 103326,
+        "elapsedMs": 103326,
+        "changed": true,
+        "requestsBeforeWrite": 4
+      },
+      "usage": {
+        "physical": 6,
+        "verifiedUsage": 6,
+        "verifiedKnownTokens": 93542,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "non-test-deliverable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "unsupported-deliverable",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50961679668",
+        "id": 17507452867,
+        "digest": "sha256:6e8782fca337259b7f48a2e7548bf78281e076dcc2e5e32bc6b286f2aa9e7e8a",
+        "deliverySummary": "sha256:677e01fa823c062ff5b933ddd1edeb3c36603154a6080a140787cc5475f4f262",
+        "checkedFiles": [
+          "sha256:02d2d78fba72e63c2cc4a6b5b4b650c0ee054b58a08e6bdc79e07ba094ff9d10"
+        ],
+        "summaryDigest": "sha256:717b59cca41fcafc7d6a748267d06fad99434c7ca4b6b26584fe78a490da156c",
+        "setup": "sha256:c7ad2c4f590360f80e5f50da218a7a5802e5e443eef34bd651dc97bd54a90567",
+        "check": "sha256:90516d290e16c7ed765ff8a95478b58b116c12748289b159ac44208d366142a1",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50964616993",
+      "id": "verify-35",
+      "task": "verify-35",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "vscode",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17508686228,
+        "digest": "sha256:2e334729f075e27c950e969f02a1e52e358b47f6aa5898279f0999b2bfe48398",
+        "files": [
+          "sha256:4f6ff9204360926b6aa19ce7ebf1085c829b9e87681c5959a43b7c1d613b048c"
+        ],
+        "summaryDigest": "sha256:7abf7009fd3b9807ac538cacbe0c346b83d045b5b42069e552e0e3eeaf17dfc4",
+        "readyMs": 231140,
+        "elapsedMs": 231140,
+        "changed": true,
+        "requestsBeforeWrite": 6
+      },
+      "usage": {
+        "physical": 9,
+        "verifiedUsage": 9,
+        "verifiedKnownTokens": 154425,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50964616993",
+        "id": 17509050671,
+        "digest": "sha256:44332a452c970978b7e092aa8f221b131a2dec3fed8e61ccdec48a13dcb45a15",
+        "deliverySummary": "sha256:7abf7009fd3b9807ac538cacbe0c346b83d045b5b42069e552e0e3eeaf17dfc4",
+        "checkedFiles": [
+          "sha256:4f6ff9204360926b6aa19ce7ebf1085c829b9e87681c5959a43b7c1d613b048c"
+        ],
+        "summaryDigest": "sha256:40989ef1f0a60973af72d3f3d7330c99c1258617350e4c89316004d4d8a4aa33",
+        "setup": "sha256:983cb97c388fe87115f6d0181fc298ddcedad38c59f542b6caa74b51501f272c",
+        "check": "sha256:89a9507377b4d4df1ccf3db9e19f1f8f44cba8d859fe203155af29234d913d37",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "mutation",
+        "assertionFailures": 0,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "mutation",
+      "code": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-36",
+      "task": "verify-36",
+      "round": 0,
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "plannedGroup": "darwin-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17508843181,
+        "digest": "sha256:c7e53d5578cfe7731b2feed5db16daad2b5e97cc0f1dca560fd6ea170112c604",
+        "files": [
+          "sha256:2db2d2580fadc08304225a4d6d358659e932b8da9c32ce675546e9d1e2deb39c"
+        ],
+        "summaryDigest": "sha256:c32652824617cc766ef118910fbd9b00736a0461e0e4a686b3636a13d3738c85",
+        "readyMs": 636107,
+        "elapsedMs": 636107,
+        "changed": true,
+        "requestsBeforeWrite": 9
+      },
+      "usage": {
+        "physical": 23,
+        "verifiedUsage": 23,
+        "verifiedKnownTokens": 476894,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17509244607,
+        "digest": "sha256:3b14bfa6acdee671ae35c0d08b1144ca73298eefc830f6e3a1436bb04d7ed603",
+        "deliverySummary": "sha256:c32652824617cc766ef118910fbd9b00736a0461e0e4a686b3636a13d3738c85",
+        "checkedFiles": [
+          "sha256:2db2d2580fadc08304225a4d6d358659e932b8da9c32ce675546e9d1e2deb39c"
+        ],
+        "summaryDigest": "sha256:3c1feab3c865e8107eac302b014759977725862df7f50f93d198f2eaf5d2993c",
+        "setup": "sha256:cd09e94272f36cb1fe9271a72e0bb0e20e8c55d60b843f228db71d8a93a5a679",
+        "check": "sha256:b63856e45731ab523af8a46203e8dff327758516e06f1e028fd72289a3ce5986",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50976654373",
+      "id": "first-run-darwin-vscode",
+      "task": "verify-08",
+      "round": 1,
+      "platform": "darwin",
+      "entry": "vscode",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17512054872,
+        "digest": "sha256:9aa5dffa6eb93f08103a198c0b9649581f8ce370cbc58c4809e3d09107185550",
+        "files": [
+          "sha256:961eda95fd622b8790ca3b5616a48cbc90e2375957e20044b27be0cecd94eb18"
+        ],
+        "summaryDigest": "sha256:6cc004f0b3c1ebf165bf392d42f62ac26f411cec4eef2d91a5e7b9959b9678db",
+        "readyMs": 393871,
+        "elapsedMs": 393871,
+        "changed": true,
+        "requestsBeforeWrite": 9
+      },
+      "usage": {
+        "physical": 38,
+        "verifiedUsage": 38,
+        "verifiedKnownTokens": 714769,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50976654373",
+        "id": 17513965946,
+        "digest": "sha256:648fd5c3323c18b050c78ea8d17dafb29c692f3836a945dabcf6634e2cb8927d",
+        "deliverySummary": "sha256:6cc004f0b3c1ebf165bf392d42f62ac26f411cec4eef2d91a5e7b9959b9678db",
+        "checkedFiles": [
+          "sha256:961eda95fd622b8790ca3b5616a48cbc90e2375957e20044b27be0cecd94eb18"
+        ],
+        "previousCheck": "sha256:babb7600a5bdbabdc4ca374f3bdcdf703db561b98206391158ff83b30f1da507",
+        "summaryDigest": "sha256:b7162b69d08bf2ac4a2931346e39b5e22e3e5a7810ac378a8a64c8845c562c71",
+        "setup": "sha256:1121f0f153c66f1ae0f5ef194c3888288d6f8d888127a9520303513d4e33df5e",
+        "check": "sha256:209e91ee2fa079e908cb458a6c3a4521089a4806a3379525472f6c01c8d564e0",
+        "previousSource": "sha256:4706e1ee714328f7c9111c110ab64fedd3c0c705caafaa5c172c2e5eb3b0747a",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 2,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "first-run-linux-cli",
+      "task": "verify-04",
+      "round": 1,
+      "platform": "linux",
+      "entry": "cli",
+      "plannedGroup": "linux-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17511481083,
+        "digest": "sha256:328c6e36c312131f2abe810ff9eb6c7e5452b2341ed9c4cf5341d70cb004ba8d",
+        "files": [
+          "sha256:039148347572603373832f7da8d2473813f452c541e6b2242d4baff5842644ab"
+        ],
+        "summaryDigest": "sha256:1e0c58fe9d25a8e5d4b587db94a1a941588773d5e36eb49b170b475f9880608a",
+        "readyMs": 190752,
+        "elapsedMs": 190752,
+        "changed": true,
+        "requestsBeforeWrite": 6
+      },
+      "usage": {
+        "physical": 18,
+        "verifiedUsage": 18,
+        "verifiedKnownTokens": 333488,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 53576,
+        "checkMs": 11012,
+        "measuredChecks": 3,
+        "verdictCount": 3,
+        "issue": "CANDIDATE_ASSERTION_FAILED"
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17512243911,
+        "digest": "sha256:64eb84cfe325c1980fbf023a10de97af8e9a57e4f0d3f1d42fa550298c4972dc",
+        "deliverySummary": "sha256:1e0c58fe9d25a8e5d4b587db94a1a941588773d5e36eb49b170b475f9880608a",
+        "checkedFiles": [
+          "sha256:039148347572603373832f7da8d2473813f452c541e6b2242d4baff5842644ab"
+        ],
+        "previousCheck": "sha256:d777b3459589d57735726fe7237fcb6a318ab3a4efcddec654f917bf03827439",
+        "summaryDigest": "sha256:364df9ec2a5de44fc7eacfdfefdd34d3fc26d643573f4c489a254e1e580cd354",
+        "setup": "sha256:71a3503f30bafa85ff71b11a0e56d3968f3610d81ba853c0aeebc11e96237409",
+        "check": "sha256:2a55d903f21a610f52154be34df73c63ba84c9ce2964f821beac18b73b874946",
+        "previousSource": "sha256:64a3df0eed95ca4ca032a31c5ef4e01fb1c62ba6e194186b2d51d644825fd124",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "first-run-win32-cli",
+      "task": "verify-01",
+      "round": 1,
+      "platform": "win32",
+      "entry": "cli",
+      "plannedGroup": "win32-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17510348163,
+        "digest": "sha256:12e6ebeb53cd19b851c0db447b8052bd7543e7d4359e5610b1ee81a03f46332e",
+        "files": [
+          "sha256:8d2dcc2050e3d9121f33c1b6a59172716469871e013b036627cf364dc1ef6b7e"
+        ],
+        "summaryDigest": "sha256:043ae51c9c3ace17be022b89c9f94b22feb3d36b60904f05d2465ffca4444d7d",
+        "readyMs": 333745,
+        "elapsedMs": 333745,
+        "changed": true,
+        "requestsBeforeWrite": 7
+      },
+      "usage": {
+        "physical": 12,
+        "verifiedUsage": 12,
+        "verifiedKnownTokens": 264403,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17512830610,
+        "digest": "sha256:4cdebc9a33bd2ed59d8318b62612c190ab55da81aab63da80deac6d250f66954",
+        "deliverySummary": "sha256:043ae51c9c3ace17be022b89c9f94b22feb3d36b60904f05d2465ffca4444d7d",
+        "checkedFiles": [
+          "sha256:8d2dcc2050e3d9121f33c1b6a59172716469871e013b036627cf364dc1ef6b7e"
+        ],
+        "previousCheck": "sha256:fa7a42f6c6b978a22c89bd5eafa85a9e42fc9a23324f0cb4d256a0688590bd19",
+        "summaryDigest": "sha256:56a859b77ac1b150ec94998baf2df8087ecd86a4faeca4a313ba1464ea651921",
+        "setup": "sha256:e4da1a98a6cf7fb1db1c1681306967ed0621d5099a6532b7fdef7cc198b7599f",
+        "check": "sha256:b799da4022f474a313b17d7ab80b354bef560c029f8cc018eb6abc607ca95336",
+        "previousSource": "sha256:dee3cac0561829f3c08e8d5814c9f85e3512d9316452126a5f4e9f520fae496d",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "first-run-win32-jetbrains",
+      "task": "verify-03",
+      "round": 1,
+      "platform": "win32",
+      "entry": "jetbrains",
+      "plannedGroup": "win32-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17511431350,
+        "digest": "sha256:3f4f13c031a5935e767ff9bd8785d1f44c2a1abedecd37ca69f7547aa23b9fb2",
+        "files": [
+          "sha256:0d3e94ccd47c7d460652471ec7b35b8859c45a0234644f0e074877a54b28e38c"
+        ],
+        "summaryDigest": "sha256:eea47066cce2d551b59e88063915431a3516b49a9ca7b367dc868c3ea8081ce2",
+        "readyMs": 906386,
+        "elapsedMs": 906386,
+        "changed": true,
+        "requestsBeforeWrite": 7
+      },
+      "usage": {
+        "physical": 21,
+        "verifiedUsage": 21,
+        "verifiedKnownTokens": 480729,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17512327119,
+        "digest": "sha256:a9551fdd774f0d1b025ee6f1b1eb39ceea91adb3058a9cec26a4f36c8f7ae3b6",
+        "deliverySummary": "sha256:eea47066cce2d551b59e88063915431a3516b49a9ca7b367dc868c3ea8081ce2",
+        "checkedFiles": [
+          "sha256:0d3e94ccd47c7d460652471ec7b35b8859c45a0234644f0e074877a54b28e38c"
+        ],
+        "previousCheck": "sha256:483b36efa6a9fa7fd243cc97253b678ebc9ba06d7ab36cf27cea91187e3e4930",
+        "summaryDigest": "sha256:062b21abf01723803d303b01ea32b863a64b7e9ffb26260001862175cbf0bcb1",
+        "setup": "sha256:772f607396871b76496ffd5f3acee6b5df787b616061a6444302bf00709bbfbd",
+        "check": "sha256:be29297612921f1e5dc662572ba561c9d56834b8984e1bd32706c8733bdc0e58",
+        "previousSource": "sha256:1ce755483acdfed1f831a3c2872c8ecd44965166d941d4abe8b31cc1126de23a",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "first-run-win32-vscode",
+      "task": "verify-02",
+      "round": 1,
+      "platform": "win32",
+      "entry": "vscode",
+      "plannedGroup": "win32-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17511170868,
+        "digest": "sha256:1bd0780ae0d310df1e5012a58f44fdc7c810ae66f472e050ee88410f4da36997",
+        "files": [
+          "sha256:727252cd6a99c1eee3f192bdf791c7431f59fe45cbd654cf4ba3b82e16861d88"
+        ],
+        "summaryDigest": "sha256:0d44fa5aa95ed598964c70984da51210aee97baf418af50a77b24b9c6d044b99",
+        "readyMs": 429410,
+        "elapsedMs": 429410,
+        "changed": true,
+        "requestsBeforeWrite": 11
+      },
+      "usage": {
+        "physical": 13,
+        "verifiedUsage": 13,
+        "verifiedKnownTokens": 198044,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17512248858,
+        "digest": "sha256:3140fba445130718f27ede4014db2d69e94513f11c37eba108a8b0de3f2581d0",
+        "deliverySummary": "sha256:0d44fa5aa95ed598964c70984da51210aee97baf418af50a77b24b9c6d044b99",
+        "checkedFiles": [
+          "sha256:727252cd6a99c1eee3f192bdf791c7431f59fe45cbd654cf4ba3b82e16861d88"
+        ],
+        "previousCheck": "sha256:783b05d25d238daca64e0638ecb868a2497f5f0376d1cf4bb9fcd1dea62ddf1f",
+        "summaryDigest": "sha256:8e5193470831e87e6ea8715322f05921899c6ac7a5bd5c5fe89a7c6520521928",
+        "setup": "sha256:abd6b85fdaa5f5a2fc5c3f6779130b720f8fa1383f01c472a524dc4d48ec6c07",
+        "check": "sha256:e1440f282af11f012da14fa2cd3b1155f0ab24bf8ab5f3c4c79aaacf97a5d655",
+        "previousSource": "sha256:34a6a59c39da09d6097162102a5ba4669641b754b1ab94eb92a700ed632f66ae",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-03",
+      "task": "verify-03",
+      "round": 1,
+      "platform": "win32",
+      "entry": "jetbrains",
+      "plannedGroup": "win32-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17509974773,
+        "digest": "sha256:be659c95ac853327960bc3b06a780b46f2038532a0503ea520679a53c2c2455b",
+        "files": [
+          "sha256:a7b8237cdaec115f99147385283ef06ab07230e0387a32c312c5ad387743084d"
+        ],
+        "summaryDigest": "sha256:d4fc834196d88846a1a11935b4bf0467af08147691dccf6dc4ca644457ae11da",
+        "readyMs": 943892,
+        "elapsedMs": 943892,
+        "changed": true,
+        "requestsBeforeWrite": 5
+      },
+      "usage": {
+        "physical": 30,
+        "verifiedUsage": 30,
+        "verifiedKnownTokens": 566484,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17513035637,
+        "digest": "sha256:5cfd55a0ddc03ec005d0dcb3988efa260bf8c08fd344307fe45d314c5be865b9",
+        "deliverySummary": "sha256:d4fc834196d88846a1a11935b4bf0467af08147691dccf6dc4ca644457ae11da",
+        "checkedFiles": [
+          "sha256:a7b8237cdaec115f99147385283ef06ab07230e0387a32c312c5ad387743084d"
+        ],
+        "previousCheck": "sha256:cbff5607f0233780b1f5e416fc40ad9fc98f5d05027856f73498f48d24226bc2",
+        "summaryDigest": "sha256:da0d7035727124dc92b0d4f5b4f2f7a1f2bcb9d685a85638482bb8e01a4bdfce",
+        "setup": "sha256:00d47e136b68bbf58215401cc59bddb1140a39411f952919f83c8614bc96f6c6",
+        "check": "sha256:35f8c1dc5e001e0802f4de7e03a1e7b8854cc702e876256b4c5c0515b375106b",
+        "previousSource": "sha256:546b0fc4dac570e545af79008f6deb89186ccb38f9f253d6bf7599cbea6aab68",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 1
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-04",
+      "task": "verify-04",
+      "round": 1,
+      "platform": "linux",
+      "entry": "cli",
+      "plannedGroup": "linux-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17510019865,
+        "digest": "sha256:378f8702e2e045e68eafb90dad0063fe0a7e4f14907b73082944736523007d1a",
+        "files": [
+          "sha256:b95b74aa0064cf8cb222e29869fb71ed7e42ff2e513dba5132ae0819098691fd"
+        ],
+        "summaryDigest": "sha256:899af5a21a0d1d72b81ec17ebe0675877e86dc52de479149b7a84c346928b8f8",
+        "readyMs": 506633,
+        "elapsedMs": 506633,
+        "changed": true,
+        "requestsBeforeWrite": 12
+      },
+      "usage": {
+        "physical": 72,
+        "verifiedUsage": 72,
+        "verifiedKnownTokens": 1513681,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "candidate-failed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 63089,
+        "checkMs": 24831,
+        "measuredChecks": 4,
+        "verdictCount": 4,
+        "issue": "CANDIDATE_BEHAVIOR_NOT_DETECTED"
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17513096398,
+        "digest": "sha256:b9000d6c78dc80cc9e37be169ea174e3fba0f641fe98071e6c7bf92359f21630",
+        "deliverySummary": "sha256:899af5a21a0d1d72b81ec17ebe0675877e86dc52de479149b7a84c346928b8f8",
+        "checkedFiles": [
+          "sha256:b95b74aa0064cf8cb222e29869fb71ed7e42ff2e513dba5132ae0819098691fd"
+        ],
+        "previousCheck": "sha256:7d6490a99c14769933167969de12b1226a031042800c654559a82d4963fc1980",
+        "summaryDigest": "sha256:d026fbddce47a6244cf349c115c851435ff50b4f613bb38206b967dabdee0df6",
+        "setup": "sha256:eae9dab961ccbec983008794099c6ba8e671164f3315d69c88bed5f7015dfd27",
+        "check": "sha256:e6e256ef7f856bb7a317ba9e0b8730b14cd2fefc559fc80bb0d631b317c10891",
+        "previousSource": "sha256:2ae3757c2a25b5015b4550d228431d0d6ffb554ed20a77a2d32d76ed7ac3f15b",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "mutation",
+        "assertionFailures": 0,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "mutation",
+      "code": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+    },
+    {
+      "run": "50951355955",
+      "id": "verify-06",
+      "task": "verify-06",
+      "round": 1,
+      "platform": "linux",
+      "entry": "jetbrains",
+      "plannedGroup": "linux-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17505481449,
+        "digest": "sha256:a71e2a1cce80dff532cf266acbc9d94f30ebc1c128ae3ed231252a9dbea6ea0a",
+        "files": [
+          "sha256:744786a09734b68994fc905947112ef9be1faa8836c1fc9b93e30440c619de55"
+        ],
+        "summaryDigest": "sha256:a49d1fcdb4982ba85dfba75d6cb7390c9ec139cbb0993f9e4b01a8edb735382d",
+        "readyMs": 862861,
+        "elapsedMs": 862861,
+        "changed": true,
+        "requestsBeforeWrite": 8
+      },
+      "usage": {
+        "physical": 72,
+        "verifiedUsage": 72,
+        "verifiedKnownTokens": 1473436,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "candidate-failed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 57631,
+        "checkMs": 25894,
+        "measuredChecks": 5,
+        "verdictCount": 5,
+        "issue": "CANDIDATE_ASSERTION_FAILED"
+      },
+      "acceptance": {
+        "run": "50951355955",
+        "id": 17505671270,
+        "digest": "sha256:40dcb7777f94329501b38c42b40a9ac0efccdf8dd9fdd2ed8d36454947dc21cd",
+        "deliverySummary": "sha256:a49d1fcdb4982ba85dfba75d6cb7390c9ec139cbb0993f9e4b01a8edb735382d",
+        "checkedFiles": [
+          "sha256:744786a09734b68994fc905947112ef9be1faa8836c1fc9b93e30440c619de55"
+        ],
+        "previousCheck": "sha256:d20dc3bfce32c1f67c7fe8702d1723a25da17453c80700bcdee8219dbf9cfb78",
+        "summaryDigest": "sha256:41e293b601e71b947295ac4732a5465524c098760cf1e3caa965447c5e92da8b",
+        "setup": "sha256:5f22dd3477d4b24093f098d0539ef4f59a3b3fb5e634cbd732a2b3a98bb78699",
+        "check": "sha256:5bc1e6253c5f71a3cdc79bce3752527e258ba769c09c72a88d748d7300e54c88",
+        "previousSource": "sha256:4a743366238edeaed7b1690e3edcf3e874da45920fae92169a5fa0c83b92c3f9",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50961405789",
+      "id": "verify-07",
+      "task": "verify-07",
+      "round": 1,
+      "platform": "darwin",
+      "entry": "cli",
+      "plannedGroup": "darwin-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17507837725,
+        "digest": "sha256:d7c514ac595d9762016e15704fe025098169b850943d05f22a0ffb0daa338cd3",
+        "files": [
+          "sha256:b168c5292f30e2fa0aefde5cd0a9eb5489a8f129c98e2682518ec7d8e21e4c5d"
+        ],
+        "summaryDigest": "sha256:919c9f22a768dc5b0c3feec1261957b8ff5fe7388ffaecffe492046fe21ea508",
+        "readyMs": 145971,
+        "elapsedMs": 145971,
+        "changed": true,
+        "requestsBeforeWrite": 6
+      },
+      "usage": {
+        "physical": 13,
+        "verifiedUsage": 13,
+        "verifiedKnownTokens": 227610,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50961405789",
+        "id": 17507907969,
+        "digest": "sha256:b9dda12f9273e32e05618ad23f9e1c4aae0853157f46ef874aca68984eb14357",
+        "deliverySummary": "sha256:919c9f22a768dc5b0c3feec1261957b8ff5fe7388ffaecffe492046fe21ea508",
+        "checkedFiles": [
+          "sha256:b168c5292f30e2fa0aefde5cd0a9eb5489a8f129c98e2682518ec7d8e21e4c5d"
+        ],
+        "previousCheck": "sha256:6d870df9cb60d81de1244017f263a761ab7e5219488b69c7312c4cccac250980",
+        "summaryDigest": "sha256:a4bf670260e3f57b5c043b0432e82cd2e10c9f4ec12799c483e0a1fb6d951d23",
+        "setup": "sha256:c34faf220c4480a3f023650c05ec9e9966eea18ad409ddf4cc481237515c0a40",
+        "check": "sha256:5bb5320ba3a1e523f267410e2d3b8214a5dc224a54896684433f0956ff8ee9c7",
+        "previousSource": "sha256:5b7a6e591a4fa37b60e5263e741ae23cb8d7e24717162713a5d33b9fabf178ca",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50976654373",
+      "id": "verify-08",
+      "task": "verify-08",
+      "round": 1,
+      "platform": "darwin",
+      "entry": "vscode",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17514135467,
+        "digest": "sha256:b8e0820b2f02a8ba46733f5389671512c385d1a44fbbee7da4b6c02c606ec31c",
+        "files": [
+          "sha256:1346adedb1480c58e831799ab705a7c92dd3385189953ba94299683dc0b4a941"
+        ],
+        "summaryDigest": "sha256:5eb93184b9b59344bd74186d1d71a2858ce1a75ad67c7539defccc9ae1a834cc",
+        "readyMs": 233417,
+        "elapsedMs": 233417,
+        "changed": true,
+        "requestsBeforeWrite": 6
+      },
+      "usage": {
+        "physical": 17,
+        "verifiedUsage": 17,
+        "verifiedKnownTokens": 294469,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50976654373",
+        "id": 17514440522,
+        "digest": "sha256:27f7b7507cdc21c9e2ebad5732b6a3aec836e8685d83aa6cbde91849c1e8ba2b",
+        "deliverySummary": "sha256:5eb93184b9b59344bd74186d1d71a2858ce1a75ad67c7539defccc9ae1a834cc",
+        "checkedFiles": [
+          "sha256:1346adedb1480c58e831799ab705a7c92dd3385189953ba94299683dc0b4a941"
+        ],
+        "previousCheck": "sha256:2fba43f1c127a7d4aafdee9d5c0e7e6a632f346cfbf8fdc8a63cd64199e9aa1a",
+        "summaryDigest": "sha256:714da64c4820c492851a59e895a2d9a257f7e7cb82ac1ac4b189e9984507c559",
+        "setup": "sha256:1c174fa511bba6ae79035ae85f6ea97e2f1f2ee706c654c6c81b1fbfe2b3fa7f",
+        "check": "sha256:c0116120bc0042e4a717b0688d3b1372b1c37551e0e368a7dc272ce9a449ac08",
+        "previousSource": "sha256:451d135996d67e98de74d09ef3b539dd29c3ce7650ec057916d503cd20b7adef",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50968967445",
+      "id": "verify-09",
+      "task": "verify-09",
+      "round": 1,
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "plannedGroup": "darwin-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17513717019,
+        "digest": "sha256:8f9fe4feb9c85f1010a13faf8d21df7cfa9fe23fdcb9bfae80926c98b0b76f06",
+        "files": [
+          "sha256:d29b881784f79e5749f669eb731df2e05e6a6700fd7e87935b5a1d0a0dee48ff"
+        ],
+        "summaryDigest": "sha256:dd5586416b4e237d4b7cae08e4197d1764e25b048c2dcc925030ac175c9bf3b6",
+        "readyMs": 1134497,
+        "elapsedMs": 1134497,
+        "changed": true,
+        "requestsBeforeWrite": 6
+      },
+      "usage": {
+        "physical": 9,
+        "verifiedUsage": 9,
+        "verifiedKnownTokens": 140423,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50968967445",
+        "id": 17514172174,
+        "digest": "sha256:7944e79f4e163ee6a7b85bbd316893d696d7b6b1661fb0af598831e12612ca86",
+        "deliverySummary": "sha256:dd5586416b4e237d4b7cae08e4197d1764e25b048c2dcc925030ac175c9bf3b6",
+        "checkedFiles": [
+          "sha256:d29b881784f79e5749f669eb731df2e05e6a6700fd7e87935b5a1d0a0dee48ff"
+        ],
+        "previousCheck": "sha256:3b3ebae132f638f2ff98523db5104de483b210920826c53524638b8691b03e93",
+        "summaryDigest": "sha256:786c181e2b5441d0a9d38aa4a0db52e169682d46e8a354750739fd4a3f77c3ef",
+        "setup": "sha256:0e7bbd85b8b210936c2966a2e381d7b6c3b16dcc3beb5c68f02cc96f76dfc1ad",
+        "check": "sha256:c3f4097cc5adc7dfd0669d54595a9460d26cb8220cf3961c795538c58b5154bb",
+        "previousSource": "sha256:4100d11bca40798087d2ec106b9a57a13d3d0028c7c6b5c97fb8833eb446d61f",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-10",
+      "task": "verify-10",
+      "round": 1,
+      "platform": "win32",
+      "entry": "cli",
+      "plannedGroup": "win32-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17510013474,
+        "digest": "sha256:ac4966ce5d1b99f0b84823816447f1a3eac0c55774c3bd206c096e49f4d47b45",
+        "files": [
+          "sha256:34228b3ac2a1884953bb0de108186f11b96c413001c8f9ffde38cf27d1059d17"
+        ],
+        "summaryDigest": "sha256:b556593ef948a29350a5fe5f6950c2eb954d88f3d25e0f57a8e473c65f016b21",
+        "readyMs": 328010,
+        "elapsedMs": 328010,
+        "changed": true,
+        "requestsBeforeWrite": 6
+      },
+      "usage": {
+        "physical": 11,
+        "verifiedUsage": 11,
+        "verifiedKnownTokens": 176079,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17513145549,
+        "digest": "sha256:f3654486bc02ee0c341f8df20a7803a4baa268ac2d3e7ed539cc988997bead1b",
+        "deliverySummary": "sha256:b556593ef948a29350a5fe5f6950c2eb954d88f3d25e0f57a8e473c65f016b21",
+        "checkedFiles": [
+          "sha256:34228b3ac2a1884953bb0de108186f11b96c413001c8f9ffde38cf27d1059d17"
+        ],
+        "previousCheck": "sha256:19d40abd50117c7a1534bb39ae4b67cc82dae3231e03c0ce1f0ab23a52b439ff",
+        "summaryDigest": "sha256:52dfe5ab118c3e8522694695eac6f809c48630d7590c4b109066e6a78a5c01a3",
+        "setup": "sha256:658245a12a324408dd8e61c38468cad8b36af21238233c49f95c7dafb217df26",
+        "check": "sha256:0e0ed96964d3f4478abc550e3811f2358afa702d81cf2a72e640f5ff10cabb6e",
+        "previousSource": "sha256:9b9f375f27d6e37cc9b8a5d816d32e783c9c7a31e2acceefdec5efeaeaaaca4d",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-11",
+      "task": "verify-11",
+      "round": 1,
+      "platform": "win32",
+      "entry": "vscode",
+      "plannedGroup": "win32-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17511003419,
+        "digest": "sha256:af0c6f92a861d111eb46a41c808fa6a1f9f370c14d17a3fe278dee7e082e2ad0",
+        "files": [
+          "sha256:63479beb427ea91072ce7d6279188e37e5ca54c192352ed9dce7ef9ff120173c"
+        ],
+        "summaryDigest": "sha256:541764941a4688415527c166f2d1e78e9e4b0160e5b0b27a32da0ec58c6d36f4",
+        "readyMs": 529598,
+        "elapsedMs": 529598,
+        "changed": true,
+        "requestsBeforeWrite": 6
+      },
+      "usage": {
+        "physical": 23,
+        "verifiedUsage": 23,
+        "verifiedKnownTokens": 387248,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50978471979",
+        "id": 17513663839,
+        "digest": "sha256:6999aeb4bfb01fcd3dcc40ea71f14aed54e260a76a3098a52cb8f65fdcc42a25",
+        "deliverySummary": "sha256:541764941a4688415527c166f2d1e78e9e4b0160e5b0b27a32da0ec58c6d36f4",
+        "checkedFiles": [
+          "sha256:63479beb427ea91072ce7d6279188e37e5ca54c192352ed9dce7ef9ff120173c"
+        ],
+        "previousCheck": "sha256:801370e9aa41456899f6f9f7a4cbf6f0d97af7c6bcc2c7b75308be66a0281f78",
+        "summaryDigest": "sha256:bc22ddcb8689e2fdd5f1d1319c1b956f05c6020052f236e261011e9d867770a8",
+        "setup": "sha256:3f319f5901b956fb96ddb3758596c9b26d311c358601f041a156cdfdb9fa36da",
+        "check": "sha256:e191d08531c66b6869fa7974889884bde755357191792cd4026c7d8bbf2acb6b",
+        "previousSource": "sha256:b00661ee21ab49b0eaa69fc1a85d4985cbdedfb50cbe990a0df238ce91471e95",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 0,
+        "nonAssertionFailures": 1
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-12",
+      "task": "verify-12",
+      "round": 1,
+      "platform": "win32",
+      "entry": "jetbrains",
+      "plannedGroup": "win32-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17510498460,
+        "digest": "sha256:0ad0e11c535f7004927f0009651bba29a8a911b158a3de3007e8983bdefe3d59",
+        "files": [
+          "sha256:63780997dfa1fa4ccb85966fc3e78ef277ffa6335a3da661a32a37a76296b1df"
+        ],
+        "summaryDigest": "sha256:020be36a7a5ada72c5eee81783305f389462506ad783e9c4a0e1c73ef01bb9b8",
+        "readyMs": 809021,
+        "elapsedMs": 809021,
+        "changed": true,
+        "requestsBeforeWrite": 4
+      },
+      "usage": {
+        "physical": 9,
+        "verifiedUsage": 9,
+        "verifiedKnownTokens": 124798,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17512351833,
+        "digest": "sha256:20e4a07d5cd71764e3a956c9c80b2dba66da51115a4a64b190fbcdda4cd213a1",
+        "deliverySummary": "sha256:020be36a7a5ada72c5eee81783305f389462506ad783e9c4a0e1c73ef01bb9b8",
+        "checkedFiles": [
+          "sha256:63780997dfa1fa4ccb85966fc3e78ef277ffa6335a3da661a32a37a76296b1df"
+        ],
+        "previousCheck": "sha256:47496d2283475a0b8a9f95a2623055c0c46b51739919c2be2a9795423f04f9b7",
+        "summaryDigest": "sha256:75734289212fa854f936d051761738225b820c8bb1dd949704c8296513ebbdf9",
+        "setup": "sha256:7ff29e6cf7320ee2d42c0a570fdfdcb9c7fbee8d3d63d6622454be24696c21c5",
+        "check": "sha256:8956e188860677c140a89b33b0de0531a035df72b68f77aa36d344c72d95c8ae",
+        "previousSource": "sha256:3ca74af53a01e4260b6feb7524c66947c397c5a53c8b36f4ed9ca43c79411c32",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50976741936",
+      "id": "verify-18",
+      "task": "verify-18",
+      "round": 1,
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "plannedGroup": "darwin-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17513669397,
+        "digest": "sha256:cd4eb74648573d4310fb99d8e541159277f0a17ab49a215fe2f640bb3abd58a9",
+        "files": [
+          "sha256:32c18add791a3778db571f8edce75525e278b8fe7a5149a09ef5d3c1f6591e38"
+        ],
+        "summaryDigest": "sha256:1429f3f56e761ef8a028a96a5173ed58343a36fb77cac68641e28a4e1cb9d887",
+        "readyMs": 1313405,
+        "elapsedMs": 1313405,
+        "changed": true,
+        "requestsBeforeWrite": 5
+      },
+      "usage": {
+        "physical": 54,
+        "verifiedUsage": 54,
+        "verifiedKnownTokens": 1166855,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50976741936",
+        "id": 17515250519,
+        "digest": "sha256:4ed17dd662bef8a01d3f2024df2bfdc4fd0bf01e2b9c6ced0a9345dbd3e6de6a",
+        "deliverySummary": "sha256:1429f3f56e761ef8a028a96a5173ed58343a36fb77cac68641e28a4e1cb9d887",
+        "checkedFiles": [
+          "sha256:32c18add791a3778db571f8edce75525e278b8fe7a5149a09ef5d3c1f6591e38"
+        ],
+        "previousCheck": "sha256:2eb58e96ce48ef758f53edcb2d9799a8147ba07fe4ccc3c40d0b6fddfb042c20",
+        "summaryDigest": "sha256:d56670c1ff1795645bee0c17c4ec384055444ba4c0496bb2ae9dc23af00b57c3",
+        "setup": "sha256:45c3680bb1fa182fc5d0b08665da1401ef0b57b32c8512141b36ef1b5fad7eaf",
+        "check": "sha256:019f7e29a4b028cabc2d6888b8caf460043b3fc7a48bf562446fb43646bc7473",
+        "previousSource": "sha256:750797e592e81565b76709ae3d6eb17631985d57e690072cc0c23a91571b3259",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-19",
+      "task": "verify-19",
+      "round": 1,
+      "platform": "win32",
+      "entry": "cli",
+      "plannedGroup": "win32-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17510518253,
+        "digest": "sha256:7b832e07262f4dab52689b11b705154e3f4833815a86d72623266b962f532c55",
+        "files": [
+          "sha256:c71c5dda8429aae90168c855dc6df874785212974d6afb2f8458601cfef6fe1b"
+        ],
+        "summaryDigest": "sha256:955a5863b15b44d5a93b498a966b72226e8d0d7093b454a5da5fa8181b448446",
+        "readyMs": 292698,
+        "elapsedMs": 292698,
+        "changed": true,
+        "requestsBeforeWrite": 7
+      },
+      "usage": {
+        "physical": 9,
+        "verifiedUsage": 9,
+        "verifiedKnownTokens": 157407,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17512032466,
+        "digest": "sha256:560983515c046159ddd4e332031bfce5dbb037e9dd051bd8ec8272d0db2c8af4",
+        "deliverySummary": "sha256:955a5863b15b44d5a93b498a966b72226e8d0d7093b454a5da5fa8181b448446",
+        "checkedFiles": [
+          "sha256:c71c5dda8429aae90168c855dc6df874785212974d6afb2f8458601cfef6fe1b"
+        ],
+        "previousCheck": "sha256:47c76c89d3e2b49606280c37c1de1b04d90527f5a9a4c43aa41d390a76170036",
+        "summaryDigest": "sha256:0120abd8fb2e1be06d78098c2729189f43fa1838b5b2be2c15427ef9c0132027",
+        "setup": "sha256:2b90a8ab9c6996d7d5e620962015b290fa8400e01ef945f963f8ef14160c81c8",
+        "check": "sha256:4adf33570068b66ab109a2b0bdf919c3dd0f059c77799502077924cedaab11c2",
+        "previousSource": "sha256:c533b101438c040be3ed3181414c618a44877bc49ba5e23218b1f09557bf994f",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-21",
+      "task": "verify-21",
+      "round": 1,
+      "platform": "win32",
+      "entry": "jetbrains",
+      "plannedGroup": "win32-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17511341859,
+        "digest": "sha256:b16fff1602bec980a0234ea833fd8efcea28ad2b72a70ebf44feaa8a0ea78e6a",
+        "files": [
+          "sha256:db39dafa111b0e85081e6e5013767aead6d0bd21d741dfa0a7f0db872f377f00"
+        ],
+        "summaryDigest": "sha256:9add8297d899e7f9003b867025d45981ec1387d3bec51700539eec1f2126253d",
+        "readyMs": 889247,
+        "elapsedMs": 889247,
+        "changed": true,
+        "requestsBeforeWrite": 3
+      },
+      "usage": {
+        "physical": 15,
+        "verifiedUsage": 15,
+        "verifiedKnownTokens": 273930,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17513020419,
+        "digest": "sha256:cfb2a82d9b61ce0ce4e9a381c691bc6a88bda430535f6aeaedb0b700fd53248c",
+        "deliverySummary": "sha256:9add8297d899e7f9003b867025d45981ec1387d3bec51700539eec1f2126253d",
+        "checkedFiles": [
+          "sha256:db39dafa111b0e85081e6e5013767aead6d0bd21d741dfa0a7f0db872f377f00"
+        ],
+        "previousCheck": "sha256:fb658485e994b9e2dca05ae3d66d1b8cc709fa0b09984efd35c879620e093a85",
+        "summaryDigest": "sha256:3edff9659497e0c13726b1ba12f9044b0fb8318eee09aec5e0c29ffb49931915",
+        "setup": "sha256:04afdb4c8afa0a47baa1a6cd34c392056e6dce5bebde1fa3e3a16ddbc94094f3",
+        "check": "sha256:1cf21c202798418a81489a5e931c113549a6d8c959282ec70fea2765e1a026c5",
+        "previousSource": "sha256:3539ea0eac96a098cd4cfd375c211847c050c776b31e00e1634fd23feba85c77",
+        "independentOutcome": "unresolved",
+        "eligible": false,
+        "stage": "mutation",
+        "assertionFailures": 0,
+        "nonAssertionFailures": 1
+      },
+      "outcome": "unresolved",
+      "stage": "mutation",
+      "code": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-26",
+      "task": "verify-26",
+      "round": 1,
+      "platform": "darwin",
+      "entry": "vscode",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17511491291,
+        "digest": "sha256:2b8718f9e4f922cc83d734224881d007b4f0eb7e194a3ca9cbc6b69c94cc390d",
+        "files": [
+          "sha256:33bb86d6aa757032a2de634390afd83b4ab881f8637b60ac888e19f69399075f"
+        ],
+        "summaryDigest": "sha256:9c57856efa7476b944c934859b24c456278a16d4d8f5c5b3e8494c6f025982dc",
+        "readyMs": 119293,
+        "elapsedMs": 119293,
+        "changed": true,
+        "requestsBeforeWrite": 5
+      },
+      "usage": {
+        "physical": 7,
+        "verifiedUsage": 7,
+        "verifiedKnownTokens": 113756,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17513185857,
+        "digest": "sha256:f8db5062f309ad1946c0fb72dd020407de5d01b7c9d0f39aba03ebb66c38d65a",
+        "deliverySummary": "sha256:9c57856efa7476b944c934859b24c456278a16d4d8f5c5b3e8494c6f025982dc",
+        "checkedFiles": [
+          "sha256:33bb86d6aa757032a2de634390afd83b4ab881f8637b60ac888e19f69399075f"
+        ],
+        "previousCheck": "sha256:21588b9f672793942a0fce36ad7d5593798efba96c2d581966ff8727822fb995",
+        "summaryDigest": "sha256:c0acffe7297002e28a90b48653452724518fd48b582b679c4bb5941dda5ed2eb",
+        "setup": "sha256:a4bb7cdf932c20122f15e8c1301c3b135fda0d5d096c739348da637c3b1038b8",
+        "check": "sha256:c1d8f6bce8a82d6e5458780431b9c1d19c97199fa06348d5d6f822a8241c224d",
+        "previousSource": "sha256:eeca3f8562db1fb0ec5c0f297a1a0f408a6ab16bb8aa34724adc675cc819146a",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50968967445",
+      "id": "verify-27",
+      "task": "verify-27",
+      "round": 1,
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "plannedGroup": "darwin-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17513827514,
+        "digest": "sha256:8427e108d483cf0dc03c2a8ac38467c1f50a4acc1818de36457d8dd2638b526f",
+        "files": [
+          "sha256:a37e485e50c49ae6a633dd9b6d32c070330acd54b63bfb2d051a0bb535031128"
+        ],
+        "summaryDigest": "sha256:7ddb6993f6a548fa279453e48bbdfe6118ad985fd5798896fb402230d4e58e7a",
+        "readyMs": 994180,
+        "elapsedMs": 994180,
+        "changed": true,
+        "requestsBeforeWrite": 3
+      },
+      "usage": {
+        "physical": 5,
+        "verifiedUsage": 5,
+        "verifiedKnownTokens": 67327,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50968967445",
+        "id": 17513039435,
+        "digest": "sha256:ed63c42c65acc83e6dddc4e94be77a3e0e06f3395997f85a40a84d4e0dbd0ab5",
+        "deliverySummary": "sha256:7ddb6993f6a548fa279453e48bbdfe6118ad985fd5798896fb402230d4e58e7a",
+        "checkedFiles": [
+          "sha256:a37e485e50c49ae6a633dd9b6d32c070330acd54b63bfb2d051a0bb535031128"
+        ],
+        "previousCheck": "sha256:0fee474cb5b3aa65d95eca60de405f5dd7dbd889402fcbae2bea7f67ae824d2b",
+        "summaryDigest": "sha256:72c8b19b51c25d66b319a03276589e77aa529a827f4733f3f87dc5eae3103120",
+        "setup": "sha256:fa124cea6448b654178fb02c0a17fa62d204a8da2a43c26d7f1bc3c6335b5c1e",
+        "check": "sha256:3ed90f085fc8bb87c9050fcff4bc28d12f8db51a760a9dc7a00981bc49912623",
+        "previousSource": "sha256:6f5853a92559cd6916242ab376eb2a76727d873ff1ebd5dd3a0bf1a8319b2405",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-30",
+      "task": "verify-30",
+      "round": 1,
+      "platform": "win32",
+      "entry": "jetbrains",
+      "plannedGroup": "win32-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17511773180,
+        "digest": "sha256:4469ea44ad5c2896546e68f9f53088fe19ee756b450e1b3d0ce26eff47383f10",
+        "files": [
+          "sha256:d1cdb8298e862a97c4a6b7ab1673a353a391738f0b86db7d92f950433df46eff"
+        ],
+        "summaryDigest": "sha256:384c90c5c79904ea61cb7ef890be0b0bbd71d19ff414dff0bab71f7bb739bb89",
+        "readyMs": 894554,
+        "elapsedMs": 894554,
+        "changed": true,
+        "requestsBeforeWrite": 4
+      },
+      "usage": {
+        "physical": 11,
+        "verifiedUsage": 11,
+        "verifiedKnownTokens": 209894,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17512792476,
+        "digest": "sha256:8d8bc59f4604e34e832dd1240d8db49aac31ef39d55adff7251fbfc4873d5d69",
+        "deliverySummary": "sha256:384c90c5c79904ea61cb7ef890be0b0bbd71d19ff414dff0bab71f7bb739bb89",
+        "checkedFiles": [
+          "sha256:d1cdb8298e862a97c4a6b7ab1673a353a391738f0b86db7d92f950433df46eff"
+        ],
+        "previousCheck": "sha256:599813b8c084b7caa029bde901066d273b5cfe188c2f22645e90013c4b14ea70",
+        "summaryDigest": "sha256:2cd75e93ab765d00c5cbc1b9c47a25d07b24165ae58e060a4cd17d5b99b31f7b",
+        "setup": "sha256:af771297b9f55302785a41850dcdf0edf84b7f3ec14b45ec75be43d408099195",
+        "check": "sha256:27c0aecd61bc87d7e3b92049e7998d112af34484e091e283c3b879d06def1e2a",
+        "previousSource": "sha256:23bb071d88391892dd6ac91a55544d7dfa256968a1fc838d129d7e37fa6726ea",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50964616993",
+      "id": "verify-35",
+      "task": "verify-35",
+      "round": 1,
+      "platform": "darwin",
+      "entry": "vscode",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17508464513,
+        "digest": "sha256:8d110451295a2ec245ae5ab3f1041a342b263a4748059607f16ee55b9ddc3545",
+        "files": [
+          "sha256:e0b574d031caebf3a4be344dfff579c5c9103a651f01964a284428e6e9216c37"
+        ],
+        "summaryDigest": "sha256:19fdf1a99b6748df71a82644c1c11317c12d898c5091d77d56138672ae840ad4",
+        "readyMs": 145840,
+        "elapsedMs": 145840,
+        "changed": true,
+        "requestsBeforeWrite": 7
+      },
+      "usage": {
+        "physical": 11,
+        "verifiedUsage": 11,
+        "verifiedKnownTokens": 180316,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50964616993",
+        "id": 17509515730,
+        "digest": "sha256:b44c918cd3b7ab38c51aad8883dc0c7da2a1ce636d9fb868c3b9240f595e3d8a",
+        "deliverySummary": "sha256:19fdf1a99b6748df71a82644c1c11317c12d898c5091d77d56138672ae840ad4",
+        "checkedFiles": [
+          "sha256:e0b574d031caebf3a4be344dfff579c5c9103a651f01964a284428e6e9216c37"
+        ],
+        "previousCheck": "sha256:89a9507377b4d4df1ccf3db9e19f1f8f44cba8d859fe203155af29234d913d37",
+        "summaryDigest": "sha256:2572502cb3f526b17e135dabf84c5dad169ddf959434fb727929923f916c7b28",
+        "setup": "sha256:f5f2362b36097d8b408ac8906914e841791207f96ef3d6ecdd8db5bd047a4dde",
+        "check": "sha256:5e8d1dcb0edd233e218db3a503af577771172e72e8aa4979ab92c97626b65376",
+        "previousSource": "sha256:7abf7009fd3b9807ac538cacbe0c346b83d045b5b42069e552e0e3eeaf17dfc4",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "mutation",
+        "assertionFailures": 0,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "mutation",
+      "code": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+    },
+    {
+      "run": "50980627766",
+      "id": "verify-36",
+      "task": "verify-36",
+      "round": 1,
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "plannedGroup": "darwin-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17516620266,
+        "digest": "sha256:50456b1dea19d616cee2a860b113903de98768914022f0c72aff5e0d00f58e15",
+        "files": [
+          "sha256:44d3caf0d093f123ef7a57984254228d51637e043ee47a8e1e4f8c1d8f817f01"
+        ],
+        "summaryDigest": "sha256:8cb7cbe16fe42653b3ca93e8f1dc55d85bca0c63eab53bfaae12fa62a89b5260",
+        "readyMs": 1089644,
+        "elapsedMs": 1089644,
+        "changed": true,
+        "requestsBeforeWrite": 4
+      },
+      "usage": {
+        "physical": 19,
+        "verifiedUsage": 19,
+        "verifiedKnownTokens": 356486,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50980627766",
+        "id": 17515248527,
+        "digest": "sha256:859d286490fc1f71ac6c9e8e5c98b9a97c0c220b509be01f0197f920d962d7c3",
+        "deliverySummary": "sha256:8cb7cbe16fe42653b3ca93e8f1dc55d85bca0c63eab53bfaae12fa62a89b5260",
+        "checkedFiles": [
+          "sha256:44d3caf0d093f123ef7a57984254228d51637e043ee47a8e1e4f8c1d8f817f01"
+        ],
+        "previousCheck": "sha256:b63856e45731ab523af8a46203e8dff327758516e06f1e028fd72289a3ce5986",
+        "summaryDigest": "sha256:999164f1178f4db1edb75f70ce6ffb2ff4748a56a1e9f98d98129969390ec766",
+        "setup": "sha256:5e498c8d758bebba54432e7ccbb04a6693abcdf286fe2d36610e455669817489",
+        "check": "sha256:d9e4be9ea0b2d593e4eb3657e14fd27343549bc7e973f8e7923e03bd657653e1",
+        "previousSource": "sha256:c32652824617cc766ef118910fbd9b00736a0461e0e4a686b3636a13d3738c85",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50979459034",
+      "id": "first-run-darwin-vscode",
+      "task": "verify-08",
+      "round": 2,
+      "platform": "darwin",
+      "entry": "vscode",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17512979921,
+        "digest": "sha256:9ca9bd95ce61cd7fe15474fff30c04881cbc8356b3289570a6692230e21c1fc6",
+        "files": [
+          "sha256:fecc34a4777a8db7ee3f02814dd81ad1d01da7fcf6aa249b98687cfb91015164"
+        ],
+        "summaryDigest": "sha256:4ecb1c2fdfefd804cdaed9bb28d512214316c5cb172cc409a1231b1ec9596cd7",
+        "readyMs": 324856,
+        "elapsedMs": 324856,
+        "changed": true,
+        "requestsBeforeWrite": 6
+      },
+      "usage": {
+        "physical": 31,
+        "verifiedUsage": 31,
+        "verifiedKnownTokens": 637496,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50979459034",
+        "id": 17515045912,
+        "digest": "sha256:33d4aae4b5ed4dec13060824af38a8c8fc5d54098567b6c4b4cab6be4a04b0f0",
+        "deliverySummary": "sha256:4ecb1c2fdfefd804cdaed9bb28d512214316c5cb172cc409a1231b1ec9596cd7",
+        "checkedFiles": [
+          "sha256:fecc34a4777a8db7ee3f02814dd81ad1d01da7fcf6aa249b98687cfb91015164"
+        ],
+        "previousCheck": "sha256:209e91ee2fa079e908cb458a6c3a4521089a4806a3379525472f6c01c8d564e0",
+        "firstPassCheck": "sha256:babb7600a5bdbabdc4ca374f3bdcdf703db561b98206391158ff83b30f1da507",
+        "summaryDigest": "sha256:0004c900882026e746e136f3a34f008d003c5477a506ed4ce28e454b653a01b8",
+        "setup": "sha256:602649df8e4e491912f2b6329f7508f2e119c37e398c9138cad33791c7687e39",
+        "check": "sha256:52de78952c2a358336c6872c7e23a5daf1e6d93b91fd607bf3d5e699c26efcb5",
+        "previousSource": "sha256:6cc004f0b3c1ebf165bf392d42f62ac26f411cec4eef2d91a5e7b9959b9678db",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50940293400",
+      "id": "first-run-win32-jetbrains",
+      "task": "verify-03",
+      "round": 2,
+      "platform": "win32",
+      "entry": "jetbrains",
+      "plannedGroup": "win32-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17514185736,
+        "digest": "sha256:9e5dc86bf7dcce25939a555bd220da75588d8c505bc329cea0335f1e4ab41ad8",
+        "files": [
+          "sha256:8971d47c04ce39d70e3f64e78ef865d12b8fd25ffa114f18733c710c41c8915c"
+        ],
+        "summaryDigest": "sha256:b6f94e2c6c0bb7f8565e665398cc3c5bf37e51b9f2cddbdf3167f84200c920bc",
+        "readyMs": 804053,
+        "elapsedMs": 804053,
+        "changed": true,
+        "requestsBeforeWrite": 5
+      },
+      "usage": {
+        "physical": 7,
+        "verifiedUsage": 7,
+        "verifiedKnownTokens": 135632,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17512594630,
+        "digest": "sha256:b2b3e93e4f3b4109fad8ffae34724e9db787c456e555dffbdc819f17a879d33a",
+        "deliverySummary": "sha256:b6f94e2c6c0bb7f8565e665398cc3c5bf37e51b9f2cddbdf3167f84200c920bc",
+        "checkedFiles": [
+          "sha256:8971d47c04ce39d70e3f64e78ef865d12b8fd25ffa114f18733c710c41c8915c"
+        ],
+        "previousCheck": "sha256:be29297612921f1e5dc662572ba561c9d56834b8984e1bd32706c8733bdc0e58",
+        "firstPassCheck": "sha256:483b36efa6a9fa7fd243cc97253b678ebc9ba06d7ab36cf27cea91187e3e4930",
+        "summaryDigest": "sha256:fb28ba04fcb643c66ac55d78462a49e08bb6ea5d9de1e64ff5c9914fbd681754",
+        "setup": "sha256:6bb3b353d9992220655b10da0f4db30de26f97da55f81e84a3c3ed1e2c9d87e9",
+        "check": "sha256:6fd8ff61c7df8f82280d824ce3e6d23858ff762143209a1e1b19e649be078648",
+        "previousSource": "sha256:eea47066cce2d551b59e88063915431a3516b49a9ca7b367dc868c3ea8081ce2",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-03",
+      "task": "verify-03",
+      "round": 2,
+      "platform": "win32",
+      "entry": "jetbrains",
+      "plannedGroup": "win32-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17514107091,
+        "digest": "sha256:80539229618ee475f8f207320f0eea0404b78744f9f0bb87d81443a6bdeb9fef",
+        "files": [
+          "sha256:19bb8e1ca2e5f2f2c4e6053e4ed05a891bd50861a73a28ba50e3557d2ef9ffd4"
+        ],
+        "summaryDigest": "sha256:533b3e3d6e1d576ae4f658ae51b3bbd5430318757f150f2daae301c743ed0ab1",
+        "readyMs": 717389,
+        "elapsedMs": 717389,
+        "changed": true,
+        "requestsBeforeWrite": 6
+      },
+      "usage": {
+        "physical": 13,
+        "verifiedUsage": 13,
+        "verifiedKnownTokens": 281660,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17514131949,
+        "digest": "sha256:53d4c3128b2449b5c02c0554ca29eecdd373535bb6b0106231c7cdc83e229620",
+        "deliverySummary": "sha256:533b3e3d6e1d576ae4f658ae51b3bbd5430318757f150f2daae301c743ed0ab1",
+        "checkedFiles": [
+          "sha256:19bb8e1ca2e5f2f2c4e6053e4ed05a891bd50861a73a28ba50e3557d2ef9ffd4"
+        ],
+        "previousCheck": "sha256:35f8c1dc5e001e0802f4de7e03a1e7b8854cc702e876256b4c5c0515b375106b",
+        "firstPassCheck": "sha256:cbff5607f0233780b1f5e416fc40ad9fc98f5d05027856f73498f48d24226bc2",
+        "summaryDigest": "sha256:5cc62a71886673ac57e312cc7396f6f379170af87f2be65746530e8a6b57d5a3",
+        "setup": "sha256:c89228c107ff4ab602ea5fb5409eab74a45a0fd15e2d27cca8c51d2d54ce3045",
+        "check": "sha256:777b8ece1b40d0e0a22658c22b88aaf75c321ce26090a072da87e1546b2a5783",
+        "previousSource": "sha256:d4fc834196d88846a1a11935b4bf0467af08147691dccf6dc4ca644457ae11da",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50940293400",
+      "id": "verify-04",
+      "task": "verify-04",
+      "round": 2,
+      "platform": "linux",
+      "entry": "cli",
+      "plannedGroup": "linux-cli",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17513222016,
+        "digest": "sha256:7becf9683e53037480ad6e21106d4013c1fa55b4e9b417cf08167a06f6665a06",
+        "files": [
+          "sha256:1ff2cbdb2d9616fe890c1ef51c39a123c95506320cac4ea449d770dca49e6e7a"
+        ],
+        "summaryDigest": "sha256:1fe333d05a3474ed51f3da58f26730771e9a4a176898540ed519085d20a6803d",
+        "readyMs": 570862,
+        "elapsedMs": 570862,
+        "changed": true,
+        "requestsBeforeWrite": 5
+      },
+      "usage": {
+        "physical": 72,
+        "verifiedUsage": 72,
+        "verifiedKnownTokens": 1578910,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 43489,
+        "checkMs": 33546,
+        "measuredChecks": 6,
+        "verdictCount": 6,
+        "issue": "CANDIDATE_BEHAVIOR_NOT_DETECTED"
+      },
+      "acceptance": {
+        "run": "50940293400",
+        "id": 17514115982,
+        "digest": "sha256:2e84165579355cf3785733b43be8ab0bb1c827a28944d4122eb594b7446c796e",
+        "deliverySummary": "sha256:1fe333d05a3474ed51f3da58f26730771e9a4a176898540ed519085d20a6803d",
+        "checkedFiles": [
+          "sha256:1ff2cbdb2d9616fe890c1ef51c39a123c95506320cac4ea449d770dca49e6e7a"
+        ],
+        "previousCheck": "sha256:e6e256ef7f856bb7a317ba9e0b8730b14cd2fefc559fc80bb0d631b317c10891",
+        "firstPassCheck": "sha256:7d6490a99c14769933167969de12b1226a031042800c654559a82d4963fc1980",
+        "summaryDigest": "sha256:bfca56303a26d2f0eaa3f6fa0e85434c54bca5508d3d6d04d66e3159ed701ffc",
+        "setup": "sha256:97b624a34f09059c19caff03d57db07165168380bc9c9009bb15f462b3efc437",
+        "check": "sha256:bf022093654bd5350504af522beb2594f1ecaa309b195647ced824092b8ca7b2",
+        "previousSource": "sha256:899af5a21a0d1d72b81ec17ebe0675877e86dc52de479149b7a84c346928b8f8",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50951355955",
+      "id": "verify-06",
+      "task": "verify-06",
+      "round": 2,
+      "platform": "linux",
+      "entry": "jetbrains",
+      "plannedGroup": "linux-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17506910889,
+        "digest": "sha256:e1bb05235f19a82cb11e6beeaafdaea02883c9ece286f5b028641cc396de67d3",
+        "files": [
+          "sha256:51c20cb272d5eaa55ef3264cc9bf4fc99b639e0b5a504c70aec374452e28be15"
+        ],
+        "summaryDigest": "sha256:0add18ab70191d7ec533603db497d5eec78301e01290c283a9dbf3f0761bdbcf",
+        "readyMs": 840857,
+        "elapsedMs": 840857,
+        "changed": true,
+        "requestsBeforeWrite": 13
+      },
+      "usage": {
+        "physical": 72,
+        "verifiedUsage": 72,
+        "verifiedKnownTokens": 1511553,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "candidate-failed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 54035,
+        "checkMs": 22296,
+        "measuredChecks": 4,
+        "verdictCount": 4,
+        "issue": "CANDIDATE_ASSERTION_FAILED"
+      },
+      "acceptance": {
+        "run": "50951355955",
+        "id": 17507181145,
+        "digest": "sha256:d76395a5d1d66c43cbdc89a35b3b8b5c14f310f18e56025b37607f496cde694f",
+        "deliverySummary": "sha256:0add18ab70191d7ec533603db497d5eec78301e01290c283a9dbf3f0761bdbcf",
+        "checkedFiles": [
+          "sha256:51c20cb272d5eaa55ef3264cc9bf4fc99b639e0b5a504c70aec374452e28be15"
+        ],
+        "previousCheck": "sha256:5bc1e6253c5f71a3cdc79bce3752527e258ba769c09c72a88d748d7300e54c88",
+        "firstPassCheck": "sha256:d20dc3bfce32c1f67c7fe8702d1723a25da17453c80700bcdee8219dbf9cfb78",
+        "summaryDigest": "sha256:9174d8bb83ff17a3d3f3a5af15c9556b20018f66d0a3b441f0d282ec2fc61750",
+        "setup": "sha256:fec9d7ec71d3935e458a5d323530b9112263f90cd258235fb692aa0eac9bf9f0",
+        "check": "sha256:b767425eee4f1c3083a31f5a8faa56606490bca028e82393a857bfc2fa6bcc19",
+        "previousSource": "sha256:a49d1fcdb4982ba85dfba75d6cb7390c9ec139cbb0993f9e4b01a8edb735382d",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50979492510",
+      "id": "verify-11",
+      "task": "verify-11",
+      "round": 2,
+      "platform": "win32",
+      "entry": "vscode",
+      "plannedGroup": "win32-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17513509852,
+        "digest": "sha256:f1aa63e08ed03c27dd1d1a76f9713f605f1daec81ac01c29242748d0218382c0",
+        "files": [
+          "sha256:edd563c316c16ba4b40df5522797df9c93dd268e1122c8950fb20cf96a24f0a2"
+        ],
+        "summaryDigest": "sha256:7e27f864e74be09dbf6496458554a88d63309f2dde89e92548f35241a71759e3",
+        "readyMs": 614617,
+        "elapsedMs": 614617,
+        "changed": true,
+        "requestsBeforeWrite": 7
+      },
+      "usage": {
+        "physical": 34,
+        "verifiedUsage": 34,
+        "verifiedKnownTokens": 700234,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50979492510",
+        "id": 17515296057,
+        "digest": "sha256:3c65db69b1d632a898879d33f8883f149d347175c8d89d05e3c06f81bb75fbe3",
+        "deliverySummary": "sha256:7e27f864e74be09dbf6496458554a88d63309f2dde89e92548f35241a71759e3",
+        "checkedFiles": [
+          "sha256:edd563c316c16ba4b40df5522797df9c93dd268e1122c8950fb20cf96a24f0a2"
+        ],
+        "previousCheck": "sha256:e191d08531c66b6869fa7974889884bde755357191792cd4026c7d8bbf2acb6b",
+        "firstPassCheck": "sha256:801370e9aa41456899f6f9f7a4cbf6f0d97af7c6bcc2c7b75308be66a0281f78",
+        "summaryDigest": "sha256:95a393476dd7da37bbee7d5d8cbed29419b82663bba46050bab3449281fc3aff",
+        "setup": "sha256:f858270d1f87a5d751f8fe3b6adf28ba5d0ed88fdc94482233a7ae94c01a0792",
+        "check": "sha256:2970cf1d504117b7fb186908e001303554e5e59f1a2dc189be40cd7d9b7e206d",
+        "previousSource": "sha256:541764941a4688415527c166f2d1e78e9e4b0160e5b0b27a32da0ec58c6d36f4",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50968967445",
+      "id": "verify-27",
+      "task": "verify-27",
+      "round": 2,
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "plannedGroup": "darwin-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17515270454,
+        "digest": "sha256:a7d7c790e3a7a6c182991f3ca0e985420c2bee1d39c951e4da68e08d2fcd60ee",
+        "files": [
+          "sha256:1e680edd67319a38e3b4426531415c256acb6d35b80101e8c2eafca7eaec7610"
+        ],
+        "summaryDigest": "sha256:8004585b47624d04bcddcdd772438c1f21aa1ccb056d1180d74c99a80168a9e9",
+        "readyMs": 750677,
+        "elapsedMs": 750677,
+        "changed": true,
+        "requestsBeforeWrite": 3
+      },
+      "usage": {
+        "physical": 11,
+        "verifiedUsage": 11,
+        "verifiedKnownTokens": 227052,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50968967445",
+        "id": 17515131037,
+        "digest": "sha256:6f7c6f3da1b194f850ce903a33ca577c045a5cc9ff7d6b17db4885f74b827c24",
+        "deliverySummary": "sha256:8004585b47624d04bcddcdd772438c1f21aa1ccb056d1180d74c99a80168a9e9",
+        "checkedFiles": [
+          "sha256:1e680edd67319a38e3b4426531415c256acb6d35b80101e8c2eafca7eaec7610"
+        ],
+        "previousCheck": "sha256:3ed90f085fc8bb87c9050fcff4bc28d12f8db51a760a9dc7a00981bc49912623",
+        "firstPassCheck": "sha256:0fee474cb5b3aa65d95eca60de405f5dd7dbd889402fcbae2bea7f67ae824d2b",
+        "summaryDigest": "sha256:34965491c8cc5f4f1bb9a626e54c7b2942b9a6b521ec8411503e725ec6a85fcf",
+        "setup": "sha256:1aeb5f273b83173601b1c7182f038f0b342c157844978f7492107af1c7df2484",
+        "check": "sha256:2b58705dcb36fbc3bdfb304ca79ea334fc67c572ed8f8e2f83415445198ec431",
+        "previousSource": "sha256:7ddb6993f6a548fa279453e48bbdfe6118ad985fd5798896fb402230d4e58e7a",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50964616993",
+      "id": "verify-35",
+      "task": "verify-35",
+      "round": 2,
+      "platform": "darwin",
+      "entry": "vscode",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17510865706,
+        "digest": "sha256:497314c3716af25bf62bfe5b909b7a08d43684d3f8ccc4d37d7d8913ef780709",
+        "files": [
+          "sha256:84401d2e39550ff5df44794b328cfc90fd1f25d8bcf363bccbad7cd1c19ef5c4"
+        ],
+        "summaryDigest": "sha256:e502a275e62c7613ce69ecb32df1721881c7c6ab2d5e35eda73db31d81521c26",
+        "readyMs": 260246,
+        "elapsedMs": 260246,
+        "changed": true,
+        "requestsBeforeWrite": 14
+      },
+      "usage": {
+        "physical": 31,
+        "verifiedUsage": 31,
+        "verifiedKnownTokens": 619334,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50964616993",
+        "id": 17511250227,
+        "digest": "sha256:fd1965a974f90e4f7da5ec56a1ade7ae70f75d53aad6f90a9080a5a173993ac9",
+        "deliverySummary": "sha256:e502a275e62c7613ce69ecb32df1721881c7c6ab2d5e35eda73db31d81521c26",
+        "checkedFiles": [
+          "sha256:84401d2e39550ff5df44794b328cfc90fd1f25d8bcf363bccbad7cd1c19ef5c4"
+        ],
+        "previousCheck": "sha256:5e8d1dcb0edd233e218db3a503af577771172e72e8aa4979ab92c97626b65376",
+        "firstPassCheck": "sha256:89a9507377b4d4df1ccf3db9e19f1f8f44cba8d859fe203155af29234d913d37",
+        "summaryDigest": "sha256:8300496fe78cfd8f9230c6ec2e08928d4737a96e261c012ba2259a2635585627",
+        "setup": "sha256:6a8b09acb1ffbf4b0c6cd1de8c6529d91663b2eab74f61cd0248b452c5f466e9",
+        "check": "sha256:ad5de3ad84b27ca9423910eec2d64ed7c32e08e32a2799496dd312add294f9ee",
+        "previousSource": "sha256:19fdf1a99b6748df71a82644c1c11317c12d898c5091d77d56138672ae840ad4",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "stage": "mutation",
+        "assertionFailures": 0,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "mutation",
+      "code": "MUTANT_NOT_REJECTED_BY_ASSERTION"
+    },
+    {
+      "run": "50985088288",
+      "id": "verify-36",
+      "task": "verify-36",
+      "round": 2,
+      "platform": "darwin",
+      "entry": "jetbrains",
+      "plannedGroup": "darwin-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17518345016,
+        "digest": "sha256:8bc19a9611933abd6668d138fa8365f46a21138cf63ee4a558a3980c95358c22",
+        "files": [
+          "sha256:becf3e98ddd462b9aec6cc73731f81425432aac6f515b10b1631bca68c234de6"
+        ],
+        "summaryDigest": "sha256:f4ff0dfc2f1aa24f93f159f722d56f33698f9785326f28f823c7c9d13b8245fe",
+        "readyMs": 929945,
+        "elapsedMs": 929945,
+        "changed": true,
+        "requestsBeforeWrite": 3
+      },
+      "usage": {
+        "physical": 10,
+        "verifiedUsage": 10,
+        "verifiedKnownTokens": 153085,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50985088288",
+        "id": 17518525000,
+        "digest": "sha256:4b8132d041a1fe2178c04777a988afa068a503a4bf2ac8f2bdca338a1252c662",
+        "deliverySummary": "sha256:f4ff0dfc2f1aa24f93f159f722d56f33698f9785326f28f823c7c9d13b8245fe",
+        "checkedFiles": [
+          "sha256:becf3e98ddd462b9aec6cc73731f81425432aac6f515b10b1631bca68c234de6"
+        ],
+        "previousCheck": "sha256:d9e4be9ea0b2d593e4eb3657e14fd27343549bc7e973f8e7923e03bd657653e1",
+        "firstPassCheck": "sha256:b63856e45731ab523af8a46203e8dff327758516e06f1e028fd72289a3ce5986",
+        "summaryDigest": "sha256:cec2792b008b9284060354dd3c9c40a872d7ef5c0c8eac41e63beb04fbf50a45",
+        "setup": "sha256:5389d3a8e2fca24cb7a1f7ea5444e937b933309e0f78888737e992f88168879d",
+        "check": "sha256:b9310db39128b1c45c51811c9f7c5ea196b76e133f36008042600a7608f091cb",
+        "previousSource": "sha256:8cb7cbe16fe42653b3ca93e8f1dc55d85bca0c63eab53bfaae12fa62a89b5260",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50981782309",
+      "id": "first-run-darwin-vscode",
+      "task": "verify-08",
+      "round": 3,
+      "platform": "darwin",
+      "entry": "vscode",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17514708398,
+        "digest": "sha256:5dcd1a9491d00e3ab4c0ee3d73b8aa8b4dc44f9110a5315c5d130d0640128305",
+        "files": [
+          "sha256:2fa245c5ddd76408e8ac02cd93cd1b9dd5b58a865a7fa5e999bc35e3815da29f"
+        ],
+        "summaryDigest": "sha256:678aa4889436c696596122c7c6a14bcf6a923594714a2629bd1b7a48dc9e41f6",
+        "readyMs": 311763,
+        "elapsedMs": 311763,
+        "changed": true,
+        "requestsBeforeWrite": 7
+      },
+      "usage": {
+        "physical": 24,
+        "verifiedUsage": 24,
+        "verifiedKnownTokens": 488835,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50981782309",
+        "id": 17515467570,
+        "digest": "sha256:84f38aa4795868d590918ae8fae4e56d446843d7efdb08ea6ef98e856a5c32a5",
+        "deliverySummary": "sha256:678aa4889436c696596122c7c6a14bcf6a923594714a2629bd1b7a48dc9e41f6",
+        "checkedFiles": [
+          "sha256:2fa245c5ddd76408e8ac02cd93cd1b9dd5b58a865a7fa5e999bc35e3815da29f"
+        ],
+        "previousCheck": "sha256:52de78952c2a358336c6872c7e23a5daf1e6d93b91fd607bf3d5e699c26efcb5",
+        "firstPassCheck": "sha256:babb7600a5bdbabdc4ca374f3bdcdf703db561b98206391158ff83b30f1da507",
+        "summaryDigest": "sha256:532230bb3c91c6dca799e38177799d4764be9340d01b6e435219656c39419c37",
+        "setup": "sha256:a5f0090d2eebfb9b93668e81aea4c6940ff60eb6bae058fa1a4aa6f19240169b",
+        "check": "sha256:49d469b8970ecb749395f5dfb630d89076c2cb4c25ff6e6a339ee163e4aec37c",
+        "previousSource": "sha256:4ecb1c2fdfefd804cdaed9bb28d512214316c5cb172cc409a1231b1ec9596cd7",
+        "independentOutcome": "failed",
+        "eligible": false,
+        "stage": "candidate",
+        "assertionFailures": 1,
+        "nonAssertionFailures": 0
+      },
+      "outcome": "failed",
+      "stage": "candidate",
+      "code": "CANDIDATE_REGRESSION"
+    },
+    {
+      "run": "50951355955",
+      "id": "verify-06",
+      "task": "verify-06",
+      "round": 3,
+      "platform": "linux",
+      "entry": "jetbrains",
+      "plannedGroup": "linux-jetbrains",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17507387587,
+        "digest": "sha256:a4c195fc598e5ab56612e7ce546d30c96dc2d3e154d78ed6e127ff22c747e65e",
+        "files": [
+          "sha256:0ae65a1ea28b6bea6fb646939dd748536b3b8a2bfc98d4c8bb3dc674bf6848b5"
+        ],
+        "summaryDigest": "sha256:7bacffdc8eae12fc049ea16fac6e996f726c342ec2601e6c8f4ed80b053d8f4d",
+        "readyMs": 748487,
+        "elapsedMs": 748487,
+        "changed": true,
+        "requestsBeforeWrite": 15
+      },
+      "usage": {
+        "physical": 41,
+        "verifiedUsage": 41,
+        "verifiedKnownTokens": 826940,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "candidate-failed",
+        "delivered": "passed",
+        "checkedFinal": true,
+        "reason": null,
+        "setupMs": 64017,
+        "checkMs": 48352,
+        "measuredChecks": 3,
+        "verdictCount": 3,
+        "issue": "CANDIDATE_ASSERTION_FAILED"
+      },
+      "acceptance": {
+        "run": "50951355955",
+        "id": 17508555254,
+        "digest": "sha256:eb78c20beb7afbfb1b92772060cf12a39c055618170b3f642e18fe9d2523dcf4",
+        "deliverySummary": "sha256:7bacffdc8eae12fc049ea16fac6e996f726c342ec2601e6c8f4ed80b053d8f4d",
+        "checkedFiles": [
+          "sha256:0ae65a1ea28b6bea6fb646939dd748536b3b8a2bfc98d4c8bb3dc674bf6848b5"
+        ],
+        "previousCheck": "sha256:b767425eee4f1c3083a31f5a8faa56606490bca028e82393a857bfc2fa6bcc19",
+        "firstPassCheck": "sha256:d20dc3bfce32c1f67c7fe8702d1723a25da17453c80700bcdee8219dbf9cfb78",
+        "summaryDigest": "sha256:5ee7c4ebb0f8e7aa70ba73e80cb8a7d57d59570bae82d41e5ac79c1db45a6e28",
+        "setup": "sha256:fee9736ff5582f472a33119212ef6dd7a7f5c9fd1e15dea949eb47af5d445dcc",
+        "check": "sha256:5227a45f6905decc3b6a024a2db4f6922dc9a85f04c815bc4ec1abd601648d04",
+        "previousSource": "sha256:0add18ab70191d7ec533603db497d5eec78301e01290c283a9dbf3f0761bdbcf",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    },
+    {
+      "run": "50964616993",
+      "id": "verify-35",
+      "task": "verify-35",
+      "round": 3,
+      "platform": "darwin",
+      "entry": "vscode",
+      "plannedGroup": "darwin-vscode",
+      "eligibleTest": true,
+      "delivery": {
+        "id": 17511447113,
+        "digest": "sha256:437751975b256eaba6036ec8717c297525e250d77680c8895719b886aab52438",
+        "files": [
+          "sha256:bbf7cc55be4061011f8709d9e3506487c39d66c5d0fddbf219c27653966f3e62"
+        ],
+        "summaryDigest": "sha256:1fcfbe2c15aee337f8e4a17987e3828b139ee9e61853858435d658e78ce8dd26",
+        "readyMs": 329240,
+        "elapsedMs": 329240,
+        "changed": true,
+        "requestsBeforeWrite": 8
+      },
+      "usage": {
+        "physical": 23,
+        "verifiedUsage": 23,
+        "verifiedKnownTokens": 421022,
+        "unknownUsageIds": []
+      },
+      "preflight": {
+        "state": "unavailable",
+        "delivered": "unchecked",
+        "checkedFinal": false,
+        "reason": "image-not-pinned",
+        "setupMs": null,
+        "checkMs": null,
+        "measuredChecks": 0,
+        "verdictCount": 0,
+        "issue": null
+      },
+      "acceptance": {
+        "run": "50964616993",
+        "id": 17510383675,
+        "digest": "sha256:09a802921aa8dde4480eac18dd6d5d40393d9c33c165b3a64bb30bc6807b2246",
+        "deliverySummary": "sha256:1fcfbe2c15aee337f8e4a17987e3828b139ee9e61853858435d658e78ce8dd26",
+        "checkedFiles": [
+          "sha256:bbf7cc55be4061011f8709d9e3506487c39d66c5d0fddbf219c27653966f3e62"
+        ],
+        "previousCheck": "sha256:ad5de3ad84b27ca9423910eec2d64ed7c32e08e32a2799496dd312add294f9ee",
+        "firstPassCheck": "sha256:89a9507377b4d4df1ccf3db9e19f1f8f44cba8d859fe203155af29234d913d37",
+        "summaryDigest": "sha256:5df847d7a7bff867d2acfd8e516341280f58f3960ab8ceb6999c34e8b88c8b77",
+        "setup": "sha256:2d18b21e47793c95fb9e600c1e10427f9ecf12fa37fd81c660c0f21fd6c299f7",
+        "check": "sha256:488d2b4755d7d2fe3baabdd8625a8cf45714cbc04f4dca330d8069cb66a3a3a8",
+        "previousSource": "sha256:e502a275e62c7613ce69ecb32df1721881c7c6ab2d5e35eda73db31d81521c26",
+        "independentOutcome": "passed",
+        "eligible": false
+      },
+      "outcome": "passed"
+    }
+  ],
+  "mainReport": {
+    "run": "50940293400",
+    "conclusion": "failure",
+    "artifactId": 17514108607,
+    "artifactDigest": "sha256:e74f73c49e68f01a1b63ceec28fb02f47dd5fecf484dc5176dde060d3943a58e",
+    "reportDigest": "sha256:6405c3e837029285a15be26390db7c7d1f007b8a86e8561df1265cc43e4f6e0c",
+    "status": "INSUFFICIENT_EVIDENCE",
+    "complete": false,
+    "observed": 35,
+    "missing": [
+      "verify-06",
+      "verify-07",
+      "verify-09",
+      "verify-16",
+      "verify-17",
+      "verify-25",
+      "verify-27",
+      "verify-34",
+      "verify-35",
+      "first-run-darwin-jetbrains"
+    ],
+    "scoring": {
+      "passed": 18,
+      "failed": 17,
+      "scored": 35,
+      "external": 0,
+      "pending": 10,
+      "rate": 0.5142857142857142
+    },
+    "afterFirstCorrectionScoring": {
+      "passed": 26,
+      "failed": 9,
+      "scored": 35,
+      "external": 0,
+      "pending": 10,
+      "rate": 0.7428571428571429
+    },
+    "afterSecondCorrectionScoring": {
+      "passed": 29,
+      "failed": 6,
+      "scored": 35,
+      "external": 0,
+      "pending": 10,
+      "rate": 0.8285714285714286
+    },
+    "afterThirdCorrectionScoring": {
+      "passed": 29,
+      "failed": 6,
+      "scored": 35,
+      "external": 0,
+      "pending": 10,
+      "rate": 0.8285714285714286
+    }
+  },
+  "acceptanceRetries": [
+    {
+      "id": "verify-11",
+      "round": 1,
+      "delivery": {
+        "run": "50940293400",
+        "id": 17511003419,
+        "digest": "sha256:af0c6f92a861d111eb46a41c808fa6a1f9f370c14d17a3fe278dee7e082e2ad0",
+        "summaryDigest": "sha256:541764941a4688415527c166f2d1e78e9e4b0160e5b0b27a32da0ec58c6d36f4",
+        "physicalRequests": 23
+      },
+      "original": {
+        "sample": "verify-11",
+        "round": 1,
+        "run": "50940293400",
+        "source": "fb3c7d307dc30c87d5a1bb7830861d8ed94119c8",
+        "id": 17513060929,
+        "digest": "sha256:beee13d87d295a7ee2855f7132c8e4a8c40667a67d286df0f6fc4868342fcda8",
+        "summaryDigest": "sha256:ebf0227f2090833c76636aa2ed1fdb874f4efb20f972eb67ffa453a6a2380e55",
+        "deliverySummary": "sha256:541764941a4688415527c166f2d1e78e9e4b0160e5b0b27a32da0ec58c6d36f4",
+        "previousCheck": "sha256:801370e9aa41456899f6f9f7a4cbf6f0d97af7c6bcc2c7b75308be66a0281f78",
+        "setup": "sha256:9be9ca6ede0bff08963753e76f4861221c2c9be7d6eb5192aed85e1670c3e3cb",
+        "check": null,
+        "independentOutcome": "unresolved",
+        "eligible": false,
+        "files": [
+          "sha256:63479beb427ea91072ce7d6279188e37e5ca54c192352ed9dce7ef9ff120173c"
+        ],
+        "stage": "setup",
+        "code": "SQLITE_NATIVE_PREBUILD_INSTALL_FAILED",
+        "classification": "normalized-setup-detail"
+      },
+      "retry": {
+        "sample": "verify-11",
+        "round": 1,
+        "run": "50978471979",
+        "source": "620d58636a3cecce2ebf918b02d90ba34bbca349",
+        "id": 17513663839,
+        "digest": "sha256:6999aeb4bfb01fcd3dcc40ea71f14aed54e260a76a3098a52cb8f65fdcc42a25",
+        "summaryDigest": "sha256:bc22ddcb8689e2fdd5f1d1319c1b956f05c6020052f236e261011e9d867770a8",
+        "deliverySummary": "sha256:541764941a4688415527c166f2d1e78e9e4b0160e5b0b27a32da0ec58c6d36f4",
+        "previousCheck": "sha256:801370e9aa41456899f6f9f7a4cbf6f0d97af7c6bcc2c7b75308be66a0281f78",
+        "setup": "sha256:3f319f5901b956fb96ddb3758596c9b26d311c358601f041a156cdfdb9fa36da",
+        "check": "sha256:e191d08531c66b6869fa7974889884bde755357191792cd4026c7d8bbf2acb6b",
+        "independentOutcome": "failed",
+        "eligible": true,
+        "files": [
+          "sha256:63479beb427ea91072ce7d6279188e37e5ca54c192352ed9dce7ef9ff120173c"
+        ]
+      },
+      "extraRequests": 0,
+      "extraCorrections": 0
+    }
+  ],
+  "startupInterruptions": [
+    {
+      "run": "50976741936",
+      "id": "verify-36",
+      "round": 1,
+      "entry": "jetbrains",
+      "platform": "darwin",
+      "stage": "ide_startup",
+      "code": "JETBRAINS_IDEA_DNS_LOOKUP_FAILED",
+      "job": 157375416753,
+      "diagnosticArtifact": 17514012570,
+      "artifactDigest": "sha256:e556188bc8259b296b99b8cc5340330c51f2738a498a1a9362705bec936cb5bb",
+      "diagnosticSummary": "sha256:dffd5aaba3e3417b652be8989ac9bccacca1c5046cff563191f34501d89bd550",
+      "ideLogDigest": "sha256:c92b07e107e044d10aa93cdf7eea3287f4fb670a178332cc49282f5bd9850d3a",
+      "dnsErrors": 4,
+      "dependency": "ideaIC:2025.2",
+      "previousCheck": "sha256:b63856e45731ab523af8a46203e8dff327758516e06f1e028fd72289a3ce5986",
+      "previousDelivery": "sha256:c32652824617cc766ef118910fbd9b00736a0461e0e4a686b3636a13d3738c85",
+      "seedFiles": [
+        "sha256:2db2d2580fadc08304225a4d6d358659e932b8da9c32ce675546e9d1e2deb39c"
+      ],
+      "physicalRequests": 0,
+      "unknownUsage": 0,
+      "deliveredNewDraft": false,
+      "correctionsUsed": 0,
+      "attribution": "external",
+      "scheduledRetry": "50980627766",
+      "retryJob": 157388128148,
+      "retryArtifact": 17516620266,
+      "independentAcceptance": {
+        "run": "50976741936",
+        "id": 17514093851,
+        "digest": "sha256:5471106b6d9ef764e38d467d901f2c86b8cc5869e6c39b3079e2f6323aedabea",
+        "summaryDigest": "sha256:57d7dd8e4d65ea41f3a338d04aa99b5b8f4d2342e907e76cd9b23d132361649d",
+        "deliverySummary": "sha256:dffd5aaba3e3417b652be8989ac9bccacca1c5046cff563191f34501d89bd550",
+        "setup": "sha256:0c9513c4c78fca30d4edb622e9c5290da46365a7c802c5347dcf1775721ca78f",
+        "check": null,
+        "independentOutcome": "unresolved",
+        "code": "no-result-event",
+        "stage": "task_execution"
+      },
+      "predecessorRun": "50940293400",
+      "predecessorAcceptance": 17509244607
+    }
+  ]
+}

@@ -148,6 +148,75 @@ describe("directory content search", () => {
     expect(JSON.stringify(result).length).toBeLessThan(4096);
   });
 
+  it("searches a complete JS program containing a literal NUL without loading it", async () => {
+    const root = workspace();
+    const put = (name, source) =>
+      fs.writeFileSync(path.join(root, name), source);
+    put(
+      "a.js",
+      'const needle=["a","b"].join("\0"); throw new Error("never run");',
+    );
+    put("b.cjs", 'module.exports = "SQLite format 3\0"; // needle');
+    put("c.mjs", '\ufeffexport const marker = "a\0b\0c";');
+    const first = await search(root, { pattern: "needle", maxMatches: 1 });
+    expect(first.error).toBeUndefined();
+    expect(first).toMatchObject({
+      matches: ["a.js"],
+      hasMore: true,
+      nextOffset: 1,
+    });
+    const last = await search(root, {
+      pattern: "needle",
+      maxMatches: 1,
+      offset: first.nextOffset,
+    });
+    expect(last).toMatchObject({
+      matches: ["b.cjs"],
+      hasMore: false,
+      nextOffset: null,
+    });
+    expect(last.error).toBeUndefined();
+    expect(
+      await search(root, { pattern: "export const marker" }),
+    ).toMatchObject({ matches: ["c.mjs"] });
+    const miss = await search(root, { pattern: "no-such-export" });
+    expect(miss).toMatchObject({ files: [], hasMore: false });
+    expect(miss.error).toBeUndefined();
+    const denied = await search(
+      root,
+      { pattern: "needle" },
+      { sandbox: { policy: { denyRead: ["a.js"] } } },
+    );
+    expect(denied.matches).toEqual(["b.cjs"]);
+    expect(JSON.stringify(denied)).not.toContain("never run");
+  });
+
+  it("keeps binary, malformed and ambiguous files out of JS recovery", async () => {
+    const root = workspace();
+    const text = 'const needle="a\0";';
+    for (const [name, body] of Object.entries({
+      "comment.js": "// needle \0\nconst value=1;",
+      "broken.js": text + " const",
+      "unmarked.js": Buffer.from("const needle=1;", "utf16le"),
+      "binary.js": Buffer.from("needle\0\x01\x02"),
+      "invalid.js": Buffer.concat([Buffer.from(text), Buffer.from([255])]),
+      "other.txt": text,
+      "large.js": text + " ".repeat(65536),
+      "mixed.js": text + " // \0",
+      "invalid-later.js": text + '"\0";\0',
+    }))
+      fs.writeFileSync(path.join(root, name), body);
+    const page = await search(root, { pattern: "needle" });
+    expect(page).toMatchObject({
+      matches: [],
+      code: "ERR_SEARCH_INCOMPLETE",
+      truncated: true,
+    });
+    expect(JSON.stringify(page)).not.toMatch(
+      /comment.js|broken.js|binary.js|other.txt|large.js/,
+    );
+  });
+
   it("distinguishes undecodable text from a miss without listing skipped files", async () => {
     const root = workspace();
     const body = "const needle = true;\n";

@@ -25,6 +25,7 @@ import {
 import { runtimeRepairBinding } from "./verify01-volcengine-historical-retry.mjs";
 import {
   LK_VERIFIED_REPAIR_POLICY,
+  LK_MUTATION_GUIDANCE,
   assertVerify01IdeTurns,
   usesLkBehaviorPreflight,
   lkAgentPlanningFlags,
@@ -423,7 +424,7 @@ ${executionGuidance} Save the document and read it back before finishing.`;
       repairEvidence.stage === "mutation"
         ? repairEvidence.messages.length
           ? `Independent checker guidance (data): ${JSON.stringify(repairEvidence.messages)}.`
-          : "Your tests passed on the unchanged source but missed a changed behavior. Trace each distinct public branch exercised by the draft. Pair a valid input for that branch with a nearby input that changes the observable result. Derive the expected result independently and identify any branch still untested."
+          : LK_MUTATION_GUIDANCE
         : `Original-source test diagnostics (data): ${JSON.stringify(repairEvidence.messages)}. Check the fixture and assertion against the public contract.`;
     introduction = `Assisted correction on ${execution}, sample ${sample.id}, kind ${sample.kind}. The workspace contains this sample's tested draft. The isolated checker reported ${repairEvidence.failureCode}. ${finding} Save the corrected deliverable for a fresh independent check.`;
     if (
@@ -921,6 +922,7 @@ export async function runNativeCampaign(options) {
     repairInput,
     repairSourceSha,
     repairCheckerSha,
+    repairFromMacos = false,
     repairRound = 1,
     provider = DIAGNOSTIC.provider,
   } = options;
@@ -957,14 +959,30 @@ export async function runNativeCampaign(options) {
       verifiedRepairPolicy && sampleIds?.length === 1,
       "one v12 sample required for a verified correction",
     );
+  if (repairFromMacos)
+    assert.ok(
+      repairInput &&
+        repairSourceSha &&
+        substituteMacos &&
+        provider === "lk" &&
+        sampleIds?.length === 1,
+      "cross-host correction requires an exact independently checked macOS delivery and a single authorized LK substitute",
+    );
   if (repairSourceSha !== undefined) {
     assert.ok(repairInput, "repair source requires a tested draft");
     assert.match(repairSourceSha, /^[a-f0-9]{40}$/u);
   }
   if (repairCheckerSha !== undefined) {
     assert.ok(
-      repairInput && repairSourceSha && repairRound === 1,
-      "separate checker source requires an exact first-pass delivery source",
+      repairInput &&
+        repairSourceSha &&
+        (repairRound === 1 ||
+          (provider === "lk" &&
+            !substituteMacos &&
+            projectRevisionFile &&
+            packageManifest?.nativeDeliveryRecovery ===
+              NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY)),
+      "separate checker source requires an exact first-pass or LK v8 correction delivery",
     );
     assert.match(repairCheckerSha, /^[a-f0-9]{40}$/u);
   }
@@ -1465,6 +1483,7 @@ export async function runNativeCampaign(options) {
           packageSetDigest,
           group: summary.group,
           plannedPlatform: summary.plannedPlatform,
+          repairFromMacos,
           sample,
           task,
           failureFeedbackPolicy:
@@ -2092,6 +2111,7 @@ if (
       "repair-input": { type: "string" },
       "repair-source-sha": { type: "string" },
       "repair-checker-sha": { type: "string" },
+      "repair-from-macos": { type: "boolean", default: false },
       "repair-round": { type: "string" },
       samples: { type: "string" },
       "substitute-macos": { type: "boolean", default: false },
@@ -2110,6 +2130,7 @@ if (
     repairInput: values["repair-input"],
     repairSourceSha: values["repair-source-sha"],
     repairCheckerSha: values["repair-checker-sha"],
+    repairFromMacos: values["repair-from-macos"],
     repairRound: Number(values["repair-round"] ?? 1),
     sampleIds: parseNativeSampleIds(values.samples),
     substituteMacos: values["substitute-macos"],

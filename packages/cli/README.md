@@ -1,8 +1,16 @@
 # chainlesschain CLI
 
+## CLI 0.166.197 release candidate
+
+This source candidate is intended for Open VSX **0.37.233** and JetBrains **0.4.247**. After npm publication, install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`, then run `cc --version` and `cc doctor`. Node.js 22.12.0 or later is required.
+
+File tools recover clipped, version-bound pages and locate unique indentation differences after a failed edit. CLI and IDE streams report interrupted approvals correctly, and incomplete directory searches expose their remaining result counts. Draft preflight checks return actionable feedback earlier when enabled. The [task replay and independent acceptance records](../../docs/research/cli-ide/evidence/verify01-retest-20261222/README.md) track engineering fixes and the frozen model-task cohort. Automatic promotion remains **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
+
 ## CLI 0.166.196
 
-Install this version from npm with `npm i -g chainlesschain@0.166.196 --registry https://registry.npmjs.org`. Use Node.js 22.12.0 or later. Run `cc --version` and `cc doctor` after installation. The paired extensions are Open VSX **0.37.232** and JetBrains **0.4.246**. Marketplace availability follows each store's release process.
+Install this version from npm with `npm i -g chainlesschain@0.166.196 --registry https://registry.npmjs.org`. Use Node.js 22.12.0 or later. Run `cc --version` and `cc doctor` after installation. The paired extensions are Open VSX **0.37.232** and JetBrains **0.4.246**. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.196)
+
+[VS Code **0.37.232**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.232) is available on Open VSX and recommends CLI **0.166.196**. For standard VS Code, install the VSIX manually. This release skips Microsoft Marketplace. [JetBrains **0.4.246**](https://github.com/chainlesschain/chainlesschain/actions/runs/50997252836) has been uploaded for review. The public [JetBrains **0.4.245**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240159) release recommends CLI **0.166.195**.
 
 Use `cc review --snapshot-json --staged` to review the index even when the same file has newer edits on disk. You can select a base or range instead. Check `complete`, the skipped paths and each finding's verification status. This read-only command can incur model charges. It cannot save changes or post comments. In either IDE, choose **Review Git Snapshot (Read-Only)** for this behavior.
 

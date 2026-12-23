@@ -27,6 +27,8 @@ const executionHints = Object.freeze({
     "The test read a property of a null or undefined value. Check the lookup or fixture that produced the value at the indicated call site.",
   "method-not-callable":
     "A method called by the implementation was missing or not callable. Trace the indicated call into the source and check that the injected fixture implements the methods actually invoked.",
+  "candidate-method-not-callable":
+    "The candidate called an object method that is missing or not callable. Inspect the receiver's actual API and module exports or the fixture object at the indicated call site before changing the test.",
   "authenticated-dispatch-required":
     "AgentRouter.dispatch requires an authenticated composition. For an admission-only case inspect the non-dispatching admission API. For dispatch behavior inspect its required inputs and use the project's isolated test fixtures.",
   "spy-required":
@@ -48,6 +50,8 @@ const executionHints = Object.freeze({
 const assertionHints = Object.freeze({
   "length-property-missing":
     "The value checked by the length assertion does not have a length property. Verify the actual return shape and check the intended collection or count field.",
+  "expected-error-not-thrown":
+    "The function returned without throwing. Verify that the fixture reaches the intended rejection path and that a valid control reaches the behavior under test.",
 });
 
 const hintsByCode = Object.freeze({
@@ -85,6 +89,45 @@ function isScalarDifference(text) {
   );
 }
 
+// Reduce short numeric tuples to one scalar comparison. The operator and
+// the mailbox apply the same projection, so accept its exact output too.
+function assertionDifference(text) {
+  if (isScalarDifference(text)) return text;
+  if (typeof text !== "string" || text.length > 160) return;
+  const number = (value) =>
+    value.length <= 12 &&
+    assertionNumber.test(value) &&
+    Number.isFinite(Number(value));
+  const reduced = /^array index [0-3], expected (\S+) to equal (\S+)$/u.exec(
+    text,
+  );
+  if (reduced)
+    return reduced.slice(1).every(number) &&
+      !Object.is(Number(reduced[1]), Number(reduced[2]))
+      ? text
+      : undefined;
+  const pair =
+    /^expected \[ ([\d+., -]+) \] to deeply equal \[ ([\d+., -]+) \]$/u.exec(
+      text,
+    );
+  if (!pair) return;
+  const actual = pair[1].split(", ");
+  const expected = pair[2].split(", ");
+  if (
+    actual.length < 2 ||
+    actual.length > 4 ||
+    actual.length !== expected.length ||
+    !actual.every(number) ||
+    !expected.every(number)
+  )
+    return;
+  const index = actual.findIndex(
+    (value, i) => !Object.is(Number(value), Number(expected[i])),
+  );
+  if (index >= 0)
+    return `array index ${index}, expected ${actual[index]} to equal ${expected[index]}`;
+}
+
 function isRelativeImport(specifier) {
   return (
     typeof specifier === "string" &&
@@ -108,6 +151,10 @@ export function candidatePreflightIssue(response, files) {
   ) {
     return null;
   }
+  const difference =
+    response.code === "CANDIDATE_ASSERTION_FAILED"
+      ? assertionDifference(response.difference)
+      : undefined;
   return {
     code: response.code,
     path: response.path,
@@ -131,10 +178,7 @@ export function candidatePreflightIssue(response, files) {
           },
         }
       : {}),
-    ...(response.code === "CANDIDATE_ASSERTION_FAILED" &&
-    isScalarDifference(response.difference)
-      ? { difference: response.difference }
-      : {}),
+    ...(difference ? { difference } : {}),
     ...(response.code === "TEST_LOAD_FAILED" &&
     isRelativeImport(response.importSpecifier)
       ? { importSpecifier: response.importSpecifier }

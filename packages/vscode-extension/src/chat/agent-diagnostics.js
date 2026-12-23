@@ -59,6 +59,10 @@ const PREFLIGHT_EXECUTION_REASONS = new Map([
     "Check that the fixture implements the methods called by the source.",
   ],
   [
+    "candidate-method-not-callable",
+    "Check the receiver's actual API or fixture object at the indicated test call.",
+  ],
+  [
     "authenticated-dispatch-required",
     "The dispatch requires an authenticated composition.",
   ],
@@ -68,6 +72,10 @@ const PREFLIGHT_ASSERTION_REASONS = new Map([
   [
     "length-property-missing",
     "The value has no length property. Check the return shape and intended collection or count.",
+  ],
+  [
+    "expected-error-not-thrown",
+    "The function returned without throwing. Check that the fixture reaches the intended rejection path.",
   ],
 ]);
 const PROVIDER_STREAM_REASONS = {

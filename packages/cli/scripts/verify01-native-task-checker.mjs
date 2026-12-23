@@ -13,7 +13,7 @@ import os from "node:os";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
+import { isDeepStrictEqual, parseArgs } from "node:util";
 import { generateReviewPack } from "./verify01-review-pack.mjs";
 import { REVIEW_IMAGE, reviewEnvironment } from "./verify01-review-runtime.mjs";
 import { DIAGNOSTIC } from "./verify01-volcengine-task-diagnostic.mjs";
@@ -50,7 +50,10 @@ import {
 } from "../src/lib/native-delivery-recovery.js";
 import { CANDIDATE_PREFLIGHT_CONTINUATION } from "../src/lib/native-candidate-execution-preflight.js";
 import { deriveLegacyWindowsTarTree } from "./verify01-legacy-windows-tar.mjs";
-import { attestBudgetRejection } from "./verify01-native-verified-repair.mjs";
+import {
+  attestBudgetRejection,
+  readAcceptanceReceipt,
+} from "./verify01-native-verified-repair.mjs";
 import { nativeLkOutputEvidence } from "./verify01-lk-output-interruption.mjs";
 import {
   GRADLE_MAVEN_DNS,
@@ -431,6 +434,74 @@ export function validateNativeSelection(
     [...expected].sort(),
   );
   return selected;
+}
+
+// The operator has already bound the delivery to the selected provider,
+// manifest and project. Accept only a setup interruption of these same bytes.
+export function assertInterruptedCorrectionSetup(
+  deliveryBytes,
+  interruptedDir,
+  round,
+  group,
+  sampleId,
+) {
+  assert.ok([1, 2, 3].includes(round));
+  const source = JSON.parse(deliveryBytes);
+  const report = json(artifactFile(interruptedDir, "summary.json"));
+  assert.equal(
+    report.schema,
+    "chainlesschain.verify01-native-task-acceptance/v1",
+  );
+  assert.equal(report.acceptanceHost, "linux-docker");
+  assert.equal(report.sourceSummaryDigest, hash(deliveryBytes));
+  assert.equal(report.deliverySourceCommit, source.executionSourceCommit);
+  assert.equal(report.executionSourceCommit, source.executionSourceCommit);
+  assert.equal(report.packageSetDigest, source.packageSetDigest);
+  assert.equal(report.projectCommit, source.projectCommit);
+  assert.equal(report.planDigest, source.planDigest);
+  assert.deepEqual(report.projectRevision, source.projectRevision);
+  assert.equal(report.passed, false);
+  assert.ok(report.finishedAt);
+  for (const record of [source, report]) {
+    assert.equal(record.verifiedRepair, true);
+    assert.equal(record.repairRound ?? 1, round);
+    assert.equal(record.group, group);
+    assert.deepEqual(record.selectedSampleIds, [sampleId]);
+    assert.equal(record.samples.length, 1);
+    assert.equal(record.samples[0].sampleId, sampleId);
+  }
+  const [native] = source.samples;
+  const [row] = report.samples;
+  assert.equal(`${native.actualPlatform}-${native.actualEntry}`, group);
+  assert.equal(row.taskId, native.taskId);
+  assert.ok(
+    isDeepStrictEqual(row.verifiedRepair, native.verifiedRepair),
+    "predecessor mismatch",
+  );
+  const prior = row.verifiedRepair;
+  assert.equal(prior.repairRound ?? 1, round);
+  assert.match(prior.sourceSummaryDigest, /^sha256:[a-f0-9]{64}$/u);
+  assert.match(prior.checkReceiptDigest, /^sha256:[a-f0-9]{64}$/u);
+  if (round > 1)
+    assert.match(prior.firstPassCheckReceiptDigest, /^sha256:[a-f0-9]{64}$/u);
+  assert.equal(row.generationPassed, true);
+  assert.equal(row.sourceScopePassed, true);
+  assert.equal(row.candidateDelivery.passed, true);
+  assert.deepEqual(
+    row.candidateDelivery.files.map((f) => [f.file, f.candidateDigest]),
+    native.candidates.map((f) => [f.file, f.digest]),
+  );
+  assert.equal(row.passed, false);
+  assert.ok(row.check === undefined, "completed checks cannot be retried");
+  assert.equal(row.setup?.pass, false);
+  assert.ok(
+    isDeepStrictEqual(
+      row,
+      json(artifactFile(interruptedDir, `${sampleId}/result.json`)),
+    ),
+    "setup result mismatch",
+  );
+  readAcceptanceReceipt(interruptedDir, row, "setup");
 }
 
 export function assertNativePackageSet(source, versionsFile) {

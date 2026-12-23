@@ -218,13 +218,32 @@ function mapAgentEvent(evt, state) {
         errText === "user_not_reachable" || errText === "user_timeout";
       const shellPollFailed =
         evt.tool === "check_shell" && evt.result?.status === "failed";
-      const isError = !benign && (evt.is_error === true || shellPollFailed);
+      const partialSearch =
+        evt.tool === "search_files" &&
+        evt.result?.code === "ERR_SEARCH_INCOMPLETE" &&
+        evt.result.truncated === true;
+      const isError =
+        !benign && (evt.is_error === true || shellPollFailed || partialSearch);
       const commandFailure =
         shellPollFailed && Number.isInteger(evt.result?.exitCode)
           ? `Background command exited with code ${evt.result.exitCode}`
           : null;
-      const error =
+      let error =
         typeof errText === "string" && errText ? errText : commandFailure;
+      if (partialSearch) {
+        const { matches, undecodableFiles, hasMore, nextOffset } = evt.result;
+        error ||= "Search incomplete.";
+        if (Array.isArray(matches))
+          error += " Matches on this page: " + matches.length + ".";
+        if (Number.isSafeInteger(undecodableFiles) && undecodableFiles > 0)
+          error += " Undecodable files: " + undecodableFiles + ".";
+        if (
+          hasMore === true &&
+          Number.isSafeInteger(nextOffset) &&
+          nextOffset > 0
+        )
+          error += " Next offset: " + nextOffset + ".";
+      }
       const output =
         isError && ["run_shell", "check_shell"].includes(evt.tool)
           ? [

@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - cc CLI 0.166.197 (candidate, 2026-12-23)
+
+- Preserve versioned file-read boundaries, complete JSON records, and bounded continuations when a saved draft or edit readback is clipped.
+- Locate unique indentation mismatches in failed literal edits, preserve exact matching for writes, and identify skipped source ranges.
+- Settle approval cancellation as an interrupted turn in CLI and IDE streams. Report incomplete directory searches with retained result counts.
+- Return earlier draft preflight verdicts, concise numeric assertion differences, and fixed diagnostics for missing object methods and expected exceptions that were never thrown. Preserve verified passing-case counts in the optional correction feedback policy.
+- Honor an authorized, version-bound `recoveryRead` during read-loop recovery when its exact tool result remains visible, including recovery of evicted source and complete saved statements.
+
 ### Fixed - cc CLI 0.166.196 (candidate, 2026-12-22)
 
 - Keep Git review findings, verification reads and comment locations on the same revision. Reject invalid diff coordinates and stale PR targets. Keep distinct issues on the same line separate.

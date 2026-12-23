@@ -1,0 +1,52 @@
+{
+  "verifiedOn": "2026-12-22",
+  "task": "read_file, inventory.json, offset=1 limit=12 then follow nextRead, labels for ids 1 and 3",
+  "platform": "win32",
+  "entry": "cli",
+  "model": "gpt-6.2-sol",
+  "provider": "custom",
+  "unpublished": true,
+  "synthetic": true,
+  "sourceDigests": {
+    "packages/cli/src/lib/read-file-loop-guard.js": "sha256:ff2c7f2a6fc58aa22a5f85666f3c0e85311087d9e1253efda4072c7d8a2fa298",
+    "packages/cli/src/lib/source-read-recovery.js": "sha256:d3f0612843b575c0cd6f2948c8531bd5f77a3dc23967da60d3e43a059e163e73",
+    "packages/cli/src/lib/read-file-page.js": "sha256:8eccc50e4ffd9382d953281e375436cc648f9a2dd929d3c1e06671efe6b0b719",
+    "packages/cli/src/lib/tool-result-preview.js": "sha256:cdb6007c51dc9dd0c9ced7cd9e6462abddf1b92444986571e895632468fafb0e",
+    "packages/cli/src/runtime/agent-core.js": "sha256:a61d7d12948d3979a65532652a622e1942c3e913f0f1d2b9c379fc813e4718cd"
+  },
+  "fixtureDigest": "sha256:974e2b99205fb971d5e1c812d7023d3f9623fd4d18fb43436e3ac6483ae677bb",
+  "receiptDigest": "sha256:62b33b03784cbcdffcc8ee551c74103ef8c3eb54b4771f5f85b26f8e85be27d0",
+  "elapsedMs": 18454,
+  "requests": [
+    {
+      "input": 5835,
+      "output": 27
+    },
+    {
+      "input": 6656,
+      "output": 57
+    },
+    {
+      "input": 7395,
+      "output": 18
+    }
+  ],
+  "ranges": [
+    {
+      "startLine": 3,
+      "endLine": 10,
+      "totalLines": 204
+    },
+    {
+      "startLine": 11,
+      "endLine": 22,
+      "totalLines": 204
+    }
+  ],
+  "sourceRecovery": "complete-json-records",
+  "exactNextRead": true,
+  "exactText": true,
+  "expected": ["item-ab51c51070", "item-7158103ed7"],
+  "actual": ["item-ab51c51070", "item-7158103ed7"],
+  "passed": true
+}

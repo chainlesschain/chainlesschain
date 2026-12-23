@@ -50,7 +50,7 @@ jobs:
         run: node scripts/check-version-sync.js | tee /tmp/version-sync.log
 
       - name: Comment on PR with mismatch details
-        if: failure()
+        if: ${{ failure() && github.event.pull_request.head.repo.full_name == github.repository }}
         uses: actions/github-script@v8
         with:
           script: |
@@ -134,7 +134,7 @@ jobs:
             }
 
       - name: Delete prior failure comment on clean run
-        if: success()
+        if: ${{ success() && github.event.pull_request.head.repo.full_name == github.repository }}
         uses: actions/github-script@v8
         with:
           script: |

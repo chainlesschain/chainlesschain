@@ -35,6 +35,54 @@ const cliWindowsSandboxContractTests = [
   "__tests__/unit/windows-sandbox-adapter-temp-root.test.js",
 ];
 
+test("shared CI reports retain fork PR results without attempting write-only notifications", () => {
+  const workflows = path.join(repoRoot, ".github", "workflows");
+  const sameRepository =
+    "github.event.pull_request.head.repo.full_name == github.repository";
+  for (const file of [
+    "pr-tests.yml",
+    "pm-e2e-tests.yml",
+    "test-automation-full.yml",
+    "bs3mc-dual-load-audit.yml",
+    "ci-mask-audit.yml",
+    "cosmetic-green-audit.yml",
+    "doc-sync-audit.yml",
+    "doc-sync-generated-copy-gate.yml",
+    "hand-written-tar-parser-audit.yml",
+    "publish-staleness-check.yml",
+    "secret-scan-audit.yml",
+    "sidebar-coverage-audit.yml",
+    "sqlite-number-text-bind-audit.yml",
+    "trap-fix-invariants-audit.yml",
+    "undeclared-deps-audit.yml",
+    "version-sync-gate.yml",
+    "webview-cookie-race-audit.yml",
+  ]) {
+    const source = fs.readFileSync(path.join(workflows, file), "utf8");
+    if (!/^  pull_request:/m.test(source)) continue;
+    // Inspect the complete job section so notification-only jobs may place
+    // the same repository condition at either the job or step boundary.
+    for (const job of source.split(/^  [\w-]+:\s*$/m)) {
+      for (const step of job.split(/^      - /m).slice(1)) {
+        if (
+          !/github\.rest\.issues\.(?:createComment|updateComment|deleteComment)\(/u.test(
+            step,
+          )
+        )
+          continue;
+        const jobCondition = job.split(/^    steps:\s*$/m, 1)[0];
+        const stepCondition = step.split(/^        with:\s*$/m, 1)[0];
+        assert.ok(
+          [jobCondition, stepCondition].some((section) =>
+            section.includes(sameRepository),
+          ),
+          `${file}: PR write step must respect fork token permissions`,
+        );
+      }
+    }
+  }
+});
+
 function extractNodeVerdict(workflow, stepName) {
   const escapedStepName = stepName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = workflow.match(

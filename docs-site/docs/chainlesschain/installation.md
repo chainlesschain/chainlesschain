@@ -8,7 +8,7 @@
 
 终端 Agent 使用 npm CLI，浏览器工作台由 `cc ui` 启动，IDE 插件安装后连接 CLI。桌面与移动端按操作系统和架构选择独立安装包。仅使用 CLI 和云端模型时，可直接配置模型并开始使用。
 
-[系统概述](./overview) · [CLI 升级指南](./cli-update-2026-12-20-195) · [配置说明](./configuration)
+[系统概述](./overview) · [CLI 升级指南](./cli-update-2026-12-22-196) · [配置说明](./configuration)
 
 ## 核心特性
 
@@ -49,11 +49,11 @@ Android / iOS 要求按历史产品 .145 的发行源码核对，不能从源码
 ```bash
 node --version
 npm --version
-npm i -g chainlesschain@0.166.195 --registry https://registry.npmjs.org
+npm i -g chainlesschain@0.166.196 --registry https://registry.npmjs.org
 cc --version
 ```
 
-安装后应显示 `0.166.195`。若 `cc` 指向系统 C 编译器或另一个工具，使用完整命令 `chainlesschain --version`，并核对 npm 全局可执行目录是否在当前终端的 PATH 中。
+安装后应显示 `0.166.196`。若 `cc` 指向系统 C 编译器或另一个工具，使用完整命令 `chainlesschain --version`，并核对 npm 全局可执行目录是否在当前终端的 PATH 中。
 
 ### 2. 初始化 CLI
 
@@ -111,10 +111,10 @@ sudo apt install ./chainlesschain-desktop-vue_5.0.3-alpha.148_amd64.deb
 
 | IDE                | 配套插件版本          | 商店入口                                                                              |
 | ------------------ | --------------------- | ------------------------------------------------------------------------------------- |
-| VS Code 兼容编辑器 | Open VSX **0.37.230** | [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.230) |
-| JetBrains          | **0.4.244**           | [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1239550)  |
+| VS Code 兼容编辑器 | Open VSX **0.37.232** | [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.232) |
+| JetBrains          | **0.4.245**           | [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240159)  |
 
-Open VSX **0.37.230** 和 JetBrains **0.4.244** 都推荐 CLI **0.166.194**。 [IDE 指南](./ide-plugin) · [版本说明](./cli-update-2026-12-20-195)
+Open VSX **0.37.232** 推荐 CLI **0.166.196**。JetBrains **0.4.245** 推荐 CLI **0.166.195**。JetBrains 0.4.246 已上传，等待 Marketplace 审核或上架。该版配套 CLI 0.166.196。 [IDE 指南](./ide-plugin) · [版本说明](./cli-update-2026-12-22-196)
 
 ## 移动端安装
 

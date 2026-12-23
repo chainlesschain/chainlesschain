@@ -1,0 +1,850 @@
+{
+  "schema": "chainlesschain.verify01-candidate-case-transitions/v1",
+  "recordCount": 79,
+  "recordsByRound": [45, 22, 9, 3],
+  "candidateRuns": 78,
+  "candidateCases": 220,
+  "totals": {
+    "corrections": 34,
+    "full": 21,
+    "partial": 6,
+    "none": 7,
+    "pairedCases": 69,
+    "PP": 41,
+    "PF": 1,
+    "FP": 19,
+    "FF": 8,
+    "unmatchedBefore": {
+      "P": 10,
+      "F": 12
+    },
+    "unmatchedAfter": {
+      "P": 25,
+      "F": 3
+    }
+  },
+  "byRound": [
+    {
+      "round": 1,
+      "corrections": 22,
+      "full": 13,
+      "partial": 3,
+      "none": 6,
+      "pairedCases": 38,
+      "PP": 20,
+      "PF": 1,
+      "FP": 12,
+      "FF": 5,
+      "unmatchedBefore": {
+        "P": 5,
+        "F": 11
+      },
+      "unmatchedAfter": {
+        "P": 18,
+        "F": 3
+      }
+    },
+    {
+      "round": 2,
+      "corrections": 9,
+      "full": 6,
+      "partial": 3,
+      "none": 0,
+      "pairedCases": 27,
+      "PP": 19,
+      "PF": 0,
+      "FP": 6,
+      "FF": 2,
+      "unmatchedBefore": {
+        "P": 1,
+        "F": 1
+      },
+      "unmatchedAfter": {
+        "P": 3,
+        "F": 0
+      }
+    },
+    {
+      "round": 3,
+      "corrections": 3,
+      "full": 2,
+      "partial": 0,
+      "none": 1,
+      "pairedCases": 4,
+      "PP": 2,
+      "PF": 0,
+      "FP": 1,
+      "FF": 1,
+      "unmatchedBefore": {
+        "P": 4,
+        "F": 0
+      },
+      "unmatchedAfter": {
+        "P": 4,
+        "F": 0
+      }
+    }
+  ],
+  "excludedAttempts": [
+    {
+      "sample": "verify-11",
+      "round": 1,
+      "delivery": 17511003419,
+      "acceptance": 17513060929
+    },
+    {
+      "sample": "verify-36",
+      "round": 1,
+      "delivery": 17514012570,
+      "acceptance": 17514093851
+    }
+  ],
+  "records": [
+    {
+      "sample": "first-run-darwin-cli",
+      "round": 0,
+      "delivery": 17501779015,
+      "acceptance": 17509659686,
+      "outcome": "passed",
+      "candidate": "PP"
+    },
+    {
+      "sample": "first-run-darwin-jetbrains",
+      "round": 0,
+      "delivery": 17511097568,
+      "acceptance": 17509674522,
+      "outcome": "passed",
+      "candidate": "P"
+    },
+    {
+      "sample": "first-run-darwin-vscode",
+      "round": 0,
+      "delivery": 17505175275,
+      "acceptance": 17510620792,
+      "outcome": "candidateFailed",
+      "candidate": "FF"
+    },
+    {
+      "sample": "first-run-darwin-vscode",
+      "round": 1,
+      "delivery": 17512054872,
+      "acceptance": 17513965946,
+      "outcome": "candidateFailed",
+      "candidate": "FF",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 2]
+      ]
+    },
+    {
+      "sample": "first-run-darwin-vscode",
+      "round": 2,
+      "delivery": 17512979921,
+      "acceptance": 17515045912,
+      "outcome": "candidateFailed",
+      "candidate": "FP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 2]
+      ]
+    },
+    {
+      "sample": "first-run-darwin-vscode",
+      "round": 3,
+      "delivery": 17514708398,
+      "acceptance": 17515467570,
+      "outcome": "candidateFailed",
+      "candidate": "FP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 2]
+      ]
+    },
+    {
+      "sample": "first-run-linux-cli",
+      "round": 0,
+      "delivery": 17499439699,
+      "acceptance": 17510180773,
+      "outcome": "candidateFailed",
+      "candidate": "PFPF"
+    },
+    {
+      "sample": "first-run-linux-cli",
+      "round": 1,
+      "delivery": 17511481083,
+      "acceptance": 17512243911,
+      "outcome": "passed",
+      "candidate": "PPPP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 2],
+        [3, 3],
+        [4, 4]
+      ]
+    },
+    {
+      "sample": "first-run-linux-jetbrains",
+      "round": 0,
+      "delivery": 17500184614,
+      "acceptance": 17510400746,
+      "outcome": "passed",
+      "candidate": "PP"
+    },
+    {
+      "sample": "first-run-linux-vscode",
+      "round": 0,
+      "delivery": 17501610811,
+      "acceptance": 17510665778,
+      "outcome": "passed",
+      "candidate": "PP"
+    },
+    {
+      "sample": "first-run-win32-cli",
+      "round": 0,
+      "delivery": 17498463247,
+      "acceptance": 17509633271,
+      "outcome": "candidateFailed",
+      "candidate": "F"
+    },
+    {
+      "sample": "first-run-win32-cli",
+      "round": 1,
+      "delivery": 17510348163,
+      "acceptance": 17512830610,
+      "outcome": "passed",
+      "candidate": "P",
+      "matchesPrevious": [[1, 1]]
+    },
+    {
+      "sample": "first-run-win32-jetbrains",
+      "round": 0,
+      "delivery": 17500329737,
+      "acceptance": 17509788829,
+      "outcome": "mutationFailed",
+      "candidate": "P"
+    },
+    {
+      "sample": "first-run-win32-jetbrains",
+      "round": 1,
+      "delivery": 17511431350,
+      "acceptance": 17512327119,
+      "outcome": "candidateFailed",
+      "candidate": "PFP",
+      "matchesPrevious": []
+    },
+    {
+      "sample": "first-run-win32-jetbrains",
+      "round": 2,
+      "delivery": 17514185736,
+      "acceptance": 17512594630,
+      "outcome": "passed",
+      "candidate": "PPP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 2],
+        [3, 3]
+      ]
+    },
+    {
+      "sample": "first-run-win32-vscode",
+      "round": 0,
+      "delivery": 17499542200,
+      "acceptance": 17508354837,
+      "outcome": "candidateFailed",
+      "candidate": "FFF"
+    },
+    {
+      "sample": "first-run-win32-vscode",
+      "round": 1,
+      "delivery": 17511170868,
+      "acceptance": 17512248858,
+      "outcome": "passed",
+      "candidate": "PPP",
+      "matchesPrevious": []
+    },
+    {
+      "sample": "verify-01",
+      "round": 0,
+      "delivery": 17499332097,
+      "acceptance": 17510545203,
+      "outcome": "passed",
+      "candidate": "PP"
+    },
+    {
+      "sample": "verify-02",
+      "round": 0,
+      "delivery": 17498534221,
+      "acceptance": 17509472870,
+      "outcome": "passed",
+      "candidate": "PPP"
+    },
+    {
+      "sample": "verify-03",
+      "round": 0,
+      "delivery": 17501895113,
+      "acceptance": 17510550432,
+      "outcome": "candidateFailed",
+      "candidate": "FFPPPPPF"
+    },
+    {
+      "sample": "verify-03",
+      "round": 1,
+      "delivery": 17509974773,
+      "acceptance": 17513035637,
+      "outcome": "candidateFailed",
+      "candidate": "PFPPPPPF",
+      "matchesPrevious": [
+        [3, 3],
+        [4, 4],
+        [5, 5],
+        [6, 6],
+        [7, 7]
+      ]
+    },
+    {
+      "sample": "verify-03",
+      "round": 2,
+      "delivery": 17514107091,
+      "acceptance": 17514131949,
+      "outcome": "passed",
+      "candidate": "PPPPPPPP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 2],
+        [3, 3],
+        [4, 4],
+        [5, 5],
+        [6, 6],
+        [7, 7]
+      ]
+    },
+    {
+      "sample": "verify-04",
+      "round": 0,
+      "delivery": 17499239985,
+      "acceptance": 17509868744,
+      "outcome": "candidateFailed",
+      "candidate": "PFP"
+    },
+    {
+      "sample": "verify-04",
+      "round": 1,
+      "delivery": 17510019865,
+      "acceptance": 17513096398,
+      "outcome": "mutationFailed",
+      "candidate": "PPP",
+      "matchesPrevious": []
+    },
+    {
+      "sample": "verify-04",
+      "round": 2,
+      "delivery": 17513222016,
+      "acceptance": 17514115982,
+      "outcome": "passed",
+      "candidate": "PPPP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 3],
+        [3, 4]
+      ]
+    },
+    {
+      "sample": "verify-05",
+      "round": 0,
+      "delivery": 17501072019,
+      "acceptance": 17509797288,
+      "outcome": "passed",
+      "candidate": "P"
+    },
+    {
+      "sample": "verify-06",
+      "round": 0,
+      "delivery": 17504196165,
+      "acceptance": 17504455851,
+      "outcome": "candidateFailed",
+      "candidate": "FP"
+    },
+    {
+      "sample": "verify-06",
+      "round": 1,
+      "delivery": 17505481449,
+      "acceptance": 17505671270,
+      "outcome": "candidateFailed",
+      "candidate": "FP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 2]
+      ]
+    },
+    {
+      "sample": "verify-06",
+      "round": 2,
+      "delivery": 17506910889,
+      "acceptance": 17507181145,
+      "outcome": "candidateFailed",
+      "candidate": "FP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 2]
+      ]
+    },
+    {
+      "sample": "verify-06",
+      "round": 3,
+      "delivery": 17507387587,
+      "acceptance": 17508555254,
+      "outcome": "passed",
+      "candidate": "PP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 2]
+      ]
+    },
+    {
+      "sample": "verify-07",
+      "round": 0,
+      "delivery": 17507142426,
+      "acceptance": 17507805838,
+      "outcome": "candidateFailed",
+      "candidate": "F"
+    },
+    {
+      "sample": "verify-07",
+      "round": 1,
+      "delivery": 17507837725,
+      "acceptance": 17507907969,
+      "outcome": "passed",
+      "candidate": "P",
+      "matchesPrevious": [[1, 1]]
+    },
+    {
+      "sample": "verify-08",
+      "round": 0,
+      "delivery": 17505374668,
+      "acceptance": 17510136772,
+      "outcome": "candidateFailed",
+      "candidate": "FF"
+    },
+    {
+      "sample": "verify-08",
+      "round": 1,
+      "delivery": 17514135467,
+      "acceptance": 17514440522,
+      "outcome": "passed",
+      "candidate": "PP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 2]
+      ]
+    },
+    {
+      "sample": "verify-09",
+      "round": 0,
+      "delivery": 17512576468,
+      "acceptance": 17512248050,
+      "outcome": "candidateFailed",
+      "candidate": "F"
+    },
+    {
+      "sample": "verify-09",
+      "round": 1,
+      "delivery": 17513717019,
+      "acceptance": 17514172174,
+      "outcome": "passed",
+      "candidate": "P",
+      "matchesPrevious": [[1, 1]]
+    },
+    {
+      "sample": "verify-10",
+      "round": 0,
+      "delivery": 17500310913,
+      "acceptance": 17509282553,
+      "outcome": "candidateFailed",
+      "candidate": "F"
+    },
+    {
+      "sample": "verify-10",
+      "round": 1,
+      "delivery": 17510013474,
+      "acceptance": 17513145549,
+      "outcome": "passed",
+      "candidate": "P",
+      "matchesPrevious": [[1, 1]]
+    },
+    {
+      "sample": "verify-11",
+      "round": 0,
+      "delivery": 17500665496,
+      "acceptance": 17510500341,
+      "outcome": "candidateFailed",
+      "candidate": "F"
+    },
+    {
+      "sample": "verify-11",
+      "round": 1,
+      "delivery": 17511003419,
+      "acceptance": 17513663839,
+      "outcome": "candidateFailed",
+      "candidate": "F",
+      "matchesPrevious": [[1, 1]]
+    },
+    {
+      "sample": "verify-11",
+      "round": 2,
+      "delivery": 17513509852,
+      "acceptance": 17515296057,
+      "outcome": "passed",
+      "candidate": "P",
+      "matchesPrevious": [[1, 1]]
+    },
+    {
+      "sample": "verify-12",
+      "round": 0,
+      "delivery": 17500672409,
+      "acceptance": 17510550400,
+      "outcome": "candidateFailed",
+      "candidate": "FPP"
+    },
+    {
+      "sample": "verify-12",
+      "round": 1,
+      "delivery": 17510498460,
+      "acceptance": 17512351833,
+      "outcome": "passed",
+      "candidate": "PPP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 2],
+        [3, 3]
+      ]
+    },
+    {
+      "sample": "verify-13",
+      "round": 0,
+      "delivery": 17499877470,
+      "acceptance": 17510277074,
+      "outcome": "passed",
+      "candidate": "PPPP"
+    },
+    {
+      "sample": "verify-14",
+      "round": 0,
+      "delivery": 17501535850,
+      "acceptance": 17510071634,
+      "outcome": "passed",
+      "candidate": "PPP"
+    },
+    {
+      "sample": "verify-15",
+      "round": 0,
+      "delivery": 17504026022,
+      "acceptance": 17509983989,
+      "outcome": "passed",
+      "candidate": "PPP"
+    },
+    {
+      "sample": "verify-16",
+      "round": 0,
+      "delivery": 17506024431,
+      "acceptance": 17507412365,
+      "outcome": "passed",
+      "candidate": "PPP"
+    },
+    {
+      "sample": "verify-17",
+      "round": 0,
+      "delivery": 17505934928,
+      "acceptance": 17508445061,
+      "outcome": "passed",
+      "candidate": "PP"
+    },
+    {
+      "sample": "verify-18",
+      "round": 0,
+      "delivery": 17509006014,
+      "acceptance": 17510376275,
+      "outcome": "mutationFailed",
+      "candidate": "P"
+    },
+    {
+      "sample": "verify-18",
+      "round": 1,
+      "delivery": 17513669397,
+      "acceptance": 17515250519,
+      "outcome": "passed",
+      "candidate": "PP",
+      "matchesPrevious": []
+    },
+    {
+      "sample": "verify-19",
+      "round": 0,
+      "delivery": 17500525819,
+      "acceptance": 17508943119,
+      "outcome": "candidateFailed",
+      "candidate": "FPF"
+    },
+    {
+      "sample": "verify-19",
+      "round": 1,
+      "delivery": 17510518253,
+      "acceptance": 17512032466,
+      "outcome": "passed",
+      "candidate": "PPP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 2],
+        [3, 3]
+      ]
+    },
+    {
+      "sample": "verify-20",
+      "round": 0,
+      "delivery": 17500167323,
+      "acceptance": 17510125803,
+      "outcome": "passed",
+      "candidate": "PPP"
+    },
+    {
+      "sample": "verify-21",
+      "round": 0,
+      "delivery": 17500237652,
+      "acceptance": 17510430506,
+      "outcome": "candidateFailed",
+      "candidate": "PF"
+    },
+    {
+      "sample": "verify-21",
+      "round": 1,
+      "delivery": 17511341859,
+      "acceptance": 17513020419,
+      "outcome": "mutationFailed",
+      "candidate": "PP",
+      "matchesPrevious": []
+    },
+    {
+      "sample": "verify-22",
+      "round": 0,
+      "delivery": 17500197064,
+      "acceptance": 17508943627,
+      "outcome": "passed",
+      "candidate": "PP"
+    },
+    {
+      "sample": "verify-23",
+      "round": 0,
+      "delivery": 17501870618,
+      "acceptance": 17508979771,
+      "outcome": "passed",
+      "candidate": "PP"
+    },
+    {
+      "sample": "verify-24",
+      "round": 0,
+      "delivery": 17502865692,
+      "acceptance": 17510506181,
+      "outcome": "passed",
+      "candidate": "PPPPPPPPPPPPPPPPP"
+    },
+    {
+      "sample": "verify-25",
+      "round": 0,
+      "delivery": 17506694515,
+      "acceptance": 17508065470,
+      "outcome": "passed",
+      "candidate": "P"
+    },
+    {
+      "sample": "verify-26",
+      "round": 0,
+      "delivery": 17506691414,
+      "acceptance": 17510655604,
+      "outcome": "candidateFailed",
+      "candidate": "FF"
+    },
+    {
+      "sample": "verify-26",
+      "round": 1,
+      "delivery": 17511491291,
+      "acceptance": 17513185857,
+      "outcome": "passed",
+      "candidate": "PPP",
+      "matchesPrevious": []
+    },
+    {
+      "sample": "verify-27",
+      "round": 0,
+      "delivery": 17511791736,
+      "acceptance": 17512985402,
+      "outcome": "candidateFailed",
+      "candidate": "F"
+    },
+    {
+      "sample": "verify-27",
+      "round": 1,
+      "delivery": 17513827514,
+      "acceptance": 17513039435,
+      "outcome": "candidateFailed",
+      "candidate": "F",
+      "matchesPrevious": [[1, 1]]
+    },
+    {
+      "sample": "verify-27",
+      "round": 2,
+      "delivery": 17515270454,
+      "acceptance": 17515131037,
+      "outcome": "passed",
+      "candidate": "P",
+      "matchesPrevious": [[1, 1]]
+    },
+    {
+      "sample": "verify-28",
+      "round": 0,
+      "delivery": 17498503823,
+      "acceptance": 17509484650,
+      "outcome": "passed",
+      "candidate": "PPP"
+    },
+    {
+      "sample": "verify-29",
+      "round": 0,
+      "delivery": 17499223432,
+      "acceptance": 17509943105,
+      "outcome": "passed",
+      "candidate": "PPPPP"
+    },
+    {
+      "sample": "verify-30",
+      "round": 0,
+      "delivery": 17500489512,
+      "acceptance": 17509357545,
+      "outcome": "candidateFailed",
+      "candidate": "PPFP"
+    },
+    {
+      "sample": "verify-30",
+      "round": 1,
+      "delivery": 17511773180,
+      "acceptance": 17512792476,
+      "outcome": "passed",
+      "candidate": "PPPP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 2],
+        [3, 3],
+        [4, 4]
+      ]
+    },
+    {
+      "sample": "verify-31",
+      "round": 0,
+      "delivery": 17501525002,
+      "acceptance": 17509869270,
+      "outcome": "passed",
+      "candidate": "PP"
+    },
+    {
+      "sample": "verify-32",
+      "round": 0,
+      "delivery": 17500114329,
+      "acceptance": 17510730568,
+      "outcome": "passed",
+      "candidate": "PPP"
+    },
+    {
+      "sample": "verify-33",
+      "round": 0,
+      "delivery": 17499984973,
+      "acceptance": 17509269248,
+      "outcome": "passed",
+      "candidate": "PPP"
+    },
+    {
+      "sample": "verify-34",
+      "round": 0,
+      "delivery": 17507126581,
+      "acceptance": 17507452867,
+      "outcome": "documentPass",
+      "candidate": ""
+    },
+    {
+      "sample": "verify-35",
+      "round": 0,
+      "delivery": 17508686228,
+      "acceptance": 17509050671,
+      "outcome": "mutationFailed",
+      "candidate": "PPP"
+    },
+    {
+      "sample": "verify-35",
+      "round": 1,
+      "delivery": 17508464513,
+      "acceptance": 17509515730,
+      "outcome": "mutationFailed",
+      "candidate": "PPPP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 3],
+        [3, 4]
+      ]
+    },
+    {
+      "sample": "verify-35",
+      "round": 2,
+      "delivery": 17510865706,
+      "acceptance": 17511250227,
+      "outcome": "mutationFailed",
+      "candidate": "PPPP",
+      "matchesPrevious": [
+        [1, 1],
+        [3, 3],
+        [4, 4]
+      ]
+    },
+    {
+      "sample": "verify-35",
+      "round": 3,
+      "delivery": 17511447113,
+      "acceptance": 17510383675,
+      "outcome": "passed",
+      "candidate": "PPPP",
+      "matchesPrevious": []
+    },
+    {
+      "sample": "verify-36",
+      "round": 0,
+      "delivery": 17508843181,
+      "acceptance": 17509244607,
+      "outcome": "candidateFailed",
+      "candidate": "PPFPP"
+    },
+    {
+      "sample": "verify-36",
+      "round": 1,
+      "delivery": 17516620266,
+      "acceptance": 17515248527,
+      "outcome": "candidateFailed",
+      "candidate": "FPPPP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 2],
+        [4, 4],
+        [5, 5]
+      ]
+    },
+    {
+      "sample": "verify-36",
+      "round": 2,
+      "delivery": 17518345016,
+      "acceptance": 17518525000,
+      "outcome": "passed",
+      "candidate": "PPPPP",
+      "matchesPrevious": [
+        [1, 1],
+        [2, 2],
+        [3, 3],
+        [4, 4],
+        [5, 5]
+      ]
+    }
+  ]
+}

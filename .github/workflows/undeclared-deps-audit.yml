@@ -66,7 +66,7 @@ jobs:
           exit ${PIPESTATUS[0]}
 
       - name: Comment on PR with violations
-        if: failure()
+        if: ${{ failure() && github.event.pull_request.head.repo.full_name == github.repository }}
         uses: actions/github-script@v8
         with:
           script: |
@@ -135,7 +135,7 @@ jobs:
             }
 
       - name: Delete prior failure comment on clean run
-        if: success()
+        if: ${{ success() && github.event.pull_request.head.repo.full_name == github.repository }}
         uses: actions/github-script@v8
         with:
           script: |

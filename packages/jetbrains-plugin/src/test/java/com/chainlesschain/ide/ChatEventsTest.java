@@ -15,6 +15,43 @@ import org.junit.jupiter.api.Test;
 /** Real JUnit 5 coverage for the pure {@link ChatEvents} layer. */
 class ChatEventsTest {
     @Test
+    void interruptedApprovalEndsTheTurnWithoutReportingSuccess() {
+        var terminal = ChatEvents.mapAgentEvent(Map.of(
+                "type", "result", "subtype", "interrupted", "interrupted", true,
+                "is_error", false, "turn", 1), new ChatEvents.TurnState());
+        assertEquals("turn_end", terminal.get("kind"));
+        assertEquals(false, terminal.get("isError"));
+        assertEquals(true, terminal.get("interrupted"));
+        assertTrue(terminal.get("text").toString().contains("interrupted"));
+    }
+
+    @Test
+    void partialDirectorySearchShowsCountsWithoutDisclosingPaths() {
+        Map<String, Object> result = new LinkedHashMap<>(Map.of(
+                "code", "ERR_SEARCH_INCOMPLETE", "truncated", true, "error", "Partial results",
+                "hint", "Narrow the search.", "matches", List.of("private/path.js", "other.js"),
+                "undecodableFiles", 2, "hasMore", true, "nextOffset", 11));
+        Map<String, Object> event = Map.of("type", "tool_result", "tool", "search_files", "result", result);
+        var notice = ChatEvents.mapAgentEvent(event, new ChatEvents.TurnState());
+        assertEquals(true, notice.get("isError"));
+        assertEquals("Partial results Matches on this page: 2. Undecodable files: 2. Next offset: 11.", notice.get("error"));
+        assertEquals(result.get("hint"), notice.get("hint"));
+        assertFalse(notice.toString().contains("private"));
+        result.put("undecodableFiles", "secret");
+        result.put("nextOffset", 1.2);
+        assertEquals("Partial results Matches on this page: 2.",
+                ChatEvents.mapAgentEvent(event, new ChatEvents.TurnState()).get("error"));
+        result.put("matches", List.of());
+        result.put("hasMore", false);
+        result.put("nextOffset", 11);
+        result.put("undecodableFiles", -1);
+        assertEquals("Partial results Matches on this page: 0.",
+                ChatEvents.mapAgentEvent(event, new ChatEvents.TurnState()).get("error"));
+        result.remove("code");
+        assertEquals(false, ChatEvents.mapAgentEvent(event, new ChatEvents.TurnState()).get("isError"));
+    }
+
+    @Test
     void preflightExplainsOnlyPublicReasonsForTheMatchingFailureType() {
         String[][] cases = {
                 {"CANDIDATE_ASSERTION_FAILED", "unexpected-resolution", "The promise resolved when rejection was expected."},
@@ -26,11 +63,14 @@ class ChatEventsTest {
                 {"CANDIDATE_EXECUTION_FAILED", "import-not-callable", "The test called an import that is not callable. Check the target module's exports."},
                 {"CANDIDATE_EXECUTION_FAILED", "context-source-digest-invalid", "The source reference needs a well-formed sha256: digest."},
                 {"CANDIDATE_EXECUTION_FAILED", "method-not-callable", "Check that the fixture implements the methods called by the source."},
+                {"CANDIDATE_EXECUTION_FAILED", "candidate-method-not-callable", "Check the receiver's actual API or fixture object at the indicated test call."},
                 {"CANDIDATE_EXECUTION_FAILED", "authenticated-dispatch-required", "The dispatch requires an authenticated composition."},
                 {"CANDIDATE_ASSERTION_FAILED", "spy-required", ""},
                 {"CANDIDATE_ASSERTION_FAILED", "context-item-digest-mismatch", ""},
                 {"CANDIDATE_ASSERTION_FAILED", "length-property-missing", "The value has no length property. Check the return shape and intended collection or count."},
                 {"CANDIDATE_EXECUTION_FAILED", "length-property-missing", ""},
+                {"CANDIDATE_ASSERTION_FAILED", "expected-error-not-thrown", "The function returned without throwing. Check that the fixture reaches the intended rejection path."},
+                {"CANDIDATE_EXECUTION_FAILED", "expected-error-not-thrown", ""},
                 {"CANDIDATE_EXECUTION_FAILED", "property-receiver-missing", "The test read a property of a null or undefined value. Check the lookup or fixture."},
                 {"CANDIDATE_ASSERTION_FAILED", "property-receiver-missing", ""},
                 {"CANDIDATE_EXECUTION_FAILED", "lk-account-response-argument", "Pass the LK response object as the second argument to normalizeLkAccountPart(kind, data)."},

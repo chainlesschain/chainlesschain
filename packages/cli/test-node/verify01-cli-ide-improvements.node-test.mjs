@@ -359,6 +359,7 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     ],
     [[imported, candidateFrame], "import-not-callable"],
     [[missingReceiver, candidateFrame], "property-receiver-missing"],
+    [[method, candidateFrame], "candidate-method-not-callable"],
     [
       [missingReceiver.replace("undefined", "null"), candidateFrame],
       "property-receiver-missing",
@@ -429,6 +430,11 @@ test("public candidate fixture errors release only a fixed reason with a matchin
         /candidateSecret|service\.js|Service\.execute/u,
       );
     }
+    if (reason === "candidate-method-not-callable") {
+      const prompt = candidatePreflightPrompt(safe);
+      assert.match(prompt, /actual API|exports/u);
+      assert.doesNotMatch(prompt, /candidateSecret|this\.receiver/u);
+    }
     if (reason === "import-not-callable") {
       const prompt = candidatePreflightPrompt(safe);
       assert.match(prompt, /target module's actual exports/u);
@@ -477,7 +483,8 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     [missingReceiver, sourceFrame, candidateFrame],
     [missingReceiver + " suffix", candidateFrame],
     [sourceDigest + "a sha256 digest", kernelFrame, candidateFrame],
-    [method, candidateFrame],
+    [method, candidateFrame.replace(file, "private.js"), candidateFrame],
+    [method.replace("candidateSecret", "x".repeat(129)), candidateFrame],
     [method, sourceFrame.replace("src/", "hidden/"), candidateFrame],
     [method, sourceFrame, sourceFrame, candidateFrame],
     [method + " suffix", sourceFrame, candidateFrame],
@@ -601,6 +608,32 @@ test("Vitest length diagnostics distinguish the wrong value shape from numeric l
     ]).reason,
     undefined,
   );
+  const missingThrow = "AssertionError: expected [Function] to throw an error";
+  assert.deepEqual(project(missingThrow), base);
+  assert.deepEqual(
+    project(`${missingThrow} private text\n${matcherFrame}`),
+    base,
+  );
+  const throwIssue = project(`${missingThrow}\n${matcherFrame}`);
+  assert.deepEqual(throwIssue, {
+    ...base,
+    reason: "expected-error-not-thrown",
+  });
+  const directThrow =
+    "AssertionError: expected function to throw an error, but it didn't";
+  assert.deepEqual(project(directThrow), throwIssue);
+  assert.deepEqual(project(`${directThrow}\n${matcherFrame}`), base);
+  assert.match(
+    candidatePreflightPrompt(throwIssue),
+    /intended rejection path/u,
+  );
+  assert.equal(
+    candidatePreflightIssue(
+      { ...throwIssue, code: "CANDIDATE_EXECUTION_FAILED" },
+      [{ path: file }],
+    ).reason,
+    undefined,
+  );
 });
 
 test("preflight names the unresolved relative import in the candidate file", () => {
@@ -716,7 +749,40 @@ test("Vitest scalar differences preserve numeric comparisons at both preflight b
       ),
     );
   }
+  // first-run-linux-cli, first correction. Preserve one mismatched component
+  // through both projections without copying the other values or the stack.
+  const array =
+    "expected [ 100000, 16, +0, +0 ] to deeply equal [ 99998, 16, 2, +0 ]";
+  const first = "array index 0, expected 100000 to equal 99998";
+  const narrowed = project("AssertionError: " + array);
+  assert.deepEqual(narrowed, { ...base, difference: first });
+  assert.deepEqual(candidatePreflightIssue(narrowed, paths), {
+    ...issue,
+    difference: first,
+  });
+  const second = project(
+    "AssertionError: expected [ 2, -0.5 ] to deeply equal [ 2, +0 ]",
+  );
+  assert.equal(second.difference, "array index 1, expected -0.5 to equal +0");
+  assert.equal(
+    candidatePreflightIssue(
+      { ...narrowed, code: "CANDIDATE_EXECUTION_FAILED" },
+      paths,
+    ).difference,
+    undefined,
+  );
   for (const difference of [
+    "expected [ 1, 2 ] to deeply equal [ 1, 'private' ]",
+    "expected [ 1, 2, 3, 4, 5 ] to deeply equal [ 0, 2, 3, 4, 5 ]",
+    "expected [ 1, 2 ] to deeply equal [ 1 ]",
+    "expected [ 1, NaN ] to deeply equal [ 1, 2 ]",
+    "expected [ 1, 2 ] to deeply equal [ 1, 2 ]",
+    "expected [ 1, 2 ] to deeply equal [ 1, 3 ] private",
+    "expected [ 1, 2 ] to deeply equal [ 1, 1234567890123 ]",
+    "array index 9, expected 3 to equal 4",
+    "array index 0, expected 3.0 to equal 3",
+    "array index 0, expected private to equal 4",
+    "array index 2, expected 3 to equal 4 private",
     "expected +123 to be 0",
     "expected +00 to be 0",
     "expected +Infinity to be 0",

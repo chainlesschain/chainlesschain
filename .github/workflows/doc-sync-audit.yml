@@ -60,7 +60,7 @@ jobs:
           exit ${PIPESTATUS[0]}
 
       - name: Comment on PR if sync threw
-        if: steps.sync_a.outcome == 'failure' || steps.sync_b.outcome == 'failure'
+        if: ${{ github.event.pull_request.head.repo.full_name == github.repository && (steps.sync_a.outcome == 'failure' || steps.sync_b.outcome == 'failure') }}
         uses: actions/github-script@v8
         with:
           script: |

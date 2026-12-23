@@ -10,6 +10,7 @@ import {
   attestBudgetRejection,
   testedDraft,
   candidateFailureMessages,
+  passedCandidateCases,
   canContinueRejectedDraft,
   repairableCandidate,
   repairMatrix,
@@ -21,6 +22,8 @@ import {
 import {
   LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
   LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
+  LK_PUBLIC_CASE_FEEDBACK_POLICY,
+  LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY,
   lkFollowupGuidance,
   lkFollowupBudgets,
 } from "../scripts/verify01-lk-followup.mjs";
@@ -105,6 +108,11 @@ test("LK accepts public load locations only through an explicit feedback policy"
   );
   const previous = lkFollowupBudgets(manifest, "lk");
   manifest.lkFollowup.failureFeedbackPolicy = "public-failure-callsites-v3";
+  assert.deepEqual(lkFollowupBudgets(manifest, "lk"), previous);
+  manifest.lkFollowup.failureFeedbackPolicy = LK_PUBLIC_CASE_FEEDBACK_POLICY;
+  assert.deepEqual(lkFollowupBudgets(manifest, "lk"), previous);
+  manifest.lkFollowup.failureFeedbackPolicy =
+    LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY;
   assert.deepEqual(lkFollowupBudgets(manifest, "lk"), previous);
   manifest.lkFollowup.failureFeedbackPolicy = "unknown";
   assert.throws(() => lkFollowupBudgets(manifest, "lk"));
@@ -601,6 +609,249 @@ test("verify-25 keeps the failed first correction bound to its draft and exposes
     () => canContinueRejectedDraft(acceptanceDir, acceptance, 2),
     /digest mismatch/,
   );
+});
+
+function reportedCases(file) {
+  const command = [
+    "node",
+    "/workspace/node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "/review/vitest.config.mjs",
+    "--configLoader",
+    "native",
+    "--reporter=json",
+  ];
+  const common = { error: null, signal: null, setup: false, exitCode: 0 };
+  const passing = {
+    fullName: "do not disclose this title",
+    status: "passed",
+    failureMessages: [],
+  };
+  const failing = {
+    fullName: "public example",
+    status: "failed",
+    failureMessages: [
+      "AssertionError: expected 1 to be 2\n    at /workspace/" + file + ":9:7",
+    ],
+  };
+  const output = (ok) =>
+    JSON.stringify({
+      success: ok,
+      numTotalTests: 2,
+      numPassedTests: ok ? 2 : 1,
+      numFailedTests: ok ? 0 : 1,
+      numPendingTests: 0,
+      numTodoTests: 0,
+      testResults: [
+        {
+          name: ok ? "/workspace/baseline.test.js" : "/workspace/" + file,
+          status: ok ? "passed" : "failed",
+          message: "",
+          assertionResults: [passing, ok ? passing : failing],
+        },
+      ],
+    });
+  const candidate = {
+    ...common,
+    exitCode: 1,
+    command: [...command, "--reporter=/review/public-assertion-reporter.mjs"],
+    stdout: output(false),
+  };
+  let failure;
+  try {
+    parseReviewTests({ ...candidate, status: 1 });
+  } catch (e) {
+    failure = e.diagnostics;
+  }
+  return {
+    stage: "check",
+    pass: false,
+    failure,
+    tests: [{ kind: "baseline", total: 2, passed: 2, failed: 0 }],
+    executions: [
+      { ...common, command: ["node", "--version"] },
+      { ...common, command, stdout: output(true) },
+      candidate,
+    ],
+  };
+}
+
+test("v4 gives the same entry just the verified public passing case numbers", (t) => {
+  const { options, row, candidate, save } = fixture(t, "candidate");
+  const result = reportedCases(candidate.file);
+  row.check.failure = result.failure;
+  row.check.receiptDigest = save(options.acceptanceDir, row.check.receiptPath, {
+    ...result,
+    taskId: row.taskId,
+  });
+  save(options.acceptanceDir, row.sampleId + "/result.json", row);
+  const file = "summary.json";
+  const summary = JSON.parse(
+    fs.readFileSync(path.join(options.acceptanceDir, file)),
+  );
+  summary.samples = [row];
+  save(options.acceptanceDir, file, summary);
+  const prior = testedDraft({
+    ...options,
+    failureFeedbackPolicy: LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
+  });
+  const updated = testedDraft({
+    ...options,
+    failureFeedbackPolicy: LK_PUBLIC_CASE_FEEDBACK_POLICY,
+  });
+  assert.deepEqual(
+    updated.evidence.messages.slice(0, -1),
+    prior.evidence.messages,
+  );
+  assert.match(updated.evidence.messages.at(-1), /2 cases\): 1\./);
+  assert.deepEqual(
+    testedDraft({
+      ...options,
+      failureFeedbackPolicy: LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY,
+    }).evidence.messages,
+    updated.evidence.messages,
+  );
+  assert.doesNotMatch(
+    JSON.stringify(updated.evidence),
+    /do not disclose|baseline\.test/,
+  );
+  save(options.acceptanceDir, row.check.receiptPath, {
+    ...result,
+    extra: "tampered",
+  });
+  assert.throws(
+    () =>
+      testedDraft({
+        ...options,
+        failureFeedbackPolicy: LK_PUBLIC_CASE_FEEDBACK_POLICY,
+      }),
+    /digest mismatch/,
+  );
+});
+
+test("v5 retains original-source totals without relying on hidden tests", (t) => {
+  const { options, row, candidate, save } = fixture(t, "mutation");
+  const result = reportedCases(candidate.file);
+  result.failure = row.check.failure;
+  const [version, baseline, run] = result.executions;
+  const report = JSON.parse(baseline.stdout);
+  report.testResults[0].name = "/workspace/" + candidate.file;
+  run.stdout = JSON.stringify(report);
+  run.exitCode = 0;
+  result.tests.push({ ...result.tests[0], kind: "candidate" });
+  result.executions.push(
+    { ...version, stdout: "private syntax" },
+    { ...version, stdout: "private mutation" },
+  );
+  const policy = LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY;
+  const paths = [candidate.file];
+  assert.equal(
+    passedCandidateCases(result, paths, LK_PUBLIC_CASE_FEEDBACK_POLICY),
+    null,
+  );
+  assert.deepEqual(passedCandidateCases(result, paths, policy), {
+    total: 2,
+    allPassed: true,
+  });
+  for (const change of [
+    (r) => r.tests[1].total++,
+    (r) => (r.tests[1].kind = "baseline"),
+    (r) => r.executions[2].command.pop(),
+    (r) => (r.executions[2].exitCode = 1),
+    (r) => (r.executions[2].stdout = baseline.stdout),
+    (r) => (r.failure.outcome = "unverified"),
+    (r) => (r.cleanupFailure = "failed"),
+  ]) {
+    const invalid = structuredClone(result);
+    change(invalid);
+    assert.equal(passedCandidateCases(invalid, paths, policy), null);
+  }
+  for (const change of [
+    (r) => r.numPendingTests++,
+    (r) => r.numTodoTests++,
+    (r) => (r.testResults[0].assertionResults[1].status = "skipped"),
+    (r) => r.testResults[0].assertionResults[1].failureMessages.push("private"),
+    (r) => (r.testResults[0].name = "/workspace/another.test.js"),
+  ]) {
+    const invalid = structuredClone(result);
+    const body = structuredClone(report);
+    change(body);
+    invalid.executions[2].stdout = JSON.stringify(body);
+    assert.equal(passedCandidateCases(invalid, paths, policy), null);
+  }
+  row.check.receiptDigest = save(options.acceptanceDir, row.check.receiptPath, {
+    ...result,
+    taskId: row.taskId,
+  });
+  save(options.acceptanceDir, row.sampleId + "/result.json", row);
+  const summary = JSON.parse(
+    fs.readFileSync(path.join(options.acceptanceDir, "summary.json")),
+  );
+  summary.samples = [row];
+  save(options.acceptanceDir, "summary.json", summary);
+  const prior = testedDraft({
+    ...options,
+    failureFeedbackPolicy: LK_PUBLIC_CASE_FEEDBACK_POLICY,
+  });
+  assert.deepEqual(prior.evidence.messages, []);
+  const updated = testedDraft({ ...options, failureFeedbackPolicy: policy });
+  assert.equal(updated.evidence.messages.length, 2);
+  assert.match(updated.evidence.messages[0], /missed a changed behavior/);
+  assert.match(
+    updated.evidence.messages[1],
+    /^All 2 cases passed.*Add a separate test/,
+  );
+  assert.doesNotMatch(
+    JSON.stringify(updated.evidence.messages),
+    /private|do not disclose|baseline\.test/,
+  );
+});
+
+test("no inference from hidden, unrelated or inconsistent runs", () => {
+  const file = "a.test.js";
+  const receipt = reportedCases(file);
+  assert.deepEqual(passedCandidateCases(receipt, [file]), {
+    total: 2,
+    passed: [1],
+    omitted: 0,
+  });
+  for (const change of [
+    (r) => (r.failure.stage = "mutation"),
+    (r) => (r.executions = { length: 3 }),
+    (r) => (r.cleanupFailure = "failed"),
+    (r) =>
+      (r.executions[2].stdout = r.executions[2].stdout.replace(
+        '"failureMessages":[]',
+        '"failureMessages":""',
+      )),
+    (r) => r.executions.push(r.executions[2]),
+    (r) => (r.executions[2].signal = "SIGTERM"),
+    (r) => r.executions[2].command.pop(),
+    (r) => (r.executions[2].stdout = "invalid"),
+    (r) => (r.executions[1].exitCode = 1),
+    (r) => r.failure.total++,
+    (r) => r.tests[0].total++,
+    (r) =>
+      (r.executions[2].stdout = r.executions[2].stdout.replace(
+        '"passed"',
+        '"pending"',
+      )),
+    (r) =>
+      (r.executions[2].stdout = r.executions[2].stdout.replace(
+        '"numPassedTests":1',
+        '"numPassedTests":2',
+      )),
+    (r) =>
+      (r.executions[2].stdout = r.executions[2].stdout.replace(
+        "a.test.js",
+        "other.js",
+      )),
+  ]) {
+    const changed = structuredClone(receipt);
+    change(changed);
+    assert.equal(passedCandidateCases(changed, [file]), null, String(change));
+  }
 });
 
 function fixture(t, stage, entry = "jetbrains") {
@@ -1879,6 +2130,36 @@ test("a macOS substitute correction keeps both its planned and execution host", 
   };
   assert.ok(testedDraft(substitute).evidence.checkReceiptDigest);
   assert.throws(() => testedDraft({ ...substitute, group: "linux-jetbrains" }));
+  assert.throws(() =>
+    testedDraft({ ...substitute, plannedPlatform: undefined }),
+  );
+});
+
+test("an explicit cross-host correction reuses the independently checked native macOS draft", (t) => {
+  const { options } = fixture(t, "candidate");
+  const deliveryPath = path.join(options.deliveryDir, "summary.json");
+  const acceptancePath = path.join(options.acceptanceDir, "summary.json");
+  const delivery = JSON.parse(fs.readFileSync(deliveryPath, "utf8"));
+  const acceptance = JSON.parse(fs.readFileSync(acceptancePath, "utf8"));
+  delivery.group = acceptance.group = "darwin-jetbrains";
+  const bytes = JSON.stringify(delivery);
+  acceptance.sourceSummaryDigest = hash(bytes);
+  fs.writeFileSync(deliveryPath, bytes);
+  fs.writeFileSync(acceptancePath, JSON.stringify(acceptance));
+  const substitute = {
+    ...options,
+    group: "win32-jetbrains",
+    plannedPlatform: "darwin",
+    repairFromMacos: true,
+  };
+  const draft = testedDraft(substitute);
+  assert.equal(draft.evidence.sourceGroup, "darwin-jetbrains");
+  assert.equal(
+    draft.evidence.sourceSummaryDigest,
+    acceptance.sourceSummaryDigest,
+  );
+  assert.throws(() => testedDraft({ ...substitute, repairFromMacos: false }));
+  assert.throws(() => testedDraft({ ...substitute, group: "linux-vscode" }));
   assert.throws(() =>
     testedDraft({ ...substitute, plannedPlatform: undefined }),
   );

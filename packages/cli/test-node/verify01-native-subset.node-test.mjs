@@ -4,12 +4,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import {
   parseNativeSampleIds,
   selectNativeSamples,
 } from "../scripts/verify01-native-task-campaign.mjs";
-import { validateNativeSelection } from "../scripts/verify01-native-task-checker.mjs";
+import {
+  assertInterruptedCorrectionSetup,
+  validateNativeSelection,
+} from "../scripts/verify01-native-task-checker.mjs";
 import { nativeProviderCells } from "../scripts/verify01-native-round-matrix.mjs";
 
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
@@ -312,6 +316,93 @@ test("workflow validates a single matching host and entry before subset dispatch
     }).status,
     0,
   );
+  // The correction replay selects exactly one existing artifact pair without
+  // LK credentials. The generator and every automatic correction stay off.
+  const retry = {
+    NATIVE_PROVIDER: "lk",
+    PACKAGE_SET_SELECTION: "prerelease",
+    NATIVE_PACKAGE_SET_FILE:
+      "docs/research/cli/verify01-package-sets/2026-12-22-lk-candidate196-errata25-v8-three-corrections.json",
+    NATIVE_PROJECT_REVISION_FILE:
+      "docs/research/cli/verify01-project-revisions/2026-12-20-lk-task-edition-2-errata-25.json",
+    ENTRY_SELECTION: "vscode",
+    SAMPLE_SELECTION: "verify-11",
+    ACCEPT_ROUND: "1",
+    EXISTING_FULL_DELIVERY: "true",
+    LK_CREDENTIAL_PRESENT: "false",
+  };
+  assert.match(
+    workflow,
+    /generate:\s+needs: validate\s+if: inputs.accept_existing_run == ''/u,
+  );
+  assert.match(workflow, /if: needs.validate.outputs.accept_correction != ''/u);
+  assert.ok(
+    workflow.split("\npermissions:")[0].match(/^      \w+:$/gmu).length <= 25,
+  );
+  for (const round of ["1", "2", "3"]) {
+    fs.writeFileSync(output, "");
+    const checked = run({ ...retry, ACCEPT_ROUND: round });
+    assert.equal(checked.status, 0, checked.stderr);
+    const selected = fs.readFileSync(output, "utf8");
+    assert.ok(selected.includes(`accept_correction=${round}\n`));
+    for (const flag of ["verified_repair", "second_repair", "third_repair"])
+      assert.ok(selected.includes(`${flag}=false\n`));
+    assert.deepEqual(
+      JSON.parse(selected.match(/^acceptance_matrix=(.*)$/mu)[1]).include,
+      [
+        {
+          group: "win32-vscode",
+          cell_id: "win32-vscode-verify-11",
+          sample_ids: "verify-11",
+        },
+      ],
+    );
+  }
+  for (const change of [
+    { ACCEPT_ROUND: "4" },
+    {
+      DELIVERY_RUN: "",
+      DELIVERY_COMMIT: "",
+      LK_CREDENTIAL_PRESENT: "true",
+      EXISTING_FULL_DELIVERY: "false",
+    },
+    { SAMPLE_SELECTION: "verify-11,verify-20" },
+    { ENTRY_SELECTION: "jetbrains" },
+    { HOST_SELECTION: "linux" },
+    { REPAIR_RUN: "20", REPAIR_COMMIT: "b".repeat(40) },
+    {
+      NATIVE_PACKAGE_SET_FILE: comparison.NATIVE_PACKAGE_SET_FILE,
+      NATIVE_PROJECT_REVISION_FILE: comparison.NATIVE_PROJECT_REVISION_FILE,
+    },
+  ])
+    assert.notEqual(run({ ...retry, ...change }).status, 0);
+  const resumeChecked = {
+    ...retry,
+    ACCEPT_ROUND: "0",
+    DELIVERY_RUN: "",
+    DELIVERY_COMMIT: "",
+    EXISTING_FULL_DELIVERY: "false",
+    LK_CREDENTIAL_PRESENT: "true",
+    REPAIR_RUN: "10",
+    REPAIR_COMMIT: "a".repeat(40),
+    REPAIR_FULL_DELIVERY: "true",
+    REPAIR_CHECKER_RUN: "20",
+    REPAIR_CHECKER_COMMIT: "b".repeat(40),
+  };
+  for (const RESUME_ROUND of ["2", "3"]) {
+    const resume = run({ ...resumeChecked, RESUME_ROUND });
+    assert.equal(resume.status, 0, resume.stderr);
+  }
+  for (const change of [
+    { REPAIR_CHECKER_RUN: "10" },
+    { REPAIR_CHECKER_COMMIT: "" },
+    { LK_CREDENTIAL_PRESENT: "false" },
+    { SAMPLE_SELECTION: "verify-11,verify-20" },
+  ])
+    assert.notEqual(
+      run({ ...resumeChecked, RESUME_ROUND: "2", ...change }).status,
+      0,
+    );
   const policy = JSON.parse(
     fs.readFileSync(
       path.join(
@@ -337,6 +428,99 @@ test("workflow validates a single matching host and entry before subset dispatch
       0,
     );
   }
+});
+
+test("correction acceptance binds the original setup interruption and candidate digests", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "native-interrupted-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const hash = (data) =>
+    "sha256:" + createHash("sha256").update(data).digest("hex");
+  const sid = "verify-11",
+    group = "win32-vscode";
+  fs.mkdirSync(path.join(dir, sid));
+  const receipt = JSON.stringify({ taskId: sid, stage: "setup", pass: false });
+  fs.writeFileSync(path.join(dir, "setup.json"), receipt);
+  const draft = {
+    sampleId: sid,
+    taskId: sid,
+    verifiedRepair: {
+      sourceSummaryDigest: hash("original"),
+      checkReceiptDigest: hash("rejected"),
+    },
+  };
+  const prior = {
+    ...draft,
+    generationPassed: true,
+    sourceScopePassed: true,
+    passed: false,
+    candidateDelivery: {
+      passed: true,
+      files: [{ file: "test.js", candidateDigest: hash("candidate") }],
+    },
+    setup: {
+      pass: false,
+      receiptPath: "setup.json",
+      receiptDigest: hash(receipt),
+    },
+  };
+  const identity = {
+    verifiedRepair: true,
+    executionSourceCommit: "a".repeat(40),
+    selectedSampleIds: [sid],
+    packageSetDigest: hash("manifest"),
+    projectCommit: "b".repeat(40),
+    planDigest: hash("plan"),
+    group,
+  };
+  const delivery = Buffer.from(
+    JSON.stringify({
+      ...identity,
+      samples: [
+        {
+          ...draft,
+          actualEntry: "vscode",
+          actualPlatform: "win32",
+          candidates: [{ file: "test.js", digest: hash("candidate") }],
+        },
+      ],
+    }),
+  );
+  const check = (row = prior, round = 1, bytes = delivery) => {
+    fs.writeFileSync(path.join(dir, sid, "result.json"), JSON.stringify(row));
+    fs.writeFileSync(
+      path.join(dir, "summary.json"),
+      JSON.stringify({
+        ...identity,
+        schema: "chainlesschain.verify01-native-task-acceptance/v1",
+        deliverySourceCommit: identity.executionSourceCommit,
+        acceptanceHost: "linux-docker",
+        sourceSummaryDigest: hash(delivery),
+        samples: [row],
+        passed: false,
+        finishedAt: "2026-12-22T04:50:38Z",
+      }),
+    );
+    assertInterruptedCorrectionSetup(bytes, dir, round, group, sid);
+  };
+  check();
+  assert.throws(() => check(prior, 2));
+  assert.throws(() =>
+    check(prior, 1, Buffer.concat([delivery, Buffer.from("\n")])),
+  );
+  for (const change of [
+    { check: { pass: false } },
+    { check: { pass: true } },
+    { setup: { pass: true } },
+    { setup: { ...prior.setup, receiptDigest: hash("wrong") } },
+    { candidateDelivery: { passed: true, files: [] } },
+    {
+      verifiedRepair: {
+        ...draft.verifiedRepair,
+        checkReceiptDigest: hash("wrong"),
+      },
+    },
+  ])
+    assert.throws(() => check({ ...prior, ...change }));
 });
 
 test("workflow permits public generators for an explicit repaired project but keeps default and cohort boundaries strict", (t) => {

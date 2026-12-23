@@ -50,7 +50,7 @@ jobs:
           cat /tmp/findings.json | head -100
 
       - name: Comment on PR with findings
-        if: always()
+        if: ${{ always() && github.event.pull_request.head.repo.full_name == github.repository }}
         uses: actions/github-script@v8
         with:
           script: |

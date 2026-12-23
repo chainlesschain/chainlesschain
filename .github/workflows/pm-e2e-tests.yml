@@ -323,6 +323,10 @@ jobs:
     needs: [test-journey, test-approval, test-error, test-performance]
     runs-on: ubuntu-latest
     if: always() && (github.event_name == 'workflow_dispatch' || !cancelled())
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
 
     steps:
       - name: Checkout code
@@ -376,7 +380,7 @@ jobs:
           echo "Test reports have been uploaded as artifacts and will be available for 7 days." >> $GITHUB_STEP_SUMMARY
 
       - name: Comment PR with results
-        if: github.event_name == 'pull_request'
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
         uses: actions/github-script@v8
         with:
           script: |
@@ -403,7 +407,7 @@ jobs:
             📊 [View detailed test reports in artifacts](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
             `;
 
-            github.rest.issues.createComment({
+            await github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,

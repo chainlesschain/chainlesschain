@@ -1,5 +1,11 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
+## [0.37.233] - 2026-12-23
+
+- Show incomplete directory searches and their retained result counts in chat.
+- Recommend CLI 0.166.197 for interrupted approval settlement and saved-draft read recovery.
+- Explain non-callable object methods and expected exceptions that were never thrown using the verified candidate call site.
+
 ## [0.37.232] - 2026-12-22
 
 - Run **Review Git Snapshot (Read-Only)** from the Command Palette to review working tree changes, staged changes, a base branch or a revision range. The report identifies skipped files and unverified findings.

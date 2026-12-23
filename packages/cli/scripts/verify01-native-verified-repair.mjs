@@ -11,6 +11,9 @@ import { lkDiagnosticStreamUsage } from "./verify01-lk-diagnostic-broker.mjs";
 import {
   LK_PUBLIC_FAILURE_FEEDBACK_POLICY,
   LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY,
+  LK_PUBLIC_CASE_FEEDBACK_POLICY,
+  LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY,
+  LK_MUTATION_GUIDANCE,
 } from "./verify01-lk-followup.mjs";
 import {
   parseAgentStream,
@@ -934,6 +937,13 @@ function publicLoadFailure({ name, message }, paths) {
   return [{ message: detail, locations: locations.slice(0, 2) }];
 }
 
+function usePublicCaseFeedback(policy) {
+  return (
+    policy === LK_PUBLIC_CASE_FEEDBACK_POLICY ||
+    policy === LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY
+  );
+}
+
 /** Keep public assertion sites visible even below a long Vitest/Chai stack. */
 export function candidateFailureMessages(failure, paths, policy) {
   if (
@@ -945,7 +955,9 @@ export function candidateFailureMessages(failure, paths, policy) {
       .slice(0, 8)
       .map((message) => stripVTControlCharacters(message).slice(0, 480));
   if (failure.stage !== "candidate") return [];
-  const includeLoads = policy === LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY;
+  const includeLoads =
+    policy === LK_PUBLIC_LOAD_FAILURE_FEEDBACK_POLICY ||
+    usePublicCaseFeedback(policy);
   const includeCallers =
     includeLoads || policy === LK_PUBLIC_FAILURE_FEEDBACK_POLICY;
   const fileFailures = failure.fileFailures ?? [];
@@ -1028,15 +1040,135 @@ export function candidateFailureMessages(failure, paths, policy) {
     (total, [header]) => total + header.length + 2,
     0,
   );
+  // Leave space for the bounded list of previously passing cases.
+  const messageLimit = usePublicCaseFeedback(policy) ? 5660 : 5920;
   const diffLimit = Math.min(
     1000,
-    Math.floor((5920 - headerChars - note.length) / selected.length),
+    Math.floor((messageLimit - headerChars - note.length) / selected.length),
   );
   const feedback = selected.map(([header, difference]) =>
     difference ? `${header}\n${difference.slice(0, diffLimit)}` : header,
   );
   if (note) feedback.push(note);
   return feedback;
+}
+
+// The enclosing receipt was checked against the independently accepted archive.
+// Only the public candidate execution can attest to passing cases. Neither
+// missing failures nor hidden control outcomes provide positive evidence.
+export function passedCandidateCases(receipt, paths, policy) {
+  const failure = receipt?.failure;
+  const allPassed =
+    policy === LK_PUBLIC_PRESERVATION_FEEDBACK_POLICY &&
+    failure?.stage === "mutation" &&
+    failure.code === "MUTANT_NOT_REJECTED_BY_ASSERTION" &&
+    failure.outcome === "behavior_change_survived";
+  if (
+    receipt?.stage !== "check" ||
+    receipt.pass !== false ||
+    (!allPassed &&
+      (failure?.stage !== "candidate" ||
+        failure.code !== "CANDIDATE_REGRESSION")) ||
+    receipt.cleanupFailure ||
+    !Array.isArray(receipt.executions) ||
+    (allPassed
+      ? receipt.executions.length < 5
+      : receipt.executions.length !== 3) ||
+    !Array.isArray(receipt.tests) ||
+    receipt.tests.length !== (allPassed ? 2 : 1) ||
+    receipt.tests[0]?.kind !== "baseline" ||
+    !Array.isArray(paths) ||
+    paths.length !== 1
+  )
+    return null;
+  const [version, baseline, run] = receipt.executions;
+  const cmd = [
+    "node",
+    "/workspace/node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "/review/vitest.config.mjs",
+    "--configLoader",
+    "native",
+    "--reporter=json",
+  ];
+  const clean = (item, exit) =>
+    item?.exitCode === exit &&
+    !item.setup &&
+    item.signal === null &&
+    item.error === null;
+  if (
+    !clean(version, 0) ||
+    !clean(baseline, 0) ||
+    !clean(run, allPassed ? 0 : 1) ||
+    !isDeepStrictEqual(version.command, ["node", "--version"]) ||
+    !isDeepStrictEqual(baseline.command, cmd) ||
+    !isDeepStrictEqual(run.command, [
+      ...cmd,
+      "--reporter=/review/public-assertion-reporter.mjs",
+    ])
+  )
+    return null;
+  try {
+    const stats = parseReviewTests(
+      { ...baseline, status: 0 },
+      { baseline: true },
+    );
+    if (!isDeepStrictEqual({ kind: "baseline", ...stats }, receipt.tests[0]))
+      return null;
+    const report = JSON.parse(run.stdout);
+    const suite = report.testResults?.[0];
+    const cases = suite?.assertionResults;
+    if (
+      report.success !== allPassed ||
+      !Array.isArray(report.testResults) ||
+      report.testResults.length !== 1 ||
+      suite?.name !== "/workspace/" + paths[0] ||
+      suite.status !== (allPassed ? "passed" : "failed") ||
+      suite.message ||
+      !Array.isArray(cases) ||
+      cases.length > 1000 ||
+      report.numTotalTests !== cases.length ||
+      report.numPendingTests !== 0 ||
+      report.numTodoTests !== 0
+    )
+      return null;
+    const passed = [];
+    for (const [index, test] of cases.entries()) {
+      if (!Array.isArray(test?.failureMessages)) return null;
+      if (test.status === "passed" && !test.failureMessages.length)
+        passed.push(index + 1);
+      else if (test.status !== "failed" || !test.failureMessages.length)
+        return null;
+    }
+    const failed = cases.length - passed.length;
+    if (
+      (allPassed ? failed !== 0 : !failed) ||
+      !passed.length ||
+      report.numPassedTests !== passed.length ||
+      report.numFailedTests !== failed
+    )
+      return null;
+    if (allPassed) {
+      const stats = parseReviewTests({ ...run, status: 0 });
+      if (!isDeepStrictEqual(receipt.tests[1], { kind: "candidate", ...stats }))
+        return null;
+      return { total: cases.length, allPassed: true };
+    }
+    try {
+      parseReviewTests({ ...run, status: run.exitCode });
+    } catch (error) {
+      if (isDeepStrictEqual(error.diagnostics, failure))
+        return {
+          total: cases.length,
+          passed: passed.slice(0, 12),
+          omitted: Math.max(0, passed.length - 12),
+        };
+    }
+  } catch {
+    // An incomplete or incompatible report contributes no positive evidence.
+  }
+  return null;
 }
 
 export function readAcceptanceReceipt(directory, row, stage) {
@@ -1111,6 +1243,7 @@ export function testedDraft({
   packageSetDigest,
   group,
   plannedPlatform,
+  repairFromMacos = false,
   sample,
   task,
   failureFeedbackPolicy,
@@ -1118,6 +1251,14 @@ export function testedDraft({
   const sourceBytes = read(deliveryDir, "summary.json");
   const delivery = JSON.parse(sourceBytes);
   const acceptance = JSON.parse(read(acceptanceDir, "summary.json"));
+  if (repairFromMacos) {
+    assert.equal(plannedPlatform, "darwin");
+    assert.match(group, /^(?:win32|linux)-(?:cli|vscode|jetbrains)$/u);
+  }
+  const sourceGroup = repairFromMacos
+    ? group.replace(/^(?:win32|linux)-/u, "darwin-")
+    : group;
+  const sourcePlannedPlatform = repairFromMacos ? undefined : plannedPlatform;
   assert.equal(
     acceptance.schema,
     "chainlesschain.verify01-native-task-acceptance/v1",
@@ -1138,8 +1279,8 @@ export function testedDraft({
     assert.equal(record.projectCommit, projectCommit);
     assert.equal(record.planDigest, planDigest);
     assert.equal(record.packageSetDigest, packageSetDigest);
-    assert.equal(record.group, group);
-    assert.equal(record.plannedPlatform, plannedPlatform);
+    assert.equal(record.group, sourceGroup);
+    assert.equal(record.plannedPlatform, sourcePlannedPlatform);
     assert.deepEqual(record.selectedSampleIds, [sample.id]);
     assert.equal(record.samples.length, 1);
     assert.equal(record.samples[0].sampleId, sample.id);
@@ -1197,6 +1338,25 @@ export function testedDraft({
         files.map(({ file }) => file),
         failureFeedbackPolicy,
       );
+  if (usePublicCaseFeedback(failureFeedbackPolicy)) {
+    const previous = passedCandidateCases(
+      receipt,
+      files.map(({ file }) => file),
+      failureFeedbackPolicy,
+    );
+    if (previous?.allPassed) {
+      if (!messages.length) messages.push(LK_MUTATION_GUIDANCE);
+      messages.push(
+        `All ${previous.total} cases passed on the original source in the preceding draft. Preserve the working assertions. Add a separate test for missing behavior and check the diff for unrelated changes.`,
+      );
+    } else if (previous) {
+      const list =
+        previous.passed.join(", ") + (previous.omitted ? " (partial)" : "");
+      messages.push(
+        `Keep working cases intact. Passed on the original source in the preceding draft (1-based Vitest report order, ${previous.total} cases): ${list}. Check the diff for unrelated edits before saving.`,
+      );
+    }
+  }
   return {
     files,
     evidence: {
@@ -1210,6 +1370,7 @@ export function testedDraft({
           }
         : {}),
       sourceSummaryDigest: acceptance.sourceSummaryDigest,
+      ...(repairFromMacos ? { sourceGroup } : {}),
       checkReceiptDigest: row.check.receiptDigest,
       failureCode: failure.code,
       stage: failure.stage,

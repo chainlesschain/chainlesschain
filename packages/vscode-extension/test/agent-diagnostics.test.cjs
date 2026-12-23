@@ -3,6 +3,65 @@ const test = require("node:test");
 const { errorDiagnostic } = require("../src/chat/agent-diagnostics");
 const { mapAgentEvent, createTurnState } = require("../src/chat/chat-events");
 
+test("an interrupted approval ends the turn without reporting success", () => {
+  const terminal = mapAgentEvent(
+    {
+      type: "result",
+      subtype: "interrupted",
+      interrupted: true,
+      is_error: false,
+      turn: 1,
+    },
+    createTurnState(),
+  );
+  assert.equal(terminal.kind, "turn_end");
+  assert.equal(terminal.isError, false);
+  assert.equal(terminal.terminalNotice, true);
+  assert.match(terminal.text, /interrupted/u);
+});
+
+test("partial directory search retains usable counts without printing paths", () => {
+  const result = {
+    code: "ERR_SEARCH_INCOMPLETE",
+    truncated: true,
+    error: "Partial results",
+    hint: "Narrow the search.",
+    matches: ["private/path.js", "other.js"],
+    undecodableFiles: 2,
+    hasMore: true,
+    nextOffset: 11,
+  };
+  const map = (patch) =>
+    mapAgentEvent(
+      {
+        type: "tool_result",
+        tool: "search_files",
+        result: { ...result, ...patch },
+      },
+      createTurnState(),
+    );
+  const notice = map({});
+  assert.equal(notice.isError, true);
+  assert.equal(
+    notice.error,
+    "Partial results Matches on this page: 2. Undecodable files: 2. Next offset: 11.",
+  );
+  assert.equal(notice.hint, result.hint);
+  assert.doesNotMatch(JSON.stringify(notice), /private|other\.js/);
+  const last = map({
+    matches: [],
+    hasMore: false,
+    nextOffset: 11,
+    undecodableFiles: -1,
+  });
+  assert.equal(last.error, "Partial results Matches on this page: 0.");
+  assert.equal(
+    map({ undecodableFiles: "secret", nextOffset: 1.2 }).error,
+    "Partial results Matches on this page: 2.",
+  );
+  assert.equal(map({ code: undefined }).isError, false);
+});
+
 test("the chat panel shows public preflight reasons for the matching failure type", () => {
   const cases = [
     [
@@ -52,6 +111,11 @@ test("the chat panel shows public preflight reasons for the matching failure typ
     ],
     [
       "CANDIDATE_EXECUTION_FAILED",
+      "candidate-method-not-callable",
+      "Check the receiver's actual API or fixture object at the indicated test call.",
+    ],
+    [
+      "CANDIDATE_EXECUTION_FAILED",
       "authenticated-dispatch-required",
       "The dispatch requires an authenticated composition.",
     ],
@@ -63,6 +127,12 @@ test("the chat panel shows public preflight reasons for the matching failure typ
       "The value has no length property. Check the return shape and intended collection or count.",
     ],
     ["CANDIDATE_EXECUTION_FAILED", "length-property-missing", ""],
+    [
+      "CANDIDATE_ASSERTION_FAILED",
+      "expected-error-not-thrown",
+      "The function returned without throwing. Check that the fixture reaches the intended rejection path.",
+    ],
+    ["CANDIDATE_EXECUTION_FAILED", "expected-error-not-thrown", ""],
     [
       "CANDIDATE_EXECUTION_FAILED",
       "property-receiver-missing",
