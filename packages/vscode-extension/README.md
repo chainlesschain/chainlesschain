@@ -2,15 +2,11 @@
 
 ChainlessChain agent workspace for VS Code-compatible editors with streaming chat, inline assistance, governed review, sessions, automation, and a localhost MCP bridge.
 
-## Next release candidate
-
-Version 0.37.234 targets CLI 0.166.198 and adds actionable behavior-coverage preflight guidance. Public pairing and download details appear in the current release section after publication.
-
 ## Release pairing
 
-Version **0.37.233** recommends CLI **0.166.197**. Install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`.
+Version **0.37.234** recommends CLI **0.166.198** after CLI publication is verified. Install with `npm i -g chainlesschain@0.166.198 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`.
 
-The extension reports incomplete directory searches and uses CLI 0.166.197 for saved-draft read recovery and interrupted approval settlement.
+The extension explains how to verify positive fixtures and negative controls when behavior coverage is incomplete. CLI 0.166.198 improves bounded readback continuation and draft recheck feedback.
 
 ## Git snapshot review in 0.37.232
 
