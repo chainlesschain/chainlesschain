@@ -24,6 +24,7 @@ export const NATIVE_TASK_ERRATA_22 = "native-maintenance-36plus9/v2-errata-22";
 export const NATIVE_TASK_ERRATA_23 = "native-maintenance-36plus9/v2-errata-23";
 export const NATIVE_TASK_ERRATA_24 = "native-maintenance-36plus9/v2-errata-24";
 export const NATIVE_TASK_ERRATA_25 = "native-maintenance-36plus9/v2-errata-25";
+export const NATIVE_TASK_ERRATA_26 = "native-maintenance-36plus9/v2-errata-26";
 
 export const VERIFY01_REVIEW_SPECS = [
   {
@@ -795,6 +796,8 @@ export function reviewSpecsForTaskEdition(edition, errata) {
   if (edition === undefined) return VERIFY01_REVIEW_SPECS;
   if (edition !== NATIVE_TASK_EDITION_2)
     throw new Error("unknown review task edition");
+  if (errata === NATIVE_TASK_ERRATA_26)
+    return reviewSpecsForTaskEdition(edition, NATIVE_TASK_ERRATA_25);
   if (errata === NATIVE_TASK_ERRATA_25) {
     const form = "packages/vscode-extension/src/chat/elicitation-form.js";
     return reviewSpecsForTaskEdition(edition, NATIVE_TASK_ERRATA_24).map(

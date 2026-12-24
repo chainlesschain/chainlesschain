@@ -1,12 +1,12 @@
 # ChainlessChain 设计文档网站
 
-## 当前公开版本（2026-12-23）
+## 当前公开版本（2026-12-25）
 
-CLI **0.166.197** 已在 npm 发布。[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) 推荐 CLI **0.166.197**。[JetBrains **0.4.247**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746) 推荐 CLI **0.166.197**。两个插件的公开版本均已核验。[JetBrains 发行记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace 本次未发布。 CLI CI 和 CLI Strict Sandbox 均通过发行提交的 Linux 与 Windows 门禁。按仓库发布规则记录 macOS 容量延后检查。
+CLI **0.166.198** 已在 npm 发布。[Open VSX **0.37.234**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.234) 推荐 CLI **0.166.198**。[JetBrains **0.4.248**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1241632) 推荐 CLI **0.166.198**。两个 IDE 的公开安装包均已核验。[JetBrains 发行记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) Microsoft Marketplace 本次未发布。 CLI CI 和 CLI Strict Sandbox 均通过发行提交的 Linux 与 Windows 门禁，npm 门禁回执记录 macOS 容量延后检查。
 
-从上次完整 36+9 选取的 22 个首稿失败样本，冻结候选 0.166.196 的复测首稿 6/22，最多三修累计 21/22。未获首稿评分 0 项，尚待修正判定 0 项，外部中断 21 次独立记录。后续工具修复通过原始轨迹回放和独立真实模型小测试验证。
+最后一轮失败任务揭示普通有界回读被截断及草稿复检反馈不足。CLI 允许完成同版本、已送达且可安全投递的精确余页；源码容器无法在剩余范围内投递时提示被阻塞的行段。预检明确指导验证正例实际到达目标实现和负例的可观察结果，两个 IDE 同步显示该说明。 此前冻结 CLI 0.166.196 的 22 题复测为首稿 6/22、三修累计 21/22；本版工程修复采用原始工件回放和回归测试验证，尚未在新发行包上进行完整 36+9。
 
-[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-23-197.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-23-197.html) · [发行工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/51205006163) · [复测证据](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli-ide/evidence/verify01-retest-20261222/README.md)
+[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-24-198.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-24-198.html) · [发行工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/51634811392) · [复测与产品修复](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli-ide/evidence/verify01-retest-20261222/cli-tool-fixes.md)
 
 ## 2026-12-10 网站与文档同步
 

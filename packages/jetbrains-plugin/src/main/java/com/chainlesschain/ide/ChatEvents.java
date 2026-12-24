@@ -237,6 +237,8 @@ public final class ChatEvents {
                 && isCount(expected) && isCount(actual)) {
             detail += " Expected length " + expected.longValue() + ", got " + actual.longValue() + ".";
         }
+        if ("CANDIDATE_BEHAVIOR_NOT_DETECTED".equals(code))
+            detail = " Verify that the positive fixture reaches the intended behavior, then check the corresponding negative control for a distinct observable result.";
         return Map.of("kind", "info", "text", "Candidate preflight: " + reason + " at " + path + line
                 + "." + detail + " Independent acceptance is pending.");
     }

@@ -1320,6 +1320,51 @@ describe("ReadFileLoopGuard recovery", () => {
     },
   );
 
+  it("completes the clipped last ordinary context restore within its original request", () => {
+    const { guard, read } = fixture({ maxChars: 16000 });
+    const file = "/work/report.md";
+    const text = Array.from(
+      { length: 195 },
+      (_, i) => `line ${i + 1}: ${"x".repeat(40)}`,
+    ).join("\n");
+    const observe = (page) =>
+      guard.observeVisibleMessages([{ role: "tool", content: page }]);
+    guard.observeVisibleMessages([]);
+    guard.invalidateFile(file, "v1");
+    for (const args of [
+      {},
+      { offset: 44, limit: 80 },
+      { offset: 113, limit: 80 },
+    ]) {
+      observe(read(args, text));
+      guard.observeVisibleMessages([]);
+    }
+    const args = { offset: 1, limit: 65, encoding: "utf8" };
+    const maxChars =
+      2048 +
+      JSON.stringify(text.split("\n").slice(0, 42).join("\n") + "\n").length;
+    const cut = read(args, text, "v1", maxChars);
+    expect(cut.readRecovery.action).toBe("context-restore");
+    expect(cut.range.endLine).toBe(42);
+    expect(cut.nextRead).toMatchObject({
+      offset: 43,
+      limit: 23,
+      fileVersion: "v1",
+    });
+    expect(cut.readProgress.nextReadPaused).toBeUndefined();
+    expect(guard.canFollowVisiblePage(file, cut.nextRead)).toBe(false);
+    observe({ ...cut, content: "changed" });
+    expect(guard.canFollowVisiblePage(file, cut.nextRead)).toBe(false);
+    observe(cut);
+    expect(guard.canFollowVisiblePage(file, cut.nextRead)).toBe(true);
+    expect(
+      guard.canFollowVisiblePage(file, { ...cut.nextRead, limit: 24 }),
+    ).toBe(false);
+    const tail = read(cut.nextRead, text);
+    expect(tail.content).toBe(text.split("\n").slice(42, 65).join("\n"));
+    expect(guard.canFollowVisiblePage(file, cut.nextRead)).toBe(false);
+  });
+
   it("does not register a saved prefix without a file version", () => {
     const { guard } = fixture();
     const path = "/work/report.md";
@@ -2301,7 +2346,7 @@ describe("ReadFileLoopGuard recovery", () => {
     { lines: 117, limit: 58, end: 58, maxChars: 20000 },
     { lines: 241, limit: 80, end: 57, maxChars: 2048 + 2 + 57 * 52 },
   ])(
-    "does not recommend a blocked cursor after restoring lines 1–$end",
+    "keeps a restored page within its authorized range after lines 1–$end",
     ({ lines, limit, end, maxChars }) => {
       const { guard, read } = fixture({ maxChars: 20000 });
       const source = Array(lines).fill("x".repeat(50)).join("\n");
@@ -2324,10 +2369,27 @@ describe("ReadFileLoopGuard recovery", () => {
         readProgress: { newContent: false },
       });
       expect(guard.canContinue(file, next)).toBe(false);
-      expect(restored.nextRead).toMatchObject(next);
-      expect(restored.readProgress.nextReadPaused).toBe(true);
-      expect(restored.hint).toContain("paused during recovery");
-      show(restored);
+      if (end < limit) {
+        expect(restored.nextRead).toMatchObject({
+          ...next,
+          limit: limit - end,
+        });
+        expect(restored.readProgress.nextReadPaused).toBeUndefined();
+        guard.observeVisibleMessages([{ role: "tool", content: restored }]);
+        expect(guard.canFollowVisiblePage(file, restored.nextRead)).toBe(true);
+        const tail = read(restored.nextRead, source);
+        expect(tail.range).toMatchObject({
+          startLine: end + 1,
+          endLine: limit,
+        });
+        expect(guard.canFollowVisiblePage(file, restored.nextRead)).toBe(false);
+        show(tail);
+      } else {
+        expect(restored.nextRead).toMatchObject(next);
+        expect(restored.readProgress.nextReadPaused).toBe(true);
+        expect(restored.hint).toContain("paused during recovery");
+        show(restored);
+      }
       expect(guard.canContinue(file, next)).toBe(false);
 
       const fresh = read(args, source, "v2", maxChars);

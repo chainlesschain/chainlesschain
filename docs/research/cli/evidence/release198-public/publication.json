@@ -1,0 +1,37 @@
+{
+  "version": "0.166.198",
+  "tag": "v-npm-0-166-198",
+  "commit": "fdc8c4afde7e00df797e7539dee9b1fbeaa848c4",
+  "npmRun": 51634811392,
+  "npmWorkflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/51634811392",
+  "registryLatest": "0.166.198",
+  "tarball": "https://registry.npmjs.org/chainlesschain/-/chainlesschain-0.166.198.tgz",
+  "archiveBytes": 9844588,
+  "archiveSha256": "c0ec5197a52158a2c780498188975c40edafb139b448dbb03fec4eed9e39eff4",
+  "integrity": "sha512-bgWsvsm3Ml3MqhM+XeR8Z41CnN0kH4KYFhaXK5OChWSbrVDnPnhRBAwNBTAeQsq9ET2M4Rk+aSXcX9iZbmimGQ==",
+  "gateArtifact": "cli-release-gate.json",
+  "provenance": "chainlesschain-npm-provenance.json",
+  "packageArtifact": "chainlesschain-release.json",
+  "npmChildInstall": "cli-public-child-install.json",
+  "childrenVerified": "workspace-child-readback.json",
+  "verifiedChildCount": 13,
+  "pairedIdeVersions": {
+    "vsCode": {
+      "version": "0.37.234",
+      "recommendedCliVersion": "0.166.198",
+      "commit": "be1f63a5c64afe7330fcc78ea13d2bfb59913318",
+      "workflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/51638521540",
+      "publicStatus": "ready"
+    },
+    "jetBrains": {
+      "version": "0.4.248",
+      "recommendedCliVersion": "0.166.198",
+      "commit": "be1f63a5c64afe7330fcc78ea13d2bfb59913318",
+      "workflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667",
+      "publicStatus": "ready",
+      "publicVersion": "0.4.248",
+      "updateId": 1241632
+    }
+  },
+  "localRegistryInstall": "local-registry-install.json"
+}

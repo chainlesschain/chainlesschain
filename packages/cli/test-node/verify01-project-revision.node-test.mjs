@@ -36,6 +36,7 @@ import {
   NATIVE_TASK_ERRATA_23,
   NATIVE_TASK_ERRATA_24,
   NATIVE_TASK_ERRATA_25,
+  NATIVE_TASK_ERRATA_26,
 } from "../scripts/verify01-project-revision.mjs";
 import {
   createLkProjectRevision,
@@ -1730,6 +1731,51 @@ test("each errata changes only its selected assignments and first runs and keeps
     "verify-28",
     "first-run-darwin-vscode",
   ]);
+  const revisionTwentySix =
+    root +
+    "/verify01-project-revisions/2026-12-24-lk-task-edition-2-errata-26.json";
+  const errataTwentySix = loadNativeProjectRevision({
+    ...options,
+    revisionFile: revisionTwentySix,
+  });
+  assert.deepEqual(allocation(errataTwentySix), allocation(errataTwentyFive));
+  assert.notEqual(errataTwentySix.planDigest, errataTwentyFive.planDigest);
+  const specsTwentySix = reviewSpecsForTaskEdition(
+    NATIVE_TASK_EDITION_2,
+    NATIVE_TASK_ERRATA_26,
+  );
+  assert.deepEqual(specsTwentySix, specsTwentyFive);
+  const profile26 = structuredClone(profile25);
+  profile26.cohort.taskErrata = NATIVE_TASK_ERRATA_26;
+  profile26.cohort.taskReviewDigest =
+    errataTwentySix.revisionBinding.taskReviewDigest;
+  profile26.cohort.projectSelection = revisionTwentySix;
+  profile26.prepublication.comparisonProject.planDigest =
+    errataTwentySix.planDigest;
+  assertNativeTaskEditionPair(profile26, errataTwentySix.revisionBinding);
+  assert.throws(() =>
+    assertNativeTaskEditionPair(profile25, errataTwentySix.revisionBinding),
+  );
+  const changed26 = [];
+  for (const sample of errataTwentySix.plan.samples) {
+    const before = promptFor(
+      errataTwentyFive,
+      profile25,
+      sample,
+      specsTwentyFive,
+    );
+    const after = promptFor(errataTwentySix, profile26, sample, specsTwentySix);
+    if (before === after) continue;
+    changed26.push(sample.id);
+    assert.match(after, /第一条被排除的消息必须是用户消息/u);
+    assert.match(after, /历史凭据非空/u);
+    assert.match(after, /non-null history capability/u);
+    assert.doesNotMatch(
+      after,
+      /hide-branch-local-messages|include-parent-history-beyond-cutoff/u,
+    );
+  }
+  assert.deepEqual(changed26, ["verify-08", "first-run-darwin-vscode"]);
   for (const [target, flags] of [
     [errataFour, ["--edition-two-errata-four"]],
     [errataFive, ["--edition-two-errata-five"]],
@@ -1752,6 +1798,7 @@ test("each errata changes only its selected assignments and first runs and keeps
     [errataTwentyThree, ["--edition-two-errata-twenty-three"]],
     [errataTwentyFour, ["--edition-two-errata-twenty-four"]],
     [errataTwentyFive, ["--edition-two-errata-twenty-five"]],
+    [errataTwentySix, ["--edition-two-errata-twenty-six"]],
   ]) {
     const output = fixture(t).file;
     const generated = spawnSync(

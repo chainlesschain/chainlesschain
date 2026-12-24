@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - cc CLI 0.166.198 (candidate, 2026-12-24)
+
+- Finish the exact remaining lines of a clipped final ordinary review only when the source can be safely delivered within the authorized range. Identify the blocked source range when a complete excerpt cannot fit.
+- Preserve actionable public preflight feedback after a draft recheck. Guide the agent to verify that positive fixtures reach the target implementation and that negative controls exercise a distinct result.
+- Show the testing guidance consistently in VS Code and JetBrains. Clarify the public transcript-history fixture and retain the previous independent acceptance records.
+
 ### Fixed - cc CLI 0.166.197 (candidate, 2026-12-23)
 
 - Preserve versioned file-read boundaries, complete JSON records, and bounded continuations when a saved draft or edit readback is clipped.

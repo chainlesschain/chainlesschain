@@ -76,6 +76,7 @@ class ChatEventsTest {
                 {"CANDIDATE_EXECUTION_FAILED", "lk-account-response-argument", "Pass the LK response object as the second argument to normalizeLkAccountPart(kind, data)."},
                 {"CANDIDATE_EXECUTION_FAILED", "lk-pricing-response-shape", "The LK pricing response needs a channel_groups array."},
                 {"TEST_LOAD_FAILED", "unexpected-resolution", ""},
+                {"CANDIDATE_BEHAVIOR_NOT_DETECTED", "private runner text", "Verify that the positive fixture reaches the intended behavior, then check the corresponding negative control for a distinct observable result."},
                 {"CANDIDATE_EXECUTION_FAILED", "private runner text", ""}
         };
         for (String[] sample : cases) {
@@ -86,6 +87,7 @@ class ChatEventsTest {
             String label = switch (sample[0]) {
                 case "CANDIDATE_EXECUTION_FAILED" -> "Test execution failed";
                 case "CANDIDATE_ASSERTION_FAILED" -> "Assertion failed";
+                case "CANDIDATE_BEHAVIOR_NOT_DETECTED" -> "Tests missed a behavior change";
                 default -> "Test load failed";
             };
             assertEquals("Candidate preflight: " + label + " at tests/admission.js:45. "

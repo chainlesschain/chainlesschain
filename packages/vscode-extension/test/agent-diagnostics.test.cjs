@@ -150,6 +150,11 @@ test("the chat panel shows public preflight reasons for the matching failure typ
       "The LK pricing response needs a channel_groups array.",
     ],
     ["TEST_LOAD_FAILED", "unexpected-resolution", ""],
+    [
+      "CANDIDATE_BEHAVIOR_NOT_DETECTED",
+      "private runner text",
+      "Verify that the positive fixture reaches the intended behavior, then check the corresponding negative control for a distinct observable result.",
+    ],
     ["CANDIDATE_EXECUTION_FAILED", "private runner text", ""],
   ];
   for (const [code, reason, explanation] of cases) {

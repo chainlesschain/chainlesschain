@@ -1,5 +1,15 @@
 # chainlesschain CLI
 
+## CLI 0.166.198
+
+Install with `npm i -g chainlesschain@0.166.198 --registry https://registry.npmjs.org`. Node.js 22.12.0 or later is required. Run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.198)
+
+[Open VSX **0.37.234**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.234) recommends CLI **0.166.198**. [JetBrains **0.4.248**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1241632) recommends CLI **0.166.198**. Both public IDE archives were verified. [JetBrains release](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) Microsoft Marketplace is deferred.
+
+Bounded readback can finish a clipped final review when the exact remaining lines can be safely delivered. A blocked source range is identified explicitly. Draft rechecks retain actionable public preflight feedback, and both IDEs explain how to verify the positive fixture and corresponding negative control. CLI CI and CLI Strict Sandbox passed the exact-release Linux and Windows gates. The npm gate records macOS hosted-capacity deferral. The frozen 0.166.196 candidate retest scored 6/22 on the first pass and 21/22 after up to three corrections. This release was checked through archived-trigger replays and engineering regressions; a new full 36+9 campaign has not run.
+
+Automatic promotion remains **NOT_PAID_READY / NOT_ADMITTED / HOLD**. [Engineering evidence](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli-ide/evidence/verify01-retest-20261222/cli-tool-fixes.md) · [Release evidence](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release198-public/publication.json) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-24-198.html)
+
 ## CLI 0.166.197
 
 Install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`. Node.js 22.12.0 or later is required. Run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.197)

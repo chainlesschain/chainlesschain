@@ -1,0 +1,24 @@
+{
+  "commit": "be1f63a5c64afe7330fcc78ea13d2bfb59913318",
+  "tag": "ide-jetbrains-v0.4.248",
+  "workflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667",
+  "attempt": 1,
+  "artifactId": 17793136617,
+  "archiveBytes": 1661381,
+  "archiveSha256": "135a4cfaa212ab4bed90c573c53e7d6b65226f2b8798c20b286797ad41475dfb",
+  "pluginId": "com.chainlesschain.ide",
+  "version": "0.4.248",
+  "recommendedCliVersion": "0.166.198",
+  "uploadJob": "https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667/job/159639476391",
+  "upload": "success",
+  "checkedAt": "2026-12-24T19:10:21.250403+00:00",
+  "marketplace": {
+    "channel": "jetbrains",
+    "endpoint": "https://plugins.jetbrains.com/api/plugins/32208/updates",
+    "status": "ready",
+    "version": "0.4.248",
+    "approve": true,
+    "listed": true,
+    "hidden": false
+  }
+}

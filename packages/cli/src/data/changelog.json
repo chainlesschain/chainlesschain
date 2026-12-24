@@ -3,6 +3,19 @@
   "releases": [
     {
       "productVersion": null,
+      "cliVersion": "0.166.198",
+      "cliVersions": ["0.166.198"],
+      "date": "2026-12-24",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.198 (candidate, 2026-12-24)",
+          "body": "- Finish the exact remaining lines of a clipped final ordinary review only when the source can be safely delivered within the authorized range. Identify the blocked source range when a complete excerpt cannot fit.\n- Preserve actionable public preflight feedback after a draft recheck. Guide the agent to verify that positive fixtures reach the target implementation and that negative controls exercise a distinct result.\n- Show the testing guidance consistently in VS Code and JetBrains. Clarify the public transcript-history fixture and retain the previous independent acceptance records."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
       "cliVersion": "0.166.197",
       "cliVersions": ["0.166.197"],
       "date": "2026-12-23",
