@@ -6,7 +6,7 @@ Version 0.4.248 targets CLI 0.166.198 and adds actionable behavior-coverage pref
 
 ## Release compatibility
 
-Plugin **0.4.247** is the current public release and recommends `chainlesschain@0.166.197`. Install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`, restart the IDE, and run `cc doctor`. [Release](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-23-197.html)
+Plugin **0.4.248** is the current release candidate and recommends `chainlesschain@0.166.198` once the CLI publication is verified. Restart the IDE after upgrading and run `cc doctor`.
 
 ## Marketplace availability
 
