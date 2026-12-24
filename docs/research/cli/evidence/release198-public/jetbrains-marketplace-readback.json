@@ -1,0 +1,20 @@
+{
+  "version": "0.4.247",
+  "updateId": 1240746,
+  "checkedAt": "2026-12-24T18:48:26.144936+00:00",
+  "recommendedCliVersion": "0.166.197",
+  "sourceCommit": "38d3d5180ef912d598f9d909b43fb4d02755fd91",
+  "publicStatus": "ready",
+  "approved": true,
+  "listed": true,
+  "download": "https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746",
+  "officialArchiveSha256": "3845931a034b29bb8854a14b7a8278bd8c25446ceb51cc21a6745fb337acd548",
+  "marketplaceArchiveSha256": "360daaa694e281374da78090106f3c16ac77009c046a294c64014fb41034d843",
+  "officialBytes": 1661577,
+  "marketplaceBytes": 1667237,
+  "entryHashes": {
+    "chainlesschain-ide-bridge/lib/chainlesschain-ide-bridge-0.4.247.jar": "488a246613128e6cefcf54d8aeb70e1185334ea13703a84424a8eeb3ee469896",
+    "chainlesschain-ide-bridge/lib/chainlesschain-ide-bridge-0.4.247-searchableOptions.jar": "03dd7bae627f6d6cf7aba874dbd5018b3384a61388f8cb8846ee215f282f02ac"
+  },
+  "entryContentMatches": true
+}

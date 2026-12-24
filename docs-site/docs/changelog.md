@@ -1,5 +1,9 @@
 # 更新日志
 
+## 2026-12-25 CLI 0.166.198
+
+最后一轮失败任务揭示普通有界回读被截断及草稿复检反馈不足。CLI 允许完成同版本、已送达且可安全投递的精确余页；源码容器无法在剩余范围内投递时提示被阻塞的行段。预检明确指导验证正例实际到达目标实现和负例的可观察结果，两个 IDE 同步显示该说明。 [Open VSX **0.37.234**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.234) 推荐 CLI **0.166.198**。[JetBrains **0.4.247**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746) 推荐 CLI **0.166.197**。JetBrains 0.4.248 已完成上传，等待商店公开核验。[上传记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) Microsoft Marketplace 本次未发布。 [升级指南](./chainlesschain/cli-update-2026-12-24-198) · [发行工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/51634811392)
+
 ## 2026-12-23 CLI 0.166.197
 
 改进版本绑定的文件读回、JSON 分页、编辑失败缩进定位、审批中断状态与草稿预检反馈。[Open VSX **0.37.233**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.233) 推荐 CLI **0.166.197**。[JetBrains **0.4.247**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746) 推荐 CLI **0.166.197**。两个插件的公开版本均已核验。[JetBrains 发行记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51211402038) Microsoft Marketplace 本次未发布。 [升级指南](./chainlesschain/cli-update-2026-12-23-197) · [发行工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/51205006163)

@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "verifiedAt": "2026-12-24T17:31:04.815Z",
+  "repository": "chainlesschain/chainlesschain",
+  "sha": "fdc8c4afde7e00df797e7539dee9b1fbeaa848c4",
+  "gates": [
+    {
+      "workflow": "cli-ci.yml",
+      "name": "CLI CI",
+      "sha": "fdc8c4afde7e00df797e7539dee9b1fbeaa848c4",
+      "runId": 51613621415,
+      "runUrl": "https://github.com/chainlesschain/chainlesschain/actions/runs/51613621415",
+      "conclusion": "success",
+      "platforms": ["linux", "windows"],
+      "deferredPlatforms": ["macos"],
+      "deferredJobs": [
+        "test-macos",
+        "Test-only PM exploration recovery three-OS aggregate"
+      ]
+    },
+    {
+      "workflow": "cli-strict-sandbox.yml",
+      "name": "CLI Strict Sandbox",
+      "sha": "fdc8c4afde7e00df797e7539dee9b1fbeaa848c4",
+      "runId": 51613641840,
+      "runUrl": "https://github.com/chainlesschain/chainlesschain/actions/runs/51613641840",
+      "conclusion": "success",
+      "platforms": ["linux", "windows"],
+      "deferredPlatforms": ["macos"],
+      "deferredJobs": ["macOS native capability (macos-15)"]
+    }
+  ]
+}

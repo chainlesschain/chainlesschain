@@ -1,16 +1,12 @@
 # ChainlessChain IDE Bridge (JetBrains)
 
-## Next release candidate
-
-Version 0.4.248 targets CLI 0.166.198 and adds actionable behavior-coverage preflight guidance. Marketplace availability is verified separately.
-
 ## Release compatibility
 
-Plugin **0.4.248** is the current release candidate and recommends `chainlesschain@0.166.198` once the CLI publication is verified. Restart the IDE after upgrading and run `cc doctor`.
+Plugin **0.4.248** is the current release candidate and recommends `chainlesschain@0.166.198`. Bounded readback can finish a clipped final review when the exact remaining lines can be safely delivered. A blocked source range is identified explicitly. Draft rechecks retain actionable public preflight feedback, and both IDEs explain how to verify the positive fixture and corresponding negative control. [Release](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-24-198.html)
 
 ## Marketplace availability
 
-JetBrains **0.4.247** is publicly listed and downloadable, and its library payload matches the release artifact. [Download](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746)
+Current public JetBrains **0.4.247** recommends CLI **0.166.197**. [Download](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746).
 
 ## Git snapshot review in 0.4.246
 

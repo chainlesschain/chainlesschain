@@ -1,0 +1,102 @@
+{
+  "commit": "be1f63a5c64afe7330fcc78ea13d2bfb59913318",
+  "run": 51638539667,
+  "attempt": 1,
+  "jobs": [
+    {
+      "id": 159615182597,
+      "name": "Public IDE capability manifest (drift gate)",
+      "conclusion": "success"
+    },
+    {
+      "id": 159615502129,
+      "name": "Browser evidence (windows)",
+      "conclusion": "success"
+    },
+    {
+      "id": 159615502181,
+      "name": "Browser evidence (macos)",
+      "conclusion": "success"
+    },
+    {
+      "id": 159615502191,
+      "name": "JetBrains real host (macos-15-intel, 2025.2)",
+      "conclusion": "success"
+    },
+    {
+      "id": 159615502195,
+      "name": "Browser evidence (linux)",
+      "conclusion": "success"
+    },
+    {
+      "id": 159615502200,
+      "name": "JetBrains real host (windows-latest, 2024.2)",
+      "conclusion": "success"
+    },
+    {
+      "id": 159615502218,
+      "name": "JetBrains real host (macos-15-intel, 2024.2)",
+      "conclusion": "success"
+    },
+    {
+      "id": 159615502243,
+      "name": "JetBrains real host (windows-latest, 2025.2)",
+      "conclusion": "success"
+    },
+    {
+      "id": 159615502251,
+      "name": "JetBrains real host (ubuntu-latest, 2025.2)",
+      "conclusion": "success"
+    },
+    {
+      "id": 159615502258,
+      "name": "JetBrains real host (ubuntu-latest, 2024.2)",
+      "conclusion": "success"
+    },
+    {
+      "id": 159615505042,
+      "name": "VS Code extension (immutable candidate)",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 159615505896,
+      "name": "VS Code extension (macOS host gate)",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 159615506108,
+      "name": "VS Code Remote-SSH container (scoped trusted cell)",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 159615506466,
+      "name": "VS Code extension (Windows host gate)",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 159615507039,
+      "name": "IDE roadmap evidence (trusted scoped aggregate)",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 159618966125,
+      "name": "Browser evidence (three-OS required aggregate)",
+      "conclusion": "success"
+    },
+    {
+      "id": 159619744633,
+      "name": "VS Code extension (Linux host gate + publish)",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 159639476391,
+      "name": "JetBrains plugin (build + publish)",
+      "conclusion": "success"
+    },
+    {
+      "id": 159641657617,
+      "name": "JetBrains Marketplace (post-publish verification)",
+      "conclusion": "success"
+    }
+  ]
+}

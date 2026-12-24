@@ -1,0 +1,23 @@
+{
+  "version": "0.37.234",
+  "commit": "be1f63a5c64afe7330fcc78ea13d2bfb59913318",
+  "tag": "ide-vscode-v0.37.234",
+  "workflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/51638521540",
+  "attempt": 1,
+  "artifactId": 17788404005,
+  "bytes": 808697,
+  "recommendedCliVersion": "0.166.198",
+  "checkedAt": "2026-12-24T18:16:06.780Z",
+  "marketplace": {
+    "channel": "open-vsx",
+    "endpoint": "https://open-vsx.org/api/chainlesschain/chainlesschain-ide",
+    "status": "ready",
+    "version": "0.37.234",
+    "latest": "0.37.234",
+    "downloadable": true,
+    "listed": true,
+    "registryArchiveSha256": "bc9ff52f7074b361af09adebf7c223d583b4776de834617a8a1aa3dc86aa84f4",
+    "localArchiveSha256": "bc9ff52f7074b361af09adebf7c223d583b4776de834617a8a1aa3dc86aa84f4",
+    "contentSha256": "4ef0e039fdc2e0d8624818013abad0c7560bf3bd9f45e1553d7879dd8bf3c87b"
+  }
+}
