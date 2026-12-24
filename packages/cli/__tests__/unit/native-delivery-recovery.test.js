@@ -730,7 +730,12 @@ it.each(["cli", "vscode", "jetbrains"])(
       ],
       {
         "": failedDraft,
-        correction: { ...failedDraft, line: 36 },
+        correction: {
+          status: "candidate-failed",
+          code: "CANDIDATE_BEHAVIOR_NOT_DETECTED",
+          path: "test.js",
+          detail: "private operator detail",
+        },
         "final-1": { ...failedDraft, line: 46 },
         "final-2": { ...failedDraft, line: 65 },
         "final-3": { status: "passed" },
@@ -743,6 +748,11 @@ it.each(["cli", "vscode", "jetbrains"])(
       ["final-2", 66, draftDigest(saves[3])],
       ["final-3", 70, draftDigest(saves[4])],
     ]);
+    expect(draftHint(4)).toContain("proves it reached the intended behavior");
+    expect(draftHint(4)).toContain(
+      "fallback, early return or a different rejection path",
+    );
+    expect(draftHint(4)).not.toContain("private operator detail");
     expect(draftHint(7)).toContain('"line":46');
     expect(draftHint(11)).toContain('"line":65');
     expect(draftHint(11)).not.toContain('"line":46');

@@ -13,6 +13,7 @@ import {
   NATIVE_TASK_EDITION_2,
   NATIVE_TASK_ERRATA_24,
   NATIVE_TASK_ERRATA_25,
+  NATIVE_TASK_ERRATA_26,
   reviewSpecsForTaskEdition,
 } from "../scripts/verify01-review-specs.mjs";
 
@@ -45,6 +46,36 @@ async function observe() {
 
   const snapshot = store.readVerifiedMessages(parent);
   const head = store.findLatestEvent(parent, null).hash;
+  // The archived first-install draft retained a user message and dropped
+  // its assistant reply. That boundary returns no history capability, even
+  // though createBranchSession can successfully copy the same messages.
+  const invalidPrefix = snapshot.slice(0, 3);
+  assert.equal(snapshot[invalidPrefix.length].role, "assistant");
+  const copied = store.withSessionAuthorityTransaction(parent, head, (tx) =>
+    tx.readProjection(() =>
+      createSessionTranscriptBranchProjection(
+        parent,
+        invalidPrefix,
+        (history) => {
+          assert.equal(history, null);
+          return store.createBranchSession({
+            parentSessionId: parent,
+            branchSessionId: "invalid-cutoff-copy",
+            parentTurnId: "selected",
+            messages: invalidPrefix,
+            history,
+          });
+        },
+      ),
+    ),
+  );
+  assert.equal(copied.created, true);
+  assert.deepEqual(
+    readSessionTranscriptHistory("invalid-cutoff-copy").messages.map(
+      (row) => row.text,
+    ),
+    questions.slice(0, 3),
+  );
   const children = ["left", "right", "shorter"];
   const rejected = [];
   for (const child of children) {
@@ -88,7 +119,12 @@ if (process.argv[2] === "--probe-branch") {
     assert.equal(previous.mutants.length, 3);
     assert.equal(current.mutants.length, 4);
     assert.deepEqual(current.mutants.slice(0, 3), previous.mutants);
-    for (const errata of [NATIVE_TASK_ERRATA_24, NATIVE_TASK_ERRATA_25])
+    assert.deepEqual(spec(NATIVE_TASK_ERRATA_26), current);
+    for (const errata of [
+      NATIVE_TASK_ERRATA_24,
+      NATIVE_TASK_ERRATA_25,
+      NATIVE_TASK_ERRATA_26,
+    ])
       assert.deepEqual(
         candidatePreflightBehaviorSpec(
           "verify-08",

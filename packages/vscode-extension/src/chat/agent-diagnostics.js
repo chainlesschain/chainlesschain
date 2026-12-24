@@ -213,6 +213,9 @@ function candidateCheckNotice(event) {
     explanation = PREFLIGHT_EXECUTION_REASONS.get(issue.reason);
   if (issue.code === "CANDIDATE_ASSERTION_FAILED")
     explanation = PREFLIGHT_ASSERTION_REASONS.get(issue.reason);
+  if (issue.code === "CANDIDATE_BEHAVIOR_NOT_DETECTED")
+    explanation =
+      "Verify that the positive fixture reaches the intended behavior, then check the corresponding negative control for a distinct observable result.";
   const detail =
     issue.code === "CANDIDATE_ASSERTION_FAILED" &&
     [lengths?.expected, lengths?.actual].every(

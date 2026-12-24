@@ -283,6 +283,11 @@ test("signed draft feedback covers the public task while historical prompts stay
   const current = candidatePreflightPrompt(missing, { incremental: true });
   assert.match(current, /each requirement in the public task/u);
   assert.match(current, /an actual assertion in the saved draft/u);
+  assert.match(current, /proves it reached the intended behavior/u);
+  assert.match(
+    current,
+    /fallback, early return or a different rejection path/u,
+  );
   assert.match(current, /edit the current draft incrementally/u);
   assert.match(current, /Independent acceptance has not run/u);
   assert.doesNotMatch(current, /fix confirmed test issues once/u);

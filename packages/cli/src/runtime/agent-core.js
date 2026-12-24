@@ -16916,11 +16916,18 @@ export async function* agentLoop(messages, options) {
           correction?.passed === true;
         correctionIssue = correction?.issue;
         if (deliveryState && correction) {
+          const { candidatePreflightPrompt } = correctionIssue
+            ? await import("../lib/native-candidate-execution-preflight.js")
+            : {};
           draftFeedback = correctionIssue
             ? {
                 files: receipt.files,
                 issues: [correctionIssue],
-                prompt: `The revised files still failed preflight: ${JSON.stringify(correctionIssue)}. Check the public evidence before editing. Independent acceptance is pending.`,
+                prompt:
+                  "The revised files still failed preflight. " +
+                  candidatePreflightPrompt(correctionIssue, {
+                    incremental: true,
+                  }),
               }
             : draftFeedback?.passed
               ? draftFeedback
@@ -18005,7 +18012,10 @@ export async function* agentLoop(messages, options) {
           role: "system",
           content:
             "The operator checked the revised files and found a remaining failure. " +
-            JSON.stringify(correctionIssue) +
+            (deliveryState?.remainingPhysicalRequests > 1 &&
+            draftFeedback?.prompt
+              ? draftFeedback.prompt + " "
+              : JSON.stringify(correctionIssue)) +
             (deliveryState?.remainingPhysicalRequests === 1
               ? " Report the unresolved failure accurately. No edits are available."
               : lastCandidateCorrectionTurn

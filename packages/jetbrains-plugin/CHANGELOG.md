@@ -1,5 +1,10 @@
 # Changelog — ChainlessChain IDE Bridge (JetBrains)
 
+## [0.4.248] - 2026-12-24
+
+- Explain how to check positive fixtures and negative controls when test preflight misses a behavior change.
+- Recommend CLI 0.166.198 for bounded readback continuation and improved preflight feedback.
+
 ## [0.4.247] - 2026-12-23
 
 - Show incomplete directory searches and retained result counts in chat.

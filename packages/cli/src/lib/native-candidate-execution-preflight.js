@@ -261,7 +261,7 @@ export function candidatePreflightPrompt(issue, { incremental = false } = {}) {
         ? ` ${hints[issue.reason]}`
         : issue.code === "CANDIDATE_BEHAVIOR_NOT_DETECTED"
           ? (incremental
-              ? " Compare each requirement in the public task with an actual assertion in the saved draft. Add a missing case before refining existing ones. For each independent behavior, contrast a working fixture with a single deliberate change."
+              ? " Compare each requirement in the public task with an actual assertion in the saved draft. Trace the positive fixture through the public API and assert the result that proves it reached the intended behavior, including any required nonempty value or capability. Check for fallback, early return or a different rejection path before adding more cases. Repair an ineffective existing fixture or add a missing case. For each independent behavior, contrast a working fixture with a single deliberate change."
               : " Build a working positive fixture and one distinct negative control from the public task.") +
             " Compute expected results independently from the implementation under test and verify that the inputs produce observably different outcomes."
           : "";

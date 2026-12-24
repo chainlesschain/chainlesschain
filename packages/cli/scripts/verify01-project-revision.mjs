@@ -28,6 +28,7 @@ import {
   NATIVE_TASK_ERRATA_23,
   NATIVE_TASK_ERRATA_24,
   NATIVE_TASK_ERRATA_25,
+  NATIVE_TASK_ERRATA_26,
   reviewSpecsForTaskEdition,
 } from "./verify01-review-specs.mjs";
 export {
@@ -52,6 +53,7 @@ export {
   NATIVE_TASK_ERRATA_23,
   NATIVE_TASK_ERRATA_24,
   NATIVE_TASK_ERRATA_25,
+  NATIVE_TASK_ERRATA_26,
 };
 export const NATIVE_TASK_ERRATA_1 = "native-maintenance-36plus9/v2-errata-1";
 export const NATIVE_TASK_ERRATA_2 = "native-maintenance-36plus9/v2-errata-2";
@@ -432,6 +434,13 @@ const taskErrata25 = {
   ),
 };
 
+const taskErrata26 = {
+  ...taskErrata25,
+  "verify-08":
+    taskErrata25["verify-08"] +
+    "严格前缀须来自父会话已验证的消息序列，第一条被排除的消息必须是用户消息。先断言公开投影交给回调的历史凭据非空，再使用该凭据创建分支。空凭据也可能创建只复制消息的普通分支，因此仅凭创建成功或正文相符不足以证明历史恢复。对匹配父会话与跨父会话的对照同样先验证凭据有效。",
+};
+
 const additionalSources15 = {
   "verify-01": ["llm-channel-presets.js", "lk-model-catalog.json"],
   "verify-02": ["lk-model-catalog.json"],
@@ -466,6 +475,7 @@ export function isUnattendedTaskErrata(errata) {
     NATIVE_TASK_ERRATA_23,
     NATIVE_TASK_ERRATA_24,
     NATIVE_TASK_ERRATA_25,
+    NATIVE_TASK_ERRATA_26,
   ].includes(errata);
 }
 
@@ -516,6 +526,7 @@ const taskRequirements = new Map([
   [NATIVE_TASK_ERRATA_23, taskErrata23],
   [NATIVE_TASK_ERRATA_24, taskErrata24],
   [NATIVE_TASK_ERRATA_25, taskErrata25],
+  [NATIVE_TASK_ERRATA_26, taskErrata26],
 ]);
 
 function applyNativeTaskEdition(task, errata) {
@@ -524,9 +535,13 @@ function applyNativeTaskEdition(task, errata) {
   if (unattended) task.taskErrata = errata;
   if (additionalSourcePaths[task.id])
     task.sourcePaths.push(...additionalSourcePaths[task.id]);
-  if (errata === NATIVE_TASK_ERRATA_25 && task.id === "verify-08")
+  const revisedBranchAndForm = [
+    NATIVE_TASK_ERRATA_25,
+    NATIVE_TASK_ERRATA_26,
+  ].includes(errata);
+  if (revisedBranchAndForm && task.id === "verify-08")
     task.sourcePaths.push("packages/cli/src/lib/session-transcript-history.js");
-  if (errata === NATIVE_TASK_ERRATA_25 && task.id === "verify-28")
+  if (revisedBranchAndForm && task.id === "verify-28")
     task.sourcePaths.push(
       "packages/vscode-extension/src/chat/elicitation-form.js",
     );
@@ -536,6 +551,7 @@ function applyNativeTaskEdition(task, errata) {
     NATIVE_TASK_ERRATA_23,
     NATIVE_TASK_ERRATA_24,
     NATIVE_TASK_ERRATA_25,
+    NATIVE_TASK_ERRATA_26,
   ].includes(errata);
   if (revisedDraftPersistence && task.id === "verify-27")
     task.sourcePaths.push("packages/vscode-extension/src/chat/draft-store.js");
@@ -559,6 +575,7 @@ function applyNativeTaskEdition(task, errata) {
     NATIVE_TASK_ERRATA_23,
     NATIVE_TASK_ERRATA_24,
     NATIVE_TASK_ERRATA_25,
+    NATIVE_TASK_ERRATA_26,
   ].includes(errata);
   if (lkBilling)
     for (const file of additionalSources15[task.id] ?? [])

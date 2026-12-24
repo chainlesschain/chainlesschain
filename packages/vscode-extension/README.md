@@ -2,6 +2,10 @@
 
 ChainlessChain agent workspace for VS Code-compatible editors with streaming chat, inline assistance, governed review, sessions, automation, and a localhost MCP bridge.
 
+## Next release candidate
+
+Version 0.37.234 targets CLI 0.166.198 and adds actionable behavior-coverage preflight guidance. Public pairing and download details appear in the current release section after publication.
+
 ## Release pairing
 
 Version **0.37.233** recommends CLI **0.166.197**. Install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`.

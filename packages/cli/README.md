@@ -1,5 +1,9 @@
 # chainlesschain CLI
 
+## CLI 0.166.198 release candidate
+
+The candidate improves bounded readback continuation and public test-preflight feedback. The configured release gates and registry readback determine its publication status. Open VSX 0.37.234 and JetBrains 0.4.248 target this version. [Engineering evidence](../../docs/research/cli-ide/evidence/verify01-retest-20261222/cli-tool-fixes.md)
+
 ## CLI 0.166.197
 
 Install with `npm i -g chainlesschain@0.166.197 --registry https://registry.npmjs.org`. Node.js 22.12.0 or later is required. Run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.197)

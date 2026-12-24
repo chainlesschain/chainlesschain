@@ -823,7 +823,7 @@ export class ReadFileLoopGuard {
     return this.searchReadCursors.has(cursorKey(filePath, args));
   }
 
-  // A character cap can split the last permitted saved-file readback.
+  // A character cap can split a permitted bounded readback.
   // Its remainder is valid only while the actual first page is visible.
   savedReadTail(filePath, args) {
     const entry = this.progress.get(keyFor(filePath, args));
@@ -1391,7 +1391,8 @@ export class ReadFileLoopGuard {
       // Retained excerpts can reappear alongside the recovery hint. Honor
       // the one exact section already reserved, then consume it as usual.
       const reserved = savedReadback && this.savedReadbacks.get(key)?.section;
-      if (savedReadback && !independentRestore) this.savedReadbacks.delete(key);
+      if (savedReadback && !finishingSaved && !independentRestore)
+        this.savedReadbacks.delete(key);
       const restoreSaved =
         savedReadback &&
         !independentRestore &&
@@ -1435,14 +1436,45 @@ export class ReadFileLoopGuard {
       ) {
         // Split a single authorized readback at a complete line. Never
         // extend the requested range. Every clipped tail must get shorter.
-        if (restoreSaved)
-          entry.savedTail = clippedReadTail(page, args, fileVersion);
         if (finishReview) {
           entry.finishedReview = true;
           delete entry.clippedReview;
         } else if (!restoreSaved) {
           entry.rereads.set(fingerprint, page.range);
           reread = fingerprint;
+        }
+        // The last ordinary context-restoration slot can also be clipped.
+        // Preserve its exact remaining lines with the same visible-page
+        // proof used for a reserved saved-file readback.
+        if (restoreSaved) {
+          entry.savedTail = clippedReadTail(page, args, fileVersion);
+        } else if (
+          restoring &&
+          reread &&
+          entry.rereads.size === 3 &&
+          boundedSection(args.offset, args.limit) &&
+          !args.hashed &&
+          !args.raw &&
+          (args.column ?? 1) === 1
+        ) {
+          const proposed = { ...page };
+          const tail = clippedReadTail(proposed, args, fileVersion);
+          if (tail) {
+            const remainder = readPage(tail.cursor);
+            const start = tail.cursor.offset;
+            const end = start + tail.cursor.limit - 1;
+            if (
+              remainder.range?.startLine === start &&
+              remainder.range.endLine <= end &&
+              remainder.readSpan &&
+              !wouldOmitReadFileContent(remainder)
+            ) {
+              page.nextRead = proposed.nextRead;
+              entry.savedTail = tail;
+            } else {
+              page.recoveryBlockedRange = { startLine: start, endLine: end };
+            }
+          }
         }
         page.readRecovery = {
           action: restoring ? "context-restore" : "targeted-review",
@@ -1757,7 +1789,9 @@ export class ReadFileLoopGuard {
       return {
         ...page,
         readProgress: { newContent: false, nextReadPaused: true },
-        hint: "This version was already delivered. nextRead marks the page boundary but this read would be paused during recovery. Use visible evidence or a focused search for a missing detail.",
+        hint: page.recoveryBlockedRange
+          ? `The remaining lines ${page.recoveryBlockedRange.startLine}-${page.recoveryBlockedRange.endLine} cannot be delivered as a complete source excerpt within this bounded recovery read. Use a focused search for a symbol or test description in that region. nextRead is paused.`
+          : "This version was already delivered. nextRead marks the page boundary but this read would be paused during recovery. Use visible evidence or a focused search for a missing detail.",
       };
     }
     return {

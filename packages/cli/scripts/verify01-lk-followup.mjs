@@ -31,6 +31,7 @@ import {
   NATIVE_TASK_ERRATA_23,
   NATIVE_TASK_ERRATA_24,
   NATIVE_TASK_ERRATA_25,
+  NATIVE_TASK_ERRATA_26,
   isUnattendedTaskErrata,
 } from "./verify01-project-revision.mjs";
 import {
@@ -754,6 +755,17 @@ guidanceByErrata.set(NATIVE_TASK_ERRATA_25, {
   },
 });
 
+const guidanceErrata25 = guidanceByErrata.get(NATIVE_TASK_ERRATA_25);
+guidanceByErrata.set(NATIVE_TASK_ERRATA_26, {
+  ...guidanceErrata25,
+  "verify-08": {
+    ...guidanceErrata25["verify-08"],
+    deliveryFixture:
+      guidanceErrata25["verify-08"].deliveryFixture +
+      " The first excluded message must be a user message. Assert that the projection callback receives a non-null history capability before creating each history-backed branch. A successful creation with null history can merely copy the supplied messages, so matching message text alone cannot establish the projection path.",
+  },
+});
+
 export function lkFollowupGuidance(manifest, provider, taskId, sampleKind) {
   if (!lkFollowupBudgets(manifest, provider)) return "";
   const updated = guidanceByErrata.get(manifest.cohort?.taskErrata)?.[taskId];
@@ -950,6 +962,7 @@ if (
       "edition-two-errata-twenty-three": { type: "boolean", default: false },
       "edition-two-errata-twenty-four": { type: "boolean", default: false },
       "edition-two-errata-twenty-five": { type: "boolean", default: false },
+      "edition-two-errata-twenty-six": { type: "boolean", default: false },
     },
   });
   const base = new URL(
@@ -984,6 +997,7 @@ if (
     "edition-two-errata-twenty-three": NATIVE_TASK_ERRATA_23,
     "edition-two-errata-twenty-four": NATIVE_TASK_ERRATA_24,
     "edition-two-errata-twenty-five": NATIVE_TASK_ERRATA_25,
+    "edition-two-errata-twenty-six": NATIVE_TASK_ERRATA_26,
   };
   const selected = Object.keys(editionFlags).filter((flag) => values[flag]);
   assert.ok(selected.length <= 1, "select only one edition");
