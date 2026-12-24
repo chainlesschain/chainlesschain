@@ -19,7 +19,7 @@
 
 CLI 0.166.198 使用发行提交 `fdc8c4afde7e00df797e7539dee9b1fbeaa848c4`。IDE 使用发行提交 `be1f63a5c64afe7330fcc78ea13d2bfb59913318`。CLI CI 和 CLI Strict Sandbox 均通过发行提交的 Linux 与 Windows 门禁，npm 门禁回执记录 macOS 容量延后检查。
 
-[Open VSX **0.37.234**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.234) 推荐 CLI **0.166.198**。[JetBrains **0.4.247**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746) 推荐 CLI **0.166.197**。JetBrains 0.4.248 已完成上传，等待商店公开核验。[上传记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) Microsoft Marketplace 本次未发布。
+[Open VSX **0.37.234**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.234) 推荐 CLI **0.166.198**。[JetBrains **0.4.248**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1241632) 推荐 CLI **0.166.198**。两个 IDE 的公开安装包均已核验。[JetBrains 发行记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) Microsoft Marketplace 本次未发布。
 
 [发行记录](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli/evidence/release198-public/publication.json) · [npm 工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/51634811392) · [VS Code 工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/51638521540) · [JetBrains 工作流](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) · [VERIFY01 修复与回放](https://github.com/longfa/chainlesschain/blob/main/docs/research/cli-ide/evidence/verify01-retest-20261222/cli-tool-fixes.md)
 

@@ -28,8 +28,9 @@
       "recommendedCliVersion": "0.166.198",
       "commit": "be1f63a5c64afe7330fcc78ea13d2bfb59913318",
       "workflow": "https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667",
-      "publicStatus": "pending",
-      "publicVersion": "0.4.247"
+      "publicStatus": "ready",
+      "publicVersion": "0.4.248",
+      "updateId": 1241632
     }
   },
   "localRegistryInstall": "local-registry-install.json"

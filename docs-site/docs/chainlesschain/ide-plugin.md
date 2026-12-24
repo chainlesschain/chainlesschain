@@ -2,7 +2,7 @@
 
 <!-- current-public-release -->
 
-[Open VSX **0.37.234**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.234) 推荐 CLI **0.166.198**。[JetBrains **0.4.247**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746) 推荐 CLI **0.166.197**。JetBrains 0.4.248 已完成上传，等待商店公开核验。[上传记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) Microsoft Marketplace 本次未发布。 [升级指南](./cli-update-2026-12-24-198)
+[Open VSX **0.37.234**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.234) 推荐 CLI **0.166.198**。[JetBrains **0.4.248**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1241632) 推荐 CLI **0.166.198**。两个 IDE 的公开安装包均已核验。[JetBrains 发行记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) Microsoft Marketplace 本次未发布。 [升级指南](./cli-update-2026-12-24-198)
 
 在 VS Code 兼容编辑器的命令面板中搜索“审阅 Git 快照（只读）”。打开受信任的 Git 项目，保存文件，选择范围，可选填一个相对路径。结果显示在只读报告中。若已安装的插件没有快照命令，请在项目终端使用 `cc review --snapshot-json`。聊天中的 `/review` 仍按提示审阅工作区。 审阅可能调用收费模型，只读命令不会修改文件或发布 PR 评论。
 

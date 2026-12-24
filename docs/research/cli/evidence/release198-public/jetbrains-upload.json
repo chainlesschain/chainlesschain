@@ -11,15 +11,14 @@
   "recommendedCliVersion": "0.166.198",
   "uploadJob": "https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667/job/159639476391",
   "upload": "success",
-  "checkedAt": "2026-12-24T18:48:26.144936+00:00",
+  "checkedAt": "2026-12-24T19:10:21.250403+00:00",
   "marketplace": {
     "channel": "jetbrains",
     "endpoint": "https://plugins.jetbrains.com/api/plugins/32208/updates",
-    "status": "pending",
+    "status": "ready",
     "version": "0.4.248",
-    "approve": null,
-    "listed": null,
-    "hidden": null
-  },
-  "previousPublicVersion": "0.4.247"
+    "approve": true,
+    "listed": true,
+    "hidden": false
+  }
 }

@@ -29,7 +29,7 @@
   "openVsxDownloadsMilestone": "80,000+",
   "openVsxDownloadsDisplayZh": "8 万+",
   "openVsxDownloadsDisplayEn": "80K+",
-  "jetBrainsMarketplaceVersion": "0.4.247",
+  "jetBrainsMarketplaceVersion": "0.4.248",
   "sourceJetBrainsVersion": "0.4.248",
   "vsCodeReleaseCommit": "be1f63a5c64afe7330fcc78ea13d2bfb59913318",
   "lastFullyGatedVsCodeVersion": "0.37.234",
@@ -38,8 +38,8 @@
   "contextMemoryKernelVersion": "0.1.12",
   "personalDataHubVersion": "0.4.66",
   "coreDbVersion": "0.1.5",
-  "jetBrainsRecommendedCliVersion": "0.166.197",
-  "jetBrainsReleaseCommit": "38d3d5180ef912d598f9d909b43fb4d02755fd91",
+  "jetBrainsRecommendedCliVersion": "0.166.198",
+  "jetBrainsReleaseCommit": "be1f63a5c64afe7330fcc78ea13d2bfb59913318",
   "unpublishedCliVersions": [
     "0.166.23",
     "0.166.27",
@@ -57,8 +57,8 @@
     "0.166.134",
     "0.166.137"
   ],
-  "jetBrainsCandidateStatus": "JetBrains 0.4.248 was uploaded and awaits public listing verification.",
-  "jetBrainsCandidateStatusZh": "JetBrains 0.4.248 已上传，等待公开核验。",
+  "jetBrainsCandidateStatus": "JetBrains 0.4.248 is available and recommends CLI 0.166.198.",
+  "jetBrainsCandidateStatusZh": "JetBrains 0.4.248 已公开并核验安装包，推荐 CLI 0.166.198。",
   "sourceSessionCoreVersion": "0.3.27",
   "sourcePersonalDataHubVersion": "0.4.66",
   "productVersion": "v5.0.3.148",
@@ -112,7 +112,7 @@
     "evidence": "https://github.com/longfa/chainlesschain/blob/1cb770ce3ca8cd880875dc5db57c8530e066eeb1/docs/research/cli/evidence/verify01-errata22-preflight-review.md"
   },
   "taskEvidence": "https://github.com/chainlesschain/chainlesschain/blob/df9295e33ad04aec0aa74cab4dd242766d5556a4/docs/research/cli/verify01-36-plus-9-task-list.md",
-  "sourceSnapshotStatus": "CLI 0.166.198 is available on npm. Open VSX 0.37.234 recommends CLI 0.166.198. JetBrains 0.4.247 recommends CLI 0.166.197.",
+  "sourceSnapshotStatus": "CLI 0.166.198 is available on npm. Open VSX 0.37.234 recommends CLI 0.166.198. JetBrains 0.4.248 recommends CLI 0.166.198.",
   "currentReleaseModelTaskRetest": "TRACE_REPLAY_AND_LIVE_SMOKE",
   "verify01PaidRetest": {
     "cliVersion": "0.166.182",
@@ -181,7 +181,7 @@
       "receiptUrl": "https://github.com/chainlesschain/chainlesschain/blob/08ffc589ec0f0c7ad5af87eb54c5efcce739a2f9/docs/research/cli/evidence/release108-public/publication.json"
     }
   },
-  "jetBrainsUpdateId": 1240746,
+  "jetBrainsUpdateId": 1241632,
   "historicalTaskRetestRelease": "0.166.138",
   "upgradeGuide": "https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-24-198.html",
   "recoveryGuide": "https://docs.chainlesschain.com/chainlesschain/agent-input-and-recovery.html",
@@ -974,8 +974,8 @@
       "zipEntryContentsIdentical": true
     }
   },
-  "jetBrainsPublicRecommendedCliVersion": "0.166.197",
-  "jetBrainsCandidatePublicationStatus": "uploaded-pending-review",
+  "jetBrainsPublicRecommendedCliVersion": "0.166.198",
+  "jetBrainsCandidatePublicationStatus": "public-verified",
   "release167Channels": {
     "cli": {
       "version": "0.166.167",

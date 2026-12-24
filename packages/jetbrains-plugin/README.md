@@ -2,11 +2,11 @@
 
 ## Release compatibility
 
-Plugin **0.4.248** is the current release candidate and recommends `chainlesschain@0.166.198`. Bounded readback can finish a clipped final review when the exact remaining lines can be safely delivered. A blocked source range is identified explicitly. Draft rechecks retain actionable public preflight feedback, and both IDEs explain how to verify the positive fixture and corresponding negative control. [Release](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-24-198.html)
+Plugin **0.4.248** is the current public release and recommends `chainlesschain@0.166.198`. Bounded readback can finish a clipped final review when the exact remaining lines can be safely delivered. A blocked source range is identified explicitly. Draft rechecks retain actionable public preflight feedback, and both IDEs explain how to verify the positive fixture and corresponding negative control. [Release](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-24-198.html)
 
 ## Marketplace availability
 
-Current public JetBrains **0.4.247** recommends CLI **0.166.197**. [Download](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1240746).
+Current public JetBrains **0.4.248** recommends CLI **0.166.198**. [Download](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1241632).
 
 ## Git snapshot review in 0.4.246
 
