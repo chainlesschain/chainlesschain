@@ -314,12 +314,13 @@ test("unknown compaction fields cannot become diagnostic prose", () => {
 
 test("shared saved diagnostics keep eight unique locations and distinct symbols", () => {
   const fixtures = require("../../../tests/fixtures/cli-ide/saved-diagnostics.json");
-  for (const { event, locations } of fixtures) {
+  for (const { event, locations, expectedText } of fixtures) {
     const text = mapAgentEvent(event, createTurnState())?.text ?? "";
     assert.deepEqual(
       [...text.matchAll(/tests\/x\.test\.js:([\d:]+)\./gu)].map((m) => m[1]),
       locations,
     );
+    if (expectedText) assert.equal(text, expectedText);
     assert.doesNotMatch(text, /fake|second|hidden/);
   }
 });

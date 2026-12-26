@@ -2,6 +2,81 @@
   {
     "event": {
       "type": "saved_test_check",
+      "testExecution": "failed",
+      "execution": {
+        "status": "failed",
+        "executed": 1,
+        "failed": 0,
+        "cancelled": 1,
+        "firstError": "hidden"
+      }
+    },
+    "locations": [],
+    "expectedText": "Saved tests: failed. 1 cancelled."
+  },
+  {
+    "event": {
+      "type": "saved_test_check",
+      "testExecution": "failed",
+      "execution": {
+        "status": "failed",
+        "executed": 1,
+        "failed": 0,
+        "cancelled": 0,
+        "firstError": "hidden"
+      }
+    },
+    "locations": [],
+    "expectedText": "Saved tests: failed."
+  },
+  {
+    "event": {
+      "type": "saved_test_check",
+      "testExecution": "failed",
+      "execution": {
+        "status": "failed",
+        "executed": 1,
+        "failed": 0,
+        "cancelled": -1,
+        "firstError": "hidden"
+      }
+    },
+    "locations": [],
+    "expectedText": "Saved tests: failed."
+  },
+  {
+    "event": {
+      "type": "saved_test_check",
+      "testExecution": "failed",
+      "execution": {
+        "status": "failed",
+        "executed": 1,
+        "failed": 0,
+        "cancelled": 0.5,
+        "firstError": "hidden"
+      }
+    },
+    "locations": [],
+    "expectedText": "Saved tests: failed."
+  },
+  {
+    "event": {
+      "type": "saved_test_check",
+      "testExecution": "failed",
+      "execution": {
+        "status": "failed",
+        "executed": 1,
+        "failed": 0,
+        "cancelled": "1",
+        "firstError": "hidden"
+      }
+    },
+    "locations": [],
+    "expectedText": "Saved tests: failed."
+  },
+  {
+    "event": {
+      "type": "saved_test_check",
       "issues": []
     },
     "locations": []

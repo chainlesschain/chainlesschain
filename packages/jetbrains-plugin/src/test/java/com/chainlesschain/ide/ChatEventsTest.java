@@ -26,6 +26,7 @@ class ChatEventsTest {
             var event = (Map<String, Object>) row.get("event");
             var notice = ChatEvents.mapAgentEvent(event, new ChatEvents.TurnState());
             String text = notice == null ? "" : notice.get("text").toString();
+            if (row.containsKey("expectedText")) assertEquals(row.get("expectedText"), text);
             assertEquals(row.get("locations"), pattern.matcher(text).results().map(m -> m.group(1)).toList());
             assertFalse(text.contains("fake") || text.contains("second") || text.contains("hidden"));
         }

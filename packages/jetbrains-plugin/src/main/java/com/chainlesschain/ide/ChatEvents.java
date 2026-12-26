@@ -231,14 +231,17 @@ public final class ChatEvents {
             } else if ("failed".equals(status) && event.get("execution") instanceof Map<?, ?> run
                     && "failed".equals(run.get("status")) && run.get("executed") instanceof Number count
                     && run.get("failed") instanceof Number failed && isCount(count) && isCount(failed)
-                    && failed.longValue() > 0 && failed.longValue() <= count.longValue()) {
+                    && failed.longValue() <= count.longValue()) {
+                long cancelled = run.get("cancelled") instanceof Number value && isCount(value)
+                        ? value.longValue() : 0;
                 String detail = "";
                 if (run.get("assertion") instanceof Map<?, ?> pair
                         && isAssertionScalar(pair.get("expected")) && isAssertionScalar(pair.get("actual"))) {
                     detail = " Expected " + pair.get("expected") + ", actual " + pair.get("actual") + ".";
                 }
-                lines.add("Saved tests: failed. " + count.longValue() + " executed, "
-                        + failed.longValue() + " failed." + detail);
+                lines.add("Saved tests: failed." + (failed.longValue() > 0
+                        ? " " + count.longValue() + " executed, " + failed.longValue() + " failed." + detail : "")
+                        + (cancelled > 0 ? " " + cancelled + " cancelled." : ""));
             } else lines.add("Saved tests: " + status + ".");
         }
         return lines.isEmpty() ? null : Map.of("kind", "info", "text", String.join("\n", lines));

@@ -426,3 +426,54 @@ it("shows only safe expected and actual scalars from the first TAP failure", () 
     }).assertion,
   ).toBeUndefined();
 });
+
+it("rejects wrapped TAP cancellations and ambiguous concatenated reports", () => {
+  const tap =
+    "TAP version 13\n1..2\n# tests 2\n# suites 0\n# pass 1\n# fail 0\n# cancelled 1\n# skipped 0\n# todo 0\n# duration_ms 8.1\n";
+  const check = (stdout) =>
+    summarizeSavedTestExecution("test", { exitCode: 0, stdout });
+  const cancelled = check(tap);
+  expect(cancelled).toMatchObject({
+    status: "failed",
+    executed: 1,
+    failed: 0,
+    cancelled: 1,
+  });
+  expect(savedTestExecutionFeedback(cancelled)).toContain("1 cancelled");
+  const green = tap
+    .replace("cancelled 1", "cancelled 0")
+    .replace("pass 1", "pass 2");
+  expect(check(green.replaceAll("\n", "\r\n")).status).toBe("passed");
+  expect(check(tap + green).status).toBe("failed");
+  expect(check(green + green).status).toBe("unverified");
+  expect(check(green + "# fail 1\n").status).toBe("failed");
+  expect(check(green.replace("pass 2", "pass 1")).status).toBe("unverified");
+  expect(
+    check(green.replace("pass 2", "pass 1").replace("skipped 0", "skipped 1"))
+      .status,
+  ).toBe("passed");
+  expect(check(green.replace("cancelled 0", "cancelled unknown")).status).toBe(
+    "unverified",
+  );
+});
+it("does not confirm a target from inconsistent JSON assertion counts", () => {
+  const suite = {
+    name: "target.test.js",
+    status: "passed",
+    assertionResults: [{ status: "passed" }, { status: "passed" }],
+  };
+  const receipt = summarizeSavedTestExecution(
+    "test",
+    {
+      exitCode: 0,
+      stdout: JSON.stringify({
+        numPassedTests: 1,
+        numFailedTests: 0,
+        testResults: [suite],
+      }),
+    },
+    { cwd: process.cwd(), files: [{ path: suite.name }] },
+  );
+  expect(receipt.status).toBe("unverified");
+  expect(receipt.testScope.covered).toEqual([]);
+});

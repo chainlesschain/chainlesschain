@@ -42,6 +42,20 @@ test("generated turn-end UI displays safe error codes and phases as plain text",
   });
   const addStart = html.indexOf("  function add(cls, text) {");
   const addEnd = html.indexOf("  function ensureStream()", addStart);
+  const progressStart = html.indexOf("  function clearMcpProgress() {");
+  const progressEnd = html.indexOf("\n  }", progressStart);
+  assert.ok(progressStart >= 0 && progressEnd > progressStart);
+  let removed = 0;
+  const mcpProgress = new Map([
+    [
+      "pending",
+      {
+        remove() {
+          removed++;
+        },
+      },
+    ],
+  ]);
   const turnStart = html.indexOf('      case "turn_end": {');
   const turnEnd = html.indexOf('      case "usage": {', turnStart);
   assert.ok(
@@ -62,12 +76,14 @@ test("generated turn-end UI displays safe error codes and phases as plain text",
     createTurnState(),
   );
   vm.runInNewContext(
-    html.slice(addStart, addEnd) +
+    html.slice(progressStart, progressEnd + 4) +
+      html.slice(addStart, addEnd) +
       "switch(m.kind) {" +
       html.slice(turnStart, turnEnd) +
       "}",
     {
       m: message,
+      mcpProgress,
       streamRaw: "",
       streamEl: null,
       turnTokens: null,
@@ -98,6 +114,8 @@ test("generated turn-end UI displays safe error codes and phases as plain text",
     },
   );
   assert.equal(displayed.length, 1);
+  assert.equal(removed, 1);
+  assert.equal(mcpProgress.size, 0);
   assert.equal(displayed[0].className, "msg error");
   assert.match(displayed[0].textContent, /CC_SESSION_PERSISTENCE_FAILED/);
   assert.match(displayed[0].textContent, /before-model/);

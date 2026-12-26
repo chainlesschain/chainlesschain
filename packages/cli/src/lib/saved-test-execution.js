@@ -30,6 +30,17 @@ function reportedTests(output) {
         suites,
         rejected,
         ambiguous:
+          (result.testResults !== undefined &&
+            !Array.isArray(result.testResults)) ||
+          suites.reduce(
+            (total, suite) =>
+              total +
+              (Array.isArray(suite?.assertionResults)
+                ? suite.assertionResults.filter((a) => a?.status === "passed")
+                    .length
+                : 0),
+            0,
+          ) > numPassedTests ||
           (result.success !== undefined &&
             typeof result.success !== "boolean") ||
           failures.some(
@@ -56,27 +67,56 @@ function reportedTests(output) {
   } catch {
     // Node's default test reporter emits a top-level TAP summary.
   }
+  if (!output.startsWith("TAP version ")) return null;
+  // Wrappers can hide a failing exit or concatenate multiple TAP streams.
+  // Never let a later green summary replace a failure in the first stream.
   const lines = output.trimEnd().split(/\r?\n/u);
-  const trailer = lines.slice(-12).join("\n");
-  const summary = trailer.match(
-    /^# tests (\d+)\r?\n# suites \d+\r?\n# pass (\d+)\r?\n# fail (\d+)(?:\r?\n|$)/mu,
+  const rejected = lines.some((line) =>
+    /^# (?:fail|cancelled) [1-9]\d*$/u.test(line),
   );
-  if (!output.startsWith("TAP version ") || !summary) return null;
-  const [, total, passed, failed] = summary.map(Number);
+  const invalid = rejected ? { rejected: true } : null;
+  const fields = new Map();
+  for (const line of lines) {
+    const match =
+      /^# (tests|suites|pass|fail|cancelled|skipped|todo)\b(.*)$/u.exec(line);
+    if (!match) continue;
+    const [, key, raw] = match;
+    if (
+      fields.has(key) ||
+      !/^ \d+$/u.test(raw) ||
+      !Number.isSafeInteger(Number(raw))
+    )
+      return invalid;
+    fields.set(key, Number(raw));
+  }
+  if (
+    !/^# tests \d+\n# suites \d+\n# pass \d+\n# fail \d+(?:\n|$)/mu.test(
+      lines.slice(-12).join("\n"),
+    )
+  )
+    return invalid;
+  const total = fields.get("tests"),
+    passed = fields.get("pass"),
+    failed = fields.get("fail");
+  const cancelled = fields.get("cancelled") ?? 0;
+  const accounted =
+    passed +
+    failed +
+    cancelled +
+    (fields.get("skipped") ?? 0) +
+    (fields.get("todo") ?? 0);
   const loadFailures = [
     ...output.matchAll(
       /^( +)failureType: 'testCodeFailure'\r?\n\1exitCode:/gmu,
     ),
   ].length;
-  return Number.isSafeInteger(total) &&
-    passed + failed <= total &&
-    loadFailures <= failed
-    ? {
-        executed: passed + failed - loadFailures,
-        failed: failed - loadFailures,
-        loadFailures,
-      }
-    : null;
+  if (accounted !== total || loadFailures > failed) return invalid;
+  return {
+    ...(cancelled ? { cancelled, rejected: true } : {}),
+    executed: passed + failed - loadFailures,
+    failed: failed - loadFailures,
+    loadFailures,
+  };
 }
 
 // Compare report names to trusted delivery paths only. Never open a path
@@ -166,6 +206,7 @@ export function summarizeSavedTestExecution(command, result, targets) {
     ...(assertion ? { assertion } : {}),
     command: redactSecrets(command),
     exitCode,
+    ...(counts?.cancelled ? { cancelled: counts.cancelled } : {}),
     executed: counts?.executed ?? null,
     failed: counts?.failed ?? null,
     loadFailures: counts?.loadFailures ?? null,
@@ -214,6 +255,7 @@ export function savedTestExecutionFeedback({
   firstError,
   assertion,
   failed,
+  cancelled,
   loadFailures,
   testScope,
 }) {
@@ -235,6 +277,7 @@ export function savedTestExecutionFeedback({
         (Number.isSafeInteger(executed) && Number.isSafeInteger(failed)
           ? executed + " executed, " + failed + " failed. "
           : "") +
+        (cancelled ? cancelled + " cancelled. " : "") +
         (assertion
           ? "Expected " +
             assertion.expected +
@@ -244,6 +287,7 @@ export function savedTestExecutionFeedback({
           : "") +
         (assertion &&
         Number.isSafeInteger(executed) &&
+        !cancelled &&
         failed === 1 &&
         loadFailures === 0 &&
         executed >= 1

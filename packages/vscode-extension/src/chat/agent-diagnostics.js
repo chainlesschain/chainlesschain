@@ -243,7 +243,7 @@ function candidateCheckNotice(event) {
       run?.status === "failed" &&
       Number.isSafeInteger(run.executed) &&
       Number.isSafeInteger(run.failed) &&
-      run.failed > 0 &&
+      run.failed >= 0 &&
       run.failed <= run.executed
     ) {
       const { expected, actual } = run.assertion ?? {};
@@ -251,12 +251,18 @@ function candidateCheckNotice(event) {
         ? " Expected " + expected + ", actual " + actual + "."
         : "";
       lines.add(
-        "Saved tests: failed. " +
-          run.executed +
-          " executed, " +
-          run.failed +
-          " failed." +
-          detail,
+        "Saved tests: failed." +
+          (run.failed > 0
+            ? " " +
+              run.executed +
+              " executed, " +
+              run.failed +
+              " failed." +
+              detail
+            : "") +
+          (Number.isSafeInteger(run.cancelled) && run.cancelled > 0
+            ? " " + run.cancelled + " cancelled."
+            : ""),
       );
     } else lines.add("Saved tests: " + status + ".");
   }
