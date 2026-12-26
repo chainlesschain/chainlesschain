@@ -1,0 +1,22 @@
+export function makeQueue(bus) {
+  const pending=new Map();
+  const active=item=>pending.get(item.id)===item;
+  return {
+    add(item) {
+      if(pending.has(item.id)) throw Object.assign(new Error("already queued"),{code:"QUEUE_DUPLICATE"});
+      pending.set(item.id,item);
+      bus
+        .onOpened({id:item.id});
+      return {
+        unit: "ticket",
+        cancel() {
+          if (!active(item)) return false;
+          pending.delete(item.id);
+          bus.onClosed({id:item.id});
+          return true;
+        }
+      };
+    },
+    size(){ return pending.size; }
+  };
+}

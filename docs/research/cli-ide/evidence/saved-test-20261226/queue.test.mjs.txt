@@ -1,0 +1,219 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeQueue } from './queue.mjs';
+
+function setup() {
+  const events = [];
+  const bus = {
+    onOpened(payload) {
+      events.push({ type: 'opened', payload });
+    },
+    onClosed(payload) {
+      events.push({ type: 'closed', payload });
+    },
+  };
+  return { queue: makeQueue(bus), events };
+}
+
+test('complete lifecycle returns a ticket and emits exact payloads once', () => {
+  const { queue, events } = setup();
+  const item = { id: 'job', privateData: 'excluded from events' };
+  assert.equal(queue.size(), 0);
+  assert.deepEqual(events, []);
+
+  const ticket = queue.add(item);
+  assert.equal(ticket.unit, 'ticket');
+  assert.equal(typeof ticket.cancel, 'function');
+  assert.equal(queue.size(), 1);
+  assert.deepEqual(events, [{ type: 'opened', payload: { id: 'job' } }]);
+  assert.notStrictEqual(events[0].payload, item);
+
+  // A cancellation handle also works when passed around as a function.
+  const cancel = ticket.cancel;
+  assert.equal(cancel(), true);
+  assert.equal(queue.size(), 0);
+  assert.deepEqual(events, [
+    { type: 'opened', payload: { id: 'job' } },
+    { type: 'closed', payload: { id: 'job' } },
+  ]);
+  assert.notStrictEqual(events[0].payload, events[1].payload);
+  assert.equal(cancel(), false);
+  assert.equal(ticket.cancel(), false);
+  assert.equal(queue.size(), 0);
+  assert.equal(events.length, 2);
+});
+
+test('duplicate errors preserve the original ticket, size and event history', () => {
+  const { queue, events } = setup();
+  const item = { id: 'duplicate' };
+  const ticket = queue.add(item);
+  const expectedEvents = [{ type: 'opened', payload: { id: 'duplicate' } }];
+
+  for (const duplicate of [item, { id: 'duplicate', other: true }]) {
+    assert.throws(() => queue.add(duplicate), (error) => {
+      assert.ok(error instanceof Error);
+      assert.equal(error.message, 'already queued');
+      assert.equal(error.code, 'QUEUE_DUPLICATE');
+      return true;
+    });
+    assert.equal(queue.size(), 1);
+    assert.deepEqual(events, expectedEvents);
+  }
+
+  assert.equal(ticket.cancel(), true);
+  assert.equal(queue.size(), 0);
+  assert.deepEqual(events, [
+    ...expectedEvents,
+    { type: 'closed', payload: { id: 'duplicate' } },
+  ]);
+});
+
+test('multiple ids can be cancelled out of order without affecting each other', () => {
+  const { queue, events } = setup();
+  const first = queue.add({ id: 'first' });
+  const second = queue.add({ id: 'second' });
+  assert.notStrictEqual(first, second);
+  assert.equal(queue.size(), 2);
+  assert.equal(second.cancel(), true);
+  assert.equal(queue.size(), 1);
+  assert.equal(second.cancel(), false);
+  assert.equal(queue.size(), 1);
+  assert.equal(first.cancel(), true);
+  assert.equal(queue.size(), 0);
+  assert.deepEqual(events, [
+    { type: 'opened', payload: { id: 'first' } },
+    { type: 'opened', payload: { id: 'second' } },
+    { type: 'closed', payload: { id: 'second' } },
+    { type: 'closed', payload: { id: 'first' } },
+  ]);
+});
+
+test('queue instances keep pending ids and event streams independent', () => {
+  const left = setup();
+  const right = setup();
+  const item = { id: 'shared' };
+  const leftTicket = left.queue.add(item);
+  const rightTicket = right.queue.add(item);
+  assert.equal(left.queue.size(), 1);
+  assert.equal(right.queue.size(), 1);
+  assert.equal(leftTicket.cancel(), true);
+  assert.equal(left.queue.size(), 0);
+  assert.equal(right.queue.size(), 1);
+  assert.deepEqual(right.events, [{ type: 'opened', payload: { id: 'shared' } }]);
+  assert.equal(rightTicket.cancel(), true);
+  assert.equal(right.queue.size(), 0);
+  const expected = [
+    { type: 'opened', payload: { id: 'shared' } },
+    { type: 'closed', payload: { id: 'shared' } },
+  ];
+  assert.deepEqual(left.events, expected);
+  assert.deepEqual(right.events, expected);
+});
+
+for (const reuseOriginalObject of [false, true]) {
+  test(`stale handles cannot cancel a reused id with ${reuseOriginalObject ? 'the original object' : 'a new object'}`, () => {
+    const { queue, events } = setup();
+    const original = { id: 'reused' };
+    const stale = queue.add(original);
+    assert.equal(stale.cancel(), true);
+    assert.equal(queue.size(), 0);
+
+    const current = queue.add(reuseOriginalObject ? original : { id: 'reused' });
+    assert.equal(current.unit, 'ticket');
+    assert.notStrictEqual(current, stale);
+    assert.equal(queue.size(), 1);
+    const beforeStaleCancellation = [
+      { type: 'opened', payload: { id: 'reused' } },
+      { type: 'closed', payload: { id: 'reused' } },
+      { type: 'opened', payload: { id: 'reused' } },
+    ];
+    assert.deepEqual(events, beforeStaleCancellation);
+    assert.equal(stale.cancel(), false);
+    assert.equal(queue.size(), 1);
+    assert.deepEqual(events, beforeStaleCancellation);
+    assert.equal(current.cancel(), true);
+    assert.equal(queue.size(), 0);
+    assert.equal(current.cancel(), false);
+    assert.equal(stale.cancel(), false);
+    assert.deepEqual(events, [
+      ...beforeStaleCancellation,
+      { type: 'closed', payload: { id: 'reused' } },
+    ]);
+  });
+}
+
+test('event callbacks run synchronously after the corresponding state change', () => {
+  const observations = [];
+  const bus = {
+    onOpened(payload) {
+      assert.strictEqual(this, bus);
+      observations.push({ type: 'opened', payload, size: queue.size() });
+    },
+    onClosed(payload) {
+      assert.strictEqual(this, bus);
+      observations.push({ type: 'closed', payload, size: queue.size() });
+    },
+  };
+  const queue = makeQueue(bus);
+  const ticket = queue.add({ id: 0 });
+  assert.deepEqual(observations, [{ type: 'opened', payload: { id: 0 }, size: 1 }]);
+  assert.equal(ticket.cancel(), true);
+  assert.deepEqual(observations, [
+    { type: 'opened', payload: { id: 0 }, size: 1 },
+    { type: 'closed', payload: { id: 0 }, size: 0 },
+  ]);
+});
+
+test('an opened callback error propagates after the item is registered', () => {
+  const failure = new Error('opened failed');
+  const events = [];
+  const queue = makeQueue({
+    onOpened(payload) {
+      events.push({ type: 'opened', payload });
+      throw failure;
+    },
+    onClosed(payload) {
+      events.push({ type: 'closed', payload });
+    },
+  });
+  assert.throws(() => queue.add({ id: 'error' }), (error) => error === failure);
+  assert.equal(queue.size(), 1);
+  assert.deepEqual(events, [{ type: 'opened', payload: { id: 'error' } }]);
+  assert.throws(() => queue.add({ id: 'error' }), { code: 'QUEUE_DUPLICATE' });
+  assert.equal(queue.size(), 1);
+  assert.equal(events.length, 1);
+});
+
+test('a closed callback error propagates after removal and the id can be reused', () => {
+  const failure = new Error('closed failed');
+  const events = [];
+  const queue = makeQueue({
+    onOpened(payload) {
+      events.push({ type: 'opened', payload });
+    },
+    onClosed(payload) {
+      events.push({ type: 'closed', payload });
+      if (events.length === 2) throw failure;
+    },
+  });
+  const stale = queue.add({ id: 'error' });
+  assert.throws(() => stale.cancel(), (error) => error === failure);
+  assert.equal(queue.size(), 0);
+  assert.equal(stale.cancel(), false);
+  assert.deepEqual(events, [
+    { type: 'opened', payload: { id: 'error' } },
+    { type: 'closed', payload: { id: 'error' } },
+  ]);
+  const current = queue.add({ id: 'error' });
+  assert.equal(queue.size(), 1);
+  assert.equal(stale.cancel(), false);
+  assert.equal(queue.size(), 1);
+  assert.equal(current.cancel(), true);
+  assert.equal(queue.size(), 0);
+  assert.deepEqual(events, [
+    { type: 'opened', payload: { id: 'error' } },
+    { type: 'closed', payload: { id: 'error' } },
+    { type: 'opened', payload: { id: 'error' } },
+    { type: 'closed', payload: { id: 'error' } },
+  ]);
+});

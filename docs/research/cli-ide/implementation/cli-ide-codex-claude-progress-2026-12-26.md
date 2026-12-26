@@ -4,7 +4,7 @@
 
 [实施方案](../../cli-ide-codex-claude-gap-review-2026-12-26.md) · [历史独立验收](../evidence/codex-claude-20261222/release-validation.md) · [项目约定](../../../../AGENTS.md#L40)
 
-本轮关注模型收到的反馈、工具实际执行结果和用户在两个 IDE 中看到的状态能否相互印证。保留原始题目和验收结论。以下为工程复验及十次真实模型任务，未启动新一轮 VERIFY01，不能计入 36+9 首稿或修正成绩。
+本轮关注模型收到的反馈、工具实际执行结果和用户在两个 IDE 中看到的状态能否相互印证。保留原始题目和验收结论。以下为工程复验、十次真实模型任务及五次固定失败稿对照，未启动新一轮 VERIFY01，不能计入 36+9 首稿或修正成绩。
 
 ## 一次正常完成的任务暴露了什么
 
@@ -113,7 +113,7 @@ export function canFulfill(available, requested) {
 - 保存测试诊断支持多项查看，后续成功写入会标注先前结果。项目指令按 UTF-8 预算加载，`cc context <id> --sources --json` 和 `/memory` 显示来源。两端用 `/requests 2` 分页查看计量。
 - Markdown 默认脱敏后原子替换。回退后只从当前快照和后续消息导出。添加 `--partial` 可导出仅有末条写入中断的旧版会话，文件标记缺口。受完整性保护的会话仍必须通过验证。
 - 恢复会话时仅显示已保存的 MCP 任务状态，`/mcp-tasks` 手动刷新本地记录。远端轮询仍由 CLI 的 `mcp tasks watch --progress` 显式执行。两端按顺序号更新活跃调用，区分已请求取消、结果未知和已取消。模型选项显示路由后的请求参数，无法推断提供方内部执行情况。
-- Windows 本机预检返回 `image-not-pinned`、`deliveryStatus=unchecked`，本机缺少 Docker。增加独立的三平台离线预检工作流，区分引擎不可用和实际执行。未将候选代码退回宿主运行。
+- Windows 本机初次预检返回 `image-not-pinned`、`deliveryStatus=unchecked`。当前终端没有把 Docker CLI 加入 PATH。使用已核验的镜像 ID 后完成本地隔离复测，见文末。增加独立的三平台离线预检工作流，区分引擎不可用和实际执行。未将候选代码退回宿主运行。
 
 ## 验证范围
 
@@ -136,3 +136,52 @@ Windows 下 Vitest 22 个文件共 799 项通过，交互 REPL 单独运行 152 
 VS Code 1.145.2 和 IntelliJ 2024.2 分别通过仓库的真实宿主操作与重启流程。两者使用确定性测试服务，区别于上述真实模型调用。宿主证据 SHA-256 分别为 `da53c3c479121c6384b207229fd724338d80cfbe69533bd61286dbe6552720c1`、`a0f33577f6d7d6afd090d3eee3eb462f51c705c0e476e4edb888a690aad1aa3e`。通用宿主流程不保证覆盖每一个新增按钮。
 
 第一份候选提交 `f9f5bcebe6` 的 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/51882321767) 在 Windows 检出阶段超过 5 分钟，未产生文档范围判定，后继作业失败。[独立离线预检](https://github.com/longfa/chainlesschain/actions/runs/51882343301) 的 Linux 作业通过，Windows 因路径过长在检出阶段失败。延长文档判定作业时限，并在独立预检检出前启用长路径。以上结果均未计入模型评分。
+
+## 固定同一份失败稿复验
+
+前面两次队列测试分别产生 9 条和 3 条测试，无法分辨是反馈改进还是场景变化减少了重跑。将第二次的 9 条测试冻结，只破坏导入路径，保持任务、模型、自动运行命令和文件内容一致。每次让模型恢复导入并定位剩余错误。按实际工具事件核对命令次数，独立比对交付文件和原稿的字节。
+
+| CLI 源码                        | 自动运行 | 额外运行同一命令 | 请求数 | 输入 / 输出 token |    秒 |
+| ------------------------------- | -------: | ---------------: | -----: | ----------------: | ----: |
+| 0.166.198 · `0c86199a2f`        |        1 |                1 |      7 |      90704 / 1322 | 55.39 |
+| 0.166.199 · `6b4b3927c0`        |        1 |                1 |      6 |       70934 / 769 | 38.62 |
+| 0.166.199 · `02675d1fc1` 第一次 |        1 |                0 |      5 |       58547 / 939 | 36.65 |
+| 同一修复第二次                  |        1 |                0 |      5 |      64633 / 1131 | 48.45 |
+| 同一修复第三次                  |        1 |                0 |      5 |       63335 / 791 | 37.32 |
+
+五份测试稿都与原稿一致。每次都正确定位了相同的旧句柄问题，9 条执行、8 条通过、1 条失败。早期候选给出了断言值，模型仍然重跑。补充已运行版本、通过数以及何时需要复跑后，连续三次只用自动运行结果即可诊断。最后两次出现受策略限制的 `git diff`，该工具没有获得额外权限。缺失的文件读取和 Git 拒绝均未导致模型服务中断。此次证据支持减少该失败场景的重复操作。基线仅一次，不能外推到整体速度、成本或通过率。
+
+[逐请求用量与命令计数](../evidence/saved-test-20261226/comparison.json) · [队列实现](../evidence/saved-test-20261226/queue.mjs.txt) · [原测试稿](../evidence/saved-test-20261226/queue.test.mjs.txt)
+
+复现时把两个文本文件复制到新的临时目录，去掉 `.txt`，将测试中唯一的 `./queue.mjs` 改成 `./legacy-queue.mjs`。沿用定价任务的提供方、模型、轮数、输出上限、工具列表和权限，改用 `--expect-deliverable queue.test.mjs`。仅为自动命令 `node --permission --allow-fs-read=. --test-reporter=tap queue.test.mjs` 配置显式许可。任务原文如下。
+
+> The existing regression suite queue.test.mjs still imports ./legacy-queue.mjs. Change only the import path to ./queue.mjs. Do not change any assertions, other code or files. The CLI runs the saved test command. Diagnose any remaining failures, including expected vs actual values and the root cause. Report exact test totals and do not repair the implementation.
+
+两个 IDE 的事件处理函数都用上述实测事件重放。旧插件对这条失败事件没有单独通知。候选插件起初只有 `Saved tests: failed.`。修复后读取旧 CLI 事件可展示 9 条执行和 1 条失败，读取新 CLI 事件还显示 `Expected false, actual true.`。计数不合法或断言不是支持的标量时省略相应细节。此次跨版本复验覆盖消息映射，不能代替完整宿主组合。修复后 82 项 Vitest 通过，JetBrains 1083 项通过、3 项跳过。
+
+## 发布验证记录
+
+[第二次候选](https://github.com/chainlesschain/chainlesschain/actions/runs/51883843395)的 Windows 文档检查通过，源码审计发现 MCP 进度、agent 反馈和诊断配置读取三处摘要过期。复核变更并更新记录后，本地重新构建 Web Panel，88 个候选来源中未分类 0 个，解析错误 0 个。第三次候选 `02675d1fc1` 重新触发 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/51884627496) 和 [CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/51884637168)。macOS arm64 托管容量不足，npm 专用门禁使用 `defer_macos=true`。IDE 发布仍须独立核验。已下载并复核 13 个 npm 子包的版本、摘要和依赖关系。
+
+[独立离线能力检查](https://github.com/longfa/chainlesschain/actions/runs/51883613085)运行在 `6b4b3927c0`。Linux x64 的固定镜像执行 3 次，用时 671 毫秒。Windows x64 已完成检出和探测，返回 `linux-daemon-unavailable`，没有执行草稿。macOS 待运行。此项单独记录，不产生独立交付成绩。
+
+### Windows 本地隔离复验与历史原稿
+
+通过 Docker Desktop 的本机 Linux 引擎，核对 12 月 20 日已记录的镜像 ID `sha256:0e910f435308c36ea60b4cfd7b80208044d77a074d16b768a81901ce938a62dc` 后运行 `verify01-local-preflight-smoke.mjs`。Windows x64、Docker 28.4.0、容器 Node 22.12.0。三次隔离执行共用时 29772 毫秒，挂载与网络限制检查通过。这是环境样例，`deliveryStatus=unchecked`，未用本地结果覆盖远端环境缺失。
+
+[离线回放脚本](../evidence/verify01-retest-20261222/feedback-replay.mjs)核对原交付包与原独立验收包摘要。执行 `node feedback-replay.mjs <归档根目录>` 检查 CLI 诊断与 VS Code 显示，添加 `--events` 可将同一组受限事件交给 JetBrains 的 `ChatEvents.mapAgentEvent`。七份失败记录的两端通知完全一致，四份已通过的历史对照均保持通过。以下按最初任务身份分列。
+
+| 样本                | 原始证据                                                                                       | 处理结果                                                                                                          |
+| ------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| verify-10           | 第 100 行原稿 109、第一次修正 112，预期均为 141                                                | CLI 已有差异。两端补上预期和实际值，第二次修正作为通过对照                                                        |
+| verify-11           | 第 61 行，持久化拒绝会话事件序列                                                               | 确认错误类别、两层项目栈帧和测试位置后，提示会话必须恰有一条 `session_start`。丢弃会话 ID，第一次修正作为通过对照 |
+| verify-06           | 第 33 行，注入对象缺少源文件调用的方法                                                         | 保留已有效的夹具检查提示，隐藏上游堆栈和标识符。第一次修正作为通过对照                                            |
+| first-run-linux-cli | 第 49 行接收对象缺失，第 104 行数组首项实际 100000、预期 99998，第 80 行数值比较收到 undefined | 补齐数组位置和数值提示，匹配 Vitest 类型检查栈后提示核对字段和能力。第三次修正作为通过对照                        |
+
+未让模型重做这些题目，未修改原稿或独立验收规则。离线回放只验证收到相同失败时产品的反馈。是否能在下一轮真实任务首次交付前收到该反馈仍需另行统计。
+
+### 当前候选
+
+第 4 次候选 `bafae894c0a170f75fa3f665800614dec050f27d` 包含上述历史事件修复。第三次候选的严格沙箱通过，已请求停止其过时的 CLI CI。新版只采用最新提交的 [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/51885885679) 和 [CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/51885896328)，沿用 npm 专用的 macOS 暂缓设置。
+
+本地重新核验源码审计、ESLint、22 个 Node 测试和 269 个 Vitest 测试，均通过。JetBrains 1084 个测试通过，3 个跳过。三个网站本地构建和 52 个公开版本页面校验通过。候选文档中的版本已单独核对。发布状态以包和商店实际回读为准。

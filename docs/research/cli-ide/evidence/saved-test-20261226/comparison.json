@@ -1,0 +1,132 @@
+[
+  {
+    "revision": "0c86199a2f",
+    "trial": "old",
+    "seconds": 55.39,
+    "usage": [
+      [7641, 100],
+      [8830, 198],
+      [12326, 125],
+      [13709, 156],
+      [14360, 129],
+      [16300, 218],
+      [17538, 396]
+    ],
+    "automaticRuns": 1,
+    "additionalIdenticalCommands": 1,
+    "savedStatus": null,
+    "execution": {
+      "status": "failed",
+      "exitCode": 1,
+      "executed": 9,
+      "failed": 1,
+      "assertion": null
+    },
+    "testSha256": "36560b4d75f4841e6e589b3853f4571e4bf6bebc1d0747f3b93dca04debdff33"
+  },
+  {
+    "revision": "6b4b3927c0",
+    "trial": "new",
+    "seconds": 38.62,
+    "usage": [
+      [7642, 121],
+      [8345, 122],
+      [11700, 89],
+      [12226, 77],
+      [12659, 159],
+      [18362, 201]
+    ],
+    "automaticRuns": 1,
+    "additionalIdenticalCommands": 1,
+    "savedStatus": "failed",
+    "execution": {
+      "status": "failed",
+      "exitCode": 1,
+      "executed": 9,
+      "failed": 1,
+      "assertion": {
+        "expected": "false",
+        "actual": "true"
+      }
+    },
+    "testSha256": "36560b4d75f4841e6e589b3853f4571e4bf6bebc1d0747f3b93dca04debdff33"
+  },
+  {
+    "revision": "02675d1fc1",
+    "trial": "fix",
+    "seconds": 36.65,
+    "usage": [
+      [7641, 134],
+      [8453, 130],
+      [12835, 130],
+      [13809, 261],
+      [15809, 284]
+    ],
+    "automaticRuns": 1,
+    "additionalIdenticalCommands": 0,
+    "savedStatus": "failed",
+    "execution": {
+      "status": "failed",
+      "exitCode": 1,
+      "executed": 9,
+      "failed": 1,
+      "assertion": {
+        "expected": "false",
+        "actual": "true"
+      }
+    },
+    "testSha256": "36560b4d75f4841e6e589b3853f4571e4bf6bebc1d0747f3b93dca04debdff33"
+  },
+  {
+    "revision": "02675d1fc1",
+    "trial": "repeat1",
+    "seconds": 48.45,
+    "usage": [
+      [7642, 87],
+      [11951, 117],
+      [12301, 233],
+      [15604, 327],
+      [17135, 367]
+    ],
+    "automaticRuns": 1,
+    "additionalIdenticalCommands": 0,
+    "savedStatus": "failed",
+    "execution": {
+      "status": "failed",
+      "exitCode": 1,
+      "executed": 9,
+      "failed": 1,
+      "assertion": {
+        "expected": "false",
+        "actual": "true"
+      }
+    },
+    "testSha256": "36560b4d75f4841e6e589b3853f4571e4bf6bebc1d0747f3b93dca04debdff33"
+  },
+  {
+    "revision": "02675d1fc1",
+    "trial": "repeat2",
+    "seconds": 37.32,
+    "usage": [
+      [7639, 80],
+      [11932, 134],
+      [13289, 79],
+      [13693, 293],
+      [16782, 205]
+    ],
+    "automaticRuns": 1,
+    "additionalIdenticalCommands": 0,
+    "savedStatus": "failed",
+    "execution": {
+      "status": "failed",
+      "exitCode": 1,
+      "executed": 9,
+      "failed": 1,
+      "assertion": {
+        "expected": "false",
+        "actual": "true"
+      }
+    },
+    "testSha256": "36560b4d75f4841e6e589b3853f4571e4bf6bebc1d0747f3b93dca04debdff33"
+  }
+]
