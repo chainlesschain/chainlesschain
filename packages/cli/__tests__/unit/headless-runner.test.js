@@ -1320,6 +1320,26 @@ describe("headless-runner — output formats", () => {
     });
   });
 
+  it("shows unsupported thinking in one-shot stream metadata without changing the provider", async () => {
+    const { deps, out } = makeDeps(replyText("ok"));
+    await runAgentHeadless(
+      {
+        prompt: "hi",
+        provider: "custom",
+        baseUrl: "https://fixture.invalid/v1",
+        model: "fixture",
+        thinking: "hard",
+        outputFormat: "stream-json",
+      },
+      deps,
+    );
+    const init = JSON.parse(out.join("").split("\n")[0]);
+    expect(init.thinking_plan).toEqual({
+      requested: "hard",
+      mode: "unsupported-provider",
+    });
+  });
+
   it("stream-json: init envelope first, result envelope last (NDJSON)", async () => {
     const { deps, out } = makeDeps(replyText("streamed"));
     await runAgentHeadless({ prompt: "hi", outputFormat: "stream-json" }, deps);

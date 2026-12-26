@@ -1,3 +1,4 @@
+import { initialThinkingPlan, thinkingReporter } from "./thinking-status.js";
 import { createPersistedModelInputObserver } from "../lib/session-model-input-diagnostics.js";
 /**
  * Headless agent runner — Claude-Code `claude -p` parity for `cc agent`.
@@ -3053,6 +3054,9 @@ async function runAgentHeadlessInWorkspace(
       })
     : options.onModelInputDiagnostic;
   const loopOptions = {
+    onThinkingSelection: thinkingReporter(options, sessionId, (event) =>
+      emitStream(event),
+    ),
     deliveryCheckpointSnapshot: deliveryBefore,
     onModelInputDiagnostic,
     contextMemoryModelWindowTokens: options.contextMemoryModelWindowTokens,
@@ -3444,6 +3448,9 @@ async function runAgentHeadlessInWorkspace(
     protocol_version: STREAM_PROTOCOL_VERSION,
     session_id: sessionId,
     session_persistence: persist,
+    ...(options.thinking
+      ? { thinking_plan: initialThinkingPlan(provider, model, options) }
+      : {}),
     model,
     provider,
     permission_mode: options.permissionMode || "default",
@@ -4263,6 +4270,18 @@ async function runAgentHeadlessInWorkspace(
               writeErr(
                 `  Saved test command ${command} · ${status} · ${executed ?? "unknown"} tests executed\n`,
               );
+              if (event.execution.testScope?.status === "unverified") {
+                const scope = event.execution.testScope;
+                writeErr(
+                  "  Target files unverified" +
+                    (scope.reason === "aggregate-only"
+                      ? " (report contains totals only)"
+                      : "") +
+                    ". Missing evidence for " +
+                    JSON.stringify(scope.missing || []) +
+                    "\n",
+                );
+              }
               if (firstError) writeErr(`  ${firstError}\n`);
             } else if (isText) {
               writeErr(
@@ -5075,6 +5094,8 @@ async function runAgentHeadlessInWorkspace(
     : budgetRecovery
       ? { budget_recovery: budgetRecovery }
       : {};
+  if (latestSavedTestCheck?.testExecution)
+    deliveryFields.saved_test_status = latestSavedTestCheck.testExecution;
   if (isStream) {
     emitStream({
       type: "result",

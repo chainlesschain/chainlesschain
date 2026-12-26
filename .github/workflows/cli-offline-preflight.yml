@@ -12,6 +12,9 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2022, macos-15]
     steps:
+      - name: Enable Windows long paths before checkout
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
@@ -34,8 +37,8 @@ jobs:
           docker pull "$image"
           digest=$(docker image inspect "$image" --format '{{.Id}}')
           node "$script" "$digest" | tee capability.json
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/upload-artifact@v6
+        if: always() && hashFiles('capability.json') != ''
         with:
           name: preflight-${{ runner.os }}
           path: capability.json

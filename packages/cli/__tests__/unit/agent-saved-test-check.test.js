@@ -364,6 +364,9 @@ it("explains aggregate-only reports without recommending an identical rerun", ()
   expect(result.testScope.reason).toBe("aggregate-only");
   expect(savedTestExecutionFeedback(result)).toContain("passed (7 tests)");
   expect(savedTestExecutionFeedback(result)).not.toContain("private command");
+  expect(savedTestExecutionFeedback(result)).toContain(
+    "Do not run the identical command",
+  );
 });
 
 it("keeps explicit failures even when a JSON reporter omits assertion totals", () => {
@@ -379,4 +382,34 @@ it("keeps explicit failures even when a JSON reporter omits assertion totals", (
     });
     expect(result).toMatchObject({ status: "failed", executed: null });
   }
+});
+
+it("shows only safe expected and actual scalars from the first TAP failure", () => {
+  const stdout = [
+    "TAP version 13",
+    "not ok 1 - stale handle",
+    "  ---",
+    "  location: 'private-dir'",
+    "  code: 'ERR_ASSERTION'",
+    "  expected: false",
+    "  actual: true",
+    "  ...",
+    "# tests 9",
+    "# suites 0",
+    "# pass 8",
+    "# fail 1",
+    "",
+  ].join("\r\n");
+  const report = summarizeSavedTestExecution("test", { stdout, exitCode: 1 });
+  expect(report.assertion).toEqual({ expected: "false", actual: "true" });
+  expect(savedTestExecutionFeedback(report)).toContain(
+    "9 executed, 1 failed. Expected false, actual true",
+  );
+  expect(savedTestExecutionFeedback(report)).not.toContain("private-dir");
+  expect(
+    summarizeSavedTestExecution("test", {
+      stdout: stdout.replace("actual: true", "actual: 'private'"),
+      exitCode: 1,
+    }).assertion,
+  ).toBeUndefined();
 });

@@ -24,7 +24,9 @@ jobs:
   validate:
     name: Detect and validate scoped documentation
     runs-on: ${{ inputs.use_windows_runner && 'windows-latest' || 'ubuntu-latest' }}
-    timeout-minutes: 5
+    # Full-history metadata and the release working tree can exceed five
+    # minutes on Windows before the scoped diff validator even starts.
+    timeout-minutes: 15
     outputs:
       docs_only: ${{ steps.scope.outputs.docs_only }}
       docs_validated: ${{ steps.scope.outputs.docs_validated }}

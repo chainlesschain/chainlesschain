@@ -79,9 +79,9 @@ import {
   buildSystemPrompt,
   chatWithTools as coreChatWithTools,
   agentLoop as coreAgentLoop,
-  _anthropicThinkingParams,
 } from "./agent-core.js";
-import { resolveAgentOutputBudget } from "../lib/model-capabilities.js";
+import { initialThinkingPlan, thinkingReporter } from "./thinking-status.js";
+export { initialThinkingPlan };
 import { composeSystemPrompt, hostProjectMemoryMode } from "./system-prompt.js";
 import { createCompactionHostContextRefresher } from "./compaction-host-context.js";
 import { markCompactionHostBase } from "../lib/compaction-host-provenance.js";
@@ -284,31 +284,6 @@ function requireSynchronousRecoveryResult(value, capability) {
     throw invalidMcpRecoveryTransaction(capability, "complete");
   }
   return value;
-}
-
-// A pre-dispatch plan, never an assertion that the provider honored it.
-export function initialThinkingPlan(provider, model, options) {
-  const requested = ["think", "hard", "ultra"].includes(options.thinking)
-    ? options.thinking
-    : "on";
-  if (provider !== "anthropic")
-    return { requested, mode: "unsupported-provider" };
-  try {
-    const effective = model || "claude-sonnet-4-6";
-    const budget = resolveAgentOutputBudget({
-      provider,
-      model: effective,
-      maxOutputTokens: options.maxOutputTokens,
-    });
-    const params = _anthropicThinkingParams(
-      effective,
-      options,
-      budget.requestMaxOutputTokens,
-    );
-    return { requested, mode: params?.thinking?.type || "unsupported-model" };
-  } catch {
-    return { requested, mode: "unavailable" };
-  }
 }
 
 /**
@@ -1029,6 +1004,7 @@ async function runTurn(
   const toolCalls = [];
   const destructiveDenials = [];
   let finalText = "";
+  let savedTestStatus;
   let endReason = "complete";
   let stopForCost = false;
   let stopForCompactionUsageUnknown = false;
@@ -1335,6 +1311,7 @@ async function runTurn(
         break;
       }
       case "saved-test-check":
+        savedTestStatus = event.testExecution;
         emit({ ...event, type: "saved_test_check" });
         break;
       case "iteration-warning":
@@ -1383,6 +1360,7 @@ async function runTurn(
   }
   return {
     finalText,
+    ...(savedTestStatus ? { savedTestStatus } : {}),
     endReason,
     usage,
     toolCalls,
@@ -4238,29 +4216,9 @@ async function runAgentHeadlessStreamInWorkspace(
         observe: options.onModelInputDiagnostic,
       })
     : options.onModelInputDiagnostic;
-  let lastThinkingSelection = "";
   const loopOptionsBase = {
     planManager: pm,
-    onThinkingSelection({ mode, budget, effort }) {
-      if (!options.thinking || process.env.CC_IDE_THINKING_STATUS !== "1")
-        return;
-      const selection = {
-        mode,
-        ...(Number.isSafeInteger(budget) && budget > 0 ? { budget } : {}),
-        ...(["low", "medium", "high", "max", "xhigh"].includes(effort)
-          ? { effort }
-          : {}),
-      };
-      const key = JSON.stringify(selection);
-      if (lastThinkingSelection === key) return;
-      lastThinkingSelection = key;
-      emit({
-        type: "thinking_selection",
-        version: 1,
-        session_id: sessionId,
-        ...selection,
-      });
-    },
+    onThinkingSelection: thinkingReporter(options, sessionId, emit),
     onModelDecision: persist
       ? (event) => store.appendEvent(sessionId, "model_decision", event)
       : undefined,
@@ -6586,6 +6544,9 @@ async function runAgentHeadlessStreamInWorkspace(
                 : "success",
       is_error: isError,
       result: outcome.finalText,
+      ...(outcome.savedTestStatus
+        ? { saved_test_status: outcome.savedTestStatus }
+        : {}),
       session_id: sessionId,
       turn: turns,
       usage: outcome.usage,

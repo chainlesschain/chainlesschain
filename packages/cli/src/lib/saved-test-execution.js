@@ -123,6 +123,23 @@ function matchTestScope(counts, status, { cwd, files }) {
   };
 }
 
+// Only expose bounded scalar assertion values. TAP also contains arbitrary
+// user data, absolute paths and stacks, which must stay out of this summary.
+function tapAssertion(output) {
+  if (!output.startsWith("TAP version ")) return null;
+  const start = output.search(/^not ok \d+\b/mu);
+  if (start < 0) return null;
+  const block = output
+    .slice(start, start + 4096)
+    .split(/\r?\n(?=\S| {2}\.\.\.)/u, 1)[0];
+  if (!/^ {2}code: 'ERR_ASSERTION'\r?$/mu.test(block)) return null;
+  const pair = block.match(
+    /^ {2}expected: (true|false|null|undefined|-?\d{1,9})\r?\n {2}actual: (true|false|null|undefined|-?\d{1,9})\r?$/mu,
+  );
+  if (!pair) return null;
+  return { expected: pair[1], actual: pair[2] };
+}
+
 export function summarizeSavedTestExecution(command, result, targets) {
   const exitCode = Number.isSafeInteger(result?.exitCode)
     ? result.exitCode
@@ -140,8 +157,13 @@ export function summarizeSavedTestExecution(command, result, targets) {
     .find((line) => /^not ok\s|^(?:[\w.]+Error|error|FAIL)\b/iu.test(line));
   const status = executionStatus(result, exitCode, counts);
   const code = result?.policy?.code || result?.code;
+  const assertion =
+    status === "failed" && !result?.stdout_truncated
+      ? tapAssertion(output)
+      : null;
   return {
     ...(targets ? { testScope: matchTestScope(counts, status, targets) } : {}),
+    ...(assertion ? { assertion } : {}),
     command: redactSecrets(command),
     exitCode,
     executed: counts?.executed ?? null,
@@ -190,22 +212,38 @@ export function savedTestExecutionFeedback({
   status,
   executed,
   firstError,
+  assertion,
+  failed,
   testScope,
 }) {
   if (status === "passed" && testScope?.status === "unverified")
     return (
-      "Saved test validation unverified. The command passed (" +
+      "Saved test file attribution unverified. The automatic test command passed (" +
       executed +
       " tests). " +
       (testScope.reason === "aggregate-only"
-        ? "The report contains aggregate counts only. Repeating the same reporter cannot confirm individual files. Report the command result and this limitation separately."
+        ? "The command has already run against this saved revision. Only aggregate counts are available. Do not run the identical command again for file attribution. Unless a change or an explicit request requires another run, summarize the successful command and this reporting limit now."
         : "The suite report did not confirm all changed test files. Check the selected test paths.")
     );
   switch (status) {
     case "passed":
       return `Saved test validation passed. The command reported ${executed} passing test${executed === 1 ? "" : "s"}.`;
     case "failed":
-      return `Saved test validation failed. Diagnostic from the test process: ${JSON.stringify(firstError)}`;
+      return (
+        "Saved test validation failed. " +
+        (Number.isSafeInteger(executed) && Number.isSafeInteger(failed)
+          ? executed + " executed, " + failed + " failed. "
+          : "") +
+        (assertion
+          ? "Expected " +
+            assertion.expected +
+            ", actual " +
+            assertion.actual +
+            ". "
+          : "") +
+        "Check whether the failure reveals an implementation defect before changing the test. Respect the authorized edit scope. Diagnostic from the test process: " +
+        JSON.stringify(firstError)
+      );
     case "denied":
       return "Saved test validation was denied by the execution policy.";
     case "unavailable":
