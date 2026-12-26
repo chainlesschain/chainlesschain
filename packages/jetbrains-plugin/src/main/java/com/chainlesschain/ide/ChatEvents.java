@@ -218,6 +218,17 @@ public final class ChatEvents {
                         && "aggregate-only".equals(scope.get("reason"));
                 lines.add("Test command passed (" + count.longValue() + " tests). Target files unverified."
                         + (totals ? " The report contains totals only." : ""));
+            } else if ("failed".equals(status) && event.get("execution") instanceof Map<?, ?> run
+                    && "failed".equals(run.get("status")) && run.get("executed") instanceof Number count
+                    && run.get("failed") instanceof Number failed && isCount(count) && isCount(failed)
+                    && failed.longValue() > 0 && failed.longValue() <= count.longValue()) {
+                String detail = "";
+                if (run.get("assertion") instanceof Map<?, ?> pair
+                        && isAssertionScalar(pair.get("expected")) && isAssertionScalar(pair.get("actual"))) {
+                    detail = " Expected " + pair.get("expected") + ", actual " + pair.get("actual") + ".";
+                }
+                lines.add("Saved tests: failed. " + count.longValue() + " executed, "
+                        + failed.longValue() + " failed." + detail);
             } else lines.add("Saved tests: " + status + ".");
         }
         return lines.isEmpty() ? null : Map.of("kind", "info", "text", String.join("\n", lines));
@@ -291,6 +302,10 @@ public final class ChatEvents {
 
     private static long eventNumber(Map<String, Object> event, String key) {
         return event.get(key) instanceof Number number && isCount(number) ? number.longValue() : -1;
+    }
+
+    private static boolean isAssertionScalar(Object value) {
+        return value instanceof String text && text.matches("true|false|null|undefined|-?[0-9]{1,9}");
     }
 
     private static boolean isCount(Number value) {

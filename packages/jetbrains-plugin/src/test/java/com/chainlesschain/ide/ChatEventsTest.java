@@ -16,6 +16,26 @@ import org.junit.jupiter.api.Test;
 /** Real JUnit 5 coverage for the pure {@link ChatEvents} layer. */
 class ChatEventsTest {
     @Test
+    void showsOnlyBoundedSavedTestFailureDetails() {
+        var run = new LinkedHashMap<String, Object>(Map.of("status", "failed", "executed", 9,
+                "failed", 1, "firstError", "private"));
+        var event = Map.<String, Object>of("type", "saved_test_check", "testExecution", "failed", "execution", run);
+        String summary = "Saved tests: failed. 9 executed, 1 failed.";
+        assertEquals(summary, ChatEvents.mapAgentEvent(event, new ChatEvents.TurnState()).get("text"));
+        run.put("assertion", Map.of("expected", "false", "actual", "true"));
+        assertEquals(summary + " Expected false, actual true.",
+                ChatEvents.mapAgentEvent(event, new ChatEvents.TurnState()).get("text"));
+        for (Object actual : List.of("1234567890", "private", "true\n", List.of("false"))) {
+            run.put("assertion", Map.of("expected", "false", "actual", actual));
+            assertEquals(summary, ChatEvents.mapAgentEvent(event, new ChatEvents.TurnState()).get("text"));
+        }
+        for (Object failed : List.of(0, 10, 0.5, "1")) {
+            run.put("failed", failed);
+            assertEquals("Saved tests: failed.", ChatEvents.mapAgentEvent(event, new ChatEvents.TurnState()).get("text"));
+        }
+    }
+
+    @Test
     void keepsCommandAndFileCoverageDistinct() {
         var result = ChatEvents.mapAgentEvent(Map.of("type", "saved_test_check", "testExecution", "unverified",
                 "execution", Map.of("status", "passed", "executed", 7, "testScope", Map.of("reason", "aggregate-only"),

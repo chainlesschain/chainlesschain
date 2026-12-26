@@ -215,9 +215,36 @@ function candidateCheckNotice(event) {
             ? " The report contains totals only."
             : ""),
       );
+    } else if (
+      status === "failed" &&
+      run?.status === "failed" &&
+      Number.isSafeInteger(run.executed) &&
+      Number.isSafeInteger(run.failed) &&
+      run.failed > 0 &&
+      run.failed <= run.executed
+    ) {
+      const { expected, actual } = run.assertion ?? {};
+      const detail = [expected, actual].every(isAssertionScalar)
+        ? " Expected " + expected + ", actual " + actual + "."
+        : "";
+      lines.add(
+        "Saved tests: failed. " +
+          run.executed +
+          " executed, " +
+          run.failed +
+          " failed." +
+          detail,
+      );
     } else lines.add("Saved tests: " + status + ".");
   }
   return lines.size ? { kind: "info", text: [...lines].join("\n") } : null;
+}
+
+function isAssertionScalar(value) {
+  return (
+    typeof value === "string" &&
+    /^(?:true|false|null|undefined|-?\d{1,9})$/u.test(value)
+  );
 }
 
 function issueNotice(kind, issue, saved) {

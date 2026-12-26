@@ -405,6 +405,19 @@ it("shows only safe expected and actual scalars from the first TAP failure", () 
   expect(savedTestExecutionFeedback(report)).toContain(
     "9 executed, 1 failed. Expected false, actual true",
   );
+  expect(savedTestExecutionFeedback(report)).toContain("8 passed");
+  expect(savedTestExecutionFeedback(report)).toContain(
+    "Do not repeat the same command",
+  );
+  for (const overrides of [
+    { failed: 2 },
+    { loadFailures: 1 },
+    { assertion: null },
+  ]) {
+    expect(
+      savedTestExecutionFeedback({ ...report, ...overrides }),
+    ).not.toContain("Do not repeat");
+  }
   expect(savedTestExecutionFeedback(report)).not.toContain("private-dir");
   expect(
     summarizeSavedTestExecution("test", {

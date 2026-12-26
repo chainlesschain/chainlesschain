@@ -214,6 +214,7 @@ export function savedTestExecutionFeedback({
   firstError,
   assertion,
   failed,
+  loadFailures,
   testScope,
 }) {
   if (status === "passed" && testScope?.status === "unverified")
@@ -240,6 +241,15 @@ export function savedTestExecutionFeedback({
             ", actual " +
             assertion.actual +
             ". "
+          : "") +
+        (assertion &&
+        Number.isSafeInteger(executed) &&
+        failed === 1 &&
+        loadFailures === 0 &&
+        executed >= 1
+          ? "This command already ran on the saved revision. Use this result (" +
+            (executed - failed) +
+            " passed) and inspect the relevant code. Do not repeat the same command just to confirm the counts or assertion. Run it again if the files or environment change, additional evidence is needed, or the user requests it. "
           : "") +
         "Check whether the failure reveals an implementation defect before changing the test. Respect the authorized edit scope. Diagnostic from the test process: " +
         JSON.stringify(firstError)

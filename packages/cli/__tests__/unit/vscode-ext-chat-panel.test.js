@@ -1314,6 +1314,34 @@ it("limits tool progress to numeric local call updates", () => {
   ).toBeNull();
 });
 
+it("shows bounded failure details from saved tests without echoing untrusted output", () => {
+  const display = (fields) =>
+    mapAgentEvent(
+      {
+        type: "saved_test_check",
+        testExecution: "failed",
+        execution: {
+          status: "failed",
+          executed: 9,
+          failed: 1,
+          firstError: "private",
+          ...fields,
+        },
+      },
+      createTurnState(),
+    ).text;
+  const summary = "Saved tests: failed. 9 executed, 1 failed.";
+  expect(display({ assertion: { expected: "false", actual: "true" } })).toBe(
+    summary + " Expected false, actual true.",
+  );
+  expect(display({})).toBe(summary);
+  for (const actual of ["1234567890", "private", "true\n", ["false"], null]) {
+    expect(display({ assertion: { expected: "false", actual } })).toBe(summary);
+  }
+  for (const failed of [0, 10, 0.5, "1"])
+    expect(display({ failed })).toBe("Saved tests: failed.");
+});
+
 it("preserves the command result even when coverage cannot be confirmed", () => {
   const evt = {
     type: "saved_test_check",
