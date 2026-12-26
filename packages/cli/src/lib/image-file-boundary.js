@@ -123,9 +123,14 @@ export function readBoundedImage(
       throw new Error("Image must contain 1 byte to 20 MiB");
     if (before.size > remainingBytes)
       throw new Error("Total image attachments exceed 20 MiB per message");
-    const header = Buffer.alloc(Math.min(before.size, MAX_HEADER_BYTES));
-    const headerSize = readAtMost(io, fd, header);
-    const info = inspectImageHeader(header.subarray(0, headerSize));
+    // Take a complete bounded pre-image before checking the header. Reading
+    // only the header first leaves the body unpinned, so a same-size
+    // replacement can change the payload between the header and body reads
+    // while preserving the metadata used by the usual stat checks.
+    const data = Buffer.alloc(before.size);
+    const count = readAtMost(io, fd, data);
+    const headerSize = Math.min(count, MAX_HEADER_BYTES);
+    const info = inspectImageHeader(data.subarray(0, headerSize));
     if (info.mediaType !== expectedMediaType)
       throw new Error("Image extension does not match its file header");
     if (
@@ -136,15 +141,21 @@ export function readBoundedImage(
       throw new Error(
         "Image dimensions must be positive and at most 40 megapixels",
       );
-    const data = Buffer.alloc(before.size + 1);
-    const count = readAtMost(io, fd, data);
+    // Re-read the descriptor and compare the complete bounded payload. This
+    // catches same-size writes when mtime/ctime granularity or an injected
+    // filesystem adapter hides the metadata change.
+    const verification = Buffer.alloc(before.size + 1);
+    const verificationCount = readAtMost(io, fd, verification);
     const after = io.fstatSync(fd);
     if (
       count !== before.size ||
+      verificationCount !== count ||
       after.size !== before.size ||
       after.mtimeMs !== before.mtimeMs ||
       after.ctimeMs !== before.ctimeMs ||
-      !data.subarray(0, headerSize).equals(header.subarray(0, headerSize))
+      !data
+        .subarray(0, count)
+        .equals(verification.subarray(0, verificationCount))
     )
       throw new Error("Image changed while being read; select it again");
     return data.subarray(0, count);

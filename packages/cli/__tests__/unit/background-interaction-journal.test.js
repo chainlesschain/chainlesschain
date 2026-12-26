@@ -632,4 +632,32 @@ describe("background interaction durable journal", () => {
       ),
     ).toThrow(/already settled/);
   });
+
+  it("accepts the structured late-settlement envelope and preserves resolved answer shape", () => {
+    const journal = new BackgroundInteractionJournal({
+      backgroundAgentId: "bg-journal-1",
+    });
+    journal.recordPending({
+      requestId: "request-structured",
+      binding,
+      payload: { question: "Deploy?" },
+    });
+    journal.settle("request-structured", binding, {
+      status: "resolved",
+      answer: "yes",
+    });
+
+    expect(journal.get("request-structured").settlement).toEqual({
+      status: "resolved",
+      answer: "yes",
+      error: null,
+    });
+    expect(
+      classifyLateBackgroundInteractionSettlement(journal, {
+        requestId: "request-structured",
+        binding,
+        outcome: { status: "resolved", answer: "yes" },
+      }),
+    ).toMatchObject({ accepted: true, duplicate: true, deliver: false });
+  });
 });

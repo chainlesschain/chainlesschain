@@ -29,6 +29,17 @@
       return element;
     }
 
+    function annotateControl(control, field, optionValue) {
+      // Keep the DOM self-describing so draft recovery can address a field
+      // after a webview rebuild instead of relying on control order. The
+      // option key matches question-draft-contract for checkbox descriptors.
+      control.dataset.questionDraftName = field.name;
+      control.dataset.questionDraftKey = JSON.stringify(
+        optionValue === undefined ? [field.name] : [field.name, optionValue],
+      );
+      control.dataset.questionDraftKind = field.kind;
+    }
+
     function renderElicitationForm({
       document,
       container,
@@ -87,6 +98,7 @@
             option.selected = initial[field.name] === choice.value;
             select.appendChild(option);
           }
+          annotateControl(select, field);
           row.appendChild(select);
           read = () => select.value;
         } else if (field.kind === "multi-select") {
@@ -102,6 +114,7 @@
             checkbox.type = "checkbox";
             checkbox.value = choice.value;
             checkbox.checked = selected.has(choice.value);
+            annotateControl(checkbox, field, choice.value);
             boxes.push(checkbox);
             optionLabel.appendChild(checkbox);
             optionLabel.appendChild(
@@ -118,6 +131,7 @@
           const checkbox = document.createElement("input");
           checkbox.type = "checkbox";
           checkbox.checked = initial[field.name] === true;
+          annotateControl(checkbox, field);
           row.appendChild(checkbox);
           read = () => checkbox.checked;
         } else {
@@ -139,6 +153,7 @@
           if (initial[field.name] !== undefined) {
             input.value = String(initial[field.name]);
           }
+          annotateControl(input, field);
           row.appendChild(input);
           read = () => input.value;
         }

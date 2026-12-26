@@ -7,6 +7,7 @@ import {
   CHAT_UI_PROTOCOL_VERSION,
 } from "../../../vscode-extension/src/chat/chat-html.js";
 import { renderElicitationForm } from "../../../vscode-extension/src/chat/elicitation-form.js";
+import { createQuestionForms } from "../../../vscode-extension/src/chat/question-form-drafts.js";
 import { ChatViewProvider } from "../../../vscode-extension/src/chat/chat-view.js";
 
 function makeHarness() {
@@ -383,5 +384,105 @@ describe("VS Code MCP elicitation form", () => {
       rating: 5,
       scopes: ["read"],
     });
+  });
+
+  it("restores delayed elicitation snapshots by field identity without overwriting edits", () => {
+    const window = new Window();
+    const document = window.document;
+    const card = document.createElement("section");
+    const actions = document.createElement("div");
+    const schema = {
+      type: "object",
+      properties: {
+        mode: { type: "string", title: "Mode", enum: ["first", "second"] },
+        tags: {
+          type: "array",
+          title: "Tags",
+          items: { type: "string", enum: ["red", "blue"] },
+        },
+        enabled: { type: "boolean", title: "Enabled" },
+        optionalMode: {
+          type: "string",
+          title: "Optional mode",
+          enum: ["quiet", "loud"],
+        },
+      },
+      required: ["mode", "tags", "enabled"],
+    };
+    renderElicitationForm({
+      document,
+      container: card,
+      actions,
+      schema,
+      onSubmit: vi.fn(),
+    });
+    const question = {
+      questionInstance: "instance-1",
+      questionKey: "question-1",
+      draftKey: "draft-1",
+      convId: "conversation-1",
+      questionState: "draft",
+      draftFields: [
+        { key: "elicitation:mode" },
+        { key: "elicitation:tags" },
+        { key: "elicitation:enabled" },
+        { key: "elicitation:optionalMode" },
+      ],
+      draftStorage: false,
+    };
+    const forms = createQuestionForms({
+      document,
+      vscode: { postMessage: vi.fn() },
+    });
+    forms.attach(card, question);
+    const mode = card.querySelector("select");
+    mode.value = "first";
+    mode.dispatchEvent(new window.Event("change"));
+    forms.receive({
+      kind: "questionDraftSnapshot",
+      ...question,
+      state: "draft",
+      fields: [
+        { key: "elicitation:mode", value: "second" },
+        { key: "elicitation:tags", value: ["blue"] },
+        { key: "elicitation:enabled", value: true },
+        { key: "elicitation:optionalMode", value: "loud" },
+      ],
+    });
+    expect(mode.value).toBe("first");
+
+    const cleanWindow = new Window();
+    const cleanCard = cleanWindow.document.createElement("section");
+    const cleanActions = cleanWindow.document.createElement("div");
+    renderElicitationForm({
+      document: cleanWindow.document,
+      container: cleanCard,
+      actions: cleanActions,
+      schema,
+      onSubmit: vi.fn(),
+    });
+    const cleanForms = createQuestionForms({
+      document: cleanWindow.document,
+      vscode: { postMessage: vi.fn() },
+    });
+    cleanForms.attach(cleanCard, question);
+    cleanForms.receive({
+      kind: "questionDraftSnapshot",
+      ...question,
+      state: "draft",
+      fields: [
+        { key: "elicitation:mode", value: "second" },
+        { key: "elicitation:tags", value: ["blue"] },
+        { key: "elicitation:enabled", value: true },
+        { key: "elicitation:optionalMode", value: "loud" },
+      ],
+    });
+    expect(cleanCard.querySelector("select").value).toBe("second");
+    expect(
+      [...cleanCard.querySelectorAll('input[type="checkbox"]')].map(
+        (control) => control.checked,
+      ),
+    ).toEqual([false, true, true]);
+    expect(cleanCard.querySelectorAll("select")[1].value).toBe("loud");
   });
 });

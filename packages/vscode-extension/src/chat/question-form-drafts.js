@@ -40,27 +40,61 @@ function createQuestionForms({ document, vscode }) {
   }
   function restore(f, fields) {
     const values = new Map(fields.map((v) => [v.key, v.value]));
-    f.controls.forEach((control, index) => {
-      const d = f.m.draftFields?.[index];
-      if (!d || d.kind === "password" || !values.has(d.key)) return;
+    for (const [index, d] of (f.m.draftFields || []).entries()) {
+      if (!d || d.kind === "password" || !values.has(d.key)) continue;
+      const controls = controlsForDescriptor(f, d, index);
+      if (!controls.length) continue;
       const value = values.get(d.key);
-      if (d.kind === "checkbox" && typeof value === "boolean")
-        control.checked = value;
-      else if (typeof value === "string") control.value = value;
-    });
+      if (controls.every((control) => control.type === "checkbox")) {
+        if (Array.isArray(value)) {
+          const selected = new Set(value.map(String));
+          for (const control of controls)
+            control.checked = selected.has(String(control.value));
+        } else if (typeof value === "boolean") {
+          controls[0].checked = value;
+        }
+      } else if (typeof value === "string") {
+        controls[0].value = value;
+      }
+    }
   }
   function capture(f) {
-    return f.controls.flatMap((control, index) => {
-      const d = f.m.draftFields?.[index];
-      return !d || d.kind === "password"
-        ? []
-        : [
-            {
-              key: d.key,
-              value: d.kind === "checkbox" ? control.checked : control.value,
-            },
-          ];
+    return (f.m.draftFields || []).flatMap((d, index) => {
+      if (!d || d.kind === "password") return [];
+      const controls = controlsForDescriptor(f, d, index);
+      if (!controls.length) return [];
+      const value = controls.every((control) => control.type === "checkbox")
+        ? controls.length > 1 || Array.isArray(d.value)
+          ? controls
+              .filter((control) => control.checked)
+              .map((control) => control.value)
+          : controls[0].checked
+        : controls[0].value;
+      return [{ key: d.key, value }];
     });
+  }
+
+  function controlsForDescriptor(f, descriptor, index) {
+    const exact = f.controls.filter(
+      (control) => control.dataset.questionDraftKey === descriptor.key,
+    );
+    if (exact.length) return exact;
+    // Follow-up samples and older webviews used elicitation:<name> keys. Keep
+    // those snapshots readable while the canonical host key remains the JSON
+    // descriptor key from question-draft-contract.
+    const prefix = "elicitation:";
+    if (
+      typeof descriptor.key === "string" &&
+      descriptor.key.startsWith(prefix)
+    ) {
+      const name = descriptor.key.slice(prefix.length);
+      const byName = f.controls.filter(
+        (control) => control.dataset.questionDraftName === name,
+      );
+      if (byName.length) return byName;
+    }
+    const fallback = f.controls[index];
+    return fallback ? [fallback] : [];
   }
   function update(f) {
     f.fields = capture(f);

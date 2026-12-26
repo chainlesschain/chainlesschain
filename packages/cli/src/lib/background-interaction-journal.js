@@ -639,12 +639,25 @@ export function updateBackgroundInteractionJournal(
  */
 export function classifyLateBackgroundInteractionSettlement(
   journal,
-  requestId,
+  requestIdOrInput,
   binding,
   outcome,
 ) {
   if (!(journal instanceof BackgroundInteractionJournal)) {
     throw new TypeError("background interaction journal is required");
+  }
+  // Accept the structured late-transport envelope as well as the original
+  // positional form. Background supervisors use the envelope so the request
+  // id, binding and outcome cannot be reordered while crossing a queue.
+  const requestId =
+    requestIdOrInput && typeof requestIdOrInput === "object"
+      ? requestIdOrInput.requestId
+      : requestIdOrInput;
+  const structuredInput =
+    requestIdOrInput && typeof requestIdOrInput === "object";
+  if (requestIdOrInput && typeof requestIdOrInput === "object") {
+    binding = requestIdOrInput.binding;
+    outcome = requestIdOrInput.outcome;
   }
   const record = journal.get(requestId);
   if (!record || record.status === "pending") {
@@ -652,6 +665,7 @@ export function classifyLateBackgroundInteractionSettlement(
       accepted: false,
       duplicate: false,
       delivered: false,
+      ...(structuredInput ? { deliver: false } : {}),
       reason: record
         ? "interaction_no_live_child"
         : "interaction_request_unknown",
@@ -662,6 +676,7 @@ export function classifyLateBackgroundInteractionSettlement(
     accepted: true,
     duplicate: duplicate.applied === false,
     delivered: false,
+    ...(structuredInput ? { deliver: false } : {}),
   });
 }
 
