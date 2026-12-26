@@ -746,7 +746,7 @@ it.each(["cli", "vscode", "jetbrains"])(
       ["correction", 34, draftDigest(saves[1])],
       ["final-1", 41, draftDigest(saves[2])],
       ["final-2", 66, draftDigest(saves[3])],
-      ["final-3", 70, draftDigest(saves[4])],
+      ["final-3", 67, draftDigest(saves[4])],
     ]);
     expect(draftHint(4)).toContain("proves it reached the intended behavior");
     expect(draftHint(4)).toContain(
@@ -759,9 +759,52 @@ it.each(["cli", "vscode", "jetbrains"])(
     expect(requests[11].tools.map((t) => t.function.name)).toContain(
       "write_file",
     );
-    expect(draftHint(-2)).toContain("Saved draft passed preflight.");
+    expect(draftHint(12)).toContain("Saved draft passed preflight.");
     expect(draftHint(-1)).toContain("Preflight passed for this revision.");
     expect(draftHint(-1)).not.toContain("CANDIDATE_EXECUTION_FAILED");
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
+  "reports verify-06's changed rejected draft on the next editable request on %s",
+  async (entry) => {
+    const drafts = ["initial", "retry", "changed", "fixed"].map(
+      (name) => "// " + name + "\n",
+    );
+    const checks = await replaySavedDrafts(
+      entry,
+      [
+        [7, drafts[0]],
+        [20, drafts[1]],
+        [21],
+        [22],
+        [66],
+        [67],
+        [68, drafts[2]],
+        [69],
+        [70],
+        [71, drafts[3]],
+        [72],
+      ],
+      {
+        "": { ...failedDraft, line: 41 },
+        correction: { ...failedDraft, line: 41 },
+        "final-1": { ...failedDraft, line: 53 },
+        "final-2": { status: "passed" },
+      },
+    );
+    expect(checks).toEqual([
+      ["", 7, draftDigest(drafts[0])],
+      ["correction", 22, draftDigest(drafts[1])],
+      ["final-1", 68, draftDigest(drafts[2])],
+      ["final-2", 71, draftDigest(drafts[3])],
+    ]);
+    expect(draftHint(7)).toContain('"line":53');
+    expect(requests[7].tools.map((t) => t.function.name)).toContain(
+      "write_file",
+    );
+    expect(draftHint(-1)).toContain("Saved draft passed preflight.");
+    expect(draftHint(-1)).not.toContain('"line":53');
   },
 );
 

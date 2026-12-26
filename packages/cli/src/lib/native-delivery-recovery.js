@@ -282,13 +282,12 @@ export async function createNativeDeliveryRecovery(
     const remaining = state.remainingPhysicalRequests;
     if (remaining === 0 || remaining > 6) return null;
     const final = remaining === 1;
-    // A late rewrite can invalidate a pass. Check one such save while the
-    // model can still inspect the diagnostic, edit, and verify the repair.
+    // A late edit can fix a rejected draft or invalidate a pass. Check one
+    // changed revision while there is still time to inspect and repair it.
     const checkEdit =
       saved &&
       checkSavedDraft &&
       finalCheckFiles &&
-      !failedDraft &&
       !checkedLateEdit &&
       remaining > 2 &&
       remaining < 6;
