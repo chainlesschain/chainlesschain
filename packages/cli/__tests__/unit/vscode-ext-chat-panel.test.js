@@ -1314,6 +1314,46 @@ it("limits tool progress to numeric local call updates", () => {
   ).toBeNull();
 });
 
+it("projects preflight numbers in expected/actual order and only known hints", () => {
+  const show = (issue) =>
+    mapAgentEvent(
+      {
+        type: "native_delivery_recovery",
+        kind: "candidate-execution-preflight-continuation",
+        issues: [
+          {
+            path: "tests/order.js",
+            line: 61,
+            code: "CANDIDATE_ASSERTION_FAILED",
+            ...issue,
+          },
+        ],
+      },
+      createTurnState(),
+    ).text;
+  expect(show({ difference: "expected 109 to be 141" })).toContain(
+    "Expected 141, got 109.",
+  );
+  expect(
+    show({ difference: "array index 0, expected 100000 to equal 99998" }),
+  ).toContain("Array index 0. Expected 99998, got 100000.");
+  for (const difference of [
+    "expected 109 to be 141 private",
+    "expected 1234567890 to be 1",
+    ["expected 109 to be 141"],
+  ])
+    expect(show({ difference })).toBe(show({}));
+  for (const [reason, fragment] of [
+    ["journal-session-start-count", "exactly one session_start"],
+    ["numeric-assertion-missing", "numeric assertion"],
+  ]) {
+    expect(show({ reason, code: "CANDIDATE_EXECUTION_FAILED" })).toContain(
+      fragment,
+    );
+    expect(show({ reason })).toBe(show({}));
+  }
+});
+
 it("shows bounded failure details from saved tests without echoing untrusted output", () => {
   const display = (fields) =>
     mapAgentEvent(

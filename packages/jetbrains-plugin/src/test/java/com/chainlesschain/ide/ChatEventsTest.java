@@ -150,6 +150,8 @@ class ChatEventsTest {
                 {"CANDIDATE_EXECUTION_FAILED", "length-property-missing", ""},
                 {"CANDIDATE_ASSERTION_FAILED", "expected-error-not-thrown", "The function returned without throwing. Check that the fixture reaches the intended rejection path."},
                 {"CANDIDATE_EXECUTION_FAILED", "expected-error-not-thrown", ""},
+                {"CANDIDATE_EXECUTION_FAILED", "journal-session-start-count", "The session journal requires exactly one session_start event. Check how the fixture initializes the session before updating it."},
+                {"CANDIDATE_EXECUTION_FAILED", "numeric-assertion-missing", "The numeric assertion received null or undefined. Check the returned fields and whether the fixture supports this operation."},
                 {"CANDIDATE_EXECUTION_FAILED", "property-receiver-missing", "The test read a property of a null or undefined value. Check the lookup or fixture."},
                 {"CANDIDATE_ASSERTION_FAILED", "property-receiver-missing", ""},
                 {"CANDIDATE_EXECUTION_FAILED", "lk-account-response-argument", "Pass the LK response object as the second argument to normalizeLkAccountPart(kind, data)."},
@@ -171,6 +173,23 @@ class ChatEventsTest {
             };
             assertEquals("Candidate preflight: " + label + " at tests/admission.js:45. "
                     + (sample[2].isEmpty() ? "" : sample[2] + " ") + "Independent acceptance is pending.", notice.get("text"));
+        }
+    }
+
+    @Test
+    void preflightReportsActualAndExpectedInDisplayOrder() {
+        for (String[] pair : new String[][] {
+                {"expected 109 to be 141", "Expected 141, got 109. "},
+                {"array index 0, expected 100000 to equal 99998", "Array index 0. Expected 99998, got 100000. "},
+                {"expected 109 to be 141 private", ""},
+                {"expected 1234567890 to be 1", ""}
+        }) {
+            var issue = Map.of("path", "tests/order.js", "line", 100, "code", "CANDIDATE_ASSERTION_FAILED",
+                    "difference", pair[0]);
+            var notice = ChatEvents.mapAgentEvent(Map.of("type", "native_delivery_recovery", "kind",
+                    "candidate-execution-preflight-continuation", "issues", List.of(issue)), new ChatEvents.TurnState());
+            assertEquals("Candidate preflight: Assertion failed at tests/order.js:100. " + pair[1]
+                    + "Independent acceptance is pending.", notice.get("text"));
         }
     }
 

@@ -330,6 +330,18 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     "    at digestValue (/workspace/packages/context-memory-kernel/lib/contracts.js:57:18)";
   const referenceFrame =
     "    at normalizeSourceRef (/workspace/packages/context-memory-kernel/lib/contracts.js:121:53)";
+  const journal = [
+    "BackgroundInteractionPersistenceError: Background interaction journal write failed for candidateSecret: session candidateSecret session must contain exactly one session_start event",
+    "    at persistBackgroundInteractionJournal (/workspace/packages/cli/src/lib/background-interaction-journal.js:530:11)",
+    "    at updateBackgroundInteractionJournal (/workspace/packages/cli/src/lib/background-interaction-journal.js:598:7)",
+  ];
+  const numeric = [
+    'TypeError: actual value must be number or bigint, received "undefined"',
+    "    at assertTypes (file:///workspace/node_modules/@vitest/utils/dist/helpers.js:56:9)",
+    "    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1338:3)",
+    "    at Proxy.<anonymous> (file:///workspace/node_modules/@vitest/expect/dist/index.js:1156:15)",
+    "    at Proxy.methodWrapper (file:///workspace/node_modules/chai/index.js:1700:25)",
+  ];
   const lkFrame =
     "    at normalizeLkAccountPart (/workspace/packages/cli/src/lib/lk-account-api.cjs:35:11)";
   const original = (messages, outcome = "non_assertion_failure") => ({
@@ -348,6 +360,8 @@ test("public candidate fixture errors release only a fixed reason with a matchin
   });
   const project = (receipt) => candidateExecutionDiagnostic(receipt, [file]);
   for (const [message, reason] of [
+    [[...journal, candidateFrame], "journal-session-start-count"],
+    [[...numeric, candidateFrame], "numeric-assertion-missing"],
     [[spy, matcherFrame, candidateFrame], "spy-required"],
     [
       [spy.replace("AsyncFunction", "Function"), matcherFrame, candidateFrame],
@@ -427,6 +441,22 @@ test("public candidate fixture errors release only a fixed reason with a matchin
       difference: "expected 3 to be 2",
     };
     assert.deepEqual(candidatePreflightIssue(response, [{ path: file }]), safe);
+    if (
+      reason === "journal-session-start-count" ||
+      reason === "numeric-assertion-missing"
+    ) {
+      const prompt = candidatePreflightPrompt(safe);
+      assert.match(
+        prompt,
+        reason === "journal-session-start-count"
+          ? /exactly one session_start/u
+          : /numeric assertion/u,
+      );
+      assert.doesNotMatch(
+        prompt,
+        /candidateSecret|@vitest|background-interaction-journal/u,
+      );
+    }
     if (reason === "method-not-callable") {
       const prompt = candidatePreflightPrompt(safe);
       assert.match(prompt, /injected fixture/u);
@@ -481,6 +511,15 @@ test("public candidate fixture errors release only a fixed reason with a matchin
     undefined,
   );
   for (const lines of [
+    [journal[0], candidateFrame],
+    [
+      journal[0].replace("session candidateSecret", "session other"),
+      ...journal.slice(1),
+      candidateFrame,
+    ],
+    [...journal, sourceFrame, candidateFrame],
+    [...numeric.slice(0, -1), candidateFrame],
+    [...numeric, sourceFrame, candidateFrame],
     [spy, candidateFrame],
     [imported, sourceFrame, candidateFrame],
     [imported + " suffix", candidateFrame],

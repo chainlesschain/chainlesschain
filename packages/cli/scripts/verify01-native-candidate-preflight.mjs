@@ -77,6 +77,40 @@ function fixtureDiagnostic(message, files) {
     reason = "read-only-property";
     callSites = frames.slice(0, 1); // The candidate assignment itself must throw.
   } else if (
+    /^BackgroundInteractionPersistenceError: Background interaction journal write failed for ([A-Za-z0-9._-]{1,128}): session \1 session must contain exactly one session_start event$/u.test(
+      headline,
+    ) &&
+    /^\s*at persistBackgroundInteractionJournal \((?:file:\/\/)?\/workspace\/packages\/cli\/src\/lib\/background-interaction-journal\.js:\d+:\d+\)$/u.test(
+      frames[0],
+    ) &&
+    /^\s*at updateBackgroundInteractionJournal \((?:file:\/\/)?\/workspace\/packages\/cli\/src\/lib\/background-interaction-journal\.js:\d+:\d+\)$/u.test(
+      frames[1],
+    )
+  ) {
+    reason = "journal-session-start-count";
+    callSites = frames.slice(2, 3);
+  } else if (
+    /^TypeError: actual value must be number or bigint, received "(?:undefined|null)"$/u.test(
+      headline,
+    ) &&
+    /^\s*at assertTypes \(file:\/\/\/workspace\/node_modules\/@vitest\/utils\/dist\/helpers\.js:\d+:\d+\)$/u.test(
+      frames[0],
+    ) &&
+    frames.slice(1, 3).length === 2 &&
+    frames
+      .slice(1, 3)
+      .every((frame) =>
+        /^\s*at Proxy\.<anonymous> \(file:\/\/\/workspace\/node_modules\/@vitest\/expect\/dist\/index\.js:\d+:\d+\)$/u.test(
+          frame,
+        ),
+      ) &&
+    /^\s*at Proxy\.methodWrapper \(file:\/\/\/workspace\/node_modules\/chai\/index\.js:\d+:\d+\)$/u.test(
+      frames[3],
+    )
+  ) {
+    reason = "numeric-assertion-missing";
+    callSites = frames.slice(4, 5);
+  } else if (
     /^Error: Invalid (?:account|pricing) response$/u.test(headline) &&
     /^\s*at (?:Module\.)?normalizeLkAccountPart \((?:file:\/\/)?\/workspace\/packages\/cli\/src\/lib\/lk-account-api\.cjs:\d+:\d+\)$/u.test(
       frames[0],

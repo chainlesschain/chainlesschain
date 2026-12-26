@@ -32,6 +32,8 @@ public final class ChatEvents {
             "unexpected-resolution", "The promise resolved when rejection was expected.",
             "unexpected-rejection", "The promise rejected when resolution was expected.");
     private static final Map<String, String> PREFLIGHT_FIXTURE_REASONS = Map.ofEntries(
+            entry("journal-session-start-count", "The session journal requires exactly one session_start event. Check how the fixture initializes the session before updating it."),
+            entry("numeric-assertion-missing", "The numeric assertion received null or undefined. Check the returned fields and whether the fixture supports this operation."),
             entry("property-receiver-missing", "The test read a property of a null or undefined value. Check the lookup or fixture."),
             entry("import-not-callable", "The test called an import that is not callable. Check the target module's exports."),
             entry("spy-required", "The spy assertion received an ordinary function."),
@@ -276,6 +278,14 @@ public final class ChatEvents {
                 && lengths.get("expected") instanceof Number expected && lengths.get("actual") instanceof Number actual
                 && isCount(expected) && isCount(actual)) {
             detail += " Expected length " + expected.longValue() + ", got " + actual.longValue() + ".";
+        } else if ("CANDIDATE_ASSERTION_FAILED".equals(code) && issue.get("difference") instanceof String text
+                && text.length() <= 96) {
+            var pair = java.util.regex.Pattern.compile(
+                    "(?:array index ([0-9]), )?expected (-?[0-9]{1,9}) to (?:be|equal) (-?[0-9]{1,9})").matcher(text);
+            if (pair.matches()) {
+                if (pair.group(1) != null) detail += " Array index " + pair.group(1) + ".";
+                detail += " Expected " + pair.group(3) + ", got " + pair.group(2) + ".";
+            }
         }
         if ("CANDIDATE_BEHAVIOR_NOT_DETECTED".equals(code))
             detail = " Verify that the positive fixture reaches the intended behavior, then check the corresponding negative control for a distinct observable result.";

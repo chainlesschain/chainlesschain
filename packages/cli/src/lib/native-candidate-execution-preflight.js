@@ -21,6 +21,10 @@ const diagnostics = Object.freeze({
 });
 
 const executionHints = Object.freeze({
+  "journal-session-start-count":
+    "The session journal requires exactly one session_start event. Check how the fixture initializes the session before updating it.",
+  "numeric-assertion-missing":
+    "The numeric assertion received null or undefined. Check the returned fields and whether the fixture supports this operation.",
   "import-not-callable":
     "The test called an imported value that is missing or not callable. Read its import statement and the target module's actual exports before changing the test.",
   "property-receiver-missing":

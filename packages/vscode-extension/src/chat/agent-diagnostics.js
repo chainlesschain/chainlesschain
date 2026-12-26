@@ -26,6 +26,14 @@ const PREFLIGHT_PROMISE_REASONS = new Map([
   ],
 ]);
 const PREFLIGHT_EXECUTION_REASONS = new Map([
+  [
+    "journal-session-start-count",
+    "The session journal requires exactly one session_start event. Check how the fixture initializes the session before updating it.",
+  ],
+  [
+    "numeric-assertion-missing",
+    "The numeric assertion received null or undefined. Check the returned fields and whether the fixture supports this operation.",
+  ],
   ...PREFLIGHT_PROMISE_REASONS,
   [
     "property-receiver-missing",
@@ -294,13 +302,32 @@ function issueNotice(kind, issue, saved) {
   if (issue.code === "CANDIDATE_BEHAVIOR_NOT_DETECTED")
     explanation =
       "Verify that the positive fixture reaches the intended behavior, then check the corresponding negative control for a distinct observable result.";
-  const detail =
+  let detail =
     issue.code === "CANDIDATE_ASSERTION_FAILED" &&
     [lengths?.expected, lengths?.actual].every(
       (n) => Number.isSafeInteger(n) && n >= 0,
     )
       ? ` Expected length ${lengths.expected}, got ${lengths.actual}.`
       : "";
+  if (
+    !detail &&
+    issue.code === "CANDIDATE_ASSERTION_FAILED" &&
+    typeof issue.difference === "string" &&
+    issue.difference.length <= 96
+  ) {
+    const pair =
+      /^(?:array index ([0-9]), )?expected (-?\d{1,9}) to (?:be|equal) (-?\d{1,9})$/u.exec(
+        issue.difference,
+      );
+    if (pair)
+      detail =
+        (pair[1] ? " Array index " + pair[1] + "." : "") +
+        " Expected " +
+        pair[3] +
+        ", got " +
+        pair[2] +
+        ".";
+  }
   return `${saved ? "Saved test check" : "Candidate preflight"}: ${reasons[issue.code]} at ${issue.path}${line}.${explanation ? " " + explanation : ""}${detail}${saved ? "" : " Independent acceptance is pending."}`;
 }
 
