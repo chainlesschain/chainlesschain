@@ -1,4 +1,8 @@
-import { projectToolRoundMessages } from "./session-tool-round.js";
+import {
+  projectToolRoundMessages,
+  assertCompleteToolRounds,
+  TOOL_ROUND_SCHEMA,
+} from "./session-tool-round.js";
 /**
  * Agent-session Markdown export — Claude-Code `/export` parity for the JSONL
  * headless/agent session store (`~/.../sessions/<id>.jsonl`, the `--resume`
@@ -27,7 +31,10 @@ function asText(content) {
 }
 
 import { createMarkdownExport } from "./markdown-export.js";
-import { projectMcpTaskDeliveryMessage } from "./mcp-task-delivery-contract.js";
+import {
+  projectMcpTaskDeliveryMessage,
+  isExternalMcpReference,
+} from "./mcp-task-delivery-contract.js";
 
 /** Render a JSONL agent session as a readable Markdown transcript. */
 export function renderAgentSessionMarkdown(sessionId, events, opts = {}) {
@@ -43,18 +50,44 @@ export function renderAgentSessionMarkdown(sessionId, events, opts = {}) {
   );
   if (reset >= 0) {
     const visible = [];
-    for (const message of events[reset].data.messages) {
-      if (
-        !["user", "assistant"].includes(message?.role) ||
-        typeof message.content !== "string"
-      )
-        continue;
-      visible.push({
-        type: message.role + "_message",
-        data: { content: message.content },
-      });
-    }
+    const messages = events[reset].data.messages;
     omitted = reset + 1;
+    for (let index = 0; index < messages.length; index++) {
+      const message = messages[index];
+      if (isExternalMcpReference(message)) {
+        visible.push({ type: "assistant_message", data: message });
+        continue;
+      }
+      if (!["user", "assistant"].includes(message?.role)) {
+        omitted++;
+        continue;
+      }
+      if (typeof message.content === "string" && message.content)
+        visible.push({
+          type: message.role + "_message",
+          data: { content: message.content },
+        });
+      if (
+        message.role === "assistant" &&
+        Array.isArray(message.tool_calls) &&
+        message.tool_calls.length
+      ) {
+        // Include only complete exchanges contained entirely within the active
+        // snapshot. A missing result must never be filled from the prior log.
+        const start = index;
+        while (messages[index + 1]?.role === "tool") index++;
+        const round = messages.slice(start, index + 1);
+        try {
+          assertCompleteToolRounds(round);
+          visible.push({
+            type: "tool_round",
+            data: { schema: TOOL_ROUND_SCHEMA, messages: round },
+          });
+        } catch {
+          omitted += round.length;
+        }
+      }
+    }
     events = [...visible, ...events.slice(reset + 1)];
   }
   const L = [];
@@ -115,6 +148,14 @@ export function renderAgentSessionMarkdown(sessionId, events, opts = {}) {
         L.push("");
         break;
       case "assistant_message":
+        if (isExternalMcpReference({ ...ev.data, role: "assistant" })) {
+          L.push(
+            "> MCP task result delivered (external reference, body omitted).",
+            "",
+          );
+          omitted++;
+          break;
+        }
         assistants += 1;
         L.push("## 🤖 Assistant");
         L.push("");

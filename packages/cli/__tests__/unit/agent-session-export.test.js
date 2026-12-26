@@ -112,6 +112,23 @@ it("accounts for external references without replaying their private body", asyn
   expect(md).toContain("MCP task result delivered");
   expect(md).toContain("0 user / 0 assistant");
   expect(md).not.toContain("demo-sentinel");
+  const { renderConversationMarkdown } =
+    await import("../../src/repl/conversation-export.js");
+  const message = event.data.message;
+  for (const ref of [
+    message,
+    { role: "assistant", content: message.content },
+  ]) {
+    for (const doc of [
+      renderConversationMarkdown([ref]),
+      renderAgentSessionMarkdown("demo", [ev("compact", { messages: [ref] })]),
+      renderAgentSessionMarkdown("demo", [ev("assistant_message", ref)]),
+    ]) {
+      expect(doc).toContain("MCP task result delivered");
+      expect(doc).not.toContain("demo-sentinel");
+      expect(doc).toContain("0 user / 0 assistant");
+    }
+  }
 });
 
 it.each(["compact", "checkpoint_timeline_commit"])(
@@ -131,5 +148,38 @@ it.each(["compact", "checkpoint_timeline_commit"])(
     expect(markdown).toContain("retained-turn");
     expect(markdown).toContain("after-rewind");
     expect(markdown).toContain("Earlier history omitted");
+  },
+);
+
+it.each(["compact", "checkpoint_timeline_commit"])(
+  "exports complete tool evidence only inside the selected %s",
+  (type) => {
+    const call = {
+      role: "assistant",
+      content: "working",
+      tool_calls: [
+        { id: "read", function: { name: "read_file", arguments: "{}" } },
+      ],
+    };
+    const result = {
+      role: "tool",
+      tool_call_id: "read",
+      content: "visible result " + "Bearer " + "K".repeat(28),
+    };
+    const withdrawn = { ...result, content: "withdrawn result" };
+    const md = renderAgentSessionMarkdown("demo", [
+      ev("compact", { messages: [call, withdrawn] }),
+      ev(type, {
+        messages: [
+          call,
+          result,
+          call,
+          { ...result, tool_call_id: "wrong", content: "orphan result" },
+        ],
+      }),
+    ]);
+    expect(md).toContain("visible result");
+    expect(md).toContain("Assistant tool calls");
+    expect(md).not.toMatch(/withdrawn result|orphan result|KKKKKKKKKKKK/);
   },
 );

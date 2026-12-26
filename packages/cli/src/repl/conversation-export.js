@@ -12,6 +12,7 @@
  * The REPL does the file I/O; this only produces text + a default filename.
  */
 
+import { isExternalMcpReference } from "../lib/mcp-task-delivery-contract.js";
 import { createMarkdownExport } from "../lib/markdown-export.js";
 export const TOOL_BLOCK_CAP = 4000;
 
@@ -93,7 +94,13 @@ export function renderConversationMarkdown(messages, meta = {}) {
   for (const m of msgs) {
     if (!m || typeof m !== "object") continue;
     const role = m.role;
-    if (role === "user") {
+    if (isExternalMcpReference(m)) {
+      L.push(
+        "> MCP task result delivered (external reference, body omitted).",
+        "",
+      );
+      omitted++;
+    } else if (role === "user") {
       users += 1;
       L.push("## 👤 User", "", contentToText(m.content), "");
     } else if (role === "assistant") {
