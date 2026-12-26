@@ -269,3 +269,56 @@ describe("buildReviewReport comment anchoring (P1-1)", () => {
     expect(report.findings[0].anchor).toBeUndefined();
   });
 });
+
+it("binds a one-line proposal to the exact verified finding before output projection", () => {
+  const f = {
+    path: "a.js",
+    line: 1,
+    title: "wrong boundary",
+    severity: "High",
+    evidence: "wrong result",
+  };
+  const options = {
+    snapshotId: "a".repeat(64),
+    fileContents: new Map([["a.js", "old"]]),
+    verdicts: { [findingKey(f)]: { verified: true, replacement: "new" } },
+  };
+  expect(
+    buildReviewReport([f], options).findings[0].replacement,
+  ).toBeUndefined();
+  expect(
+    buildReviewReport([f], { ...options, includeDrafts: true }).findings[0]
+      .replacement,
+  ).toBe("new");
+});
+
+it("keeps evidence for missing coverage without offering a production edit as a test", () => {
+  const pair = ["correctness", "tests"].map((category) => ({
+    path: "a.js",
+    line: 1,
+    title: category,
+    category,
+    severity: "High",
+  }));
+  const options = {
+    includeDrafts: true,
+    snapshotId: "a".repeat(64),
+    fileContents: new Map([["a.js", "old"]]),
+    verdicts: Object.fromEntries(
+      pair.map((f) => [findingKey(f), { verified: true, replacement: "new" }]),
+    ),
+  };
+  const report = buildReviewReport(pair, options);
+  expect(report.findings).toHaveLength(2);
+  expect(
+    report.findings.filter((f) => f.replacement).map((f) => f.category),
+  ).toEqual(["correctness"]);
+  pair[1].category = "performance";
+  expect(
+    buildReviewReport(pair, options).findings.filter((f) => f.replacement),
+  ).toHaveLength(1);
+  options.verdicts[findingKey(pair[1])].replacement = "different";
+  expect(
+    buildReviewReport(pair, options).findings.some((f) => f.replacement),
+  ).toBe(false);
+});

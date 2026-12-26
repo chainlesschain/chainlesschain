@@ -1071,13 +1071,16 @@ export function buildVerifierPrompt(f = {}, snapshot) {
     snapshot
       ? `Snapshot ${snapshot.info.id} (${snapshot.info.left} → ${snapshot.info.right}). Right-side line ${f.line}: ${JSON.stringify(snapshot.line(f))}. Read surrounding lines with read_file. If evidence is unavailable, reply {"reproduced":null,"reason":"unavailable"}.`
       : "",
+    snapshot && f.category !== "tests"
+      ? "If reproduced and a single-line fix fully resolves this finding, supply replacement as the complete corrected line including indentation, without newline or markdown. Use null if fixing this issue requires any other changes."
+      : "",
     `Finding: [${f.severity}] ${f.path}:${f.line}`,
     f.title ? `Claim: ${f.title}` : "",
     f.evidence || f.failureScenario
       ? `Details: ${f.evidence || f.failureScenario}`
       : "",
     "",
-    `Reply with ONLY a JSON object (no prose): {"reproduced": true|false${snapshot ? "|null" : ""}, "confidence": 0.0-1.0, "reason": "one line"}. Set reproduced=true ONLY if the defect is real and reachable.`,
+    `Reply with ONLY a JSON object (no prose): {"reproduced": true|false${snapshot ? "|null" : ""}, "confidence": 0.0-1.0, "reason": "one line"${snapshot && f.category !== "tests" ? ', "replacement": string|null' : ""}}. Set reproduced=true ONLY if the defect is real and reachable.`,
   ]
     .filter((l) => l !== "")
     .join("\n");
@@ -1103,6 +1106,13 @@ export function parseVerdict(text) {
   const conf = Number(obj.confidence);
   return {
     verified: reproduced,
+    ...(reproduced &&
+    typeof obj.replacement === "string" &&
+    obj.replacement.trim() &&
+    obj.replacement.length <= 500 &&
+    !/(?!\t)[\p{Cc}\u2028-\u202e\u2066-\u2069]/u.test(obj.replacement)
+      ? { replacement: obj.replacement }
+      : {}),
     ...(Number.isFinite(conf) ? { confidence: conf } : {}),
     ...(obj.reason ? { note: String(obj.reason) } : {}),
   };
@@ -1280,6 +1290,8 @@ export async function runMultiFinderReview(ctx = {}, deps = {}) {
     verdicts,
     fileContents,
     snapshotId: ctx.snapshot?.info.id,
+    includeDrafts:
+      !stale && ctx.scope === "working" && !!ctx.snapshot && !failures.length,
   });
   if (stale)
     for (const f of report.findings) {

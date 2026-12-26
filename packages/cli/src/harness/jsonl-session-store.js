@@ -2441,6 +2441,7 @@ function verifyTranscriptFile(filePath, options = {}) {
         );
       }
       result.legacyEvents += 1;
+      options.onLegacyEvent?.(event);
     }
   }
 
@@ -2483,6 +2484,40 @@ export function verifySession(sessionId) {
     sessionId,
     ...verifyTranscriptFile(filePath),
   };
+}
+
+// Legacy exports have no chain to authenticate. Never downgrade an anchored
+// session, cross a damaged record, or re-read a changed file after checking it.
+export function readLegacyMarkdownSource(sessionId, allowPartial = false) {
+  if (isUnsafeSessionId(sessionId)) throw new Error("Invalid session");
+  const file = sessionPath(sessionId);
+  return withFileLock(
+    file,
+    () => {
+      if (
+        hasLiveSessionWitness(sessionId) ||
+        readSessionMeta(getSessionsDir(), sessionId)?.last_hash
+      )
+        throw new Error("Cannot export an anchored transcript as legacy data");
+      const events = [];
+      const check = verifyTranscriptFile(file, {
+        onLegacyEvent(event) {
+          events.push(event);
+        },
+      });
+      const tail = check.truncatedTail && check.malformedLines === 1;
+      if (
+        check.status !== TRANSCRIPT_CHAIN_STATUS.LEGACY ||
+        !events.length ||
+        (check.malformedLines && !(allowPartial && tail))
+      )
+        throw new Error(
+          "Incomplete or unverified transcript. Existing export left unchanged.",
+        );
+      return { events, tail };
+    },
+    { failIfUnavailable: true, timeoutMs: 30000 },
+  );
 }
 
 export function verifyAllSessions(options = {}) {

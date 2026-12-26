@@ -1,0 +1,42 @@
+name: CLI Offline Preflight
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22.12.0"
+      - name: Check local isolation and run the offline fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          script=packages/cli/scripts/verify01-local-preflight-smoke.mjs
+          image=node:22.12.0-bookworm
+          if ! command -v docker >/dev/null || ! docker info --format '{{.OSType}}' | grep -qx linux; then
+            node "$script" --probe > capability.json || test "$?" = 1
+            node -e 'const r=require("./capability.json"); if(r.status!=="unavailable")process.exit(1); r.engineProbe="linux-daemon-unavailable";require("fs").writeFileSync("capability.json", JSON.stringify(r))'
+            cat capability.json
+            echo "::warning::No local Linux Docker daemon. No task was checked."
+            exit 0
+          fi
+          docker pull "$image"
+          digest=$(docker image inspect "$image" --format '{{.Id}}')
+          node "$script" "$digest" | tee capability.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preflight-${{ runner.os }}
+          path: capability.json
+          if-no-files-found: error

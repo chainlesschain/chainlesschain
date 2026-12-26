@@ -20,6 +20,26 @@ class SnapshotReviewTest {
             """;
 
     @Test
+    void onlyOffersMatchingWorkingTreeDrafts(@org.junit.jupiter.api.io.TempDir java.nio.file.Path root) throws Exception {
+        var target = java.nio.file.Files.writeString(root.resolve("中文 space.txt"), "bad");
+        String hash = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest("bad".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        String report = REPORT.replace("staged","working")
+                .replace("\"id\":\"v1\"","\"id\":\"" + hash + "\"")
+                .replace("\"anchor\":{", "\"replacement\":\"good\",\"anchor\":{\"file\":\"中文 space.txt\","
+                        + "\"baseHash\":\"" + hash + "\",\"anchorLine\":\"bad\",")
+                .replace("C1", hash);
+        var drafts = new java.util.HashMap<Integer, SnapshotReview.Draft>();
+        SnapshotReview.render(report, "working", 0, drafts);
+        assertEquals("good", drafts.get(1).after());
+        assertTrue(drafts.get(1).matches(root.toFile()));
+        java.nio.file.Files.writeString(target, "different");
+        assertFalse(drafts.get(1).matches(root.toFile()));
+        SnapshotReview.render(report.replace("working","staged"), "staged", 0, drafts);
+        assertTrue(drafts.isEmpty());
+    }
+
+    @Test
     void usesOnlyReadOnlyArgumentsAndKeepsPathLiteral() {
         assertEquals(List.of("review","--snapshot-json","--paths=--fix"),
                 SnapshotReview.arguments("working", "", "--fix"));
@@ -33,6 +53,14 @@ class SnapshotReviewTest {
             assertThrows(IllegalArgumentException.class, () -> SnapshotReview.arguments("working", "", value));
         for (String value : List.of("--fix", "main", "A...B", "..HEAD", "A..B..C"))
             assertThrows(IllegalArgumentException.class, () -> SnapshotReview.arguments("range", value, ""));
+    }
+
+    @Test
+    void displaysSnapshotSourceOnlyForMatchingAnchors() {
+        String report = REPORT.replace("\"status\":\"current\"", "\"status\":\"current\",\"file\":\"中文 space.txt\","
+                + "\"baseHash\":\"" + "a".repeat(64) + "\",\"anchorLine\":\"const a = 1;\"");
+        assertTrue(SnapshotReview.render(report, "staged", 0).contains("Snapshot line 1 | const a = 1;"));
+        assertFalse(SnapshotReview.render(report.replace("current", "outdated"), "staged", 0).contains("Snapshot line"));
     }
 
     @Test

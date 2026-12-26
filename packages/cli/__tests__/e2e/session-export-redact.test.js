@@ -79,3 +79,30 @@ describe("cc session export secret redaction (§8.1)", () => {
     expect(r.stdout).not.toContain("[REDACTED]");
   }, 60_000);
 });
+
+it("leaves an existing file intact when a saved transcript is incomplete", () => {
+  seed("sid-gap");
+  fs.appendFileSync(path.join(t.home, "sessions", "sid-gap.jsonl"), '{"type":');
+  const target = path.join(t.workspace, "old.md");
+  fs.writeFileSync(target, "original");
+  const r = runExport(["sid-gap", "-o", target]);
+  expect(r.status).not.toBe(0);
+  expect(fs.readFileSync(target, "utf8")).toBe("original");
+}, 60000);
+
+it("explicitly exports a redacted legacy prefix only for a torn final record", () => {
+  seed("sid-prefix");
+  const log = path.join(t.home, "sessions", "sid-prefix.jsonl");
+  fs.appendFileSync(log, '{"type":"private-tail');
+  const r = runExport(["sid-prefix", "--partial"]);
+  expect(r.status, r.stderr).toBe(0);
+  expect(r.stdout).toContain("PARTIAL");
+  expect(r.stdout).toContain("[REDACTED]");
+  expect(r.stdout).not.toContain(SECRET);
+  expect(r.stdout).not.toContain("private-tail");
+  fs.appendFileSync(
+    log,
+    '\n{"type":"user_message","data":{"content":"other"}}\n',
+  );
+  expect(runExport(["sid-prefix", "--partial"]).status).not.toBe(0);
+}, 60000);

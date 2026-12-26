@@ -131,8 +131,92 @@ function requestedApprovalPermissions(evt) {
  * @param {object} state  per-conversation state from createTurnState()
  * @returns {object|null} a UI message, or null when the event is UI-silent
  */
+function savedTaskStatus(evt) {
+  if (evt.saved_mcp_tasks === null)
+    return { savedTasks: "Saved MCP tasks unavailable. Retry /mcp-tasks." };
+  if (!Array.isArray(evt.saved_mcp_tasks)) return {};
+  const rows = evt.saved_mcp_tasks
+    .slice(-25)
+    .filter(
+      (row) =>
+        typeof row === "string" &&
+        /^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12} (working|input_required|completed|failed|cancelled|unknown|delivered|result_saved|cancellation_unknown|cancellation_requested)$/.test(
+          row,
+        ),
+    );
+  return rows.length
+    ? {
+        savedTasks: ["Saved MCP tasks (last 25, local only)", ...rows].join(
+          "\n",
+        ),
+      }
+    : {};
+}
 function mapAgentEvent(evt, state) {
-  if (evt?.type === "native_delivery_recovery")
+  if (
+    evt?.type === "thinking_selection" &&
+    evt.version === 1 &&
+    [
+      "adaptive",
+      "enabled",
+      "unsupported-provider",
+      "unsupported-model",
+    ].includes(evt.mode)
+  ) {
+    const budget =
+      evt.mode === "enabled" &&
+      Number.isSafeInteger(evt.budget) &&
+      evt.budget > 0
+        ? " · budget " + evt.budget
+        : "";
+    const effort =
+      evt.mode === "adaptive" &&
+      ["low", "medium", "high", "max", "xhigh"].includes(evt.effort)
+        ? " · effort " + evt.effort
+        : "";
+    return {
+      kind: "info",
+      text: "Thinking request · " + evt.mode + budget + effort,
+    };
+  }
+  if (
+    evt?.type === "mcp_tool_progress" &&
+    evt.version === 1 &&
+    Number.isSafeInteger(evt.call) &&
+    evt.call > 0 &&
+    Number.isInteger(evt.percent) &&
+    evt.percent >= 0 &&
+    evt.percent <= 100 &&
+    typeof evt.done === "boolean"
+  ) {
+    if (state?.mcpSession && evt.session_id !== state.mcpSession) return null;
+    if (
+      evt.sequence !== undefined &&
+      (!Number.isSafeInteger(evt.sequence) ||
+        evt.sequence <= (state?.mcpSequence || 0))
+    )
+      return null;
+    if (state) {
+      state.mcpCalls ||= new Map();
+      const previous = state.mcpCalls.get(evt.call);
+      if (previous?.done || (!evt.done && previous?.percent >= evt.percent))
+        return null;
+      if (evt.sequence !== undefined) state.mcpSequence = evt.sequence;
+      state.mcpCalls.set(evt.call, { percent: evt.percent, done: evt.done });
+      if (state.mcpCalls.size > 512)
+        state.mcpCalls.delete(state.mcpCalls.keys().next().value);
+    }
+    return {
+      kind: "mcp_progress",
+      call: evt.call,
+      percent: evt.percent,
+      done: evt.done,
+    };
+  }
+  if (
+    evt?.type === "native_delivery_recovery" ||
+    evt?.type === "saved_test_check"
+  )
     return candidateCheckNotice(evt);
   if (evt && Object.hasOwn(GOAL_STATUS, evt.type)) {
     const status = GOAL_STATUS[evt.type];
@@ -169,8 +253,33 @@ function mapAgentEvent(evt, state) {
   switch (evt.type) {
     case "system":
       if (evt.subtype === "init") {
+        if (state) {
+          state.mcpSession = evt.session_id || "";
+          state.mcpSequence = 0;
+          state.mcpCalls?.clear();
+        }
         return {
           kind: "init",
+          ...savedTaskStatus(evt),
+          ...(["on", "think", "hard", "ultra"].includes(
+            evt.thinking_plan?.requested,
+          ) &&
+          [
+            "unsupported-provider",
+            "unsupported-model",
+            "adaptive",
+            "enabled",
+            "disabled",
+            "unavailable",
+          ].includes(evt.thinking_plan.mode)
+            ? {
+                thinkingPlan:
+                  "Thinking " +
+                  evt.thinking_plan.requested +
+                  " · plan: " +
+                  evt.thinking_plan.mode,
+              }
+            : {}),
           model: evt.model || "",
           provider: evt.provider || "",
           sessionId: evt.session_id || "",
@@ -270,7 +379,9 @@ function mapAgentEvent(evt, state) {
           ? evt.tool === "ask_user_question"
             ? "couldn't ask interactively in the panel — proceeding autonomously"
             : "skipped — proceeding"
-          : null,
+          : !isError && evt.tool === "read_file"
+            ? readNote(evt.result)
+            : null,
         permissionDecision: permissionDecision(evt),
       };
     }
@@ -648,3 +759,24 @@ module.exports = {
   readCcLlmConfig,
   PERMISSION_MODES,
 };
+
+function readNote(result) {
+  const paused = result?.readProgress?.nextReadPaused === true;
+  const range = paused
+    ? result.recoveryBlockedRange
+    : result?.readProgress?.unreadRange;
+  const lines =
+    Number.isSafeInteger(range?.startLine) &&
+    range.startLine > 0 &&
+    Number.isSafeInteger(range.endLine) &&
+    range.endLine >= range.startLine
+      ? "Lines " + range.startLine + "-" + range.endLine + " not returned. "
+      : "";
+  if (paused)
+    return lines + "Continuation paused. Search for a specific symbol.";
+  if (lines) return lines.trim();
+  return Number.isSafeInteger(result?.nextRead?.offset) &&
+    result.nextRead.offset > 0
+    ? "More available from line " + result.nextRead.offset + "."
+    : null;
+}

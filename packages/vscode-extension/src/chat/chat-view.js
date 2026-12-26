@@ -1679,6 +1679,12 @@ class ChatViewProvider {
         conv.turnActive = false;
       }
       let ui = mapAgentEvent(evt, conv.turnState);
+      if (
+        ui?.kind === "info" &&
+        ["saved_test_check", "native_delivery_recovery"].includes(evt.type)
+      ) {
+        ui = { ...ui, draftCheck: true };
+      }
       if (ui?.kind === "question") {
         this._draftKey(conv);
         try {
@@ -2518,6 +2524,8 @@ class ChatViewProvider {
           CC_IDE_REQUESTED_MODE: conv.mode || "default",
           CC_IDE_DEFAULT_PERMISSION_MODE: conv.explicitMode ? "" : "1",
           CC_TASK_WORKLOG: "1",
+          CC_IDE_MCP_PROGRESS: "1",
+          CC_IDE_THINKING_STATUS: "1",
           CC_TOOL_ADMISSION: JSON.stringify(
             buildIdeToolAdmission("vscode-extension"),
           ),
@@ -3512,7 +3520,7 @@ class ChatViewProvider {
    * avoids duplicating pricing / context-window math in the webview). Needs a
    * persisted session id, so it's a no-op with a hint before the first turn.
    */
-  async _runIntrospect(kind) {
+  async _runIntrospect(kind, page = "") {
     const conv = this._activeConv();
     const convId = conv.id;
     const asyncToken = this._asyncToken(conv);
@@ -3541,11 +3549,24 @@ class ChatViewProvider {
       typeof this.opts.getBridgeEnv === "function"
         ? this.opts.getBridgeEnv()
         : {};
-    const args = introspect.buildIntrospectArgs(
-      kind,
-      id,
-      this._conversationLlm(conv, chatCfg),
-    );
+    if (kind === "requests" && !/^[1-9]\d{0,5}$/.test(page || "1")) {
+      this._postFrom(
+        convId,
+        { kind: "info", text: "Use /requests 1 to 999999." },
+        asyncToken,
+      );
+      return;
+    }
+    const args =
+      kind === "mcp-tasks"
+        ? ["mcp", "tasks", "list", "--session", id, "--summary"]
+        : kind === "requests"
+          ? ["context", id, "--request-page", String(page || 1)]
+          : introspect.buildIntrospectArgs(
+              kind,
+              id,
+              this._conversationLlm(conv, chatCfg),
+            );
     try {
       const options = {
         command: this._cliCommand(),
@@ -5065,8 +5086,16 @@ class ChatViewProvider {
       this._pickSession().catch(() => {});
     } else if (m.type === "handoff") {
       this._handoffSession().catch(() => {});
-    } else if (m.type === "cost" || m.type === "context") {
-      this._runIntrospect(m.type).catch(() => {});
+    } else if (
+      m.type === "cost" ||
+      m.type === "context" ||
+      m.type === "mcp-tasks" ||
+      m.type === "requests"
+    ) {
+      this._runIntrospect(
+        m.type,
+        typeof m.page === "string" ? m.page : "",
+      ).catch(() => {});
     } else if (m.type === "rewind") {
       this._rewind().catch(() => {});
     } else if (m.type === "mode") {

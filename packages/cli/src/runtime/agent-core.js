@@ -12963,6 +12963,23 @@ async function chatWithToolsAdmitted(
   // projection never reaches the provider; failures after this boundary must
   // still retain conservative usage accounting regardless of error metadata.
   await options.onProviderCallStart?.();
+  if (options.thinking && typeof options.onThinkingSelection === "function") {
+    // Report the resolved request after routing and admission. This is not
+    // an assertion about private reasoning performed by the remote service.
+    const mode =
+      provider !== "anthropic"
+        ? "unsupported-provider"
+        : anthropicThinkingParams?.thinking?.type || "unsupported-model";
+    try {
+      options.onThinkingSelection({
+        mode,
+        budget: anthropicThinkingParams?.thinking?.budget_tokens,
+        effort: anthropicThinkingParams?.output_config?.effort,
+      });
+    } catch {
+      /* UI observation cannot change the model call. */
+    }
+  }
 
   if (provider === "ollama") {
     const apiUrl = `${normalizeOllamaBaseUrl(baseUrl)}/api/chat`;
@@ -16587,7 +16604,12 @@ export async function* agentLoop(messages, options) {
   let emptyThinkingReprompted = false;
   let outputLimitRecoveryUsed = false;
   let outputLimitRecoveryPending = null;
-  let readFileLoopGuard = new ReadFileLoopGuard();
+  const newReadGuard = () =>
+    new ReadFileLoopGuard({
+      retainInterface:
+        process.env.CC_RETAIN_INTERFACE_PAGE === "1" && !hermeticExecution,
+    });
+  let readFileLoopGuard = newReadGuard();
   let readTelemetry = createReadTelemetryProjection();
   let remoteReadLoopGuard = new RemoteReadLoopGuard();
   const prActionTask = isPrActionRequest(messages);
@@ -16626,7 +16648,7 @@ export async function* agentLoop(messages, options) {
     if (independentReviewContext) {
       independentReviewContext.activate(reviewPrompt);
       changeReviewState.independentReviewPending = true;
-      readFileLoopGuard = new ReadFileLoopGuard();
+      readFileLoopGuard = newReadGuard();
       readTelemetry = createReadTelemetryProjection();
       remoteReadLoopGuard = new RemoteReadLoopGuard();
       taskProgressTracker = new TaskProgressTracker();
@@ -16703,7 +16725,10 @@ export async function* agentLoop(messages, options) {
               )
             : null;
           throwIfAborted(signal);
-          execution = summarizeSavedTestExecution(command, result);
+          execution = summarizeSavedTestExecution(command, result, {
+            cwd,
+            files,
+          });
           const after = await verifyDelivery(cwd, declaredTests, { signal });
           throwIfAborted(signal);
           const current = after.files.filter(
@@ -16711,6 +16736,12 @@ export async function* agentLoop(messages, options) {
           );
           if (JSON.stringify(current) !== versions) {
             execution.status = "workspace-changed";
+            execution.testScope = {
+              version: 1,
+              status: "workspace-changed",
+              covered: [],
+              missing: files.map((f) => f.path),
+            };
             issues = [];
             for (const row of importCoverage) {
               if (row.status === "checked") {
@@ -16732,7 +16763,9 @@ export async function* agentLoop(messages, options) {
           inspected,
           unverified,
           ...(importCoverage.length ? { importCoverage } : {}),
-          testExecution: execution?.status || "not-run",
+          testExecution:
+            execution?.testScope?.status || execution?.status || "not-run",
+          issues,
           ...(execution
             ? {
                 execution: { ...execution, files },
@@ -16742,10 +16775,16 @@ export async function* agentLoop(messages, options) {
         };
         let warning;
         if (issues.length) {
-          const { path, line, code, name } = issues[0];
-          warning = `Saved test static check: ${path}:${line} ${code}${name ? ` (${name})` : ""}.`;
-          if (issues[0].dependency)
-            warning += ` No matching named export in ${JSON.stringify(issues[0].dependency)}. Verify the public declarations.`;
+          warning = issues
+            .map(({ path, line, code, name, dependency }) => {
+              const detail = dependency
+                ? " No matching named export in " +
+                  JSON.stringify(dependency) +
+                  ". Verify the public declarations."
+                : "";
+              return `Saved test static check: ${path}:${line} ${code}${name ? ` (${name})` : ""}.${detail}`;
+            })
+            .join("\n");
           if (!execution) warning += " Tests have not run.";
         }
         if (warning || executionFeedback) {

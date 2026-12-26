@@ -66,14 +66,16 @@ class SlashCommandsTest {
     }
 
     @Test
-    void filterReReturnsRejectReviewRetryRewindInMenuOrder() {
+    void filterReIncludesRequestUsageInMenuOrder() {
         List<String[]> re = SlashCommands.filter("re");
-        assertEquals(5, re.size());
+        assertEquals(6, re.size());
         assertEquals("/reject", re.get(0)[0]);
-        assertEquals("/rewind", re.get(1)[0]);
-        assertEquals("/retry", re.get(2)[0]);
-        assertEquals("/review", re.get(3)[0]);
-        assertEquals("/release-notes", re.get(4)[0]);
+        assertEquals("/requests", re.get(1)[0]);
+        assertEquals("/rewind", re.get(2)[0]);
+        assertEquals("/retry", re.get(3)[0]);
+        assertEquals("/review", re.get(4)[0]);
+        assertEquals("/release-notes", re.get(5)[0]);
+        assertEquals(SlashCommands.Route.LOCAL, SlashCommands.find("/requests").route);
     }
 
     @Test

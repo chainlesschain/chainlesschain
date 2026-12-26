@@ -169,7 +169,58 @@ function unverifiedDelivery(event) {
 }
 
 function candidateCheckNotice(event) {
-  const issue = event.issues?.[0];
+  const saved = event.type === "saved_test_check";
+  const issues = Array.isArray(event.issues)
+    ? event.issues
+    : [event.firstIssue];
+  const lines = new Set();
+  for (const issue of issues.slice(0, 8)) {
+    const msg = issueNotice(
+      saved ? "candidate-static-preflight-checkpoint" : event.kind,
+      issue,
+      saved,
+    );
+    if (msg) lines.add(msg);
+  }
+  if (
+    saved &&
+    [
+      "passed",
+      "failed",
+      "unverified",
+      "denied",
+      "workspace-changed",
+      "outcome-unknown",
+      "unavailable",
+      "not-run",
+    ].includes(event.testExecution)
+  ) {
+    const status =
+      event.testExecution === "passed" &&
+      event.execution?.testScope?.status !== "passed"
+        ? "unverified"
+        : event.testExecution;
+    const run = event.execution;
+    if (
+      status === "unverified" &&
+      run?.status === "passed" &&
+      Number.isSafeInteger(run.executed) &&
+      run.executed > 0
+    ) {
+      lines.add(
+        "Test command passed (" +
+          run.executed +
+          " tests). Target files unverified." +
+          (run.testScope?.reason === "aggregate-only"
+            ? " The report contains totals only."
+            : ""),
+      );
+    } else lines.add("Saved tests: " + status + ".");
+  }
+  return lines.size ? { kind: "info", text: [...lines].join("\n") } : null;
+}
+
+function issueNotice(kind, issue, saved) {
   if (
     ![
       "candidate-execution-preflight-continuation",
@@ -177,7 +228,7 @@ function candidateCheckNotice(event) {
       "candidate-static-preflight-continuation",
       "candidate-correction-failed",
       "candidate-unresolved-at-completion",
-    ].includes(event.kind) ||
+    ].includes(kind) ||
     !isWorkspaceFile(issue?.path)
   )
     return null;
@@ -223,10 +274,7 @@ function candidateCheckNotice(event) {
     )
       ? ` Expected length ${lengths.expected}, got ${lengths.actual}.`
       : "";
-  return {
-    kind: "info",
-    text: `Candidate preflight: ${reasons[issue.code]} at ${issue.path}${line}.${explanation ? " " + explanation : ""}${detail} Independent acceptance is pending.`,
-  };
+  return `${saved ? "Saved test check" : "Candidate preflight"}: ${reasons[issue.code]} at ${issue.path}${line}.${explanation ? " " + explanation : ""}${detail}${saved ? "" : " Independent acceptance is pending."}`;
 }
 
 function errorDiagnostic(event) {

@@ -4,7 +4,9 @@
 
 报告按研究对象分类。阅读时结合文内评估日期、代码基线和后续实施记录判断结论适用范围。
 
-根目录保留分类索引；跨 CLI / IDE 的计划、实施、验收和发布记录统一收录于 [CLI / IDE 联合实施与验证](./cli-ide/README.md)。
+跨 CLI / IDE 的计划、实施、验收和发布记录统一收录于 [CLI / IDE 联合实施与验证](./cli-ide/README.md)。
+
+[2026-12-26 Claude Code 与 Codex 对照及实施方案](./cli-ide-codex-claude-gap-review-2026-12-26.md)复核了测试结果、双 IDE 诊断、对话导出和项目指令预算，分别统计完整 36+9 与失败题复测的修正用量，附复现代码和分期验收条件。另见[实施进度与真实模型复验](./cli-ide/implementation/cli-ide-codex-claude-progress-2026-12-26.md)。
 
 [2026-12-22 Claude Code 与 Codex 对照及实施方案](./cli-ide/plans/cli-ide-codex-claude-gap-review-2026-12-22.md)复核了审阅版本与评论定位、Claude 5.6 规格、工具事件乱序和首稿预检，附复现步骤与分批验收条件。
 

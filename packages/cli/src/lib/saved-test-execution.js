@@ -1,9 +1,24 @@
+import path from "node:path";
 import { redactSecrets } from "./secret-scan.js";
 
 function reportedTests(output) {
   try {
     const result = JSON.parse(output);
     const { numPassedTests, numFailedTests } = result;
+    const suites = Array.isArray(result.testResults) ? result.testResults : [];
+    const failures = [
+      result.numFailedTestSuites,
+      result.numRuntimeErrorTestSuites,
+    ];
+    const rejected =
+      result.success === false ||
+      failures.some((n) => Number.isSafeInteger(n) && n > 0) ||
+      suites.some(
+        (s) =>
+          s?.status === "failed" ||
+          (Array.isArray(s?.assertionResults) &&
+            s.assertionResults.some((a) => a?.status === "failed")),
+      );
     if (
       Number.isSafeInteger(numPassedTests) &&
       numPassedTests >= 0 &&
@@ -12,6 +27,17 @@ function reportedTests(output) {
       Number.isSafeInteger(numPassedTests + numFailedTests)
     ) {
       return {
+        suites,
+        rejected,
+        ambiguous:
+          (result.success !== undefined &&
+            typeof result.success !== "boolean") ||
+          failures.some(
+            (n) => n !== undefined && (!Number.isSafeInteger(n) || n < 0),
+          ) ||
+          (result.numTotalTests !== undefined &&
+            (!Number.isSafeInteger(result.numTotalTests) ||
+              result.numTotalTests < numPassedTests + numFailedTests)),
         executed: numPassedTests + numFailedTests,
         failed: numFailedTests,
         loadFailures:
@@ -21,6 +47,12 @@ function reportedTests(output) {
             : null,
       };
     }
+    // A suite can fail before the reporter has any assertion totals.
+    if (
+      rejected ||
+      (Number.isSafeInteger(numFailedTests) && numFailedTests > 0)
+    )
+      return { rejected: true };
   } catch {
     // Node's default test reporter emits a top-level TAP summary.
   }
@@ -47,7 +79,51 @@ function reportedTests(output) {
     : null;
 }
 
-export function summarizeSavedTestExecution(command, result) {
+// Compare report names to trusted delivery paths only. Never open a path
+// supplied by test output or infer file coverage from a shell command.
+function matchTestScope(counts, status, { cwd, files }) {
+  const paths = files.map((f) => f.path);
+  const covered = [];
+  if (status === "passed" && counts?.suites) {
+    const suites = new Map();
+    for (const suite of counts.suites) {
+      if (typeof suite?.name !== "string" || !suite.name) continue;
+      const key = path.resolve(cwd, suite.name);
+      suites.set(key, suites.has(key) ? null : suite);
+    }
+    for (const file of paths) {
+      const suite = suites.get(path.resolve(cwd, file));
+      if (
+        suite?.status === "passed" &&
+        Array.isArray(suite.assertionResults) &&
+        suite.assertionResults.some((a) => a?.status === "passed") &&
+        suite.assertionResults.every((a) =>
+          ["passed", "pending", "skipped", "todo"].includes(a?.status),
+        )
+      )
+        covered.push(file);
+    }
+  }
+  const missing = paths.filter((p) => !covered.includes(p));
+  return {
+    version: 1,
+    status:
+      status === "passed" && (missing.length || !paths.length)
+        ? "unverified"
+        : status,
+    ...(status === "passed" && missing.length
+      ? {
+          reason: counts?.suites?.length
+            ? "target-not-confirmed"
+            : "aggregate-only",
+        }
+      : {}),
+    covered,
+    missing,
+  };
+}
+
+export function summarizeSavedTestExecution(command, result, targets) {
   const exitCode = Number.isSafeInteger(result?.exitCode)
     ? result.exitCode
     : null;
@@ -65,6 +141,7 @@ export function summarizeSavedTestExecution(command, result) {
   const status = executionStatus(result, exitCode, counts);
   const code = result?.policy?.code || result?.code;
   return {
+    ...(targets ? { testScope: matchTestScope(counts, status, targets) } : {}),
     command: redactSecrets(command),
     exitCode,
     executed: counts?.executed ?? null,
@@ -79,7 +156,9 @@ export function summarizeSavedTestExecution(command, result) {
               (exitCode === null
                 ? result?.error?.split(/\r?\n/u)[0] ||
                   "The test command did not produce a confirmed process exit."
-                : `The test command exited with status ${exitCode}.`),
+                : exitCode === 0
+                  ? "The test report indicates failure despite a zero exit code."
+                  : `The test command exited with status ${exitCode}.`),
           ).slice(0, 360),
     status,
   };
@@ -95,12 +174,33 @@ function executionStatus(result, exitCode, counts) {
   )
     return "denied";
   if (exitCode === null) return "unavailable";
-  if (exitCode !== 0 || counts?.failed || counts?.loadFailures) return "failed";
+  if (
+    exitCode !== 0 ||
+    counts?.rejected ||
+    counts?.failed ||
+    counts?.loadFailures
+  )
+    return "failed";
+  if (counts?.ambiguous) return "unverified";
   return counts?.executed ? "passed" : "unverified";
 }
 
 /** Project only the bounded diagnostic from the saved command's receipt. */
-export function savedTestExecutionFeedback({ status, executed, firstError }) {
+export function savedTestExecutionFeedback({
+  status,
+  executed,
+  firstError,
+  testScope,
+}) {
+  if (status === "passed" && testScope?.status === "unverified")
+    return (
+      "Saved test validation unverified. The command passed (" +
+      executed +
+      " tests). " +
+      (testScope.reason === "aggregate-only"
+        ? "The report contains aggregate counts only. Repeating the same reporter cannot confirm individual files. Report the command result and this limitation separately."
+        : "The suite report did not confirm all changed test files. Check the selected test paths.")
+    );
   switch (status) {
     case "passed":
       return `Saved test validation passed. The command reported ${executed} passing test${executed === 1 ? "" : "s"}.`;

@@ -17,7 +17,7 @@ import fsDefault from "fs";
 import pathDefault from "path";
 import {
   loadProjectInstructions,
-  renderProjectInstructionsBlock,
+  fitProjectInstructions,
 } from "../lib/project-instructions.js";
 
 // Commander defaults --no-project-memory to true when absent. Preserve the
@@ -111,11 +111,37 @@ export function composeSystemPrompt(base, opts = {}) {
         // Lean mode → keep only the entry instruction files.
         entryOnly: pmMode === "lean",
       });
-      block = renderProjectInstructionsBlock(loaded);
+      block = fitProjectInstructions(loaded);
       if (typeof opts.onInstructionsLoaded === "function") {
         // Observe-only: a callback throw must never affect the composed prompt.
         try {
-          opts.onInstructionsLoaded(loaded);
+          const files = loaded.files.map((file) => {
+            const name = pathDefault.relative(cwd || process.cwd(), file.path);
+            return {
+              source:
+                file.scope === "user"
+                  ? "[user]"
+                  : !name ||
+                      name.startsWith("..") ||
+                      pathDefault.isAbsolute(name)
+                    ? "[external]"
+                    : name.replaceAll("\\", "/"),
+              scope: file.scope,
+              bytes: Buffer.byteLength((file.content || "").trimEnd()),
+              sourceBytes: file.bytes,
+              truncated: file.truncated,
+            };
+          });
+          opts.onInstructionsLoaded({
+            ...loaded,
+            receipt: {
+              version: 1,
+              mode: pmMode,
+              files,
+              renderedBytes: Buffer.byteLength(block),
+              warnings: loaded.warnings?.length || 0,
+            },
+          });
         } catch {
           /* callback is best-effort */
         }

@@ -274,3 +274,10 @@ describe("chat HTML slash-command integration", () => {
     }
   });
 });
+
+it("routes /requests page numbers to the local host", () => {
+  expect(slash.routeSlashCommand("/requests", " 2 ")).toEqual({
+    kind: "message",
+    message: { type: "requests", page: "2" },
+  });
+});

@@ -1,5 +1,10 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
+## [0.37.235] - 2026-12-26
+
+- Pair with CLI 0.166.199. Show command totals separately from target coverage and display paused reads and multiple diagnostics.
+- Restore local MCP task status, inspect request usage and preview verified one-line fixes before applying.
+
 ## [0.37.234] - 2026-12-24
 
 - Explain how to check positive fixtures and negative controls when test preflight misses a behavior change.

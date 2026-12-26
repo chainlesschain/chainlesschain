@@ -266,16 +266,48 @@ export function buildReviewReport(
     minConfidence = 0,
     fileContents = null,
     snapshotId = null,
+    includeDrafts = false,
   } = {},
 ) {
   const deduped = dedupeFindings(rawFindings);
   const verified = applyVerdicts(deduped, verdicts);
   const filtered = filterByConfidence(verified, { minConfidence });
   const ranked = rankFindings(filtered);
-  const findings = ranked.map((f) =>
-    toOutputFinding(f, fileContents, snapshotId),
-  );
+  const findings = ranked.map((f) => {
+    const out = toOutputFinding(f, fileContents, snapshotId);
+    if (
+      includeDrafts &&
+      out.category !== "tests" &&
+      out.verified &&
+      out.anchor?.status === "current"
+    ) {
+      const verdict =
+        verdicts instanceof Map
+          ? verdicts.get(findingKey(f))
+          : verdicts[findingKey(f)];
+      if (
+        verdict?.verified === true &&
+        verdict.replacement &&
+        verdict.replacement !== out.anchor.anchorLine
+      )
+        out.replacement = verdict.replacement;
+    }
+    return out;
+  });
 
+  // Keep separate findings visible, but offer the same edit only once.
+  // Conflicting proposals at one position require manual review.
+  const proposals = new Map();
+  for (const item of findings) {
+    if (!item.replacement) continue;
+    const key = JSON.stringify([item.path, item.line]);
+    const prior = proposals.get(key);
+    if (!prior) proposals.set(key, item);
+    else {
+      if (prior.replacement !== item.replacement) delete prior.replacement;
+      delete item.replacement;
+    }
+  }
   const bySeverity = { Critical: 0, High: 0, Medium: 0, Low: 0, Note: 0 };
   const byCategory = {};
   for (const f of findings) {

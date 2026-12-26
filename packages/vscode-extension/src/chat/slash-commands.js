@@ -99,6 +99,19 @@
       message: { type: "cost" },
     },
     {
+      name: "/mcp-tasks",
+      description: "last known MCP task states from this session (local only)",
+      route: "message",
+      message: { type: "mcp-tasks" },
+    },
+    {
+      name: "/requests",
+      description: "request usage, ten at a time (/requests 2)",
+      route: "message",
+      message: { type: "requests" },
+      argField: "page",
+    },
+    {
       name: "/context",
       description: "context-window usage",
       route: "message",

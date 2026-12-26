@@ -26,24 +26,47 @@ function asText(content) {
   }
 }
 
-function fence(body, lang = "") {
-  const text = asText(body);
-  const capped =
-    text.length > TOOL_BLOCK_CAP
-      ? `${text.slice(0, TOOL_BLOCK_CAP)}\n… [truncated]`
-      : text;
-  // avoid breaking out of the fence when the payload contains ```
-  const guard = capped.includes("```") ? "````" : "```";
-  return `${guard}${lang}\n${capped}\n${guard}`;
-}
+import { createMarkdownExport } from "./markdown-export.js";
+import { projectMcpTaskDeliveryMessage } from "./mcp-task-delivery-contract.js";
 
 /** Render a JSONL agent session as a readable Markdown transcript. */
 export function renderAgentSessionMarkdown(sessionId, events, opts = {}) {
+  const output = createMarkdownExport(opts);
+  const fence = (body, lang) => output.fence(asText(body), lang);
+  let omitted = 0;
+  // Snapshot replacement can represent a rewind. The archived prefix is not
+  // evidence that the user still wants those messages in an export.
+  const reset = events.findLastIndex(
+    (event) =>
+      ["compact", "checkpoint_timeline_commit"].includes(event?.type) &&
+      Array.isArray(event.data?.messages),
+  );
+  if (reset >= 0) {
+    const visible = [];
+    for (const message of events[reset].data.messages) {
+      if (
+        !["user", "assistant"].includes(message?.role) ||
+        typeof message.content !== "string"
+      )
+        continue;
+      visible.push({
+        type: message.role + "_message",
+        data: { content: message.content },
+      });
+    }
+    omitted = reset + 1;
+    events = [...visible, ...events.slice(reset + 1)];
+  }
   const L = [];
   const start = events.find((e) => e?.type === "session_start");
   const firstTs = events.find((e) => Number.isFinite(e?.timestamp))?.timestamp;
 
   L.push(`# Agent Session ${sessionId}`);
+  if (reset >= 0)
+    L.push(
+      "",
+      "> Active snapshot and later events only. Earlier history omitted.",
+    );
   L.push("");
   const metaBits = [];
   if (start?.data?.title && start.data.title !== "Untitled")
@@ -168,8 +191,19 @@ export function renderAgentSessionMarkdown(sessionId, events, opts = {}) {
         tokensOut += Number(d.outputTokens ?? d.output_tokens ?? 0) || 0;
         break;
       }
+      case "mcp_task_delivery":
+        projectMcpTaskDeliveryMessage(ev);
+        L.push(
+          "> MCP task result delivered (external reference, body omitted).",
+          "",
+        );
+        omitted++;
+        break;
+      case "session_start":
+        break;
       default:
-        break; // session_start handled above; unknown types skipped
+        omitted++;
+        break;
     }
   }
 
@@ -179,5 +213,5 @@ export function renderAgentSessionMarkdown(sessionId, events, opts = {}) {
     totals.push(`tokens in/out: ${tokensIn}/${tokensOut}`);
   L.push(`_${totals.join(" · ")}_`);
   L.push("");
-  return L.join("\n");
+  return output.finish(L.join("\n"), opts.scope || "saved session", omitted);
 }

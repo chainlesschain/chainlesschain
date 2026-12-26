@@ -3,6 +3,19 @@
   "releases": [
     {
       "productVersion": null,
+      "cliVersion": "0.166.199",
+      "cliVersions": ["0.166.199"],
+      "date": "2026-12-26",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.199 (candidate, 2026-12-26)",
+          "body": "- Report test command outcomes and target coverage separately, including aggregate-only reports and suite failures with a zero exit code.\n- Keep project instructions within the UTF-8 budget. Show request usage, read gaps, preflight diagnostics and saved MCP task states in both IDEs.\n- Redact exports before truncation, protect rewound messages, and preview verified single-line working-tree edits before applying."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
       "cliVersion": "0.166.198",
       "cliVersions": ["0.166.198"],
       "date": "2026-12-24",

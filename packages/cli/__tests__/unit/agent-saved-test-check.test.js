@@ -91,7 +91,7 @@ const passingTest = `const { test } = require("node:test"); test("works", () => 
 const executionCases = [
   {
     source: passingTest,
-    feedback: /saved test validation passed/i,
+    feedback: /unverified.*command passed/i,
     expected: {
       status: "passed",
       exitCode: 0,
@@ -202,6 +202,10 @@ it.each(
                   ],
                 },
               };
+            if (expected.status === "passed") {
+              expect(receipt.testExecution).toBe("unverified");
+              expect(receipt.execution.testScope.missing).toEqual([file]);
+            }
             expect(receipt.execution).toMatchObject({
               command,
               ...(!denied && expected.status === "passed"
@@ -299,4 +303,80 @@ it("keeps unavailable and unknown test counts distinct from an empty JSON summar
     status: "unverified",
     executed: null,
   });
+});
+
+it("distinguishes wrapper success, suite failure and target coverage", () => {
+  const check = (extra = {}) =>
+    summarizeSavedTestExecution(
+      "vitest run",
+      {
+        exitCode: 0,
+        stdout: JSON.stringify({
+          success: true,
+          numPassedTests: 1,
+          numFailedTests: 0,
+          testResults: [
+            {
+              name: "other.test.js",
+              status: "passed",
+              assertionResults: [{ status: "passed" }],
+            },
+          ],
+          ...extra,
+        }),
+      },
+      { cwd: process.cwd(), files: [{ path: "target.test.js" }] },
+    );
+  for (const row of [
+    { success: false },
+    { numFailedTestSuites: 1 },
+    { testResults: [{ status: "failed" }] },
+  ])
+    expect(check(row).status).toBe("failed");
+  expect(check().testScope).toMatchObject({
+    status: "unverified",
+    missing: ["target.test.js"],
+  });
+  const suite = {
+    name: path.resolve("target.test.js"),
+    status: "passed",
+    assertionResults: [{ status: "passed" }],
+  };
+  expect(check({ testResults: [suite] }).testScope.status).toBe("passed");
+  expect(
+    check({ testResults: [{ ...suite, assertionResults: [] }] }).testScope
+      .status,
+  ).toBe("unverified");
+  expect(check({ testResults: [suite, suite] }).testScope.status).toBe(
+    "unverified",
+  );
+});
+
+it("explains aggregate-only reports without recommending an identical rerun", () => {
+  const result = summarizeSavedTestExecution(
+    "private command",
+    {
+      exitCode: 0,
+      stdout: "TAP version 13\n# tests 7\n# suites 0\n# pass 7\n# fail 0\n",
+    },
+    { cwd: process.cwd(), files: [{ path: "pricing.test.mjs" }] },
+  );
+  expect(result.testScope.reason).toBe("aggregate-only");
+  expect(savedTestExecutionFeedback(result)).toContain("passed (7 tests)");
+  expect(savedTestExecutionFeedback(result)).not.toContain("private command");
+});
+
+it("keeps explicit failures even when a JSON reporter omits assertion totals", () => {
+  for (const report of [
+    { success: false },
+    { numFailedTests: 1 },
+    { numRuntimeErrorTestSuites: 1 },
+    { testResults: [{ status: "failed" }] },
+  ]) {
+    const result = summarizeSavedTestExecution("test", {
+      exitCode: 0,
+      stdout: JSON.stringify(report),
+    });
+    expect(result).toMatchObject({ status: "failed", executed: null });
+  }
 });

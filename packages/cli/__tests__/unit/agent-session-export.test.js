@@ -90,3 +90,46 @@ describe("renderAgentSessionMarkdown", () => {
     expect(md).not.toContain("req-export-1");
   });
 });
+
+it("accounts for external references without replaying their private body", async () => {
+  const { createMcpTaskDeliveryData } =
+    await import("../../src/lib/mcp-task-delivery-contract.js");
+  const event = {
+    type: "mcp_task_delivery",
+    data: createMcpTaskDeliveryData({
+      phase: "result_saved",
+      resultEventHash: "a".repeat(64),
+      localId: "00000000-0000-4000-8000-000000000001",
+      sessionId: "demo",
+      ledgerId: "ledger",
+      serverName: "demo",
+      toolName: "read",
+      task: { taskId: "t" },
+      result: { content: [{ type: "text", text: "demo-sentinel" }] },
+    }),
+  };
+  const md = renderAgentSessionMarkdown("demo", [event]);
+  expect(md).toContain("MCP task result delivered");
+  expect(md).toContain("0 user / 0 assistant");
+  expect(md).not.toContain("demo-sentinel");
+});
+
+it.each(["compact", "checkpoint_timeline_commit"])(
+  "does not export withdrawn turns before %s",
+  (type) => {
+    const markdown = renderAgentSessionMarkdown("scope", [
+      ev("user_message", { content: "withdrawn-body" }),
+      ev(type, {
+        messages: [
+          { role: "user", content: "retained-turn" },
+          { role: "system", content: "private-system" },
+        ],
+      }),
+      ev("assistant_message", { content: "after-rewind" }),
+    ]);
+    expect(markdown).not.toMatch(/withdrawn-body|private-system/);
+    expect(markdown).toContain("retained-turn");
+    expect(markdown).toContain("after-rewind");
+    expect(markdown).toContain("Earlier history omitted");
+  },
+);

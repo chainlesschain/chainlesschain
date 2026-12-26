@@ -4686,6 +4686,7 @@ async function startAgentReplInWorkspaceOwned(
       _adhocMcp?.externalToolExecutors,
     );
     if (
+      !_loadedReplInstructions?.receipt &&
       mcpDefinitions.length === 0 &&
       _loadedReplPersonaSkills.length === 0 &&
       !_replSkillCacheLedger?.descriptors?.resident
@@ -4694,6 +4695,9 @@ async function startAgentReplInWorkspaceOwned(
     }
     try {
       appendEvent(sessionId, "context_sources", {
+        ...(_loadedReplInstructions?.receipt
+          ? { instructions: _loadedReplInstructions.receipt }
+          : {}),
         mcp: mcpDefinitions.map((definition) => ({
           function: {
             name: definition?.function?.name || null,
@@ -9389,13 +9393,11 @@ async function startAgentReplInWorkspaceOwned(
     // a note) and `cc memory recall` (scoped store).
     if (trimmed === "/memory" || trimmed.startsWith("/memory ")) {
       try {
-        const { loadProjectInstructions } =
-          await import("../lib/project-instructions.js");
         const { renderMemoryFiles } = await import("./memory-status.js");
-        const loaded = loadProjectInstructions({ cwd: process.cwd() });
+        const loaded = _loadedReplInstructions || { files: [], warnings: [] };
         logger.log(
           renderMemoryFiles(loaded, {
-            enabled: process.env.CC_PROJECT_MEMORY !== "0",
+            enabled: !!_loadedReplInstructions,
           }),
         );
       } catch (err) {
@@ -9686,7 +9688,8 @@ async function startAgentReplInWorkspaceOwned(
       try {
         const { renderConversationMarkdown, defaultExportFilename } =
           await import("./conversation-export.js");
-        const fs = await import("fs");
+        const { writeMarkdownExport } =
+          await import("../lib/markdown-export.js");
         const path = await import("path");
         const md = renderConversationMarkdown(messages, {
           provider,
@@ -9697,7 +9700,7 @@ async function startAgentReplInWorkspaceOwned(
         const file = arg
           ? path.resolve(process.cwd(), arg)
           : path.resolve(process.cwd(), defaultExportFilename(new Date()));
-        fs.writeFileSync(file, md, "utf-8");
+        writeMarkdownExport(file, md);
         logger.log(
           chalk.green(`Exported ${messages.length} messages → ${file}`),
         );
@@ -10304,6 +10307,111 @@ async function startAgentReplInWorkspaceOwned(
     const _userMsg = mcpContinuationStarted
       ? null
       : { role: "user", content: _userMessageContent };
+    const canAutoCompact = () =>
+      _pendingLines[0]?.steer !== true &&
+      (feature("PROMPT_COMPRESSOR") || contextMemoryCutover.canonical) &&
+      _compressor &&
+      !_compactionUsageBlock &&
+      !_runtimeLedgerTerminalLatch.isTripped();
+    const autoCompactHistory = async (activeModel) => {
+      try {
+        _refreshProjectContext();
+        const expectedMessages = [...messages];
+        const {
+          messages: compacted,
+          stats,
+          usageEvent,
+          usageUnknownEvent,
+        } = await compactConversationWithProvider(messages, {
+          compressor: _compressor,
+          preserveCompletedExchange: true,
+          trigger: "auto",
+          ..._compactOpts(messages),
+        });
+        const settlement = settleReplCompactionCandidate({
+          messages,
+          expectedMessages,
+          compacted,
+          stats,
+          trigger: "auto",
+          useJsonl,
+          sessionId,
+          persistence: _replCompactPersistence,
+          usageEvent,
+          usageUnknownEvent,
+          costStore: _costStore,
+        });
+        if (settlement.usagePersistenceError) {
+          const terminalError = _runtimeLedgerTerminalLatch.trip(
+            settlement.usagePersistenceError,
+          );
+          if (terminalError) throw terminalError;
+        }
+        if (settlement.block) {
+          _compactionUsageBlock = settlement.block;
+          logger.error(
+            `Auto-compaction usage is unknown (${settlement.block.code}); the paid compaction will not be retried.`,
+          );
+        } else if (!settlement.applied) {
+          logger.warn(
+            `Auto-compaction was not applied: ${settlement.error?.message || "canonical settlement failed"}`,
+          );
+        } else {
+          recordCompressionMetric(stats, {
+            source: "auto-compact",
+            provider,
+            model: activeModel,
+          });
+          if (stats.saved > 0) {
+            logger.verbose(
+              `Auto-compacted: ${stats.strategy} (saved ${stats.saved} tokens)`,
+            );
+            if (stats.degraded === true) {
+              logger.warn(
+                `Auto-compaction degraded to ${stats.summaryMode}: ${stats.degradedReason}`,
+              );
+            }
+          }
+        }
+      } catch (error) {
+        if (
+          isAbortError(error) ||
+          _sessionHostLeaseScope?.lease?.signal?.aborted
+        ) {
+          throw error;
+        }
+        if (error?.runtimeLedgerPersistence === true) throw error;
+        if (error?.code === "CC_AGENT_EVOLUTION_INGRESS_FAILED") throw error;
+        logger.warn(`Auto-compaction failed: ${error.message}`);
+      }
+    };
+    // The pending user message is only used for pressure estimation. It
+    // cannot enter the provider summary or the pre-turn durable snapshot.
+    let preTurnAttempt = false;
+    if (
+      _userMsg &&
+      process.env.CC_PRETURN_COMPACT === "1" &&
+      canAutoCompact()
+    ) {
+      const { planPendingCompaction } = await import("./pending-compaction.js");
+      const pressure = planPendingCompaction(messages, _userMsg, _compressor);
+      if (pressure === "split")
+        logger.warn(
+          "Large input: consider splitting the prompt or attachments.",
+        );
+      if (pressure === "compact") {
+        preTurnAttempt = true;
+        await autoCompactHistory(_curModel || model);
+        if (_compactionUsageBlock || _runtimeLedgerTerminalLatch.isTripped()) {
+          prompt();
+          return;
+        }
+        if (_compressor.shouldAutoCompact([...messages, _userMsg]))
+          logger.warn(
+            "Context remains large after compaction. Consider narrowing the next request.",
+          );
+      }
+    }
     if (_userMsg) messages.push(_userMsg);
 
     // P1 turn→checkpoint binding: anchor this turn in the explicit table at
@@ -10977,85 +11085,12 @@ async function startAgentReplInWorkspaceOwned(
       // including tool-free turns. A failure is Critical: the producer throws,
       // this turn reports an error, and the guard above blocks later turns.
       _turnBindingProducer?.persistIfDirty();
-      // Auto-compact when context grows too large
       if (
-        _pendingLines[0]?.steer !== true &&
-        (feature("PROMPT_COMPRESSOR") || contextMemoryCutover.canonical) &&
-        _compressor &&
-        !_compactionUsageBlock &&
-        !_runtimeLedgerTerminalLatch.isTripped() &&
+        !preTurnAttempt &&
+        canAutoCompact() &&
         _compressor.shouldAutoCompact(messages)
       ) {
-        try {
-          _refreshProjectContext();
-          const expectedMessages = [...messages];
-          const {
-            messages: compacted,
-            stats,
-            usageEvent,
-            usageUnknownEvent,
-          } = await compactConversationWithProvider(messages, {
-            compressor: _compressor,
-            preserveCompletedExchange: true,
-            trigger: "auto",
-            ..._compactOpts(messages),
-          });
-          const settlement = settleReplCompactionCandidate({
-            messages,
-            expectedMessages,
-            compacted,
-            stats,
-            trigger: "auto",
-            useJsonl,
-            sessionId,
-            persistence: _replCompactPersistence,
-            usageEvent,
-            usageUnknownEvent,
-            costStore: _costStore,
-          });
-          if (settlement.usagePersistenceError) {
-            const terminalError = _runtimeLedgerTerminalLatch.trip(
-              settlement.usagePersistenceError,
-            );
-            if (terminalError) throw terminalError;
-          }
-          if (settlement.block) {
-            _compactionUsageBlock = settlement.block;
-            logger.error(
-              `Auto-compaction usage is unknown (${settlement.block.code}); the paid compaction will not be retried.`,
-            );
-          } else if (!settlement.applied) {
-            logger.warn(
-              `Auto-compaction was not applied: ${settlement.error?.message || "canonical settlement failed"}`,
-            );
-          } else {
-            recordCompressionMetric(stats, {
-              source: "auto-compact",
-              provider,
-              model: activeModel,
-            });
-            if (stats.saved > 0) {
-              logger.verbose(
-                `Auto-compacted: ${stats.strategy} (saved ${stats.saved} tokens)`,
-              );
-              if (stats.degraded === true) {
-                logger.warn(
-                  `Auto-compaction degraded to ${stats.summaryMode}: ${stats.degradedReason}`,
-                );
-              }
-            }
-          }
-        } catch (error) {
-          if (
-            isAbortError(error) ||
-            _sessionHostLeaseScope?.lease?.signal?.aborted
-          ) {
-            throw error;
-          }
-          if (error?.runtimeLedgerPersistence === true) throw error;
-          if (error?.code === "CC_AGENT_EVOLUTION_INGRESS_FAILED") throw error;
-          logger.warn(`Auto-compaction failed: ${error.message}`);
-        }
+        await autoCompactHistory(activeModel);
       }
 
       // Store as episodic memory

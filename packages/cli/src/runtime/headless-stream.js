@@ -79,7 +79,9 @@ import {
   buildSystemPrompt,
   chatWithTools as coreChatWithTools,
   agentLoop as coreAgentLoop,
+  _anthropicThinkingParams,
 } from "./agent-core.js";
+import { resolveAgentOutputBudget } from "../lib/model-capabilities.js";
 import { composeSystemPrompt, hostProjectMemoryMode } from "./system-prompt.js";
 import { createCompactionHostContextRefresher } from "./compaction-host-context.js";
 import { markCompactionHostBase } from "../lib/compaction-host-provenance.js";
@@ -282,6 +284,31 @@ function requireSynchronousRecoveryResult(value, capability) {
     throw invalidMcpRecoveryTransaction(capability, "complete");
   }
   return value;
+}
+
+// A pre-dispatch plan, never an assertion that the provider honored it.
+export function initialThinkingPlan(provider, model, options) {
+  const requested = ["think", "hard", "ultra"].includes(options.thinking)
+    ? options.thinking
+    : "on";
+  if (provider !== "anthropic")
+    return { requested, mode: "unsupported-provider" };
+  try {
+    const effective = model || "claude-sonnet-4-6";
+    const budget = resolveAgentOutputBudget({
+      provider,
+      model: effective,
+      maxOutputTokens: options.maxOutputTokens,
+    });
+    const params = _anthropicThinkingParams(
+      effective,
+      options,
+      budget.requestMaxOutputTokens,
+    );
+    return { requested, mode: params?.thinking?.type || "unsupported-model" };
+  } catch {
+    return { requested, mode: "unavailable" };
+  }
 }
 
 /**
@@ -3511,6 +3538,19 @@ async function runAgentHeadlessStreamInWorkspace(
     }
   }
 
+  if (persist && _loadedInstructions?.receipt) {
+    try {
+      sessionHostLease?.assert?.();
+      store.appendEvent(
+        sessionId,
+        "instruction_sources",
+        _loadedInstructions.receipt,
+      );
+    } catch {
+      /* Diagnostic metadata is optional. */
+    }
+  }
+
   // Capture the first resumed request's adjacent role pairs, then normalize
   // those pairs in provider projections across later turns. Canonical history
   // and new feedback/interrupt message pairs retain their original structure.
@@ -3571,9 +3611,24 @@ async function runAgentHeadlessStreamInWorkspace(
           .join(" "),
       }
     : null;
+  let savedTasks = [];
+  if (canonicalResume && persist && process.env.CC_IDE_MCP_PROGRESS === "1") {
+    try {
+      const { listDurableMcpTasks } =
+        await import("../lib/mcp-task-runtime.js");
+      const { taskSummary } = await import("../lib/mcp-task-summary.js");
+      savedTasks = taskSummary(listDurableMcpTasks(sessionId).records);
+    } catch {
+      // Observation must not veto verified resume or start remote work.
+      savedTasks = null;
+    }
+  }
   emit({
     type: "system",
     subtype: "init",
+    ...(savedTasks?.length || savedTasks === null
+      ? { saved_mcp_tasks: savedTasks }
+      : {}),
     // Deterministic-headless manifest (gap-analysis 2026-07-11): protocol
     // version + persistence + live sources + policy/tool digests. The init
     // event fires BEFORE MCP resolution here (stream consumers expect it
@@ -3582,6 +3637,9 @@ async function runAgentHeadlessStreamInWorkspace(
     protocol_version: STREAM_PROTOCOL_VERSION,
     session_id: sessionId,
     session_persistence: persist,
+    ...(options.thinking
+      ? { thinking_plan: initialThinkingPlan(provider, model, options) }
+      : {}),
     ...(resumedSessionState ? { session_state: resumedSessionState } : {}),
     user_delivery: { version: 1 },
     input_receipts: {
@@ -3770,6 +3828,34 @@ async function runAgentHeadlessStreamInWorkspace(
   // Reuse the structured Desktop/headless question channel, while preserving
   // the MCP response shape (`action` + object `content`) at this boundary.
   if (mcp?.mcpClient?.on) {
+    if (process.env.CC_IDE_MCP_PROGRESS === "1" && mcp.mcpClient.off) {
+      let sequence = 0;
+      const forward = ({ call, percent, done }) => {
+        if (
+          Number.isSafeInteger(call) &&
+          call > 0 &&
+          Number.isInteger(percent) &&
+          percent >= 0 &&
+          percent <= 100 &&
+          typeof done === "boolean"
+        ) {
+          emit({
+            type: "mcp_tool_progress",
+            sequence: ++sequence,
+            version: 1,
+            session_id: sessionId,
+            call,
+            percent,
+            done,
+          });
+        }
+      };
+      mcp.mcpClient.on("host-tool-progress", forward);
+      streamCleanup.setOutputCleanup(() => {
+        mcp.mcpClient.off("host-tool-progress", forward);
+        streamCoalescer.flush?.();
+      });
+    }
     mcp.mcpClient.on("elicitation-deferred", (request) => {
       emit({
         type: "elicitation_deferred",
@@ -4152,8 +4238,29 @@ async function runAgentHeadlessStreamInWorkspace(
         observe: options.onModelInputDiagnostic,
       })
     : options.onModelInputDiagnostic;
+  let lastThinkingSelection = "";
   const loopOptionsBase = {
     planManager: pm,
+    onThinkingSelection({ mode, budget, effort }) {
+      if (!options.thinking || process.env.CC_IDE_THINKING_STATUS !== "1")
+        return;
+      const selection = {
+        mode,
+        ...(Number.isSafeInteger(budget) && budget > 0 ? { budget } : {}),
+        ...(["low", "medium", "high", "max", "xhigh"].includes(effort)
+          ? { effort }
+          : {}),
+      };
+      const key = JSON.stringify(selection);
+      if (lastThinkingSelection === key) return;
+      lastThinkingSelection = key;
+      emit({
+        type: "thinking_selection",
+        version: 1,
+        session_id: sessionId,
+        ...selection,
+      });
+    },
     onModelDecision: persist
       ? (event) => store.appendEvent(sessionId, "model_decision", event)
       : undefined,

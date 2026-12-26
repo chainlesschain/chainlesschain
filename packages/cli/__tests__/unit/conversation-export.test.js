@@ -97,3 +97,14 @@ describe("renderConversationMarkdown", () => {
     );
   });
 });
+
+it("masks live secrets before truncating tool results", () => {
+  const secret = "Bearer " + "X".repeat(30);
+  const md = renderConversationMarkdown([
+    { role: "user", content: secret },
+    { role: "tool", content: " ".repeat(3985) + secret },
+  ]);
+  expect(md).not.toContain("XXXX");
+  expect(md).toContain("live working context");
+  expect(md).toContain("redactions: 2");
+});

@@ -72,6 +72,8 @@ public final class SlashCommands {
                     command("/compact", "compact the conversation history",
                             Route.LOCAL, null),
                     command("/cost", "token cost for this session", Route.LOCAL, null),
+                    command("/mcp-tasks", "last known MCP task states (local only)", Route.LOCAL, null),
+                    command("/requests", "request usage, ten at a time (/requests 2)", Route.LOCAL, null),
                     command("/context", "context-window usage", Route.LOCAL, null),
                     command("/rewind", "restore a checkpoint", Route.LOCAL, null),
                     command("/retry", "regenerate the last prompt", Route.LOCAL, null),

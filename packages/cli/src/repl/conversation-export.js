@@ -12,6 +12,7 @@
  * The REPL does the file I/O; this only produces text + a default filename.
  */
 
+import { createMarkdownExport } from "../lib/markdown-export.js";
 export const TOOL_BLOCK_CAP = 4000;
 
 /** Render message content (string, or OpenAI multimodal parts[]) as text. */
@@ -39,33 +40,17 @@ function contentToText(content) {
   }
 }
 
-function fence(body, lang = "") {
-  const text =
-    typeof body === "string"
-      ? body
-      : (() => {
-          try {
-            return JSON.stringify(body, null, 2);
-          } catch {
-            return String(body);
-          }
-        })();
-  const capped =
-    text.length > TOOL_BLOCK_CAP
-      ? `${text.slice(0, TOOL_BLOCK_CAP)}\n… [truncated]`
-      : text;
-  const guard = capped.includes("```") ? "````" : "```";
-  return `${guard}${lang}\n${capped}\n${guard}`;
-}
-
 /** Pretty-print a tool_call's JSON-string arguments, falling back to raw. */
-function prettyArgs(argStr) {
-  if (typeof argStr !== "string") return fence(argStr, "json");
-  try {
-    return fence(JSON.parse(argStr), "json");
-  } catch {
-    return fence(argStr);
+function prettyArgs(argStr, fence) {
+  let value = argStr;
+  if (typeof argStr === "string") {
+    try {
+      value = JSON.parse(argStr);
+    } catch {
+      return fence(argStr);
+    }
   }
+  return fence(JSON.stringify(value, null, 2) ?? "", "json");
 }
 
 const two = (n) => String(n).padStart(2, "0");
@@ -89,6 +74,9 @@ export function defaultExportFilename(date = new Date()) {
  * @returns {string}
  */
 export function renderConversationMarkdown(messages, meta = {}) {
+  const output = createMarkdownExport();
+  const { fence } = output;
+  let omitted = 0;
   const msgs = Array.isArray(messages) ? messages : [];
   const L = ["# ChainlessChain Conversation Export", ""];
   const bits = [];
@@ -118,16 +106,19 @@ export function renderConversationMarkdown(messages, meta = {}) {
         for (const tc of m.tool_calls) {
           const name = tc?.function?.name || tc?.name || "?";
           L.push(`**🔧 tool_call — \`${name}\`**`, "");
-          L.push(prettyArgs(tc?.function?.arguments ?? tc?.arguments), "");
+          L.push(
+            prettyArgs(tc?.function?.arguments ?? tc?.arguments, fence),
+            "",
+          );
         }
       }
     } else if (role === "tool") {
       L.push("**↩ tool_result**", "", fence(contentToText(m.content)), "");
     } else if (role === "system") {
       L.push("## ⚙ System", "", contentToText(m.content), "");
-    }
+    } else omitted++;
   }
 
   L.push("---", `_${users} user / ${assistants} assistant turns_`, "");
-  return L.join("\n");
+  return output.finish(L.join("\n"), "live working context", omitted);
 }

@@ -96,3 +96,66 @@ export function requestUsage(events) {
     })),
   };
 }
+
+export function requestPage(events, page) {
+  if (!Number.isSafeInteger(page) || page < 1 || page > 999999)
+    throw new Error("Request page must be between 1 and 999999");
+  const { requests, unknown, firstWriteAfter, compactionsAfter, retries } =
+    requestUsage(events);
+  const size = 10,
+    start = (page - 1) * size;
+  const items = requests.slice(start, start + size).map((row) => ({
+    ...row,
+    retries: retries.filter((r) => r.request === row.ordinal).length,
+    compactions: compactionsAfter.filter((n) => n === row.ordinal).length,
+  }));
+  return {
+    page,
+    total: requests.length,
+    unknown,
+    firstWriteAfter,
+    items,
+    nextPage: start + size < requests.length ? page + 1 : null,
+  };
+}
+export function formatRequestPage({
+  page,
+  total,
+  unknown,
+  firstWriteAfter,
+  items,
+  nextPage,
+}) {
+  return [
+    "Requests " +
+      total +
+      " | page " +
+      page +
+      " | unknown " +
+      unknown +
+      " | first write after " +
+      (firstWriteAfter ?? "none"),
+    ...items.map(
+      (r) =>
+        "#" +
+        r.ordinal +
+        " " +
+        r.source +
+        " " +
+        r.state +
+        " in/out " +
+        (r.inputTokens ?? "?") +
+        "/" +
+        (r.outputTokens ?? "?") +
+        " cache read/write " +
+        (r.cacheReadTokens ?? "?") +
+        "/" +
+        (r.cacheWriteTokens ?? "?") +
+        " retries " +
+        r.retries +
+        " compactions " +
+        r.compactions,
+    ),
+    ...(nextPage ? ["Next: /requests " + nextPage] : []),
+  ].join("\n");
+}

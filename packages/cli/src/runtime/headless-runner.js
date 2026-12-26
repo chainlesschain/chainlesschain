@@ -2763,6 +2763,7 @@ async function runAgentHeadlessInWorkspace(
     _skillCacheLedger =
       _runtimeSkillLoader.getCacheLedger?.() || _skillCacheLedger;
     if (
+      !_loadedInstructions?.receipt &&
       !mcp?.extraToolDefinitions?.length &&
       !_loadedPersonaSkills.length &&
       !_skillCacheLedger?.descriptors?.resident
@@ -2771,6 +2772,9 @@ async function runAgentHeadlessInWorkspace(
     }
     try {
       store.appendEvent(sessionId, "context_sources", {
+        ...(_loadedInstructions?.receipt
+          ? { instructions: _loadedInstructions.receipt }
+          : {}),
         mcp: projectMcpToolDefinitions(
           mcp?.extraToolDefinitions || [],
           mcp?.externalToolExecutors,

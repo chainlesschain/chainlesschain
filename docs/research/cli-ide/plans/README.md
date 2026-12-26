@@ -14,3 +14,4 @@
 - [ChainlessChain 对照 Claude Code 与 Codex 的差距与实施计划（2026-12-16）](./cli-ide-codex-claude-gap-review-2026-12-16.md) · [复现代码与测试结果](../evidence/codex-claude-20261216/README.md)
 - [ChainlessChain 对照 Claude Code 与 Codex 的差距与实施方案（2026-12-20）](./cli-ide-codex-claude-gap-review-2026-12-20.md) · [离线复现与历史验收复算](../evidence/codex-claude-20261220/README.md) · [实施与验收记录](../implementation/cli-ide-codex-claude-progress-2026-12-20.md)
 - [ChainlessChain 对照 Claude Code 与 Codex 的差距与实施方案（2026-12-22）](./cli-ide-codex-claude-gap-review-2026-12-22.md) · [实施与验收记录](../implementation/cli-ide-codex-claude-progress-2026-12-22.md)
+- [ChainlessChain 对照 Claude Code 与 Codex 的差距与实施方案（2026-12-26）](../../cli-ide-codex-claude-gap-review-2026-12-26.md)

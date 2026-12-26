@@ -3,6 +3,7 @@ package com.chainlesschain.ide;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,6 +15,64 @@ import org.junit.jupiter.api.Test;
 
 /** Real JUnit 5 coverage for the pure {@link ChatEvents} layer. */
 class ChatEventsTest {
+    @Test
+    void keepsCommandAndFileCoverageDistinct() {
+        var result = ChatEvents.mapAgentEvent(Map.of("type", "saved_test_check", "testExecution", "unverified",
+                "execution", Map.of("status", "passed", "executed", 7, "testScope", Map.of("reason", "aggregate-only"),
+                        "command", "private")), new ChatEvents.TurnState());
+        assertEquals("Test command passed (7 tests). Target files unverified. The report contains totals only.",
+                result.get("text"));
+    }
+
+    @Test
+    void restoreAndRejectOutOfOrderProgress() {
+        var state = new ChatEvents.TurnState();
+        var restored = ChatEvents.mapAgentEvent(Map.of("type","system","subtype","init","session_id","sid",
+                "saved_mcp_tasks", List.of("private", "12345678-1234-1234-1234-123456789012 cancellation_requested")), state);
+        assertTrue(restored.get("savedTasks").toString().contains("cancellation_requested"));
+        assertFalse(restored.get("savedTasks").toString().contains("private"));
+        var event = new LinkedHashMap<String, Object>(Map.of("type","mcp_tool_progress","version",1,
+                "call",1,"percent",25,"done",false,"sequence",2,"session_id","sid"));
+        assertNotNull(ChatEvents.mapAgentEvent(event, state));
+        assertNull(ChatEvents.mapAgentEvent(event, state));
+        event.put("sequence",3);
+        event.put("done",true);
+        assertNotNull(ChatEvents.mapAgentEvent(event, state));
+        event.put("sequence",4);
+        event.put("done",false);
+        event.put("percent",99);
+        assertNull(ChatEvents.mapAgentEvent(event, state));
+        var thinking = ChatEvents.mapAgentEvent(Map.of("type","thinking_selection","version",1,
+                "mode","adaptive","effort","high"), state);
+        assertEquals("Thinking request · adaptive · effort high", thinking.get("text"));
+    }
+
+    @Test
+    void projectsOnlyNumericProgress() {
+        var event = Map.<String, Object>of("type", "mcp_tool_progress", "version", 1,
+                "call", 3, "percent", 25, "done", false, "message", "private");
+        assertEquals(Map.of("kind", "mcp_progress", "call", 3L, "percent", 25L, "done", false),
+                ChatEvents.mapAgentEvent(event, new ChatEvents.TurnState()));
+        var invalid = new LinkedHashMap<>(event);
+        invalid.put("percent", 101);
+        assertNull(ChatEvents.mapAgentEvent(invalid, new ChatEvents.TurnState()));
+    }
+
+    @Test
+    void retainsValidIssuesAndPausedRange() {
+        var issue = Map.of("path", "tests/x.test.js", "code", "unbound-identifier", "line", 2);
+        var event = ChatEvents.mapAgentEvent(Map.of("type", "native_delivery_recovery",
+                "kind", "candidate-static-preflight-checkpoint", "issues", List.of(Map.of(), issue, issue,
+                Map.of("path", "tests/x.test.js", "code", "unbound-identifier", "line", 4))), new ChatEvents.TurnState());
+        String text = (String) event.get("text");
+        assertEquals(2, text.lines().count());
+        assertTrue(text.contains(":4"));
+        var read = ChatEvents.mapAgentEvent(Map.of("type", "tool_result", "tool", "read_file",
+                "result", Map.of("readProgress", Map.of("nextReadPaused", true), "hint", "private",
+                "recoveryBlockedRange", Map.of("startLine", 43, "endLine", 65))), new ChatEvents.TurnState());
+        assertEquals("Lines 43-65 not returned. Continuation paused. Search for a specific symbol.", read.get("note"));
+    }
+
     @Test
     void interruptedApprovalEndsTheTurnWithoutReportingSuccess() {
         var terminal = ChatEvents.mapAgentEvent(Map.of(

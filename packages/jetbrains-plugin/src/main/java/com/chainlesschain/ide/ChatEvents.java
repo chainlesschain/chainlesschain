@@ -53,6 +53,9 @@ public final class ChatEvents {
     /** Per-conversation state: did text stream via deltas this turn? */
     public static final class TurnState {
         public boolean sawDelta;
+        private long mcpSequence;
+        private String mcpSession = "";
+        private final java.util.LinkedHashMap<Long, Long> mcpCalls = new java.util.LinkedHashMap<>();
     }
 
     /**
@@ -190,12 +193,38 @@ public final class ChatEvents {
     }
 
     private static Map<String, Object> candidateCheckNotice(Map<String, Object> event) {
-        String kind = str(event, "kind", "");
+        boolean saved = "saved_test_check".equals(event.get("type"));
+        String kind = saved ? "candidate-static-preflight-checkpoint" : str(event, "kind", "");
         if (!Set.of("candidate-execution-preflight-continuation", "candidate-static-preflight-checkpoint",
                 "candidate-static-preflight-continuation", "candidate-correction-failed",
-                "candidate-unresolved-at-completion").contains(kind)
-                || !(event.get("issues") instanceof List<?> issues) || issues.isEmpty()
-                || !(issues.get(0) instanceof Map<?, ?> issue)
+                "candidate-unresolved-at-completion").contains(kind)) return null;
+        List<?> issues = event.get("issues") instanceof List<?> list ? list
+                : saved && event.get("firstIssue") != null ? List.of(event.get("firstIssue")) : List.of();
+        Set<String> lines = new java.util.LinkedHashSet<>();
+        for (Object raw : issues.subList(0, Math.min(issues.size(), 8))) {
+            String notice = issueNotice(raw, saved);
+            if (notice != null) lines.add(notice);
+        }
+        if (saved && event.get("testExecution") instanceof String status &&
+                Set.of("passed", "failed", "unverified", "denied", "workspace-changed",
+                        "outcome-unknown", "unavailable", "not-run").contains(status)) {
+            if ("passed".equals(status) && !(event.get("execution") instanceof Map<?,?> execution
+                    && execution.get("testScope") instanceof Map<?,?> scope
+                    && "passed".equals(scope.get("status")))) status = "unverified";
+            if ("unverified".equals(status) && event.get("execution") instanceof Map<?, ?> run
+                    && "passed".equals(run.get("status")) && run.get("executed") instanceof Number count
+                    && isCount(count) && count.longValue() > 0) {
+                boolean totals = run.get("testScope") instanceof Map<?, ?> scope
+                        && "aggregate-only".equals(scope.get("reason"));
+                lines.add("Test command passed (" + count.longValue() + " tests). Target files unverified."
+                        + (totals ? " The report contains totals only." : ""));
+            } else lines.add("Saved tests: " + status + ".");
+        }
+        return lines.isEmpty() ? null : Map.of("kind", "info", "text", String.join("\n", lines));
+    }
+
+    private static String issueNotice(Object raw, boolean saved) {
+        if (!(raw instanceof Map<?, ?> issue)
                 || !(issue.get("path") instanceof String path) || !isWorkspaceFile(path)
                 || !(issue.get("code") instanceof String code)) return null;
         String reason = switch (code) {
@@ -239,8 +268,29 @@ public final class ChatEvents {
         }
         if ("CANDIDATE_BEHAVIOR_NOT_DETECTED".equals(code))
             detail = " Verify that the positive fixture reaches the intended behavior, then check the corresponding negative control for a distinct observable result.";
-        return Map.of("kind", "info", "text", "Candidate preflight: " + reason + " at " + path + line
-                + "." + detail + " Independent acceptance is pending.");
+        return (saved ? "Saved test check: " : "Candidate preflight: ") + reason + " at " + path + line
+                + "." + detail + (saved ? "" : " Independent acceptance is pending.");
+    }
+
+    private static String readNote(Map<String, Object> result) {
+        Map<String, Object> progress = asMap(result.get("readProgress"));
+        boolean paused = progress != null && Boolean.TRUE.equals(progress.get("nextReadPaused"));
+        Object raw = paused ? result.get("recoveryBlockedRange") : progress == null ? null : progress.get("unreadRange");
+        String lines = "";
+        if (raw instanceof Map<?, ?> r && r.get("startLine") instanceof Number start
+                && r.get("endLine") instanceof Number end && isCount(start) && isCount(end)
+                && start.longValue() > 0 && end.longValue() >= start.longValue())
+            lines = "Lines " + start.longValue() + "-" + end.longValue() + " not returned. ";
+        if (paused) return lines + "Continuation paused. Search for a specific symbol.";
+        if (!lines.isEmpty()) return lines.trim();
+        if (result.get("nextRead") instanceof Map<?, ?> next && next.get("offset") instanceof Number offset
+                && isCount(offset) && offset.longValue() > 0)
+            return "More available from line " + offset.longValue() + ".";
+        return null;
+    }
+
+    private static long eventNumber(Map<String, Object> event, String key) {
+        return event.get(key) instanceof Number number && isCount(number) ? number.longValue() : -1;
     }
 
     private static boolean isCount(Number value) {
@@ -340,7 +390,36 @@ public final class ChatEvents {
             Map<String, Object> evt, TurnState state) {
         if (evt == null) return null;
         String wireType = str(evt, "type", "");
-        if ("native_delivery_recovery".equals(wireType)) return candidateCheckNotice(evt);
+        if ("thinking_selection".equals(wireType) && eventNumber(evt, "version") == 1
+                && evt.get("mode") instanceof String mode
+                && Set.of("adaptive", "enabled", "unsupported-provider", "unsupported-model").contains(mode)) {
+            String detail = "";
+            if ("enabled".equals(mode) && eventNumber(evt, "budget") > 0)
+                detail = " · budget " + eventNumber(evt, "budget");
+            if ("adaptive".equals(mode) && evt.get("effort") instanceof String effort
+                    && Set.of("low", "medium", "high", "max", "xhigh").contains(effort))
+                detail = " · effort " + effort;
+            return Map.of("kind", "info", "text", "Thinking request · " + mode + detail);
+        }
+        if ("mcp_tool_progress".equals(wireType)
+                && eventNumber(evt, "version") == 1 && eventNumber(evt, "call") > 0
+                && eventNumber(evt, "percent") >= 0 && eventNumber(evt, "percent") <= 100
+                && evt.get("done") instanceof Boolean done) {
+            if (state != null) {
+                if (!state.mcpSession.isEmpty() && !state.mcpSession.equals(evt.get("session_id"))) return null;
+                long seq = eventNumber(evt, "sequence");
+                long call = eventNumber(evt, "call");
+                if (evt.containsKey("sequence") && seq <= state.mcpSequence) return null;
+                Long previous = state.mcpCalls.get(call);
+                if (previous != null && (previous < 0 || (!done && previous >= eventNumber(evt, "percent")))) return null;
+                if (seq > 0) state.mcpSequence = seq;
+                state.mcpCalls.put(call, done ? -1L : eventNumber(evt, "percent"));
+                if (state.mcpCalls.size() > 512) state.mcpCalls.remove(state.mcpCalls.keySet().iterator().next());
+            }
+            return Map.of("kind", "mcp_progress", "call", eventNumber(evt, "call"),
+                    "percent", eventNumber(evt, "percent"), "done", done);
+        }
+        if ("native_delivery_recovery".equals(wireType) || "saved_test_check".equals(wireType)) return candidateCheckNotice(evt);
         if ("goal_started".equals(wireType) || "goal_evaluated".equals(wireType)
                 || "goal_completed".equals(wireType) || "goal_exhausted".equals(wireType)) {
             boolean completed = "goal_completed".equals(wireType);
@@ -364,6 +443,29 @@ public final class ChatEvents {
         if (type == AgentStreamEventType.SYSTEM) {
             if ("init".equals(str(evt, "subtype", ""))) {
                 Map<String, Object> m = ui("init");
+                if (state != null) {
+                    state.mcpSession = str(evt, "session_id", "");
+                    state.mcpSequence = 0;
+                    state.mcpCalls.clear();
+                }
+                if (evt.containsKey("saved_mcp_tasks") && evt.get("saved_mcp_tasks") == null)
+                    m.put("savedTasks", "Saved MCP tasks unavailable. Retry /mcp-tasks.");
+                if (evt.get("saved_mcp_tasks") instanceof java.util.List<?> rows) {
+                    StringBuilder tasks = new StringBuilder();
+                    for (Object row : rows.subList(Math.max(0, rows.size() - 25), rows.size())) {
+                        if (row instanceof String line && line.matches("^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12} (working|input_required|completed|failed|cancelled|unknown|delivered|result_saved|cancellation_unknown|cancellation_requested)$"))
+                            tasks.append("\n").append(line);
+                    }
+                    if (!tasks.isEmpty()) m.put("savedTasks", "Saved MCP tasks (last 25, local only)" + tasks);
+                }
+                if (evt.get("thinking_plan") instanceof Map<?, ?> plan
+                        && plan.get("requested") instanceof String requested
+                        && Set.of("on", "think", "hard", "ultra").contains(requested)
+                        && plan.get("mode") instanceof String mode
+                        && Set.of("unsupported-provider", "unsupported-model", "enabled", "adaptive",
+                                "disabled", "unavailable").contains(mode)) {
+                    m.put("thinkingPlan", "Thinking " + requested + " · plan: " + mode);
+                }
                 m.put("model", str(evt, "model", ""));
                 m.put("provider", str(evt, "provider", ""));
                 m.put("sessionId", str(evt, "session_id", ""));
@@ -446,6 +548,10 @@ public final class ChatEvents {
                     }
                     if (!output.isEmpty()) m.put("commandOutput", String.join("\n", output));
                 }
+            }
+            if (!isError && "read_file".equals(tool)) {
+                String note = readNote(result);
+                if (note != null) m.put("note", note);
             }
             if (benign) {
                 // The panel DOES support interactive questions (question_request

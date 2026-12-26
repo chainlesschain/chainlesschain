@@ -1248,3 +1248,129 @@ describe("LLM config wizard plumbing (onboarding)", async () => {
     expect(() => new Function(m[1])).not.toThrow();
   });
 });
+
+it("keeps bounded diagnostics and read gaps without forwarding arbitrary text", () => {
+  const issue = {
+    path: "tests/x.test.js",
+    line: 2,
+    code: "unbound-identifier",
+  };
+  const issues = [{}, issue, issue, { ...issue, line: 4 }];
+  const map = (e) => mapAgentEvent(e, createTurnState());
+  const text = map({
+    type: "native_delivery_recovery",
+    kind: "candidate-static-preflight-checkpoint",
+    issues,
+  }).text;
+  expect(text.match(/x.test.js:/g)).toHaveLength(2);
+  expect(text).toContain(":4");
+  expect(
+    map({ type: "saved_test_check", issues, testExecution: "unverified" }).text,
+  ).toMatch(/unverified/);
+  const result = {
+    readProgress: { nextReadPaused: true },
+    recoveryBlockedRange: { startLine: 43, endLine: 65 },
+    hint: "private",
+    nextRead: { offset: 43 },
+  };
+  const note = map({ type: "tool_result", tool: "read_file", result }).note;
+  expect(note).toContain("43-65");
+  expect(note).not.toContain("private");
+});
+
+it("shows only a bounded initial thinking plan", () => {
+  const project = (mode) =>
+    mapAgentEvent(
+      {
+        type: "system",
+        subtype: "init",
+        thinking_plan: { mode, requested: "hard" },
+      },
+      createTurnState(),
+    );
+  expect(project("unsupported-provider").thinkingPlan).toContain(
+    "unsupported-provider",
+  );
+  expect(project("raw payload").thinkingPlan).toBeUndefined();
+});
+
+it("limits tool progress to numeric local call updates", () => {
+  const event = {
+    type: "mcp_tool_progress",
+    version: 1,
+    call: 1,
+    percent: 25,
+    done: false,
+    message: "private",
+  };
+  expect(mapAgentEvent(event, createTurnState())).toEqual({
+    kind: "mcp_progress",
+    call: 1,
+    percent: 25,
+    done: false,
+  });
+  expect(
+    mapAgentEvent({ ...event, percent: 101 }, createTurnState()),
+  ).toBeNull();
+});
+
+it("preserves the command result even when coverage cannot be confirmed", () => {
+  const evt = {
+    type: "saved_test_check",
+    testExecution: "unverified",
+    execution: {
+      status: "passed",
+      executed: 7,
+      testScope: { reason: "aggregate-only" },
+      command: "private",
+    },
+  };
+  expect(mapAgentEvent(evt, createTurnState()).text).toBe(
+    "Test command passed (7 tests). Target files unverified. The report contains totals only.",
+  );
+});
+
+it("restores saved task summaries without accepting stale, foreign or post-terminal progress", () => {
+  const state = createTurnState();
+  const init = mapAgentEvent(
+    {
+      type: "system",
+      subtype: "init",
+      session_id: "s",
+      saved_mcp_tasks: [
+        "private",
+        "12345678-1234-1234-1234-123456789012 cancellation_requested",
+      ],
+    },
+    state,
+  );
+  expect(init.savedTasks).toContain("cancellation_requested");
+  expect(init.savedTasks).not.toContain("private");
+  const e = {
+    type: "mcp_tool_progress",
+    version: 1,
+    call: 4,
+    sequence: 2,
+    percent: 25,
+    done: false,
+    session_id: "s",
+  };
+  expect(mapAgentEvent({ ...e, session_id: "t" }, state)).toBeNull();
+  expect(mapAgentEvent(e, state)).toMatchObject({ percent: 25 });
+  expect(mapAgentEvent({ ...e, sequence: 1, percent: 50 }, state)).toBeNull();
+  expect(mapAgentEvent({ ...e, sequence: 3, done: true }, state)).toMatchObject(
+    { done: true },
+  );
+  expect(mapAgentEvent({ ...e, sequence: 4, percent: 90 }, state)).toBeNull();
+  expect(
+    mapAgentEvent(
+      {
+        type: "thinking_selection",
+        version: 1,
+        mode: "adaptive",
+        effort: "high",
+      },
+      state,
+    ).text,
+  ).toBe("Thinking request · adaptive · effort high");
+});

@@ -346,9 +346,57 @@ function deliverySearchObservations(args, result) {
   );
 }
 
+// Keep a small number of complete interface lines only after the exact page
+// reached the provider. They cannot count toward read coverage or grant a cursor.
+function rememberInterfaceLines(entry, page) {
+  const range = page.range;
+  if (
+    !range ||
+    !page.fileVersion ||
+    page.contentTruncated ||
+    page.contentOmitted ||
+    typeof page.content !== "string" ||
+    wouldOmitReadFileContent(page)
+  )
+    return;
+  const lines = page.content.split(/\r?\n/u);
+  const hints = (entry.interfaceLines ??= new Map());
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (
+      !line ||
+      line.length > 140 ||
+      (i === 0 && range.startColumn > 1) ||
+      (i === lines.length - 1 &&
+        page.readSpan.end !== page.readSpan.total &&
+        !(
+          page.nextRead?.offset === range.endLine + 1 &&
+          (page.nextRead.column ?? 1) === 1
+        ))
+    )
+      continue;
+    const kind = /^\.\w+\s*\(/u.test(line)
+      ? "chain"
+      : /^\w+\s*:\s*["'][^"']+["'],?$/u.test(line)
+        ? "field"
+        : /["'][A-Z][A-Z0-9]+_[A-Z_0-9]{3,}["']/u.test(line)
+          ? "constant"
+          : /\)\s*[!=]==\s*[\w.]+/u.test(line)
+            ? "identity"
+            : /\breturn\s+\{/u.test(line)
+              ? "return"
+              : null;
+    if (!kind || hints.has(line)) continue;
+    if ([...hints.values()].filter((x) => x.kind === kind).length >= 2)
+      continue;
+    hints.set(line, { kind, line: range.startLine + i });
+  }
+}
+
 /** Per-run read coverage and recovery, independent of compacted transcripts. */
 export class ReadFileLoopGuard {
-  constructor() {
+  constructor({ retainInterface = false } = {}) {
+    this.retainInterface = retainInterface;
     this.progress = new Map();
     this.repeatedBatches = 0;
     this.repeatedSearchBatches = 0;
@@ -535,6 +583,7 @@ export class ReadFileLoopGuard {
       for (const pending of entry.pendingPages) {
         if (this.isPageVisible(pending.page)) {
           delivered = true;
+          if (this.retainInterface) rememberInterfaceLines(entry, pending.page);
           // Record the reader's own bounds only after delivery. A tool
           // message, retained excerpt or coverage counter cannot create them.
           if (pending.clippedReview && !entry.finishedReview)
@@ -1731,12 +1780,24 @@ export class ReadFileLoopGuard {
             contentTruncated: page.content.length > 3000,
           };
       const rangeKey = JSON.stringify(page.range);
-      entry.excerpts = [
-        ...entry.excerpts.filter(
-          (item) => JSON.stringify(item.range) !== rangeKey,
-        ),
-        excerpt,
-      ].slice(-2);
+      const previous = entry.excerpts.filter(
+        (item) => JSON.stringify(item.range) !== rangeKey,
+      );
+      // Keep the newest page, plus one previously delivered call/signature.
+      // Do not copy text into another channel or revive withheld content.
+      const anchor =
+        this.retainInterface &&
+        !withheld &&
+        previous.find(
+          (item) =>
+            !item.contentOmitted &&
+            /(?:\b(?:export|interface|function|class)\s+\w+|\.\w+\s*\()/.test(
+              item.content || "",
+            ),
+        );
+      entry.excerpts = anchor
+        ? [anchor, excerpt]
+        : [...previous, excerpt].slice(-2);
     }
     const allRead =
       entry.confirmedSpans[0]?.[0] === 0 &&
@@ -2110,10 +2171,48 @@ export class ReadFileLoopGuard {
         ...(summary.outline ? { outline: summary.outline } : {}),
         ...(excerpts?.length ? { excerpts: [...excerpts] } : {}),
       }));
-    while (entries.length && JSON.stringify(entries).length > 10000) {
+    const snippets = [];
+    if (this.retainInterface) {
+      for (const { summary, fileVersion, interfaceLines } of [
+        ...this.progress.values(),
+      ].reverse()) {
+        if (!summary || !interfaceLines?.size) continue;
+        const visible =
+          this.visiblePages?.filter(
+            (p) => p.path === summary.path && p.fileVersion === fileVersion,
+          ) || [];
+        const lines = [];
+        const snippet = {
+          path: summary.path,
+          fileVersion,
+          interfaceLines: lines,
+        };
+        for (const [content, { line }] of interfaceLines) {
+          if (visible.some((p) => p.content?.includes(content))) continue;
+          lines.push({ line, content });
+          if (JSON.stringify([...snippets, snippet]).length > 3400) lines.pop();
+        }
+        if (lines.length) snippets.push(snippet);
+      }
+    }
+    const budget =
+      10000 - (snippets.length ? JSON.stringify(snippets).length + 1 : 0);
+    while (entries.length && JSON.stringify(entries).length > budget) {
       if (entries.length === 1 && entries[0].excerpts?.length)
         entries[0].excerpts.shift();
       else entries.shift();
+    }
+    if (snippets.length) {
+      // The serializer can omit an opaque or oversized excerpt. Deduplicate
+      // against what can actually be sent, not a raw source buffer.
+      const projected = serializeRetainedContext(entries, 10000);
+      for (const snippet of snippets) {
+        snippet.interfaceLines = snippet.interfaceLines.filter(
+          ({ content }) =>
+            !projected.includes(JSON.stringify(content).slice(1, -1)),
+        );
+        if (snippet.interfaceLines.length) entries.push(snippet);
+      }
     }
     return entries.length
       ? RETAINED_READ_EXCERPTS_HEADER + serializeRetainedContext(entries, 10000)

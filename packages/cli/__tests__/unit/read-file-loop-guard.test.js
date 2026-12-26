@@ -2666,3 +2666,60 @@ describe("ReadFileLoopGuard recovery", () => {
     expect(JSON.stringify(page).length).toBeLessThan(50000);
   });
 });
+
+it("retains a delivered interface under the two page limit until invalidated", () => {
+  const content = "router.notifyStart();\nhelper.second();\nhelper.third();";
+  const info = {
+    filePath: "/work/file.mjs",
+    fileVersion: "v1",
+    maxChars: 2600,
+  };
+  for (const retainInterface of [true, false]) {
+    const guard = new ReadFileLoopGuard({ retainInterface });
+    for (const offset of [1, 2, 3])
+      guard.read({ path: info.filePath, offset, limit: 1 }, info, (opts) =>
+        buildReadFilePage(content, opts, info),
+      );
+    expect(guard.findingsHint.includes("notifyStart")).toBe(retainInterface);
+    expect(guard.findingsHint).toContain("third");
+    guard.invalidateFile(info.filePath);
+    expect(guard.findingsHint).toBeNull();
+  }
+});
+
+it("keeps only delivered interface lines after eviction and drops them on invalidation", () => {
+  const guard = new ReadFileLoopGuard({ retainInterface: true });
+  const info = {
+    filePath: "/work/policy.js",
+    fileVersion: "v1",
+    maxChars: 2600,
+  };
+  const content =
+    "  code: 'boundary-value',\n" + "// filler\n".repeat(200) + "// final";
+  guard.observeVisibleMessages([]);
+  const read = (offset) =>
+    guard.read({ path: info.filePath, offset, limit: 1 }, info, (opts) =>
+      buildReadFilePage(content, opts, info),
+    );
+  const page = read(1);
+  guard.observeVisibleMessages([
+    {
+      role: "tool",
+      tool_call_id: "read",
+      content: JSON.stringify({
+        ...page,
+        path: info.filePath,
+        fileVersion: "v1",
+      }),
+    },
+  ]);
+  for (const offset of [2, 3, 4]) read(offset);
+  guard.observeVisibleMessages([]);
+  expect(guard.findingsHint).toContain("boundary-value");
+  guard.invalidateFile(info.filePath);
+  expect(guard.findingsHint).toBeNull();
+  read(1);
+  guard.observeVisibleMessages([]);
+  for (const offset of [2, 3, 4]) read(offset);
+  expect(guard.findingsHint || "").not.toContain("boundary-value");
+});

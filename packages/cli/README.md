@@ -1,5 +1,13 @@
 # chainlesschain CLI
 
+## CLI 0.166.199
+
+Release candidate paired with VS Code **0.37.235** and JetBrains **0.4.249**. After npm publication, install with `npm i -g chainlesschain@0.166.199 --registry https://registry.npmjs.org` on Node.js 22.12.0 or later. Check `cc --version` and `cc doctor`. The last verified public release is listed below.
+
+Test command totals and file coverage are reported separately. Use `cc context <id> --request-page 2 --json` for usage and `cc mcp tasks list --session <id> --summary` for last known local task states. Markdown exports redact secrets by default. `cc session export <id> --partial` permits a marked legacy prefix only for one incomplete final record. Anchored transcripts still require full verification.
+
+Both IDEs support `/requests 2` and `/mcp-tasks`. Verified one-line drafts require a matching working-tree snapshot and explicit confirmation. Interface retention and pre-turn compaction remain opt-in. Microsoft Marketplace publication is deferred. Automatic promotion remains **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
+
 ## CLI 0.166.198
 
 Install with `npm i -g chainlesschain@0.166.198 --registry https://registry.npmjs.org`. Node.js 22.12.0 or later is required. Run `cc --version` and `cc doctor`. [npm](https://www.npmjs.com/package/chainlesschain/v/0.166.198)

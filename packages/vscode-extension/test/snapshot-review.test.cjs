@@ -144,3 +144,92 @@ test("legacy CLI, cancellation and untrusted workspaces never resend a chat prom
   await reviewSnapshot(host, null, run);
   assert.equal(requests, 1);
 });
+
+test("shows only a bound snapshot line, never a stale or mismatched line", () => {
+  const data = reply();
+  const { anchor, path } = data.findings[0];
+  Object.assign(anchor, {
+    file: path,
+    baseHash: "a".repeat(64),
+    anchorLine: "const x=1;\nprivate",
+  });
+  assert.match(render(data), /Snapshot line 1 \| const x=1; private/);
+  anchor.file = "other";
+  assert.doesNotMatch(render(data), /Snapshot line/);
+  anchor.file = path;
+  anchor.status = "outdated";
+  assert.doesNotMatch(render(data), /Snapshot line/);
+});
+
+test("applies only a confirmed working-tree draft and rechecks after the dialog", async (t) => {
+  const { draftFor, previewDraft } = require("../src/ui/snapshot-review");
+  const fs = require("node:fs"),
+    path = require("node:path");
+  const root = fs.mkdtempSync(
+    path.join(require("node:os").tmpdir(), "cc-draft-"),
+  );
+  const file = path.join(root, "中文 space.txt");
+  fs.writeFileSync(file, "old");
+  t.after(() => {
+    fs.unlinkSync(file);
+    fs.rmdirSync(root);
+  });
+  const data = reply(),
+    item = data.findings[0];
+  const hash = require("node:crypto")
+    .createHash("sha256")
+    .update("old")
+    .digest("hex");
+  data.snapshot.id = hash;
+  Object.assign(item.anchor, {
+    file: item.path,
+    baseHash: hash,
+    anchorLine: "old",
+    id: hash,
+  });
+  item.replacement = "new";
+  assert.equal(draftFor(data, 0), null);
+  data.scope = "working";
+  const draft = draftFor(data, 0);
+  assert.equal(draft.after, "new");
+  const folder = { uri: { fsPath: root, scheme: "file" } };
+  const doc = {
+    version: 1,
+    uri: { fsPath: file },
+    lineCount: 1,
+    lineAt: () => ({ text: "old", range: "line" }),
+  };
+  const writes = [];
+  const editor = {
+    document: doc,
+    edit: async (fn) => {
+      fn({ replace: (_, v) => writes.push(v) });
+      return true;
+    },
+  };
+  const host = {
+    workspace: {
+      isTrusted: true,
+      workspaceFolders: [folder],
+      openTextDocument: async () => doc,
+    },
+    Uri: { file: (f) => ({ fsPath: f }) },
+    window: {
+      showTextDocument: async () => editor,
+      showWarningMessage: async () => undefined,
+    },
+  };
+  await previewDraft(host, folder, draft);
+  assert.deepEqual(writes, []);
+  host.window.showWarningMessage = async () => "Apply to editor";
+  await previewDraft(host, folder, draft);
+  assert.deepEqual(writes, ["new"]);
+  host.window.showWarningMessage = async () => {
+    fs.writeFileSync(file, "changed");
+    return "Apply to editor";
+  };
+  await previewDraft(host, folder, draft);
+  assert.deepEqual(writes, ["new"]);
+  item.replacement = "bad\nsecond";
+  assert.equal(draftFor(data, 0), null);
+});

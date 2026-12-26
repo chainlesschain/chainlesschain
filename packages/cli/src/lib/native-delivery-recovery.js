@@ -630,10 +630,12 @@ export async function createNativeDeliveryRecovery(
           receipt.files,
           options.signal,
         );
-        if (checkSavedDraft && verdict?.passed)
-          recordDraftCheck(receipt.files, verdict);
         const issue = verdict?.issue;
-        if (!issue || options.signal?.aborted) return null;
+        if (
+          (!issue && !(checkSavedDraft && verdict?.passed)) ||
+          options.signal?.aborted
+        )
+          return null;
         const current = await verifyDelivery(cwd, before, {
           signal: options.signal,
         });
@@ -644,6 +646,10 @@ export async function createNativeDeliveryRecovery(
           )
         )
           return null;
+        if (!issue) {
+          recordDraftCheck(current.files, verdict);
+          return null;
+        }
         rejectedFiles = current.files.filter(
           (file) =>
             issue.code === "CANDIDATE_BEHAVIOR_NOT_DETECTED" ||

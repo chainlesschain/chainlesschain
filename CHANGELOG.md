@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - cc CLI 0.166.199 (candidate, 2026-12-26)
+
+- Report test command outcomes and target coverage separately, including aggregate-only reports and suite failures with a zero exit code.
+- Keep project instructions within the UTF-8 budget. Show request usage, read gaps, preflight diagnostics and saved MCP task states in both IDEs.
+- Redact exports before truncation, protect rewound messages, and preview verified single-line working-tree edits before applying.
+
 ### Fixed - cc CLI 0.166.198 (candidate, 2026-12-24)
 
 - Finish the exact remaining lines of a clipped final ordinary review only when the source can be safely delivered within the authorized range. Identify the blocked source range when a complete excerpt cannot fit.

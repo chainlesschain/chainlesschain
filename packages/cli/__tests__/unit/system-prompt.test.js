@@ -17,7 +17,7 @@ import {
 // is never invoked there and this mock is invisible to them.
 // composeSystemPrompt now inlines load→render (so it can hand the loaded set to
 // the onInstructionsLoaded callback), so both are mocked: loadProjectInstructions
-// returns a deterministic loaded object, renderProjectInstructionsBlock the block.
+// returns a deterministic loaded object, fitProjectInstructions the block.
 const MOCK_LOADED = {
   files: [
     { path: "/repo/CLAUDE.md", scope: "project", truncated: false },
@@ -26,7 +26,7 @@ const MOCK_LOADED = {
 };
 vi.mock("../../src/lib/project-instructions.js", () => ({
   loadProjectInstructions: vi.fn(() => MOCK_LOADED),
-  renderProjectInstructionsBlock: vi.fn(() => "MEMORY-BLOCK"),
+  fitProjectInstructions: vi.fn(() => "MEMORY-BLOCK"),
 }));
 
 const cwd = process.cwd();

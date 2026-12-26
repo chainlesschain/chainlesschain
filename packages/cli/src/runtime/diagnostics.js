@@ -152,6 +152,17 @@ export function checkPdhPackageIntegrity(deps = {}) {
 export async function collectDoctorReport() {
   const checks = [];
   const invocations = diagnosticProcessInvocations();
+  const { loadSettingsConfig } = await import("../lib/settings-loader.cjs");
+  const settings = loadSettingsConfig({ cwd: process.cwd() });
+  if (settings.sandbox?.filesystem?.ask !== undefined)
+    checks.push({
+      id: "sandbox-filesystem-ask",
+      name: "sandbox.filesystem.ask",
+      optional: true,
+      ok: false,
+      detail:
+        "Unsupported setting. These paths do not trigger approval. Review the active sandbox read/write and command permission rules.",
+    });
 
   // Node.js
   const nodeVersion = process.versions.node;

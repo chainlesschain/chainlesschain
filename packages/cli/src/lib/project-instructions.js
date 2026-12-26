@@ -30,6 +30,7 @@
  * `projectMemory: false` on composeSystemPrompt.
  */
 
+import { StringDecoder } from "node:string_decoder";
 import fsDefault from "fs";
 import pathDefault from "path";
 import osDefault from "os";
@@ -341,13 +342,35 @@ export function collectImportTokens(text) {
   return found;
 }
 
-function readCapped(fs, abs, maxFileBytes) {
-  const buf = fs.readFileSync(abs);
-  const truncated = buf.length > maxFileBytes;
-  const content = (truncated ? buf.slice(0, maxFileBytes) : buf).toString(
-    "utf-8",
-  );
-  return { content, bytes: buf.length, truncated };
+function readCapped(fs, abs, cap) {
+  let buf, bytes;
+  if (typeof fs.openSync === "function" && typeof fs.readSync === "function") {
+    const fd = fs.openSync(abs, "r");
+    try {
+      const stat = fs.fstatSync(fd);
+      if (!stat.isFile()) throw new Error("not a regular file");
+      bytes = stat.size;
+      buf = Buffer.alloc(Math.min(bytes, cap + 1));
+      let offset = 0;
+      while (offset < buf.length) {
+        const n = fs.readSync(fd, buf, offset, buf.length - offset, null);
+        if (!n) break;
+        offset += n;
+      }
+      buf = buf.subarray(0, offset);
+    } finally {
+      fs.closeSync(fd);
+    }
+  } else {
+    // Injected in-memory file systems without descriptor operations.
+    buf = fs.readFileSync(abs);
+    bytes = buf.length;
+  }
+  const truncated = bytes > cap;
+  const content = truncated
+    ? new StringDecoder("utf8").write(buf.subarray(0, cap))
+    : buf.toString("utf8");
+  return { content, bytes, truncated };
 }
 
 /**
@@ -360,10 +383,10 @@ export function loadProjectInstructions(opts = {}) {
   const { fs, path, os } = resolveDeps(opts);
   const home = opts.home || os.homedir() || "";
   const maxFileBytes = Number.isFinite(opts.maxFileBytes)
-    ? opts.maxFileBytes
+    ? Math.max(0, Math.floor(opts.maxFileBytes))
     : DEFAULT_MAX_FILE_BYTES;
   const maxTotalBytes = Number.isFinite(opts.maxTotalBytes)
-    ? opts.maxTotalBytes
+    ? Math.max(0, Math.floor(opts.maxTotalBytes))
     : DEFAULT_MAX_TOTAL_BYTES;
 
   const roots = findInstructionFiles(opts);
@@ -389,7 +412,12 @@ export function loadProjectInstructions(opts = {}) {
     }
     let entry;
     try {
-      entry = readCapped(fs, abs, maxFileBytes);
+      const remaining = maxTotalBytes - total;
+      entry = readCapped(fs, abs, Math.min(maxFileBytes, remaining));
+      if (entry.truncated && remaining <= maxFileBytes)
+        warnings.push("project-memory budget reached while reading " + abs);
+      if (Buffer.byteLength(entry.content) > Math.min(maxFileBytes, remaining))
+        throw new Error("invalid UTF-8 exceeds budget");
     } catch (err) {
       warnings.push(`${abs} — cannot read: ${err.message}`);
       continue;
@@ -401,16 +429,28 @@ export function loadProjectInstructions(opts = {}) {
         base,
         path.resolve(opts.cwd || process.cwd()),
       );
+      if (
+        entry.truncated &&
+        /^---(?:\r?\n|$)/.test(entry.content) &&
+        !/^---\r?\n[\s\S]*?\r?\n---\r?\n/.test(entry.content)
+      ) {
+        warnings.push("Skipped incomplete rule header: " + abs);
+        continue;
+      }
       const { globs, body } = parseRuleFrontmatter(entry.content);
       if (!ruleApplies(globs, relCwd)) continue; // out of scope for this cwd
       entry = { ...entry, content: body };
     }
-    total += Math.min(entry.bytes, maxFileBytes);
+    total += Math.min(entry.bytes, maxFileBytes, maxTotalBytes - total);
     out.push({ path: abs, scope, ...entry });
 
     if (depth >= MAX_IMPORT_DEPTH) continue;
     const baseDir = path.dirname(abs);
-    for (const raw of collectImportTokens(entry.content)) {
+    // A cut token could point at an entirely different file.
+    const complete = entry.truncated
+      ? entry.content.slice(0, entry.content.lastIndexOf("\n") + 1)
+      : entry.content;
+    for (const raw of collectImportTokens(complete)) {
       let target = raw;
       if (target.startsWith("~/") || target === "~") {
         if (!home) continue;
@@ -447,6 +487,46 @@ export function loadProjectInstructions(opts = {}) {
   return { files: out, warnings };
 }
 
+// Fit the serialized prompt as well as its source byte budget. Only mutate
+// the freshly loaded snapshot; observers see exactly what will be injected.
+export function fitProjectInstructions(
+  loaded,
+  limit = DEFAULT_MAX_TOTAL_BYTES,
+) {
+  const block = renderProjectInstructionsBlock(loaded);
+  if (Buffer.byteLength(block) <= limit) return block;
+  loaded.warnings.push(
+    "project-memory budget includes markup; final files clipped",
+  );
+  // A tree of tiny rules can fit the source budget but overflow on markup.
+  // Locate the longest complete prefix without rendering every suffix.
+  const { files } = loaded;
+  let low = 0,
+    high = files.length;
+  while (low + 1 < high) {
+    const mid = Math.floor((low + high) / 2);
+    const prefix = renderProjectInstructionsBlock({
+      files: files.slice(0, mid),
+    });
+    if (Buffer.byteLength(prefix) <= limit) low = mid;
+    else high = mid;
+  }
+  const file = files[low];
+  files.length = low;
+  if (file) {
+    const clipped = { ...file, truncated: true, content: "" };
+    files.push(clipped);
+    const overhead = Buffer.byteLength(renderProjectInstructionsBlock(loaded));
+    if (overhead < limit) {
+      clipped.content = new StringDecoder("utf8").write(
+        Buffer.from(file.content.trimEnd()).subarray(0, limit - overhead),
+      );
+    }
+    if (!clipped.content.trimEnd()) files.pop();
+  }
+  return renderProjectInstructionsBlock(loaded);
+}
+
 function escapeAttr(s) {
   return String(s).replace(/"/g, "&quot;");
 }
@@ -480,7 +560,7 @@ export function renderProjectInstructionsBlock(loaded) {
 export function loadProjectInstructionsBlock(opts = {}) {
   try {
     const loaded = loadProjectInstructions(opts);
-    return renderProjectInstructionsBlock(loaded);
+    return fitProjectInstructions(loaded, opts.maxTotalBytes);
   } catch {
     return "";
   }

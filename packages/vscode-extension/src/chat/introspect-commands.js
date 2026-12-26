@@ -97,6 +97,7 @@ function runCliResult({
   timeoutMs = 30000,
   maxBufferBytes = 1024 * 1024,
   strictUtf8 = false,
+  signal,
   deps,
 } = {}) {
   if (
@@ -122,6 +123,7 @@ function runCliResult({
         // Hardened so cmd.exe doesn't resolve a repo-local `cc.bat` before PATH.
         env: hardenedEnv(env),
         timeout: timeoutMs,
+        ...(signal ? { signal } : {}),
         windowsHide: true,
         maxBuffer: maxBufferBytes,
         ...(strictUtf8 ? { encoding: "buffer" } : {}),

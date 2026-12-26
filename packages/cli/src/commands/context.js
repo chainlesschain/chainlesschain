@@ -18,7 +18,11 @@
 
 import chalk from "chalk";
 import { logger } from "../lib/logger.js";
-import { requestUsage } from "../lib/context-request-usage.js";
+import {
+  requestUsage,
+  requestPage,
+  formatRequestPage,
+} from "../lib/context-request-usage.js";
 
 /**
  * Bucket message tokens by role. tool_calls carried on assistant messages are
@@ -71,6 +75,10 @@ export function registerContextCommand(program) {
       "--sources",
       "Also break tokens down by source (project-memory instruction files + message classes)",
     )
+    .option(
+      "--request-page <page>",
+      "Show ten request records without transcript content",
+    )
     .option("--json", "Output as JSON")
     .action(async (id, options) => {
       const { rebuildMessages, getLastSessionId, sessionExists, readEvents } =
@@ -94,6 +102,21 @@ export function registerContextCommand(program) {
         return;
       }
 
+      if (options.requestPage !== undefined) {
+        if (!/^[1-9]\d{0,5}$/.test(options.requestPage)) {
+          logger.error("Expected a page number from 1 to 999999");
+          process.exitCode = 1;
+          return;
+        }
+        const report = requestPage(
+          readEvents(sessionId),
+          Number(options.requestPage),
+        );
+        console.log(
+          options.json ? JSON.stringify(report) : formatRequestPage(report),
+        );
+        return;
+      }
       const messages = rebuildMessages(sessionId) || [];
 
       // Auto-detect the session's model/provider from its session_start header,
@@ -102,6 +125,7 @@ export function registerContextCommand(program) {
       let recordedModel = "";
       let recordedProvider = "";
       let recordedContextSources = null;
+      let loadedInstructions = null;
       let usageReport = null;
       let recordedWindow = null;
       try {
@@ -131,6 +155,15 @@ export function registerContextCommand(program) {
             recordedWindow = lastUsage.data.contextWindow;
           }
         }
+        const lastSources = [...sessionEvents]
+          .reverse()
+          .find((e) =>
+            ["context_sources", "instruction_sources"].includes(e.type),
+          );
+        loadedInstructions =
+          (lastSources?.type === "instruction_sources"
+            ? lastSources.data
+            : lastSources?.data?.instructions) ?? null;
         recordedContextSources =
           [...sessionEvents].reverse().find((e) => e.type === "context_sources")
             ?.data || null;
@@ -308,6 +341,8 @@ export function registerContextCommand(program) {
               ...(usageReport ? { requestUsage: usageReport } : {}),
               ...(sourceReport
                 ? {
+                    instructionSource: "cwd-preview",
+                    loadedInstructions,
                     sources: sourceReport.ranked,
                     instructions: sourceReport.instructions,
                     instructionTokens: sourceReport.instructionTokens,
@@ -404,7 +439,22 @@ export function registerContextCommand(program) {
         logger.log("");
         logger.log(
           chalk.bold("By source") +
-            chalk.gray(`  (project memory for ${sourceReport.cwd})`),
+            chalk.gray(
+              `  (project memory for ${sourceReport.cwd}, current directory preview)`,
+            ),
+        );
+        logger.log(
+          loadedInstructions?.version === 1 &&
+            ["lean", "full"].includes(loadedInstructions.mode) &&
+            Array.isArray(loadedInstructions.files)
+            ? "Recorded project instructions: " +
+                loadedInstructions.mode +
+                ", " +
+                loadedInstructions.files.length +
+                " files, " +
+                Number(loadedInstructions.renderedBytes) +
+                " rendered bytes."
+            : "Recorded project instructions: unavailable.",
         );
         if (sourceReport.instructions.length) {
           for (const s of sourceReport.instructions) {

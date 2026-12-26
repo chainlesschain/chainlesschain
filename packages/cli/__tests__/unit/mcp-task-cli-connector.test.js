@@ -227,3 +227,46 @@ describe("MCP HTTPS recovery identity (fake TLS identity, no TLS handshake)", ()
     expect(client.getTaskRecoveryIdentity("remote", key)).not.toBe(first);
   });
 });
+
+it("reports only bounded MCP status changes without result data", async () => {
+  const { taskProgressReporter } =
+    await import("../../src/commands/mcp-tasks.js");
+  const messages = [];
+  const report = taskProgressReporter((s) => messages.push(s));
+  for (const remoteStatus of [
+    "working",
+    "working",
+    "private",
+    "input_required",
+    "completed",
+  ])
+    report({ remoteStatus });
+  report({ resultSaved: true, content: "private" });
+  expect(messages).toEqual([
+    "MCP task: working",
+    "MCP task: input_required",
+    "MCP task: completed",
+    "MCP task: result_saved",
+  ]);
+});
+
+it("keeps remote cancellation distinct from cancellation intent and local observation", async () => {
+  const { taskSummary } = await import("../../src/lib/mcp-task-summary.js");
+  const localId = "12345678-1234-1234-1234-123456789012";
+  const pending = {
+    localId,
+    remoteStatus: "working",
+    cancelRequested: true,
+    toolName: "private",
+  };
+  expect(taskSummary([pending])).toEqual([localId + " cancellation_requested"]);
+  expect(taskSummary([{ ...pending, remoteStatus: "cancelled" }])).toEqual([
+    localId + " cancelled",
+  ]);
+  expect(taskSummary([{ ...pending, cancelUnknown: true }])).toEqual([
+    localId + " cancellation_unknown",
+  ]);
+  expect(taskSummary([{ ...pending, delivered: true }])).toEqual([
+    localId + " delivered",
+  ]);
+});

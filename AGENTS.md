@@ -37,6 +37,8 @@
 
 The primary purpose of the VERIFY01 36+9 campaign is to find reproducible problems and improve ChainlessChain. For each confirmed issue, record the triggering sample and evidence, fix the cause, and rerun the trigger. When infrastructure or a provider blocks a sample, record the failing stage and error.
 
+Use actual task execution to improve the CLI, VS Code extension and JetBrains plugin. Compare what the model received, what the tools actually did, and what the user saw in each affected entry. Inspect successful deliveries too, especially repeated actions, missing feedback and misleading status. Treat scores as observations. Do not optimize for individual answers, add sample-specific product behavior or weaken acceptance to raise a score. Report the reusable product fix and the outcome of replaying the original trigger.
+
 Run a VERIFY01 36+9 campaign only with explicit user authorization for that campaign. Dispatch authorized campaigns manually with `confirm_live=true`. CLI and IDE publication use their configured release gates independently of these optional campaigns.
 
 When a VERIFY01 question is ambiguous or contradicts the frozen public behavior, correct the registered question directly and align any affected checker. Apply the revision to the corresponding first-install sample. Keep prior task text, acceptance receipts and scores reproducible under their original identity.

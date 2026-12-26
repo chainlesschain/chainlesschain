@@ -117,10 +117,133 @@ function renderReview(result, scope) {
       "  " + display(item.failure_scenario),
       "  " + display(item.evidence),
     );
+    if (
+      current &&
+      anchor.file === item.path &&
+      snapshot.files.includes(item.path) &&
+      /^[0-9a-f]{64}$/.test(anchor.baseHash) &&
+      typeof anchor.anchorLine === "string"
+    ) {
+      lines.push(
+        "  Snapshot line " +
+          item.line +
+          " | " +
+          display(anchor.anchorLine).slice(0, 360),
+      );
+    }
   }
   return lines.join("\n");
 }
 
+// Keep the review read-only until a user selects a specific verified draft.
+// Only original file-backed, clean working-tree documents may be edited.
+function draftFor(response, index) {
+  const item = response.findings?.[index],
+    a = item?.anchor;
+  if (
+    response.scope !== "working" ||
+    response.complete !== true ||
+    !/^[a-f0-9]{64}$/.test(response.snapshot?.id) ||
+    item?.verified !== true ||
+    a?.status !== "current" ||
+    !/^[a-f0-9]{64}$/.test(a.id) ||
+    !/^[a-f0-9]{64}$/.test(a.baseHash) ||
+    a.file !== item.path ||
+    typeof item.path !== "string" ||
+    !response.snapshot.files.includes(item.path) ||
+    /[\\:\p{Cc}]/u.test(item.path) ||
+    item.path
+      .split("/")
+      .some((p) => !p || /^\.{1,2}$|^\.git$|[ .]$/i.test(p)) ||
+    !Number.isSafeInteger(item.line) ||
+    item.line <= 0 ||
+    a.line !== item.line ||
+    typeof a.anchorLine !== "string" ||
+    typeof item.replacement !== "string"
+  )
+    return null;
+  const before = a.anchorLine.replace(/\r$/u, ""),
+    after = item.replacement;
+  if (
+    !after.trim() ||
+    before === after ||
+    [before, after].some(
+      (line) =>
+        line.length > 500 ||
+        /(?!\t)[\p{Cc}\u2028-\u202e\u2066-\u2069]/u.test(line),
+    )
+  )
+    return null;
+  return { file: item.path, line: item.line, before, after, hash: a.baseHash };
+}
+
+async function previewDraft(vscode, folder, draft) {
+  const fs = require("node:fs"),
+    path = require("node:path");
+  const { workspace, window } = vscode;
+  const root = folder.uri.fsPath;
+  if (!workspace.isTrusted || folder.uri.scheme !== "file") return;
+  const file = path.join(root, draft.file);
+  function sameFile() {
+    if (
+      !workspace.isTrusted ||
+      !workspace.workspaceFolders?.some((f) => f.uri.fsPath === root)
+    )
+      return false;
+    const target = path.join(fs.realpathSync(root), draft.file);
+    const stat = fs.lstatSync(file);
+    return (
+      stat.isFile() &&
+      stat.nlink === 1 &&
+      stat.size <= 2 * 1024 * 1024 &&
+      fs.realpathSync(file) === target &&
+      require("node:crypto")
+        .createHash("sha256")
+        .update(fs.readFileSync(file))
+        .digest("hex") === draft.hash
+    );
+  }
+  const stale = () =>
+    window.showWarningMessage(
+      "Draft unavailable. Check trust, path and file version, then review again.",
+    );
+  if (!sameFile()) return stale();
+  const doc = await workspace.openTextDocument(vscode.Uri.file(file));
+  const version = doc.version;
+  const matches = () =>
+    !doc.isClosed &&
+    doc.version === version &&
+    !doc.isDirty &&
+    doc.uri.fsPath === file &&
+    doc.lineCount >= draft.line &&
+    doc.lineAt(draft.line - 1).text === draft.before &&
+    sameFile();
+  if (!matches()) return stale();
+  const apply = "Apply to editor";
+  const answer = await window.showWarningMessage(
+    "Apply this suggested change?",
+    {
+      modal: true,
+      detail:
+        draft.file +
+        ":" +
+        draft.line +
+        "\n− " +
+        draft.before +
+        "\n+ " +
+        draft.after,
+    },
+    apply,
+  );
+  if (answer !== apply) return;
+  if (!matches()) return stale();
+  const editor = await window.showTextDocument(doc);
+  if (editor.document !== doc || !matches()) return stale();
+  const ok = await editor.edit((builder) =>
+    builder.replace(doc.lineAt(draft.line - 1).range, draft.after),
+  );
+  if (!ok) return stale();
+}
 async function reviewSnapshot(vscode, output, run = runCliResult) {
   const { workspace, window } = vscode;
   const folders = workspace.workspaceFolders;
@@ -163,21 +286,33 @@ async function reviewSnapshot(vscode, output, run = runCliResult) {
     .getConfiguration("chainlesschain.cli", folder.uri)
     .get("path");
   try {
+    const controller = new AbortController();
     const result = await window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
+        cancellable: true,
         title: TITLE + " · " + pick.label,
       },
-      () =>
-        run({
-          command: getResolvedCli(configured),
-          cwd: folder.uri.fsPath,
-          args: buildReviewArgs(scope, ref, path),
-          timeoutMs: 600000,
-          strictUtf8: true,
-          maxBufferBytes: 2 * 1024 * 1024,
-        }),
+      async (_, token) => {
+        const listener = token?.onCancellationRequested(() =>
+          controller.abort(),
+        );
+        try {
+          return await run({
+            signal: controller.signal,
+            command: getResolvedCli(configured),
+            cwd: folder.uri.fsPath,
+            args: buildReviewArgs(scope, ref, path),
+            timeoutMs: 600000,
+            strictUtf8: true,
+            maxBufferBytes: 2 * 1024 * 1024,
+          });
+        } finally {
+          listener?.dispose();
+        }
+      },
     );
+    if (controller.signal.aborted || !workspace.isTrusted) return;
     if (result.timedOut)
       return window.showWarningMessage("Snapshot review timed out.");
     if (
@@ -191,6 +326,38 @@ async function reviewSnapshot(vscode, output, run = runCliResult) {
     const text = renderReview(result, scope);
     output.replace(text);
     output.show(true);
+    // Select within the immutable report. Never reopen a checkout path as a
+    // substitute for the index or another revision.
+    const entries = text.split(/\n(?=\[)/u);
+    if (entries.length > 1) {
+      const selected = await window.showQuickPick(
+        entries.slice(1).map((body, i) => ({
+          index: i,
+          label: "Finding " + (i + 1),
+          description: body.split("\n", 1)[0],
+          body,
+        })),
+        {
+          title: TITLE + " · Inspect a finding",
+          placeHolder: "Esc keeps the complete report",
+        },
+      );
+      if (selected && workspace.isTrusted) {
+        output.replace(
+          entries[0] + "\n" + selected.body + "\n\nFull report\n" + text,
+        );
+        output.show(true);
+        const draft = draftFor(JSON.parse(result.stdout), selected.index);
+        if (
+          draft &&
+          (await window.showInformationMessage(
+            "One-line fix available for " + draft.file,
+            "Preview fix",
+          )) === "Preview fix"
+        )
+          await previewDraft(vscode, folder, draft);
+      }
+    }
   } catch {
     return window.showErrorMessage(
       "Could not verify the snapshot review. Check the Git scope and CLI configuration or try a narrower path.",
@@ -198,4 +365,10 @@ async function reviewSnapshot(vscode, output, run = runCliResult) {
   }
 }
 
-module.exports = { buildReviewArgs, renderReview, reviewSnapshot };
+module.exports = {
+  buildReviewArgs,
+  renderReview,
+  reviewSnapshot,
+  draftFor,
+  previewDraft,
+};

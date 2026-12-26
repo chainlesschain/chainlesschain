@@ -74,12 +74,13 @@ public final class SnapshotReviewAction extends AnAction {
     private static void run(Project project, File root, String scope, String ref, String literal) {
         new Task.Backgroundable(project, TITLE, true) {
             private String report;
+            private final java.util.Map<Integer, SnapshotReview.Draft> drafts = new java.util.HashMap<>();
 
             @Override
             public void run(@NotNull ProgressIndicator indicator) {
                 try {
                     report = SnapshotReview.run(root, scope, ref, literal,
-                            () -> indicator.isCanceled() || project.isDisposed());
+                            () -> indicator.isCanceled() || project.isDisposed(), drafts);
                 } catch (InterruptedException stop) {
                     Thread.currentThread().interrupt();
                 } catch (IOException | RuntimeException ignored) {
@@ -105,10 +106,80 @@ public final class SnapshotReviewAction extends AnAction {
                 pane.setPreferredSize(new Dimension(780, 480));
                 DialogBuilder result = new DialogBuilder(project);
                 result.setTitle(TITLE);
-                result.setCenterPanel(pane);
+                JPanel view = new JPanel(new java.awt.BorderLayout());
+                view.add(pane, java.awt.BorderLayout.CENTER);
+                JComboBox<String> entries = new JComboBox<>();
+                entries.addItem("Full snapshot report");
+                java.util.List<Integer> offsets = new java.util.ArrayList<>();
+                offsets.add(0);
+                for (int i = report.indexOf("\n["); i >= 0; i = report.indexOf("\n[", i + 1)) {
+                    entries.addItem("Finding " + offsets.size());
+                    offsets.add(i + 1);
+                }
+                if (offsets.size() > 1) {
+                    entries.addActionListener(e -> text.setCaretPosition(offsets.get(entries.getSelectedIndex())));
+                    view.add(entries, java.awt.BorderLayout.NORTH);
+                    if (!drafts.isEmpty()) {
+                        javax.swing.JButton preview = new javax.swing.JButton("Preview fix");
+                        preview.setEnabled(false);
+                        entries.addActionListener(e -> preview.setEnabled(drafts.containsKey(entries.getSelectedIndex())));
+                        preview.addActionListener(e -> {
+                            SnapshotReview.Draft draft = drafts.get(entries.getSelectedIndex());
+                            if (draft != null) previewDraft(project, root, draft);
+                        });
+                        view.add(preview, java.awt.BorderLayout.SOUTH);
+                    }
+                }
+                result.setCenterPanel(view);
                 result.addOkAction().setText("Close");
                 result.show();
             }
         }.queue();
+    }
+
+    private static void previewDraft(Project project, File root, SnapshotReview.Draft draft) {
+        String unavailable = "Draft unavailable. Check trust, path and file version, then review again.";
+        if (project.isDisposed() || !ChatMentionPopups.isProjectTrusted(project)) return;
+        if (!draft.matches(root)) {
+            Messages.showWarningDialog(project, unavailable, TITLE);
+            return;
+        }
+        var file = com.intellij.openapi.vfs.LocalFileSystem.getInstance()
+                .refreshAndFindFileByIoFile(new File(root, draft.path()));
+        var manager = com.intellij.openapi.fileEditor.FileDocumentManager.getInstance();
+        var doc = file == null ? null : manager.getDocument(file);
+        int i = draft.line() - 1;
+        if (doc == null || !doc.isWritable() || manager.isDocumentUnsaved(doc) || i >= doc.getLineCount()) {
+            Messages.showWarningDialog(project, unavailable, TITLE);
+            return;
+        }
+        long stamp = doc.getModificationStamp();
+        int start = doc.getLineStartOffset(i), end = doc.getLineEndOffset(i);
+        if (!draft.before().equals(doc.getText(new com.intellij.openapi.util.TextRange(start, end)))) {
+            Messages.showWarningDialog(project, unavailable, TITLE);
+            return;
+        }
+        JTextArea diff = new JTextArea(draft.path() + ":" + draft.line() +
+                "\n− " + draft.before() + "\n+ " + draft.after());
+        diff.setEditable(false);
+        DialogBuilder dialog = new DialogBuilder(project);
+        dialog.setTitle("Review proposed fix");
+        JScrollPane scroll = new JScrollPane(diff);
+        scroll.setPreferredSize(new Dimension(680, 180));
+        dialog.setCenterPanel(scroll);
+        dialog.addOkAction().setText("Apply to editor");
+        dialog.addCancelAction();
+        if (dialog.show() != DialogWrapper.OK_EXIT_CODE || project.isDisposed()
+                || !ChatMentionPopups.isProjectTrusted(project)) return;
+        boolean[] applied = {false};
+        com.intellij.openapi.command.WriteCommandAction.runWriteCommandAction(project, () -> {
+            if (!file.isValid() || !file.isWritable() || !doc.isWritable() || doc.getModificationStamp() != stamp
+                    || manager.isDocumentUnsaved(doc) || !draft.matches(root)
+                    || !new File(file.getPath()).equals(new File(root, draft.path()))) return;
+            doc.replaceString(start, end, draft.after());
+            applied[0] = true;
+        });
+        if (!applied[0]) Messages.showWarningDialog(project, unavailable, TITLE);
+        else com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project).openFile(file, true);
     }
 }

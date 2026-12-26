@@ -1,3 +1,4 @@
+import { taskSummary } from "../lib/mcp-task-summary.js";
 import { resolveSessionAuthority } from "../harness/jsonl-session-store.js";
 import { acquireSessionHostLease } from "../lib/session-host-lease.js";
 import { parseJsonOption } from "../lib/parse-json-option.js";
@@ -8,6 +9,28 @@ import {
 } from "../lib/mcp-task-runtime.js";
 import { readMcpTaskJournal } from "../lib/mcp-task-journal.js";
 
+export function taskProgressReporter(
+  write = (message) => console.error(message),
+) {
+  let last;
+  return (update) => {
+    const state = update.resultSaved ? "result_saved" : update.remoteStatus;
+    if (
+      ![
+        "working",
+        "input_required",
+        "completed",
+        "failed",
+        "cancelled",
+        "result_saved",
+      ].includes(state) ||
+      last === state
+    )
+      return;
+    last = state;
+    write("MCP task: " + state);
+  };
+}
 function sessionFor(value) {
   const authority = resolveSessionAuthority(value);
   if (!authority?.readable) {
@@ -84,7 +107,15 @@ export function registerMcpTaskCommands(
     try {
       const sessionId = sessionFor(options.session);
       if (operation === "list") {
-        emit(listDurableMcpTasks(sessionId), options.json);
+        const list = listDurableMcpTasks(sessionId);
+        if (options.summary && !options.json) {
+          console.log(
+            [
+              "Saved MCP tasks (last 25, local only)",
+              ...taskSummary(list.records),
+            ].join("\n"),
+          );
+        } else emit(list, options.json);
         return;
       }
       const journal = readMcpTaskJournal(sessionId);
@@ -143,6 +174,9 @@ export function registerMcpTaskCommands(
           ? await runtime.create(serverName, item, args, { ttl })
           : operation === "watch"
             ? await runtime.watch(item, {
+                ...(options.progress
+                  ? { onUpdate: taskProgressReporter() }
+                  : {}),
                 intervalMs: numericOption(options.interval, {
                   name: "--interval",
                   integer: true,
@@ -197,6 +231,7 @@ export function registerMcpTaskCommands(
     .description("List verified local task records without contacting servers")
     .requiredOption("--session <id>", "Owning canonical session")
     .option("--json", "Output as JSON")
+    .option("--summary", "Only local task IDs and last known states (up to 25)")
     .action(action("list"));
   tasks
     .command("create <tool>")
@@ -208,7 +243,7 @@ export function registerMcpTaskCommands(
     .option("--json", "Output as JSON")
     .action(action("create"));
   for (const operation of ["poll", "result", "deliver", "cancel", "watch"]) {
-    tasks
+    const cmd = tasks
       .command(operation + " <local-id>")
       .description(
         operation === "poll"
@@ -234,6 +269,8 @@ export function registerMcpTaskCommands(
       )
       .option("--json", "Output as JSON")
       .action(action(operation));
+    if (operation === "watch")
+      cmd.option("--progress", "Write status changes to stderr while watching");
   }
   return tasks;
 }

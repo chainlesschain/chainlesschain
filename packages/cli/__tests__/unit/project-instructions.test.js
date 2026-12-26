@@ -16,6 +16,7 @@ import {
   collectImportTokens,
   loadProjectInstructions,
   renderProjectInstructionsBlock,
+  fitProjectInstructions,
   loadProjectInstructionsBlock,
   parseRuleFrontmatter,
   ruleApplies,
@@ -232,6 +233,26 @@ describe("loadProjectInstructions", () => {
   });
 });
 
+it("clips the last instruction by remaining UTF8 bytes and ignores partial imports", () => {
+  write("cc.md", "abc");
+  write("cc.local.md", "X汉");
+  const r = loadProjectInstructions({ cwd: tmp, home, maxTotalBytes: 5 });
+  expect(r.files.map((f) => f.content)).toEqual(["abc", "X"]);
+  expect(r.warnings.join(" ")).toContain("budget");
+  write("cc.md", "@part.md-more");
+  write("part.md", "forbidden");
+  expect(
+    loadProjectInstructions({ cwd: tmp, home, maxFileBytes: 8 }).files.some(
+      (f) => f.scope === "import",
+    ),
+  ).toBe(false);
+  write(".claude/rules/a.md", "---\npaths: hidden\n---\nbody");
+  expect(
+    loadProjectInstructions({ cwd: tmp, home, maxFileBytes: 8 }).files.some(
+      (f) => f.scope === "rule",
+    ),
+  ).toBe(false);
+});
 describe("path-scoped rules (.claude/rules)", () => {
   it("parseRuleFrontmatter handles dash-lists, inline values and no frontmatter", () => {
     const fm = parseRuleFrontmatter(
@@ -484,4 +505,51 @@ describe("instructionExcludes (large-monorepo reduction lever)", () => {
     });
     expect(JSON.stringify(included.files)).toContain("GENERATED HUGE CONTEXT");
   });
+});
+
+it("includes prompt markup in the cap and reports only admitted sources", () => {
+  const names = [
+    "cc.md",
+    "cc.local.md",
+    ".claude/rules/a.md",
+    ".claude/rules/b.md",
+    ".claude/rules/c.md",
+  ];
+  names.forEach((name, i) => write(name, "A".repeat(i === 3 ? 49151 : 49152)));
+  const loaded = loadProjectInstructions({ cwd: tmp, home });
+  expect(
+    loaded.files.reduce((n, f) => n + Buffer.byteLength(f.content), 0),
+  ).toBe(196608);
+  let receipt;
+  const prompt = composeSystemPrompt("", {
+    cwd: tmp,
+    projectMemoryHome: home,
+    projectMemory: true,
+    onInstructionsLoaded: (r) => (receipt = r.receipt),
+  });
+  expect(Buffer.byteLength(prompt)).toBeLessThanOrEqual(196608);
+  expect(receipt.renderedBytes).toBe(Buffer.byteLength(prompt));
+  expect(
+    receipt.files.every((f) => prompt.includes(path.join(tmp, f.source))),
+  ).toBe(true);
+  expect(JSON.stringify(receipt)).not.toContain("AAAA");
+});
+
+it("keeps the exact complete prefix when rule markup exhausts the budget", () => {
+  const files = Array.from({ length: 1024 }, (_, i) => ({
+    path: "rules/" + i + ".md",
+    scope: "project",
+    bytes: 3,
+    content: "文",
+  }));
+  const expected = renderProjectInstructionsBlock({
+    files: files.slice(0, 25),
+  });
+  const loaded = { files, warnings: [] };
+  expect(fitProjectInstructions(loaded, Buffer.byteLength(expected))).toBe(
+    expected,
+  );
+  expect(loaded.files).toHaveLength(25);
+  expect(fitProjectInstructions(loaded, 1)).toBe("");
+  expect(loaded.files).toHaveLength(0);
 });

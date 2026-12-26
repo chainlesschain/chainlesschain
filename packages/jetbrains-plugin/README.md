@@ -2,7 +2,7 @@
 
 ## Release compatibility
 
-Plugin **0.4.248** is the current public release and recommends `chainlesschain@0.166.198`. Bounded readback can finish a clipped final review when the exact remaining lines can be safely delivered. A blocked source range is identified explicitly. Draft rechecks retain actionable public preflight feedback, and both IDEs explain how to verify the positive fixture and corresponding negative control. [Release](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-24-198.html)
+Plugin **0.4.249** is the current release candidate and recommends `chainlesschain@0.166.199`. After publication, install the paired CLI, restart the IDE and run `cc doctor`. Inspect usage with `/requests 2` and local task status with `/mcp-tasks`. Verified working-tree findings can offer one-line drafts for explicit review and application. Staged and revision snapshots remain read-only.
 
 ## Marketplace availability
 

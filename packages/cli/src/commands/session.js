@@ -9,7 +9,10 @@ import { randomUUID } from "node:crypto";
 import chalk from "chalk";
 import { logger } from "../lib/logger.js";
 import { parseJsonOption } from "../lib/parse-json-option.js";
-import { scanSecrets, redactSecrets } from "../lib/secret-scan.js";
+import {
+  createMarkdownExport,
+  writeMarkdownExport,
+} from "../lib/markdown-export.js";
 import { bootstrap, shutdown } from "../runtime/bootstrap.js";
 import {
   listSessions,
@@ -837,6 +840,10 @@ export function registerSessionCommand(program, dependencies = {}) {
     )
     .option("-o, --output <file>", "Output file path")
     .option(
+      "--partial",
+      "Allow a marked legacy export missing a single incomplete final record",
+    )
+    .option(
       "--no-redact",
       "Do NOT redact detected secrets from the exported transcript (default: redact)",
     )
@@ -861,7 +868,27 @@ export function registerSessionCommand(program, dependencies = {}) {
         if (sid) {
           const { renderAgentSessionMarkdown } =
             await import("../lib/agent-session-export.js");
-          markdown = renderAgentSessionMarkdown(sid, store.readEvents(sid), {
+          const check = store.verifySession(sid);
+          let events, scope;
+          if (check.status === "legacy") {
+            const source = store.readLegacyMarkdownSource(
+              sid,
+              options.partial === true,
+            );
+            events = source.events;
+            scope = source.tail
+              ? "PARTIAL saved session (legacy, unverified; incomplete final record omitted)"
+              : "saved session (legacy, unverified)";
+          } else {
+            events = store.readVerifiedEvents(sid);
+            scope = "saved session";
+          }
+          if (!events.length) throw new Error("Incomplete transcript");
+          markdown = renderAgentSessionMarkdown(sid, events, {
+            scope,
+            redact: options.redact !== false,
+            onRedacted: (n) =>
+              logger.warn("Redacted " + n + " secrets from the export."),
             exportedAt: new Date().toISOString(),
           });
         }
@@ -886,22 +913,14 @@ export function registerSessionCommand(program, dependencies = {}) {
           return;
         }
 
-        // §8.1 export gate: a transcript can carry provider tokens, JWTs,
-        // connection strings or cookies (in tool commands / results). Redact by
-        // default — an export leaves the machine and must fail toward "no leak".
-        // `--no-redact` keeps raw values for the user's own trusted backup.
-        if (options.redact !== false) {
-          const findings = scanSecrets(markdown);
-          if (findings.length > 0) {
-            markdown = redactSecrets(markdown);
-            logger.warn(
-              `Redacted ${findings.length} secret${findings.length === 1 ? "" : "s"} from the export (use --no-redact to keep raw values).`,
-            );
-          }
-        }
-
+        if (!sid)
+          markdown = createMarkdownExport({
+            redact: options.redact !== false,
+            onRedacted: (n) =>
+              logger.warn("Redacted " + n + " secrets from the export."),
+          }).finish(markdown, "legacy database session");
         if (options.output) {
-          fs.writeFileSync(options.output, markdown, "utf8");
+          writeMarkdownExport(options.output, markdown);
           logger.success(`Exported to ${chalk.cyan(options.output)}`);
         } else {
           console.log(markdown);

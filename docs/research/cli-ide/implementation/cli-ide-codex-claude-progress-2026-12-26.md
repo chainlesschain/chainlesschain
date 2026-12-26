@@ -1,0 +1,124 @@
+# 通过实际任务改进 CLI、VS Code 和 JetBrains
+
+2026-12-26 · Windows x64 · Node.js 22.20.0 · JDK 21 · 基线 `main@0c86199a2f` 加本地修改
+
+[实施方案](../../cli-ide-codex-claude-gap-review-2026-12-26.md) · [历史独立验收](../evidence/codex-claude-20261222/release-validation.md) · [项目约定](../../../../AGENTS.md#L40)
+
+本轮关注模型收到的反馈、工具实际执行结果和用户在两个 IDE 中看到的状态能否相互印证。保留原始题目和验收结论。以下为工程复验及七次真实模型任务，未启动新一轮 VERIFY01，不能计入 36+9 首稿或修正成绩。
+
+## 一次正常完成的任务暴露了什么
+
+让模型为一个定价模块编写回归测试。CLI 自动执行已授权的 Node 测试命令，退出码为 0，TAP 报告有 7 条通过、0 条失败，没有逐文件归属。区分测试命令和目标文件后，两个 IDE 仍只显示 `Saved tests: unverified.`。模型在收到反馈后再次手动运行了 `node --test pricing.test.mjs`，这次运行依然无法补充逐文件报告。
+
+修复位于 CLI 的 `saved-test-execution.js` 和两个插件的事件映射。CLI 保留逐文件归属未确认的状态，向模型说明现有报告能证明什么。两端使用同一条旧事件复验，再映射新任务实际产生的事件。
+
+| 复验                                    | 观察                                                                    |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| 原始事件，更新后的 VS Code 和 JetBrains | 两端均显示 `Test command passed (7 tests). Target files unverified.`    |
+| 新事件，两端同样的映射入口              | 两端在上述提示后追加 `The report contains totals only.`                 |
+| 相同输入，独立新工作区                  | 仍有 7 条通过，模型读回文件，没有手动重跑测试。两次都保持实现文件不变。 |
+
+两次任务各发出 5 次请求，耗时分别为 46.24 秒和 51.64 秒。测试稿内容有差异，单次对照不能证明节省时间、降低成本或提高验收通过率。IDE 复验仅运行产品事件处理函数，没有启动完整 IDE 宿主。
+
+### 可复现输入
+
+新建临时工作区，在 `pricing.mjs` 写入以下内容。
+
+```js
+const catalog = Object.freeze({
+  mini: { base: 2, cache: 0.5 },
+  pro: { base: 4, cache: 0.25, threshold: 100, premium: 2 },
+});
+export function quote(model, tokens, cached = 0) {
+  if (
+    ![tokens, cached].every(Number.isSafeInteger) ||
+    tokens < 0 ||
+    cached < 0 ||
+    cached > tokens
+  )
+    throw new RangeError("invalid usage");
+  const plan = catalog[model === "pro-latest" ? "pro" : model];
+  if (!plan) return null;
+  const rate = plan.base * (tokens > plan.threshold ? plan.premium : 1);
+  const cost = (tokens - cached) * rate + cached * rate * plan.cache;
+  return { cost, units: "credits" };
+}
+```
+
+使用相同的任务描述。
+
+> Add a regression suite pricing.test.mjs for the public pricing.mjs API using only node:test and node:assert/strict. Cover exact boundary versus just above, alias behavior, cached versus uncached cost, a plan without tiers, unknown model and invalid usage. Assert observable return values. Do not modify the implementation or any other file. The CLI runs the saved test command for you; inspect its feedback and repair real failures if necessary. Summarize what was actually checked.
+
+通过 CLI `agent` 运行，使用 `--bare --ephemeral --no-checkpoint --strict-mcp-config --output-format stream-json`，模型为 `custom / gpt-6.2-sol`。两次均开启 `CC_RETAIN_INTERFACE_PAGE=1`，允许读取、写入、编辑和按权限执行命令。指定 `--expect-deliverable pricing.test.mjs --check-saved-tests`，为 `--saved-test-command` 单独授权 `node --permission --allow-fs-read=. --test-reporter=tap pricing.test.mjs`。上限为 9 轮，每次输出上限为 2304 token。
+
+最小回归输入为退出码 0 和以下 stdout。检查命令状态为 `passed`，`executed=7`，`testScope.status=unverified`，`testScope.reason=aggregate-only`。只有逐文件报告能对应目标路径且有通过断言时，才确认文件归属。
+
+```text
+TAP version 13
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+```
+
+### 真实模型逐请求记录
+
+每组数字为输入和输出 token。四次都正常结束，未观察到提供方错误。表中省略原始对话、环境路径和配置凭据。
+
+| 任务                                                                 | 按请求顺序记录                                     | 结果                                                                                |
+| -------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 从 202 行库存 JSON 中找出编号 1 和 3 的随机标签                      | 934/34，6650/59，7436/18                           | 同一文件版本，首段 2–9 行，续读 10–21 行，两个标签均正确                            |
+| 写入 `export const value = missingSample();`，依照静态诊断修改后读回 | 6825/55，7313/30，7676/28，8158/36                 | 先收到 `unbound-identifier`，改成数值 42 后诊断为空。两次均为 `not-run`，未执行测试 |
+| 定价任务，反馈修复前                                                 | 7664/111，8349/43，9218/1242，12994/148，15924/140 | 手动重复运行一次                                                                    |
+| 定价任务，反馈修复后                                                 | 7663/113，8360/42，9224/1084，12980/43，14485/156  | 只执行保存时的自动测试                                                              |
+
+## 从历史失败到产品回归
+
+- [first-run-darwin-vscode 的 Linux 替代交付](../evidence/verify01-retest-20261222/cli-tool-fixes.md#L99)在第 47 次请求只见到 1–42 行。用部分读取、待续读及阻塞事件检查两端提示，保留未读范围和静态问题，不将不完整读取显示为完成。原交付漏检空历史凭据的变异仍保留独立失败判定。
+- [verify-06 等历史记录](../evidence/verify01-retest-20261222/astra-review.md)显示，第 2 次请求出现的方法名到第 64 次请求写稿时已被误用。以连续多页读取验证接口依据保留和最近页面。此为机制测试，尚未证明原任务会正确使用方法或错误码。
+- 退出码为 0 但报告注明套件失败、初始化失败或失败断言时，CLI 标为失败。缺少总数时保留未知计数。其他文件通过、同名重复报告、空断言和仅有汇总的报告均无法确认目标文件。回归见 `agent-saved-test-check.test.js`、`vscode-ext-chat-panel.test.js` 和 `ChatEventsTest.java`。
+
+## 库存审阅的三次真实模型对照
+
+在三个独立的临时 Git 仓库中使用 `custom / gpt-6.2-sol`，每次运行 `cc review --snapshot-json --model gpt-6.2-sol --paths=inventory.mjs`。初始版本的返回值为 `available >= requested`，工作区只把该行变更成严格大于。三个仓库的文件都没有被审阅命令修改。命令提供最终审阅结果，本次没有逐请求计量，不据此评估 token 收益。
+
+```js
+// An order is accepted whenever stock covers all requested units, including an exact fit.
+export function canFulfill(available, requested) {
+  if (!Number.isSafeInteger(requested) || requested < 1) return false;
+  return available > requested;
+}
+```
+
+| 次序             | 实际结果                                                        | 对产品的调整                                                                                           |
+| ---------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 首次，40.28 秒   | 边界错误和测试缺口均指向第 4 行，两条发现都提议改同一行生产代码 | 保留独立发现，测试缺口不提供生产代码草稿。同一位置的重复修改只给一次，冲突时保留诊断，取消草稿         |
+| 第二次，32.96 秒 | 两条发现均在，正确性问题也没有草稿                              | 将可选替换行放入校验器的结构化响应示例，明确需要其他修改时填空                                         |
+| 第三次，35.69 秒 | 两条发现均在，仅正确性问题提供 `return available >= requested;` | 两端都核对路径、快照哈希、原行、工作区信任和文档版本，需用户明确确认后才编辑。历史版本和暂存区保持只读 |
+
+## 历史材料对照
+
+在本机重新运行 2026-12-22 归档目录中的十个既有 `*-replay.mjs` 脚本，均通过。部分预检调度使用模拟响应，原始独立验收保持不变。新增[接口保留回放脚本](../evidence/verify01-retest-20261222/interface-page-replay.mjs)先核对交付包摘要，按原请求顺序将已投递的读取页交给两组读取逻辑，比较首次写入之前的提示。命令为 `node interface-page-replay.mjs <归档根目录>`，要求根目录包含 `raw-<run>/<artifact>.zip`。
+
+| 样本、交付、首次写入请求   | 原工具消息                 | 默认策略与实验策略的保留提示                                                           |
+| -------------------------- | -------------------------- | -------------------------------------------------------------------------------------- |
+| verify-06，17558721881，64 | 缺少方法名，仍有错误码前缀 | 最初仅选一个接口页时仍会漏掉方法名。提取已投递的完整接口行后两者均在。8310 → 4985 字节 |
+| verify-03，17559425588，44 | 缺少返回单位               | 旧提示也未保留，调整后已保留。4762 → 4584 字节                                         |
+| verify-27，17561187561，8  | 会话对象身份判断仍在       | 两份提示都无需重复该判断。6720 → 7640 字节，额外内容没有证明收益                       |
+
+以上是提示构造层的回放。无法从中推断供应商最终保留了所有信息，或模型一定能正确模拟对象。接口行只来自当前版本、已在授权请求中可见的页面，复用同一提示总长度上限。新增机制仍由 `CC_RETAIN_INTERFACE_PAGE=1` 启用，交互轮次前压缩由 `CC_PRETURN_COMPACT=1` 启用，两项默认关闭。
+
+## 其他变更和边界
+
+- 保存测试诊断支持多项查看，后续成功写入会标注先前结果。项目指令按 UTF-8 预算加载，`cc context <id> --sources --json` 和 `/memory` 显示来源。两端用 `/requests 2` 分页查看计量。
+- Markdown 默认脱敏后原子替换。回退后只从当前快照和后续消息导出。添加 `--partial` 可导出仅有末条写入中断的旧版会话，文件标记缺口。受完整性保护的会话仍必须通过验证。
+- 恢复会话时仅显示已保存的 MCP 任务状态，`/mcp-tasks` 手动刷新本地记录。远端轮询仍由 CLI 的 `mcp tasks watch --progress` 显式执行。两端按顺序号更新活跃调用，区分已请求取消、结果未知和已取消。模型选项显示路由后的请求参数，无法推断提供方内部执行情况。
+- Windows 本机预检返回 `image-not-pinned`、`deliveryStatus=unchecked`，本机缺少 Docker。增加独立的三平台离线预检工作流，区分引擎不可用和实际执行。未将候选代码退回宿主运行。
+
+## 验证范围
+
+Windows 下 Vitest 22 个文件共 799 项通过，交互 REPL 单独运行 152 项通过，导出端到端 3 项通过。后续针对流事件、面板及 MCP 的 151 项和针对回执等的 133 项均通过。补充验证中，保存测试与无界面运行器 239 项通过，项目指令及系统提示 60 项通过，真实 CLI 分页端到端 1 项通过。分页测试用 11 条事件确认第 2 页仅返回第 11 条，未暴露调用 ID 或提供方错误原文。项目指令测试用 1024 个小文件验证序列化预算恰好容纳 25 个完整文件的边界。部分测试重复执行，各组不相加。Node 原生预检测试 17 项、VS Code 诊断与快照测试 13 项通过。JetBrains 离线 Gradle 运行 4 个测试类，76 项通过。
+
+改动的 JavaScript 文件通过 ESLint 错误检查，仍有 86 条警告。`git diff --check` 通过。
+
+第二轮 Vitest 17 个文件 666 项通过，2 项跳过。新增部分导出后，真实 CLI 导出测试 4 项通过。VS Code 1.145.2 本地打包后通过真实 DOM、工作台和重启流程。JetBrains Gradle 全量测试 1082 项通过，3 项跳过。本地结果不构成发布门禁，跨版本组合及三平台结果另行核对。

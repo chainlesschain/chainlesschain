@@ -145,6 +145,15 @@ final class ConversationView {
     private final JButton sendBtn = new JButton("Send");
     private final JButton steerBtn = new JButton(CcBundle.message("chat.btn.steer"));
     private final JButton stopBtn = new JButton(CcBundle.message("chat.btn.stop"));
+    private final JLabel mcpStatus = new JLabel();
+    private final javax.swing.JButton draftCheck = new javax.swing.JButton();
+    private String draftReport;
+
+    private void expireDraftCheck() {
+        if (draftReport != null && !draftCheck.getText().endsWith("prior draft"))
+            draftCheck.setText(draftCheck.getText() + " · prior draft");
+    }
+    private final Map<Long, Long> mcpProgress = new java.util.LinkedHashMap<>();
     private final JLabel contextLabel = new JLabel(" "); // §6 context-window indicator
     private final JLabel modeLabel = new JLabel(" ");
     private final JPanel cardsPanel = new JPanel();       // §5 interactive approval/plan cards
@@ -340,6 +349,24 @@ final class ConversationView {
         JPanel inputStatus = new JPanel(new java.awt.GridLayout(0, 1));
         inputStatus.add(modeLabel);
         inputStatus.add(drafts.label());
+        inputStatus.add(mcpStatus);
+        draftCheck.setVisible(false);
+        draftCheck.addActionListener(e -> {
+            if (draftReport == null || project.isDisposed()) return;
+            var report = new javax.swing.JTextArea(draftReport);
+            report.setEditable(false);
+            report.setLineWrap(true);
+            report.setWrapStyleWord(true);
+            report.setCaretPosition(0);
+            var pane = new JScrollPane(report);
+            pane.setPreferredSize(new java.awt.Dimension(640, 300));
+            var dialog = new com.intellij.openapi.ui.DialogBuilder(project);
+            dialog.setCenterPanel(pane);
+            dialog.setTitle(draftCheck.getText());
+            dialog.addOkAction().setText("Close");
+            dialog.show();
+        });
+        inputStatus.add(draftCheck);
         inputStatus.add(contextLabel);
         modeLabel.getAccessibleContext().setAccessibleName("Approval mode status");
         inputArea.add(inputStatus, BorderLayout.NORTH);
@@ -998,6 +1025,14 @@ final class ConversationView {
                 restartForModeChange();
                 append("ℹ extended thinking → off — next message applies\n");
                 return;
+            case "/mcp-tasks":
+                runIntrospect("mcp-tasks");
+                return;
+            case "/requests":
+                String page = rawArgs.isBlank() ? "1" : rawArgs.trim();
+                if (!page.matches("[1-9][0-9]{0,5}")) append("Use /requests 1 to 999999.\n");
+                else runIntrospect("requests", page);
+                return;
             case "/context":
                 append("ℹ refreshing context…\n");
                 refreshContextIndicator();
@@ -1388,6 +1423,10 @@ final class ConversationView {
 
     /** Best-effort {@code cc <kind> <id> --json} → append a short line off the EDT. */
     private void runIntrospect(String kind) {
+        runIntrospect(kind, null);
+    }
+
+    private void runIntrospect(String kind, String page) {
         final String sid = conv.sessionId;
         if (sid == null || sid.isEmpty()) {
             append("ℹ /" + kind + " needs an active session (send a message first)\n");
@@ -1397,11 +1436,13 @@ final class ConversationView {
         final Object generation = sessionGeneration;
         final String[] llm = sessionLlm;
         ApplicationManager.getApplication().executeOnPooledThread(() -> {
-            List<String> args = IntrospectArgs.build(kind, sid, llm[1], llm[0], true);
+            List<String> args = kind.equals("mcp-tasks") ? List.of("mcp", "tasks", "list", "--session", sid, "--summary")
+                    : page == null ? IntrospectArgs.build(kind, sid, llm[1], llm[0], true)
+                    : List.of("context", sid, "--request-page", page);
             String out = AgentChatSession.runCapture(args, cwd, 8000);
             final String line = (out == null || out.trim().isEmpty())
                     ? "ℹ /" + kind + " unavailable\n"
-                    : "ℹ " + kind + ": " + out.trim().replace('\n', ' ') + "\n";
+                    : "ℹ " + kind + ": " + (!kind.equals("mcp-tasks") && page == null ? out.trim().replace('\n', ' ') : out.trim()) + "\n";
             SwingUtilities.invokeLater(() -> { if (!disposed && sessionGeneration == generation) append(line); });
         });
     }
@@ -2217,6 +2258,8 @@ final class ConversationView {
         // forms here (an old CLI ignores the env var and keeps its fallback).
         o.extraEnv.put("CC_INTERACTIVE_QUESTIONS", "1");
         o.extraEnv.put("CC_TASK_WORKLOG", "1");
+        o.extraEnv.put("CC_IDE_MCP_PROGRESS", "1");
+        o.extraEnv.put("CC_IDE_THINKING_STATUS", "1");
         worklogSource = PropertiesComponent.getInstance(project).getValue("chainlesschain.worklog." + conv.sessionId);
         o.extraEnv.put("CC_TOOL_ADMISSION",
                 com.chainlesschain.ide.IdeToolAdmission.environmentJson());
@@ -2361,7 +2404,12 @@ final class ConversationView {
             }
             final Map<String, Object> ui;
             try {
-                ui = ChatEvents.mapAgentEvent(event, turnState());
+                var mapped = ChatEvents.mapAgentEvent(event, turnState());
+                if (mapped != null && "info".equals(mapped.get("kind")) &&
+                        ("saved_test_check".equals(event.get("type")) || "native_delivery_recovery".equals(event.get("type")))) {
+                    ui = new java.util.LinkedHashMap<>(mapped);
+                    ui.put("draftCheck", true);
+                } else ui = mapped;
             } catch (RuntimeException | Error failure) {
                 UiEventDiagnostics.record(Stage.MAP_FAILED, event, generation, conv.sessionId, failure);
                 throw failure;
@@ -2444,8 +2492,25 @@ final class ConversationView {
     @SuppressWarnings("unchecked")
     private void render(Map<String, Object> ui) {
         String kind = String.valueOf(ui.get("kind"));
+        if ("mcp_progress".equals(kind)) {
+            long call = ((Number) ui.get("call")).longValue();
+            if (Boolean.TRUE.equals(ui.get("done"))) mcpProgress.remove(call);
+            else mcpProgress.put(call, ((Number) ui.get("percent")).longValue());
+            mcpStatus.setText(mcpProgress.entrySet().stream().limit(3)
+                    .map(e -> "MCP #" + e.getKey() + " " + e.getValue() + "%")
+                    .collect(java.util.stream.Collectors.joining(" · ")));
+            return;
+        }
+        if ("turn_end".equals(kind) || "init".equals(kind)) {
+            draftReport = null;
+            draftCheck.setVisible(false);
+            mcpProgress.clear();
+            mcpStatus.setText("");
+        }
         if ("init".equals(kind)) {
             append("── " + ui.get("model") + " · " + ui.get("provider") + " ──\n");
+            if (ui.get("savedTasks") instanceof String tasks) append(tasks + "\n");
+            if (ui.get("thinkingPlan") instanceof String plan) append(plan + "\n");
             transcript.announce("Status", "connected", "status:connected");
         } else if ("pre".equals(kind)) {
             String text = String.valueOf(ui.get("text"));
@@ -2460,6 +2525,8 @@ final class ConversationView {
         } else if ("tool_done".equals(kind)) {
             boolean toolError = Boolean.TRUE.equals(ui.get("isError"));
             String toolLabel = String.valueOf(ui.get("tool"));
+            if (!toolError && java.util.Set.of("write_file","edit_file","apply_patch").contains(toolLabel))
+                expireDraftCheck();
             if (toolError) {
                 String code = (String) ui.getOrDefault("errorCode", "");
                 String error = (String) ui.getOrDefault("error", "");
@@ -2579,6 +2646,11 @@ final class ConversationView {
             if ("error".equals(kind)) indexConversation("errored");
             Object text = ui.get("text");
             String body = String.valueOf(text != null ? text : kind);
+            if (Boolean.TRUE.equals(ui.get("draftCheck"))) {
+                draftReport = body;
+                draftCheck.setText("Draft check · " + body.lines().count() + " messages");
+                draftCheck.setVisible(true);
+            }
             append(("error".equals(kind) ? "⚠ " : "ℹ ") + body + "\n");
             if ("error".equals(kind)) {
                 transcript.announce("Tool error", body,

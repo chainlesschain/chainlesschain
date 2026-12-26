@@ -383,6 +383,12 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
   const streamRenderer = createStreamingTranscript({
     document, renderMarkdown: mdLite, decorate: decorateCodeBlocks, follow: followTranscript,
   });
+  const mcpProgress = new Map();
+  let lastDraftSummary;
+  function expireDraftSummary() {
+    if (lastDraftSummary) lastDraftSummary.textContent += " · prior draft";
+    lastDraftSummary = null;
+  }
   let streamEl = null; // the assistant block currently receiving deltas
   let streamRaw = ""; // its raw markdown, re-rendered (coalesced) on deltas
   let streamTextState = null; // bounded head/tail + full logical char count
@@ -1693,8 +1699,23 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         else followTranscript();
         break;
       }
+      case "mcp_progress": {
+        const row=mcpProgress.get(m.call);
+        if(m.done){
+          if(row)row.remove();
+          mcpProgress.delete(m.call);
+        } else {
+          const el=row||add("info","");
+          el.textContent="MCP #"+m.call+" · "+m.percent+"%";
+          mcpProgress.set(m.call,el);
+        }
+        break;
+      }
       case "init":
+        expireDraftSummary();
         updateStatus(m.model ? (m.provider + " · " + m.model) : "connected");
+        if (m.savedTasks) add("info", m.savedTasks);
+        if (m.thinkingPlan) add("info", m.thinkingPlan);
         break;
       case "sendRejected": {
         if (m.convId && m.convId !== activeTabId) break;
@@ -1751,6 +1772,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         break;
       }
       case "tool_done":
+        if (!m.isError && ["write_file","edit_file","apply_patch"].includes(m.tool)) expireDraftSummary();
         if (m.isError) {
           const toolError = "✗ " + m.tool + " failed" +
             (m.errorCode ? " [" + m.errorCode + "]" : "") +
@@ -1917,6 +1939,23 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         break;
       }
       case "info":
+        if (m.draftCheck) {
+          expireDraftSummary();
+          const root = add("info", "");
+          const details = document.createElement("details");
+          const summary = document.createElement("summary");
+          const lines = String(m.text).split(String.fromCharCode(10));
+          summary.textContent = lines.length > 1 ? "Draft check · " + lines.length + " messages" : lines[0];
+          details.appendChild(summary);
+          const body = document.createElement("div");
+          body.textContent = lines.length > 1 ? m.text : "Applies only to the files checked at this point.";
+          body.style.whiteSpace = "pre-wrap";
+          details.appendChild(body);
+          details.open = lines.length > 1;
+          root.appendChild(details);
+          lastDraftSummary = summary;
+          break;
+        }
         add("info", m.text);
         break;
       case "error": {
@@ -1931,6 +1970,8 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         add("info", m.text || "(no output)");
         break;
       case "turn_end": {
+        for (const el of mcpProgress.values()) el.remove();
+        mcpProgress.clear();
         ensureAssistantHeading();
         const assistantAnnouncement = m.text || streamRaw;
         const diagnosticText = m.diagnosticText ?? m.text;

@@ -93,3 +93,29 @@ describe("MCP tools/call progress idle watchdog", () => {
     expect(client._toolProgress.size).toBe(0);
   });
 });
+
+it("binds host progress to a live call on the same server and clears it once", async () => {
+  const client = connectedClient(5000),
+    transport = pendingTransport(client);
+  const updates = [];
+  client.on("host-tool-progress", (e) => updates.push(e));
+  const result = client.callTool("srv", "read", {});
+  const send = (server, n) =>
+    client._handleToolProgress(server, {
+      progressToken: transport.params._meta.progressToken,
+      progress: n,
+      total: 4,
+      message: "private",
+    });
+  send("other", 3);
+  send("srv", 2);
+  send("srv", 2);
+  send("srv", 1);
+  transport.resolve();
+  await result;
+  send("srv", 4);
+  expect(updates).toEqual([
+    { call: 1, percent: 50, done: false },
+    { call: 1, percent: 50, done: true },
+  ]);
+});
