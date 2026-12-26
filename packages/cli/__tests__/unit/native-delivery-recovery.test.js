@@ -3705,6 +3705,16 @@ it.each(["cli", "jetbrains", "vscode"])(
       ],
     });
     expect(await recovery.checkpoint(40, 0, true)).toBeNull();
+    fs.writeFileSync(
+      absolute,
+      "firstMissing(); secondMissing(); firstMissing();\n",
+    );
+    expect(await recovery.checkpoint(40, 0, true)).toMatchObject({
+      issues: [
+        { name: "firstMissing", line: 1, column: 1 },
+        { name: "secondMissing", line: 1, column: 17 },
+      ],
+    });
     fs.writeFileSync(absolute, broken.replace("{ join }", "{ dirname, join }"));
     expect(await recovery.checkpoint(39, 0, true)).toBeNull();
     expect(await recovery.continuation(38)).toBeNull();

@@ -210,6 +210,22 @@ final class IdeUiSmokeTest {
 
             send(input, send, "journey:stream");
             waitForTranscript(transcript, "fixture stream complete #1", FIND_BUDGET);
+            waitForTranscript(transcript, "tests/draft.test.js:4:17", FIND_BUDGET);
+            ComponentFixture check = robot.find(ComponentFixture.class,
+                    Locators.byXpath("//div[@name='cc.draft.check']"), FIND_BUDGET);
+            // Dispatch the button's keyboard binding on the EDT. Opening the
+            // modal dialog must not block the remote test driver.
+            check.runJs("var target=component; javax.swing.SwingUtilities.invokeLater(function() {"
+                    + "var action=new java.awt.event.ActionEvent(target,1001,'draft');"
+                    + "target.getActionMap().get('pressed').actionPerformed(action);"
+                    + "target.getActionMap().get('released').actionPerformed(action); });", true);
+            ComponentFixture details = robot.find(ComponentFixture.class,
+                    Locators.byXpath("//div[@name='cc.draft.details']"), FIND_BUDGET);
+            String report = details.callJs("component.getText()", true);
+            if (!report.contains("tests/draft.test.js:4:1.") || !report.contains("tests/draft.test.js:4:17.")
+                    || report.contains("privateSymbol")) throw new AssertionError("Unexpected saved test details");
+            clickButton(robot.find(ComponentFixture.class,
+                    Locators.byXpath("//div[@text='Close' and @class='JButton']"), FIND_BUDGET));
             send(input, send, "/retry");
             waitForTranscript(transcript, "fixture stream complete #2", FIND_BUDGET);
 

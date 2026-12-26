@@ -182,13 +182,28 @@ function candidateCheckNotice(event) {
     ? event.issues
     : [event.firstIssue];
   const lines = new Set();
-  for (const issue of issues.slice(0, 8)) {
+  const symbols = new Map();
+  for (const issue of issues.slice(0, 64)) {
+    if (lines.size === 8) break;
     const msg = issueNotice(
       saved ? "candidate-static-preflight-checkpoint" : event.kind,
       issue,
       saved,
     );
-    if (msg) lines.add(msg);
+    if (!msg) continue;
+    // Legacy events can contain distinct symbols on the same line. Use the
+    // identifier only for deduplication. Never interpolate it into the UI.
+    if (
+      issue.code === "unbound-identifier" &&
+      typeof issue.name === "string" &&
+      /^[a-zA-Z_$][\w$]{0,63}$/u.test(issue.name)
+    ) {
+      const seen = symbols.get(msg) ?? new Set();
+      if (seen.has(issue.name)) continue;
+      seen.add(issue.name);
+      symbols.set(msg, seen);
+      lines.add(seen.size === 1 ? msg : msg + " Identifier " + seen.size + ".");
+    } else lines.add(msg);
   }
   if (
     saved &&
@@ -285,6 +300,14 @@ function issueNotice(kind, issue, saved) {
     Number.isSafeInteger(issue.line) && issue.line > 0 && issue.line <= 131072
       ? `:${issue.line}`
       : "";
+  const column =
+    line &&
+    issue.code === "unbound-identifier" &&
+    Number.isSafeInteger(issue.column) &&
+    issue.column > 0 &&
+    issue.column <= 131072
+      ? ":" + issue.column
+      : "";
   const lengths = issue.lengths;
   let explanation;
   if (
@@ -328,7 +351,7 @@ function issueNotice(kind, issue, saved) {
         pair[2] +
         ".";
   }
-  return `${saved ? "Saved test check" : "Candidate preflight"}: ${reasons[issue.code]} at ${issue.path}${line}.${explanation ? " " + explanation : ""}${detail}${saved ? "" : " Independent acceptance is pending."}`;
+  return `${saved ? "Saved test check" : "Candidate preflight"}: ${reasons[issue.code]} at ${issue.path}${line}${column}.${explanation ? " " + explanation : ""}${detail}${saved ? "" : " Independent acceptance is pending."}`;
 }
 
 function errorDiagnostic(event) {

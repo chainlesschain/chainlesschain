@@ -316,6 +316,15 @@ describe("coding-agent shell policy", () => {
     });
   });
 
+  it.each([
+    'cd "/c/work tree" && rm -rf ./build/*',
+    "cd ..; rm -f *.tmp",
+    "cd /d/work && rm -rf .",
+    "cd /c/work && git clean -fd",
+  ])("parses Git Bash targets without executing them: %s", (command) => {
+    expect(evaluateShellCommandPolicy(command).allowed).toBe(false);
+  });
+
   describe("compound commands (every segment is inspected)", () => {
     it("blocks a dangerous command smuggled after && / ; / | behind a benign segment", () => {
       for (const cmd of [

@@ -1,0 +1,281 @@
+[
+  {
+    "event": {
+      "type": "saved_test_check",
+      "issues": []
+    },
+    "locations": []
+  },
+  {
+    "event": {
+      "type": "saved_test_check",
+      "issues": [
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 1,
+          "name": "fake1"
+        }
+      ]
+    },
+    "locations": ["1"]
+  },
+  {
+    "event": {
+      "type": "saved_test_check",
+      "issues": [
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 2,
+          "name": "fake2"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 4,
+          "name": "fake4"
+        }
+      ]
+    },
+    "locations": ["2", "4"]
+  },
+  {
+    "event": {
+      "type": "saved_test_check",
+      "issues": [
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 1,
+          "name": "fake1"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 2,
+          "name": "fake2"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 3,
+          "name": "fake3"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 4,
+          "name": "fake4"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 5,
+          "name": "fake5"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 6,
+          "name": "fake6"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 7,
+          "name": "fake7"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 8,
+          "name": "fake8"
+        }
+      ]
+    },
+    "locations": ["1", "2", "3", "4", "5", "6", "7", "8"]
+  },
+  {
+    "event": {
+      "type": "saved_test_check",
+      "issues": [
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 1,
+          "name": "fake1"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 2,
+          "name": "fake2"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 3,
+          "name": "fake3"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 4,
+          "name": "fake4"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 5,
+          "name": "fake5"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 6,
+          "name": "fake6"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 7,
+          "name": "fake7"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 8,
+          "name": "fake8"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 9,
+          "name": "fake9"
+        }
+      ]
+    },
+    "locations": ["1", "2", "3", "4", "5", "6", "7", "8"]
+  },
+  {
+    "event": {
+      "type": "saved_test_check",
+      "issues": [
+        {
+          "path": "../hidden.js",
+          "code": "unbound-identifier"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 1,
+          "name": "fake1"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 2,
+          "name": "fake2"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 3,
+          "name": "fake3"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 4,
+          "name": "fake4"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 5,
+          "name": "fake5"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 6,
+          "name": "fake6"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 7,
+          "name": "fake7"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 8,
+          "name": "fake8"
+        }
+      ]
+    },
+    "locations": ["1", "2", "3", "4", "5", "6", "7", "8"]
+  },
+  {
+    "event": {
+      "type": "saved_test_check",
+      "issues": [
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 1,
+          "name": "fake1"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 1,
+          "name": "fake1"
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 1,
+          "name": "second"
+        }
+      ]
+    },
+    "locations": ["1", "1"]
+  },
+  {
+    "event": {
+      "type": "saved_test_check",
+      "issues": [
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 2,
+          "name": "fake2",
+          "column": 1
+        },
+        {
+          "path": "tests/x.test.js",
+          "code": "unbound-identifier",
+          "line": 2,
+          "name": "second",
+          "column": 17
+        }
+      ]
+    },
+    "locations": ["2:1", "2:17"]
+  },
+  {
+    "event": {
+      "type": "saved_test_check",
+      "firstIssue": {
+        "path": "tests/x.test.js",
+        "code": "unbound-identifier",
+        "line": 4,
+        "name": "fake4"
+      }
+    },
+    "locations": ["4"]
+  }
+]

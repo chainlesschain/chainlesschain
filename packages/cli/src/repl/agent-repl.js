@@ -10394,19 +10394,43 @@ async function startAgentReplInWorkspaceOwned(
       canAutoCompact()
     ) {
       const { planPendingCompaction } = await import("./pending-compaction.js");
-      const pressure = planPendingCompaction(messages, _userMsg, _compressor);
+      const { getAgentToolDefinitions } =
+        await import("../runtime/agent-core.js");
+      const pressureOptions = {
+        tools: getAgentToolDefinitions({
+          names: toolSelection.enabledToolNames,
+          disabledTools: toolSelection.disabledTools,
+          extraTools: _adhocMcp?.extraToolDefinitions,
+          exactToolNames: options.exactToolNames === true,
+        }),
+        contextWindow: getContextWindow(_curModel || model, provider, options),
+        maxOutputTokens: options.maxOutputTokens,
+      };
+      const pressure = planPendingCompaction(
+        messages,
+        _userMsg,
+        _compressor,
+        pressureOptions,
+      );
+      preTurnAttempt = pressure !== "none";
       if (pressure === "split")
         logger.warn(
           "Large input: consider splitting the prompt or attachments.",
         );
       if (pressure === "compact") {
-        preTurnAttempt = true;
         await autoCompactHistory(_curModel || model);
         if (_compactionUsageBlock || _runtimeLedgerTerminalLatch.isTripped()) {
           prompt();
           return;
         }
-        if (_compressor.shouldAutoCompact([...messages, _userMsg]))
+        if (
+          planPendingCompaction(
+            messages,
+            _userMsg,
+            _compressor,
+            pressureOptions,
+          ) !== "none"
+        )
           logger.warn(
             "Context remains large after compaction. Consider narrowing the next request.",
           );

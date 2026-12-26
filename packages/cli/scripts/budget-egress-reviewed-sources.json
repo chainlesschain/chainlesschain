@@ -528,9 +528,9 @@
     },
     {
       "path": "packages/cli/src/runtime/diagnostics.js",
-      "digest": "sha256:c4da3c1bc251fa08df544fe2d23cdce0ccab11d3df02edbbd54b5f321002243e",
+      "digest": "sha256:c1803d821b4d6ffaf26555f7ecb2d84a0bde6e0955e0b8c8f542612045c13ff1",
       "category": "LOCAL_DIAGNOSTIC",
-      "rationale": "TCP reachability diagnostics; a connection probe is not an inference request. Reviewed 2026-12-26. The optional unsupported-setting warning reads the existing local settings and exposes only a fixed message. Existing network probes are unchanged."
+      "rationale": "TCP reachability diagnostics; a connection probe is not an inference request. Reviewed 2026-12-26. The optional unsupported-setting warning reads the existing local settings and exposes only a fixed message. Existing network probes are unchanged. Assessment uses only the existing local sandbox normalizer and capability report. No execution, engine availability probe, credentials or policy paths are added to the report."
     }
   ]
 }

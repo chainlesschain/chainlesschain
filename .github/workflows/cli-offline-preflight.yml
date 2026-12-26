@@ -1,6 +1,12 @@
 name: CLI Offline Preflight
 on:
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: "macOS architecture for this offline capability probe"
+        type: choice
+        default: macos-15
+        options: [macos-15, macos-15-intel]
 permissions:
   contents: read
 jobs:
@@ -10,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2022, macos-15]
+        os: [ubuntu-24.04, windows-2022, "${{ inputs.macos_runner || 'macos-15' }}"]
     steps:
       - name: Enable Windows long paths before checkout
         if: runner.os == 'Windows'

@@ -16,6 +16,22 @@ import org.junit.jupiter.api.Test;
 /** Real JUnit 5 coverage for the pure {@link ChatEvents} layer. */
 class ChatEventsTest {
     @Test
+    @SuppressWarnings("unchecked")
+    void sharedSavedDiagnosticsKeepDistinctLocationsAndSymbols() throws Exception {
+        var fixture = java.nio.file.Path.of("../../tests/fixtures/cli-ide/saved-diagnostics.json");
+        var samples = (List<?>) MiniJson.parse(java.nio.file.Files.readString(fixture));
+        var pattern = java.util.regex.Pattern.compile("tests/x\\.test\\.js:([0-9:]+)\\.");
+        for (Object sample : samples) {
+            var row = (Map<?, ?>) sample;
+            var event = (Map<String, Object>) row.get("event");
+            var notice = ChatEvents.mapAgentEvent(event, new ChatEvents.TurnState());
+            String text = notice == null ? "" : notice.get("text").toString();
+            assertEquals(row.get("locations"), pattern.matcher(text).results().map(m -> m.group(1)).toList());
+            assertFalse(text.contains("fake") || text.contains("second") || text.contains("hidden"));
+        }
+    }
+
+    @Test
     void showsOnlyBoundedSavedTestFailureDetails() {
         var run = new LinkedHashMap<String, Object>(Map.of("status", "failed", "executed", 9,
                 "failed", 1, "firstError", "private"));

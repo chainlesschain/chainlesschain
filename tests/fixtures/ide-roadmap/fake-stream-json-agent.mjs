@@ -899,6 +899,28 @@ function handleUser(event) {
     return;
   }
 
+  if (text === "journey:stream" && turn === 1) {
+    const progress = {
+      type: "mcp_tool_progress",
+      version: 1,
+      session_id: sessionId,
+      call: 1,
+    };
+    emit({ ...progress, sequence: 2, percent: 40, done: false });
+    emit({ ...progress, sequence: 1, percent: 90, done: false });
+    emit({ ...progress, sequence: 3, percent: 40, done: true });
+    emit({ ...progress, sequence: 4, percent: 95, done: false });
+    emit({
+      type: "saved_test_check",
+      issues: [1, 17].map((column, i) => ({
+        path: "tests/draft.test.js",
+        line: 4,
+        column,
+        code: "unbound-identifier",
+        name: "privateSymbol" + i,
+      })),
+    });
+  }
   textDelta(`fixture stream part A #${turn} `);
   setTimeout(() => {
     textDelta(`fixture stream complete #${turn}`);

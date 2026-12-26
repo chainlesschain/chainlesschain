@@ -14,8 +14,52 @@ import {
   checkPort,
   checkPdhPackageIntegrity,
   diagnosticProcessInvocations,
+  sandboxPolicyChecks,
   runDiagnosticProbe,
 } from "../../src/runtime/diagnostics.js";
+
+describe("sandbox settings diagnosis", () => {
+  it("shows backend constraints without treating a planned policy as enforced", () => {
+    const checks = sandboxPolicyChecks({
+      sandbox: {
+        enabled: true,
+        engine: "docker",
+        image: "private-image",
+        filesystem: { ask: ["private-docs"], denyRead: ["private-code"] },
+      },
+    });
+    expect(checks.map((c) => c.id)).toEqual([
+      "sandbox-filesystem-ask",
+      "sandbox-policy",
+    ]);
+    expect(checks[1].ok).toBe(false);
+    expect(checks[1].detail).toContain("Backend docker.");
+    expect(checks[1].detail).toContain("filesystem.deny-read");
+    expect(JSON.stringify(checks)).not.toContain("private-");
+  });
+  it("handles disabled, managed network, conflicting and unknown settings", () => {
+    expect(sandboxPolicyChecks({})).toEqual([]);
+    expect(
+      sandboxPolicyChecks({ sandbox: { filesystem: { ask: [] } } })[1].detail,
+    ).toContain("disabled");
+    expect(
+      sandboxPolicyChecks({
+        sandbox: { enabled: true, network: true },
+        managedSandbox: { network: false },
+      })[0].detail,
+    ).toContain("network.none");
+    expect(
+      sandboxPolicyChecks({
+        sandbox: { enabled: false, requireSandbox: true },
+      })[0].ok,
+    ).toBe(false);
+    const unknown = sandboxPolicyChecks({
+      sandbox: { enabled: true, engine: "private-engine" },
+    });
+    expect(unknown[0].ok).toBe(false);
+    expect(unknown[0].detail).not.toContain("private-engine");
+  });
+});
 
 describe("diagnostics process probes", () => {
   it("selects shell-free npm and Git invocations", () => {

@@ -100,6 +100,7 @@ function inspectSource(source, file, imports) {
     nodejsScope: sourceType === "script",
   });
   const issues = new Map();
+  const columns = new Map();
   for (const { identifier } of globalScope.through) {
     const { name, loc } = identifier;
     if (parser.vitestRequires.has(identifier)) {
@@ -110,6 +111,7 @@ function inspectSource(source, file, imports) {
       /^[a-zA-Z_$][\w$]{0,63}$/u.test(name)
     ) {
       if (!issues.has(name)) {
+        columns.set(name, loc.start.column + 1);
         issues.set(name, {
           code: "unbound-identifier",
           name,
@@ -119,7 +121,22 @@ function inspectSource(source, file, imports) {
     }
     if (issues.size === MAX_ISSUES) break;
   }
-  return [...issues.values()];
+  // Only add a column where multiple unresolved symbols share a line.
+  // Older consumers continue to receive the usual line-only diagnostic.
+  const findings = [...issues.values()];
+  for (const issue of findings) {
+    if (
+      issue.name &&
+      findings.some(
+        (other) =>
+          other !== issue &&
+          other.code === issue.code &&
+          other.line === issue.line,
+      )
+    )
+      issue.column = columns.get(issue.name);
+  }
+  return findings;
 }
 
 /**

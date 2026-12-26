@@ -1399,6 +1399,41 @@ async function drivePhase(
         45_000,
         signal,
       );
+      const draft =
+        "[...document.querySelectorAll('details')].find(d => d.textContent.includes('tests/draft.test.js:4:17'))";
+      await waitForDom(
+        client,
+        `(() => {
+        const d=${draft};
+        return d?.open && d.textContent.includes('tests/draft.test.js:4:1.') &&
+          !d.textContent.includes("privateSymbol") && !document.body.innerText.includes("MCP #1");
+      })()`,
+        "two draft locations and no stale progress",
+        15000,
+        signal,
+      );
+      if (workbenchClient)
+        for (const open of [false, true]) {
+          await client.evaluate(`(${draft}).querySelector("summary").focus()`);
+          const key = {
+            key: "Enter",
+            code: "Enter",
+            windowsVirtualKeyCode: 13,
+            nativeVirtualKeyCode: 13,
+          };
+          for (const type of ["keyDown", "keyUp"])
+            await workbenchClient.send("Input.dispatchKeyEvent", {
+              type,
+              ...key,
+            });
+          await waitForDom(
+            client,
+            `(${draft})?.open === ${open}`,
+            "keyboard draft disclosure",
+            5000,
+            signal,
+          );
+        }
     });
     await step("retry", async () => {
       await sendComposer(client, "/retry");

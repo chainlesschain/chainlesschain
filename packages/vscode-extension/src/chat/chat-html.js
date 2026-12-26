@@ -384,6 +384,10 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
     document, renderMarkdown: mdLite, decorate: decorateCodeBlocks, follow: followTranscript,
   });
   const mcpProgress = new Map();
+  function clearMcpProgress() {
+    for (const el of mcpProgress.values()) el.remove();
+    mcpProgress.clear();
+  }
   let lastDraftSummary;
   function expireDraftSummary() {
     if (lastDraftSummary) lastDraftSummary.textContent += " · prior draft";
@@ -1650,6 +1654,8 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         if (m.replaceView || m.earlier) {
           cancelStreamFrame();
           transcriptReconciler.reset();
+          clearMcpProgress();
+          lastDraftSummary = null;
           log.textContent = "";
           streamEl = null;
           streamRaw = "";
@@ -1712,6 +1718,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         break;
       }
       case "init":
+        clearMcpProgress();
         expireDraftSummary();
         updateStatus(m.model ? (m.provider + " · " + m.model) : "connected");
         if (m.savedTasks) add("info", m.savedTasks);
@@ -1772,7 +1779,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         break;
       }
       case "tool_done":
-        if (!m.isError && ["write_file","edit_file","apply_patch"].includes(m.tool)) expireDraftSummary();
+        if (!m.isError && ["write_file","edit_file","edit_file_hashed","apply_patch"].includes(m.tool)) expireDraftSummary();
         if (m.isError) {
           const toolError = "✗ " + m.tool + " failed" +
             (m.errorCode ? " [" + m.errorCode + "]" : "") +
@@ -1970,8 +1977,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         add("info", m.text || "(no output)");
         break;
       case "turn_end": {
-        for (const el of mcpProgress.values()) el.remove();
-        mcpProgress.clear();
+        clearMcpProgress();
         ensureAssistantHeading();
         const assistantAnnouncement = m.text || streamRaw;
         const diagnosticText = m.diagnosticText ?? m.text;
@@ -2088,6 +2094,8 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         updateStatus("error");
         break;
       case "exited":
+        clearMcpProgress();
+        expireDraftSummary();
         add("info", "agent exited (code " + m.code + ") — next message restarts it");
         log.setAttribute("aria-busy", "false");
         updateStatus("stopped");
@@ -2253,6 +2261,8 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         add("mono", String(m.text || ""));
         break;
       case "reset":
+        clearMcpProgress();
+        lastDraftSummary = null;
         followBottom = true;
         transcriptReconciler.reset();
         cancelStreamFrame(); // drop a pending render — the log is being cleared

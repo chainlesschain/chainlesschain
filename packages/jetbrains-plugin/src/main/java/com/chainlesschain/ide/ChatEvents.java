@@ -203,9 +203,17 @@ public final class ChatEvents {
         List<?> issues = event.get("issues") instanceof List<?> list ? list
                 : saved && event.get("firstIssue") != null ? List.of(event.get("firstIssue")) : List.of();
         Set<String> lines = new java.util.LinkedHashSet<>();
-        for (Object raw : issues.subList(0, Math.min(issues.size(), 8))) {
+        Map<String, Set<String>> symbols = new LinkedHashMap<>();
+        for (Object raw : issues.subList(0, Math.min(issues.size(), 64))) {
+            if (lines.size() == 8) break;
             String notice = issueNotice(raw, saved);
-            if (notice != null) lines.add(notice);
+            if (notice == null) continue;
+            if (raw instanceof Map<?, ?> issue && "unbound-identifier".equals(issue.get("code"))
+                    && issue.get("name") instanceof String name && name.matches("[a-zA-Z_$][a-zA-Z0-9_$]{0,63}")) {
+                var seen = symbols.computeIfAbsent(notice, unused -> new java.util.HashSet<>());
+                if (!seen.add(name)) continue;
+                lines.add(seen.size() == 1 ? notice : notice + " Identifier " + seen.size() + ".");
+            } else lines.add(notice);
         }
         if (saved && event.get("testExecution") instanceof String status &&
                 Set.of("passed", "failed", "unverified", "denied", "workspace-changed",
@@ -256,6 +264,9 @@ public final class ChatEvents {
         if (reason == null) return null;
         String line = issue.get("line") instanceof Number n && n.doubleValue() == n.intValue()
                 && n.intValue() > 0 && n.intValue() <= 131072 ? ":" + n.intValue() : "";
+        if (!line.isEmpty() && "unbound-identifier".equals(code) && issue.get("column") instanceof Number column
+                && isCount(column) && column.intValue() > 0 && column.longValue() <= 131072)
+            line += ":" + column.intValue();
         String detail = "";
         if ("missing-named-export".equals(code) && issue.get("name") instanceof String name
                 && name.matches("[A-Za-z_$][A-Za-z0-9_$]{0,127}")

@@ -17,6 +17,10 @@ import { join as pathJoin } from "node:path";
 import { createRequire } from "node:module";
 import { createConnection } from "node:net";
 import semver from "semver";
+import {
+  assessAgentSandboxCapabilities,
+  normalizeAgentSandboxMode,
+} from "../lib/agent-sandbox.js";
 
 import { MIN_NODE_VERSION, DEFAULT_PORTS, VERSION } from "../constants.js";
 import { getHomeDir, getConfigPath, getBinDir } from "../lib/paths.js";
@@ -135,6 +139,64 @@ export function checkPdhPackageIntegrity(deps = {}) {
   }
 }
 
+// A plan for the current directory without CLI overrides. Only report the
+// backend and capability IDs, never configured paths, images or domains.
+export function sandboxPolicyChecks(settings, cwd = process.cwd()) {
+  const checks = [];
+  const config = settings.sandbox;
+  if (!config) return checks;
+  if (config.filesystem?.ask !== undefined)
+    checks.push({
+      id: "sandbox-filesystem-ask",
+      name: "sandbox.filesystem.ask",
+      optional: true,
+      ok: false,
+      detail:
+        "Unsupported setting. These paths do not trigger approval. Review the active sandbox read/write and command permission rules.",
+    });
+  const check = {
+    id: "sandbox-policy",
+    name: "Configured agent sandbox",
+    optional: true,
+  };
+  try {
+    const sandbox = normalizeAgentSandboxMode(undefined, undefined, {
+      cwd,
+      settings: config,
+      managedSettings: settings.managedSandbox,
+    });
+    const report = assessAgentSandboxCapabilities(sandbox);
+    const engine = report.backend.engine;
+    const backend = !sandbox
+      ? "disabled"
+      : ["docker", "docker-egress", "bubblewrap"].includes(engine)
+        ? engine
+        : "unsupported";
+    const ids = (rows) => rows.map((row) => row.id).join(", ") || "none";
+    checks.push({
+      ...check,
+      ok: report.unsupported.length === 0,
+      detail: sandbox
+        ? "Backend " +
+          backend +
+          ". Enforceable rules: " +
+          ids(report.enforceable) +
+          ". Unsupported rules: " +
+          ids(report.unsupported) +
+          ". Configuration only. No sandbox command was run."
+        : "Agent sandbox disabled. No sandbox rules applied by default.",
+    });
+  } catch {
+    checks.push({
+      ...check,
+      ok: false,
+      detail:
+        "Invalid sandbox configuration. Check managed and project settings.",
+    });
+  }
+  return checks;
+}
+
 /**
  * Collect a machine-readable doctor report.
  *
@@ -154,15 +216,7 @@ export async function collectDoctorReport() {
   const invocations = diagnosticProcessInvocations();
   const { loadSettingsConfig } = await import("../lib/settings-loader.cjs");
   const settings = loadSettingsConfig({ cwd: process.cwd() });
-  if (settings.sandbox?.filesystem?.ask !== undefined)
-    checks.push({
-      id: "sandbox-filesystem-ask",
-      name: "sandbox.filesystem.ask",
-      optional: true,
-      ok: false,
-      detail:
-        "Unsupported setting. These paths do not trigger approval. Review the active sandbox read/write and command permission rules.",
-    });
+  checks.push(...sandboxPolicyChecks(settings));
 
   // Node.js
   const nodeVersion = process.versions.node;

@@ -350,10 +350,12 @@ final class ConversationView {
         inputStatus.add(modeLabel);
         inputStatus.add(drafts.label());
         inputStatus.add(mcpStatus);
+        draftCheck.setName("cc.draft.check");
         draftCheck.setVisible(false);
         draftCheck.addActionListener(e -> {
             if (draftReport == null || project.isDisposed()) return;
             var report = new javax.swing.JTextArea(draftReport);
+            report.setName("cc.draft.details");
             report.setEditable(false);
             report.setLineWrap(true);
             report.setWrapStyleWord(true);
@@ -2448,6 +2450,9 @@ final class ConversationView {
             // the stopped banner cannot finalize its assistant span first.
             ApplicationManager.getApplication().invokeLater(() -> {
                 if (disposed || sessionGeneration != generation) return;
+                mcpProgress.clear();
+                mcpStatus.setText("");
+                expireDraftCheck();
                 questions.detach("Agent exited; saved answers require review");
                 conv.modeState.exited(generation, code);
                 refreshModeStatus();
@@ -2502,8 +2507,8 @@ final class ConversationView {
             return;
         }
         if ("turn_end".equals(kind) || "init".equals(kind)) {
-            draftReport = null;
-            draftCheck.setVisible(false);
+            // Keep the last report accessible after a normal turn completes.
+            if ("init".equals(kind)) expireDraftCheck();
             mcpProgress.clear();
             mcpStatus.setText("");
         }
@@ -2525,7 +2530,7 @@ final class ConversationView {
         } else if ("tool_done".equals(kind)) {
             boolean toolError = Boolean.TRUE.equals(ui.get("isError"));
             String toolLabel = String.valueOf(ui.get("tool"));
-            if (!toolError && java.util.Set.of("write_file","edit_file","apply_patch").contains(toolLabel))
+            if (!toolError && java.util.Set.of("write_file","edit_file","edit_file_hashed","apply_patch").contains(toolLabel))
                 expireDraftCheck();
             if (toolError) {
                 String code = (String) ui.getOrDefault("errorCode", "");
