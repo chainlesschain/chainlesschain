@@ -1,0 +1,631 @@
+{
+  "runId": 52024703070,
+  "artifactId": 17951380352,
+  "planDigest": "sha256:00ed3f7df050093087505b16bb7d6724a59b36624d8c8a0ccc39057db8f58eb8",
+  "packageSetDigest": "sha256:cad5b13cfeb6af0447ac239a3a7e309d60d19d002d535880ed82b74f24f796fb",
+  "reason": "经授权由 Linux 或 Windows 承接 macOS 槽位。沿用原样本 ID 和原生入口，每个槽位只计一次。",
+  "substitutions": [
+    {
+      "originalSampleId": "verify-07",
+      "replacementSampleId": "verify-07",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "cli",
+      "arch": "x64"
+    },
+    {
+      "originalSampleId": "verify-08",
+      "replacementSampleId": "verify-08",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "vscode",
+      "arch": "x64"
+    },
+    {
+      "originalSampleId": "verify-09",
+      "replacementSampleId": "verify-09",
+      "plannedPlatform": "darwin",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "arch": "x64"
+    },
+    {
+      "originalSampleId": "verify-16",
+      "replacementSampleId": "verify-16",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "cli",
+      "arch": "x64"
+    },
+    {
+      "originalSampleId": "verify-17",
+      "replacementSampleId": "verify-17",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "vscode",
+      "arch": "x64"
+    },
+    {
+      "originalSampleId": "verify-18",
+      "replacementSampleId": "verify-18",
+      "plannedPlatform": "darwin",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "arch": "x64"
+    },
+    {
+      "originalSampleId": "verify-25",
+      "replacementSampleId": "verify-25",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "cli",
+      "arch": "x64"
+    },
+    {
+      "originalSampleId": "verify-26",
+      "replacementSampleId": "verify-26",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "vscode",
+      "arch": "x64"
+    },
+    {
+      "originalSampleId": "verify-27",
+      "replacementSampleId": "verify-27",
+      "plannedPlatform": "darwin",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "arch": "x64"
+    },
+    {
+      "originalSampleId": "verify-34",
+      "replacementSampleId": "verify-34",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "cli",
+      "arch": "x64"
+    },
+    {
+      "originalSampleId": "verify-35",
+      "replacementSampleId": "verify-35",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "vscode",
+      "arch": "x64"
+    },
+    {
+      "originalSampleId": "verify-36",
+      "replacementSampleId": "verify-36",
+      "plannedPlatform": "darwin",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "arch": "x64"
+    },
+    {
+      "originalSampleId": "first-run-darwin-cli",
+      "replacementSampleId": "first-run-darwin-cli",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "cli",
+      "arch": "x64"
+    },
+    {
+      "originalSampleId": "first-run-darwin-vscode",
+      "replacementSampleId": "first-run-darwin-vscode",
+      "plannedPlatform": "darwin",
+      "platform": "linux",
+      "entry": "vscode",
+      "arch": "x64"
+    },
+    {
+      "originalSampleId": "first-run-darwin-jetbrains",
+      "replacementSampleId": "first-run-darwin-jetbrains",
+      "plannedPlatform": "darwin",
+      "platform": "win32",
+      "entry": "jetbrains",
+      "arch": "x64"
+    }
+  ],
+  "attempts": [
+    {
+      "sampleId": "verify-01",
+      "group": "win32-cli",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:85fcae2d4d9407ded0432d5da00e3c5d1bed5d1ae8842090e20bf2b88b76a4ad"
+    },
+    {
+      "sampleId": "verify-02",
+      "group": "win32-vscode",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:6a612d54ac9e446e6c64d0283b13e24aa20529ae70bdb2ebda13d3bc499b4bc4"
+    },
+    {
+      "sampleId": "verify-03",
+      "group": "win32-jetbrains",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:fdf3ae063df19df46c4ffcdabdca1b5b6a60aed5aeb9f33c2fd0d96e6a31027f"
+    },
+    {
+      "sampleId": "verify-04",
+      "group": "linux-cli",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:974badd000090207790c78b58978ba98009a8322f69ba2560bff66f8e17fd643"
+    },
+    {
+      "sampleId": "verify-05",
+      "group": "linux-vscode",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:86311df4334098b8067de54c60aea836b5322ad2a098ec165623624ed4cab94a"
+    },
+    {
+      "sampleId": "verify-06",
+      "group": "linux-jetbrains",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:888887f6e516cae11cc03f39b6fae60c42e02351b8cc04d3fcbc0137bebecdcc"
+    },
+    {
+      "sampleId": "verify-07",
+      "group": "linux-cli",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:be2d021e98309134243a8d0b6a4468af54a4f9857d396bcd772d53f5be70e89e"
+    },
+    {
+      "sampleId": "verify-08",
+      "group": "linux-vscode",
+      "round": 0,
+      "outcome": "unresolved",
+      "checkReceiptDigest": "sha256:8823468a2e0d6f2f6fdf5bcf5f1975d3b6630b40e2785da226cf6a8007cbbd55"
+    },
+    {
+      "sampleId": "verify-09",
+      "group": "win32-jetbrains",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:055279e7bfc3b6933fd3270ab2f578832eb509ef5a390f64ce65404689f69308"
+    },
+    {
+      "sampleId": "verify-10",
+      "group": "win32-cli",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:c627d1c53b93130a11f608858372838a1b02b0cff72893666c05c5130f1a5b6a"
+    },
+    {
+      "sampleId": "verify-11",
+      "group": "win32-vscode",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:9a3e6bfa388b61be450c63d8d359f5f31cd3a7948f31b26e9d3310d7c0640770"
+    },
+    {
+      "sampleId": "verify-12",
+      "group": "win32-jetbrains",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:277e7ffa6a1dac27fb402a4a267c3a824df22676e96ef0b5f1d95111b77de650"
+    },
+    {
+      "sampleId": "verify-13",
+      "group": "linux-cli",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:bc89a20792a2184e3a9cab2df35c3ab2dd46d751fb64099aaf40e879e3266be1"
+    },
+    {
+      "sampleId": "verify-14",
+      "group": "linux-vscode",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:93c6036e869bf8bb6c901a082071d5b5c8f958a2147ec63396c9adf945e9acf0"
+    },
+    {
+      "sampleId": "verify-15",
+      "group": "linux-jetbrains",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:7ed08c42057b1faac8676ab1e86613fdc5087ef643b6fd78ac3ee08a0bac5317"
+    },
+    {
+      "sampleId": "verify-16",
+      "group": "linux-cli",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:2482e7e0a6565fc19ea3a86afe0402037e0a5849f14fc7878a93b0fb2a75d9ae"
+    },
+    {
+      "sampleId": "verify-17",
+      "group": "linux-vscode",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:d78d469a174f172ea1f2e71e5c739580f8ce3594938de213af80a82439c1cbf2"
+    },
+    {
+      "sampleId": "verify-18",
+      "group": "win32-jetbrains",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:c709759a8a11e025d4dade2ea4d94922c0b57b8634e8ffd5a2b56b1456fdc83f"
+    },
+    {
+      "sampleId": "verify-19",
+      "group": "win32-cli",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:71db1064b6ae8ebf6a80239fc9b2a34535b617a6a06d68829c9d6cbf71af78db"
+    },
+    {
+      "sampleId": "verify-20",
+      "group": "win32-vscode",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:aca9fcc2d59eddcde7df7ed6c8f6305b13e8c2c44e9f996cbacca053c6ade758"
+    },
+    {
+      "sampleId": "verify-21",
+      "group": "win32-jetbrains",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:282f95aff238144e7ac017cfbaa6e069a0037ba4b6406d72586eec807eca7d5a"
+    },
+    {
+      "sampleId": "verify-22",
+      "group": "linux-cli",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:1b013eed835ed6c67f9c023b85ab15f17e5aa0700f3770e40dae023fa7ed1451"
+    },
+    {
+      "sampleId": "verify-23",
+      "group": "linux-vscode",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:9884515421109af174aed5ba6b7c1a8b09831628e3daf0605d40f8e1b796458d"
+    },
+    {
+      "sampleId": "verify-24",
+      "group": "linux-jetbrains",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:3a1cb8bae81c80bef9d86b5f8f2934ac76704e8198badcb00dfab9dd4c855cb0"
+    },
+    {
+      "sampleId": "verify-25",
+      "group": "linux-cli",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:cb07e93ca7b51e5f0284bca068cf8a80db96d2276c408efcec4e956524f8ebcd"
+    },
+    {
+      "sampleId": "verify-26",
+      "group": "linux-vscode",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:7974c3c955e4f358127e863b4f1b5f09e6c365230dcd53b297cacac94254b73d"
+    },
+    {
+      "sampleId": "verify-27",
+      "group": "win32-jetbrains",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:a8df09c1a74ce1e92767a2f0740a100fd3608661e38847487eea6a30572aeee5"
+    },
+    {
+      "sampleId": "verify-28",
+      "group": "win32-cli",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:0ddbc38841c5345aeb9b8d19f4821bfc29e743f06f63c208310cfbcf6e559782"
+    },
+    {
+      "sampleId": "verify-29",
+      "group": "win32-vscode",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:c92b846e186bfc158d202e58b6b3ba380ada81cde24fae370232740c2b5979ec"
+    },
+    {
+      "sampleId": "verify-30",
+      "group": "win32-jetbrains",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:44a797259b78a65754a9e4a5cf7f23b4642f28d882bc981ac0efc2e7beeffe6b"
+    },
+    {
+      "sampleId": "verify-31",
+      "group": "linux-cli",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:e696bc6dbf6b690af88f1b1d9b97b280d21004fbe99149f874165ee74da18948"
+    },
+    {
+      "sampleId": "verify-32",
+      "group": "linux-vscode",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:1794272821707ad45c42b7d66ab447d80cd31c63844afd4b8deb117614bf526b"
+    },
+    {
+      "sampleId": "verify-33",
+      "group": "linux-jetbrains",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:3df2e87c903e57dfe0161e552fde7e0100571ecbe5e06c23126617c8ff6c6f3e"
+    },
+    {
+      "sampleId": "verify-34",
+      "group": "linux-cli",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:48ab8b9276aa72cbf61b7a53b095b2483f0820e4777916fe9519943f408a6dae"
+    },
+    {
+      "sampleId": "verify-35",
+      "group": "linux-vscode",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:8f1f4ebc2798a77dca4523db6cc721cbcb223a4b901228e466c3bee3d1786cc2"
+    },
+    {
+      "sampleId": "verify-36",
+      "group": "win32-jetbrains",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:672c5b57bdf8ac8f52c8b31738085f3b0fcbf99e83c84090b86be6e8f67915a4"
+    },
+    {
+      "sampleId": "first-run-win32-cli",
+      "group": "win32-cli",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:fb8a5fa33f995626fd9d2c45a04684d94badc1cb461a8ec1036c59c88ab7a37e"
+    },
+    {
+      "sampleId": "first-run-win32-vscode",
+      "group": "win32-vscode",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:cd74723c8cc6af9f2f36e1ac0169ecad8865523f1a736104ad5094d6c1a66e32"
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "group": "win32-jetbrains",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:c9b69e0709799e1989b0097ff2bac223d32b1591abefa1fda4c83f2d1ff734a6"
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "group": "linux-cli",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:568686059bef8e859588c438e83f915a1488c40ddfe25d0b401c2b7e2e5375b9"
+    },
+    {
+      "sampleId": "first-run-linux-vscode",
+      "group": "linux-vscode",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:e0d6fbacfd9d35ce1253906fd0e50265a91b8b960c2556e9adb0cc4cf99e4608"
+    },
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "group": "linux-jetbrains",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:4cd12e8968bbd920b54003afb5babf4f6330301b717dfd208d0563600290334f"
+    },
+    {
+      "sampleId": "first-run-darwin-cli",
+      "group": "linux-cli",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:1d4ff99335c192dd39a4f75a4b93020135a6020faae1d1cab38cd63a4b8e961e"
+    },
+    {
+      "sampleId": "first-run-darwin-vscode",
+      "group": "linux-vscode",
+      "round": 0,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:99443f6a4336de173112f7947b3b22797d480d65105ecbd73ef7a7210e8f1bf3"
+    },
+    {
+      "sampleId": "first-run-darwin-jetbrains",
+      "group": "win32-jetbrains",
+      "round": 0,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:286bbd2e6b82c7b1b2f2eec3e9ef2e7b321e8e81f34b7b01b2a0b08b71ec1ca3"
+    },
+    {
+      "sampleId": "verify-02",
+      "group": "win32-vscode",
+      "round": 1,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:76e33416be0adf012397d889bb419eae4ea8f3cfe0e7ac860bdab64f698f1ed1"
+    },
+    {
+      "sampleId": "verify-03",
+      "group": "win32-jetbrains",
+      "round": 1,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:55f3ca91c4ef035806bc4bb050d9d65ecbe596a0e81f453f7601ef24cad90100"
+    },
+    {
+      "sampleId": "verify-04",
+      "group": "linux-cli",
+      "round": 1,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:d11267fb52b48322c63933a54564303420f4ced3bf221ad9a51648e1e581527f"
+    },
+    {
+      "sampleId": "verify-06",
+      "group": "linux-jetbrains",
+      "round": 1,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:d09bf7ac95ac1fa2d84d904474254171e94a6401168e4b48e128bf99919de192"
+    },
+    {
+      "sampleId": "verify-09",
+      "group": "win32-jetbrains",
+      "round": 1,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:663f04a5b80f7359706653fb8706fd93b4bfc53f87ff3f089e762951ac1d1960"
+    },
+    {
+      "sampleId": "verify-10",
+      "group": "win32-cli",
+      "round": 1,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:7abda425fffccd5497597cdefee064cc229ad4faa8ce0ac8d5cf658f5d4ca40c"
+    },
+    {
+      "sampleId": "verify-19",
+      "group": "win32-cli",
+      "round": 1,
+      "outcome": "external",
+      "checkReceiptDigest": null,
+      "setupReceiptDigest": "sha256:97a53f9c35b6442b84131caf0510327d1bbd58a6a813b8603660a84f528d1fcb",
+      "generationFailure": "DIAGNOSTIC_TIMEOUT_USAGE_UNKNOWN",
+      "generationFailureStage": "provider_request"
+    },
+    {
+      "sampleId": "verify-21",
+      "group": "win32-jetbrains",
+      "round": 1,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:5df944977016a0e98f0e0585304e658b01a6780d3a1b6bd290c7aa259fa94a68"
+    },
+    {
+      "sampleId": "verify-27",
+      "group": "win32-jetbrains",
+      "round": 1,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:f47ef831785bafab34beecb189f1330f0473318d9ef0176af16c26ab454707f5"
+    },
+    {
+      "sampleId": "verify-28",
+      "group": "win32-cli",
+      "round": 1,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:8c2371b3c1aa0f4b1cb7e8a22c603396ae00e6b02d02ac4726718588188ed4e6"
+    },
+    {
+      "sampleId": "verify-30",
+      "group": "win32-jetbrains",
+      "round": 1,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:88cda34bcb767d67181fc477e0c19ffb725472963fad2c63de45f2b251b4219f"
+    },
+    {
+      "sampleId": "verify-36",
+      "group": "win32-jetbrains",
+      "round": 1,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:aa3dc4c2118081f07d1e5138517f3e26e8b73779c8877bf63ce27c41215bd224"
+    },
+    {
+      "sampleId": "first-run-win32-vscode",
+      "group": "win32-vscode",
+      "round": 1,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:d5ef3d8ced5db53478983f6e592e47dfcba97be6f6001fbef1be7dd2e40ae833"
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "group": "win32-jetbrains",
+      "round": 1,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:ae4cb6a196bd40892fffb5edecd3411275672d0455603f6ac27aaba9c0855022"
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "group": "linux-cli",
+      "round": 1,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:d4dd5a7a9464b62b5840866e77d2a511aaa3105984c56ab03dff7e7fc40fe6cc"
+    },
+    {
+      "sampleId": "first-run-linux-jetbrains",
+      "group": "linux-jetbrains",
+      "round": 1,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:c240d2f6d82fea3a8fd19efd152f5c816ec1e9dcb1cba2290a6ec0ae04420ca9"
+    },
+    {
+      "sampleId": "first-run-darwin-jetbrains",
+      "group": "win32-jetbrains",
+      "round": 1,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:0022c53169f16dae63269d62d0cb483a444e1eee4914178545ff3eae5abb2bbc"
+    },
+    {
+      "sampleId": "verify-03",
+      "group": "win32-jetbrains",
+      "round": 2,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:3f64ded4d2491f695d69106ab1432f23fea2e7c7c3501f39e863887859f0cb93"
+    },
+    {
+      "sampleId": "verify-04",
+      "group": "linux-cli",
+      "round": 2,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:d6e7a81352af00c485a9ef30fb31bc3e81bb58bf5be92c76a28e8dacb5f25d9f"
+    },
+    {
+      "sampleId": "verify-28",
+      "group": "win32-cli",
+      "round": 2,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:192e9db5309d352d0f28f547b477883cb1d2c83e5af2f9779dee65c064aab8f7"
+    },
+    {
+      "sampleId": "verify-36",
+      "group": "win32-jetbrains",
+      "round": 2,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:424f3460b3f178e4731e42c6291544547dce5afc5568883c921b02dd6b16371a"
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "group": "win32-jetbrains",
+      "round": 2,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:eebc6832875f0c2ada6642448c368316f93ca805ff82fcbae16290c9b719a2a3"
+    },
+    {
+      "sampleId": "first-run-linux-cli",
+      "group": "linux-cli",
+      "round": 2,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:36790e8c4ab23275d639e64d3bc84378f5791d77b320ea6f66d7ca00eaa76688"
+    },
+    {
+      "sampleId": "verify-04",
+      "group": "linux-cli",
+      "round": 3,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:3519aed4c638907330a300c5de583bcbe453947fff09225d09fcb56a55a259ff"
+    },
+    {
+      "sampleId": "verify-28",
+      "group": "win32-cli",
+      "round": 3,
+      "outcome": "passed",
+      "checkReceiptDigest": "sha256:d5593c47d9ea7d1e607ce3d482702ff2d58221c03f1f7895674f43aee70385af"
+    },
+    {
+      "sampleId": "first-run-win32-jetbrains",
+      "group": "win32-jetbrains",
+      "round": 3,
+      "outcome": "failed",
+      "checkReceiptDigest": "sha256:186be1974f6b7c08a892976854bb1c8fa728136ca716a13843258294f9cb2da6"
+    }
+  ]
+}

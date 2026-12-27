@@ -1,0 +1,203 @@
+{
+  "schema": "chainlesschain.native-package-set/v1",
+  "resolvedAt": "2026-12-27T07:12:52.653Z",
+  "versions": {
+    "cli": "0.166.199",
+    "vscode": "0.37.235",
+    "jetbrains": "0.4.249",
+    "vscodeHost": "1.132.0",
+    "jetbrainsHost": "2025.2"
+  },
+  "nativeDeliveryRecovery": "native-delivery-recovery-v8",
+  "cohort": {
+    "id": "lk-sol62-36plus9-provider-context-unattended-v1",
+    "provider": "lk",
+    "model": "gpt-6.2-sol",
+    "endpoint": "https://api.vv666.ai/v1/chat/completions",
+    "executionId": "lk-sol62-bfc2-36plus9-provider-context-v10",
+    "taskEdition": "native-maintenance-36plus9/v2",
+    "taskReviewDigest": "sha256:15c3b5231839dd66849974bb81caf880acc0fcaf2296bbac9b3068f743331e0e",
+    "projectCommit": "d0492cec29d408f874aa3e2b8cd42417145d9503",
+    "parentProjectCommit": "b2aa3aba082873570e85dce39b00754e5504ff37",
+    "projectSelection": "docs/research/cli/verify01-project-revisions/2026-12-27-lk-d049-task-edition-2-errata-26.json",
+    "samples": 45,
+    "ordinaryTasks": 36,
+    "independentFirstRuns": 9,
+    "historicalScoresUnchanged": true,
+    "formalObservation": false,
+    "taskErrata": "native-maintenance-36plus9/v2-errata-26"
+  },
+  "lkFollowup": {
+    "id": "lk-sol62-36plus9-provider-context-unattended-v1",
+    "baselineRunId": 46228995428,
+    "baselineSource": "f23fe0c07e06866d93b1f9f89c92987c0f27040f",
+    "promptPolicy": "source-verified-candidate-repair-v12",
+    "budgets": {
+      "modelTurns": 0,
+      "physicalRequests": 72,
+      "outputTokens": 10240,
+      "ordinaryDeadlineMs": 3600000,
+      "firstRunDeadlineMs": 5400000,
+      "providerRetries": 1
+    },
+    "maxCandidateCorrections": 3,
+    "failureFeedbackPolicy": "public-failure-callsites-v3"
+  },
+  "diagnosticExecution": {
+    "contextPolicy": "provider"
+  },
+  "prepublication": {
+    "schema": "chainlesschain.verify01-prerelease-package-set/v1",
+    "distribution": "prerelease-actions-artifact",
+    "repository": "longfa/chainlesschain",
+    "workflow": ".github/workflows/verify01-prerelease-packages.yml",
+    "sourceCommit": "bfc2b24a385323aacc8456b9f970df14a4ab2bfc",
+    "runId": 52070871033,
+    "artifactId": 17961591944,
+    "artifactName": "verify01-prerelease-packages-bfc2b24a385323aacc8456b9f970df14a4ab2bfc",
+    "artifactDigest": "sha256:389280fe3349238a0889b1ec5563924c2be6a96dcd14b38ff3f2cf5f8aabc247",
+    "files": {
+      "cli": {
+        "file": "chainlesschain-0.166.199.tgz",
+        "digest": "sha256:78cf3cdb08bb65ba4c374d18c42724d72023bb12fdbef47a4c4dbec24eeba4cc",
+        "integrity": "sha512-I+ArEU6iGoYXgQklKZRIlv7GzJWitxsYCtZ4fe8CHOZ6Jt5cGlKjfV4iXScv4IChdPTIxCPNUEK9Yts9rfR1QA==",
+        "bytes": 9859192
+      },
+      "vscode": {
+        "file": "chainlesschain-ide-0.37.235.vsix",
+        "digest": "sha256:1e038c696ad55cceb7a67c62b4d7ce66acaadc544c425dd58dcb8202a99c83cc",
+        "integrity": "sha512-myGv7n2vXL65S2hlv4bDL8ceRERC6evVWt89VQfY10orzg7X6ObJZva3uyveV6ulbL56jO2wQ+nBFAolXxYMBA==",
+        "bytes": 814209
+      },
+      "jetbrains": {
+        "file": "chainlesschain-ide-bridge-0.4.249.zip",
+        "digest": "sha256:82b2b5d9ef8af9ea1afbcc1bb9ffb48732b39dbbfa5910ff7070366456b43005",
+        "integrity": "sha512-JgoQjYqqCnshSJI68WvdGfL4d3y3iAQBwH3pB1E8mgjlaV0olg+jnjfNv7CkYdjHKd+oUCMALOICbsnM9d6T8Q==",
+        "bytes": 1674749
+      }
+    },
+    "cliSourceFiles": [
+      {
+        "file": "bin/chainlesschain.js",
+        "digest": "sha256:32339064da330222d3f1129c201a5e9473441ed3d12b4758193696d3c3565547"
+      },
+      {
+        "file": "src/commands/agent.js",
+        "digest": "sha256:f5f518507db77f1cd39d96b1d7a58f1ef523751b16b33a53678c16de48703def"
+      },
+      {
+        "file": "src/runtime/agent-core.js",
+        "digest": "sha256:cd2f96c8694c1a73dde6bdb40cba1a31fe5ab91c2bb9288d0dc61b79c9cb17ce"
+      },
+      {
+        "file": "src/runtime/coding-agent-contract-shared.cjs",
+        "digest": "sha256:94c7d7344fae2da621b8f596806ebc0222d562523565488f44765869d9fbc716"
+      },
+      {
+        "file": "src/lib/read-file-loop-guard.js",
+        "digest": "sha256:c082a5c14ec5656880fa153c60674d0475047e84895b8d086d822007cce5b6ca"
+      },
+      {
+        "file": "src/lib/read-file-page.js",
+        "digest": "sha256:8eccc50e4ffd9382d953281e375436cc648f9a2dd929d3c1e06671efe6b0b719"
+      },
+      {
+        "file": "src/lib/text-file-encoding.js",
+        "digest": "sha256:330835ef404576c748eaeda9b2fe9fc7a2d1ff877fcf0775315780f60834682e"
+      },
+      {
+        "file": "src/lib/text-file-search.js",
+        "digest": "sha256:6ff678362a9078e6dfead14242fc05d215a8af697867cf30a024b30280b648c8"
+      },
+      {
+        "file": "src/lib/text-file-search-worker.js",
+        "digest": "sha256:61aeddf38bbe339c255a854d3cb36c24ccbc8631f5387d7a9fe532bc08ca953c"
+      },
+      {
+        "file": "src/lib/directory-content-search-worker.js",
+        "digest": "sha256:8a1c5e8b2243dfc37214c6ccce0bf9c7ffad5cfd2b771377f5a863c551e73786"
+      },
+      {
+        "file": "src/lib/agent-sandbox.js",
+        "digest": "sha256:1ec192171657034ecda0fef7cc105d41461d2de5c9942ccabbd1275e020edabc"
+      },
+      {
+        "file": "src/lib/search-command.js",
+        "digest": "sha256:965de5d667edb0093ecfa7c55790b23febee50d006ab72428956f8ba93955143"
+      },
+      {
+        "file": "src/runtime/headless-stream.js",
+        "digest": "sha256:10773f2f5813498ea15f63318ff92800cb15eaad4bb3c0d2589766f020487c1e"
+      },
+      {
+        "file": "src/lib/coding-change-review-context.js",
+        "digest": "sha256:41fb28f0ee7f99721e4153b7f73b8c6cd44b6aaebaf1931da152b20f6947e8f1"
+      },
+      {
+        "file": "src/lib/coding-task-guidance.js",
+        "digest": "sha256:410d9735cd87c3f5d8e430a980ad7cf2c9f0c70ff38c1d7416457fc4a22995bd"
+      },
+      {
+        "file": "src/lib/tool-result-preview.js",
+        "digest": "sha256:cdb6007c51dc9dd0c9ced7cd9e6462abddf1b92444986571e895632468fafb0e"
+      },
+      {
+        "file": "src/lib/evolution/evidence-json-text.js",
+        "digest": "sha256:11bd0a4ea8e88e69314fa05d82e1bbf43ae3caf805004d7bb8ff30d17e25cde4"
+      },
+      {
+        "file": "src/lib/evolution/evolution-evidence-projector.js",
+        "digest": "sha256:039ea2d122c49d05f411f766abe565215310a18b83d614f5a7d15556446597c2"
+      },
+      {
+        "file": "src/lib/model-capabilities.js",
+        "digest": "sha256:cb905df234cd48f2250cad1d972728eacbe330183da625b3ddb079aaaca24ed0"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/provider-context.js",
+        "digest": "sha256:7cecee506677119178316f58b1875c59ff2d13413ed39f05c6234b8d044093e2"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/live-compaction.js",
+        "digest": "sha256:18117790a1e308fcc1b8472bfb7b6c1033be56fd4b4a274e1f6aa8fe637bd098"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/message-adapter.js",
+        "digest": "sha256:81714c1a3381487f00eb2416836b76ef8b0998d878ca3bbdc5564c4a93a7cad5"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/task-binding.js",
+        "digest": "sha256:44415b38b941fc0828a9830e20c46cdc13a87453aab94cd6ab0642f44a046257"
+      },
+      {
+        "file": "src/lib/context-memory-kernel/jsonl-session-context-port.js",
+        "digest": "sha256:0ad674b5c94608974c6ffba76d3bcc83267928d61d629c02f98fe3e6b523486d"
+      },
+      {
+        "file": "src/runtime/message-roles.js",
+        "digest": "sha256:e60dcd7d2f24f5517d3ff706e9a5df9958aabd4390eb6fd655760ce1187b7a66"
+      },
+      {
+        "file": "src/lib/native-candidate-execution-preflight.js",
+        "digest": "sha256:ab776d380f14b3af47969ae11875503b8ff1db68c99fd8bac928245d568c4447"
+      },
+      {
+        "file": "src/lib/native-delivery-recovery.js",
+        "digest": "sha256:1fc52576fd0cd603284af917caccbbe272fd413eb5cfd849e13f1f3478eaa569"
+      },
+      {
+        "file": "src/lib/native-request-budget.js",
+        "digest": "sha256:3cacce4ab308803b25a31e1ed053518396e267ab978e93a7a0fad463d4119024"
+      },
+      {
+        "file": "src/runtime/tool-argument-recovery.js",
+        "digest": "sha256:749ca33229ff71c3438f8621b2ef0dc603355a6c0ab93c055bc37986731ebc7c"
+      }
+    ],
+    "published": false,
+    "comparisonProject": {
+      "commit": "d0492cec29d408f874aa3e2b8cd42417145d9503",
+      "planDigest": "sha256:00ed3f7df050093087505b16bb7d6724a59b36624d8c8a0ccc39057db8f58eb8"
+    }
+  }
+}
