@@ -819,6 +819,112 @@ describe("interactive approvals round-trip", () => {
     );
   });
 
+  it("settles interactions requested by a queued turn after stdin has already closed", async () => {
+    process.env.CC_APPROVAL_TIMEOUT_MS = "100";
+    const decisions = [];
+    const h = harness({
+      options: { interactiveQuestions: true },
+      inputGen: async function* () {
+        yield JSON.stringify({ type: "user", text: "check" }) + "\n";
+      },
+      agentLoop: async function* (_, opts) {
+        // Allow the finite input pump to publish EOF before registering.
+        await new Promise((resolve) => setImmediate(resolve));
+        decisions.push(
+          await opts.permissionConfirm({
+            tool: "run_shell",
+            command: "echo queued",
+          }),
+        );
+        try {
+          await opts.interaction.askUser({
+            question: "Continue?",
+            timeoutMs: 100,
+          });
+        } catch (error) {
+          decisions.push(error.code);
+        }
+        yield { type: "response-complete", content: "done" };
+      },
+    });
+    await h.run();
+    expect(decisions).toEqual([false, "USER_TIMEOUT"]);
+    expect(
+      h
+        .events()
+        .filter((e) =>
+          ["approval_resolved", "question_resolved"].includes(e.type),
+        )
+        .map((e) => e.via),
+    ).toEqual(["stdin-closed", "stdin-closed"]);
+  });
+
+  it.each([true, false])(
+    "isolates a late approval from the next turn's decision (%s)",
+    async (approve) => {
+      const input = new PassThrough();
+      const send = (event) => input.write(JSON.stringify(event) + "\n");
+      const requests = [],
+        decisions = [],
+        events = [];
+      send({ type: "user", text: "first" });
+      const h = harness({
+        inputGen: () => input,
+        deps: {
+          writeOut(line) {
+            const e = JSON.parse(line);
+            events.push(e);
+            if (e.type === "approval_request") {
+              requests.push(e);
+              if (requests.length === 1) send({ type: "interrupt" });
+              else {
+                send({
+                  type: "approval",
+                  id: requests[0].id,
+                  binding: requests[0].binding,
+                  approve: true,
+                });
+                send({
+                  type: "approval",
+                  id: e.id,
+                  binding: e.binding,
+                  approve,
+                });
+              }
+            }
+            if (e.type === "result") {
+              if (e.subtype === "interrupted")
+                send({ type: "user", text: "second" });
+              else input.end();
+            }
+          },
+        },
+        agentLoop: async function* (_, opts) {
+          const ok = await opts.permissionConfirm({
+            tool: "run_shell",
+            command: "echo queued",
+          });
+          decisions.push(ok);
+          if (opts.signal.aborted) return;
+          yield {
+            type: "response-complete",
+            content: ok ? "accepted" : "denied",
+          };
+        },
+      });
+      expect(await h.run()).toMatchObject({ turns: 2, exitCode: 0 });
+      expect(decisions).toEqual([false, approve]);
+      expect(requests).toHaveLength(2);
+      expect(requests[0].id).not.toBe(requests[1].id);
+      expect(
+        events.filter((e) => e.type === "approval_resolved"),
+      ).toMatchObject([
+        { id: requests[0].id, approved: false, via: "turn-interrupted" },
+        { id: requests[1].id, approved: approve },
+      ]);
+    },
+  );
+
   it("timeout fails closed", async () => {
     process.env.CC_APPROVAL_TIMEOUT_MS = "60";
     const h = harness({

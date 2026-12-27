@@ -2872,6 +2872,15 @@ async function runAgentHeadlessStreamInWorkspace(
     });
     p.resolve(!invalidReason && approve);
   };
+  // A queued turn may register an interaction after the stdin pump has
+  // already drained the pending maps. Settle it through the same path.
+  let inputDone = false;
+  const closeInputApproval = (id) =>
+    settleApproval(
+      id,
+      { kind: "decline", reason: "Approval input closed" },
+      "stdin-closed",
+    );
   const interactiveConfirm = (ctx = {}, turn = currentAbort) => {
     if (turn && (turn !== currentAbort || turn.signal.aborted)) return false;
     const requiredPermission = approvalPermissionForContext(ctx, { cwd });
@@ -2917,6 +2926,7 @@ async function runAgentHeadlessStreamInWorkspace(
         binding,
         requested_permissions: [requiredPermission],
       });
+      if (inputDone) closeInputApproval(id);
     });
   };
 
@@ -3254,6 +3264,7 @@ async function runAgentHeadlessStreamInWorkspace(
       multiSelect: multiSelect === true,
       ...(metadata && typeof metadata === "object" ? { metadata } : {}),
     });
+    if (inputDone && mode === "blocking") failQuestion(id, "stdin-closed");
     return mode === "blocking"
       ? promise
       : Object.freeze({
@@ -4537,7 +4548,6 @@ async function runAgentHeadlessStreamInWorkspace(
   // out-of-band controls and never consume a queue slot.
   const queue = [];
   let wakeQueue = null;
-  let inputDone = false;
   let inputBacklogFailure = false;
   let slashRequestSeq = 0;
   const inputLines = readJsonLines(input);
@@ -4712,13 +4722,7 @@ async function runAgentHeadlessStreamInWorkspace(
     inputDone = true;
     // stdin closed while approvals were pending → fail closed so the blocked
     // turn can finish and the process can exit.
-    for (const id of [...pendingApprovals.keys()]) {
-      settleApproval(
-        id,
-        { kind: "decline", reason: "Approval input closed" },
-        "stdin-closed",
-      );
-    }
+    for (const id of [...pendingApprovals.keys()]) closeInputApproval(id);
     // stdin closed while a question was pending → user_timeout (model proceeds).
     for (const id of [...pendingQuestions.keys()]) {
       failQuestion(id, "stdin-closed");
