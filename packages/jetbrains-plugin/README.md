@@ -2,7 +2,7 @@
 
 ## Release compatibility
 
-Plugin **0.4.250** recommends CLI **0.166.200**. Install with `npm i -g chainlesschain@0.166.200 --registry https://registry.npmjs.org`, restart the IDE and run `cc doctor`. Inspect usage with `/requests 2` and local task status with `/mcp-tasks`. Verified working-tree findings can offer one-line drafts for explicit review and application. Staged and revision snapshots remain read-only.
+Plugin **0.4.250** recommends `chainlesschain@0.166.200`. Install with `npm i -g chainlesschain@0.166.200 --registry https://registry.npmjs.org`, restart the IDE and run `cc doctor`. Inspect usage with `/requests 2` and local task status with `/mcp-tasks`. Verified working-tree findings can offer one-line drafts for explicit review and application. Staged and revision snapshots remain read-only.
 
 ## Marketplace availability
 
