@@ -408,13 +408,16 @@ export async function createNativeDeliveryRecovery(
     checkSavedDraft &&
     Boolean(checkedCorrection?.verdict.issue);
 
-  // Give one changed draft time for an edit after the correction failed.
+  // A long review can span several edits. Refresh a rejected revision after
+  // two read-only turns, spacing extra checks by eight physical requests.
   // Keep the six-request checkpoint and both final checks independent.
   const canRefreshDuringReview = (remaining) =>
     physicalBudget &&
     refreshRejectedDraft() &&
     failedDraft &&
-    (remaining === 6 || (remaining > 6 && !lastFinalCheck));
+    (remaining === 6 ||
+      (remaining > 6 &&
+        (!lastFinalCheck || lastFinalCheck.remaining - remaining >= 8)));
 
   // Review, completion and final checks share sequential final-N mailboxes.
   // A stale or unavailable reply cannot authorize synthesis.

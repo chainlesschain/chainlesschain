@@ -43,6 +43,7 @@ import {
 } from "../src/lib/eval/stream-terminal.js";
 import {
   NATIVE_DELIVERY_FIRST_PASS_POLICY,
+  NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY,
   usesCandidateExecutionPreflight,
   canContinueNativeDelivery,
   isNativeDeliveryRecoveryPolicy,
@@ -157,6 +158,71 @@ export function nativeMavenDnsEvidence(root, row, entry, output) {
   }
 }
 
+// v8 may remind the model about an unchanged placeholder before there is
+// anything to preflight. Only the subsequent saved draft consumes preflight.
+function preflightAfterPlaceholder(native, events, continuations) {
+  if (
+    native.recoveryPolicy !== NATIVE_DELIVERY_PHYSICAL_BUDGET_POLICY ||
+    continuations.length !== 2 ||
+    continuations[0].kind !== "unchanged-delivery-continuation" ||
+    ![
+      "candidate-static-preflight-continuation",
+      CANDIDATE_PREFLIGHT_CONTINUATION,
+    ].includes(continuations[1].kind)
+  )
+    return false;
+  const [reminder, check] = continuations;
+  const configured = events.find(
+    (e) => e.kind === "policy-configured" && e.policy === native.recoveryPolicy,
+  );
+  const budget = configured?.requestBudget;
+  const paths = native.expectedFiles;
+  if (
+    !budget ||
+    !native.sampleId ||
+    budget.taskId !== native.sampleId ||
+    events.indexOf(configured) >= events.indexOf(reminder) ||
+    !Number.isSafeInteger(budget.remainingPhysicalRequests) ||
+    budget.physicalRequestsStarted !== 0 ||
+    !Array.isArray(paths) ||
+    !paths.length ||
+    !continuations.every(
+      (e) =>
+        e.taskId === native.sampleId &&
+        Number.isSafeInteger(e.physicalRequestsStarted) &&
+        e.physicalRequestsStarted > 0 &&
+        Number.isSafeInteger(e.remainingPhysicalRequests) &&
+        e.remainingPhysicalRequests >= 2 &&
+        e.physicalRequestsStarted + e.remainingPhysicalRequests ===
+          budget.remainingPhysicalRequests &&
+        Array.isArray(e.files) &&
+        e.files.length === paths.length &&
+        e.files.every(
+          (f, i) =>
+            f?.path === paths[i] && /^sha256:[a-f0-9]{64}$/u.test(f.digest),
+        ),
+    ) ||
+    reminder.physicalRequestsStarted >= check.physicalRequestsStarted ||
+    !reminder.files.some((f) => f.status === "unchanged") ||
+    !reminder.files.every(
+      (f, i) =>
+        f.status === "changed" ||
+        (f.status === "unchanged" && f.digest !== check.files[i].digest),
+    ) ||
+    !check.files.every((f) => f.status === "changed") ||
+    !Array.isArray(check.issues) ||
+    !check.issues.length
+  )
+    return false;
+  return (
+    check.kind !== CANDIDATE_PREFLIGHT_CONTINUATION ||
+    isDeepStrictEqual(
+      check.files.map(({ path, digest }) => ({ path, digest })),
+      native.candidatePreflight?.files,
+    )
+  );
+}
+
 export function assessNativeGeneration(
   native,
   stream,
@@ -198,7 +264,8 @@ export function assessNativeGeneration(
           event.kind === "policy-configured" &&
           event.policy === native.recoveryPolicy,
       ).length === 1 &&
-      continuations.length <= 1 &&
+      (continuations.length <= 1 ||
+        preflightAfterPlaceholder(native, recoveryEvents, continuations)) &&
       continuations.every(
         (event) =>
           canContinueNativeDelivery(native.recoveryPolicy, entry) &&

@@ -1222,6 +1222,90 @@ test("independent checker rejects absent recovery handshake or more than one CLI
   );
 });
 
+test("verify-08 permits one v8 placeholder reminder before a bound saved-draft preflight", () => {
+  const taskId = "verify-08";
+  const file = "packages/cli/__tests__/verify-followup-08.test.js";
+  const policy = "native-delivery-recovery-v8";
+  const type = "native_delivery_recovery";
+  const config = {
+    type,
+    kind: "policy-configured",
+    policy,
+    requestBudget: {
+      taskId,
+      physicalRequestsStarted: 0,
+      remainingPhysicalRequests: 72,
+    },
+  };
+  const reminder = {
+    type,
+    taskId,
+    kind: "unchanged-delivery-continuation",
+    attempt: 1,
+    physicalRequestsStarted: 42,
+    remainingPhysicalRequests: 30,
+    files: [
+      { path: file, status: "unchanged", digest: "sha256:" + "a".repeat(64) },
+    ],
+  };
+  const draft = { path: file, digest: "sha256:" + "b".repeat(64) };
+  const issue = { code: "TEST_LOAD_FAILED", path: file };
+  const check = {
+    ...reminder,
+    kind: "candidate-execution-preflight-continuation",
+    physicalRequestsStarted: 67,
+    remainingPhysicalRequests: 5,
+    files: [{ ...draft, status: "changed" }],
+    issues: [issue],
+  };
+  const native = {
+    sampleId: taskId,
+    expectedFiles: [file],
+    recoveryPolicy: policy,
+    candidatePreflight: {
+      status: "candidate-failed",
+      ...issue,
+      files: [draft],
+    },
+  };
+  for (const entry of ["cli", "vscode", "jetbrains"]) {
+    const verify = (...events) =>
+      assessNativeGeneration(native, stream([config, ...events, result]), entry)
+        .recoveryVerified;
+    assert.equal(verify(reminder, check), true);
+    assert.equal(
+      verify(reminder, {
+        ...check,
+        kind: "candidate-static-preflight-continuation",
+      }),
+      true,
+    );
+    assert.equal(verify(check, reminder), false);
+    assert.equal(verify(reminder, reminder), false);
+    assert.equal(verify(reminder, check, check), false);
+    assert.equal(verify(reminder, { ...check, attempt: 2 }), false);
+    assert.equal(verify(reminder, { ...check, taskId: "other" }), false);
+    assert.equal(
+      verify(reminder, { ...check, remainingPhysicalRequests: 6 }),
+      false,
+    );
+    assert.equal(
+      verify(reminder, { ...check, issues: [{ ...issue, line: 9 }] }),
+      false,
+    );
+    assert.equal(
+      verify(reminder, {
+        ...check,
+        files: [
+          { ...draft, status: "changed", digest: "sha256:" + "c".repeat(64) },
+        ],
+      }),
+      false,
+    );
+    assert.equal(verify({ ...reminder, files: check.files }, check), false);
+  }
+});
+
 test("terminal diagnostics distinguish malformed stdout, missing, duplicate, trailing and failed result events", () => {
   assert.equal(verifyAgentTerminal(stream([result])).failureCode, null);
   for (const [input, code] of [

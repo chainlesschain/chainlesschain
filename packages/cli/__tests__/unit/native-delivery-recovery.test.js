@@ -671,6 +671,47 @@ const failedDraft = {
 
 const currentPass = "Preflight passed for this revision.";
 it.each(["cli", "vscode", "jetbrains"])(
+  "refreshes a changed failing draft during long reviews on %s",
+  async (entry) => {
+    const saves = ["initial", "revision", "fresh", "updated"].map(
+      (s) => "// " + s + "\n",
+    );
+    const checks = await replaySavedDrafts(
+      entry,
+      [
+        [8, saves[0]],
+        [12, saves[1]],
+        [13],
+        [14],
+        [15, saves[2]],
+        [16],
+        [17],
+        [25, saves[3]],
+        [26],
+        [27],
+        [66],
+        [71],
+        [72],
+      ],
+      {
+        "": failedDraft,
+        correction: failedDraft,
+        "final-1": { ...failedDraft, line: 91 },
+        "final-2": { ...failedDraft, line: 94 },
+      },
+    );
+    expect(checks).toEqual([
+      ["", 8, draftDigest(saves[0])],
+      ["correction", 14, draftDigest(saves[1])],
+      ["final-1", 17, draftDigest(saves[2])],
+      ["final-2", 27, draftDigest(saves[3])],
+    ]);
+    expect(draftHint(10)).toContain('"line":94');
+    expect(draftHint(10)).not.toContain('"line":91');
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
   "preflights the first saved draft after an unchanged delivery on %s",
   async (entry) => {
     const first = "// saved after reminder\n";

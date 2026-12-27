@@ -674,16 +674,21 @@ describe("read_file offset/limit line ranges", () => {
     );
   });
 
-  it("explains an oversized read during recovery and still permits an authorized edit and readback", async () => {
-    // A read of the last saved draft at offset 1, limit 85 used to be
-    // described as a lock on the entire tool. Keep the 80-line limit.
+  it("pages oversized recovery reads, preserves pinned cursors and allows edit and readback", async () => {
     const draft = "draft.js";
-    writeFileSync(join(dir, draft), "const value = 1;");
+    writeFileSync(
+      join(dir, draft),
+      "const value = 1;\n" + "// line\n".repeat(84) + "// end",
+    );
     for (let i = 0; i < 24; i++)
       writeFileSync(join(dir, `source-${i}.js`), `export const value = ${i};`);
     const followup = [
+      [
+        "read_file",
+        { path: draft, offset: 1, limit: 85, fileVersion: "stale" },
+      ],
       ["read_file", { path: draft, offset: 1, limit: 85 }],
-      ["read_file", { path: draft, offset: 1, limit: 80 }],
+      ["read_file", {}],
       [
         "edit_file",
         { path: draft, old_string: "value = 1", new_string: "value = 2" },
@@ -705,6 +710,7 @@ describe("read_file offset/limit line ranges", () => {
         contextMemorySkipPlanning: true,
         chatFn: async (messages, options) => {
           if (index === 24) expect(options.disabledTools).toContain("list_dir");
+          if (index === 26) followup[2][1] = results[25].result.nextRead;
           if (index === 25) {
             const feedback = messages.find((m) => m.tool_call_id === "read-24");
             expect(feedback?.content).toContain("limit exceeds 80 lines");
@@ -741,15 +747,25 @@ describe("read_file offset/limit line ranges", () => {
     )) {
       if (event.type === "tool-result") results.push(event);
     }
-    expect(results).toHaveLength(28);
+    expect(results).toHaveLength(29);
     expect(results[24]).toMatchObject({
       execution_started: false,
       preExecutionDenied: true,
       result: { code: "CC_TOOL_RECOVERY_PAUSED" },
     });
     expect(results[25].result.content).toContain("value = 1");
-    expect(results[26].result.success).toBe(true);
-    expect(results[27].result.content).toContain("value = 2");
+    expect(results[25].result.range).toMatchObject({
+      startLine: 1,
+      endLine: 80,
+    });
+    expect(results[25].result.nextRead).toMatchObject({
+      path: draft,
+      offset: 81,
+      limit: 80,
+    });
+    expect(results[26].result.content).toContain("// end");
+    expect(results[27].result.success).toBe(true);
+    expect(results[28].result.content).toContain("value = 2");
   });
 
   it("allows one bounded readback of an evicted, scoped write after three earlier reviews", async () => {

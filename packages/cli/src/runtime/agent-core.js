@@ -19567,7 +19567,7 @@ export async function* agentLoop(messages, options) {
         });
         continue;
       }
-      const toolArgs = parseToolArguments(fn.arguments);
+      let toolArgs = parseToolArguments(fn.arguments);
       if (toolArgs === null) {
         const result = {
           code: TOOL_ARGUMENTS_INVALID_CODE,
@@ -19600,6 +19600,32 @@ export async function* agentLoop(messages, options) {
           tool_call_id: call.id,
         });
         continue;
+      }
+
+      // Page an oversized section only when recovery would otherwise deny
+      // it. Never rewrite a pinned cursor or relax a paused tool. The bounded
+      // arguments still go through the normal loop, path and approval checks.
+      if (
+        taskRecoveryTurn &&
+        toolName === "read_file" &&
+        !readToolRecoveryPaused &&
+        !pausedTools.has(toolName) &&
+        typeof toolArgs.path === "string" &&
+        Number.isSafeInteger(toolArgs.offset) &&
+        toolArgs.offset > 0 &&
+        Number.isSafeInteger(toolArgs.limit) &&
+        toolArgs.limit > 80 &&
+        toolArgs.fileVersion === undefined &&
+        toolArgs.column === undefined
+      ) {
+        const file = path.resolve(
+          toolContext.cwd || process.cwd(),
+          toolArgs.path,
+        );
+        if (!readFileLoopGuard.canContinue(file, toolArgs)) {
+          const page = { ...toolArgs, limit: 80 };
+          if (readFileLoopGuard.canContinue(file, page)) toolArgs = page;
+        }
       }
 
       // Capability and exact-path authority must settle before any checkpoint,
