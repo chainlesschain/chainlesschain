@@ -2251,10 +2251,15 @@ test("edition two pricing controls exercise distinct public results on disposabl
     "utf8",
   );
   fs.writeFileSync(path.join(root, "package.json"), '{"type":"module"}');
-  fs.copyFileSync(
-    new URL("../src/lib/model-context-catalog.js", import.meta.url),
-    path.join(root, "model-context-catalog.js"),
-  );
+  for (const dependency of [
+    "model-context-catalog.js",
+    "usage-pricing-context.js",
+  ]) {
+    fs.copyFileSync(
+      new URL(`../src/lib/${dependency}`, import.meta.url),
+      path.join(root, dependency),
+    );
+  }
   const { DOCUMENTED_ANTHROPIC_MODELS } = await import(
     pathToFileURL(path.join(root, "model-context-catalog.js"))
   );
