@@ -308,8 +308,8 @@ export function messagesToContextItems(messagesInput, options = {}) {
   );
   // A just-completed round has not yet been seen by the model. Select its
   // call and results ahead of older assistant turns and past summaries.
-  // This is still untrusted, optional evidence. A later turn restores the
-  // ordinary priority, and protected state and tool schemas always go first.
+  // This is still untrusted, optional evidence. Protected state and tool
+  // schemas always go first.
   // A one-request delivery reminder follows the tool results in user role.
   // Keep its normal task binding. Only the exact host object can be ignored
   // when locating the freshest tool group, never a matching user string.
@@ -322,10 +322,33 @@ export function messagesToContextItems(messagesInput, options = {}) {
         )
       : lastIndex;
   const latest = items[evidenceIndex];
+  const preceding = items[lastIndex - 1];
+  const answer = messages[preceding?.sourceRef.eventSequence];
+  const evidence = items[lastIndex - 2];
   if (latest?.kind === "tool-evidence") {
     const current = { ...latest, priority: 499_999 };
     delete current.digest;
     items[evidenceIndex] = normalizeContextItem(current);
+  } else if (
+    messages[tail?.sourceRef.eventSequence]?.role === "user" &&
+    preceding?.kind === "message" &&
+    answer?.role === "assistant" &&
+    evidence?.kind === "tool-evidence"
+  ) {
+    // A follow-up can trigger a second compaction before the next request.
+    // Rank the preceding answer's complete tool group in conversation order,
+    // behind that answer but ahead of older assistant text. It stays optional
+    // and externally sourced, and loses this rank after another turn.
+    const ranked = {
+      ...evidence,
+      priority: priorityForBundle(
+        [answer],
+        evidence.sourceRef.eventSequence,
+        false,
+      ),
+    };
+    delete ranked.digest;
+    items[lastIndex - 2] = normalizeContextItem(ranked);
   }
   for (let index = 0; index < items.length; index++) {
     const item = items[index];

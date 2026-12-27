@@ -49,6 +49,38 @@ const request = (prepared) => ({
 });
 
 describe("private canonical provider source mappings", () => {
+  it("keeps the preceding answer's evidence in order for one follow-up", () => {
+    const messages = [
+      { role: "assistant", content: "Older explanation" },
+      { role: "assistant", content: "", tool_calls: [{ id: "read" }] },
+      { role: "tool", tool_call_id: "read", content: "Local evidence" },
+      { role: "assistant", content: "Answer based on the read" },
+      { role: "user", content: "Continue" },
+    ];
+    const options = { sessionId: "follow-up" };
+    const items = messagesToContextItems(messages, options);
+    const [older, evidence, answer, task] = items;
+    expect(evidence).toMatchObject({
+      kind: "tool-evidence",
+      trust: "external",
+      pinned: false,
+    });
+    expect(evidence.priority).toBeGreaterThan(older.priority);
+    expect(evidence.priority).toBeLessThan(answer.priority);
+    expect(answer.priority).toBeLessThan(task.priority);
+    expect(contextItemsToMessages(items, options)).toEqual(messages);
+
+    const later = messagesToContextItems(
+      [
+        ...messages,
+        { role: "assistant", content: "Done" },
+        { role: "user", content: "Next" },
+      ],
+      options,
+    );
+    expect(later[1].priority).toBeLessThan(older.priority);
+  });
+
   it("records actual sorted bundle expansion including multiple tool results", () => {
     const messages = [
       { role: "assistant", content: "identical text" },
