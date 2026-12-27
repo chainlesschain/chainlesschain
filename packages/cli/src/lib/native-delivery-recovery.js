@@ -568,7 +568,7 @@ export async function createNativeDeliveryRecovery(
         completeOnly ||
         !checkSavedDraft ||
         !repairLocation ||
-        terminalReminderIssued ||
+        (terminalReminderIssued && !physicalBudget) ||
         correctionChecked
       )
         return null;
@@ -576,6 +576,10 @@ export async function createNativeDeliveryRecovery(
         signal: options.signal,
       });
       if (receipt.status !== "verified") return null;
+      // A reminder about the original rejection may have prompted the
+      // first edit. Check those new bytes even on immediate completion.
+      if (terminalReminderIssued && !candidateChanged(receipt.files))
+        return null;
       // A model may finish immediately after an edit, or after reading the
       // unchanged rejected draft. Bind either reminder to the current bytes.
       const issue = candidateChanged(receipt.files)
@@ -691,7 +695,7 @@ export async function createNativeDeliveryRecovery(
       remainingModelTurns: remaining,
       files: receipt.files,
       prompt: firstPass
-        ? `Delivery check found these expected files unchanged: ${JSON.stringify(pending.map(({ path }) => path))}. Continue this same task once within the remaining budget. Write the expected files using the existing tools and scope, then finish. Report incomplete work and checks you did not run.`
+        ? `Delivery check found these expected files unchanged: ${JSON.stringify(pending.map(({ path }) => path))}. Continue this same task once within the remaining budget. Check the current tool definitions, even if an earlier response reported missing tools. Save the first supported change now using the authorized file tools. If an operation is blocked, identify the specific missing capability or denial. Report incomplete work and checks you did not run.`
         : "The expected deliverable still has unchanged placeholder content. Continue this same task once within the remaining budget. Inspect the read-only implementation as needed, write the expected files, then give your final response. Do not claim tests ran or weaken the task requirements.",
     };
   }

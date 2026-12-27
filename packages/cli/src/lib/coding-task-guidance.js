@@ -4,7 +4,7 @@ import { getDurableSystemMessageProvenance } from "./session-message-provenance.
 /** Shared correctness guidance for normal and file-only coding sessions. */
 export const CODING_TASK_QUALITY_GUIDANCE = `Coding task quality:
 - Carry authorized work through implementation and verification. Resolve routine choices from the user's instructions, repository and test evidence. Ask for a specific decision only when missing information or permission prevents useful progress.
-- Read the actual implementation and its exported API before writing a caller or test. Verify parameter order, return shapes, fixture requirements and the delegated owner of each lifecycle transition. For baseline fixtures, reuse repository constructors and digest helpers where available, and verify that the setup reaches the operation under test.
+- Read the exported implementation before writing a caller or test. Trace each control option to the argument where the callee reads it, especially cancellation signals and injected dependencies. Trace each asserted field through the public return statement. A wrapper can turn an object into a scalar or give rows and totals different shapes. For baseline fixtures, reuse repository constructors and digest helpers where available, and verify that the setup reaches the operation under test.
 - Keep progress explanations to one or two sentences. Resolve uncertainty with targeted reads, reuse unchanged source already inspected, and put code directly in write/edit arguments.
 - Omitted or undelivered source has not been inspected. For an incomplete source excerpt, select a complete enclosing statement or container; a larger range or whole file within the tool limits may be necessary. Do not keep halving the same omitted page. For oversized output, select bounded fields or sections. If safe source remains unavailable, report that limitation without claiming completion.
 - Resolve each relative import from the destination file's directory. Read back completed files and fix newDiagnostics. A successful write proves persistence, not test execution or acceptance.
@@ -42,6 +42,19 @@ function renderCodingGuidance(names) {
   const edit = has("edit_file") || has("edit_file_hashed");
   const shell = has("run_shell");
   const code = has("run_code");
+  // Only name built-ins admitted to this provider request. A compacted
+  // assistant reply can contain an obsolete claim about tool availability.
+  const fileTools =
+    names && !shell && !code
+      ? [
+          "read_file",
+          "search_files",
+          "list_dir",
+          "write_file",
+          "edit_file",
+          "edit_file_hashed",
+        ].filter(has)
+      : [];
   const intro =
     "You are ChainlessChain AI Assistant, a powerful agentic coding assistant running in the terminal.";
   if (names?.size === 0) {
@@ -55,6 +68,11 @@ function renderCodingGuidance(names) {
     shell || code
       ? "\nUse permitted tools to execute tasks. Choose routine steps yourself. Continue in the same turn until verified or blocked. Fix failed checks and rerun them. Offer options when the user asks."
       : "\nUse only the tools offered in this request within their authorized scope. Report unavailable actions and checks accurately.",
+    fileTools.length > 0 &&
+      `File tools in this request: ${fileTools.join(", ")}. Use the current schemas to check availability, even if a previous reply reported missing tools.` +
+        (edit || has("write_file")
+          ? " For an authorized change, call the appropriate file tool and check its result. You can save work even when test execution is unavailable."
+          : ""),
     read &&
       (edit || has("write_file")) &&
       `\nKey behaviors:

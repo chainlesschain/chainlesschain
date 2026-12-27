@@ -671,6 +671,40 @@ const failedDraft = {
 
 const currentPass = "Preflight passed for this revision.";
 it.each(["cli", "vscode", "jetbrains"])(
+  "checks an edit made after a completion reminder on %s",
+  async (entry) => {
+    const first = "// first draft\n";
+    const revised = "// corrected fixture\n";
+    const final = "// corrected result\n";
+    const checks = await replaySavedDrafts(
+      entry,
+      [
+        [1, null],
+        [34, first],
+        [36, null],
+        [44, revised],
+        [45, null],
+        [71, final],
+        [72],
+      ],
+      {
+        "": { ...failedDraft, line: 101 },
+        correction: { ...failedDraft, line: 112 },
+        "final-1": { status: "passed" },
+      },
+    );
+    expect(checks).toEqual([
+      ["", 34, draftDigest(first)],
+      ["correction", 45, draftDigest(revised)],
+      ["final-1", 71, draftDigest(final)],
+    ]);
+    expect(draftHint(1)).toContain("Check the current tool definitions");
+    expect(draftHint(5)).toContain('"line":112');
+    expect(draftHint(-1)).not.toContain('"line":112');
+  },
+);
+
+it.each(["cli", "vscode", "jetbrains"])(
   "refreshes a changed failing draft during long reviews on %s",
   async (entry) => {
     const saves = ["initial", "revision", "fresh", "updated"].map(

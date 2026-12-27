@@ -1159,6 +1159,10 @@ describe("buildSystemPrompt", () => {
       expect(onlyFiles.tools.sort()).toEqual([...files].sort());
       expect(onlyFiles.text.endsWith(suffix)).toBe(true);
       const policy = onlyFiles.text.slice(0, -suffix.length);
+      expect(policy).toContain(
+        "File tools in this request: " + files.join(", "),
+      );
+      expect(policy).toContain("previous reply reported missing tools");
       expect(policy).toContain("write_file");
       expect(policy).toContain("nextRead");
       expect(policy).toContain("With file tools only");
@@ -1186,6 +1190,8 @@ describe("buildSystemPrompt", () => {
         contextMemorySelectedToolNames: ["read_file", "run_code"],
       });
       expect(read.tools).toEqual(["read_file"]);
+      expect(read.text).toContain("File tools in this request: read_file.");
+      expect(read.text).not.toContain("You can save work");
       expect(read.text).toContain("read_file");
       expect(read.text).not.toMatch(
         /write_file|search_files|run_shell|run_code/,
