@@ -1,5 +1,9 @@
 # Changelog — ChainlessChain IDE Bridge (JetBrains)
 
+## [0.4.250] - 2026-12-27
+
+- Pair with CLI 0.166.200. Use the paired CLI for paged recovery reads, immediate draft rechecks and safer handling of closed input.
+
 ## [0.4.249] - 2026-12-26
 
 - Pair with CLI 0.166.199. Show command totals separately from target coverage and display paused reads and multiple diagnostics.

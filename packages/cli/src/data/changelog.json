@@ -3,6 +3,19 @@
   "releases": [
     {
       "productVersion": null,
+      "cliVersion": "0.166.200",
+      "cliVersions": ["0.166.200"],
+      "date": "2026-12-27",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.200 (2026-12-27)",
+          "body": "- Price cached requests against custom prompt thresholds independently of request order in cost reports, insights and session summaries.\n- Continue long recovery reads in pages, report active tools after compaction and recheck edited drafts before completion.\n- Detect image changes even when the file size stays the same. Settle pending approvals and questions when input closes.\n- Preserve edited VS Code form answers across late snapshots and restore choices by field identity."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
       "cliVersion": "0.166.199",
       "cliVersions": ["0.166.199"],
       "date": "2026-12-26",

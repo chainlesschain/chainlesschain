@@ -4,7 +4,7 @@ ChainlessChain agent workspace for VS Code-compatible editors with streaming cha
 
 ## Release pairing
 
-Version **0.37.235** recommends CLI **0.166.199**. After publication, install with `npm i -g chainlesschain@0.166.199 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. Use `/requests 2` for paged usage and `/mcp-tasks` for saved local states. Only matching, verified working-tree findings can offer a single-line draft. Preview the replacement before applying it to the editor.
+Version **0.37.236** recommends CLI **0.166.200**. Install with `npm i -g chainlesschain@0.166.200 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. Use `/requests 2` for paged usage and `/mcp-tasks` for saved local states. Only matching, verified working-tree findings can offer a single-line draft. Preview the replacement before applying it to the editor.
 
 ## Git snapshot review in 0.37.232
 

@@ -1,8 +1,16 @@
 # chainlesschain CLI
 
+## CLI 0.166.200
+
+Install with `npm i -g chainlesschain@0.166.200 --registry https://registry.npmjs.org` on Node.js 22.12.0 or later. Run `cc --version` and `cc doctor`. This release pairs with VS Code **0.37.236** and JetBrains **0.4.250**. Check the extension listings for availability.
+
+Custom price tiers now use the prompt size of each request, including cached input. When a late pricing table needs details that are no longer available, the CLI reports unmatched usage. Recovery reads continue in pages, revised drafts are rechecked before completion, and pending approvals are denied if input closes. VS Code preserves edited answers when snapshots arrive late.
+
+Microsoft Marketplace publication remains deferred. Automatic promotion remains **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
+
 ## CLI 0.166.199
 
-Release candidate paired with VS Code **0.37.235** and JetBrains **0.4.249**. After npm publication, install with `npm i -g chainlesschain@0.166.199 --registry https://registry.npmjs.org` on Node.js 22.12.0 or later. Check `cc --version` and `cc doctor`. The last verified public release is listed below.
+Paired with VS Code **0.37.235** and JetBrains **0.4.249**. Install with `npm i -g chainlesschain@0.166.199 --registry https://registry.npmjs.org` on Node.js 22.12.0 or later. Check `cc --version` and `cc doctor`.
 
 Test command totals and file coverage are reported separately. Use `cc context <id> --request-page 2 --json` for usage and `cc mcp tasks list --session <id> --summary` for last known local task states. Markdown exports redact secrets by default. `cc session export <id> --partial` permits a marked legacy prefix only for one incomplete final record. Anchored transcripts still require full verification.
 

@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - cc CLI 0.166.200 (2026-12-27)
+
+- Price cached requests against custom prompt thresholds independently of request order in cost reports, insights and session summaries.
+- Continue long recovery reads in pages, report active tools after compaction and recheck edited drafts before completion.
+- Detect image changes even when the file size stays the same. Settle pending approvals and questions when input closes.
+- Preserve edited VS Code form answers across late snapshots and restore choices by field identity.
+
 ### Fixed - cc CLI 0.166.199 (candidate, 2026-12-26)
 
 - Report test command outcomes and target coverage separately, including aggregate-only reports and suite failures with a zero exit code.

@@ -1,5 +1,9 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
+## [0.37.236] - 2026-12-27
+
+- Pair with CLI 0.166.200. Keep edited answers when a late question snapshot arrives. Restore selections and checkboxes by field identity.
+
 ## [0.37.235] - 2026-12-26
 
 - Pair with CLI 0.166.199. Show command totals separately from target coverage and display paused reads and multiple diagnostics.
