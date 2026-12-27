@@ -1,38 +1,38 @@
 {
-  "checkedAt": "2026-12-26",
-  "recommendedCliVersion": "0.166.199",
-  "npmLatestCliVersion": "0.166.199",
-  "sourceMainCliVersion": "0.166.199",
-  "cliReleaseTag": "v-npm-0-166-199",
-  "cliReleaseCommit": "0be8d1394bf55b55185d2624cdd2c4a73cf6121d",
-  "npmLatestReleaseTag": "v-npm-0-166-199",
-  "npmLatestReleaseCommit": "0be8d1394bf55b55185d2624cdd2c4a73cf6121d",
-  "npmLatestGateStatus": "CLI CI and CLI Strict Sandbox passed the exact release commit. npm 0.166.199 is available in the public registry. The first OIDC readback timed out on registry propagation and the rerun correctly detected the existing version.",
-  "npmLatestGateStatusZh": "CLI CI 和 CLI Strict Sandbox 已通过精确发行提交。npm 已公开提供 0.166.199。首次 OIDC 回读遇到 registry 传播延迟，重跑正确检测到版本已存在。",
+  "checkedAt": "2026-12-28",
+  "recommendedCliVersion": "0.166.200",
+  "npmLatestCliVersion": "0.166.200",
+  "sourceMainCliVersion": "0.166.200",
+  "cliReleaseTag": "v-npm-0-166-200",
+  "cliReleaseCommit": "c9f4da25fe3840b3b25bc7e12b297961b13dad28",
+  "npmLatestReleaseTag": "v-npm-0-166-200",
+  "npmLatestReleaseCommit": "c9f4da25fe3840b3b25bc7e12b297961b13dad28",
+  "npmLatestGateStatus": "CLI CI and CLI Strict Sandbox passed the exact release commit on Linux and Windows with macOS capacity deferred. GitHub Actions OIDC publication succeeded; npm latest is 0.166.200.",
+  "npmLatestGateStatusZh": "CLI CI 与 CLI Strict Sandbox 通过精确发行提交的 Linux 和 Windows 门禁，macOS 容量延后检查。GitHub Actions OIDC 发布成功，npm latest 为 0.166.200。",
   "cliReleaseGateConclusion": "success",
-  "sourceCandidateCommit": "0be8d1394bf55b55185d2624cdd2c4a73cf6121d",
-  "sourceHeadCommit": "0be8d1394bf55b55185d2624cdd2c4a73cf6121d",
+  "sourceCandidateCommit": "c9f4da25fe3840b3b25bc7e12b297961b13dad28",
+  "sourceHeadCommit": "c9f4da25fe3840b3b25bc7e12b297961b13dad28",
   "documentedDesktopCommit": "e5f5a57a0e33d7452b7b1b625efdefd590239232",
   "postReleaseDesktopGovernanceCommit": "3fa3a4b258bbcb60b23b4298cec375661ad6f410",
-  "sourceMainStatus": "CLI 0.166.199 is published on npm. VS Code 0.37.235 and JetBrains 0.4.249 are running their exact-commit publication workflows.",
-  "sourceMainStatusZh": "CLI 0.166.199 已发布到 npm。VS Code 0.37.235 和 JetBrains 0.4.249 正在运行精确提交的发布工作流。",
+  "sourceMainStatus": "CLI 0.166.200 and Open VSX 0.37.236 are public. JetBrains 0.4.250 failed the release smoke test before upload; Marketplace lists 0.4.248.",
+  "sourceMainStatusZh": "CLI 0.166.200 与 Open VSX 0.37.236 已公开。JetBrains 0.4.250 在上传前的发布 smoke test 失败，商店公开版为 0.4.248。",
   "agentSdkVersion": "0.2.19",
   "pythonAgentSdkVersion": "0.2.9",
   "agentProtocolVersion": "0.1.14",
-  "openVsxVersion": "0.37.235",
-  "sourceVsCodeVersion": "0.37.235",
-  "vsCodeCandidateVersion": "0.37.235",
-  "vsCodeCandidateCommit": "0be8d1394bf55b55185d2624cdd2c4a73cf6121d",
-  "vsCodeCandidateStatus": "VS Code 0.37.235 published through the exact-commit IDE workflow and passed the Windows, Linux and macOS host gates. Microsoft Marketplace remains deferred.",
-  "developmentCheckedAt": "2026-12-26",
-  "openVsxRecommendedCliVersion": "0.166.198",
+  "openVsxVersion": "0.37.236",
+  "sourceVsCodeVersion": "0.37.236",
+  "vsCodeCandidateVersion": "0.37.236",
+  "vsCodeCandidateCommit": "c9f4da25fe3840b3b25bc7e12b297961b13dad28",
+  "vsCodeCandidateStatus": "Open VSX 0.37.236 passed Linux, Windows and macOS host gates and was published and listed. Microsoft Marketplace remains deferred.",
+  "developmentCheckedAt": "2026-12-28",
+  "openVsxRecommendedCliVersion": "0.166.200",
   "openVsxDownloadsMilestone": "80,000+",
   "openVsxDownloadsDisplayZh": "8 万+",
   "openVsxDownloadsDisplayEn": "80K+",
   "jetBrainsMarketplaceVersion": "0.4.248",
-  "sourceJetBrainsVersion": "0.4.249",
-  "vsCodeReleaseCommit": "0be8d1394bf55b55185d2624cdd2c4a73cf6121d",
-  "lastFullyGatedVsCodeVersion": "0.37.235",
+  "sourceJetBrainsVersion": "0.4.250",
+  "vsCodeReleaseCommit": "c9f4da25fe3840b3b25bc7e12b297961b13dad28",
+  "lastFullyGatedVsCodeVersion": "0.37.236",
   "lastFullyGatedJetBrainsVersion": "0.4.248",
   "sessionCoreVersion": "0.3.27",
   "contextMemoryKernelVersion": "0.1.12",
@@ -57,16 +57,16 @@
     "0.166.134",
     "0.166.137"
   ],
-  "jetBrainsCandidateStatus": "JetBrains 0.4.249 publication workflow is running for CLI 0.166.199.",
-  "jetBrainsCandidateStatusZh": "JetBrains 0.4.249 正在验证，配套 CLI 0.166.199。商店已核验版本为 0.4.248。",
+  "jetBrainsCandidateStatus": "JetBrains 0.4.250 passed all six native host combinations but failed the publication smoke test before upload. Public Marketplace 0.4.248 recommends CLI 0.166.198.",
+  "jetBrainsCandidateStatusZh": "JetBrains 0.4.250 的六个原生宿主组合通过，上传前发布 smoke test 失败。商店公开版 0.4.248 推荐 CLI 0.166.198。",
   "sourceSessionCoreVersion": "0.3.27",
   "sourcePersonalDataHubVersion": "0.4.66",
   "productVersion": "v5.0.3.148",
   "sourceContextMemoryKernelVersion": "0.1.12",
   "productReleaseWorkflowStatus": "Desktop installers for Windows, macOS and Linux are published at v5.0.3.148. Mobile downloads remain at v5.0.3.145.",
-  "jetBrainsCandidateVersion": "0.4.249",
-  "jetBrainsCandidateRecommendedCliVersion": "0.166.199",
-  "jetBrainsCandidateCommit": "0be8d1394bf55b55185d2624cdd2c4a73cf6121d",
+  "jetBrainsCandidateVersion": "0.4.250",
+  "jetBrainsCandidateRecommendedCliVersion": "0.166.200",
+  "jetBrainsCandidateCommit": "c9f4da25fe3840b3b25bc7e12b297961b13dad28",
   "jetBrainsPublicationStatus": "public-verified",
   "taskRetestStatus": "COMPLETE_VERIFIED_HISTORICAL_PUBLIC140_CORRECTED_ROUND",
   "taskRetestRecords": 45,
@@ -74,7 +74,7 @@
   "cumulativeAcceptedDeliveries": 41,
   "totalTaskSamples": 45,
   "remainingUnaccepted": 4,
-  "releaseEvidence": "https://github.com/chainlesschain/chainlesschain/actions/runs/51634811392",
+  "releaseEvidence": "https://github.com/chainlesschain/chainlesschain/actions/runs/52122802965",
   "verify01Candidate194": {
     "cliVersion": "0.166.194",
     "packageCommit": "7c7ede68db2a5985dbb82d2c7a1a81b56119d407",
@@ -112,7 +112,7 @@
     "evidence": "https://github.com/longfa/chainlesschain/blob/1cb770ce3ca8cd880875dc5db57c8530e066eeb1/docs/research/cli/evidence/verify01-errata22-preflight-review.md"
   },
   "taskEvidence": "https://github.com/chainlesschain/chainlesschain/blob/df9295e33ad04aec0aa74cab4dd242766d5556a4/docs/research/cli/verify01-36-plus-9-task-list.md",
-  "sourceSnapshotStatus": "CLI 0.166.199, VS Code 0.37.235 and JetBrains 0.4.249 are awaiting release verification.",
+  "sourceSnapshotStatus": "CLI 0.166.200 and Open VSX 0.37.236 are published from c9f4da25fe; JetBrains 0.4.250 remains a source candidate.",
   "currentReleaseModelTaskRetest": "TRACE_REPLAY_AND_LIVE_SMOKE",
   "verify01PaidRetest": {
     "cliVersion": "0.166.182",
@@ -183,9 +183,9 @@
   },
   "jetBrainsUpdateId": 1241632,
   "historicalTaskRetestRelease": "0.166.138",
-  "upgradeGuide": "https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-24-198.html",
+  "upgradeGuide": "https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-27-200.html",
   "recoveryGuide": "https://docs.chainlesschain.com/chainlesschain/agent-input-and-recovery.html",
-  "runtimeDesign": "https://design.chainlesschain.com/release-runtime-update-2026-12-24-198.html",
+  "runtimeDesign": "https://design.chainlesschain.com/release-runtime-update-2026-12-27-200.html",
   "release117Channels": {
     "cli": {
       "version": "0.166.117",
@@ -344,9 +344,9 @@
     }
   },
   "documentationReview": {
-    "checkedAt": "2026-12-12",
-    "sourceCommit": "207b937bfe30c92a502da256ebd1d57033a04d73",
-    "evidenceUrl": "https://github.com/longfa/chainlesschain/blob/main/docs/design/release-runtime-update-2026-12-12-185.md"
+    "checkedAt": "2026-12-28",
+    "sourceCommit": "c9f4da25fe3840b3b25bc7e12b297961b13dad28",
+    "evidenceUrl": "https://design.chainlesschain.com/release-runtime-update-2026-12-27-200.html"
   },
   "release129Channels": {
     "cli": {
@@ -549,7 +549,7 @@
       "publicListingVerified": true
     }
   },
-  "jetBrainsCandidateArtifactsUrl": "",
+  "jetBrainsCandidateArtifactsUrl": "https://github.com/chainlesschain/chainlesschain/actions/runs/52126235165",
   "historical138Limits": {
     "paidReadiness": "NOT_PAID_READY",
     "nativeAdmission": "NOT_ADMITTED",
@@ -975,7 +975,7 @@
     }
   },
   "jetBrainsPublicRecommendedCliVersion": "0.166.198",
-  "jetBrainsCandidatePublicationStatus": "candidate",
+  "jetBrainsCandidatePublicationStatus": "failed-before-upload",
   "release167Channels": {
     "cli": {
       "version": "0.166.167",
@@ -1065,5 +1065,16 @@
     "pendingCorrections": 0,
     "externalAttempts": 21,
     "evidence": "https://github.com/longfa/chainlesschain/blob/main/docs/research/cli-ide/evidence/verify01-retest-20261222/README.md"
+  },
+  "verify01December27": {
+    "candidateCommit": "d0492cec29d408f874aa3e2b8cd42417145d9503",
+    "firstPass": "27/44",
+    "afterFirstCorrection": "37/44",
+    "afterSecondCorrection": "40/44",
+    "afterThirdCorrection": "41/44",
+    "pending": 1,
+    "externalCorrectionInterruptions": 1,
+    "evidence": "https://github.com/longfa/chainlesschain/blob/c9f4da25fe3840b3b25bc7e12b297961b13dad28/docs/research/cli-ide/implementation/verify01-retest-2026-12-27-run-52024703070.md",
+    "targetedReplay": "https://github.com/longfa/chainlesschain/blob/c9f4da25fe3840b3b25bc7e12b297961b13dad28/docs/research/cli-ide/implementation/verify01-targeted-replay-2026-12-27.md"
   }
 }

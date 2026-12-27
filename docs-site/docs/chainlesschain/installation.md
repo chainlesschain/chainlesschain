@@ -8,7 +8,7 @@
 
 终端 Agent 使用 npm CLI，浏览器工作台由 `cc ui` 启动，IDE 插件安装后连接 CLI。桌面与移动端按操作系统和架构选择独立安装包。仅使用 CLI 和云端模型时，可直接配置模型并开始使用。
 
-[系统概述](./overview) · [CLI 升级指南](./cli-update-2026-12-24-198) · [候选版本说明](./cli-update-2026-12-26-199) · [配置说明](./configuration)
+[系统概述](./overview) · [CLI 升级指南](./cli-update-2026-12-27-200) · [历史版本说明](./cli-update-2026-12-26-199) · [配置说明](./configuration)
 
 ## 核心特性
 

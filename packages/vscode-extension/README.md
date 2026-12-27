@@ -14,17 +14,17 @@ This action uses the configured CLI model and can consume tokens. The **Chainles
 
 ## Current release
 
-<!-- release235-status -->
+<!-- release236-status -->
 
-Open VSX version **0.37.235** pairs with public CLI `0.166.199`. Tag `ide-vscode-v0.37.235` identifies the verified extension.
+Open VSX version **0.37.236** pairs with public CLI `0.166.200`. Tag `ide-vscode-v0.37.236` identifies the verified extension.
 
 | Component                 | Current public status                           |
 | ------------------------- | ----------------------------------------------- |
-| VS Code extension         | **0.37.235**, verified on Open VSX              |
-| Recommended CLI           | **`chainlesschain@0.166.199`**, verified on npm |
+| VS Code extension         | **0.37.236**, verified on Open VSX              |
+| Recommended CLI           | **`chainlesschain@0.166.200`**, verified on npm |
 | Base bridge compatibility | `cc >= 0.162.190`                               |
 
-Install with `npm i -g chainlesschain@0.166.199 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. Using `@0.166.199` selects this pairing. [Verified VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.235/file/chainlesschain.chainlesschain-ide-0.37.235.vsix) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/51906850903) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-26-199.html)
+Install with `npm i -g chainlesschain@0.166.200 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. Using `@0.166.200` selects this pairing. [Verified VSIX](https://open-vsx.org/api/chainlesschain/chainlesschain-ide/0.37.236/file/chainlesschain.chainlesschain-ide-0.37.236.vsix) · [Publication evidence](https://github.com/chainlesschain/chainlesschain/actions/runs/52126234986) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-27-200.html)
 
 ### Previous verified release (0.37.233)
 

@@ -1,12 +1,24 @@
 # ChainlessChain 文档网站
 
+## CLI 0.166.200 与 IDE 发行状态（2026-12-27）
+
+CLI **0.166.200** 已通过 GitHub Actions OIDC 发布，[Open VSX **0.37.236**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.236) 已上架并推荐此版本。JetBrains **0.4.250** 发布作业的 smoke test 失败，商店公开版仍为 **0.4.248**（推荐 CLI 0.166.198）。Microsoft Marketplace 暂缓发布。
+
+CLI 修复自定义缓存计价的顺序依赖，支持恢复读取分页、修订草稿复检，并在输入关闭后结算排队审批与提问。VS Code 保留延迟快照到达前已编辑的表单答案。
+
+安装 `npm i -g chainlesschain@0.166.200 --registry https://registry.npmjs.org`，要求 Node.js 22.12.0+；运行 `cc --version` 和 `cc doctor`。
+
+12 月 27 日冻结候选 VERIFY01 36+9 首稿 27/44、三修累计 41/44（93.18%），1 项待定。后续四项定向复测分别取得通过回执。自动晋级状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。
+
+[CLI 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/52122802965) · [Open VSX 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/52126234986) · [JetBrains 发布作业](https://github.com/chainlesschain/chainlesschain/actions/runs/52126235165) · [定向复测](https://github.com/longfa/chainlesschain/blob/c9f4da25fe3840b3b25bc7e12b297961b13dad28/docs/research/cli-ide/implementation/verify01-targeted-replay-2026-12-27.md) · [升级指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-27-200.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-27-200.html)
+
 ## 源码候选版本（2026-12-26）
 
-源码候选版本为 CLI **0.166.199**、VS Code **0.37.235** 和 JetBrains **0.4.249**，正在进行发布验证。保存测试时分开显示命令结果和目标文件归属。两个插件支持 `/requests 2` 查看逐请求用量、`/mcp-tasks` 查看本地任务状态，审阅时可预览已验证的单行修改并确认应用。
+12 月 26 日候选为 CLI **0.166.199**、VS Code **0.37.235** 和 JetBrains **0.4.249**。保存测试时分开显示命令结果和目标文件归属。两个插件支持 `/requests 2` 查看逐请求用量、`/mcp-tasks` 查看本地任务状态，审阅时可预览已验证的单行修改并确认应用。
 
 [用户指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-26-199.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-26-199.html)
 
-## 当前公开版本（2026-12-25）
+## 历史公开版本（2026-12-25）
 
 CLI **0.166.198** 已在 npm 发布。[Open VSX **0.37.234**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.234) 推荐 CLI **0.166.198**。[JetBrains **0.4.248**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1241632) 推荐 CLI **0.166.198**。两个 IDE 的公开安装包均已核验。[JetBrains 发行记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) Microsoft Marketplace 本次未发布。 CLI CI 和 CLI Strict Sandbox 均通过发行提交的 Linux 与 Windows 门禁，npm 门禁回执记录 macOS 容量延后检查。
 

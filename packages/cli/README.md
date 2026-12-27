@@ -2,7 +2,7 @@
 
 ## CLI 0.166.200
 
-Install with `npm i -g chainlesschain@0.166.200 --registry https://registry.npmjs.org` on Node.js 22.12.0 or later. Run `cc --version` and `cc doctor`. This release pairs with VS Code **0.37.236** and JetBrains **0.4.250**. Check the extension listings for availability.
+Install with `npm i -g chainlesschain@0.166.200 --registry https://registry.npmjs.org` on Node.js 22.12.0 or later. Run `cc --version` and `cc doctor`. npm latest is **0.166.200**. [Open VSX **0.37.236**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.236) recommends this CLI. JetBrains **0.4.250** failed its publication smoke test; the [public JetBrains **0.4.248**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1241632) recommends CLI 0.166.198. [CLI publication](https://github.com/chainlesschain/chainlesschain/actions/runs/52122802965) · [Open VSX publication](https://github.com/chainlesschain/chainlesschain/actions/runs/52126234986) · [Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-27-200.html).
 
 Custom price tiers now use the prompt size of each request, including cached input. When a late pricing table needs details that are no longer available, the CLI reports unmatched usage. Recovery reads continue in pages, revised drafts are rechecked before completion, and pending approvals are denied if input closes. VS Code preserves edited answers when snapshots arrive late.
 

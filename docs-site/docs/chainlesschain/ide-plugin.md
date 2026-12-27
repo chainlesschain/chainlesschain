@@ -2,6 +2,8 @@
 
 <!-- current-public-release -->
 
+Open VSX **0.37.236** 推荐 CLI **0.166.200**。JetBrains 候选 **0.4.250** 发布 smoke test 失败，公开版 **0.4.248** 推荐 CLI **0.166.198**。 [最新版使用指南](./cli-update-2026-12-27-200)
+
 [Open VSX **0.37.234**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.234) 推荐 CLI **0.166.198**。[JetBrains **0.4.248**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1241632) 推荐 CLI **0.166.198**。两个 IDE 的公开安装包均已核验。[JetBrains 发行记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) Microsoft Marketplace 本次未发布。 [升级指南](./cli-update-2026-12-24-198)
 
 在 VS Code 兼容编辑器的命令面板中搜索“审阅 Git 快照（只读）”。打开受信任的 Git 项目，保存文件，选择范围，可选填一个相对路径。结果显示在只读报告中。若已安装的插件没有快照命令，请在项目终端使用 `cc review --snapshot-json`。聊天中的 `/review` 仍按提示审阅工作区。 审阅可能调用收费模型，只读命令不会修改文件或发布 PR 评论。
@@ -10,7 +12,7 @@
 
 ## 候选版本的测试反馈和修复预览
 
-源码候选版本为 CLI **0.166.199**、VS Code **0.37.235** 和 JetBrains **0.4.249**，正在进行发布验证。保存测试时分开显示命令结果和目标文件归属。两个插件支持 `/requests 2` 查看逐请求用量、`/mcp-tasks` 查看本地任务状态，审阅时可预览已验证的单行修改并确认应用。 [查看操作步骤与使用边界](./cli-update-2026-12-26-199)
+12 月 26 日候选版本为 CLI **0.166.199**、VS Code **0.37.235** 和 JetBrains **0.4.249**。保存测试时分开显示命令结果和目标文件归属。两个插件支持 `/requests 2` 查看逐请求用量、`/mcp-tasks` 查看本地任务状态，审阅时可预览已验证的单行修改并确认应用。 [查看操作步骤与使用边界](./cli-update-2026-12-26-199)
 
 ## 编辑器内的模型配置与会话恢复
 

@@ -7,6 +7,7 @@ const solCoverage = releaseStatus.solTaskCoverage;
 const campaign = releaseStatus.verify01Candidate194;
 const publicRetest = releaseStatus.verify01PublicRetest;
 const prereleaseRetest = releaseStatus.verify01PrereleaseRetest;
+const december27 = releaseStatus.verify01December27;
 const showVsCodeCandidate =
   releaseStatus.vsCodeCandidateVersion !== releaseStatus.openVsxVersion;
 const showJetBrainsCandidate =
@@ -68,6 +69,18 @@ const items = english
     <p class="mt-3 text-sm text-muted">
       {english ? releaseStatus.sourceMainStatus : releaseStatus.sourceMainStatusZh}
       <a class="text-ember hover:underline" href={releaseStatus.runtimeDesign}>{english ? " Runtime design and release evidence" : " 运行时设计与发行证据"}</a>
+    </p>
+    <p class="mt-3 text-sm text-muted">
+      {english
+        ? "CLI 0.166.200 prices cached requests against custom prompt thresholds, continues recovery reads in pages, retains preceding tool rounds during follow-up compaction, and settles queued approvals when input closes. VS Code preserves edited answers across late snapshots."
+        : "CLI 0.166.200 按每次请求的完整输入匹配自定义缓存费率阈值，恢复读取支持分页，后续轮次压缩保留前一工具轮次，输入关闭时结算排队审批。VS Code 保留延迟快照到达前已编辑的答案。"}
+    </p>
+    <p class="mt-3 text-sm text-muted">
+      {english
+        ? `The December 27 frozen VERIFY01 36+9 candidate passed ${december27.firstPass} initially, ${december27.afterFirstCorrection} after one correction, ${december27.afterSecondCorrection} after two and ${december27.afterThirdCorrection} after three (93.18%), with ${december27.pending} pending. One correction interruption was excluded. Four subsequent targeted samples passed in separate candidate batches.`
+        : `12 月 27 日冻结候选 VERIFY01 36+9 首稿 ${december27.firstPass}，一修 ${december27.afterFirstCorrection}，二修 ${december27.afterSecondCorrection}，三修累计 ${december27.afterThirdCorrection}（93.18%），待定 ${december27.pending} 项。一项修正中断单独记录，后续四项定向任务在不同候选批次取得通过收据。`}
+      <a class="text-ember hover:underline" href={december27.evidence}>{english ? " Original report ↗" : " 原始报告 ↗"}</a>
+      <a class="text-ember hover:underline" href={december27.targetedReplay}>{english ? " Targeted replays ↗" : " 定向复测 ↗"}</a>
     </p>
     <p class="mt-3 text-sm text-muted">
       {english ? "The 22 failed first-pass samples were retested on the frozen 0.166.196 candidate. First pass: " : "上次首稿失败的 22 个样本使用冻结的 0.166.196 候选复测。首稿："}{releaseStatus.verify01RecoveryRetest.firstPass}{english ? ", total after corrections: " : "，修正后累计："}{releaseStatus.verify01RecoveryRetest.cumulative}{english ? ". The remaining test did not reject a mutant by assertion. Pending corrections: " : "。剩余一项的候选测试未能通过断言拒绝变异。待修正判定："}{releaseStatus.verify01RecoveryRetest.pendingCorrections}{english ? ", external interruptions: " : "，外部中断："}{releaseStatus.verify01RecoveryRetest.externalAttempts}{english ? ". Subsequent product fixes were verified through trace replays and separate live-model smoke tests." : "。后续产品修复已通过原始轨迹回放及真实模型小测试验证。"}
