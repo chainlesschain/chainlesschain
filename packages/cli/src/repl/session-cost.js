@@ -8,6 +8,10 @@
  * usage events and prints the rendered string.
  */
 import { priceRollup, mergePricing } from "../lib/llm-pricing.js";
+import {
+  mergeUsagePricingBucket,
+  projectUsagePricingContext,
+} from "../lib/usage-pricing-context.js";
 
 function num(n) {
   const v = Number(n);
@@ -82,6 +86,23 @@ export function addUsage(store, events) {
     row.cacheReadTokens += cR;
     row.cacheCreationTokens += cC;
     row.calls += 1;
+    if (!row.pricingContextInvalid) {
+      try {
+        mergeUsagePricingBucket(row, {
+          inputTokens: inT,
+          outputTokens: outT,
+          totalTokens: totT,
+          cacheReadTokens: cR,
+          cacheCreationTokens: cC,
+          ...projectUsagePricingContext(u),
+        });
+      } catch (error) {
+        if (!(error instanceof TypeError)) throw error;
+        // Never price a partial subset after invalid usage was observed.
+        delete row.pricingBuckets;
+        row.pricingContextInvalid = true;
+      }
+    }
   }
   return s;
 }

@@ -13,6 +13,7 @@ import {
   listJsonlSessions,
 } from "../harness/jsonl-session-store.js";
 import { extractPluginUsageAttribution } from "./plugin-usage-attribution.js";
+import { lookupRate } from "./llm-pricing.js";
 import {
   projectUsagePricingContext,
   mergeUsagePricingBucket as mergePricingBucket,
@@ -523,10 +524,25 @@ export function sessionAttribution(events) {
   };
 }
 
-/**
- * Aggregate a list of events into { total, byModel[] }.
- */
-export function aggregateUsage(events) {
+// When the caller already knows the table, keep each side of the active
+// boundary separate even for sessions with many distinct prompt sizes.
+function pricingThresholds(table) {
+  const cache = new Map();
+  return (key, row) => {
+    if (!table) return;
+    if (!cache.has(key))
+      cache.set(
+        key,
+        lookupRate(row.provider, row.model, table)?.terms?.longContext
+          ?.threshold,
+      );
+    return cache.get(key);
+  };
+}
+
+/** Aggregate a list of events into { total, byModel[] }. */
+export function aggregateUsage(events, { table } = {}) {
+  const threshold = pricingThresholds(table);
   const byKey = new Map();
   const total = {
     inputTokens: 0,
@@ -565,7 +581,7 @@ export function aggregateUsage(events) {
     entry.cacheReadTokens += u.cacheReadTokens || 0;
     entry.cacheCreationTokens += u.cacheCreationTokens || 0;
     entry.calls += 1;
-    mergePricingBucket(entry, u);
+    mergePricingBucket(entry, u, threshold(key, entry));
     byKey.set(key, entry);
   }
 
@@ -581,16 +597,17 @@ export function aggregateUsage(events) {
  * Roll up usage for a single JSONL session. The pre-attribution keys
  * (total/byModel) are unchanged; `attribution` is additive.
  */
-export function sessionUsage(sessionId) {
+export function sessionUsage(sessionId, options) {
   const events = _deps.readEvents(sessionId);
-  const agg = aggregateUsage(events);
+  const agg = aggregateUsage(events, options);
   return { sessionId, ...agg, attribution: sessionAttribution(events) };
 }
 
 /**
  * Roll up usage across every JSONL session on disk.
  */
-export function allSessionsUsage({ limit = 1000 } = {}) {
+export function allSessionsUsage({ limit = 1000, table } = {}) {
+  const threshold = pricingThresholds(table);
   const sessions = _deps.listJsonlSessions({ limit });
   // One unreadable / corrupt session file (sessionUsage → readEvents →
   // readFileSync can throw on EACCES/EISDIR/lock) must NOT abort the whole
@@ -599,7 +616,7 @@ export function allSessionsUsage({ limit = 1000 } = {}) {
   let skipped = 0;
   for (const s of sessions || []) {
     try {
-      perSession.push(sessionUsage(s.id));
+      perSession.push(sessionUsage(s.id, { table }));
     } catch {
       skipped++;
     }
@@ -641,7 +658,7 @@ export function allSessionsUsage({ limit = 1000 } = {}) {
       entry.cacheCreationTokens += row.cacheCreationTokens || 0;
       entry.calls += row.calls;
       for (const bucket of row.pricingBuckets || [])
-        mergePricingBucket(entry, bucket);
+        mergePricingBucket(entry, bucket, threshold(key, entry));
       byKey.set(key, entry);
     }
   }

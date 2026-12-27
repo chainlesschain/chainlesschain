@@ -143,17 +143,83 @@ export function projectUsagePricingContext(usage = {}) {
   return projected;
 }
 
-/** Preserve per-request thresholds in a bounded set of aggregate price buckets. */
-export function mergeUsagePricingBucket(entry, usage) {
+function catalogTerms(entry) {
   const provider = String(entry.provider).toLowerCase();
   const model = String(entry.model).toLowerCase();
-  const terms =
-    provider === "openai" && DOCUMENTED_OPENAI_MODELS[model]?.pricing
-      ? GPT6_PRICING_TERMS
-      : provider === "anthropic"
-        ? DOCUMENTED_ANTHROPIC_MODELS[model]?.pricingTerms
-        : null;
+  return provider === "openai" && DOCUMENTED_OPENAI_MODELS[model]?.pricing
+    ? GPT6_PRICING_TERMS
+    : provider === "anthropic"
+      ? DOCUMENTED_ANTHROPIC_MODELS[model]?.pricingTerms
+      : null;
+}
+
+// The price table can be chosen *after* aggregation. Keep numeric subtotals
+// in memory without changing persisted usage or the public bucket shape.
+// Bound storage independently of session length and discard partial detail.
+const MAX_PROMPT_LENGTHS = 64;
+const requestSizes = new WeakMap();
+
+function recordRequestSizes(bucket, usage, promptTokens, fields, values) {
+  const source = requestSizes.get(usage);
+  const sizes = requestSizes.get(bucket);
+  sizes.min = Math.min(sizes.min, source?.min ?? promptTokens);
+  sizes.max = Math.max(sizes.max, source?.max ?? promptTokens);
+  if (!sizes.groups) return;
+  if (!source && values.calls !== 1) {
+    sizes.groups = null;
+    sizes.min = 0;
+    sizes.max = Infinity;
+    return;
+  }
+  if (source && !source.groups) {
+    sizes.groups = null;
+    return;
+  }
+  for (const [length, counts] of source?.groups ?? [[promptTokens, values]]) {
+    let group = sizes.groups.get(length);
+    if (!group) {
+      if (sizes.groups.size >= MAX_PROMPT_LENGTHS) {
+        sizes.groups = null;
+        return;
+      }
+      group = { requestInputTokens: length };
+      sizes.groups.set(length, group);
+    }
+    for (const key of fields) group[key] = (group[key] ?? 0) + counts[key];
+  }
+}
+
+/** Return null if a custom tier could split a bucket without enough evidence. */
+export function pricingBucketsForThreshold(row, threshold) {
+  if (
+    threshold == null ||
+    threshold === catalogTerms(row)?.longContext?.threshold
+  )
+    return row.pricingBuckets;
+  const parts = [];
+  for (const bucket of row.pricingBuckets) {
+    const sizes = requestSizes.get(bucket);
+    if (
+      bucket.calls === 1 ||
+      sizes?.max <= threshold ||
+      sizes?.min > threshold
+    ) {
+      parts.push(bucket);
+    } else {
+      if (!sizes?.groups) return null;
+      for (const counts of sizes.groups.values())
+        parts.push({ ...bucket, ...counts });
+    }
+  }
+  return parts;
+}
+
+/** Preserve per-request thresholds in a bounded set of aggregate price buckets. */
+export function mergeUsagePricingBucket(entry, usage, activeThreshold) {
+  const terms = catalogTerms(entry);
   if (!terms?.longContext) return;
+  const provider = String(entry.provider).toLowerCase();
+  const model = String(entry.model).toLowerCase();
   const metadata = projectUsagePricingContext(usage);
   const pricingContextInvalid =
     metadata.pricingContextInvalid === true ||
@@ -166,6 +232,8 @@ export function mergeUsagePricingBucket(entry, usage) {
       (usage.cacheReadTokens || 0) +
       (usage.cacheCreationTokens || 0);
   const long = promptTokens > terms.longContext.threshold;
+  const extraTier =
+    activeThreshold != null && activeThreshold !== terms.longContext.threshold;
   const cache = projectCacheCreationUsage(usage);
   const cacheEvidence = cache.cacheCreationInvalid
     ? "invalid"
@@ -189,6 +257,9 @@ export function mergeUsagePricingBucket(entry, usage) {
       item.regionalProcessing === regionalProcessing &&
       (item.pricingContextInvalid === true) === pricingContextInvalid &&
       (item.cacheEvidence || "missing") === cacheEvidence &&
+      (!extraTier ||
+        item.requestInputTokens > activeThreshold ===
+          promptTokens > activeThreshold) &&
       item.requestInputTokens > terms.longContext.threshold === long,
   );
   if (!bucket) {
@@ -208,8 +279,13 @@ export function mergeUsagePricingBucket(entry, usage) {
       ...(cacheEvidence === "invalid" ? { cacheCreationInvalid: true } : {}),
     };
     entry.pricingBuckets.push(bucket);
+    requestSizes.set(bucket, {
+      min: promptTokens,
+      max: promptTokens,
+      groups: new Map(),
+    });
   }
-  for (const key of [
+  const fields = [
     "inputTokens",
     "outputTokens",
     "cacheReadTokens",
@@ -217,7 +293,9 @@ export function mergeUsagePricingBucket(entry, usage) {
     "totalTokens",
     "calls",
     ...cacheFields,
-  ]) {
+  ];
+  const values = {};
+  for (const key of fields) {
     const value = cache[key] ?? usage[key] ?? (key === "calls" ? 1 : 0);
     if (
       !Number.isSafeInteger(value) ||
@@ -226,6 +304,10 @@ export function mergeUsagePricingBucket(entry, usage) {
     ) {
       throw new TypeError(`invalid pricing bucket ${key}`);
     }
-    bucket[key] += value;
+    values[key] = value;
   }
+  // A restored multi-request bucket lacks its in-memory size distribution.
+  if (requestSizes.has(bucket))
+    recordRequestSizes(bucket, usage, promptTokens, fields, values);
+  for (const key of fields) bucket[key] += values[key];
 }

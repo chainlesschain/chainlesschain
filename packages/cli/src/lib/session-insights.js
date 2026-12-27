@@ -42,7 +42,7 @@ function isToolError(event) {
  * @param {string} [sessionId]
  * @returns {object}
  */
-export function analyzeSession(events, sessionId) {
+export function analyzeSession(events, sessionId, options) {
   const evs = Array.isArray(events) ? events : [];
   const start = evs.find((e) => e && e.type === "session_start");
 
@@ -122,7 +122,7 @@ export function analyzeSession(events, sessionId) {
           };
         })
       : evs;
-  const usage = aggregateUsage(usageEvents);
+  const usage = aggregateUsage(usageEvents, options);
   const iso = (t) => (t != null ? new Date(t).toISOString() : null);
 
   return {

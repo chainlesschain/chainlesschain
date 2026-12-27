@@ -36,7 +36,9 @@ export function registerInsightsCommand(program) {
         const sessionId = id || getLastSessionId();
         if (!sessionId) {
           if (options.json) {
-            console.log(JSON.stringify({ error: "no sessions found" }, null, 2));
+            console.log(
+              JSON.stringify({ error: "no sessions found" }, null, 2),
+            );
             return;
           }
           logger.log(chalk.gray("No sessions found. Start one with: cc agent"));
@@ -52,13 +54,13 @@ export function registerInsightsCommand(program) {
         const events = readEvents(sessionId);
         const { analyzeSession, formatDuration } =
           await import("../lib/session-insights.js");
-        const insights = analyzeSession(events, sessionId);
 
         // Layer estimated $ cost over the token aggregate (same table as cc cost).
         const { priceRollup, mergePricing } =
           await import("../lib/llm-pricing.js");
         const { loadConfig } = await import("../lib/config-manager.js");
         const table = mergePricing(loadConfig()?.llm?.pricing);
+        const insights = analyzeSession(events, sessionId, { table });
         const priced = priceRollup(insights.usage, { table });
         insights.usage = priced;
         insights.cost = priced.cost;
@@ -70,7 +72,9 @@ export function registerInsightsCommand(program) {
 
         const m = insights.meta;
         logger.log(
-          chalk.bold(`Insights — session ${chalk.gray(sessionId.slice(0, 24))}`),
+          chalk.bold(
+            `Insights — session ${chalk.gray(sessionId.slice(0, 24))}`,
+          ),
         );
         if (m.title) logger.log(chalk.gray(`  "${m.title}"`));
         logger.log(
@@ -90,9 +94,7 @@ export function registerInsightsCommand(program) {
         if (insights.tools.calls > 0) {
           const errRate =
             insights.tools.calls > 0
-              ? Math.round(
-                  (insights.tools.errors / insights.tools.calls) * 100,
-                )
+              ? Math.round((insights.tools.errors / insights.tools.calls) * 100)
               : 0;
           logger.log(
             `  ${chalk.gray("tools:")} ${insights.tools.calls} call(s), ` +
@@ -102,16 +104,16 @@ export function registerInsightsCommand(program) {
                 : ""),
           );
           for (const t of insights.tools.byTool.slice(0, 8)) {
-            const errs = t.errors
-              ? chalk.red(` ${t.errors} err`)
-              : "";
+            const errs = t.errors ? chalk.red(` ${t.errors} err`) : "";
             logger.log(
               `    ${chalk.cyan(t.tool.padEnd(16))} ${String(t.count).padStart(4)}×${errs}`,
             );
           }
         } else {
           logger.log(
-            chalk.gray("  tools: none recorded (headless runs omit tool events)"),
+            chalk.gray(
+              "  tools: none recorded (headless runs omit tool events)",
+            ),
           );
         }
 

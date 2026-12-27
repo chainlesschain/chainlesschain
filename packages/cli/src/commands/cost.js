@@ -46,8 +46,9 @@ export function registerCostCommand(program) {
         const table = mergePricing(overrides);
 
         const raw = id
-          ? sessionUsage(id)
+          ? sessionUsage(id, { table })
           : allSessionsUsage({
+              table,
               limit: numericOption(options.limit, {
                 name: "--limit",
                 integer: true,

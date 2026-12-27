@@ -1,6 +1,21 @@
-import { describe, expect, it } from "vitest";
-import { estimateCost, priceRollup } from "../../src/lib/llm-pricing.js";
+import { describe, expect, it, vi } from "vitest";
+import {
+  estimateCost,
+  mergePricing,
+  priceRollup,
+} from "../../src/lib/llm-pricing.js";
+import {
+  _deps,
+  aggregateUsage,
+  allSessionsUsage,
+} from "../../src/lib/session-usage.js";
+import {
+  addUsage,
+  newCostStore,
+  renderSessionCost,
+} from "../../src/repl/session-cost.js";
 import { mergeUsagePricingBucket } from "../../src/lib/usage-pricing-context.js";
+import { analyzeSession } from "../../src/lib/session-insights.js";
 
 // Engineering regression coverage added after reviewing the unsuccessful
 // VERIFY-04 diagnostic. This is not the original model candidate or evidence.
@@ -51,6 +66,128 @@ function aggregate(requests) {
 function price(row) {
   return priceRollup({ byModel: [row] });
 }
+
+describe("VERIFY-04 custom tier selected after aggregation", () => {
+  const model = "gpt-6.1-sol";
+  const pricingOverrides = {
+    openai: [
+      {
+        match: model,
+        in: 2,
+        out: 8,
+        terms: {
+          cacheReadMultiplier: 0.05,
+          longContext: {
+            threshold: 100,
+            inputMultiplier: 2,
+            outputMultiplier: 3,
+          },
+        },
+      },
+    ],
+  };
+  const table = mergePricing(pricingOverrides, {});
+  const event = (input) => ({
+    type: "token_usage",
+    data: {
+      provider: "openai",
+      model,
+      usage: {
+        input_tokens: input,
+        output_tokens: 10,
+        cache_read_input_tokens: 60,
+      },
+    },
+  });
+  it.each([
+    [[39, 41], 0.00058],
+    [[41, 39], 0.00058],
+    [[40, 40], 0.000332],
+    [[39, 41, 41], 0.000996],
+  ])(
+    "prices cached prompts %j using the override boundary",
+    (inputs, expected) => {
+      const events = inputs.map(event);
+      const agg = aggregateUsage(events);
+      const result = priceRollup(agg, { table });
+      expect(result.byModel[0].matched).toBe(true);
+      expect(result.cost.totalCost).toBeCloseTo(expected, 12);
+      const store = addUsage(
+        newCostStore(),
+        events.map((e) => e.data),
+      );
+      expect(renderSessionCost(store, { pricingOverrides })).toContain(
+        "$" + expected.toFixed(6),
+      );
+    },
+  );
+  it("merges prompt lengths across multiple JSONL sessions", () => {
+    const list = vi
+      .spyOn(_deps, "listJsonlSessions")
+      .mockReturnValue([{ id: "a" }, { id: "b" }]);
+    const read = vi
+      .spyOn(_deps, "readEvents")
+      .mockImplementation((id) =>
+        id === "a" ? [event(39), event(41)] : [event(41)],
+      );
+    try {
+      expect(
+        priceRollup(allSessionsUsage(), { table }).cost.totalCost,
+      ).toBeCloseTo(0.000996, 12);
+    } finally {
+      list.mockRestore();
+      read.mockRestore();
+    }
+  });
+  it("keeps a known tier boundary for large sessions and insights", () => {
+    const events = Array.from({ length: 200 }, (_, i) => event(i + 1));
+    // Prompts 61..100 use the base rate. Prompts 101..260 are long.
+    const expected =
+      (820 * 2 + 40 * (6 + 80) + 19280 * 4 + 160 * (12 + 240)) / 1e6;
+    for (const agg of [
+      aggregateUsage(events, { table }),
+      analyzeSession(events, "large", { table }).usage,
+    ]) {
+      expect(agg.byModel[0].pricingBuckets).toHaveLength(2);
+      expect(priceRollup(agg, { table }).cost.totalCost).toBeCloseTo(
+        expected,
+        12,
+      );
+    }
+  });
+  it("leaves an ambiguous custom tier unpriced when size detail is lost", () => {
+    const restored = JSON.parse(
+      JSON.stringify(aggregateUsage([event(39), event(41)])),
+    );
+    const large = aggregateUsage(
+      Array.from({ length: 100 }, (_, i) => event(i + 1)),
+    );
+    for (const agg of [restored, large]) {
+      expect(priceRollup(agg, { table }).cost).toMatchObject({
+        totalCost: 0,
+        unpricedCount: 1,
+      });
+      expect(priceRollup(agg).byModel[0].matched).toBe(true);
+    }
+    const allLong = aggregateUsage(
+      Array.from({ length: 100 }, (_, i) => event(i + 101)),
+    );
+    expect(priceRollup(allLong, { table }).byModel[0].matched).toBe(true);
+  });
+  it("keeps malformed live pricing evidence unpriced after later valid calls", () => {
+    const bad = event(39).data;
+    bad.usage.service_tier = "batch";
+    bad.usage.serviceTier = "standard";
+    const store = addUsage(newCostStore(), [
+      event(40).data,
+      bad,
+      event(41).data,
+    ]);
+    expect(renderSessionCost(store, { pricingOverrides })).toContain(
+      "unpriced",
+    );
+  });
+});
 
 describe("request-level pricing aggregation", () => {
   it("charges different prices for equal token totals distributed across different request lengths", () => {

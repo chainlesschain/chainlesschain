@@ -20,6 +20,7 @@ import {
   DOCUMENTED_ANTHROPIC_MODELS,
   GPT6_PRICING_TERMS,
 } from "./model-context-catalog.js";
+import { pricingBucketsForThreshold } from "./usage-pricing-context.js";
 
 /** Providers whose models run locally and cost nothing to call. */
 export const FREE_PROVIDERS = Object.freeze([
@@ -596,8 +597,12 @@ export function priceRollup(aggregate, { table } = {}) {
         row.regionalProcessing ?? row.regional_processing ?? false,
       table,
     });
-    if (Array.isArray(row.pricingBuckets)) {
-      const estimates = row.pricingBuckets.map((bucket) =>
+    const terms = lookupRate(row.provider, row.model, table)?.terms;
+    const buckets = Array.isArray(row.pricingBuckets)
+      ? pricingBucketsForThreshold(row, terms?.longContext?.threshold)
+      : undefined;
+    if (buckets?.length) {
+      const estimates = buckets.map((bucket) =>
         estimateCost({
           provider: row.provider,
           model: row.model,
@@ -616,13 +621,10 @@ export function priceRollup(aggregate, { table } = {}) {
         est[field] = estimates.reduce((sum, entry) => sum + entry[field], 0);
       }
     } else if (
-      (lookupRate(row.provider, row.model, table)?.terms?.longContext ||
-        lookupRate(row.provider, row.model, table)?.terms
-          ?.serviceMultipliers) &&
-      row.calls > 1
+      buckets === null ||
+      ((terms?.longContext || terms?.serviceMultipliers) && row.calls > 1)
     ) {
-      // A legacy aggregate cannot establish which individual requests crossed
-      // a pricing threshold. Exclude it rather than inventing a bill.
+      // Legacy or incomplete evidence cannot establish the active tiers.
       est = {
         ...est,
         matched: false,
