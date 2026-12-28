@@ -9,6 +9,7 @@ import {
 } from "../src/agent-session.js";
 import type { AgentSessionOptions } from "../src/agent-session.js";
 import type { ResultEvent } from "../src/protocol.js";
+import { TaskRuntimeStore } from "../src/task-runtime.js";
 
 class FakeStdin extends EventEmitter {
   destroyed = false;
@@ -142,6 +143,34 @@ describe("buildSpawnCommand", () => {
 });
 
 describe("AgentSession", () => {
+  it("projects stream events into the shared task runtime", async () => {
+    const runtime = new TaskRuntimeStore({
+      now: () => "2026-12-29T00:00:00.000Z",
+      idFactory: (() => {
+        let index = 0;
+        return () => `runtime-${++index}`;
+      })(),
+    });
+    const { session, push } = startSession({ runtime, taskId: "projected-1" });
+    push({ type: "system", subtype: "init", session_id: "s-runtime", model: "m" });
+    push({ type: "tool_use", tool: "read_file", id: "tool-1" });
+    push({ type: "tool_result", tool: "read_file", id: "tool-1", is_error: false });
+    push({
+      type: "result",
+      subtype: "success",
+      is_error: false,
+      result: "ok",
+      session_id: "s-runtime",
+    });
+    await flush();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const task = await runtime.getTask("projected-1");
+    expect(task?.state).toBe("completed");
+    expect(task?.events.some((event) => event.type === "tool.completed")).toBe(true);
+    expect(task?.events.some((event) => event.type === "task.completed")).toBe(true);
+    session.kill();
+  });
+
   it("dispatches typed events and captures the session id", async () => {
     const { session, push } = startSession();
     const init = vi.fn();

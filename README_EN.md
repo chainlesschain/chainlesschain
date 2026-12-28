@@ -1,12 +1,12 @@
 # ChainlessChain - Personal Mobile AI Management System Based on USB Key and SIMKey
 
-## CLI 0.166.200 and IDE availability (2026-12-27)
+## CLI 0.166.201 and IDE availability (2026-12-27)
 
-CLI **0.166.200** is available on npm via GitHub Actions OIDC. [Open VSX **0.37.236**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.236) is public and recommends this CLI. JetBrains **0.4.250** failed the release smoke test; the public Marketplace version is **0.4.248**, which recommends CLI 0.166.198. Microsoft Marketplace is deferred.
+CLI **0.166.201** is available on npm via GitHub Actions OIDC. [Open VSX **0.37.237**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) is public and recommends this CLI. JetBrains **0.4.251** failed the release smoke test; the public Marketplace version is **0.4.248**, which recommends CLI 0.166.198. Microsoft Marketplace is deferred.
 
 This release fixes order-dependent custom pricing for cached requests, paged recovery reads, rechecks of edited drafts, and queued approvals and questions on input closure. VS Code preserves edited form answers when snapshots arrive late.
 
-Install with `npm i -g chainlesschain@0.166.200 --registry https://registry.npmjs.org` on Node.js 22.12.0 or later. Run `cc --version` and `cc doctor`.
+Install with `npm i -g chainlesschain@0.166.201 --registry https://registry.npmjs.org` on Node.js 22.12.0 or later. Run `cc --version` and `cc doctor`.
 
 The December 27 frozen VERIFY01 candidate scored 27/44 initially and 41/44 after three corrections (93.18%), with one pending. Four subsequent targeted samples passed in separate candidate batches. Automatic promotion remains **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
 

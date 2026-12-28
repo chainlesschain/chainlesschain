@@ -1,5 +1,9 @@
 # Changelog — ChainlessChain IDE Bridge (JetBrains)
 
+## [0.4.251] - 2026-12-29
+
+- Pair with CLI 0.166.201. Include stable task IDs in protocol records for recoverable task lifecycle and evidence tracking.
+
 ## [0.4.250] - 2026-12-27
 
 - Pair with CLI 0.166.200. Use the paired CLI for paged recovery reads, immediate draft rechecks and safer handling of closed input.

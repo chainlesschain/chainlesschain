@@ -54,3 +54,21 @@ export type {
   AppServerPilotStatus,
   AppServerPilotTransport,
 } from "./app-server-pilot-client.js";
+export {
+  TASK_EVENT_TYPES,
+  TASK_STATES,
+  TaskRuntimeStore,
+  redactSecrets,
+} from "./task-runtime.js";
+export { JsonFileTaskPersistence } from "./task-runtime-file.js";
+export type {
+  EventCursorPage,
+  TaskEvidence,
+  TaskEvent,
+  TaskEventType,
+  TaskPersistence,
+  TaskRecord,
+  TaskRuntimeOptions,
+  TaskState,
+  TaskUsage,
+} from "./task-runtime.js";

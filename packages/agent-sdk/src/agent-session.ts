@@ -49,6 +49,7 @@ import {
   isResult,
   isSystemInit,
 } from "./protocol.js";
+import type { TaskRuntimeStore } from "./task-runtime.js";
 
 export type PermissionMode =
   | "default"
@@ -143,6 +144,10 @@ export interface AgentSessionOptions {
     | { action: "accept" | "decline" | "cancel"; content?: unknown };
   /** DI seam for tests. */
   spawn?: typeof nodeSpawn;
+  /** Optional shared task runtime for durable state and evidence. */
+  runtime?: TaskRuntimeStore;
+  /** Stable task id to use when the session is projected into the runtime. */
+  taskId?: string;
 }
 
 export interface SendOptions {
@@ -210,6 +215,10 @@ export class AgentSession {
   private exited = false;
   private inputFailed = false;
   private _sessionId: string | null = null;
+  private runtimeTaskId: string | null = null;
+  private runtimeReady: Promise<void> = Promise.resolve();
+  private runtimeQueue: Promise<void> = Promise.resolve();
+  private runtimeTerminal = false;
 
   constructor(options: AgentSessionOptions = {}) {
     this.options = options;
@@ -218,6 +227,11 @@ export class AgentSession {
   /** Live session id — set once the system/init event arrives. */
   get sessionId(): string | null {
     return this._sessionId;
+  }
+
+  /** Shared task id when runtime projection is enabled. */
+  get taskId(): string | null {
+    return this.runtimeTaskId;
   }
 
   get running(): boolean {
@@ -264,6 +278,19 @@ export class AgentSession {
   start(): void {
     if (this.child) throw new Error("AgentSession already started");
     const cliPath = this.options.cliPath || "cc";
+    if (this.options.runtime) {
+      this.runtimeReady = this.options.runtime
+        .createTask(
+          { entry: "agent-session", cwd: this.options.cwd, model: this.options.model },
+          this.options.taskId ? { taskId: this.options.taskId } : {},
+        )
+        .then((task) => {
+          this.runtimeTaskId = task.taskId;
+        })
+        .catch(() => {
+          // Runtime evidence must never prevent the CLI transport from starting.
+        });
+    }
     const args = buildAgentArgs(this.options);
     const { command, args: fullArgs } = buildSpawnCommand(cliPath, args);
     const env: NodeJS.ProcessEnv = {
@@ -322,6 +349,9 @@ export class AgentSession {
         /* flush is best-effort */
       }
       this.emit("exit", code);
+      if (!this.runtimeTerminal && code !== 0) {
+        this.runtimeTransition("failed", { exitCode: code });
+      }
     });
   }
 
@@ -332,6 +362,11 @@ export class AgentSession {
 
     if (isSystemInit(event)) {
       this._sessionId = event.session_id;
+      this.runtimeTransition("planning", {
+        sessionId: event.session_id,
+        model: event.model,
+        provider: event.provider,
+      });
       this.emit("init", event);
       return;
     }
@@ -341,6 +376,12 @@ export class AgentSession {
       return;
     }
     if (event.type === "tool_use") {
+      this.runtimeEvent("tool.requested", {
+        tool: event.tool,
+        toolCallId: event.id,
+        planItemId: event.plan_item_id,
+      });
+      this.runtimeTransition("running_tool", { tool: event.tool });
       this.emit(
         "tool_use",
         event as Extract<AgentStreamEvent, { type: "tool_use" }>,
@@ -348,6 +389,9 @@ export class AgentSession {
       return;
     }
     if (event.type === "tool_result") {
+      void this.runtimeRecordTool(
+        event as Extract<AgentStreamEvent, { type: "tool_result" }>,
+      );
       this.emit(
         "tool_result",
         event as Extract<AgentStreamEvent, { type: "tool_result" }>,
@@ -355,6 +399,7 @@ export class AgentSession {
       return;
     }
     if (isApprovalRequest(event)) {
+      this.runtimeTransition("waiting_approval", { approvalId: event.id });
       this.emit("approval_request", event);
       this.autoRespondApproval(event);
       return;
@@ -378,9 +423,74 @@ export class AgentSession {
       return;
     }
     if (isResult(event)) {
+      this.runtimeTerminal = true;
+      const usage = event.usage;
+      if (usage) {
+        void this.enqueueRuntime(async () => {
+          if (!this.options.runtime || !this.runtimeTaskId) return;
+          await this.options.runtime.recordUsage(this.runtimeTaskId, {
+            inputTokens: usage.input_tokens,
+            outputTokens: usage.output_tokens,
+            cacheReadInputTokens: usage.cache_read_input_tokens,
+            cacheCreationInputTokens: usage.cache_creation_input_tokens,
+          });
+        });
+      }
+      this.runtimeTransition(event.is_error ? "failed" : "completed", {
+        isError: event.is_error,
+        result: event.result,
+      });
       this.emit("result", event);
       return;
     }
+  }
+
+  private runtimeEvent(
+    type: Parameters<TaskRuntimeStore["recordEvent"]>[1],
+    payload: Record<string, unknown>,
+  ): void {
+    void this.enqueueRuntime(async () => {
+      if (!this.options.runtime || !this.runtimeTaskId) return;
+      await this.options.runtime.recordEvent(this.runtimeTaskId, type, payload);
+    });
+  }
+
+  private runtimeTransition(
+    state: Parameters<TaskRuntimeStore["transition"]>[1],
+    payload: Record<string, unknown>,
+  ): void {
+    void this.enqueueRuntime(async () => {
+      if (!this.options.runtime || !this.runtimeTaskId) return;
+      try {
+        await this.options.runtime.transition(this.runtimeTaskId, state, payload);
+      } catch {
+        await this.options.runtime.recordEvent(
+          this.runtimeTaskId,
+          state === "failed" ? "task.failed" : "message.delta",
+          { state, ...payload },
+        );
+      }
+    });
+  }
+
+  private runtimeRecordTool(
+    event: Extract<AgentStreamEvent, { type: "tool_result" }>,
+  ): Promise<void> {
+    return this.enqueueRuntime(async () => {
+      if (!this.options.runtime || !this.runtimeTaskId) return;
+      await this.options.runtime.recordTool(this.runtimeTaskId, {
+        name: event.tool,
+        ok: !event.is_error,
+        error: event.error ?? undefined,
+        idempotencyKey: event.id,
+      });
+    });
+  }
+
+  private enqueueRuntime(operation: () => Promise<void>): Promise<void> {
+    const run = this.runtimeQueue.then(() => this.runtimeReady).then(operation);
+    this.runtimeQueue = run.catch(() => {});
+    return run.catch(() => {});
   }
 
   private autoRespondApproval(request: ApprovalRequestEvent): void {

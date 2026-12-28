@@ -32,6 +32,16 @@ const { createNdjsonDecoder } = require("../vendor/agent-sdk/ndjson.js");
 const MAX_STDERR_LINE_BYTES = 1024 * 1024;
 const OVERSIZED_STDERR_LINE = "[stderr line exceeded 1 MiB and was discarded]";
 
+function taskStateForEvent(event) {
+  if (!event || typeof event !== "object") return "running_tool";
+  if (event.type === "system" && event.subtype === "init") return "planning";
+  if (event.type === "approval_request") return "waiting_approval";
+  if (event.type === "tool_use") return "running_tool";
+  if (event.type === "result") return event.is_error ? "failed" : "completed";
+  if (event.type === "session_error") return "failed";
+  return "running_tool";
+}
+
 class AgentChatSession {
   /**
    * @param {object} opts
@@ -61,6 +71,7 @@ class AgentChatSession {
     this._inputFailed = false;
     this._protocolGeneration = randomUUID();
     this._protocolSequence = 0;
+    this._taskId = String(opts.taskId || randomUUID());
   }
 
   get running() {
@@ -75,6 +86,10 @@ class AgentChatSession {
 
   get stopConfirmation() {
     return this._stopConfirmation;
+  }
+
+  get taskId() {
+    return this._taskId;
   }
 
   start() {
@@ -222,6 +237,17 @@ class AgentChatSession {
 
   _emit(evt) {
     this._recordProtocol("output", evt);
+    if (typeof this.opts.onTaskEvent === "function") {
+      try {
+        this.opts.onTaskEvent({
+          taskId: this._taskId,
+          state: taskStateForEvent(evt),
+          event: JSON.parse(JSON.stringify(evt)),
+        });
+      } catch {
+        /* task projections are observational and must not stop the protocol */
+      }
+    }
     if (typeof this.opts.onEvent === "function") {
       try {
         this.opts.onEvent(evt);
@@ -240,6 +266,7 @@ class AgentChatSession {
     try {
       this.opts.onProtocolRecord({
         schema: "chainlesschain.ide-protocol-record/v1",
+        taskId: this._taskId,
         generation: this._protocolGeneration,
         sequence,
         at: new Date().toISOString(),

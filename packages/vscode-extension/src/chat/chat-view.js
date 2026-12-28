@@ -2489,6 +2489,7 @@ class ChatViewProvider {
     const onEvent = this._makeOnEvent(conv.id, sessionToken);
     try {
       session = this._createSession({
+        taskId: conv.id,
         command: this._cliCommand(),
         args: [
           ...buildSessionArgs({

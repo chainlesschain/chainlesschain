@@ -80,6 +80,8 @@ public final class AgentChatSession {
         public EventListener onEvent;
         /** Optional actual-host acceptance observer; never writes files or grants permissions. */
         public EventListener onProtocolRecord;
+        /** Stable host task id shared with the conversation tab. */
+        public String taskId;
         public LineListener onStderr;
         public ExitListener onExit;
         /** Confirmed model configuration at spawn; negative means unmanaged. */
@@ -94,6 +96,7 @@ public final class AgentChatSession {
 
     private final Options opts;
     private final String protocolGeneration = java.util.UUID.randomUUID().toString();
+    private final String taskId;
     private long protocolSequence;
     private volatile Process child;
     private volatile BufferedWriter stdin;
@@ -114,6 +117,8 @@ public final class AgentChatSession {
 
     public AgentChatSession(Options opts) {
         this.opts = opts == null ? new Options() : opts;
+        this.taskId = this.opts.taskId == null || this.opts.taskId.isBlank()
+                ? java.util.UUID.randomUUID().toString() : this.opts.taskId;
     }
 
     /** The argv this session will spawn (exposed for tests/status). */
@@ -615,6 +620,7 @@ public final class AgentChatSession {
         try {
             Map<String, Object> record = MiniJson.obj();
             record.put("schema", "chainlesschain.ide-protocol-record/v1");
+            record.put("taskId", taskId);
             record.put("generation", protocolGeneration);
             record.put("sequence", sequence);
             record.put("at", java.time.Instant.now().toString());

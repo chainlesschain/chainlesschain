@@ -1,12 +1,12 @@
 # ChainlessChain 文档网站
 
-## CLI 0.166.200 与 IDE 发行状态（2026-12-27）
+## CLI 0.166.201 与 IDE 发行状态（2026-12-27）
 
-CLI **0.166.200** 已通过 GitHub Actions OIDC 发布，[Open VSX **0.37.236**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.236) 已上架并推荐此版本。JetBrains **0.4.250** 发布作业的 smoke test 失败，商店公开版仍为 **0.4.248**（推荐 CLI 0.166.198）。Microsoft Marketplace 暂缓发布。
+CLI **0.166.201** 已通过 GitHub Actions OIDC 发布，[Open VSX **0.37.237**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) 已上架并推荐此版本。JetBrains **0.4.251** 发布作业的 smoke test 失败，商店公开版仍为 **0.4.248**（推荐 CLI 0.166.198）。Microsoft Marketplace 暂缓发布。
 
 CLI 修复自定义缓存计价的顺序依赖，支持恢复读取分页、修订草稿复检，并在输入关闭后结算排队审批与提问。VS Code 保留延迟快照到达前已编辑的表单答案。
 
-安装 `npm i -g chainlesschain@0.166.200 --registry https://registry.npmjs.org`，要求 Node.js 22.12.0+；运行 `cc --version` 和 `cc doctor`。
+安装 `npm i -g chainlesschain@0.166.201 --registry https://registry.npmjs.org`，要求 Node.js 22.12.0+；运行 `cc --version` 和 `cc doctor`。
 
 12 月 27 日冻结候选 VERIFY01 36+9 首稿 27/44、三修累计 41/44（93.18%），1 项待定。后续四项定向复测分别取得通过回执。自动晋级状态为 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。
 

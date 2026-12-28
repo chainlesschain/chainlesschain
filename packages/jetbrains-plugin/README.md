@@ -2,11 +2,11 @@
 
 ## Release compatibility
 
-Plugin **0.4.250** recommends `chainlesschain@0.166.200`. Install with `npm i -g chainlesschain@0.166.200 --registry https://registry.npmjs.org`, restart the IDE and run `cc doctor`. Inspect usage with `/requests 2` and local task status with `/mcp-tasks`. Verified working-tree findings can offer one-line drafts for explicit review and application. Staged and revision snapshots remain read-only.
+Plugin **0.4.251** recommends `chainlesschain@0.166.201`. Install with `npm i -g chainlesschain@0.166.201 --registry https://registry.npmjs.org`, restart the IDE and run `cc doctor`. Inspect usage with `/requests 2` and local task status with `/mcp-tasks`. Verified working-tree findings can offer one-line drafts for explicit review and application. Staged and revision snapshots remain read-only.
 
 ## Marketplace availability
 
-Candidate 0.4.250 passed all six native host combinations; the release smoke test failed before upload. [Release job](https://github.com/chainlesschain/chainlesschain/actions/runs/52126235165). Current public JetBrains **0.4.248** recommends CLI **0.166.198**. [Download](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1241632).
+Candidate 0.4.251 passed all six native host combinations; the release smoke test failed before upload. [Release job](https://github.com/chainlesschain/chainlesschain/actions/runs/52126235165). Current public JetBrains **0.4.248** recommends CLI **0.166.198**. [Download](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1241632).
 
 ## Git snapshot review in 0.4.246
 

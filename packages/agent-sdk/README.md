@@ -39,6 +39,10 @@ session.send("run the tests and fix failures");
 const result = await nextResult;
 ```
 
+Pass `runtime` and `taskId` to the same `AgentSession` when a host needs the
+stream to update the shared task state and evidence store. Runtime writes are
+serialized so tool, approval and terminal events retain their causal order.
+
 `send()` and `write()` return whether input was queued in the local pipe. Pipe
 backpressure still returns `true`; durable acceptance requires the CLI's input
 receipt. An asynchronous pipe failure emits `error` and blocks later writes.
@@ -96,6 +100,38 @@ const pilot = new AppServerPilotClient({
 
 `stateDirectory` and `statePath` are mutually exclusive. JSONL remains the
 default; both adapters expose the same logical resume and migration contract.
+
+## Task runtime state and evidence
+
+The Node entry also exports `TaskRuntimeStore`, a provider-neutral state
+machine for hosts that need one task identity across Desktop, CLI and IDE
+surfaces. It provides guarded transitions, monotonic event sequence numbers,
+idempotency keys, continuation cursors, redacted model/tool evidence and
+verification snapshots.
+
+```ts
+import {
+  JsonFileTaskPersistence,
+  TaskRuntimeStore,
+} from "@chainlesschain/agent-sdk";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
+const runtime = new TaskRuntimeStore({
+  persistence: new JsonFileTaskPersistence(
+    join(homedir(), ".chainlesschain/tasks"),
+  ),
+});
+await runtime.createTask({ prompt: "run focused tests" }, { taskId: "task-1" });
+await runtime.transition("task-1", "planning");
+const page = await runtime.readSince("task-1", 0);
+```
+
+`JsonFileTaskPersistence` writes an atomic, mode-0600 JSON snapshot per task.
+It is an adapter, so the Desktop or backend can provide a database-backed
+implementation without changing task state or event semantics. Raw secrets
+are replaced with `[REDACTED]` before they enter task input, event payloads or
+evidence.
 
 The pilot surface contains only the generated `thread/*` and `turn/*`
 capabilities, lazily negotiates the protocol, bounds pending requests, and

@@ -98,12 +98,20 @@ class AgentSession {
     exited = false;
     inputFailed = false;
     _sessionId = null;
+    runtimeTaskId = null;
+    runtimeReady = Promise.resolve();
+    runtimeQueue = Promise.resolve();
+    runtimeTerminal = false;
     constructor(options = {}) {
         this.options = options;
     }
     /** Live session id — set once the system/init event arrives. */
     get sessionId() {
         return this._sessionId;
+    }
+    /** Shared task id when runtime projection is enabled. */
+    get taskId() {
+        return this.runtimeTaskId;
     }
     get running() {
         return this.child !== null && !this.exited;
@@ -139,6 +147,16 @@ class AgentSession {
         if (this.child)
             throw new Error("AgentSession already started");
         const cliPath = this.options.cliPath || "cc";
+        if (this.options.runtime) {
+            this.runtimeReady = this.options.runtime
+                .createTask({ entry: "agent-session", cwd: this.options.cwd, model: this.options.model }, this.options.taskId ? { taskId: this.options.taskId } : {})
+                .then((task) => {
+                this.runtimeTaskId = task.taskId;
+            })
+                .catch(() => {
+                // Runtime evidence must never prevent the CLI transport from starting.
+            });
+        }
         const args = buildAgentArgs(this.options);
         const { command, args: fullArgs } = buildSpawnCommand(cliPath, args);
         const env = {
@@ -197,6 +215,9 @@ class AgentSession {
                 /* flush is best-effort */
             }
             this.emit("exit", code);
+            if (!this.runtimeTerminal && code !== 0) {
+                this.runtimeTransition("failed", { exitCode: code });
+            }
         });
     }
     dispatch(message) {
@@ -206,6 +227,11 @@ class AgentSession {
         this.emit("event", event);
         if ((0, protocol_js_1.isSystemInit)(event)) {
             this._sessionId = event.session_id;
+            this.runtimeTransition("planning", {
+                sessionId: event.session_id,
+                model: event.model,
+                provider: event.provider,
+            });
             this.emit("init", event);
             return;
         }
@@ -215,14 +241,22 @@ class AgentSession {
             return;
         }
         if (event.type === "tool_use") {
+            this.runtimeEvent("tool.requested", {
+                tool: event.tool,
+                toolCallId: event.id,
+                planItemId: event.plan_item_id,
+            });
+            this.runtimeTransition("running_tool", { tool: event.tool });
             this.emit("tool_use", event);
             return;
         }
         if (event.type === "tool_result") {
+            void this.runtimeRecordTool(event);
             this.emit("tool_result", event);
             return;
         }
         if ((0, protocol_js_1.isApprovalRequest)(event)) {
+            this.runtimeTransition("waiting_approval", { approvalId: event.id });
             this.emit("approval_request", event);
             this.autoRespondApproval(event);
             return;
@@ -246,9 +280,63 @@ class AgentSession {
             return;
         }
         if ((0, protocol_js_1.isResult)(event)) {
+            this.runtimeTerminal = true;
+            const usage = event.usage;
+            if (usage) {
+                void this.enqueueRuntime(async () => {
+                    if (!this.options.runtime || !this.runtimeTaskId)
+                        return;
+                    await this.options.runtime.recordUsage(this.runtimeTaskId, {
+                        inputTokens: usage.input_tokens,
+                        outputTokens: usage.output_tokens,
+                        cacheReadInputTokens: usage.cache_read_input_tokens,
+                        cacheCreationInputTokens: usage.cache_creation_input_tokens,
+                    });
+                });
+            }
+            this.runtimeTransition(event.is_error ? "failed" : "completed", {
+                isError: event.is_error,
+                result: event.result,
+            });
             this.emit("result", event);
             return;
         }
+    }
+    runtimeEvent(type, payload) {
+        void this.enqueueRuntime(async () => {
+            if (!this.options.runtime || !this.runtimeTaskId)
+                return;
+            await this.options.runtime.recordEvent(this.runtimeTaskId, type, payload);
+        });
+    }
+    runtimeTransition(state, payload) {
+        void this.enqueueRuntime(async () => {
+            if (!this.options.runtime || !this.runtimeTaskId)
+                return;
+            try {
+                await this.options.runtime.transition(this.runtimeTaskId, state, payload);
+            }
+            catch {
+                await this.options.runtime.recordEvent(this.runtimeTaskId, state === "failed" ? "task.failed" : "message.delta", { state, ...payload });
+            }
+        });
+    }
+    runtimeRecordTool(event) {
+        return this.enqueueRuntime(async () => {
+            if (!this.options.runtime || !this.runtimeTaskId)
+                return;
+            await this.options.runtime.recordTool(this.runtimeTaskId, {
+                name: event.tool,
+                ok: !event.is_error,
+                error: event.error ?? undefined,
+                idempotencyKey: event.id,
+            });
+        });
+    }
+    enqueueRuntime(operation) {
+        const run = this.runtimeQueue.then(() => this.runtimeReady).then(operation);
+        this.runtimeQueue = run.catch(() => { });
+        return run.catch(() => { });
     }
     autoRespondApproval(request) {
         const callback = this.options.onApproval;

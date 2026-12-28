@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - cc CLI 0.166.201 (2026-12-29)
+
+- Persist a stable task identity across CLI, VS Code and JetBrains protocol records.
+- Track task state transitions, tool activity, approvals, usage, verification evidence and external interruptions with cursor-based event recovery.
+- Add atomic JSON task snapshots and preserve causal ordering when AgentSession projects events into the runtime.
+
 ### Fixed - cc CLI 0.166.200 (2026-12-27)
 
 - Price cached requests against custom prompt thresholds independently of request order in cost reports, insights and session summaries.

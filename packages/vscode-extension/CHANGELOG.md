@@ -1,5 +1,9 @@
 # Changelog — ChainlessChain IDE Bridge (VS Code)
 
+## [0.37.237] - 2026-12-29
+
+- Pair with CLI 0.166.201. Persist stable task IDs and project task lifecycle, approval, tool and verification events for recoverable IDE sessions.
+
 ## [0.37.236] - 2026-12-27
 
 - Pair with CLI 0.166.200. Keep edited answers when a late question snapshot arrives. Restore selections and checkboxes by field identity.
