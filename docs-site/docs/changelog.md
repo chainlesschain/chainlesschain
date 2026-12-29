@@ -2,7 +2,7 @@
 
 ## 2026-12-29 CLI 0.166.201
 
-[CLI 0.166.201](https://www.npmjs.com/package/chainlesschain/v/0.166.201) 和 [Open VSX 0.37.237](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) 已发布。JetBrains **0.4.251** 已上传，等待 Marketplace 审核或上架。商店公开版 **0.4.248** 推荐 CLI **0.166.198**。Microsoft Marketplace 暂缓发布。 [任务关联和恢复说明](./chainlesschain/cli-update-2026-12-29-201)
+[CLI 0.166.201](https://www.npmjs.com/package/chainlesschain/v/0.166.201) 和 [Open VSX 0.37.237](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) 已发布。[JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) 已通过审核并可下载。两款插件均推荐 CLI **0.166.201**。Microsoft Marketplace 暂缓发布。 [任务关联和恢复说明](./chainlesschain/cli-update-2026-12-29-201)
 
 ## 2026-12-27 CLI 0.166.200
 

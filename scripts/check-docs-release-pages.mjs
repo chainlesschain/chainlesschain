@@ -112,6 +112,8 @@ for (const { site, host, pages, guide } of [
     currentRelease.cli,
     currentRelease.vscode,
     currentRelease.jetbrains,
+    status.agentSdkVersion,
+    `updateId=${status.jetBrainsUpdateId}`,
     "VERIFY01",
     "NOT_PAID_READY",
   ]) {
@@ -153,6 +155,19 @@ for (const locale of ["", "en/"]) {
       );
     }
     if (["", "cli/", "ide/"].includes(page)) {
+      for (const marker of [
+        currentRelease.vscode,
+        currentRelease.jetbrains,
+        status.agentSdkVersion,
+        `updateId=${status.jetBrainsUpdateId}`,
+        status.upgradeGuide,
+        status.runtimeDesign,
+      ]) {
+        assert.ok(
+          html.includes(marker),
+          `${website}${pathname} is missing ${marker}`,
+        );
+      }
       assert.ok(
         html.includes(status.verify01Targeted.evidence),
         `${website}${pathname} is missing the targeted evidence`,

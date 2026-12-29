@@ -8,7 +8,7 @@
 
 终端 Agent 使用 npm CLI，浏览器工作台由 `cc ui` 启动，IDE 插件安装后连接 CLI。桌面与移动端按操作系统和架构选择独立安装包。仅使用 CLI 和云端模型时，可直接配置模型并开始使用。
 
-[系统概述](./overview) · [CLI 升级指南](./cli-update-2026-12-27-200) · [历史版本说明](./cli-update-2026-12-26-199) · [配置说明](./configuration)
+[系统概述](./overview) · [CLI 升级指南](./cli-update-2026-12-29-201) · [历史版本说明](./cli-update-2026-12-27-200) · [配置说明](./configuration)
 
 ## 核心特性
 
@@ -49,11 +49,11 @@ Android / iOS 要求按历史产品 .145 的发行源码核对，不能从源码
 ```bash
 node --version
 npm --version
-npm i -g chainlesschain@0.166.198 --registry https://registry.npmjs.org
+npm i -g chainlesschain@0.166.201 --registry https://registry.npmjs.org
 cc --version
 ```
 
-安装后应显示 `0.166.198`。若 `cc` 指向系统 C 编译器或另一个工具，使用完整命令 `chainlesschain --version`，并核对 npm 全局可执行目录是否在当前终端的 PATH 中。
+安装后应显示 `0.166.201`。若 `cc` 指向系统 C 编译器或另一个工具，使用完整命令 `chainlesschain --version`，并核对 npm 全局可执行目录是否在当前终端的 PATH 中。
 
 ### 2. 初始化 CLI
 
@@ -111,10 +111,10 @@ sudo apt install ./chainlesschain-desktop-vue_5.0.3-alpha.148_amd64.deb
 
 | IDE                | 配套插件版本          | 商店入口                                                                              |
 | ------------------ | --------------------- | ------------------------------------------------------------------------------------- |
-| VS Code 兼容编辑器 | Open VSX **0.37.234** | [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.234) |
-| JetBrains          | **0.4.248**           | [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1241632)  |
+| VS Code 兼容编辑器 | Open VSX **0.37.237** | [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) |
+| JetBrains          | **0.4.251**           | [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445)  |
 
-[Open VSX **0.37.234**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.234) 推荐 CLI **0.166.198**。[JetBrains **0.4.248**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1241632) 推荐 CLI **0.166.198**。两个 IDE 的公开安装包均已核验。[JetBrains 发行记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) Microsoft Marketplace 本次未发布。 [升级指南](./cli-update-2026-12-24-198)
+两个插件均推荐 CLI **0.166.201**。Microsoft Marketplace 本次未发布。请按上表选择安装来源，升级后重启编辑器并运行 `cc doctor`。 [升级指南](./cli-update-2026-12-29-201)
 
 ## 移动端安装
 
@@ -176,12 +176,12 @@ CLI 默认配置在 `~/.chainlesschain/config.json`；桌面端还存在 Electro
 ### 更新到本页核对的 CLI 版本
 
 ```bash
-npm i -g chainlesschain@0.166.194 --registry https://registry.npmjs.org
+npm i -g chainlesschain@0.166.201 --registry https://registry.npmjs.org
 chainlesschain --version
 chainlesschain doctor
 ```
 
-按配套 IDE 发布状态核对商店版本，升级后重启聊天宿主。桌面与移动客户端通过各自的安装包独立升级。 [配套 IDE 发布状态](./cli-ide-update-2026-12-20-194)
+按配套 IDE 发布状态核对商店版本，升级后重启聊天宿主。桌面与移动客户端通过各自的安装包独立升级。 [配套 IDE 发布状态](./cli-update-2026-12-29-201)
 
 ### 安装后检查模型配置
 

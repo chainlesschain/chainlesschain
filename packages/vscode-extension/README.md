@@ -6,6 +6,8 @@ ChainlessChain agent workspace for VS Code-compatible editors with streaming cha
 
 Version **0.37.237** recommends CLI **0.166.201**. Install with `npm i -g chainlesschain@0.166.201 --registry https://registry.npmjs.org`, restart the editor, and run `cc doctor`. Use `/requests 2` for paged usage and `/mcp-tasks` for saved local states. Only matching, verified working-tree findings can offer a single-line draft. Preview the replacement before applying it to the editor.
 
+The extension passes the conversation ID to the CLI so hosts can correlate task records across turns. See the [upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-29-201.html).
+
 ## Git snapshot review in 0.37.232
 
 In a trusted workspace, open the Command Palette and run **ChainlessChain: Review Git Snapshot (Read-Only)**. Choose the working tree, staged changes, a base branch or a revision range such as `HEAD~1..HEAD`. Enter one literal file or folder relative to the workspace, or leave the path empty for all changes in that scope. Unsaved editor edits are excluded.

@@ -2,13 +2,13 @@
 
 ## CLI 0.166.201 and IDE availability (2026-12-29)
 
-[CLI 0.166.201](https://www.npmjs.com/package/chainlesschain/v/0.166.201) is available on npm. [Open VSX 0.37.237](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) recommends this CLI. JetBrains **0.4.251** was uploaded and awaits Marketplace approval or listing. The listed **0.4.248** recommends CLI **0.166.198**. Microsoft Marketplace remains deferred.
+[CLI 0.166.201](https://www.npmjs.com/package/chainlesschain/v/0.166.201) is available on npm. [Open VSX 0.37.237](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) recommends this CLI. [JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) is available on Marketplace and recommends CLI **0.166.201**. Microsoft Marketplace remains deferred.
 
-On Node.js 22.12.0 or later run `npm i -g chainlesschain@0.166.201 --registry https://registry.npmjs.org`, then `cc --version` and `cc doctor`. Agent SDK 0.2.20 supports cursor-based event reads. IDE conversation IDs link CLI records across turns.
+With Node.js 22.12.0+ and npm 10+, run `npm i -g chainlesschain@0.166.201 --registry https://registry.npmjs.org`, then `cc --version` and `cc doctor`. Agent SDK 0.2.20 supports cursor-based event reads. IDE conversation IDs link CLI records across turns.
 
-[Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-29-201.html) · [npm](https://github.com/chainlesschain/chainlesschain/actions/runs/52449782636) · [Open VSX](https://github.com/chainlesschain/chainlesschain/actions/runs/52454474426) · [JetBrains](https://github.com/chainlesschain/chainlesschain/actions/runs/52454482670)
+[Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-29-201.html) · [Task runtime design](https://design.chainlesschain.com/release-runtime-update-2026-12-29-201.html) · [npm](https://github.com/chainlesschain/chainlesschain/actions/runs/52449782636) · [Open VSX](https://github.com/chainlesschain/chainlesschain/actions/runs/52454474426) · [JetBrains](https://github.com/chainlesschain/chainlesschain/actions/runs/52454482670)
 
-## CLI 0.166.200 and IDE availability (2026-12-27)
+## Historical release · CLI 0.166.200 and IDE availability (2026-12-27)
 
 CLI **0.166.200** is available on npm via GitHub Actions OIDC. [Open VSX **0.37.236**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.236) is public and recommends this CLI. JetBrains **0.4.250** failed the release smoke test; the public Marketplace version is **0.4.248**, which recommends CLI 0.166.198. Microsoft Marketplace is deferred.
 

@@ -24,12 +24,12 @@ const jetBrainsVersions =
 const items = english
   ? [
       ["Upgrade both tools", "After updating the CLI and your IDE plugin, restart the chat host and run Doctor. In VS Code, for edits across multiple files, check the save result for each file."],
-      ["Retry MCP discovery", "The CLI can retry discovery after a temporary connection failure. If a tool call has an unknown result, verify its effect before running it again."],
+      ["Resume event reads", `Agent SDK ${releaseStatus.agentSdkVersion} can save task events. A host can read from its last cursor after a restart. Keep the CLI session ID separately to continue the chat.`],
       ["Self-evolution limits", "Automatic promotion remains on HOLD. Runtime graphs, independent installation checks and measures of business impact remain incomplete."],
     ]
   : [
       ["配套升级", "升级 CLI 和 IDE 插件后，重启聊天宿主并运行 Doctor。VS Code 批量接受修改时，可按文件查看保存结果。"],
-      ["恢复 MCP 工具发现", "遇到短暂连接故障时，CLI 可以重试工具发现。如果某次工具调用结果不明，请先核对实际影响再决定是否重试。"],
+      ["从上次位置续读", `Agent SDK ${releaseStatus.agentSdkVersion} 可保存任务事件。宿主重启后能从上次的游标继续读取。要继续原对话，还需保留 CLI 会话标识。`],
       ["自进化边界", "自动晋升仍为 HOLD。运行时图、独立安装核验与业务效果评估仍未完成。"],
     ];
 ---
@@ -72,13 +72,8 @@ const items = english
     </p>
     <p class="mt-3 text-sm text-muted">
       {english
-        ? "CLI 0.166.200 prices cached requests against custom prompt thresholds, continues recovery reads in pages, retains preceding tool rounds during follow-up compaction, and settles queued approvals when input closes. VS Code preserves edited answers across late snapshots."
-        : "CLI 0.166.200 按每次请求的完整输入匹配自定义缓存费率阈值，恢复读取支持分页，后续轮次压缩保留前一工具轮次，输入关闭时结算排队审批。VS Code 保留延迟快照到达前已编辑的答案。"}
-    </p>
-    <p class="mt-3 text-sm text-muted">
-      {english
-        ? `The December 27 frozen VERIFY01 36+9 candidate passed ${december27.firstPass} initially, ${december27.afterFirstCorrection} after one correction, ${december27.afterSecondCorrection} after two and ${december27.afterThirdCorrection} after three (93.18%), with ${december27.pending} pending. One correction interruption was excluded. Four subsequent targeted samples passed in separate candidate batches.`
-        : `12 月 27 日冻结候选 VERIFY01 36+9 首稿 ${december27.firstPass}，一修 ${december27.afterFirstCorrection}，二修 ${december27.afterSecondCorrection}，三修累计 ${december27.afterThirdCorrection}（93.18%），待定 ${december27.pending} 项。一项修正中断单独记录，后续四项定向任务在不同候选批次取得通过收据。`}
+        ? `No new VERIFY01 run was conducted for this release. The December 27 frozen VERIFY01 36+9 candidate passed ${december27.firstPass} initially, ${december27.afterFirstCorrection} after one correction, ${december27.afterSecondCorrection} after two and ${december27.afterThirdCorrection} after three (93.18%), with ${december27.pending} pending. One correction interruption was excluded. Four subsequent targeted samples passed in separate candidate batches.`
+        : `本版未开展新一轮 VERIFY01 验收。12 月 27 日冻结候选 VERIFY01 36+9 首稿 ${december27.firstPass}，一修 ${december27.afterFirstCorrection}，二修 ${december27.afterSecondCorrection}，三修累计 ${december27.afterThirdCorrection}（93.18%），待定 ${december27.pending} 项。一项修正中断单独记录，后续四项定向任务在不同候选批次取得通过收据。`}
       <a class="text-ember hover:underline" href={december27.evidence}>{english ? " Original report ↗" : " 原始报告 ↗"}</a>
       <a class="text-ember hover:underline" href={december27.targetedReplay}>{english ? " Targeted replays ↗" : " 定向复测 ↗"}</a>
     </p>

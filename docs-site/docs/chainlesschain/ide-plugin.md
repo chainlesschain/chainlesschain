@@ -2,9 +2,9 @@
 
 <!-- current-public-release -->
 
-[CLI 0.166.201](https://www.npmjs.com/package/chainlesschain/v/0.166.201) 和 [Open VSX 0.37.237](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) 已发布。JetBrains **0.4.251** 已上传，等待 Marketplace 审核或上架。商店公开版 **0.4.248** 推荐 CLI **0.166.198**。Microsoft Marketplace 暂缓发布。 [升级指南](./cli-update-2026-12-29-201)
+[CLI 0.166.201](https://www.npmjs.com/package/chainlesschain/v/0.166.201) 和 [Open VSX 0.37.237](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) 已发布。[JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) 已通过审核并可下载。两款插件均推荐 CLI **0.166.201**。Microsoft Marketplace 暂缓发布。 [升级指南](./cli-update-2026-12-29-201)
 
-[Open VSX **0.37.234**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.234) 推荐 CLI **0.166.198**。[JetBrains **0.4.248**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1241632) 推荐 CLI **0.166.198**。两个 IDE 的公开安装包均已核验。[JetBrains 发行记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) Microsoft Marketplace 本次未发布。 [升级指南](./cli-update-2026-12-24-198)
+在同一对话里连续发送两条消息，插件会向 CLI 传递相同的任务标识。排查工具调用时，先按对话筛选记录，再按每次运行的追踪标识查看顺序。新建对话会更换任务标识。
 
 在 VS Code 兼容编辑器的命令面板中搜索“审阅 Git 快照（只读）”。打开受信任的 Git 项目，保存文件，选择范围，可选填一个相对路径。结果显示在只读报告中。若已安装的插件没有快照命令，请在项目终端使用 `cc review --snapshot-json`。聊天中的 `/review` 仍按提示审阅工作区。 审阅可能调用收费模型，只读命令不会修改文件或发布 PR 评论。
 
