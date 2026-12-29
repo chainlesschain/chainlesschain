@@ -62,7 +62,7 @@ const homeHref = isEn ? '/en/' : '/';
       </span>
     </a>
 
-    <nav class="hidden md:flex items-center gap-1 text-sm">
+    <nav class="hidden min-[1100px]:flex items-center gap-1 text-sm">
       {nav.map((item) => (
         <a
           href={item.href}
@@ -84,7 +84,7 @@ const homeHref = isEn ? '/en/' : '/';
       <button
         type="button"
         id="mobile-menu-toggle"
-        class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-md text-ink hover:text-ember hover:bg-line/40 transition-colors"
+        class="min-[1100px]:hidden inline-flex items-center justify-center w-10 h-10 rounded-md text-ink hover:text-ember hover:bg-line/40 transition-colors"
         aria-controls="mobile-menu"
         aria-expanded="false"
         aria-label={isEn ? 'Toggle menu' : '菜单'}
@@ -99,7 +99,7 @@ const homeHref = isEn ? '/en/' : '/';
     </div>
   </div>
 
-  <div id="mobile-menu" class="md:hidden hidden border-t border-line bg-paper">
+  <div id="mobile-menu" class="min-[1100px]:hidden hidden border-t border-line bg-paper">
     <nav class="container-wide flex flex-col py-3 text-sm">
       {nav.map((item) => (
         <a
