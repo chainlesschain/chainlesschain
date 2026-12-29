@@ -361,8 +361,14 @@ export function createStreamCoalescer({
   clearTimer,
   stampSeq = true,
   traceId = null,
+  taskId = null,
   fieldGate = null,
 } = {}) {
+  // Keep the conversation identifier independent of per-process trace and sequence.
+  const agentTaskId =
+    typeof taskId === "string" && /^[A-Za-z0-9._:-]{1,160}$/.test(taskId)
+      ? taskId
+      : null;
   let seq = 0;
   // `fieldGate` (if provided) is read LIVE per line so a capability
   // negotiation arriving mid-stream (client `hello`) can suppress an additive
@@ -382,6 +388,8 @@ export function createStreamCoalescer({
       delete line.permission_decision_id;
     }
     if (traceId && gateOn("trace_id")) line = { ...line, trace_id: traceId };
+    if (agentTaskId && gateOn("trace_id"))
+      line = { ...line, agent_task_id: agentTaskId };
     if (stampSeq && gateOn("seq")) line = { ...line, seq: ++seq };
     writeOut(JSON.stringify(line) + "\n");
   };
@@ -1958,6 +1966,7 @@ async function runAgentHeadlessStreamInWorkspace(
       writeOut,
       coalesceMs: resolveStreamCoalesceMs(options, process.env),
       traceId,
+      taskId: process.env.CC_AGENT_TASK_ID,
       fieldGate,
     });
   let taskWorklog = null;

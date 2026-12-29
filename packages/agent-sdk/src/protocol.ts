@@ -64,6 +64,8 @@ export type ProtocolFeature = (typeof PROTOCOL_FEATURES)[number];
  * and MUST NOT change behavior solely because `trace_id` is missing.
  */
 export interface StreamEventMeta {
+  /** Optional host task identifier across process restarts. */
+  agent_task_id?: string;
   /** Monotonic 1-based per-session-process emit sequence number. */
   seq?: number;
   /**

@@ -32,14 +32,21 @@ const { createNdjsonDecoder } = require("../vendor/agent-sdk/ndjson.js");
 const MAX_STDERR_LINE_BYTES = 1024 * 1024;
 const OVERSIZED_STDERR_LINE = "[stderr line exceeded 1 MiB and was discarded]";
 
-function taskStateForEvent(event) {
-  if (!event || typeof event !== "object") return "running_tool";
+function taskStateForEvent(event, previous) {
+  if (!event || typeof event !== "object") return previous;
   if (event.type === "system" && event.subtype === "init") return "planning";
   if (event.type === "approval_request") return "waiting_approval";
   if (event.type === "tool_use") return "running_tool";
-  if (event.type === "result") return event.is_error ? "failed" : "completed";
+  if (event.type === "result") {
+    if (event.subtype === "interrupted") return "cancelled";
+    return event.is_error ||
+      event.subtype === "blocked" ||
+      event.subtype === "error"
+      ? "failed"
+      : "completed";
+  }
   if (event.type === "session_error") return "failed";
-  return "running_tool";
+  return previous;
 }
 
 class AgentChatSession {
@@ -71,6 +78,7 @@ class AgentChatSession {
     this._inputFailed = false;
     this._protocolGeneration = randomUUID();
     this._protocolSequence = 0;
+    this._taskState = "queued";
     this._taskId = String(opts.taskId || randomUUID());
   }
 
@@ -106,7 +114,7 @@ class AgentChatSession {
     this.child = this._deps.spawn(command, args, {
       cwd: this.opts.cwd || process.cwd(),
       // Hardened so cmd.exe doesn't resolve a repo-local `cc.bat` before PATH.
-      env: hardenedEnv(this.opts.env),
+      env: { ...hardenedEnv(this.opts.env), CC_AGENT_TASK_ID: this._taskId },
       stdio: ["pipe", "pipe", "pipe"],
       // npm global shims on Windows are .cmd files — they need a shell.
       shell: process.platform === "win32",
@@ -239,9 +247,10 @@ class AgentChatSession {
     this._recordProtocol("output", evt);
     if (typeof this.opts.onTaskEvent === "function") {
       try {
+        this._taskState = taskStateForEvent(evt, this._taskState);
         this.opts.onTaskEvent({
           taskId: this._taskId,
-          state: taskStateForEvent(evt),
+          state: this._taskState,
           event: JSON.parse(JSON.stringify(evt)),
         });
       } catch {

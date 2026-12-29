@@ -2,7 +2,7 @@
 
 <!-- current-public-release -->
 
-Open VSX **0.37.237** 推荐 CLI **0.166.201**。JetBrains 候选 **0.4.251** 发布 smoke test 失败，公开版 **0.4.248** 推荐 CLI **0.166.198**。 [最新版使用指南](./cli-update-2026-12-27-200)
+Open VSX **0.37.236** 推荐 CLI **0.166.200**。JetBrains 候选 **0.4.250** 发布 smoke test 失败，公开版 **0.4.248** 推荐 CLI **0.166.198**。 [最新版使用指南](./cli-update-2026-12-27-200)
 
 [Open VSX **0.37.234**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.234) 推荐 CLI **0.166.198**。[JetBrains **0.4.248**](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1241632) 推荐 CLI **0.166.198**。两个 IDE 的公开安装包均已核验。[JetBrains 发行记录](https://github.com/chainlesschain/chainlesschain/actions/runs/51638539667) Microsoft Marketplace 本次未发布。 [升级指南](./cli-update-2026-12-24-198)
 

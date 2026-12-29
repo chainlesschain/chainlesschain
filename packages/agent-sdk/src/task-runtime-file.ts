@@ -1,4 +1,5 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { TaskPersistence, TaskRecord } from "./task-runtime.js";
 
@@ -24,12 +25,17 @@ export class JsonFileTaskPersistence implements TaskPersistence {
   async save(record: TaskRecord): Promise<void> {
     await mkdir(this.directory, { recursive: true });
     const file = this.fileFor(record.taskId);
-    const temporary = `${file}.${process.pid}.${Date.now()}.tmp`;
-    await writeFile(temporary, `${JSON.stringify(record)}\n`, {
-      encoding: "utf8",
-      mode: 0o600,
-    });
-    await rename(temporary, file);
+    const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
+    try {
+      await writeFile(temporary, `${JSON.stringify(record)}\n`, {
+        encoding: "utf8",
+        mode: 0o600,
+        flag: "wx",
+      });
+      await rename(temporary, file);
+    } finally {
+      await unlink(temporary).catch(() => {});
+    }
   }
 
   private fileFor(taskId: string): string {

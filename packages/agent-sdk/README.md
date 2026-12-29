@@ -5,10 +5,10 @@ contract for **stream events, approval callbacks, checkpoints, and session
 resume**, so consumers (VS Code extension, web-panel, custom hosts) stop
 hand-assembling CLI argv and hand-parsing NDJSON.
 
-Version **0.2.17** corrects the protocol fixture assertion for preserved
-tool-call identity. Runtime behavior is unchanged from **0.2.16**, which
-fixes backpressured writes and failed input pipes. Publication requires
-the exact-source release gates and public archive verification.
+Version **0.2.20** adds an optional task event store for Node hosts.
+CLI 0.166.201 echoes the host's `CC_AGENT_TASK_ID` as `agent_task_id` in
+stream JSON. Use 1–160 ASCII letters, digits, dots, colons, underscores or
+hyphens. File-backed IDs exclude colons. A trace still identifies one run.
 
 ```ts
 import { AgentSession, listSessions } from "@chainlesschain/agent-sdk";
@@ -129,9 +129,17 @@ const page = await runtime.readSince("task-1", 0);
 
 `JsonFileTaskPersistence` writes an atomic, mode-0600 JSON snapshot per task.
 It is an adapter, so the Desktop or backend can provide a database-backed
-implementation without changing task state or event semantics. Raw secrets
-are replaced with `[REDACTED]` before they enter task input, event payloads or
-evidence.
+implementation without changing task state or event semantics. Use one writer
+per task. The snapshot contains the full event history. Limit payloads to
+summaries. Key-based redaction covers credential fields. Free text can still
+contain sensitive details and should be scrubbed by the caller.
+
+When using `AgentSession`, let the session create the task. To resume, pass the
+same `taskId`, `runtime` and the CLI session identifier as `resume`. Await
+`session.flushRuntime()` after a result before reading evidence. A storage
+failure emits `runtime_error` and rejects the flush while the transport keeps
+running. Event deduplication applies to the log. Tools still need their own
+idempotency checks before performing external actions.
 
 The pilot surface contains only the generated `thread/*` and `turn/*`
 capabilities, lazily negotiates the protocol, bounds pending requests, and

@@ -152,9 +152,19 @@ describe("AgentSession", () => {
       })(),
     });
     const { session, push } = startSession({ runtime, taskId: "projected-1" });
-    push({ type: "system", subtype: "init", session_id: "s-runtime", model: "m" });
+    push({
+      type: "system",
+      subtype: "init",
+      session_id: "s-runtime",
+      model: "m",
+    });
     push({ type: "tool_use", tool: "read_file", id: "tool-1" });
-    push({ type: "tool_result", tool: "read_file", id: "tool-1", is_error: false });
+    push({
+      type: "tool_result",
+      tool: "read_file",
+      id: "tool-1",
+      is_error: false,
+    });
     push({
       type: "result",
       subtype: "success",
@@ -163,14 +173,44 @@ describe("AgentSession", () => {
       session_id: "s-runtime",
     });
     await flush();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await session.flushRuntime();
     const task = await runtime.getTask("projected-1");
+    expect(
+      task?.events.filter((e) => e.type === "tool.requested"),
+    ).toHaveLength(1);
     expect(task?.state).toBe("completed");
-    expect(task?.events.some((event) => event.type === "tool.completed")).toBe(true);
-    expect(task?.events.some((event) => event.type === "task.completed")).toBe(true);
+    expect(task?.events.some((event) => event.type === "tool.completed")).toBe(
+      true,
+    );
+    expect(task?.events.some((event) => event.type === "task.completed")).toBe(
+      true,
+    );
     session.kill();
   });
 
+  it("finishes text-only turns and preserves usage without storing the answer", async () => {
+    const runtime = new TaskRuntimeStore();
+    const { session, push } = startSession({ runtime, taskId: "text-turns" });
+    push({ type: "system", subtype: "init", session_id: "s", model: "test" });
+    for (let i = 0; i < 2; i++) {
+      session.send("ask");
+      push({
+        type: "result",
+        subtype: "success",
+        is_error: false,
+        result: "private answer",
+        usage: { input_tokens: 3, output_tokens: 5 },
+      });
+      await session.flushRuntime();
+      const record = await runtime.getTask("text-turns");
+      expect(record?.state).toBe("completed");
+      expect(record?.evidence.usage.inputTokens).toBe(3);
+      expect(
+        record?.events.filter((e) => e.type === "task.completed"),
+      ).toHaveLength(i + 1);
+      expect(JSON.stringify(record)).not.toContain("private answer");
+    }
+  });
   it("dispatches typed events and captures the session id", async () => {
     const { session, push } = startSession();
     const init = vi.fn();

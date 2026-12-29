@@ -415,7 +415,7 @@ describe("CodingAgentSessionService", () => {
       .slice(0, 2)
       .map((line) => JSON.parse(line));
 
-    bridge.emit("message", request);
+    bridge.emit("message", { ...request, agent_task_id: "desktop-1" });
     bridge.emit("message", resolved);
 
     const events = service.getSessionEvents("sess-fx-1").events;
@@ -428,7 +428,7 @@ describe("CodingAgentSessionService", () => {
       payload: {
         binding: "ab_0123456789abcdef0123456789abcdef",
       },
-      meta: { agentStreamType: "approval_request" },
+      meta: { agentStreamType: "approval_request", taskId: "desktop-1" },
     });
     expect(events[1]).toMatchObject({
       type: CodingAgentEventType.APPROVAL_GRANTED,

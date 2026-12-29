@@ -27,6 +27,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AgentSession = void 0;
 exports.buildSpawnCommand = buildSpawnCommand;
 exports.buildAgentArgs = buildAgentArgs;
+const node_crypto_1 = require("node:crypto");
 const node_child_process_1 = require("node:child_process");
 const ndjson_js_1 = require("./ndjson.js");
 const app_protocol_js_1 = require("./generated/app-protocol.js");
@@ -99,7 +100,6 @@ class AgentSession {
     inputFailed = false;
     _sessionId = null;
     runtimeTaskId = null;
-    runtimeReady = Promise.resolve();
     runtimeQueue = Promise.resolve();
     runtimeTerminal = false;
     constructor(options = {}) {
@@ -147,14 +147,16 @@ class AgentSession {
         if (this.child)
             throw new Error("AgentSession already started");
         const cliPath = this.options.cliPath || "cc";
-        if (this.options.runtime) {
-            this.runtimeReady = this.options.runtime
-                .createTask({ entry: "agent-session", cwd: this.options.cwd, model: this.options.model }, this.options.taskId ? { taskId: this.options.taskId } : {})
-                .then((task) => {
-                this.runtimeTaskId = task.taskId;
-            })
-                .catch(() => {
-                // Runtime evidence must never prevent the CLI transport from starting.
+        const runtime = this.options.runtime;
+        const taskId = this.options.taskId ?? (runtime ? (0, node_crypto_1.randomUUID)() : null);
+        this.runtimeTaskId = taskId;
+        if (runtime && taskId) {
+            this.enqueueRuntime(async () => {
+                if (this.options.resume && (await runtime.getTask(taskId))) {
+                    await runtime.startTurn(taskId);
+                    return;
+                }
+                await runtime.createTask({ entry: "agent-session", model: this.options.model }, { taskId });
             });
         }
         const args = buildAgentArgs(this.options);
@@ -162,6 +164,7 @@ class AgentSession {
         const env = {
             ...process.env,
             ...this.options.env,
+            ...(taskId ? { CC_AGENT_TASK_ID: taskId } : {}),
         };
         if (process.platform === "win32") {
             env.NoDefaultCurrentDirectoryInExePath = "1";
@@ -214,10 +217,12 @@ class AgentSession {
             catch {
                 /* flush is best-effort */
             }
-            this.emit("exit", code);
-            if (!this.runtimeTerminal && code !== 0) {
-                this.runtimeTransition("failed", { exitCode: code });
+            if (!this.runtimeTerminal) {
+                this.runtimeTransition(code === 0 ? "paused" : "failed", {
+                    exitCode: code,
+                });
             }
+            this.emit("exit", code);
         });
     }
     dispatch(message) {
@@ -241,12 +246,11 @@ class AgentSession {
             return;
         }
         if (event.type === "tool_use") {
-            this.runtimeEvent("tool.requested", {
+            this.runtimeTransition("running_tool", {
                 tool: event.tool,
                 toolCallId: event.id,
                 planItemId: event.plan_item_id,
             });
-            this.runtimeTransition("running_tool", { tool: event.tool });
             this.emit("tool_use", event);
             return;
         }
@@ -294,31 +298,23 @@ class AgentSession {
                     });
                 });
             }
-            this.runtimeTransition(event.is_error ? "failed" : "completed", {
+            this.runtimeTransition(event.subtype === "interrupted"
+                ? "cancelled"
+                : event.is_error || event.subtype !== "success"
+                    ? "failed"
+                    : "completed", {
+                subtype: event.subtype,
                 isError: event.is_error,
-                result: event.result,
             });
             this.emit("result", event);
             return;
         }
     }
-    runtimeEvent(type, payload) {
-        void this.enqueueRuntime(async () => {
-            if (!this.options.runtime || !this.runtimeTaskId)
-                return;
-            await this.options.runtime.recordEvent(this.runtimeTaskId, type, payload);
-        });
-    }
     runtimeTransition(state, payload) {
         void this.enqueueRuntime(async () => {
             if (!this.options.runtime || !this.runtimeTaskId)
                 return;
-            try {
-                await this.options.runtime.transition(this.runtimeTaskId, state, payload);
-            }
-            catch {
-                await this.options.runtime.recordEvent(this.runtimeTaskId, state === "failed" ? "task.failed" : "message.delta", { state, ...payload });
-            }
+            await this.options.runtime.transition(this.runtimeTaskId, state, payload);
         });
     }
     runtimeRecordTool(event) {
@@ -328,15 +324,31 @@ class AgentSession {
             await this.options.runtime.recordTool(this.runtimeTaskId, {
                 name: event.tool,
                 ok: !event.is_error,
-                error: event.error ?? undefined,
                 idempotencyKey: event.id,
             });
         });
     }
     enqueueRuntime(operation) {
-        const run = this.runtimeQueue.then(() => this.runtimeReady).then(operation);
-        this.runtimeQueue = run.catch(() => { });
-        return run.catch(() => { });
+        if (!this.options.runtime || this.runtimeFailure)
+            return this.runtimeQueue;
+        this.runtimeQueue = this.runtimeQueue
+            .then(async () => {
+            if (!this.runtimeFailure)
+                await operation();
+        })
+            .catch((error) => {
+            this.runtimeFailure =
+                error instanceof Error ? error : new Error(String(error));
+            this.emit("runtime_error", this.runtimeFailure);
+        });
+        return this.runtimeQueue;
+    }
+    runtimeFailure;
+    /** Wait until the evidence for previously received events is durable. */
+    async flushRuntime() {
+        await this.runtimeQueue;
+        if (this.runtimeFailure)
+            throw this.runtimeFailure;
     }
     autoRespondApproval(request) {
         const callback = this.options.onApproval;
@@ -413,6 +425,20 @@ class AgentSession {
         try {
             // false from Writable.write means queued but backpressured, not rejected.
             stdin.write(frame);
+            const runtime = this.options.runtime;
+            const taskId = this.runtimeTaskId;
+            if (runtime && taskId && event.type === "approval") {
+                this.enqueueRuntime(async () => {
+                    await runtime.recordEvent(taskId, "approval.resolved", {
+                        approvalId: event.id,
+                        approved: event.approve,
+                    });
+                });
+            }
+            if (runtime && taskId && event.type === "user") {
+                this.runtimeTerminal = false;
+                this.enqueueRuntime(() => runtime.startTurn(taskId));
+            }
             return true;
         }
         catch {

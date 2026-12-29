@@ -2083,6 +2083,10 @@ class CodingAgentSessionService extends EventEmitter {
           sequence: Number.isInteger(message.seq) ? message.seq : undefined,
           meta: {
             agentStreamType: message.type,
+            ...(typeof message.agent_task_id === "string" &&
+            /^[A-Za-z0-9._:-]{1,160}$/.test(message.agent_task_id)
+              ? { taskId: message.agent_task_id }
+              : {}),
             ...(typeof message.trace_id === "string"
               ? { traceId: message.trace_id }
               : {}),

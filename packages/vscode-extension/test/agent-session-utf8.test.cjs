@@ -201,3 +201,33 @@ test("agent session refuses input after signal exit before stdio closes", () => 
   assert.equal(session.send("too late"), false);
   assert.deepEqual(writes, []);
 });
+
+test("task identity survives the CLI boundary and interruption", () => {
+  const child = fakeChild();
+  const states = [],
+    records = [];
+  let env;
+  new AgentChatSession({
+    taskId: "tab-1",
+    deps: {
+      spawn: (_c, _a, o) => {
+        env = o.env;
+        return child;
+      },
+    },
+    onTaskEvent: (e) => states.push(e.state),
+    onProtocolRecord: (r) => records.push(r),
+  }).start();
+  for (const evt of [
+    { type: "system", subtype: "init" },
+    { type: "assistant" },
+    { type: "result", subtype: "interrupted" },
+  ])
+    child.stdout.emit("data", Buffer.from(JSON.stringify(evt) + "\n"));
+  assert.equal(env.CC_AGENT_TASK_ID, "tab-1");
+  assert.deepEqual(states, ["planning", "planning", "cancelled"]);
+  assert.deepEqual(
+    records.map((r) => r.taskId),
+    ["tab-1", "tab-1", "tab-1"],
+  );
+});

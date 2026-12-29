@@ -13,7 +13,7 @@ import {
   resolveTraceId,
 } from "../../src/runtime/headless-stream.js";
 
-function capture({ coalesceMs, traceId } = {}) {
+function capture({ coalesceMs, traceId, taskId } = {}) {
   const lines = [];
   // Manual timer seam: startTimer records the callback; fireTimer() runs it.
   let pendingCb = null;
@@ -21,6 +21,7 @@ function capture({ coalesceMs, traceId } = {}) {
     writeOut: (s) => lines.push(JSON.parse(s.replace(/\n$/, ""))),
     coalesceMs,
     traceId,
+    taskId,
     setTimer: (fn) => {
       pendingCb = fn;
       return { _seam: true };
@@ -141,6 +142,16 @@ describe("createStreamCoalescer", () => {
     expect(textDeltas(lines)).toEqual(["x".repeat(200)]);
   });
 
+  it("keeps host task identity separate from run traces and drops malformed IDs", () => {
+    for (const taskId of ["tab-42", undefined, "x\ny", "x".repeat(161)]) {
+      const { lines, coalescer } = capture({ taskId, traceId: "run-1" });
+      coalescer.emit({ type: "result" });
+      expect(lines[0].agent_task_id).toBe(
+        taskId === "tab-42" ? taskId : undefined,
+      );
+      expect(lines[0].trace_id).toBe("run-1");
+    }
+  });
   // ── trace_id: run-scoped cross-event correlation id (additive protocol-v1) ──
   it("does NOT stamp trace_id by default (legacy line shape preserved)", () => {
     const { coalescer, lines } = capture({ coalesceMs: 0 });

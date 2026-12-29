@@ -25,6 +25,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { TaskRuntimeStore } from "../src/task-runtime.js";
 import { AgentSession } from "../src/agent-session.js";
 import type { ResultEvent, SystemInitEvent } from "../src/protocol.js";
 import { createSignedAgentEvolutionDeployment } from "../../cli/__tests__/fixtures/agent-evolution-test-deployment.js";
@@ -228,7 +229,11 @@ describe("AgentSession ↔ real cc agent (e2e)", () => {
     // by CLI design, so a resumable session must declare its id up front.
     const declaredId = `sdk-e2e-${process.pid}-${Date.now()}`;
     const approvals: string[] = [];
+    const runtime = new TaskRuntimeStore();
+    const taskId = "sdk-task";
     const first = newSession({
+      runtime,
+      taskId,
       sessionId: declaredId,
       onApproval: async (req) => {
         approvals.push(req.tool || "?");
@@ -263,6 +268,9 @@ describe("AgentSession ↔ real cc agent (e2e)", () => {
       observedEvents,
     );
     expect(r1.is_error).toBe(false);
+    expect(r1.agent_task_id).toBe(taskId);
+    await first.flushRuntime();
+    expect((await runtime.getTask(taskId))?.state).toBe("completed");
     expect(inits.length).toBe(1);
     const sessionId = first.sessionId;
     expect(sessionId).toBe(declaredId);
@@ -308,7 +316,7 @@ describe("AgentSession ↔ real cc agent (e2e)", () => {
     });
 
     // ── Session-resume contract ─────────────────────────────────────────
-    const second = newSession({ resume: sessionId as string });
+    const second = newSession({ runtime, taskId, resume: sessionId as string });
     const resumedInits: SystemInitEvent[] = [];
     const resumedStderr: string[] = [];
     const resumedEvents: unknown[] = [];
@@ -332,6 +340,17 @@ describe("AgentSession ↔ real cc agent (e2e)", () => {
       resumedEvents,
     );
     expect(r3.is_error).toBe(false);
+    await second.flushRuntime();
+    expect(r3.agent_task_id).toBe(taskId);
+    const task = await runtime.getTask(taskId);
+    expect(
+      task?.events.filter((event) => event.type === "task.completed"),
+    ).toHaveLength(3);
+    expect(
+      task?.evidence.tools.filter(
+        (tool) => tool.name === "write_file" && tool.ok,
+      ),
+    ).toHaveLength(1);
     expect(resumedInits.length).toBe(1);
     expect(resumedInits[0].session_id).toBe(sessionId);
     expect(resumedInits[0].resumed_messages ?? 0).toBeGreaterThan(0);

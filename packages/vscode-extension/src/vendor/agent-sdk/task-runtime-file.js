@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.JsonFileTaskPersistence = void 0;
+const node_crypto_1 = require("node:crypto");
 const promises_1 = require("node:fs/promises");
 const node_path_1 = require("node:path");
 /**
@@ -28,12 +29,18 @@ class JsonFileTaskPersistence {
     async save(record) {
         await (0, promises_1.mkdir)(this.directory, { recursive: true });
         const file = this.fileFor(record.taskId);
-        const temporary = `${file}.${process.pid}.${Date.now()}.tmp`;
-        await (0, promises_1.writeFile)(temporary, `${JSON.stringify(record)}\n`, {
-            encoding: "utf8",
-            mode: 0o600,
-        });
-        await (0, promises_1.rename)(temporary, file);
+        const temporary = `${file}.${process.pid}.${(0, node_crypto_1.randomUUID)()}.tmp`;
+        try {
+            await (0, promises_1.writeFile)(temporary, `${JSON.stringify(record)}\n`, {
+                encoding: "utf8",
+                mode: 0o600,
+                flag: "wx",
+            });
+            await (0, promises_1.rename)(temporary, file);
+        }
+        finally {
+            await (0, promises_1.unlink)(temporary).catch(() => { });
+        }
     }
     fileFor(taskId) {
         if (!/^[A-Za-z0-9._-]{1,160}$/.test(taskId)) {

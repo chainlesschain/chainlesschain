@@ -520,6 +520,7 @@ public final class AgentChatSession {
         if (opts.cwd != null) pb.directory(opts.cwd);
         CliLauncher.augmentPath(pb); // find cc even when the IDE PATH lacks npm-global
         if (opts.extraEnv != null) pb.environment().putAll(opts.extraEnv);
+        pb.environment().put("CC_AGENT_TASK_ID", taskId);
         // Binary probing can block. A stop/mode change during that work must
         // not be undone by the eventual return of the probe.
         if (stopped || !opts.canDispatch.getAsBoolean())
