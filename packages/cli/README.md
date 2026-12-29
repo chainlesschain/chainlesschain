@@ -2,11 +2,15 @@
 
 ## CLI 0.166.201
 
-Install with `npm i -g chainlesschain@0.166.201 --registry https://registry.npmjs.org` on Node.js 22.12.0 or later. Run `cc --version` and `cc doctor`. The paired builds are VS Code **0.37.237** and JetBrains **0.4.251**. Check registry availability before upgrading.
+Install with `npm i -g chainlesschain@0.166.201 --registry https://registry.npmjs.org` on Node.js 22.12.0 or later. Run `cc --version` and `cc doctor`. [CLI 0.166.201](https://www.npmjs.com/package/chainlesschain/v/0.166.201) is available on npm. [Open VSX 0.37.237](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) recommends this CLI. JetBrains **0.4.251** was uploaded and awaits Marketplace approval or listing. The listed **0.4.248** recommends CLI **0.166.198**. Microsoft Marketplace remains deferred. [Release evidence](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-29-201.html)
 
 The paired IDEs can correlate task records with CLI stream events. Agent SDK 0.2.20 adds opt-in event recovery and usage evidence.
 
-Microsoft Marketplace publication remains deferred. Automatic promotion remains **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
+Automatic promotion remains **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
+
+## CLI 0.166.200
+
+[CLI 0.166.200](https://github.com/chainlesschain/chainlesschain/actions/runs/52122802965) paired with [Open VSX 0.37.236](https://github.com/chainlesschain/chainlesschain/actions/runs/52126234986). This release updated cached request pricing, paged recovery reads, draft rechecks and pending approval handling on input closure.
 
 ## CLI 0.166.199
 

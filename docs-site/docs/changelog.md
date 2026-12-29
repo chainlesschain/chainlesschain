@@ -1,5 +1,9 @@
 # 更新日志
 
+## 2026-12-29 CLI 0.166.201
+
+[CLI 0.166.201](https://www.npmjs.com/package/chainlesschain/v/0.166.201) 和 [Open VSX 0.37.237](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) 已发布。JetBrains **0.4.251** 已上传，等待 Marketplace 审核或上架。商店公开版 **0.4.248** 推荐 CLI **0.166.198**。Microsoft Marketplace 暂缓发布。 [任务关联和恢复说明](./chainlesschain/cli-update-2026-12-29-201)
+
 ## 2026-12-27 CLI 0.166.200
 
 CLI 和 Open VSX **0.37.236** 已发布。自定义缓存计价按请求匹配阈值，恢复读取可分页，保存修订稿后复检；输入关闭时结算待处理审批。JetBrains **0.4.250** 发布 smoke test 失败，商店公开版 **0.4.248**。 [详细说明](./chainlesschain/cli-update-2026-12-27-200)

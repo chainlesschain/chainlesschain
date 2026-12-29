@@ -100,4 +100,4 @@ Phase 5（持续）：按平台、入口、模型、工具和权限 profile 建�
 9. test(agent): add cancellation recovery and duplicate-side-effect cases
 10. ci(release): publish release evidence artifact and post-publish fetch checks
 
-说明：本文依据本次会话提供的 AGENTS.md 规范和公开官方资料形成。仓库扫描命令本次未能稳定返回，因此 Phase 0 的现状核查必须以实际代码和配置为准。
+代码核查、复现样本、发布证据和未覆盖项见[实施状态](./claude-codex-implementation-status-2026-12-29.md)。以上架构和指标是路线图，实际覆盖范围以该记录为准。

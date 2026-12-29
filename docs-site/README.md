@@ -1,5 +1,13 @@
 # ChainlessChain 文档网站
 
+## CLI 0.166.201 与 IDE 发行状态（2026-12-29）
+
+[CLI 0.166.201](https://www.npmjs.com/package/chainlesschain/v/0.166.201) 和 [Open VSX 0.37.237](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) 已发布。JetBrains **0.4.251** 已上传，等待 Marketplace 审核或上架。商店公开版 **0.4.248** 推荐 CLI **0.166.198**。Microsoft Marketplace 暂缓发布。
+
+使用 Node.js 22.12.0+，运行 `npm i -g chainlesschain@0.166.201 --registry https://registry.npmjs.org`，然后执行 `cc --version` 和 `cc doctor`。Agent SDK 0.2.20 可按游标读取任务事件，IDE 对话标识可关联 CLI 多轮记录。
+
+[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-29-201.html) · [npm](https://github.com/chainlesschain/chainlesschain/actions/runs/52449782636) · [Open VSX](https://github.com/chainlesschain/chainlesschain/actions/runs/52454474426) · [JetBrains](https://github.com/chainlesschain/chainlesschain/actions/runs/52454482670)
+
 ## CLI 0.166.200 与 IDE 发行状态（2026-12-27）
 
 CLI **0.166.200** 已通过 GitHub Actions OIDC 发布，[Open VSX **0.37.236**](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.236) 已上架并推荐此版本。JetBrains **0.4.250** 发布作业的 smoke test 失败，商店公开版仍为 **0.4.248**（推荐 CLI 0.166.198）。Microsoft Marketplace 暂缓发布。
