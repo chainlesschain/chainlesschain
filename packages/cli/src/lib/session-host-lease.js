@@ -609,6 +609,22 @@ export class SessionHostLeaseAuthority {
     }, heartbeat);
     record.timer?.unref?.();
 
+    // withWriteAuthority also supports callers without a lease. A handle must
+    // never inherit that fallback or a successor in the same process.
+    const assertOwner = (authority) => {
+      if (
+        record.released ||
+        !sameLease(authority, record.active) ||
+        authority.revocationEpoch !== record.active.revocationEpoch
+      ) {
+        throw leaseError(
+          SESSION_HOST_LEASE_FENCED_CODE,
+          `Session host lease is no longer active for ${id}`,
+          { sessionId: id, fencingToken: record.active.fencingToken },
+        );
+      }
+      return authority;
+    };
     const admitMcpDispatch = (_metadata, dispatch) => {
       if (typeof dispatch !== "function") {
         throw new TypeError("session host MCP dispatch callback is required");
@@ -618,13 +634,7 @@ export class SessionHostLeaseAuthority {
         // authority represented by null. Invoke the actual transport send
         // while the authority lock is held, then return its response promise
         // without awaiting it so the lock covers dispatch only.
-        if (!authority) {
-          throw leaseError(
-            SESSION_HOST_LEASE_FENCED_CODE,
-            `Session host MCP dispatch is fenced for ${id}`,
-            { sessionId: id, fencingToken: record.active.fencingToken },
-          );
-        }
+        assertOwner(authority);
         return dispatch();
       });
     };
@@ -638,7 +648,7 @@ export class SessionHostLeaseAuthority {
       hostKind: record.active.hostKind,
       signal: controller.signal,
       renew,
-      assert: () => this.withWriteAuthority(id, (authority) => authority),
+      assert: () => this.withWriteAuthority(id, assertOwner),
       admitMcpDispatch,
       release,
     });

@@ -107,6 +107,35 @@ afterEach(() => {
 });
 
 describe("SessionHostLeaseAuthority", () => {
+  it("fences released handles before and after a same-process takeover", () => {
+    const owner = new SessionHostLeaseAuthority({
+      stateRoot: testRoot(),
+      ...timers(),
+    });
+    const first = owner.acquire("previous-host", { hostKind: "headless" });
+    const send = vi.fn();
+    const fenced = () => {
+      expect(() => first.assert()).toThrowError(
+        expect.objectContaining({ code: SESSION_HOST_LEASE_FENCED_CODE }),
+      );
+      expect(() =>
+        first.admitMcpDispatch({ method: "tools/call" }, send),
+      ).toThrowError(
+        expect.objectContaining({ code: SESSION_HOST_LEASE_FENCED_CODE }),
+      );
+      expect(send).not.toHaveBeenCalled();
+    };
+    expect(first.release()).toBe(true);
+    fenced();
+    const second = owner.acquire("previous-host", { hostKind: "headless" });
+    try {
+      fenced();
+      expect(second.assert()).toMatchObject({ leaseId: second.leaseId });
+    } finally {
+      second.release();
+    }
+  });
+
   it("permits only an exact child-bound delegated writer", () => {
     const stateRoot = testRoot();
     const owner = new SessionHostLeaseAuthority({ stateRoot, ...timers() });
