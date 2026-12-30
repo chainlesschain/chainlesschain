@@ -102,8 +102,13 @@ class AgentSession {
     runtimeTaskId = null;
     runtimeQueue = Promise.resolve();
     runtimeTerminal = false;
+    receiptOnly = false;
+    legacyRunId;
+    runtimeRunId;
     constructor(options = {}) {
         this.options = options;
+        this.legacyRunId = options.runtimeRunId || (0, node_crypto_1.randomUUID)();
+        this.runtimeRunId = this.legacyRunId;
     }
     /** Live session id — set once the system/init event arrives. */
     get sessionId() {
@@ -153,7 +158,7 @@ class AgentSession {
         if (runtime && taskId) {
             this.enqueueRuntime(async () => {
                 if (this.options.resume && (await runtime.getTask(taskId))) {
-                    await runtime.startTurn(taskId);
+                    // Reopening a completed conversation to inspect a receipt is not a new turn.
                     return;
                 }
                 await runtime.createTask({ entry: "agent-session", model: this.options.model }, { taskId });
@@ -218,7 +223,7 @@ class AgentSession {
                 /* flush is best-effort */
             }
             if (!this.runtimeTerminal) {
-                this.runtimeTransition(code === 0 ? "paused" : "failed", {
+                this.runtimeTransition(code === 0 || this.receiptOnly ? "paused" : "failed", {
                     exitCode: code,
                 });
             }
@@ -229,7 +234,48 @@ class AgentSession {
         if (!(0, protocol_js_1.isAgentEvent)(message))
             return;
         const event = message;
+        if (this._sessionId &&
+            "session_id" in event &&
+            event.session_id &&
+            event.session_id !== this._sessionId) {
+            // Foreign receipts and verdicts must never settle this session's requests.
+            return;
+        }
+        if (typeof event.trace_id === "string" && event.trace_id)
+            this.runtimeRunId = event.trace_id;
         this.emit("event", event);
+        if (event.type === "approval_resolved" &&
+            typeof event.id === "string" &&
+            typeof event.approved === "boolean") {
+            this.runtimeEvent("approval.resolved", {
+                approvalId: event.id,
+                approved: event.approved,
+                via: event.via,
+                decision: event.decision?.kind,
+            }, event.id);
+            return;
+        }
+        if (event.type === "system" && event.subtype === "input_accepted") {
+            const r = event.receipt;
+            if (r &&
+                r.sessionId === this._sessionId &&
+                r.sessionId === event.session_id &&
+                r.clientMessageId === event.client_message_id &&
+                /^[a-f0-9]{64}$/.test(r.eventHash) &&
+                /^[a-f0-9]{64}$/.test(r.inputDigest) &&
+                typeof r.duplicate === "boolean") {
+                this.runtimeEvent("input.accepted", {
+                    clientMessageId: r.clientMessageId,
+                    duplicate: r.duplicate,
+                    eventHash: r.eventHash,
+                }, r.clientMessageId);
+                const runtime = this.options.runtime, taskId = this.runtimeTaskId;
+                if (!r.duplicate && runtime && taskId) {
+                    this.enqueueRuntime(() => runtime.startTurn(taskId));
+                }
+            }
+            return;
+        }
         if ((0, protocol_js_1.isSystemInit)(event)) {
             this._sessionId = event.session_id;
             this.runtimeTransition("planning", {
@@ -246,11 +292,12 @@ class AgentSession {
             return;
         }
         if (event.type === "tool_use") {
-            this.runtimeTransition("running_tool", {
-                tool: event.tool,
-                toolCallId: event.id,
-                planItemId: event.plan_item_id,
-            });
+            if (!this.runtimeTerminal)
+                this.runtimeTransition("running_tool", {
+                    tool: event.tool,
+                    toolCallId: event.id,
+                    planItemId: event.plan_item_id,
+                }, typeof event.id === "string" ? event.id : undefined);
             this.emit("tool_use", event);
             return;
         }
@@ -260,7 +307,8 @@ class AgentSession {
             return;
         }
         if ((0, protocol_js_1.isApprovalRequest)(event)) {
-            this.runtimeTransition("waiting_approval", { approvalId: event.id });
+            if (!this.runtimeTerminal)
+                this.runtimeTransition("waiting_approval", { approvalId: event.id, binding: event.binding }, event.id);
             this.emit("approval_request", event);
             this.autoRespondApproval(event);
             return;
@@ -284,6 +332,30 @@ class AgentSession {
             return;
         }
         if ((0, protocol_js_1.isResult)(event)) {
+            const frameKey = Number.isSafeInteger(event.seq)
+                ? JSON.stringify([this.runtimeRunId, event.seq])
+                : undefined;
+            if (event.subtype === "input_already_accepted" ||
+                event.subtype === "error_input_receipt") {
+                this.receiptOnly = true;
+                const duplicate = event.subtype === "input_already_accepted";
+                this.runtimeEvent(duplicate
+                    ? "input.duplicate"
+                    : event.acceptance === "unknown"
+                        ? "input.unknown"
+                        : "input.rejected", {
+                    clientMessageId: event.client_message_id,
+                    executionStatus: duplicate ? "not-reexecuted" : undefined,
+                }, event.client_message_id ?? frameKey);
+                this.emit("result", event);
+                return;
+            }
+            // A delayed result after cancellation cannot open another turn.
+            // The public stream still forwards each received frame.
+            if (this.runtimeTerminal) {
+                this.emit("result", event);
+                return;
+            }
             this.runtimeTerminal = true;
             const usage = event.usage;
             if (usage) {
@@ -295,6 +367,9 @@ class AgentSession {
                         outputTokens: usage.output_tokens,
                         cacheReadInputTokens: usage.cache_read_input_tokens,
                         cacheCreationInputTokens: usage.cache_creation_input_tokens,
+                    }, {
+                        scope: event.usage_scope,
+                        idempotencyKey: frameKey && "usage:" + frameKey,
                     });
                 });
             }
@@ -305,26 +380,53 @@ class AgentSession {
                     : "completed", {
                 subtype: event.subtype,
                 isError: event.is_error,
-            });
+            }, frameKey);
             this.emit("result", event);
             return;
         }
     }
-    runtimeTransition(state, payload) {
-        void this.enqueueRuntime(async () => {
+    runtimeEvent(type, payload, id) {
+        const runId = this.runtimeRunId;
+        this.enqueueRuntime(async () => {
             if (!this.options.runtime || !this.runtimeTaskId)
                 return;
-            await this.options.runtime.transition(this.runtimeTaskId, state, payload);
+            await this.options.runtime.recordEvent(this.runtimeTaskId, type, { runId, ...payload }, {
+                idempotencyKey: id ? JSON.stringify([runId, type, id]) : undefined,
+            });
+        });
+    }
+    runtimeTransition(state, payload, id) {
+        const runId = this.runtimeRunId;
+        void this.enqueueRuntime(async () => {
+            const runtime = this.options.runtime, taskId = this.runtimeTaskId;
+            if (!runtime || !taskId)
+                return;
+            if (this.options.resume && state === "planning") {
+                const current = await runtime.getTask(taskId);
+                if (current &&
+                    ["completed", "failed", "cancelled"].includes(current.state))
+                    return;
+            }
+            await runtime.transition(taskId, state, { runId, ...payload }, {
+                idempotencyKey: id ? JSON.stringify([runId, state, id]) : undefined,
+                startNewTurn: state !== "planning" && !("exitCode" in payload),
+                preserveTerminal: "exitCode" in payload,
+            });
         });
     }
     runtimeRecordTool(event) {
+        const runId = this.runtimeRunId;
         return this.enqueueRuntime(async () => {
             if (!this.options.runtime || !this.runtimeTaskId)
                 return;
             await this.options.runtime.recordTool(this.runtimeTaskId, {
                 name: event.tool,
                 ok: !event.is_error,
-                idempotencyKey: event.id,
+                runId,
+                toolCallId: event.id,
+                idempotencyKey: event.id
+                    ? JSON.stringify([runId, event.id])
+                    : undefined,
             });
         });
     }
@@ -428,16 +530,16 @@ class AgentSession {
             const runtime = this.options.runtime;
             const taskId = this.runtimeTaskId;
             if (runtime && taskId && event.type === "approval") {
-                this.enqueueRuntime(async () => {
-                    await runtime.recordEvent(taskId, "approval.resolved", {
-                        approvalId: event.id,
-                        approved: event.approve,
-                    });
-                });
+                this.runtimeEvent("approval.sent", { approvalId: event.id }, event.id);
             }
             if (runtime && taskId && event.type === "user") {
+                // Sending is not evidence of execution or acceptance.
                 this.runtimeTerminal = false;
-                this.enqueueRuntime(() => runtime.startTurn(taskId));
+                this.receiptOnly = false;
+                if (event.client_message_id)
+                    this.runtimeEvent("input.sent", {
+                        clientMessageId: event.client_message_id,
+                    });
             }
             return true;
         }

@@ -11,7 +11,14 @@ import {
 import { restoreConversationMessages } from "../../src/renderer/pages/coding-agent-history.js";
 
 vi.mock("ant-design-vue", () => ({
-  message: { warning: vi.fn(), error: vi.fn() },
+  message: {
+    warning: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+    loading: vi.fn(),
+    destroy: vi.fn(),
+    success: vi.fn(),
+  },
 }));
 vi.mock("@/utils/logger", () => ({ createLogger: () => ({ error: vi.fn() }) }));
 const {
@@ -66,6 +73,49 @@ function setup(conversationId = null) {
 }
 
 describe("Coding Agent bridge through main → renderer tool steps", () => {
+  it("projects receipts and scoped MCP progress without appending a fake answer", async () => {
+    const { message } = await import("ant-design-vue");
+    const { bridge, messages, received } = setup();
+    for (const [sequence, done] of [
+      [1, false],
+      [2, true],
+      [3, false],
+    ]) {
+      bridge.emit("message", {
+        type: "mcp_tool_progress",
+        trace_id: "run",
+        session_id: "s",
+        sequence,
+        call: 1,
+        percent: 25,
+        done,
+        version: 1,
+      });
+    }
+    bridge.emit("message", {
+      type: "result",
+      session_id: "s",
+      subtype: "input_already_accepted",
+      is_error: false,
+    });
+    bridge.emit("message", {
+      type: "result",
+      session_id: "s",
+      subtype: "error_input_receipt",
+      acceptance: "unknown",
+      is_error: true,
+    });
+    await Promise.all(received);
+    expect(message.loading).toHaveBeenCalledTimes(1);
+    expect(message.destroy).toHaveBeenCalledTimes(1);
+    expect(message.info).toHaveBeenCalledWith(
+      expect.stringContaining("未再次执行"),
+    );
+    expect(message.warning).toHaveBeenCalledWith(
+      expect.stringContaining("状态未知"),
+    );
+    expect(messages.value).toHaveLength(0);
+  });
   it.each(replayOrders)(
     "persists a single reconciled call and can reopen it (%s)",
     async (order) => {

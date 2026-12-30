@@ -661,6 +661,16 @@ public final class ChatEvents {
                 return m;
             }
             String subtype = str(evt, "subtype", "");
+            if ("input_already_accepted".equals(subtype) || "error_input_receipt".equals(subtype)) {
+                boolean duplicate = "input_already_accepted".equals(subtype);
+                m.put("isError", !duplicate);
+                m.put("terminalNotice", true);
+                m.put("text", duplicate ? "Already accepted. Nothing ran again. Check /task-history for the original outcome."
+                        : "unknown".equals(evt.get("acceptance")) ? "Input acceptance unknown. Check /task-history before retrying."
+                        : "Input rejected. Check the message identifier and session.");
+                m.put("usage", null);
+                return m;
+            }
             if ("error_max_turns".equals(subtype) || "error_max_budget".equals(subtype)) {
                 boolean turnBudget = "error_max_turns".equals(subtype);
                 String budgetStatus = turnBudget ? "turn budget exhausted" : "cost budget exhausted";

@@ -67,6 +67,7 @@ import {
   projectHookPolicyDecision,
   projectToolPolicyDecision,
 } from "../lib/policy-decision-event.js";
+import { taskNotice, approvalSource } from "../lib/task-history.js";
 import { runWithHostHooksV2Workspace } from "../lib/hooks-v2-workspace-context.js";
 import { bootstrap } from "./bootstrap.js";
 import {
@@ -1987,6 +1988,7 @@ async function runAgentHeadlessStreamInWorkspace(
       worklogError = message;
     }
   };
+  let recordTaskNotice = null;
   let hostLeaseFailureReported = false;
   const emit = (event) => {
     if (
@@ -1995,6 +1997,16 @@ async function runAgentHeadlessStreamInWorkspace(
       sessionHostLease?.signal?.aborted
     )
       hostLeaseFailureReported = true;
+    if (
+      recordTaskNotice &&
+      (event.type === "approval_request" ||
+        event.type === "approval_resolved" ||
+        (event.type === "result" &&
+          Number.isSafeInteger(event.turn) &&
+          !event.persistence))
+    ) {
+      recordTaskNotice(event);
+    }
     updateWorklog((log) => log.record(event));
     streamCoalescer.emit(event);
   };
@@ -3584,6 +3596,24 @@ async function runAgentHeadlessStreamInWorkspace(
     }
   }
 
+  if (persist && interactive && !hasInjectedSessionStore) {
+    recordTaskNotice = (event) => {
+      if (sessionHostLease?.signal?.aborted) return;
+      const notice = taskNotice(event);
+      if (!notice) return;
+      try {
+        sessionHostLease?.assert?.();
+        store.appendEvent(sessionId, "task_notice", {
+          notice,
+          via: approvalSource(event),
+        });
+      } catch {
+        writeErr(
+          "Task history could not save this observation. Check the live CLI verdict.\n",
+        );
+      }
+    };
+  }
   const pendingMcpReviews =
     canonicalResume?.snapshot?.recoveryAuthority?.unsettled?.length || 0;
   const resumedSessionState = canonicalResume
@@ -6563,6 +6593,7 @@ async function runAgentHeadlessStreamInWorkspace(
       session_id: sessionId,
       turn: turns,
       usage: outcome.usage,
+      usage_scope: "delta",
       ...(transcriptRefs ? { transcript_refs: transcriptRefs } : {}),
       ...(persistenceFailure ? { persistence: persistenceFailure } : {}),
       ...(delivery ? { delivery } : {}),

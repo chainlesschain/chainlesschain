@@ -6,6 +6,32 @@ const { EventEmitter } = require("node:events");
 const { Writable } = require("node:stream");
 const { AgentChatSession } = require("../src/chat/agent-session");
 
+test("task history stays local and duplicate or uncertain input never looks like an answer", () => {
+  const { routeSlashCommand } = require("../src/chat/slash-commands");
+  const { createTurnState, mapAgentEvent } = require("../src/chat/chat-events");
+  assert.deepEqual(routeSlashCommand("/task-history", "2"), {
+    kind: "message",
+    message: { type: "task-history", page: "2" },
+  });
+  const state = createTurnState();
+  const duplicate = mapAgentEvent(
+    { type: "result", subtype: "input_already_accepted", is_error: false },
+    state,
+  );
+  assert.equal(duplicate.isError, false);
+  assert.match(duplicate.text, /Nothing ran again/);
+  const unknown = mapAgentEvent(
+    {
+      type: "result",
+      subtype: "error_input_receipt",
+      acceptance: "unknown",
+      is_error: true,
+    },
+    state,
+  );
+  assert.match(unknown.text, /before retrying/);
+});
+
 function fakeChild() {
   const child = new EventEmitter();
   child.stdout = new EventEmitter();

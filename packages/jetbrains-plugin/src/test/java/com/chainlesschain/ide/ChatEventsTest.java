@@ -16,6 +16,17 @@ import org.junit.jupiter.api.Test;
 /** Real JUnit 5 coverage for the pure {@link ChatEvents} layer. */
 class ChatEventsTest {
     @Test
+    void taskHistoryAndReceiptOutcomes() {
+        assertEquals(SlashCommands.Route.LOCAL, SlashCommands.find("/task-history").route);
+        var state = new ChatEvents.TurnState();
+        var duplicate = ChatEvents.mapAgentEvent(Map.of("type","result","subtype","input_already_accepted","is_error",false), state);
+        assertEquals(false, duplicate.get("isError"));
+        assertTrue(duplicate.get("text").toString().contains("Nothing ran again"));
+        var unknown = ChatEvents.mapAgentEvent(Map.of("type","result","subtype","error_input_receipt","acceptance","unknown","is_error",true), state);
+        assertTrue(unknown.get("text").toString().contains("before retrying"));
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void sharedSavedDiagnosticsKeepDistinctLocationsAndSymbols() throws Exception {
         var fixture = java.nio.file.Path.of("../../tests/fixtures/cli-ide/saved-diagnostics.json");

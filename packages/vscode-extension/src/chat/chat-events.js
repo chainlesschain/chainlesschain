@@ -411,6 +411,23 @@ function mapAgentEvent(evt, state) {
     case "result": {
       const sawDelta = state.sawDelta;
       state.sawDelta = false; // reset for the next turn
+      if (
+        evt.subtype === "input_already_accepted" ||
+        evt.subtype === "error_input_receipt"
+      ) {
+        const duplicate = evt.subtype === "input_already_accepted";
+        return {
+          kind: "turn_end",
+          terminalNotice: true,
+          isError: !duplicate,
+          usage: null,
+          text: duplicate
+            ? "Already accepted. Nothing ran again. Check /task-history for the original outcome."
+            : evt.acceptance === "unknown"
+              ? "Input acceptance unknown. Check /task-history before retrying."
+              : "Input rejected. Check the message identifier and session.",
+        };
+      }
       if (evt.subtype === "interrupted" || evt.interrupted === true) {
         return {
           kind: "turn_end",

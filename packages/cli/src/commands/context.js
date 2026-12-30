@@ -17,6 +17,10 @@
  */
 
 import chalk from "chalk";
+import {
+  createTaskHistoryPage,
+  formatTaskHistory,
+} from "../lib/task-history.js";
 import { logger } from "../lib/logger.js";
 import {
   requestUsage,
@@ -79,6 +83,10 @@ export function registerContextCommand(program) {
       "--request-page <page>",
       "Show ten request records without transcript content",
     )
+    .option(
+      "--task-page <page>",
+      "Verified local task history (20 observations per page)",
+    )
     .option("--json", "Output as JSON")
     .action(async (id, options) => {
       const { rebuildMessages, getLastSessionId, sessionExists, readEvents } =
@@ -102,6 +110,32 @@ export function registerContextCommand(program) {
         return;
       }
 
+      if (options.taskPage !== undefined) {
+        if (
+          !/^[1-9]\d{0,5}$/.test(options.taskPage) ||
+          options.requestPage !== undefined
+        ) {
+          logger.error("Choose one task page from 1 to 999999");
+          process.exitCode = 1;
+          return;
+        }
+        try {
+          const { readVerifiedProjection } =
+            await import("../harness/jsonl-session-store.js");
+          const report = readVerifiedProjection(sessionId, () =>
+            createTaskHistoryPage(Number(options.taskPage)),
+          );
+          console.log(
+            options.json ? JSON.stringify(report) : formatTaskHistory(report),
+          );
+        } catch {
+          logger.error(
+            "Task history unavailable. Verify the session and open its original workspace.",
+          );
+          process.exitCode = 1;
+        }
+        return;
+      }
       if (options.requestPage !== undefined) {
         if (!/^[1-9]\d{0,5}$/.test(options.requestPage)) {
           logger.error("Expected a page number from 1 to 999999");
@@ -128,11 +162,15 @@ export function registerContextCommand(program) {
       let loadedInstructions = null;
       let usageReport = null;
       let recordedWindow = null;
+      let sessionModel = null;
+      let lastRequestModel = null;
+      let lastRequestProvider = null;
       try {
         const sessionEvents = readEvents(sessionId) || [];
         if (options.sources) usageReport = requestUsage(sessionEvents);
         const start = sessionEvents.find((e) => e.type === "session_start");
-        recordedModel = start?.data?.model || "";
+        sessionModel = start?.data?.model || null;
+        recordedModel = sessionModel || "";
         recordedProvider = start?.data?.provider || "";
         const lastUsage = [...sessionEvents]
           .reverse()
@@ -143,14 +181,14 @@ export function registerContextCommand(program) {
               (!event.data?.source || event.data.source === "model"),
           );
         if (lastUsage) {
-          recordedModel = lastUsage.data.model || recordedModel;
+          lastRequestModel = lastUsage.data.model || null;
+          lastRequestProvider = lastUsage.data.provider || null;
+          recordedModel = lastRequestModel || recordedModel;
           recordedProvider = lastUsage.data.provider || recordedProvider;
           if (
             Number.isSafeInteger(lastUsage.data.contextWindow) &&
             lastUsage.data.contextWindow >= 1024 &&
-            lastUsage.data.contextWindow <= 16777216 &&
-            (!options.model || options.model === recordedModel) &&
-            (!options.provider || options.provider === recordedProvider)
+            lastUsage.data.contextWindow <= 16777216
           ) {
             recordedWindow = lastUsage.data.contextWindow;
           }
@@ -172,8 +210,23 @@ export function registerContextCommand(program) {
       }
       const model = options.model || recordedModel || null;
       const provider = options.provider || recordedProvider || "ollama";
-      const window = recordedWindow ?? getContextWindow(model, provider);
+      const catalogWindow = getContextWindow(model, provider);
+      const matchingWindow =
+        (!options.model || options.model === recordedModel) &&
+        (!options.provider || options.provider === recordedProvider)
+          ? recordedWindow
+          : null;
+      const window = matchingWindow ?? catalogWindow;
 
+      const windowSource = matchingWindow
+        ? "recorded"
+        : options.model || options.provider
+          ? "override-estimate"
+          : "catalog-estimate";
+      const reservedOutputTokens = Math.max(
+        1,
+        Math.min(2048, Math.floor(window / 10)),
+      );
       let canonicalReport = null;
       try {
         const { createCliContextMemoryRuntime } =
@@ -181,10 +234,7 @@ export function registerContextCommand(program) {
         const runtime = createCliContextMemoryRuntime({ sessionId });
         const snapshot = await runtime.sessionPort.readSnapshot(sessionId);
         const threshold = adaptiveThresholds(window).maxTokens;
-        const reservedOutputTokens = Math.max(
-          1,
-          Math.min(2048, Math.floor(window / 10)),
-        );
+
         const safetyMarginTokens = Math.max(
           0,
           window - reservedOutputTokens - threshold,
@@ -330,6 +380,20 @@ export function registerContextCommand(program) {
               model: model || null,
               provider,
               contextWindow: window,
+              ...(options.sources
+                ? {
+                    windowSource,
+                    sessionModel,
+                    lastRequestModel,
+                    lastRequestProvider,
+                    recordedWindow,
+                    catalogWindow,
+                    reservedOutputTokens,
+                    recordedModel: recordedModel || null,
+                    recordedProvider: recordedProvider || null,
+                    usageScope: "per-request",
+                  }
+                : {}),
               totalTokens: total,
               usedFraction: Number(used.toFixed(4)),
               remainingTokens: remaining,
@@ -428,6 +492,27 @@ export function registerContextCommand(program) {
         );
       }
 
+      if (options.sources) {
+        logger.log(
+          chalk.gray(
+            "  Session model " +
+              (sessionModel || "unknown") +
+              " · latest usage record " +
+              (lastRequestModel || "unknown") +
+              " / " +
+              (lastRequestProvider || "unknown") +
+              " · recorded window " +
+              (recordedWindow ?? "?") +
+              " · catalog " +
+              catalogWindow +
+              " · window " +
+              windowSource +
+              " · output reserve " +
+              reservedOutputTokens +
+              " tokens (plan) · per-request usage · ? = unknown",
+          ),
+        );
+      }
       if (usageReport) {
         logger.log(
           `Requests: ${usageReport.requests.length} (${usageReport.unknown} unknown usage), ` +

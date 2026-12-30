@@ -3,6 +3,19 @@
   "releases": [
     {
       "productVersion": null,
+      "cliVersion": "0.166.202",
+      "cliVersions": ["0.166.202"],
+      "date": "2026-12-30",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.202 (2026-12-30)",
+          "body": "- Inspect verified local task history with `cc context <sessionId> --task-page 1` and compare recorded model usage with context estimates.\n- Keep input receipts, final approvals and execution outcomes separate when resuming a task. Retain results across repeated tool IDs in different runs.\n- Reject stale snapshot writes and prevent released session leases from saving or dispatching MCP work."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
       "cliVersion": "0.166.201",
       "cliVersions": ["0.166.201"],
       "date": "2026-12-29",

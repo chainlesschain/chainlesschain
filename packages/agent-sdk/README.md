@@ -5,6 +5,8 @@ contract for **stream events, approval callbacks, checkpoints, and session
 resume**, so consumers (VS Code extension, web-panel, custom hosts) stop
 hand-assembling CLI argv and hand-parsing NDJSON.
 
+Version **0.2.21** separates input and approval receipts from execution outcomes. It checks file revisions on write and supports read-only observers.
+
 Version **0.2.20** adds an optional task event store for Node hosts.
 CLI 0.166.201 echoes the host's `CC_AGENT_TASK_ID` as `agent_task_id` in
 stream JSON. Use 1–160 ASCII letters, digits, dots, colons, underscores or
@@ -133,6 +135,20 @@ implementation without changing task state or event semantics. Use one writer
 per task. The snapshot contains the full event history. Limit payloads to
 summaries. Key-based redaction covers credential fields. Free text can still
 contain sensitive details and should be scrubbed by the caller.
+
+In this source revision, a local reader can use
+`new JsonFileTaskPersistence(directory, { readOnly: true })`. It reads the latest
+committed snapshot on each query. A writer may set `leaseMs` to reserve a short
+interval between writes. All writers check the prior revision under the same
+local lock. Use `refresh(taskId)` to inspect the current state before deciding
+whether to retry a stale update. Do not share a directory between untrusted
+workspaces, different machines or different PID namespaces.
+
+Keep `page.generation` with `page.nextCursor` and pass it as the fourth argument
+of `readSince`. If `invalidCursor` is present, preserve the last good cursor and
+check the history before restarting. Use `exportHistory(taskId, generation)`
+before replacing an existing export. Use a fresh `runtimeRunId` for each process
+without a trace ID and reuse that value only when replaying that same run.
 
 When using `AgentSession`, let the session create the task. To resume, pass the
 same `taskId`, `runtime` and the CLI session identifier as `resume`. Await

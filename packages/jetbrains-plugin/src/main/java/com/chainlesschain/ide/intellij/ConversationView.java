@@ -192,6 +192,8 @@ final class ConversationView {
     // view — checked at the top of ensureSession and every queued task body.
     private volatile boolean disposed = false;
     private volatile Object sessionGeneration;
+    private final java.util.Map<String, Instant> statusSync = new java.util.HashMap<>();
+    private String statusSession;
     private JButton budgetContinuation;
     // One shared worker funnels ALL session-index writes off the EDT:
     // indexConversation used to read+parse+rewrite the 200-record index file
@@ -1030,6 +1032,11 @@ final class ConversationView {
             case "/mcp-tasks":
                 runIntrospect("mcp-tasks");
                 return;
+            case "/task-history":
+                String historyPage = rawArgs.isBlank() ? "1" : rawArgs.trim();
+                if (!historyPage.matches("[1-9][0-9]{0,5}")) append("Use /task-history 1 to 999999.\n");
+                else runIntrospect("task-history", historyPage);
+                return;
             case "/requests":
                 String page = rawArgs.isBlank() ? "1" : rawArgs.trim();
                 if (!page.matches("[1-9][0-9]{0,5}")) append("Use /requests 1 to 999999.\n");
@@ -1440,12 +1447,24 @@ final class ConversationView {
         ApplicationManager.getApplication().executeOnPooledThread(() -> {
             List<String> args = kind.equals("mcp-tasks") ? List.of("mcp", "tasks", "list", "--session", sid, "--summary")
                     : page == null ? IntrospectArgs.build(kind, sid, llm[1], llm[0], true)
-                    : List.of("context", sid, "--request-page", page);
+                    : List.of("context", sid, kind.equals("task-history") ? "--task-page" : "--request-page", page);
             String out = AgentChatSession.runCapture(args, cwd, 8000);
-            final String line = (out == null || out.trim().isEmpty())
-                    ? "ℹ /" + kind + " unavailable\n"
-                    : "ℹ " + kind + ": " + (!kind.equals("mcp-tasks") && page == null ? out.trim().replace('\n', ' ') : out.trim()) + "\n";
-            SwingUtilities.invokeLater(() -> { if (!disposed && sessionGeneration == generation) append(line); });
+            SwingUtilities.invokeLater(() -> {
+                if (disposed || sessionGeneration != generation || !sid.equals(conv.sessionId)) return;
+                if (!sid.equals(statusSession)) {
+                    statusSync.clear();
+                    statusSession = sid;
+                }
+                boolean status = kind.equals("task-history") || kind.equals("mcp-tasks");
+                if (out == null || out.trim().isEmpty()) {
+                    Instant last = statusSync.get(kind);
+                    append("ℹ /" + kind + " unavailable" + (status
+                            ? " · last successful local read " + (last == null ? "unknown" : last) : "") + "\n");
+                    return;
+                }
+                if (status) statusSync.put(kind, Instant.now());
+                append("ℹ " + kind + ": " + (!status && page == null ? out.trim().replace('\n', ' ') : out.trim()) + "\n");
+            });
         });
     }
 

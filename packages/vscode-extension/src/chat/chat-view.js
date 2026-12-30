@@ -3550,19 +3550,35 @@ class ChatViewProvider {
       typeof this.opts.getBridgeEnv === "function"
         ? this.opts.getBridgeEnv()
         : {};
-    if (kind === "requests" && !/^[1-9]\d{0,5}$/.test(page || "1")) {
+    if (
+      (kind === "requests" || kind === "task-history") &&
+      !/^[1-9]\d{0,5}$/.test(page || "1")
+    ) {
       this._postFrom(
         convId,
-        { kind: "info", text: "Use /requests 1 to 999999." },
+        { kind: "info", text: "Use /" + kind + " 1 to 999999." },
         asyncToken,
       );
       return;
     }
+    const statusQuery = kind === "task-history" || kind === "mcp-tasks";
+    const lastSync = () => {
+      const stamp = conv._statusSync?.[kind];
+      return statusQuery
+        ? " · last successful local read " +
+            (stamp?.session === id ? stamp.time : "unknown")
+        : "";
+    };
     const args =
       kind === "mcp-tasks"
         ? ["mcp", "tasks", "list", "--session", id, "--summary"]
-        : kind === "requests"
-          ? ["context", id, "--request-page", String(page || 1)]
+        : kind === "requests" || kind === "task-history"
+          ? [
+              "context",
+              id,
+              kind === "requests" ? "--request-page" : "--task-page",
+              String(page || 1),
+            ]
           : introspect.buildIntrospectArgs(
               kind,
               id,
@@ -3590,6 +3606,13 @@ class ChatViewProvider {
       }
       if (!current()) return;
       if (result?.ok === true) {
+        if (statusQuery && result.text) {
+          conv._statusSync ??= {};
+          conv._statusSync[kind] = {
+            session: id,
+            time: new Date().toISOString(),
+          };
+        }
         this._postFrom(
           convId,
           {
@@ -3605,7 +3628,7 @@ class ChatViewProvider {
         : result?.text || result?.error || `/${kind} failed`;
       this._postFrom(
         convId,
-        { kind: "error", text: String(detail) },
+        { kind: "error", text: String(detail) + lastSync() },
         asyncToken,
       );
     } catch (err) {
@@ -3614,7 +3637,7 @@ class ChatViewProvider {
         convId,
         {
           kind: "error",
-          text: `/${kind} failed: ${err?.message || err}`,
+          text: `/${kind} failed: ${err?.message || err}` + lastSync(),
         },
         asyncToken,
       );
@@ -5090,6 +5113,7 @@ class ChatViewProvider {
     } else if (
       m.type === "cost" ||
       m.type === "context" ||
+      m.type === "task-history" ||
       m.type === "mcp-tasks" ||
       m.type === "requests"
     ) {

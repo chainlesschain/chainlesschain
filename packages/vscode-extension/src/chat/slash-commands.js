@@ -105,6 +105,13 @@
       message: { type: "mcp-tasks" },
     },
     {
+      name: "/task-history",
+      description: "verified local task observations (/task-history 2)",
+      route: "message",
+      message: { type: "task-history" },
+      argField: "page",
+    },
+    {
       name: "/requests",
       description: "request usage, ten at a time (/requests 2)",
       route: "message",

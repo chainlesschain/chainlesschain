@@ -2408,6 +2408,22 @@ class CodingAgentSessionService extends EventEmitter {
           session.history = event.payload.history;
         }
         break;
+      case CODING_AGENT_EVENT_TYPES.REQUEST_ACCEPTED:
+      case CODING_AGENT_EVENT_TYPES.REQUEST_REJECTED:
+        if (
+          event.meta?.agentStreamType === "result" &&
+          event.payload.receiptStatus
+        ) {
+          this._completePendingRequest(session, event.requestId);
+          session.lastInputReceipt = {
+            status: event.payload.receiptStatus,
+            message: event.payload.message,
+          };
+          if (!session.pendingRequests?.length) {
+            session.status = "ready";
+          }
+        }
+        break;
       case CODING_AGENT_EVENT_TYPES.ASSISTANT_FINAL:
         this._removePendingQuestionsForSession(sessionId);
         this._removePendingApprovalsForSession(sessionId);

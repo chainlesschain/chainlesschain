@@ -660,3 +660,234 @@ describe("AgentSession", () => {
     expect(events).toHaveBeenCalledTimes(2); // future_event + tool_result
   });
 });
+
+describe("durable protocol outcomes", () => {
+  const init = {
+    type: "system",
+    subtype: "init",
+    session_id: "s",
+    model: "test",
+  };
+  const done = { type: "result", subtype: "success", is_error: false };
+  it.each([true, false])(
+    "only CLI verdicts settle approvals (approved=%s)",
+    async (approved) => {
+      const runtime = new TaskRuntimeStore();
+      const { session, push } = startSession({ runtime, taskId: "approval" });
+      push(init);
+      push({ type: "approval_request", id: "p", tool: "example", args: {} });
+      session.write({ type: "approval", id: "p", approve: true });
+      await session.flushRuntime();
+      const events = async () => (await runtime.getTask("approval"))!.events;
+      expect((await events()).map((e) => e.type)).toContain("approval.sent");
+      expect(
+        (await events()).filter((e) => e.type === "approval.resolved"),
+      ).toHaveLength(0);
+      for (const verdict of [approved, !approved])
+        push({
+          type: "approval_resolved",
+          id: "p",
+          approved: verdict,
+          via: verdict ? "user" : "timeout",
+        });
+      await session.flushRuntime();
+      expect(
+        (await events())
+          .filter((e) => e.type === "approval.resolved")
+          .map((e) => e.payload),
+      ).toEqual([
+        expect.objectContaining({
+          approvalId: "p",
+          approved,
+          via: approved ? "user" : "timeout",
+        }),
+      ]);
+    },
+  );
+  it.each([true, false])(
+    "scopes reused tool IDs to a run (trace=%s)",
+    async (traced) => {
+      const runtime = new TaskRuntimeStore();
+      for (const tool of ["read_file", "list_dir"]) {
+        const { session, push } = startSession({
+          runtime,
+          taskId: "restart",
+          resume: "s",
+        });
+        const meta = traced ? { trace_id: tool } : {};
+        push({ ...init, ...meta });
+        session.send("go");
+        for (let i = 0; i < 2; i++) {
+          push({ type: "tool_use", id: "tu-1", tool, ...meta });
+          push({
+            type: "tool_result",
+            id: "tu-1",
+            tool,
+            is_error: false,
+            ...meta,
+          });
+        }
+        push(done);
+        await session.flushRuntime();
+      }
+      const r = (await runtime.getTask("restart"))!;
+      expect(r.evidence.tools.map((t) => t.name)).toEqual([
+        "read_file",
+        "list_dir",
+      ]);
+      expect(r.events.filter((e) => e.type === "tool.requested")).toHaveLength(
+        2,
+      );
+    },
+  );
+  it("retains the original outcome on duplicate and unknown receipt instead of re-executing", async () => {
+    const runtime = new TaskRuntimeStore();
+    const a = startSession({ runtime, taskId: "retry" });
+    a.push(init);
+    a.session.send("text", { clientMessageId: "m" });
+    a.push(done);
+    await a.session.flushRuntime();
+    const b = startSession({ runtime, taskId: "retry", resume: "s" });
+    b.push(init);
+    for (const id of ["m", "unknown"]) {
+      b.session.send("text", { clientMessageId: id });
+      if (id === "m")
+        b.push({
+          type: "system",
+          subtype: "input_accepted",
+          session_id: "s",
+          client_message_id: id,
+          receipt: {
+            sessionId: "s",
+            clientMessageId: id,
+            duplicate: true,
+            eventHash: "a".repeat(64),
+            inputDigest: "b".repeat(64),
+          },
+        });
+      b.push(
+        id === "m"
+          ? {
+              type: "result",
+              subtype: "input_already_accepted",
+              is_error: false,
+              execution_status: "not-reexecuted",
+              client_message_id: id,
+            }
+          : {
+              type: "result",
+              subtype: "error_input_receipt",
+              acceptance: "unknown",
+              is_error: true,
+              client_message_id: id,
+            },
+      );
+    }
+    await b.session.flushRuntime();
+    const r = (await runtime.getTask("retry"))!;
+    expect(r.state).toBe("completed");
+    expect(r.events.map((e) => e.type)).toEqual(
+      expect.arrayContaining([
+        "input.accepted",
+        "input.duplicate",
+        "input.unknown",
+      ]),
+    );
+    expect(
+      r.events.filter((e) => e.type.startsWith("task.")).map((e) => e.type),
+    ).toEqual(["task.created", "task.completed"]);
+  });
+  it("keeps cancellation after a late success and ignores a foreign verdict", async () => {
+    const runtime = new TaskRuntimeStore();
+    const { session, push } = startSession({ runtime, taskId: "cancel" });
+    push(init);
+    session.send("go");
+    push({ type: "approval_request", id: "p", tool: "test", args: {} });
+    session.write({ type: "approval", id: "p", approve: true });
+    push({
+      type: "approval_resolved",
+      session_id: "foreign",
+      approved: true,
+      id: "p",
+    });
+    push({ ...done, subtype: "interrupted", seq: 20 });
+    push({
+      ...done,
+      seq: 21,
+      usage_scope: "delta",
+      usage: { input_tokens: 5 },
+    });
+    await session.flushRuntime();
+    const r = (await runtime.getTask("cancel"))!;
+    expect(r.state).toBe("cancelled");
+    expect(r.events.map((e) => e.type)).not.toContain("approval.resolved");
+    expect(r.evidence.totalUsage).toBeUndefined();
+  });
+  it.each(["before", "after", "unknown"])(
+    "keeps disconnected input pending (%s receipt)",
+    async (stage) => {
+      const runtime = new TaskRuntimeStore();
+      const { session, push, child } = startSession({
+        runtime,
+        taskId: "pending",
+      });
+      push(init);
+      session.send("private", { clientMessageId: "m" });
+      if (stage === "after")
+        push({
+          type: "system",
+          subtype: "input_accepted",
+          session_id: "s",
+          client_message_id: "m",
+          receipt: {
+            sessionId: "s",
+            clientMessageId: "m",
+            eventHash: "a".repeat(64),
+            inputDigest: "b".repeat(64),
+            duplicate: false,
+          },
+        });
+      if (stage === "unknown")
+        push({
+          type: "result",
+          subtype: "error_input_receipt",
+          acceptance: "unknown",
+          client_message_id: "m",
+          is_error: true,
+        });
+      child.emit("close", stage === "unknown" ? 1 : 0);
+      await session.flushRuntime();
+      const r = (await runtime.getTask("pending"))!;
+      expect(r.state).toBe("paused");
+      expect(
+        r.events.filter((e) => e.type.startsWith("input.")).map((e) => e.type),
+      ).toEqual([
+        "input.sent",
+        ...(stage === "before"
+          ? []
+          : [stage === "after" ? "input.accepted" : "input.unknown"]),
+      ]);
+      expect(JSON.stringify(r)).not.toContain("private");
+    },
+  );
+  it("omits absent usage and deduplicates sequenced turn deltas", async () => {
+    const runtime = new TaskRuntimeStore();
+    const { session, push } = startSession({ runtime, taskId: "usage" });
+    push(init);
+    for (const seq of [1, 1, 2]) {
+      session.send("next");
+      push({
+        ...done,
+        seq,
+        trace_id: "run",
+        usage_scope: "delta",
+        usage: { input_tokens: seq, output_tokens: 3 },
+      });
+    }
+    await session.flushRuntime();
+    const r = (await runtime.getTask("usage"))!;
+    expect(r.evidence.usage).toEqual({ inputTokens: 2, outputTokens: 3 });
+    expect(r.evidence.totalUsage).toEqual({ inputTokens: 3, outputTokens: 6 });
+    expect(r.events.filter((e) => e.type === "model.usage")).toHaveLength(2);
+  });
+});

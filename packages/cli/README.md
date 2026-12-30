@@ -1,5 +1,11 @@
 # chainlesschain CLI
 
+## CLI 0.166.202
+
+Install with `npm i -g chainlesschain@0.166.202 --registry https://registry.npmjs.org` on Node.js 22.12.0 or newer. Run `cc --version` and `cc doctor`. This release pairs with Open VSX **0.37.238** and JetBrains **0.4.252**. IDE publication follows CLI verification and store approval may take additional time. Microsoft Marketplace remains deferred.
+
+Use `cc context <sessionId> --task-page 1` in the original workspace to inspect approvals, tool outcomes and saved MCP states. Check the input receipt before retrying. Agent SDK 0.2.21 and Agent Protocol 0.1.15 distinguish input acceptance from execution. Automatic promotion remains **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
+
 ## CLI 0.166.201
 
 Install with `npm i -g chainlesschain@0.166.201 --registry https://registry.npmjs.org` on Node.js 22.12.0 or later. Run `cc --version` and `cc doctor`. [CLI 0.166.201](https://www.npmjs.com/package/chainlesschain/v/0.166.201) is available on npm. [Open VSX 0.37.237](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) recommends this CLI. [JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) is available on Marketplace and recommends CLI **0.166.201**. Microsoft Marketplace remains deferred. [Release evidence](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-29-201.html)

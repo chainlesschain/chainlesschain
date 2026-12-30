@@ -126,6 +126,18 @@ produces `acceptance:"rejected"`. Classified disk failures retain
 deduplicated under the canonical writer lock; this is not a claim of exactly-once
 external side effects across concurrent CLI processes.
 
+The Node runtime keeps `input.sent`, `input.accepted`, `input.duplicate`,
+`input.unknown` and `input.rejected` separate from the execution outcome.
+Likewise `approval.sent` records a queued response. Only the CLI's
+`approval_resolved` settles the decision. An absent verdict remains unconfirmed.
+
+A result may include `usage_scope` with `delta`, `cumulative` or `unknown`.
+The interactive CLI labels main-loop turn counts as deltas. Reconcile individual
+requests, compaction and child usage from the session ledger separately.
+The SDK keeps the latest observation in `evidence.usage`, sums only explicit
+deltas in `evidence.totalUsage`, and omits missing counters. A missing scope is
+unknown. Replaying the same trace and sequence does not add another delta.
+
 After a lost ACK or host reload, reconcile **read-only**:
 
 ```sh
@@ -224,7 +236,7 @@ limits or a bound on filesystem latency.
 | `user`                                                          | echo of accepted input (`--replay-user-messages`)                                                                                                                                                                                                                                                                                                                             |
 | `feedback_ack` / `resume_ack`                                   | PDH round-trip acks                                                                                                                                                                                                                                                                                                                                                           |
 | `slash_command_result`                                          | `request_id`, `command`, `ok`; success has `text`, failure has `error:{code,message}`; does not replace or terminate a turn                                                                                                                                                                                                                                                   |
-| `result`                                                        | terminal per turn: `subtype:"success"\|"error"\|"blocked"\|"interrupted"`, `is_error`, `result`, `session_id`, `num_turns`, `duration_ms`, `tool_calls`, `usage`, `denials?`                                                                                                                                                                                                  |
+| `result`                                                        | Turn outcome or input receipt. `subtype`, `is_error`, `result`, `session_id`, `num_turns`, `duration_ms`, `tool_calls`, `usage`, `usage_scope?`, `denials?`, `client_message_id?`, `acceptance?`, `execution_status?`                                                                                                                                                         |
 
 Unknown `type`s MUST be ignored (forward compatibility), not treated as errors.
 The canonical known discriminator inventory is

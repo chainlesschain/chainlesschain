@@ -189,6 +189,7 @@ export function useCodingAgentEvents({
     await persist(assistantMessage, activeConversationId.value);
   };
 
+  const progress = new Map();
   const handleCodingAgentEvent = async (event) => {
     const eventId = event?.eventId || event?.id;
     if (
@@ -208,6 +209,55 @@ export function useCodingAgentEvents({
     processedCodingAgentEventIds.add(key);
 
     switch (event.type) {
+      case "request.accepted":
+      case "request.rejected": {
+        if (
+          event.meta?.agentStreamType !== "result" ||
+          !event.payload?.receiptStatus
+        ) {
+          break;
+        }
+        const duplicate = event.payload.receiptStatus === "not-reexecuted";
+        if (duplicate) {
+          antMessage.info("输入已接收，本次未再次执行。请核对原会话结果。");
+        } else {
+          antMessage.warning(
+            event.payload.receiptStatus === "unknown"
+              ? "输入接收状态未知，请先核对原会话再重试。"
+              : "输入已拒绝，请核对会话和消息标识。",
+          );
+        }
+        clearPendingAgentMessage(event.requestId, event.sessionId);
+        if (!Object.keys(agentMessageByRequestId.value).length) {
+          isThinking.value = false;
+        }
+        break;
+      }
+      case "tool.call.progress": {
+        if (event.meta?.agentStreamType !== "mcp_tool_progress") {
+          break;
+        }
+        const { call, percent, done, sequence } = event.payload;
+        const id = JSON.stringify([event.sessionId, event.meta.traceId, call]);
+        const last = progress.get(id);
+        if (last && (last.done || last.sequence >= sequence)) {
+          break;
+        }
+        progress.set(id, { sequence, done });
+        if (progress.size > 256) {
+          progress.delete(progress.keys().next().value);
+        }
+        if (done) {
+          antMessage.destroy(id);
+        } else {
+          antMessage.loading({
+            key: id,
+            content: "MCP #" + call + " · " + percent + "%",
+            duration: 8,
+          });
+        }
+        break;
+      }
       case "runtime.server.stopped":
       case "server-stopped": {
         // Retain pending mappings. A reconnect can still report the original
@@ -342,6 +392,21 @@ export function useCodingAgentEvents({
         } else if (result.state === "analyzing") {
           isThinking.value = false;
           antMessage.info(result.message || "已进入计划模式");
+        }
+        break;
+      }
+      case "approval.granted":
+      case "approval.denied": {
+        if (event.meta?.agentStreamType === "approval_resolved") {
+          if (event.type === "approval.granted") {
+            antMessage.success("CLI 已确认授权。");
+          } else {
+            antMessage.info(
+              event.payload?.via === "timeout"
+                ? "审批超时，CLI 已拒绝。"
+                : "CLI 已拒绝授权。",
+            );
+          }
         }
         break;
       }

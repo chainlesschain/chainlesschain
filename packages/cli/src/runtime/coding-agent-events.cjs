@@ -246,6 +246,24 @@ function projectAgentStreamMessage(message) {
       }
       break;
     }
+    case "mcp_tool_progress":
+      if (
+        message.version !== 1 ||
+        !Number.isSafeInteger(message.call) ||
+        message.call < 1 ||
+        !Number.isSafeInteger(message.sequence) ||
+        message.sequence < 1 ||
+        !Number.isInteger(message.percent) ||
+        message.percent < 0 ||
+        message.percent > 100 ||
+        typeof message.done !== "boolean"
+      )
+        return null;
+      type = CODING_AGENT_EVENT_TYPES.TOOL_CALL_PROGRESS;
+      payload.toolName = "MCP";
+      payload.toolCallId = "mcp-" + message.call;
+      payload.progress = message.percent;
+      break;
     case "tool_use":
       type = CODING_AGENT_EVENT_TYPES.TOOL_CALL_STARTED;
       payload.toolName = message.tool;
@@ -273,6 +291,26 @@ function projectAgentStreamMessage(message) {
       type = CODING_AGENT_EVENT_TYPES.PLAN_UPDATED;
       break;
     case "result":
+      if (
+        message.subtype === "input_already_accepted" ||
+        message.subtype === "error_input_receipt"
+      ) {
+        const duplicate = message.subtype === "input_already_accepted";
+        type = duplicate
+          ? CODING_AGENT_EVENT_TYPES.REQUEST_ACCEPTED
+          : CODING_AGENT_EVENT_TYPES.REQUEST_REJECTED;
+        payload.receiptStatus = duplicate
+          ? "not-reexecuted"
+          : message.acceptance === "unknown"
+            ? "unknown"
+            : "rejected";
+        payload.message = duplicate
+          ? "Already accepted. Nothing ran again. Check the original session."
+          : message.acceptance === "unknown"
+            ? "Input acceptance unknown. Check the original session before retrying."
+            : "Input rejected. Check the identifier and session.";
+        break;
+      }
       type =
         message.subtype === "interrupted" || message.interrupted === true
           ? CODING_AGENT_EVENT_TYPES.SESSION_INTERRUPTED

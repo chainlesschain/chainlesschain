@@ -61,6 +61,7 @@ function publicRecord(record, projection) {
     serverName: record.serverName,
     toolName: record.toolName,
     phase: record.phase,
+    updatedAt: record.updatedAt,
     revision: record.revision,
     taskId: record.task?.taskId ?? null,
     remoteStatus: record.task?.status ?? null,
@@ -111,6 +112,8 @@ export function createDurableMcpTaskRuntime({
       "Durable MCP Tasks require a session-owned client and lease",
     );
   }
+  // A session lease already excludes other hosts. Guard concurrent callers of this runtime too.
+  const watching = new Set();
   let secrets = secretStore;
   const vault = () =>
     (secrets ||= createSecretStore({
@@ -465,6 +468,13 @@ export function createDurableMcpTaskRuntime({
         "MCP task did not produce a verified result before the watch timeout",
         { localId },
       );
+      if (watching.has(localId))
+        throw failure(
+          "CC_MCP_TASK_ALREADY_WATCHED",
+          "Task already has a watcher. Inspect saved progress instead.",
+          { localId },
+        );
+      watching.add(localId);
       const timer = setTimeout(() => deadline.abort(timeout), requestedTimeout);
       try {
         throwIfAborted(combined);
@@ -510,6 +520,7 @@ export function createDurableMcpTaskRuntime({
         return Object.freeze({ ...receipt, watched: true });
       } finally {
         clearTimeout(timer);
+        watching.delete(localId);
       }
     },
 

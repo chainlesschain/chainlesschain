@@ -60,7 +60,10 @@ export {
   TaskRuntimeStore,
   redactSecrets,
 } from "./task-runtime.js";
-export { JsonFileTaskPersistence } from "./task-runtime-file.js";
+export {
+  JsonFileTaskPersistence,
+  type TaskFileOptions,
+} from "./task-runtime-file.js";
 export type {
   EventCursorPage,
   TaskEvidence,

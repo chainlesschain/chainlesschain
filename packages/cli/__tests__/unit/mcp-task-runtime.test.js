@@ -263,6 +263,25 @@ describe("durable MCP task auxiliary runtime", () => {
     );
   });
 
+  it("refuses a competing watch and releases the slot after interruption", async () => {
+    const f = await fixture();
+    const host = await f.open();
+    const accepted = await host.runtime.create("remote", "export", {});
+    const controller = new AbortController();
+    const first = host.runtime.watch(accepted.localId, {
+      signal: controller.signal,
+    });
+    await expect(host.runtime.watch(accepted.localId)).rejects.toMatchObject({
+      code: "CC_MCP_TASK_ALREADY_WATCHED",
+    });
+    controller.abort();
+    await expect(first).rejects.toBeTruthy();
+    f.complete();
+    expect(
+      await host.runtime.watch(accepted.localId, { timeoutMs: 15000 }),
+    ).toMatchObject({ delivered: true });
+  });
+
   it("watches a remote task and delivers its verified result exactly once", async () => {
     const f = await fixture();
     const host = await f.open();
@@ -577,6 +596,34 @@ describe("durable MCP task auxiliary runtime", () => {
     revokeCancel = true;
     await expect(host.runtime.cancel(accepted.localId)).rejects.toThrow();
     expect(f.calls("tasks/cancel")).toHaveLength(0);
+    expect(f.calls("tools/call")).toHaveLength(1);
+  });
+
+  it("keeps remote completion separate from a failed local commit without resubmitting the tool", async () => {
+    const f = await fixture();
+    const host = await f.open();
+    const { localId } = await host.runtime.create("remote", "export");
+    f.complete();
+    expect(await host.runtime.poll(localId)).toMatchObject({
+      remoteStatus: "completed",
+      resultSaved: false,
+    });
+    const fetchResult = host.client.getTaskResult.bind(host.client);
+    vi.spyOn(host.client, "getTaskResult").mockImplementationOnce(
+      async (...args) => {
+        const result = await fetchResult(...args);
+        host.lease.release();
+        return result;
+      },
+    );
+    await expect(host.runtime.result(localId)).rejects.toThrow();
+    const saved = readMcpTaskJournal(f.sessionId);
+    expect(saved.records[0]).toMatchObject({
+      task: { status: "completed" },
+      result: null,
+    });
+    expect(saved.deliveries).toHaveLength(0);
+    expect(f.calls("tasks/result")).toHaveLength(1);
     expect(f.calls("tools/call")).toHaveLength(1);
   });
 

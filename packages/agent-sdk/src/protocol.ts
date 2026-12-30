@@ -402,12 +402,22 @@ export interface RawEvent extends StreamEventMeta {
   [key: string]: unknown;
 }
 
-export type ResultSubtype = "success" | "error" | "blocked" | "interrupted";
+export type ResultSubtype =
+  | "success"
+  | "error"
+  | "blocked"
+  | "interrupted"
+  | "input_already_accepted"
+  | `error_${string}`;
 
 /** Terminal event of one turn. */
 export interface ResultEvent extends StreamEventMeta {
   type: "result";
   subtype: ResultSubtype;
+  client_message_id?: string;
+  execution_status?: "not-reexecuted";
+  acceptance?: "unknown" | "rejected";
+  usage_scope?: "delta" | "cumulative" | "unknown";
   is_error: boolean;
   result?: string;
   session_id?: string;

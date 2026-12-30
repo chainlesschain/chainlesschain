@@ -2916,6 +2916,29 @@
         "usage": {
           "$ref": "#/$defs/JsonValue"
         },
+        "client_message_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "execution_status": {
+          "enum": [
+            "not-reexecuted"
+          ]
+        },
+        "acceptance": {
+          "enum": [
+            "unknown",
+            "rejected"
+          ]
+        },
+        "usage_scope": {
+          "enum": [
+            "delta",
+            "cumulative",
+            "unknown"
+          ]
+        },
         "denials": {
           "type": "array",
           "items": {

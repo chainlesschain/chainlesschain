@@ -3,7 +3,7 @@ import Foundation
 
 public let ccAgentProtocolVersion = 1
 public let ccAgentProtocolMinimumVersion = 1
-public let ccAgentProtocolSchemaDigest = "sha256:73a95094f599d6c32edace57ffd583c381449c19d73dcf77095fa22118265578"
+public let ccAgentProtocolSchemaDigest = "sha256:56a8b09e6297211a1e4dd13b3a216e5cd0ed351cd7f7af88280984be4ceb2ae4"
 public indirect enum JSONValue: Codable, Sendable {
     case null
     case bool(Bool)
@@ -1730,6 +1730,10 @@ public struct AgentResultStreamEvent: Codable, Sendable {
     public let duration_ms: Int?
     public let tool_calls: Int?
     public let usage: JSONValue?
+    public let client_message_id: String?
+    public let execution_status: String?
+    public let acceptance: String?
+    public let usage_scope: String?
     public let denials: [JSONValue]?
 
     public init(
@@ -1746,6 +1750,10 @@ public struct AgentResultStreamEvent: Codable, Sendable {
         duration_ms: Int? = nil,
         tool_calls: Int? = nil,
         usage: JSONValue? = nil,
+        client_message_id: String? = nil,
+        execution_status: String? = nil,
+        acceptance: String? = nil,
+        usage_scope: String? = nil,
         denials: [JSONValue]? = nil
     ) {
         self.type = type
@@ -1761,6 +1769,10 @@ public struct AgentResultStreamEvent: Codable, Sendable {
         self.duration_ms = duration_ms
         self.tool_calls = tool_calls
         self.usage = usage
+        self.client_message_id = client_message_id
+        self.execution_status = execution_status
+        self.acceptance = acceptance
+        self.usage_scope = usage_scope
         self.denials = denials
     }
 }

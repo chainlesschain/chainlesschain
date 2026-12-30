@@ -1,4 +1,4 @@
-import { taskSummary } from "../lib/mcp-task-summary.js";
+import { taskSummary, taskStatusDetails } from "../lib/mcp-task-summary.js";
 import { resolveSessionAuthority } from "../harness/jsonl-session-store.js";
 import { acquireSessionHostLease } from "../lib/session-host-lease.js";
 import { parseJsonOption } from "../lib/parse-json-option.js";
@@ -113,6 +113,7 @@ export function registerMcpTaskCommands(
             [
               "Saved MCP tasks (last 25, local only)",
               ...taskSummary(list.records),
+              ...taskStatusDetails(list.records),
             ].join("\n"),
           );
         } else emit(list, options.json);

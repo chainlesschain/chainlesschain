@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - cc CLI 0.166.202 (2026-12-30)
+
+- Inspect verified local task history with `cc context <sessionId> --task-page 1` and compare recorded model usage with context estimates.
+- Keep input receipts, final approvals and execution outcomes separate when resuming a task. Retain results across repeated tool IDs in different runs.
+- Reject stale snapshot writes and prevent released session leases from saving or dispatching MCP work.
+
 ### Fixed - cc CLI 0.166.201 (2026-12-29)
 
 - Persist a stable task identity across CLI, VS Code and JetBrains protocol records.

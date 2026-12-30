@@ -24,7 +24,13 @@ export const TASK_EVENT_TYPES = [
   "turn.started",
   "tool.requested",
   "approval.required",
+  "approval.sent",
   "approval.resolved",
+  "input.sent",
+  "input.accepted",
+  "input.duplicate",
+  "input.unknown",
+  "input.rejected",
   "tool.completed",
   "message.delta",
   "verification.started",
@@ -61,9 +67,13 @@ export interface TaskUsage {
 export interface TaskEvidence {
   model?: string;
   provider?: string;
+  /** Last observation. Only explicitly incremental observations contribute to totalUsage. */
   usage: TaskUsage;
+  totalUsage?: TaskUsage;
   tools: Array<{
     name: string;
+    runId?: string;
+    toolCallId?: string;
     startedAt?: string;
     completedAt?: string;
     ok: boolean;
@@ -97,8 +107,11 @@ export interface TaskRecord {
 }
 
 export interface TaskPersistence {
+  readonly readOnly?: boolean;
+  /** Adapter guarantees it will neither mutate nor retain a reference to the input. */
+  readonly immutableInput?: boolean;
   load(taskId: string): Promise<TaskRecord | null>;
-  save(record: TaskRecord): Promise<void>;
+  save(record: TaskRecord, expectedRevision?: number): Promise<void>;
 }
 
 export interface TaskRuntimeOptions {
@@ -114,6 +127,9 @@ export interface EventCursorPage {
   nextCursor: number;
   hasMore: boolean;
   events: TaskEvent[];
+  highWatermark: number;
+  generation: string;
+  invalidCursor?: "ahead" | "generation" | "gap";
 }
 
 const transitions: Record<TaskState, readonly TaskState[]> = {
@@ -276,6 +292,12 @@ export class TaskRuntimeStore {
   }
 
   async getTask(taskId: string): Promise<TaskRecord | null> {
+    if (this.persistence?.readOnly) {
+      const current = await this.persistence.load(taskId);
+      if (current && current.taskId !== taskId)
+        throw new Error("Task identity mismatch");
+      return current;
+    }
     const inMemory = this.records.get(taskId);
     if (inMemory) return clone(inMemory);
     const persisted = await this.persistence?.load(taskId);
@@ -286,11 +308,29 @@ export class TaskRuntimeStore {
     return clone(persisted);
   }
 
+  /** Explicitly discard a stale cached snapshot before a reviewed takeover. */
+  async refresh(taskId: string): Promise<TaskRecord | null> {
+    if (!this.persistence) return this.getTask(taskId);
+    return this.serialize(taskId, async () => {
+      const latest = await this.persistence!.load(taskId);
+      if (latest && latest.taskId !== taskId)
+        throw Error("Task identity mismatch");
+      if (latest) this.records.set(taskId, clone(latest));
+      else this.records.delete(taskId);
+      return latest;
+    });
+  }
+
   async transition(
     taskId: string,
     nextState: TaskState,
     payload: Record<string, unknown> = {},
-    options: { idempotencyKey?: string; eventType?: TaskEventType } = {},
+    options: {
+      idempotencyKey?: string;
+      eventType?: TaskEventType;
+      startNewTurn?: boolean;
+      preserveTerminal?: boolean;
+    } = {},
   ): Promise<TaskRecord> {
     return this.serialize(taskId, async () => {
       const record = await this.requireTask(taskId);
@@ -299,6 +339,13 @@ export class TaskRuntimeStore {
         options.idempotencyKey,
       );
       if (duplicate) return clone(record);
+      if (["completed", "failed", "cancelled"].includes(record.state)) {
+        if (options.preserveTerminal) return record;
+        if (options.startNewTurn) {
+          record.state = "planning";
+          this.appendEvent(record, "turn.started", { runId: payload.runId });
+        }
+      }
       if (
         record.state !== nextState &&
         !transitions[record.state].includes(nextState)
@@ -342,7 +389,14 @@ export class TaskRuntimeStore {
     options: { idempotencyKey?: string } = {},
   ): Promise<TaskEvent> {
     return this.serialize(taskId, async () => {
-      const record = await this.requireTask(taskId);
+      // appendEvent mutates only the outer record and event array. Previous
+      // events stay private and immutable until save commits the new snapshot.
+      const cached = this.persistence?.readOnly
+        ? undefined
+        : this.records.get(taskId);
+      const record = cached
+        ? { ...cached, events: cached.events.slice() }
+        : await this.requireTask(taskId);
       const duplicate = this.findByIdempotencyKey(
         record,
         options.idempotencyKey,
@@ -363,13 +417,38 @@ export class TaskRuntimeStore {
     taskId: string,
     cursor = 0,
     limit = 100,
+    expectedGeneration?: string,
   ): Promise<EventCursorPage> {
-    const record = await this.requireTask(taskId);
+    // Take a stable reference. Writes replace whole records and never mutate this snapshot.
+    const record = this.persistence?.readOnly
+      ? await this.requireTask(taskId)
+      : (this.records.get(taskId) ?? (await this.requireTask(taskId)));
     const safeCursor = Number.isInteger(cursor) && cursor >= 0 ? cursor : 0;
     const safeLimit = Math.max(1, Math.min(1000, Math.floor(limit) || 100));
-    const events = record.events
-      .filter((event) => event.seq > safeCursor)
-      .slice(0, safeLimit);
+    const highWatermark = record.nextSeq - 1;
+    const generation = record.events[0]?.eventId ?? "";
+    const events = record.events.slice(safeCursor, safeCursor + safeLimit);
+    const invalidCursor =
+      expectedGeneration !== undefined && expectedGeneration !== generation
+        ? "generation"
+        : safeCursor > highWatermark
+          ? "ahead"
+          : !generation ||
+              record.events.length !== highWatermark ||
+              events.some((event, i) => event.seq !== safeCursor + i + 1)
+            ? "gap"
+            : undefined;
+    if (invalidCursor)
+      return {
+        taskId,
+        cursor: safeCursor,
+        nextCursor: safeCursor,
+        hasMore: false,
+        events: [],
+        highWatermark,
+        generation,
+        invalidCursor,
+      };
     const nextCursor = events.length
       ? events[events.length - 1].seq
       : safeCursor;
@@ -377,9 +456,30 @@ export class TaskRuntimeStore {
       taskId,
       cursor: safeCursor,
       nextCursor,
-      hasMore: record.events.some((event) => event.seq > nextCursor),
+      hasMore: nextCursor < highWatermark,
+      highWatermark,
+      generation,
       events: clone(events),
     };
+  }
+
+  /** Verify a complete snapshot before the caller replaces an existing export. */
+  async exportHistory(
+    taskId: string,
+    generation?: string,
+  ): Promise<TaskEvent[]> {
+    const record = await this.requireTask(taskId);
+    if (generation !== undefined && generation !== record.events[0]?.eventId)
+      throw Error("Task generation changed");
+    if (
+      !record.events.length ||
+      record.events.length !== record.nextSeq - 1 ||
+      record.events.some(
+        (event, index) => event.taskId !== taskId || event.seq !== index + 1,
+      )
+    )
+      throw Error("Incomplete task history");
+    return record.events;
   }
 
   /** A duplex session may start another turn after a terminal result. */
@@ -393,14 +493,60 @@ export class TaskRuntimeStore {
     });
   }
 
-  async recordUsage(taskId: string, usage: TaskUsage): Promise<TaskRecord> {
+  async recordUsage(
+    taskId: string,
+    usage: TaskUsage,
+    options: {
+      scope?: "delta" | "cumulative" | "unknown";
+      idempotencyKey?: string;
+    } = {},
+  ): Promise<TaskRecord> {
     return this.serialize(taskId, async () => {
       const record = await this.requireTask(taskId);
-      record.evidence.usage = {
-        ...record.evidence.usage,
-        ...(redactSecrets(usage) as TaskUsage),
-      };
-      this.appendEvent(record, "model.usage", { usage: record.evidence.usage });
+      if (this.findByIdempotencyKey(record, options.idempotencyKey))
+        return record;
+      const fields = [
+        "inputTokens",
+        "outputTokens",
+        "cacheReadInputTokens",
+        "cacheCreationInputTokens",
+      ] as const;
+      const observed: TaskUsage = {};
+      for (const key of fields) {
+        const value = usage[key];
+        if (
+          typeof value === "number" &&
+          Number.isSafeInteger(value) &&
+          value >= 0
+        )
+          observed[key] = value;
+      }
+      if (
+        typeof usage.estimatedCost === "number" &&
+        Number.isFinite(usage.estimatedCost) &&
+        usage.estimatedCost >= 0
+      )
+        observed.estimatedCost = usage.estimatedCost;
+      if (
+        typeof usage.currency === "string" &&
+        /^[A-Z]{3}$/.test(usage.currency)
+      )
+        observed.currency = usage.currency;
+      const scope = options.scope ?? "unknown";
+      if (scope === "delta") {
+        const totals = record.evidence.totalUsage ?? {};
+        for (const key of fields)
+          if (observed[key] !== undefined)
+            totals[key] = (totals[key] ?? 0) + observed[key]!;
+        record.evidence.totalUsage = totals;
+      }
+      record.evidence.usage = observed;
+      this.appendEvent(
+        record,
+        "model.usage",
+        { usage: observed, scope },
+        options.idempotencyKey,
+      );
       await this.save(record);
       return clone(record);
     });
@@ -472,7 +618,10 @@ export class TaskRuntimeStore {
   }
 
   private async save(record: TaskRecord): Promise<void> {
-    await this.persistence?.save(clone(record));
+    await this.persistence?.save(
+      this.persistence.immutableInput ? record : clone(record),
+      this.records.get(record.taskId)?.revision ?? 0,
+    );
     this.records.set(record.taskId, record);
   }
 

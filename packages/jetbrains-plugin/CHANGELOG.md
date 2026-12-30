@@ -1,5 +1,9 @@
 # Changelog — ChainlessChain IDE Bridge (JetBrains)
 
+## [0.4.252] - 2026-12-30
+
+- Pair with CLI 0.166.202. Use `/task-history 1` to review verified local events. Show the last successful read when the CLI is unavailable and distinguish duplicate input from execution failure.
+
 ## [0.4.251] - 2026-12-29
 
 - Pair with CLI 0.166.201. Include stable task IDs in protocol records for recoverable task lifecycle and evidence tracking.

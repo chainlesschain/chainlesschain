@@ -507,6 +507,10 @@
               :description="selectedHarnessTaskAlert"
             />
           </div>
+          <CodingAgentTaskHistory
+            :session-id="codingAgentStore.currentSessionId"
+            :events="codingAgentStore.sessionEvents"
+          />
           <GraphRunDebugger
             v-if="codingAgentStore.currentSessionTaskGraph"
             :graph="codingAgentStore.currentSessionTaskGraph"
@@ -1354,6 +1358,7 @@ import ArtifactWorkbenchDrawer from "@/components/chat/ArtifactWorkbenchDrawer.v
 import EvolutionWorkbenchDrawer from "@/components/chat/EvolutionWorkbenchDrawer.vue";
 import GovernedKnowledgeReviewDrawer from "@/components/chat/GovernedKnowledgeReviewDrawer.vue";
 import GovernedKnowledgeRevocationDrawer from "@/components/chat/GovernedKnowledgeRevocationDrawer.vue";
+import CodingAgentTaskHistory from "@/components/CodingAgentTaskHistory.vue";
 import GraphRunDebugger from "@/components/graph/GraphRunDebugger.vue";
 import CodingAgentElicitationPanel from "@/components/CodingAgentElicitationPanel.vue";
 import { useCodingAgentStore } from "@/stores/coding-agent";
