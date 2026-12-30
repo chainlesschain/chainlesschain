@@ -1,5 +1,9 @@
 # 更新日志
 
+## 2026-12-31 CLI 0.166.202
+
+[CLI 0.166.202](https://www.npmjs.com/package/chainlesschain/v/0.166.202) 和 [Open VSX 0.37.238](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.238) 已发布。JetBrains 0.4.252 已上传，待审核。商店公开版 [JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) 推荐 CLI **0.166.201**。Microsoft Marketplace 暂缓发布。 新增可分页的本地任务历史，可核对输入接收、审批来源和工具结果。[如何核对中断的任务](./chainlesschain/cli-update-2026-12-31-202)
+
 ## 2026-12-29 CLI 0.166.201
 
 [CLI 0.166.201](https://www.npmjs.com/package/chainlesschain/v/0.166.201) 和 [Open VSX 0.37.237](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) 已发布。[JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) 已通过审核并可下载。两款插件均推荐 CLI **0.166.201**。Microsoft Marketplace 暂缓发布。 [任务关联和恢复说明](./chainlesschain/cli-update-2026-12-29-201)

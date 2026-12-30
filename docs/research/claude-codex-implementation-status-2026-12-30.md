@@ -2,7 +2,7 @@
 
 2026-12-30 · [原方案与触发输入](./claude-codex-chainlesschain-gap-review-2026-12-30.md) · 基线 `main 3ef53f5e0d` · Windows，Node.js 22.20.0
 
-本次改动在本地源码中完成。没有修改已发布版本号、历史审批结论、原始回执或独立验收记录。采用当前 CLI 会话日志作为 CLI 和 IDE 的读取来源，桌面端沿用本机收到的结构化会话事件，SDK 任务库由宿主选择启用。三者的事件序号各自独立。
+以下为初始源码阶段记录，后续发布见文末。没有修改已发布版本号、历史审批结论、原始回执或独立验收记录。采用当前 CLI 会话日志作为 CLI 和 IDE 的读取来源，桌面端沿用本机收到的结构化会话事件，SDK 任务库由宿主选择启用。三者的事件序号各自独立。
 
 ## 如何核对一次任务
 
@@ -62,10 +62,23 @@
 
 磁盘不足采用故障注入，先写部分临时文件再抛出 ENOSPC。断言原文件逐字节不变、重开后仍为上次提交状态、锁和临时文件清理完成且后续保存成功。Windows 路径检查覆盖中文和空格、同名前缀目录、相对上跳、跨盘和读写权限。危险删除字符串只送给策略分类器。
 
-早期运行中出现过 Vitest 工作进程启动、CLI 工作日志、MCP 交付和 SDK 恢复用例超时。保留原测试断言和时限，预加载依赖、降低并发后复跑。验证范围限 Windows 本地工程回放。未在真实编辑器或打包的 Electron 应用中进行独立界面验收，未运行真实付费模型、VERIFY01 36+9、发布或部署。
+早期运行中出现过 Vitest 工作进程启动、CLI 工作日志、MCP 交付和 SDK 恢复用例超时。保留原测试断言和时限，预加载依赖、降低并发后复跑。该阶段限 Windows 本地工程回放。未在真实编辑器或打包的 Electron 应用中进行独立界面验收，未运行真实付费模型、VERIFY01 36+9、发布或部署。
 
 ## 灰度与回退
 
 在隔离工作区先比对 CLI 原始事件、工具调用和客户端展示。文件存储限本机同一进程命名空间，每个工作区使用独立目录。观察者用 `readOnly: true`，写入者可按需配置 `leaseMs`。陈旧写入失败后显式 `refresh` 并核对历史再决定是否接管。宿主监听 `runtime_error` 并等待 `flushRuntime()`，模型已输出时仍可能尚未持久化。
 
 发现越权、误判或缺页时停用相关客户端历史入口和新增写入，保存原日志、快照及最后有效游标。不得混用会绕过锁的旧写入者。回退展示时继续用 CLI 最终回执核对审批。没有可核验依据的旧裁决不自动重写。
+
+## 2026-12-31 发布跟进
+
+[CLI 0.166.202](https://www.npmjs.com/package/chainlesschain/v/0.166.202) 和 [Open VSX 0.37.238](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.238) 已发布。JetBrains 0.4.252 已上传，待审核。商店公开版 [JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) 推荐 CLI **0.166.201**。Microsoft Marketplace 暂缓发布。
+
+初次候选补齐会话租约保护后，[Linux 分片](https://github.com/chainlesschain/chainlesschain/actions/runs/52788904203/job/163403198987) 检出 context 帮助索引缺少 `--task-page`。重新生成索引后，本地 lazy-dispatch 25 项通过，最终提交 `41b2776b4053d32442d70c2a7b6106e4d40a11f0` 的该分片和此前受 node-gyp 安装失败影响的端到端分片均通过。
+
+- [CLI CI](https://github.com/chainlesschain/chainlesschain/actions/runs/52795803439) 和 [CLI Strict Sandbox](https://github.com/chainlesschain/chainlesschain/actions/runs/52795811505) 在发行提交上通过 Linux 和 Windows 门禁。因托管运行器容量不足，npm 门禁记录了延期的 macOS 测试、三平台恢复汇总和 macOS 原生能力检查。
+- [npm OIDC 发布](https://github.com/chainlesschain/chainlesschain/actions/runs/52811866737) 先发布 Protocol，再发布 SDK，核验公开依赖后发布 CLI。下载三个归档核对 SHA-512、版本和来源提交。CLI 帮助可见 `--task-page`。
+- [Open VSX](https://github.com/chainlesschain/chainlesschain/actions/runs/52817295976) 三平台通过。公开 VSIX 内的推荐 CLI 为 0.166.202。
+- [JetBrains](https://github.com/chainlesschain/chainlesschain/actions/runs/52817301904/attempts/3) 在 Linux、Windows、macOS 上各验证 2024.2 和 2025.2。macOS 2024.2 的等待输入提示每轮测量 100 次，P95 首轮 [2,238 ms](https://github.com/chainlesschain/chainlesschain/actions/runs/52817301904/job/163494235301)，第二轮 [2,066 ms](https://github.com/chainlesschain/chainlesschain/actions/runs/52817301904/job/163516211362)，第三轮 [1,161 ms](https://github.com/chainlesschain/chainlesschain/actions/runs/52817301904/job/163530440671)。三轮使用同一提交与 2,000 ms 门槛，前两次超限仍需持续观察。
+
+本版未开展新一轮 VERIFY01 36+9 或真实付费模型验收。历史得分只适用于原候选。自动晋级状态保持 **NOT_PAID_READY / NOT_ADMITTED / HOLD**。

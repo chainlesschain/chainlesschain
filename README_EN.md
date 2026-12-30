@@ -1,12 +1,12 @@
 # ChainlessChain - Personal Mobile AI Management System Based on USB Key and SIMKey
 
-## CLI 0.166.201 and IDE availability (2026-12-29)
+## CLI 0.166.202 and IDE availability (2026-12-31)
 
-[CLI 0.166.201](https://www.npmjs.com/package/chainlesschain/v/0.166.201) is available on npm. [Open VSX 0.37.237](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) recommends this CLI. [JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) is available on Marketplace and recommends CLI **0.166.201**. Microsoft Marketplace remains deferred.
+[CLI 0.166.202](https://www.npmjs.com/package/chainlesschain/v/0.166.202) and [Open VSX 0.37.238](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.238) are available. JetBrains 0.4.252 awaits approval. The public [JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) recommends CLI **0.166.201**. Microsoft Marketplace remains deferred.
 
-With Node.js 22.12.0+ and npm 10+, run `npm i -g chainlesschain@0.166.201 --registry https://registry.npmjs.org`, then `cc --version` and `cc doctor`. Agent SDK 0.2.20 supports cursor-based event reads. IDE conversation IDs link CLI records across turns.
+With Node.js 22.12.0+ and npm 10+, run `npm i -g chainlesschain@0.166.202 --registry https://registry.npmjs.org`, then `cc --version` and `cc doctor`. Before retrying a turn, use `cc context <sessionId> --task-page 1` in the original workspace. Open VSX 0.37.238 and JetBrains 0.4.252 expose the same records with `/task-history 1`. Agent SDK 0.2.21 checks for stale writes.
 
-[Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-29-201.html) · [Task runtime design](https://design.chainlesschain.com/release-runtime-update-2026-12-29-201.html) · [npm](https://github.com/chainlesschain/chainlesschain/actions/runs/52449782636) · [Open VSX](https://github.com/chainlesschain/chainlesschain/actions/runs/52454474426) · [JetBrains](https://github.com/chainlesschain/chainlesschain/actions/runs/52454482670)
+[Upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-31-202.html) · [Task runtime design](https://design.chainlesschain.com/release-runtime-update-2026-12-31-202.html) · [npm](https://github.com/chainlesschain/chainlesschain/actions/runs/52811866737) · [Open VSX](https://github.com/chainlesschain/chainlesschain/actions/runs/52817295976) · [JetBrains](https://github.com/chainlesschain/chainlesschain/actions/runs/52817301904)
 
 ## Historical release · CLI 0.166.200 and IDE availability (2026-12-27)
 

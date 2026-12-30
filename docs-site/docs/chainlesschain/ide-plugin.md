@@ -2,7 +2,7 @@
 
 <!-- current-public-release -->
 
-[CLI 0.166.201](https://www.npmjs.com/package/chainlesschain/v/0.166.201) 和 [Open VSX 0.37.237](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) 已发布。[JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) 已通过审核并可下载。两款插件均推荐 CLI **0.166.201**。Microsoft Marketplace 暂缓发布。 [升级指南](./cli-update-2026-12-29-201)
+[CLI 0.166.202](https://www.npmjs.com/package/chainlesschain/v/0.166.202) 和 [Open VSX 0.37.238](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.238) 已发布。JetBrains 0.4.252 已上传，待审核。商店公开版 [JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) 推荐 CLI **0.166.201**。Microsoft Marketplace 暂缓发布。 [升级指南](./cli-update-2026-12-31-202)
 
 在同一对话里连续发送两条消息，插件会向 CLI 传递相同的任务标识。排查工具调用时，先按对话筛选记录，再按每次运行的追踪标识查看顺序。新建对话会更换任务标识。
 
@@ -10,9 +10,9 @@
 
 首次安装请从[安装与首次配置](#安装与首次配置)开始。更新 CLI 后，重启 IDE 聊天宿主并在编辑器内核对实际使用的可执行文件。商店审核与 CLI 发布可能不同步，请按已安装插件的兼容提示选择 CLI。
 
-## 在开发版核对会话结果
+## 重试前核对会话结果
 
-以下入口需要配套的本地源码构建，尚未随上述公开版发布。
+任务历史需要 CLI 0.166.202 和 Open VSX 0.37.238 或 JetBrains 0.4.252。使用旧插件时可直接运行下方终端命令。
 
 - 在原工作区打开会话，输入 `/task-history 1`，按时间顺序查看最多 20 条已核验的输入、审批、工具、用量和任务状态。下一页用 `/task-history 2`。终端等价命令是 `cc context <会话ID> --task-page 1`，追加 `--json` 可读取事件位置和下一页。缺少工作区归属或日志核验失败时不会返回历史。
 - 收到“已接收，未再次执行”后，先确认原会话的结果。若最后一条只有审批请求，不能视为批准。查询失败时显示的是本次打开会话后上一次成功读取的时间，远端状态可能已变化。

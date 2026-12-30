@@ -38,6 +38,7 @@ const shortReleaseGuides = new Set([
   "cli-ide-update-2026-12-19-193.md",
   "cli-ide-update-2026-12-20-194.md",
   "cli-update-2026-12-20-195.md",
+  "cli-update-2026-12-31-202.md",
   "cli-update-2026-12-29-201.md",
   "cli-update-2026-12-27-200.md",
   "cli-update-2026-12-26-199.md",

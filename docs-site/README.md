@@ -1,12 +1,12 @@
 # ChainlessChain 文档网站
 
-## CLI 0.166.201 与 IDE 发行状态（2026-12-29）
+## CLI 0.166.202 与 IDE 发行状态（2026-12-31）
 
-[CLI 0.166.201](https://www.npmjs.com/package/chainlesschain/v/0.166.201) 和 [Open VSX 0.37.237](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.237) 已发布。[JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) 已通过审核并可下载。两款插件均推荐 CLI **0.166.201**。Microsoft Marketplace 暂缓发布。
+[CLI 0.166.202](https://www.npmjs.com/package/chainlesschain/v/0.166.202) 和 [Open VSX 0.37.238](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.238) 已发布。JetBrains 0.4.252 已上传，待审核。商店公开版 [JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) 推荐 CLI **0.166.201**。Microsoft Marketplace 暂缓发布。
 
-使用 Node.js 22.12.0+ 和 npm 10+，运行 `npm i -g chainlesschain@0.166.201 --registry https://registry.npmjs.org`，然后执行 `cc --version` 和 `cc doctor`。Agent SDK 0.2.20 可按游标读取任务事件，IDE 对话标识可关联 CLI 多轮记录。
+使用 Node.js 22.12.0+ 和 npm 10+，运行 `npm i -g chainlesschain@0.166.202 --registry https://registry.npmjs.org`，然后执行 `cc --version` 和 `cc doctor`。重试前在原工作区运行 `cc context <sessionId> --task-page 1`，核对审批与工具结果。Open VSX 0.37.238 和 JetBrains 0.4.252 可用 `/task-history 1` 查看同一记录。Agent SDK 0.2.21 会拒绝过期写入。
 
-[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-29-201.html) · [任务运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-29-201.html) · [npm](https://github.com/chainlesschain/chainlesschain/actions/runs/52449782636) · [Open VSX](https://github.com/chainlesschain/chainlesschain/actions/runs/52454474426) · [JetBrains](https://github.com/chainlesschain/chainlesschain/actions/runs/52454482670)
+[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-31-202.html) · [任务运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-31-202.html) · [npm](https://github.com/chainlesschain/chainlesschain/actions/runs/52811866737) · [Open VSX](https://github.com/chainlesschain/chainlesschain/actions/runs/52817295976) · [JetBrains](https://github.com/chainlesschain/chainlesschain/actions/runs/52817301904)
 
 ## 历史版本 · CLI 0.166.200 与 IDE 发行状态（2026-12-27）
 

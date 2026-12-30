@@ -23,13 +23,15 @@ const jetBrainsVersions =
   "https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge/versions";
 const items = english
   ? [
-      ["Upgrade both tools", "After updating the CLI and your IDE plugin, restart the chat host and run Doctor. In VS Code, for edits across multiple files, check the save result for each file."],
-      ["Resume event reads", `Agent SDK ${releaseStatus.agentSdkVersion} can save task events. A host can read from its last cursor after a restart. Keep the CLI session ID separately to continue the chat.`],
+      ["Check before retrying", `Run cc context <sessionId> --task-page 1 to see up to 20 records. Open VSX ${releaseStatus.openVsxVersion} and JetBrains ${releaseStatus.jetBrainsCandidateVersion} offer /task-history 1 in chat.`],
+      ["Protect task history", `Agent SDK ${releaseStatus.agentSdkVersion} rejects stale writes. Refresh the saved revision before retrying.`],
+      ["Check local MCP tasks", "Use /mcp-tasks to inspect saved progress. A remote task can finish before its result reaches the chat."],
       ["Self-evolution limits", "Automatic promotion remains on HOLD. Runtime graphs, independent installation checks and measures of business impact remain incomplete."],
     ]
   : [
-      ["配套升级", "升级 CLI 和 IDE 插件后，重启聊天宿主并运行 Doctor。VS Code 批量接受修改时，可按文件查看保存结果。"],
-      ["从上次位置续读", `Agent SDK ${releaseStatus.agentSdkVersion} 可保存任务事件。宿主重启后能从上次的游标继续读取。要继续原对话，还需保留 CLI 会话标识。`],
+      ["重试前查记录", `在终端运行 cc context <会话ID> --task-page 1，每页最多 20 条。Open VSX ${releaseStatus.openVsxVersion} 和 JetBrains ${releaseStatus.jetBrainsCandidateVersion} 可在聊天中输入 /task-history 1。`],
+      ["保护任务历史", `Agent SDK ${releaseStatus.agentSdkVersion} 会拒绝过期写入。重新读取已保存的版本后再决定是否重试。`],
+      ["核对 MCP 任务", "输入 /mcp-tasks 查看本地保存的进度。远端已完成的任务可能仍在等待向聊天窗口交付结果。"],
       ["自进化边界", "自动晋升仍为 HOLD。运行时图、独立安装核验与业务效果评估仍未完成。"],
     ];
 ---
@@ -92,7 +94,7 @@ const items = english
         ? `CLI, cc ui, and the paired IDE extensions refresh the public LK catalog on demand. The bundled snapshot includes ${lk.modelCount} entries and ${lk.chatModels} chat models, including gpt-6.2-sol and gpt-6.2-astra. The OpenAI-compatible default is ${lk.defaultOpenAiModel}. Use the credential accepted by the selected endpoint, ${lk.primary} or ${lk.backup}. Model access depends on the account. Prices, balances, quotas, and bills use platform credits.`
         : `CLI、cc ui 和配套 IDE 可按需刷新 LK 公开目录。离线快照有 ${lk.modelCount} 项，其中 ${lk.chatModels} 项是对话模型，包括 gpt-6.2-sol 和 gpt-6.2-astra。OpenAI 兼容协议默认使用 ${lk.defaultOpenAiModel}。选择 ${lk.primary} 或 ${lk.backup} 后，请使用对应地址接受的凭据。模型访问以账户权限为准。价格、余额、额度和账单以平台算力计。`}
     </p>
-    <div class="mt-8 grid gap-6 md:grid-cols-3">
+    <div class="mt-8 grid gap-6 md:grid-cols-2">
       {items.map(([title, description]) => (
         <article class="rounded-xl border border-line bg-paper p-6">
           <h3 class="text-lg font-bold">{title}</h3>
@@ -105,7 +107,7 @@ const items = english
       <h3 id="sol-verification-title" class="mt-2 text-2xl font-bold">
         {english ? "Historical Sol results across versions" : "Sol 跨版本累计验收记录"}
       </h3>
-      <dl class="mt-6 grid grid-cols-3 gap-4">
+      <dl class="mt-6 grid grid-cols-2 gap-4">
         <div>
           <dt class="text-sm text-muted">{english ? "Project tasks" : "项目维护任务"}</dt>
           <dd class="mt-2 text-3xl font-bold">{solCoverage.tasks.accepted}/{solCoverage.tasks.total}</dd>

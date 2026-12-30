@@ -6,6 +6,8 @@ Plugin **0.4.252** recommends `chainlesschain@0.166.202`. Install with `npm i -g
 
 ## Marketplace availability
 
+[JetBrains 0.4.252](https://github.com/chainlesschain/chainlesschain/actions/runs/52817301904) passed six host checks and was uploaded for review. The macOS 2024.2 visibility check passed on attempt 3 at 1,161 ms P95 after 2,238 ms and 2,066 ms, with the same 2,000 ms limit.
+
 [JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) is available on Marketplace and recommends CLI **0.166.201**. [Release run](https://github.com/chainlesschain/chainlesschain/actions/runs/52454482670) · [Marketplace](https://plugins.jetbrains.com/plugin/32208)
 
 ## Git snapshot review in 0.4.246
