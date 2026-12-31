@@ -9,6 +9,8 @@ packages/agent-protocol/generated/swift/CcAgentProtocol.swift
 packages/agent-sdk/src/generated/app-protocol.ts
 packages/agent-sdk-python/src/chainlesschain_agent_sdk/generated_app_protocol.py
 packages/cli/src/generated/cc-agent-protocol.schema.json
+# Protocol capability documentation is byte-checked against its generator.
+docs/cli/PROTOCOL_CAPABILITY_MANIFEST.generated.md
 packages/vscode-extension/src/vendor/agent-sdk/**
 desktop-app-vue/src/main/vendor/agent-sdk/**
 
