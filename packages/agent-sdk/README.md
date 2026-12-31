@@ -5,7 +5,7 @@ contract for **stream events, approval callbacks, checkpoints, and session
 resume**, so consumers (VS Code extension, web-panel, custom hosts) stop
 hand-assembling CLI argv and hand-parsing NDJSON.
 
-Version **0.2.21** separates input and approval receipts from execution outcomes. It checks file revisions on write and supports read-only observers.
+Version **0.2.22** separates input and approval receipts from execution outcomes. It checks file revisions on write and supports read-only observers.
 
 Version **0.2.20** adds an optional task event store for Node hosts.
 CLI 0.166.201 echoes the host's `CC_AGENT_TASK_ID` as `agent_task_id` in

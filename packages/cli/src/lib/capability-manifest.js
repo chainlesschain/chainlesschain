@@ -357,6 +357,29 @@ export function toAgentFeatureFlags(m = CAPABILITY_MANIFEST) {
 }
 
 /**
+ * Build the read-only runtime capability advertisement shared by `cc agent
+ * --capabilities` and the stream `system/init` event.  This is deliberately a
+ * description of what the binary can provide.  Per-run policy such as
+ * `--bare`, the selected permission mode, and loaded sources remains in the
+ * existing init fields and is never treated as an execution grant by a peer.
+ */
+export function buildRuntimeCapabilityManifest(m = CAPABILITY_MANIFEST) {
+  const mm = manifestOr(m);
+  const featureFlags = toAgentFeatureFlags(mm);
+  return {
+    schema: "chainlesschain.runtime-capabilities/v1",
+    schema_version: 1,
+    manifest_digest: capabilityDigest(mm),
+    protocol_version: Number(mm.protocolVersion) || 1,
+    features: Object.keys(featureFlags)
+      .filter((key) => key !== "mcp" && key !== "sandbox_engines")
+      .sort(),
+    mcp: { ...(featureFlags.mcp || {}) },
+    sandbox_engines: [...(featureFlags.sandbox_engines || [])],
+  };
+}
+
+/**
  * A deterministic capability fixture the VS Code / JetBrains twins can pin and
  * assert against (the "Compatibility Fixture" the gap doc asks for). Order- and
  * clock-independent; a `digest` lets a peer detect any change in one compare.
@@ -459,6 +482,24 @@ export function renderProtocolDoc(m = CAPABILITY_MANIFEST) {
   lines.push("## Permission modes");
   lines.push("");
   lines.push((mm.permissionModes || []).map((x) => `\`${x}\``).join(", "));
+  lines.push("");
+  lines.push("## Runtime capability advertisement");
+  lines.push("");
+  lines.push(
+    "`system/init` and `cc agent --capabilities` expose a read-only " +
+      "`chainlesschain.runtime-capabilities/v1` manifest. It describes the " +
+      "binary surface and does not grant execution authority. The effective " +
+      "permission mode, loaded sources, tool list and sandbox posture remain " +
+      "authoritative for each run.",
+  );
+  lines.push("");
+  lines.push(
+    `Manifest digest: \`${capabilityDigest(mm)}\`. Runtime flags: ${
+      (mm.runtimeFeatures || [])
+        .map((feature) => `\`${feature}\``)
+        .join(", ") || "none"
+    }.`,
+  );
   lines.push("");
   return lines.join("\n") + "\n";
 }

@@ -1,4 +1,14 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+const tempRoots = [];
+afterEach(() => {
+  for (const root of tempRoots.splice(0))
+    rmSync(root, { recursive: true, force: true });
+});
+
 import {
   getSubAgentProfile,
   listSubAgentProfiles,
@@ -6,6 +16,9 @@ import {
   unregisterSubAgentProfile,
   resetToBuiltins,
   buildSubagentSummaryLines,
+  AGENT_PROFILE_SCHEMA,
+  loadSubAgentProfiles,
+  normalizeAgentProfile,
 } from "../../src/lib/sub-agent-profiles.js";
 
 describe("sub-agent-profiles — built-ins", () => {
@@ -145,5 +158,54 @@ describe("sub-agent-profiles — buildSubagentSummaryLines", () => {
       systemPrompt: "x",
     });
     expect(buildSubagentSummaryLines()).toMatch(/- \*\*linter\*\*: Lints only/);
+  });
+});
+
+describe("declarative Agent Profiles", () => {
+  it("normalizes the shared profile shape without widening legacy fields", () => {
+    const profile = normalizeAgentProfile({
+      id: "reader",
+      systemPrompt: "read only",
+      allowedTools: ["read_file", "read_file", " list_dir "],
+      allowedMcpServers: ["docs"],
+      maxChildren: 2,
+      resultContract: { format: "json" },
+    });
+    expect(profile).toMatchObject({
+      name: "reader",
+      profileSchema: AGENT_PROFILE_SCHEMA,
+      profileVersion: 1,
+      toolAllowlist: ["read_file", "list_dir"],
+      allowedTools: ["read_file", "list_dir"],
+      allowedMcpServers: ["docs"],
+      maxChildren: 2,
+      resultContract: { format: "json" },
+    });
+  });
+
+  it("loads user then project profiles and reports their source", () => {
+    const home = mkdtempSync(path.join(tmpdir(), "cc-profile-home-"));
+    const cwd = mkdtempSync(path.join(tmpdir(), "cc-profile-project-"));
+    tempRoots.push(home, cwd);
+    mkdirSync(path.join(home, ".chainlesschain", "agents"), {
+      recursive: true,
+    });
+    mkdirSync(path.join(cwd, ".chainlesschain", "agents"), { recursive: true });
+    writeFileSync(
+      path.join(home, ".chainlesschain", "agents", "reader.yaml"),
+      "name: reader\nsystemPrompt: user\ntoolAllowlist: [read_file]\n",
+    );
+    writeFileSync(
+      path.join(cwd, ".chainlesschain", "agents", "reader.yaml"),
+      "name: reader\nsystemPrompt: project\ntoolAllowlist: [read_file, list_dir]\n",
+    );
+
+    const loaded = loadSubAgentProfiles({ cwd, homeDir: home });
+    expect(loaded.map((entry) => entry.name)).toEqual(["reader", "reader"]);
+    expect(getSubAgentProfile("reader")).toMatchObject({
+      systemPrompt: "project",
+      source: path.join(cwd, ".chainlesschain", "agents", "reader.yaml"),
+      toolAllowlist: ["read_file", "list_dir"],
+    });
   });
 });

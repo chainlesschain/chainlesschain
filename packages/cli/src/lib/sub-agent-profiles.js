@@ -15,6 +15,13 @@
  *  - modelHint         optional { category } hint for llm-manager
  */
 
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import yaml from "js-yaml";
+
+export const AGENT_PROFILE_SCHEMA = "chainlesschain.agent-profile/v1";
+
 const READONLY_TOOLS = Object.freeze([
   "read_file",
   "list_dir",
@@ -101,19 +108,134 @@ export function getSubAgentProfile(name) {
   if (!name) return null;
   const entry = _registry.get(name);
   if (!entry) return null;
-  return {
+  return normalizeAgentProfile({
     ...entry,
     toolAllowlist: Array.isArray(entry.toolAllowlist)
       ? [...entry.toolAllowlist]
       : null,
-  };
+  });
 }
 
 export function listSubAgentProfiles() {
-  return Array.from(_registry.values()).map((p) => ({
-    ...p,
-    toolAllowlist: Array.isArray(p.toolAllowlist) ? [...p.toolAllowlist] : null,
-  }));
+  return Array.from(_registry.values()).map((p) => normalizeAgentProfile(p));
+}
+
+/**
+ * Normalize the public Agent Profile shape while preserving the legacy fields
+ * consumed by the spawn path. Unknown fields are retained for display only.
+ */
+export function normalizeAgentProfile(profile, { source = "builtin" } = {}) {
+  if (!profile || typeof profile !== "object" || Array.isArray(profile)) {
+    return null;
+  }
+  const name = String(profile.name || profile.id || "").trim();
+  if (!name) return null;
+  const toolAllowlist = Array.isArray(
+    profile.toolAllowlist ?? profile.allowedTools,
+  )
+    ? [
+        ...new Set(
+          (profile.toolAllowlist ?? profile.allowedTools)
+            .map((item) => String(item).trim())
+            .filter(Boolean),
+        ),
+      ]
+    : null;
+  const allowedMcpServers = Array.isArray(profile.allowedMcpServers)
+    ? [
+        ...new Set(
+          profile.allowedMcpServers
+            .map((item) => String(item).trim())
+            .filter(Boolean),
+        ),
+      ]
+    : null;
+  return {
+    ...profile,
+    name,
+    profileSchema: AGENT_PROFILE_SCHEMA,
+    profileVersion: 1,
+    source: String(profile.source || source),
+    toolAllowlist,
+    allowedTools: toolAllowlist ? [...toolAllowlist] : null,
+    allowedMcpServers,
+    permissionMode: profile.permissionMode || "default",
+    sandboxProfile: profile.sandboxProfile || null,
+    workspaceScope: profile.workspaceScope || null,
+    memoryScope: profile.memoryScope || null,
+    maxChildren:
+      Number.isInteger(profile.maxChildren) && profile.maxChildren > 0
+        ? profile.maxChildren
+        : null,
+    maxRuntimeMs:
+      Number.isInteger(profile.maxRuntimeMs) && profile.maxRuntimeMs > 0
+        ? profile.maxRuntimeMs
+        : null,
+    budget:
+      profile.budget && typeof profile.budget === "object"
+        ? { ...profile.budget }
+        : null,
+    resultContract: profile.resultContract || {
+      format: "structured-summary",
+      required: ["summary", "evidence", "changedFiles", "unresolved"],
+    },
+  };
+}
+
+function profileFiles(root, fsImpl) {
+  const directory = path.join(root, ".chainlesschain", "agents");
+  let names;
+  try {
+    names = fsImpl
+      .readdirSync(directory, { withFileTypes: true })
+      .filter(
+        (entry) => entry.isFile() && /\.(?:ya?ml|json)$/iu.test(entry.name),
+      )
+      .map((entry) => entry.name)
+      .sort();
+  } catch {
+    return [];
+  }
+  return names.map((name) => path.join(directory, name));
+}
+
+/**
+ * Load declarative profiles from user and project scopes. Files are parsed as
+ * data only. Project files are applied last and may intentionally override a
+ * user profile with the same name. No profile is loaded implicitly by a plain
+ * spawn, so existing default behavior remains unchanged.
+ */
+export function loadSubAgentProfiles({
+  cwd = process.cwd(),
+  homeDir = os.homedir(),
+  fsImpl = fs,
+} = {}) {
+  const loaded = [];
+  const roots = [homeDir, cwd].filter(
+    (root, index, all) => root && all.indexOf(root) === index,
+  );
+  for (const root of roots) {
+    for (const file of profileFiles(root, fsImpl)) {
+      try {
+        const stat = fsImpl.statSync(file);
+        if (!stat.isFile() || stat.size > 256 * 1024) continue;
+        const raw = yaml.load(fsImpl.readFileSync(file, "utf8"));
+        const entries = Array.isArray(raw) ? raw : [raw];
+        for (const entry of entries) {
+          const profile = normalizeAgentProfile(entry, {
+            source: file,
+          });
+          if (!profile || typeof profile.systemPrompt !== "string") continue;
+          _registry.set(profile.name, profile);
+          loaded.push({ name: profile.name, source: file });
+        }
+      } catch {
+        // Malformed optional profile files are ignored. The explicit spawn
+        // request still fails closed when its named profile is unavailable.
+      }
+    }
+  }
+  return loaded;
 }
 
 /**
@@ -129,15 +251,18 @@ export function registerSubAgentProfile(profile) {
   const toolAllowlist = Array.isArray(profile.toolAllowlist)
     ? [...profile.toolAllowlist]
     : null;
-  _registry.set(profile.name, {
-    name: profile.name,
-    shortDescription: profile.shortDescription,
-    systemPrompt: profile.systemPrompt,
-    toolAllowlist,
-    maxIterations:
-      typeof profile.maxIterations === "number" ? profile.maxIterations : 20,
-    modelHint: profile.modelHint || null,
-  });
+  _registry.set(
+    profile.name,
+    normalizeAgentProfile({
+      name: profile.name,
+      shortDescription: profile.shortDescription,
+      systemPrompt: profile.systemPrompt,
+      toolAllowlist,
+      maxIterations:
+        typeof profile.maxIterations === "number" ? profile.maxIterations : 20,
+      modelHint: profile.modelHint || null,
+    }),
+  );
   return true;
 }
 

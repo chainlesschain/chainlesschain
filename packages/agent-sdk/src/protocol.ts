@@ -80,6 +80,21 @@ export interface StreamEventMeta {
   [key: string]: unknown;
 }
 
+/**
+ * Read-only runtime capability advertisement emitted by `system/init` and
+ * `cc agent --capabilities`. It describes the binary surface. It does not
+ * grant the client authority, and per-run policy is still reported separately.
+ */
+export interface RuntimeCapabilityManifest {
+  schema: "chainlesschain.runtime-capabilities/v1";
+  schema_version: 1;
+  manifest_digest: string;
+  protocol_version?: number;
+  features: string[];
+  mcp?: Record<string, boolean>;
+  sandbox_engines?: string[];
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Agent output events (CLI → client), one JSON object per NDJSON line
 // ─────────────────────────────────────────────────────────────────────────────
@@ -98,6 +113,8 @@ export interface SystemInitEvent extends StreamEventMeta {
   session_id: string;
   model?: string;
   provider?: string;
+  /** Stable, read-only runtime surface for IDEs and other protocol clients. */
+  runtime_capabilities?: RuntimeCapabilityManifest;
   permission_mode?: string;
   /** Child-correlated display acknowledgement, never an execution grant. */
   permission_mode_state?: {

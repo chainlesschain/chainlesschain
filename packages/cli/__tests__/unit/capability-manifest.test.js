@@ -17,6 +17,7 @@ import {
   toGateableFieldGate,
   toServerOffer,
   toAgentFeatureFlags,
+  buildRuntimeCapabilityManifest,
   toEvolutionCapabilityDefinitions,
   buildEvolutionStatus,
   buildCompatFixture,
@@ -89,6 +90,28 @@ describe("drift guard: manifest ⇄ headless-manifest.js", () => {
     );
     expect([...CAPABILITY_MANIFEST.outputFormats]).toEqual(caps.output_formats);
     expect([...CAPABILITY_MANIFEST.inputFormats]).toEqual(caps.input_formats);
+  });
+
+  it("publishes a deterministic read-only runtime capability manifest", () => {
+    const runtime = buildRuntimeCapabilityManifest();
+    const caps = buildAgentCapabilities();
+    expect(runtime).toEqual(caps.runtime_capabilities);
+    expect(runtime.schema).toBe("chainlesschain.runtime-capabilities/v1");
+    expect(runtime.schema_version).toBe(1);
+    expect(runtime.manifest_digest).toBe(capabilityDigest());
+    expect(runtime.features).toEqual(
+      CAPABILITY_MANIFEST.runtimeFeatures
+        .concat(CAPABILITY_MANIFEST.wireFeatures.map((feature) => feature.key))
+        .sort(),
+    );
+    expect(runtime.mcp).toEqual(
+      Object.fromEntries(
+        CAPABILITY_MANIFEST.mcpFeatures.map((key) => [key, true]),
+      ),
+    );
+    expect(runtime.sandbox_engines).toEqual([
+      ...CAPABILITY_MANIFEST.sandboxEngines,
+    ]);
   });
 
   it("projects fail-closed evolution status from the same manifest", () => {
@@ -234,9 +257,9 @@ describe("evolution capability status", () => {
   it("returns defensive copies of static definitions", () => {
     const definitions = toEvolutionCapabilityDefinitions();
     definitions[0].gates.push("caller-only-mutation");
-    expect(
-      CAPABILITY_MANIFEST.evolutionCapabilities[0].gates,
-    ).not.toContain("caller-only-mutation");
+    expect(CAPABILITY_MANIFEST.evolutionCapabilities[0].gates).not.toContain(
+      "caller-only-mutation",
+    );
   });
 });
 

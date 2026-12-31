@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://chainlesschain.dev/schemas/runtime-capability-manifest/v1",
+  "title": "ChainlessChain Runtime Capability Manifest",
+  "description": "Read-only declaration of the runtime surface. It is informational and never an execution grant.",
+  "type": "object",
+  "required": ["schema", "schema_version", "manifest_digest", "features"],
+  "properties": {
+    "schema": { "const": "chainlesschain.runtime-capabilities/v1" },
+    "schema_version": { "const": 1 },
+    "manifest_digest": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
+    "features": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "mcp": { "type": "object", "additionalProperties": { "type": "boolean" } },
+    "sandbox_engines": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "protocol_version": { "type": "integer", "minimum": 1 },
+    "runtime_version": { "type": "string", "minLength": 1 },
+    "host": { "type": ["string", "null"] },
+    "provider": { "type": ["string", "null"] },
+    "model": { "type": ["string", "null"] },
+    "reasoning_effort": { "type": ["string", "null"] },
+    "permission_mode": { "type": ["string", "null"] },
+    "sandbox_profile": { "type": ["string", "object", "null"] },
+    "tools": {
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    },
+    "mcp_servers": {
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    },
+    "hooks": {
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    },
+    "compaction": { "type": ["boolean", "object", "null"] },
+    "memory": { "type": ["boolean", "object", "null"] },
+    "subagents": { "type": ["boolean", "object", "null"] },
+    "checkpoints": { "type": ["boolean", "object", "null"] },
+    "task_progress": { "type": ["boolean", "object", "null"] },
+    "max_concurrency": { "type": ["integer", "null"], "minimum": 1 },
+    "disabled_features": {
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    }
+  },
+  "additionalProperties": true
+}

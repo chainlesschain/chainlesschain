@@ -149,6 +149,7 @@ import {
   buildServerOffer,
   applyNegotiationToGate,
 } from "../lib/capability-negotiation.js";
+import { buildRuntimeCapabilityManifest } from "../lib/capability-manifest.js";
 import { IterationBudget } from "../lib/iteration-budget.js";
 import { CostBudget } from "../lib/cost-budget.js";
 import {
@@ -3663,6 +3664,7 @@ async function runAgentHeadlessStreamInWorkspace(
     // promptly), so `mcp` in loaded_sources reflects the run's MCP intent
     // (config file / registry auto-connect enabled), not connection outcome.
     protocol_version: STREAM_PROTOCOL_VERSION,
+    runtime_capabilities: buildRuntimeCapabilityManifest(),
     session_id: sessionId,
     session_persistence: persist,
     ...(options.thinking

@@ -1,6 +1,6 @@
 {
   "name": "@chainlesschain/agent-protocol",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "Canonical versioned Agent and Graph protocol schema, compatibility checks, and generated language bindings for ChainlessChain.",
   "license": "MIT",
   "type": "module",
@@ -9,6 +9,7 @@
     ".": "./src/index.mjs",
     "./schema": "./schema/cc-agent-protocol.schema.json",
     "./compatibility": "./src/compatibility.mjs",
+    "./runtime-capabilities": "./src/runtime-capabilities.mjs",
     "./generated/kotlin": "./generated/kotlin/CcAgentProtocol.kt",
     "./generated/swift": "./generated/swift/CcAgentProtocol.swift",
     "./package.json": "./package.json"

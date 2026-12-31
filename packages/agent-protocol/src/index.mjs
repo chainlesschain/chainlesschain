@@ -117,5 +117,11 @@ export function assertCanonicalAgentStreamEvent(value) {
 }
 
 export { assertProtocolCompatible, compareProtocolSchemas };
+export {
+  RUNTIME_CAPABILITY_SCHEMA,
+  RUNTIME_CAPABILITY_SCHEMA_ID,
+  normalizeRuntimeCapabilityManifest,
+  runtimeCapabilityNames,
+} from "./runtime-capabilities.mjs";
 
 export default CC_AGENT_PROTOCOL_SCHEMA;

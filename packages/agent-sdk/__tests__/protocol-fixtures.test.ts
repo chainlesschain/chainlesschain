@@ -258,6 +258,24 @@ describe("session slash-command wire fixture", () => {
     ]);
   });
 
+  it("accepts the read-only runtime capability advertisement", () => {
+    const init: SystemInitEvent = {
+      type: "system",
+      subtype: "init",
+      session_id: "s-runtime-capabilities",
+      runtime_capabilities: {
+        schema: "chainlesschain.runtime-capabilities/v1",
+        schema_version: 1,
+        manifest_digest: "0123456789abcdef",
+        features: ["background", "trace_id"],
+        mcp: { registry: true },
+        sandbox_engines: ["docker"],
+      },
+    };
+    expect(init.runtime_capabilities?.schema_version).toBe(1);
+    expect(init.runtime_capabilities?.features).toContain("background");
+  });
+
   it("correlates success and failure responses without creating turn results", () => {
     const lines = readFixtureLines("session-slash-command.ndjson");
     expect(lines).toHaveLength(4);

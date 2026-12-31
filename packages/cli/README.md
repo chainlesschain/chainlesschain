@@ -1,10 +1,10 @@
 # chainlesschain CLI
 
-## CLI 0.166.202
+## CLI 0.166.203
 
-[Published on npm](https://www.npmjs.com/package/chainlesschain/v/0.166.202). Install with `npm i -g chainlesschain@0.166.202 --registry https://registry.npmjs.org` on Node.js 22.12.0 or newer. Run `cc --version` and `cc doctor`. This release pairs with Open VSX **0.37.238** and JetBrains **0.4.252**. Open VSX is live. JetBrains 0.4.252 awaits approval. The public 0.4.251 recommends CLI 0.166.201. Microsoft Marketplace remains deferred.
+[Published on npm](https://www.npmjs.com/package/chainlesschain/v/0.166.202). Install with `npm i -g chainlesschain@0.166.203 --registry https://registry.npmjs.org` on Node.js 22.12.0 or newer. Run `cc --version` and `cc doctor`. This release pairs with Open VSX **0.37.239** and JetBrains **0.4.253**. Open VSX is live. JetBrains 0.4.252 awaits approval. The public 0.4.251 recommends CLI 0.166.201. Microsoft Marketplace remains deferred.
 
-Use `cc context <sessionId> --task-page 1` in the original workspace to inspect approvals, tool outcomes and saved MCP states. Check the input receipt before retrying. Agent SDK 0.2.21 and Agent Protocol 0.1.15 distinguish input acceptance from execution. Automatic promotion remains **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
+Use `cc context <sessionId> --task-page 1` in the original workspace to inspect approvals, tool outcomes and saved MCP states. Check the input receipt before retrying. Agent SDK 0.2.22 and Agent Protocol 0.1.16 distinguish input acceptance from execution. Automatic promotion remains **NOT_PAID_READY / NOT_ADMITTED / HOLD**.
 
 ## CLI 0.166.201
 

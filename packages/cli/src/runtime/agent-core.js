@@ -11681,6 +11681,38 @@ async function _executeSpawnSubAgent(args, ctx) {
     };
   }
 
+  // Resolve a declarative profile before authority inheritance so its limits
+  // participate in the same tighten-only contract as spawn arguments and
+  // agent-file frontmatter.
+  let profile = null;
+  if (profileName) {
+    try {
+      const { getSubAgentProfile, loadSubAgentProfiles } =
+        await import("../lib/sub-agent-profiles.js");
+      loadSubAgentProfiles({ cwd: ctx.cwd });
+      profile = getSubAgentProfile(profileName);
+      if (!profile) {
+        return {
+          error: `Unknown sub-agent profile: "${profileName}". Use explorer|executor|design or a profile from .chainlesschain/agents/`,
+        };
+      }
+      mdContract = {
+        ...(mdContract || {}),
+        permissionMode:
+          profile.permissionMode && profile.permissionMode !== "default"
+            ? profile.permissionMode
+            : null,
+        mcpServers: profile.allowedMcpServers,
+        maxChildren: profile.maxChildren,
+        budget: profile.budget,
+      };
+    } catch (err) {
+      return {
+        error: `spawn_sub_agent: requested profile resolution failed closed (${err.message}).`,
+      };
+    }
+  }
+
   // Resolve the child's EFFECTIVE subagent contract: spawnArgs > agent-file
   // definition (mdContract) > parent ceiling (ctx.subAgentContract). The safe,
   // tighten-only fields are consumed below (isolation fail-closed, budget,
@@ -11816,24 +11848,6 @@ async function _executeSpawnSubAgent(args, ctx) {
 
   // Phase 3: resolve declarative profile if requested. Explicit tools/context
   // override profile defaults; missing fields fall back to the profile.
-  let profile = null;
-  if (profileName) {
-    try {
-      const { getSubAgentProfile } =
-        await import("../lib/sub-agent-profiles.js");
-      profile = getSubAgentProfile(profileName);
-      if (!profile) {
-        return {
-          error: `Unknown sub-agent profile: "${profileName}". Valid: explorer|executor|design`,
-        };
-      }
-    } catch (err) {
-      return {
-        error: `spawn_sub_agent: requested profile resolution failed closed (${err.message}).`,
-      };
-    }
-  }
-
   // A named subagent's body becomes the sub-agent system prompt (via the
   // profile.systemPrompt seam) when no declarative profile was requested.
   if (!profile && mdProfile) profile = mdProfile;

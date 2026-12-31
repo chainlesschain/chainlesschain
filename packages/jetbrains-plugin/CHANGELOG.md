@@ -1,3 +1,7 @@
+## [0.4.253] - 2027-01-01
+
+- Align the IDE bridge with CLI 0.166.203 and the runtime capability contract.
+
 # Changelog — ChainlessChain IDE Bridge (JetBrains)
 
 ## [0.4.252] - 2026-12-30

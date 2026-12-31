@@ -27,6 +27,11 @@ import {
   validateProtocolDefinition,
   validateProtocolMessage,
 } from "@chainlesschain/agent-protocol";
+import {
+  RUNTIME_CAPABILITY_SCHEMA,
+  normalizeRuntimeCapabilityManifest,
+  runtimeCapabilityNames,
+} from "@chainlesschain/agent-protocol/runtime-capabilities";
 
 test("public root export matches the canonical schema", () => {
   assert.equal(CC_AGENT_PROTOCOL_VERSION, 1);
@@ -52,6 +57,20 @@ test("public root export matches the canonical schema", () => {
     CC_AGENT_PROTOCOL_SCHEMA.$defs.AgentStreamEventType.enum,
   );
   assert.equal(Object.isFrozen(CC_AGENT_STREAM_EVENT_TYPES), true);
+});
+
+test("runtime capability manifest is a shared, forward-compatible read-only contract", () => {
+  assert.equal(RUNTIME_CAPABILITY_SCHEMA.$id.endsWith("/runtime-capability-manifest/v1"), true);
+  const manifest = normalizeRuntimeCapabilityManifest({
+    schema: "chainlesschain.runtime-capabilities/v1",
+    schema_version: 1,
+    manifest_digest: "0123456789abcdef",
+    features: ["trace_id", "background", "trace_id"],
+    disabled_features: ["missing-provider"],
+  });
+  assert.deepEqual(manifest.features, ["background", "trace_id"]);
+  assert.deepEqual(runtimeCapabilityNames(manifest), ["background", "trace_id"]);
+  assert.equal(normalizeRuntimeCapabilityManifest({ schema_version: 1 }), null);
 });
 
 test("public validator derives the known Agent stream event inventory", () => {

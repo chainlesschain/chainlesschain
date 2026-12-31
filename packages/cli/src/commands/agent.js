@@ -467,7 +467,7 @@ export function registerAgentCommand(program, dependencies = {}) {
     )
     .option(
       "--capabilities",
-      "Print a machine-readable capability manifest (JSON: protocol version, tools, permission modes, exit codes) and exit",
+      "Print a machine-readable capability manifest (JSON: protocol version, runtime capabilities, tools, permission modes, exit codes) and exit",
     )
     .option(
       "--disable-slash-commands",

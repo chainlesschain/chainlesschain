@@ -20,6 +20,7 @@ import { PROTOCOL_MIN_VERSION } from "./capability-negotiation.js";
 import {
   CAPABILITY_MANIFEST,
   buildEvolutionStatus,
+  buildRuntimeCapabilityManifest,
   toAgentFeatureFlags,
 } from "./capability-manifest.js";
 
@@ -157,6 +158,10 @@ export function buildAgentCapabilities({ evolutionEvidence = {} } = {}) {
     permission_modes: [...CAPABILITY_MANIFEST.permissionModes],
     output_formats: [...CAPABILITY_MANIFEST.outputFormats],
     input_formats: [...CAPABILITY_MANIFEST.inputFormats],
+    // Read-only runtime surface. Per-run policy remains represented by the
+    // existing permission/loaded_sources fields and is never inferred from
+    // this advertisement by a client.
+    runtime_capabilities: buildRuntimeCapabilityManifest(),
     exit_codes: HEADLESS_EXIT_CODES,
     features: toAgentFeatureFlags(),
     evolution_status: buildEvolutionStatus({ evidence: evolutionEvidence }),

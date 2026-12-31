@@ -205,7 +205,7 @@ limits or a bound on filesystem latency.
 
 | `type`                                                          | Key fields                                                                                                                                                                                                                                                                                                                                                                    |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `system` (`subtype:"init"`)                                     | `session_id` (resume id — persist this), `model`, `provider`, `permission_mode`, `tools[]`, `resumed_messages`, `slash_commands[]`                                                                                                                                                                                                                                            |
+| `system` (`subtype:"init"`)                                     | `session_id` (resume id — persist this), `model`, `provider`, `permission_mode`, `tools[]`, `resumed_messages`, `slash_commands[]`, `runtime_capabilities?` (read-only binary capability manifest)                                                                                                                                                                            |
 | `system` (`subtype:"negotiated"`)                               | `protocol_version` (agreed, or null), `features[]`, `downgraded`, `disabled_features[]?`, `ok`, `reason?` — reply to a `hello`, see 1.2.2                                                                                                                                                                                                                                     |
 | `system` (`subtype:"end"`)                                      | `turns`                                                                                                                                                                                                                                                                                                                                                                       |
 | `stream_event`                                                  | `event.type:"content_block_delta"`, `event.delta` = `{type:"text_delta",text}` or `{type:"thinking_delta",thinking}`                                                                                                                                                                                                                                                          |
@@ -247,6 +247,15 @@ definition. `$defs.AgentStreamEventPayload` is the one-to-one payload union and
 TypeScript, Python, Kotlin, and Swift bindings are generated from those
 definitions. Strict payload validation is opt-in: the transport envelope still
 accepts and preserves unknown future `type` values until a consumer upgrades.
+
+`runtime_capabilities`, when present on `system/init`, has the shape
+`{schema:"chainlesschain.runtime-capabilities/v1", schema_version:1,
+manifest_digest, features[], mcp{}, sandbox_engines[]}`. It describes the
+runtime surface compiled into the CLI and is also returned by
+`cc agent --capabilities`. It is informational only. The effective permission
+mode, loaded sources, tool allow-list, and sandbox posture for this run remain
+authoritative, so clients MUST NOT treat a listed capability as an execution
+grant.
 
 #### 1.2.1 Additive v1 fields (`seq`, `trace_id`, tool-call `id`, permission verdict)
 

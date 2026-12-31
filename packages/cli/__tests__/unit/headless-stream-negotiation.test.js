@@ -105,6 +105,40 @@ async function runNegotiatedPermissionDecision(features) {
     .map((line) => JSON.parse(line));
 }
 
+describe("system/init runtime capability advertisement", () => {
+  it("includes the stable read-only runtime capability manifest", async () => {
+    const lines = [];
+    async function* input() {
+      yield `${JSON.stringify({ type: "user", text: "inspect" })}\n`;
+    }
+    async function* agentLoop() {
+      yield { type: "response-complete", content: "done" };
+      yield { type: "run-ended", reason: "complete" };
+    }
+    await runAgentHeadlessStream(
+      { expandFileRefs: false, traceId: "trace-runtime-capability-test" },
+      {
+        bootstrap: async () => ({ db: null }),
+        getApprovalGate: async () => null,
+        writeOut: (line) => lines.push(line),
+        writeErr: () => {},
+        agentLoop,
+        input: input(),
+      },
+    );
+    const init = JSON.parse(lines[0]);
+    expect(init).toMatchObject({
+      type: "system",
+      subtype: "init",
+      runtime_capabilities: {
+        schema: "chainlesschain.runtime-capabilities/v1",
+        schema_version: 1,
+      },
+    });
+    expect(init.runtime_capabilities.features).toContain("background");
+  });
+});
+
 describe("createStreamCoalescer — fieldGate teeth", () => {
   it("stamps seq + trace_id when the gate is all true (default behavior)", () => {
     const { emit, lines } = capture({
