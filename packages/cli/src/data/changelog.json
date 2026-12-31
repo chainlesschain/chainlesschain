@@ -3,6 +3,19 @@
   "releases": [
     {
       "productVersion": null,
+      "cliVersion": "0.166.203",
+      "cliVersions": ["0.166.203"],
+      "date": "2027-01-01",
+      "title": "",
+      "sections": [
+        {
+          "heading": "Fixed - cc CLI 0.166.203 (2027-01-01)",
+          "body": "- Advertise the negotiated runtime capability manifest during headless startup and protocol initialization.\n- Load project and user sub-agent profiles with tighten-only permission, MCP, budget and workspace constraints.\n- Add the runtime capability schema and keep the Agent Protocol, Agent SDK, CLI and IDE vendor copies aligned."
+        }
+      ]
+    },
+    {
+      "productVersion": null,
       "cliVersion": "0.166.202",
       "cliVersions": ["0.166.202"],
       "date": "2026-12-30",

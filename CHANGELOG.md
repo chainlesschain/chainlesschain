@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - cc CLI 0.166.203 (2027-01-01)
+
+- Advertise the negotiated runtime capability manifest during headless startup and protocol initialization.
+- Load project and user sub-agent profiles with tighten-only permission, MCP, budget and workspace constraints.
+- Add the runtime capability schema and keep the Agent Protocol, Agent SDK, CLI and IDE vendor copies aligned.
+
 ### Fixed - cc CLI 0.166.202 (2026-12-30)
 
 - Inspect verified local task history with `cc context <sessionId> --task-page 1` and compare recorded model usage with context estimates.
