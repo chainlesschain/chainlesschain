@@ -581,7 +581,7 @@ describe("cc plugin remote marketplace artifact journey", () => {
           registryOrigins: [baseUrl],
           signingKeySha256: [publicKeySpkiSha256],
           notBefore: "2026-01-01T00:00:00.000Z",
-          notAfter: "2027-01-01T00:00:00.000Z",
+          notAfter: "2028-01-01T00:00:00.000Z",
         },
       ],
       revokedPluginPublisherKeys: [],
