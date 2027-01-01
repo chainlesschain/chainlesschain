@@ -10,8 +10,8 @@ CLI IDE bridge (design `docs/design/modules/98_IDE桥接对标方案.md`, Phase 
 
 CI: `.github/workflows/ide-extensions.yml`. A normal push to `main` that touches
 either package **builds + uploads the artifact** (`.vsix` / plugin `.zip`).
-Publishing happens **only** on a dedicated tag. Missing Open VSX or JetBrains
-credentials fail their respective tagged release. Microsoft credentials are
+Every publication must trace to a dedicated tag. Failed Open VSX trust checks
+or missing JetBrains credentials stop the release. Microsoft credentials are
 required only when its optional backfill is explicitly dispatched.
 
 ## Version governance
@@ -48,35 +48,22 @@ GitHub tag workflow as the authoritative path:
 
 ### VS Code — Open VSX
 
-We publish to the **Open VSX Registry** (open-vsx.org), which serves Cursor /
-VSCodium / Gitpod / etc. Open VSX needs a GitHub login and token. The official
-VS Code Marketplace remains optional and externally blocked until `VSCE_PAT`
-is provisioned. A release tag publishes and verifies Open VSX independently;
-the same immutable tag can later be dispatched explicitly to backfill Microsoft.
+We publish the `chainlesschain.chainlesschain-ide` extension to [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide). The release workflow uses GitHub Actions OIDC. The optional Microsoft Marketplace backfill requires a separate `VSCE_PAT`.
 
-- **Namespace**: `chainlesschain` (= the extension's `publisher`).
-- **Token**: sign in at open-vsx.org with GitHub → **sign the Eclipse Foundation
-  Open VSX Publisher Agreement** on the PROFILE page (required; otherwise token
-  creation is blocked) → /user-settings/tokens → generate `ovsxat_…`.
-  - Local: stored as the Windows User env var **`OVSX_PAT`** (so `ovsx publish`
-    auto-authenticates).
-  - CI: repo secret **`OVSX_PAT`**.
+The verified namespace owner must confirm the [Eclipse Publisher Agreement](https://open-vsx.org/user-settings/profile) and set up [Trusted Publishers](https://open-vsx.org/user-settings/trusted-publishers) for this extension. Select GitHub Actions, owner `chainlesschain`, repository `chainlesschain`, workflow `ide-extensions.yml`, environment `open-vsx`. See the [registry setup guide](https://github.com/eclipse-openvsx/openvsx/wiki/Trusted-Publishing). Only the upload job requests an ID token. Do not inject an Open VSX PAT into this job. The client gives a PAT precedence over OIDC.
 
-Release:
+For a new release, follow these steps.
 
-1. Bump `version` in `package.json` + CHANGELOG, commit.
-2. Run `npm run test:unit`, package/metadata checks, and the Extension Host
-   smoke gates. Wait for the exact commit's `IDE Extensions` workflow to pass.
-3. Confirm `ide-vscode-vX.Y.Z` is unused and `X.Y.Z` exactly equals
-   `packages/vscode-extension/package.json` `version`.
-4. Create the immutable tag on the validated commit and push it to GitHub:
-   `git tag ide-vscode-v0.2.2 && git push github ide-vscode-v0.2.2`.
-5. `ide-extensions.yml` rechecks tag/version equality and publishes the same
-   VSIX to Open VSX. Missing `OVSX_PAT` fails before upload; `VSCE_PAT` is not
-   required for this primary release channel.
-6. Verify the Open VSX JSON result in the job summary. The verifier downloads
-   the public VSIX and compares its canonical content digest with the tagged-run
-   artifact.
+1. Bump `version` in `package.json` and update the changelog. Commit both.
+2. Run `npm run test:unit`, package and metadata checks, and the Extension Host smoke gates. Wait for the exact commit's `IDE Extensions` workflow to pass.
+3. Confirm `ide-vscode-vX.Y.Z` is unused and matches the package version.
+4. Push that tag on the validated commit to `chainlesschain/chainlesschain`.
+5. Verify that the publisher consumes the same artifact ID and SHA-256 checked by the release job. That job must first install and probe the paired public CLI and its child packages.
+6. Check the exact version, listing and downloaded VSIX in the published job summary.
+
+#### Recovering a legacy Open VSX upload
+
+A legacy tag embeds its original authentication method. To migrate a failed legacy upload, dispatch `ide-extensions.yml` from `main` or a reviewed `release/open-vsx-oidc-*` branch of the official repository with `recover_open_vsx_run` set to the numeric original tag run ID. Leave the Microsoft backfill option disabled. The workflow must match the original extension and CLI versions. It checks the original tag, commit, required jobs, both Linux journeys, previous CLI check, and the single Open VSX upload failure. It rejects expired and replaced artifacts. It verifies the manifest against the original run and checks the CLI again. This path cannot rebuild the VSIX or accept a local upload. Retry a failed OIDC publish by rerunning the failed jobs after correcting the registry settings.
 
 The Open VSX publish uses `--skip-duplicate`, so rerunning the same immutable
 tag after an interrupted run does not fail merely because that exact version
@@ -188,9 +175,7 @@ verifyPluginProjectConfiguration verifyPlugin --no-daemon --stacktrace`.
   pushes to the marketplaces.
 - No `continue-on-error` on build/publish steps — a failed package or publish
   fails the job loudly.
-- Each selected channel fails fast with a clear error if its required secret is
-  missing. A VS Code release tag requires `OVSX_PAT`; an explicit Microsoft
-  backfill additionally requires `VSCE_PAT`.
+- Open VSX requires the registered OIDC identity. Microsoft backfills also require `VSCE_PAT`. A failed identity exchange blocks the upload.
 - A release tag whose suffix differs from its package version fails before
   publishing. JetBrains CI also fails if Gradle and `plugin.xml` drift.
 - Open VSX duplicate tolerance is scoped to its CLI's exact-version

@@ -204,8 +204,28 @@ test("both IDE upload routes require the public CLI check with matching release 
       before.text,
       /uses: \.\/\.github\/actions\/verify-published-cli/u,
     );
-    assert.ok(condition(before));
-    assert.equal(condition(before), condition(after));
+    if (publish === "Publish to Open VSX") {
+      const gate = workflow.indexOf("\n  vscode-release:\n");
+      const publisher = workflow.indexOf("\n  vscode-publish:\n");
+      assert.ok(
+        gate > 0 &&
+          gate < before.start &&
+          before.start < publisher &&
+          publisher < after.start,
+      );
+      assert.doesNotMatch(before.text, /\n +if:/u);
+      assert.match(
+        workflow.slice(publisher, after.start),
+        /needs: vscode-release[\s\S]+needs\.vscode-release\.result == 'success'/u,
+      );
+      assert.match(
+        before.text,
+        /cli-version: \$\{\{ steps\.source\.outputs\.cli \}\}/u,
+      );
+    } else {
+      assert.ok(condition(before));
+      assert.equal(condition(before), condition(after));
+    }
     assert.doesNotMatch(before.text, /continue-on-error|always\(\)/u);
   }
   assert.ok(

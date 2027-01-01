@@ -34,6 +34,8 @@ const exactSourceJobIds = Object.freeze([
   "vscode-remote-ssh-container",
   "ide-roadmap-evidence-aggregate",
   "vscode",
+  "vscode-release",
+  "vscode-publish",
   "jetbrains-host-matrix",
   "jetbrains",
   "jetbrains-marketplace-verify",
@@ -64,7 +66,7 @@ test("every IDE gate checks out and records the exact source commit", () => {
     workflow,
     /CC_RELEASE_COMMIT: \$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.sha \}\}/u,
   );
-  assert.equal(exactSourceJobIds.length, 12);
+  assert.equal(exactSourceJobIds.length, 14);
   for (const jobId of exactSourceJobIds) {
     const job = workflowJob(workflow, jobId);
     assert.equal(
@@ -154,7 +156,36 @@ test("VS Code channel credentials are checked before their immutable publishes",
     vscodePreflight < vscodePublish,
     "Marketplace preflight must precede its publish",
   );
-  assert.match(workflow, /OVSX_PAT: \$\{\{ secrets\.OVSX_PAT \}\}/u);
+  assert.doesNotMatch(workflow, /OVSX_PAT|--pat\b/u);
+  assert.equal(workflow.match(/id-token: write/gu)?.length, 1);
+  const gate = workflowJob(workflow, "vscode-release");
+  const publisher = workflowJob(workflow, "vscode-publish");
+  assert.match(
+    gate,
+    /needs: vscode\s+if:[\s\S]*needs\.vscode\.result == 'success'/u,
+  );
+  assert.match(gate, /inputs\.recover_open_vsx_run != ''/u);
+  assert.match(
+    gate,
+    /verify-open-vsx-source\.mjs resolve[\s\S]+verify-open-vsx-source\.mjs verify[\s\S]+verify-published-cli/u,
+  );
+  assert.match(
+    publisher,
+    /needs: vscode-release[\s\S]*needs\.vscode-release\.result == 'success'/u,
+  );
+  assert.match(publisher, /environment: open-vsx[\s\S]*id-token: write/u);
+  assert.match(
+    publisher,
+    /github\.repository == 'chainlesschain\/chainlesschain'/u,
+  );
+  assert.match(
+    publisher,
+    /needs\.vscode-release\.outputs\.sha256[\s\S]*sha256sum --check --strict[\s\S]*--trusted-publishing/u,
+  );
+  assert.doesNotMatch(
+    publisher,
+    /continue-on-error|npm install|test\/extension-host/u,
+  );
   assert.match(workflow, /VSCE_PAT: \$\{\{ secrets\.VSCE_PAT \}\}/u);
   assert.match(workflow, /@vscode\/vsce@3\.9\.2 verify-pat chainlesschain/u);
 });
@@ -217,7 +248,7 @@ test("one immutable VSIX candidate gates every release host and publisher", () =
   );
   assert.match(
     releaseJob,
-    /Verify immutable candidate manifest before publishing[\s\S]*?Publish to Open VSX/u,
+    /Verify immutable candidate manifest before publishing[\s\S]*?vsix-release-artifact\.mjs verify/u,
   );
   assert.match(
     windowsJob,
@@ -301,8 +332,8 @@ test("IDE release tags are isolated and manual Marketplace backfill is tag-bound
     /startsWith\(github\.ref, 'refs\/tags\/ide-vscode-v'\) &&\s+\(github\.event_name == 'push' \|\|\s+\(github\.event_name == 'workflow_dispatch' &&\s+inputs\.publish_vscode_marketplace\)\)/gu;
   assert.equal(
     workflow.match(openVsxGuard)?.length,
-    4,
-    "CLI prerequisite, Open VSX preflight, publish, and verification must share the tag-bound release/replay guard",
+    1,
+    "The release source job gates the separate OIDC publisher and readback",
   );
 
   const officialBackfillGuard =
@@ -313,25 +344,29 @@ test("IDE release tags are isolated and manual Marketplace backfill is tag-bound
     "official credential preflight, publish, and verification must require an explicit exact-tag backfill",
   );
 
-  const openVsxPublish = releaseJob.indexOf("- name: Publish to Open VSX");
-  const openVsxVerify = releaseJob.indexOf("- name: Verify Open VSX listing");
-  const vscodePublish = releaseJob.indexOf(
+  const publisher = workflowJob(workflow, "vscode-publish");
+  const openVsxPublish = publisher.indexOf("- name: Publish to Open VSX");
+  const openVsxVerify = publisher.indexOf("- name: Verify Open VSX listing");
+  const vscodePublish = publisher.indexOf(
     "- name: Publish to VS Code Marketplace",
   );
-  const vscodeVerify = releaseJob.indexOf(
+  const vscodeVerify = publisher.indexOf(
     "- name: Verify VS Code Marketplace listing and exact VSIX",
   );
   assert.ok(openVsxPublish >= 0);
   assert.ok(openVsxPublish < openVsxVerify);
   assert.ok(openVsxVerify < vscodePublish);
   assert.ok(vscodePublish < vscodeVerify);
-  assert.match(releaseJob, /ovsx@1\.0\.2 publish --skip-duplicate/u);
   assert.match(
-    releaseJob,
-    /verify-ide-marketplace\.mjs open-vsx "\$version" --artifact chainlesschain-ide\.vsix/u,
+    publisher,
+    /ovsx@1\.5\.1 publish --trusted-publishing\s+--registryUrl https:\/\/open-vsx\.org --skip-duplicate/u,
   );
   assert.match(
-    releaseJob,
+    publisher,
+    /verify-ide-marketplace\.mjs" open-vsx "\$version" --artifact chainlesschain-ide\.vsix/u,
+  );
+  assert.match(
+    publisher,
     /CC_MARKETPLACE_VERIFY_ATTEMPTS: "90"[\s\S]*?CC_MARKETPLACE_VERIFY_DELAY_MS: "30000"[\s\S]*?CC_OPEN_VSX_LISTING_VERIFY_ATTEMPTS: "75"[\s\S]*?CC_OPEN_VSX_LISTING_VERIFY_DELAY_MS: "60000"/u,
     "Open VSX readback must use independent activation and one-hour listing-cache budgets",
   );

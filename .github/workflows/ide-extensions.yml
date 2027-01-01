@@ -4,10 +4,9 @@ name: IDE Extensions
 # Publishing to the marketplaces happens ONLY on a dedicated tag. A normal
 # push just builds + uploads.
 #
-#   tag ide-vscode-v*     -> publish the VS Code extension to Open VSX
-#                                                            (needs OVSX_PAT)
-#   manual exact VS tag   -> backfill Microsoft Marketplace (needs OVSX_PAT +
-#                                                             VSCE_PAT)
+#   tag ide-vscode-v*     -> Open VSX via GitHub OIDC
+#   manual tagged run ID  -> recover a gated legacy Open VSX upload
+#   manual exact VS tag   -> backfill Microsoft Marketplace (VSCE_PAT)
 #   tag ide-jetbrains-v*  -> publish the JetBrains plugin     (needs publish
 #                                                             token; signing
 #                                                             is recommended)
@@ -58,6 +57,8 @@ on:
       - "packages/vscode-extension/test/remote-ssh-container/**"
       - "packages/vscode-extension/test/remote-ssh-container.test.cjs"
       - "scripts/verify-ide-marketplace.mjs"
+      - "scripts/verify-open-vsx-source.mjs"
+      - "scripts/__tests__/verify-open-vsx-source.test.mjs"
       - "scripts/verify-ide-cli-prerequisite.mjs"
       - "packages/cli/scripts/verify-cli-registry-install.mjs"
       - "scripts/__tests__/verify-ide-cli-prerequisite.test.mjs"
@@ -114,6 +115,8 @@ on:
       - "packages/vscode-extension/test/remote-ssh-container/**"
       - "packages/vscode-extension/test/remote-ssh-container.test.cjs"
       - "scripts/verify-ide-marketplace.mjs"
+      - "scripts/verify-open-vsx-source.mjs"
+      - "scripts/__tests__/verify-open-vsx-source.test.mjs"
       - "scripts/verify-ide-cli-prerequisite.mjs"
       - "packages/cli/scripts/verify-cli-registry-install.mjs"
       - "scripts/__tests__/verify-ide-cli-prerequisite.test.mjs"
@@ -125,6 +128,10 @@ on:
       - "scripts/__tests__/verify01-gradle-bootstrap.test.mjs"
   workflow_dispatch:
     inputs:
+      recover_open_vsx_run:
+        description: Original failed VS Code tag run ID for an immutable Open VSX retry
+        type: string
+        default: ""
       publish_vscode_marketplace:
         description: >-
           Backfill the official VS Code Marketplace (needs VSCE_PAT). This is
@@ -149,6 +156,7 @@ concurrency:
 
 jobs:
   capability-manifest:
+    if: github.event_name != 'workflow_dispatch' || inputs.recover_open_vsx_run == ''
     name: Public IDE capability manifest (drift gate)
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -167,7 +175,9 @@ jobs:
         run: node packages/cli/scripts/gen-public-ide-capability-manifest.mjs --check
 
       - name: Test IDE publication prerequisite verification
-        run: node --test scripts/__tests__/verify-ide-cli-prerequisite.test.mjs
+        run: >-
+          node --test scripts/__tests__/verify-ide-cli-prerequisite.test.mjs
+          scripts/__tests__/verify-open-vsx-source.test.mjs
 
   browser-evidence-producer:
     name: Browser evidence (${{ matrix.slug }})
@@ -330,6 +340,8 @@ jobs:
 
   vscode-package:
     name: VS Code extension (immutable candidate)
+    outputs:
+      candidate_id: ${{ steps.upload.outputs.artifact-id }}
     needs: capability-manifest
     if: >-
       ${{
@@ -405,6 +417,7 @@ jobs:
           chainlesschain-ide.vsix manifest.json
 
       - name: Upload immutable .vsix candidate
+        id: upload
         uses: actions/upload-artifact@v6
         with:
           name: chainlesschain-ide-vscode-candidate
@@ -708,7 +721,9 @@ jobs:
           if-no-files-found: error
 
   vscode:
-    name: VS Code extension (Linux host gate + publish)
+    name: VS Code extension (Linux host gate)
+    outputs:
+      candidate_id: ${{ needs.vscode-package.outputs.candidate_id }}
     needs:
       [
         vscode-package,
@@ -792,30 +807,63 @@ jobs:
           node scripts/vsix-release-artifact.mjs verify
           chainlesschain-ide.vsix manifest.json
 
-      # A release tag publishes the primary Open VSX channel independently.
-      # Fail before upload when its token is missing; Microsoft credentials are
-      # checked separately only for an explicit exact-tag backfill.
-      - name: Require published CLI before VS Code release
-        if: >-
-          startsWith(github.ref, 'refs/tags/ide-vscode-v') &&
-          (github.event_name == 'push' ||
-          (github.event_name == 'workflow_dispatch' &&
-          inputs.publish_vscode_marketplace))
-        uses: ./.github/actions/verify-published-cli
-
-      - name: Preflight Open VSX credential
-        if: >-
-          startsWith(github.ref, 'refs/tags/ide-vscode-v') &&
-          (github.event_name == 'push' ||
-          (github.event_name == 'workflow_dispatch' &&
-          inputs.publish_vscode_marketplace))
+  # Keep the package install and all host tests outside the OIDC job.
+  vscode-release:
+    name: VS Code release source and public CLI
+    needs: vscode
+    if: >-
+      !cancelled() &&
+      github.repository == 'chainlesschain/chainlesschain' &&
+      ((needs.vscode.result == 'success' &&
+      startsWith(github.ref, 'refs/tags/ide-vscode-v') &&
+      (github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish_vscode_marketplace))) ||
+      (needs.vscode.result == 'skipped' && github.event_name == 'workflow_dispatch' &&
+      inputs.recover_open_vsx_run != ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run_id: ${{ steps.source.outputs.runId }}
+      artifact_id: ${{ steps.source.outputs.artifactId }}
+      version: ${{ steps.source.outputs.version }}
+      sha256: ${{ steps.verify.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ env.IDE_RELEASE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: "22.20.0"
+      - name: Bind the candidate to the original tag and passing host gates
+        id: source
         env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: |
-          if [ -z "$OVSX_PAT" ]; then
-            echo "::error::OVSX_PAT secret is not set; cannot publish to Open VSX."
-            exit 1
-          fi
+          GH_TOKEN: ${{ github.token }}
+          RECOVER_RUN: ${{ inputs.recover_open_vsx_run }}
+          CANDIDATE_ID: ${{ needs.vscode.outputs.candidate_id }}
+          MARKETPLACE: ${{ inputs.publish_vscode_marketplace }}
+        run: node scripts/verify-open-vsx-source.mjs resolve
+      - name: Download tagged candidate for verification
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          artifact-ids: ${{ steps.source.outputs.artifactId }}
+          path: ${{ runner.temp }}/vsix
+          run-id: ${{ steps.source.outputs.runId }}
+          github-token: ${{ github.token }}
+      - name: Verify identity, bytes, release commit and workflow run
+        id: verify
+        env:
+          SOURCE_RUN: ${{ steps.source.outputs.runId }}
+          SOURCE_COMMIT: ${{ steps.source.outputs.commit }}
+          SOURCE_VERSION: ${{ steps.source.outputs.version }}
+        run: node scripts/verify-open-vsx-source.mjs verify "$RUNNER_TEMP/vsix"
+      - name: Require published CLI before VS Code release
+        uses: ./.github/actions/verify-published-cli
+        with:
+          cli-version: ${{ steps.source.outputs.cli }}
 
       - name: Preflight VS Code Marketplace credential
         if: >-
@@ -831,33 +879,56 @@ jobs:
           fi
           npx --yes @vscode/vsce@3.9.2 verify-pat chainlesschain -p "$VSCE_PAT"
 
-      # Open VSX is the primary channel (Cursor / VSCodium / Gitpod / ...). The
-      # namespace + token are 'chainlesschain' / OVSX_PAT (see
-      # docs/internal/ide-extensions-releasing.md).
-      - name: Publish to Open VSX
-        if: >-
-          startsWith(github.ref, 'refs/tags/ide-vscode-v') &&
-          (github.event_name == 'push' ||
-          (github.event_name == 'workflow_dispatch' &&
-          inputs.publish_vscode_marketplace))
+  vscode-publish:
+    name: VS Code extension (Open VSX trusted publishing)
+    needs: vscode-release
+    if: >-
+      !cancelled() && needs.vscode-release.result == 'success' &&
+      github.repository == 'chainlesschain/chainlesschain'
+    environment: open-vsx
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ env.IDE_RELEASE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: "22.20.0"
+      - name: Download original VSIX without rebuilding it
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          artifact-ids: ${{ needs.vscode-release.outputs.artifact_id }}
+          path: ${{ runner.temp }}/vsix
+          run-id: ${{ needs.vscode-release.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Preflight Open VSX credential and VSIX digest
+        working-directory: ${{ runner.temp }}/vsix
         env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+          SHA256: ${{ needs.vscode-release.outputs.sha256 }}
         run: |
-          if [ -z "$OVSX_PAT" ]; then
-            echo "::error::OVSX_PAT secret is not set — cannot publish to Open VSX."
-            exit 1
-          fi
-          # --skip-duplicate makes an exact-version tag workflow safe to rerun.
-          # Other authentication, network, and validation failures still fail.
-          npx --yes ovsx@1.0.2 publish --skip-duplicate chainlesschain-ide.vsix
+          set -euo pipefail
+          test -n "$ACTIONS_ID_TOKEN_REQUEST_URL"
+          test -n "$ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+          [[ "$SHA256" =~ ^[a-f0-9]{64}$ ]]
+          echo "$SHA256  chainlesschain-ide.vsix" | sha256sum --check --strict
+      - name: Publish to Open VSX
+        working-directory: ${{ runner.temp }}/vsix
+        env:
+          npm_config_ignore_scripts: "true"
+        run: >-
+          npx --yes ovsx@1.5.1 publish --trusted-publishing
+          --registryUrl https://open-vsx.org --skip-duplicate chainlesschain-ide.vsix
 
       - name: Verify Open VSX listing
-        if: >-
-          startsWith(github.ref, 'refs/tags/ide-vscode-v') &&
-          (github.event_name == 'push' ||
-          (github.event_name == 'workflow_dispatch' &&
-          inputs.publish_vscode_marketplace))
+        working-directory: ${{ runner.temp }}/vsix
         env:
+          RELEASE_VERSION: ${{ needs.vscode-release.outputs.version }}
           # Open VSX activates a scanned upload asynchronously and caches the
           # latest-extension projection for up to one hour. First wait up to
           # 45 minutes for exact activation without reading that cache, then
@@ -868,8 +939,8 @@ jobs:
           CC_OPEN_VSX_LISTING_VERIFY_DELAY_MS: "60000"
         run: |
           set -euo pipefail
-          version="$(node -p "require('./package.json').version")"
-          result="$(node ../../scripts/verify-ide-marketplace.mjs open-vsx "$version" --artifact chainlesschain-ide.vsix)"
+          version="$RELEASE_VERSION"
+          result="$(node "$GITHUB_WORKSPACE/scripts/verify-ide-marketplace.mjs" open-vsx "$version" --artifact chainlesschain-ide.vsix)"
           echo "$result"
           {
             echo "### Open VSX verification"
@@ -885,6 +956,7 @@ jobs:
       # Marketplace→Manage; the org itself is free) and the `chainlesschain`
       # publisher on marketplace.visualstudio.com/manage.
       - name: Publish to VS Code Marketplace
+        working-directory: ${{ runner.temp }}/vsix
         if: >-
           startsWith(github.ref, 'refs/tags/ide-vscode-v') &&
           github.event_name == 'workflow_dispatch' &&
@@ -900,17 +972,19 @@ jobs:
           npx --yes @vscode/vsce@3.9.2 publish --skip-duplicate --no-dependencies --packagePath chainlesschain-ide.vsix -p "$VSCE_PAT"
 
       - name: Verify VS Code Marketplace listing and exact VSIX
+        working-directory: ${{ runner.temp }}/vsix
         if: >-
           startsWith(github.ref, 'refs/tags/ide-vscode-v') &&
           github.event_name == 'workflow_dispatch' &&
           inputs.publish_vscode_marketplace
         env:
+          RELEASE_VERSION: ${{ needs.vscode-release.outputs.version }}
           CC_MARKETPLACE_VERIFY_ATTEMPTS: "30"
           CC_MARKETPLACE_VERIFY_DELAY_MS: "20000"
         run: |
           set -euo pipefail
-          version="$(node -p "require('./package.json').version")"
-          result="$(node ../../scripts/verify-ide-marketplace.mjs vscode-marketplace "$version" --artifact chainlesschain-ide.vsix)"
+          version="$RELEASE_VERSION"
+          result="$(node "$GITHUB_WORKSPACE/scripts/verify-ide-marketplace.mjs" vscode-marketplace "$version" --artifact chainlesschain-ide.vsix)"
           echo "$result"
           {
             echo "### Microsoft VS Code Marketplace verification"
