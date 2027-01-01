@@ -1,4 +1,4 @@
-## [0.4.253] - 2027-01-01
+## [0.4.254] - 2027-01-01
 
 - Align the IDE bridge with CLI 0.166.203 and the runtime capability contract.
 
