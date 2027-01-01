@@ -151,6 +151,10 @@ describe("spawn_sub_agent — maxTurns / isolation plumbing", () => {
     // iterationCount includes observability boundary events. Provider-call
     // count is the stable maxTurns contract; event count only proves activity.
     expect(result.iterationCount).toBeGreaterThan(0);
+    expect(result.incomplete).toBe(true);
+    expect(result.success).not.toBe(true);
+    expect(result.report.unresolved.length).toBeGreaterThan(0);
+    expect(result.launchReceipt.maxIterations).toBe(1);
     expect(calls).toBeLessThanOrEqual(2); // no runaway toward the default 8
   });
 });

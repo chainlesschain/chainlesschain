@@ -12594,6 +12594,17 @@ async function _executeSpawnSubAgent(args, ctx) {
     }
 
     const report = reportResult(result);
+    // An interrupted child can still have useful partial work and usage.
+    // Preserve these counters without treating the child as successful.
+    const partial = {
+      incomplete: true,
+      launchReceipt,
+      summary: result?.summary ?? null,
+      iterationCount: result?.iterationCount ?? null,
+      tokenCount: result?.tokenCount ?? null,
+      toolsUsed: result?.toolsUsed ?? [],
+      artifactCount: result?.artifacts?.length ?? null,
+    };
     if (report.unresolved.length && !result?.budgetReason) {
       emit("sub-agent.failed", {
         status: "failed",
@@ -12603,6 +12614,7 @@ async function _executeSpawnSubAgent(args, ctx) {
       });
       return {
         error: report.unresolved[0],
+        ...partial,
         report,
         subAgentId: subCtx.id,
         role: subCtx.role,
@@ -12621,6 +12633,7 @@ async function _executeSpawnSubAgent(args, ctx) {
       return {
         error: result.summary,
         code: "ERR_SESSION_RESOURCE_BUDGET",
+        ...partial,
         report,
         budgetReason: result.budgetReason,
         subAgentId: subCtx.id,
