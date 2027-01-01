@@ -4,9 +4,9 @@ ChainlessChain agent workspace for VS Code-compatible editors with streaming cha
 
 ## Next release candidate
 
-Source candidate **0.37.240** recommends CLI **0.166.203**. The extension has not been published; CLI 0.166.203 is available on npm.
+Source candidate **0.37.240** recommends CLI **0.166.203**. The extension has not been published. It passed Linux, Windows and macOS host tests. Open VSX publication is blocked by the publisher agreement. CLI 0.166.203 is available on npm.
 
-The extension passes the conversation ID to the CLI so hosts can correlate task records across turns. See the [upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-31-202.html).
+The extension passes the conversation ID to the CLI so hosts can correlate task records across turns. See the [upgrade guide](https://docs.chainlesschain.com/chainlesschain/cli-update-2027-01-01-203.html).
 
 ## Git snapshot review in 0.37.232
 

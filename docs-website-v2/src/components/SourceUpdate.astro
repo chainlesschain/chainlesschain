@@ -23,14 +23,14 @@ const jetBrainsVersions =
   "https://plugins.jetbrains.com/plugin/32208-chainlesschain-ide-bridge/versions";
 const items = english
   ? [
-      ["Check before retrying", `Run cc context <sessionId> --task-page 1 to see up to 20 records. Open VSX ${releaseStatus.openVsxVersion} and JetBrains ${releaseStatus.jetBrainsCandidateVersion} offer /task-history 1 in chat.`],
-      ["Protect task history", `Agent SDK ${releaseStatus.agentSdkVersion} rejects stale writes. Refresh the saved revision before retrying.`],
+      ["Inspect capabilities", `Run cc agent --capabilities to inspect protocol features, MCP and sandbox engines. Agent SDK ${releaseStatus.agentSdkVersion} describes this manifest. Session permissions still apply.`],
+      ["Define a sub-agent", "Save a named YAML or JSON profile under .chainlesschain/agents/. Project profiles take precedence over user profiles with the same name."],
       ["Check local MCP tasks", "Use /mcp-tasks to inspect saved progress. A remote task can finish before its result reaches the chat."],
       ["Self-evolution limits", "Automatic promotion remains on HOLD. Runtime graphs, independent installation checks and measures of business impact remain incomplete."],
     ]
   : [
-      ["重试前查记录", `在终端运行 cc context <会话ID> --task-page 1，每页最多 20 条。Open VSX ${releaseStatus.openVsxVersion} 和 JetBrains ${releaseStatus.jetBrainsCandidateVersion} 可在聊天中输入 /task-history 1。`],
-      ["保护任务历史", `Agent SDK ${releaseStatus.agentSdkVersion} 会拒绝过期写入。重新读取已保存的版本后再决定是否重试。`],
+      ["查看运行时能力", `运行 cc agent --capabilities，查看协议特性、MCP 和沙箱引擎。Agent SDK ${releaseStatus.agentSdkVersion} 已提供对应类型。执行工具时仍须遵守会话权限。`],
+      ["配置子 Agent", "将 YAML 或 JSON 配置放入 .chainlesschain/agents/。项目和用户目录有同名配置时，优先使用项目配置。"],
       ["核对 MCP 任务", "输入 /mcp-tasks 查看本地保存的进度。远端已完成的任务可能仍在等待向聊天窗口交付结果。"],
       ["自进化边界", "自动晋升仍为 HOLD。运行时图、独立安装核验与业务效果评估仍未完成。"],
     ];

@@ -1,12 +1,12 @@
 # ChainlessChain 设计文档网站
 
-## CLI 0.166.202 与 IDE 发行状态（2026-12-31）
+## CLI 0.166.203 与 IDE 发行状态（2027-01-01）
 
-[CLI 0.166.202](https://www.npmjs.com/package/chainlesschain/v/0.166.202) 和 [Open VSX 0.37.238](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.238) 已发布。JetBrains 0.4.252 已上传，待审核。商店公开版 [JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) 推荐 CLI **0.166.201**。Microsoft Marketplace 暂缓发布。
+[CLI 0.166.203](https://www.npmjs.com/package/chainlesschain/v/0.166.203) 已发布。[Open VSX 0.37.238](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.238) 推荐 CLI **0.166.202**。VS Code 0.37.240 已通过宿主测试，尚未上架。商店公开版 [JetBrains 0.4.252](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1244545) 推荐 CLI **0.166.202**。JetBrains 0.4.254 正在进行宿主测试。Microsoft Marketplace 本次未发布。
 
-使用 Node.js 22.12.0+ 和 npm 10+，运行 `npm i -g chainlesschain@0.166.202 --registry https://registry.npmjs.org`，然后执行 `cc --version` 和 `cc doctor`。重试前在原工作区运行 `cc context <sessionId> --task-page 1`，核对审批与工具结果。Open VSX 0.37.238 和 JetBrains 0.4.252 可用 `/task-history 1` 查看同一记录。Agent SDK 0.2.21 会拒绝过期写入。
+使用 Node.js 22.12.0+ 和 npm 10+，运行 `npm i -g chainlesschain@0.166.203 --registry https://registry.npmjs.org`，然后执行 `cc --version` 和 `cc doctor`。运行 `cc agent --capabilities` 查看能力清单。Agent SDK 0.2.22 和 Agent Protocol 0.1.16 已支持该结构。子 Agent 配置可放入 `.chainlesschain/agents/`。
 
-[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2026-12-31-202.html) · [任务运行时设计](https://design.chainlesschain.com/release-runtime-update-2026-12-31-202.html) · [npm](https://github.com/chainlesschain/chainlesschain/actions/runs/52811866737) · [Open VSX](https://github.com/chainlesschain/chainlesschain/actions/runs/52817295976) · [JetBrains](https://github.com/chainlesschain/chainlesschain/actions/runs/52817301904)
+[升级指南](https://docs.chainlesschain.com/chainlesschain/cli-update-2027-01-01-203.html) · [运行时设计](https://design.chainlesschain.com/release-runtime-update-2027-01-01-203.html) · [npm](https://github.com/chainlesschain/chainlesschain/actions/runs/53103290146) · [Open VSX](https://github.com/chainlesschain/chainlesschain/actions/runs/53107472354) · [JetBrains](https://github.com/chainlesschain/chainlesschain/actions/runs/53107472458)
 
 ## 历史版本 · CLI 0.166.200 与 IDE 发行状态（2026-12-27）
 

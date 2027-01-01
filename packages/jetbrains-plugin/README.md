@@ -2,11 +2,13 @@
 
 ## Release compatibility
 
-Plugin **0.4.254** is the current release candidate and recommends `chainlesschain@0.166.203`. Install with `npm i -g chainlesschain@0.166.203 --registry https://registry.npmjs.org`, restart the IDE and run `cc doctor`. Inspect usage with `/requests 2` and local task status with `/mcp-tasks`. Verified working-tree findings can offer one-line drafts for explicit review and application. Staged and revision snapshots remain read-only. Use `/task-history 1` to check the original outcome before retrying an interrupted turn.
+Plugin **0.4.254** recommends `chainlesschain@0.166.203`. Install with `npm i -g chainlesschain@0.166.203 --registry https://registry.npmjs.org`, restart the IDE and run `cc doctor`. Inspect usage with `/requests 2` and local task status with `/mcp-tasks`. Verified working-tree findings can offer one-line drafts for explicit review and application. Staged and revision snapshots remain read-only. Use `/task-history 1` to check the original outcome before retrying an interrupted turn.
 
 ## Marketplace availability
 
-[JetBrains 0.4.252](https://github.com/chainlesschain/chainlesschain/actions/runs/52817301904) passed six host checks and was uploaded for review. The macOS 2024.2 visibility check passed on attempt 3 at 1,161 ms P95 after 2,238 ms and 2,066 ms, with the same 2,000 ms limit.
+[JetBrains 0.4.252](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1244545) is available on Marketplace and recommends CLI **0.166.202**. JetBrains 0.4.254 is undergoing host tests. [0.4.254 release run](https://github.com/chainlesschain/chainlesschain/actions/runs/53107472458)
+
+### Previous releases
 
 [JetBrains 0.4.251](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1243445) is available on Marketplace and recommends CLI **0.166.201**. [Release run](https://github.com/chainlesschain/chainlesschain/actions/runs/52454482670) · [Marketplace](https://plugins.jetbrains.com/plugin/32208)
 
