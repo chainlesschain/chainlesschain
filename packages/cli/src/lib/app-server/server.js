@@ -1304,6 +1304,9 @@ export class CcAppServer {
           toolUseId,
           tool: event.tool,
           isError: event.is_error === true,
+          ...(typeof event.is_error !== "boolean"
+            ? { outcomeUnknown: true }
+            : {}),
           error: event.error ?? null,
           result: event.result ?? null,
           permissionDecision: event.permission_decision ?? null,

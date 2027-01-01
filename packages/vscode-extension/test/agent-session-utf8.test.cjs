@@ -274,3 +274,19 @@ test("task identity survives the CLI boundary and interruption", () => {
     ["tab-1", "tab-1", "tab-1"],
   );
 });
+
+test("uncertain tool results retain the stream identity and stay unknown", () => {
+  const { mapAgentEvent, createTurnState } = require("../src/chat/chat-events");
+  const wire = {
+    type: "tool_result",
+    tool: "write_file",
+    event_id: "evt-77",
+    seq: 77,
+    is_error: false,
+    result: { status: "unknown" },
+  };
+  const ui = mapAgentEvent(wire, createTurnState());
+  assert.equal(ui.outcomeUnknown, true);
+  assert.equal(ui.sequence, 77);
+  assert.equal(ui.eventId, "evt-77");
+});

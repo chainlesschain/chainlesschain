@@ -217,6 +217,8 @@ export interface ToolUseEvent extends StreamEventMeta {
 }
 
 export interface ToolResultEvent extends StreamEventMeta {
+  /** One emission, independent from the paired tool call id. */
+  event_id?: string;
   type: "tool_result";
   /** Additive (protocol v1): id of the ToolUseEvent this result settles. */
   id?: string;

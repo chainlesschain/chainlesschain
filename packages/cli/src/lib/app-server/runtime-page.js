@@ -90,6 +90,19 @@ export function readRuntimePage(
         authority: "rollout-store",
         payloadHash: digest(r.payload),
         type: aliases.get(r.event_type) ?? r.event_type,
+        ...(r.event_type === "tool.result"
+          ? {
+              outcome:
+                r.payload?.isError === true
+                  ? "failed"
+                  : r.payload?.isError !== false ||
+                      r.payload?.outcomeUnknown === true ||
+                      r.payload?.result?.status === "unknown" ||
+                      r.payload?.result?.outcomeUnknown === true
+                    ? "unknown"
+                    : "completed",
+            }
+          : {}),
         toolUseId: r.tool_use_id,
         approvalId: r.approval_id,
         bindingHash: binding ? digest(binding) : null,

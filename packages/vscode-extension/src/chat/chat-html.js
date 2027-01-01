@@ -1780,7 +1780,9 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         break;
       }
       case "tool_done":
-        if (!m.isError && ["write_file","edit_file","edit_file_hashed","apply_patch"].includes(m.tool)) expireDraftSummary();
+        if (m.eventId) add("info", "#" + m.sequence + " · " + m.eventId);
+        if (m.outcomeUnknown) add("info", m.tool + " · outcome unknown. Check the original session before retrying.");
+        if (!m.outcomeUnknown && !m.isError && ["write_file","edit_file","edit_file_hashed","apply_patch"].includes(m.tool)) expireDraftSummary();
         if (m.isError) {
           const toolError = "✗ " + m.tool + " failed" +
             (m.errorCode ? " [" + m.errorCode + "]" : "") +

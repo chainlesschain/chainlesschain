@@ -22,6 +22,10 @@ class ChatEventsTest {
         var state = new ChatEvents.TurnState();
         var init = ChatEvents.mapAgentEvent(Map.of("type","system","subtype","init","runtime_capabilities", Map.of("schema","chainlesschain.runtime-capabilities/v1","schema_version",1,"disabled_features",java.util.List.of("mcp:disabled-by-configuration","private path"))), state);
         assertEquals("Disabled: mcp:disabled-by-configuration", init.get("runtimeStatus"));
+        var uncertain = ChatEvents.mapAgentEvent(Map.of("type","tool_result","tool","write_file","event_id","evt-77","seq",77,"is_error",false,"result",Map.of("status","unknown")), state);
+        assertEquals(true, uncertain.get("outcomeUnknown"));
+        assertEquals("evt-77", uncertain.get("eventId"));
+        assertEquals(77L, uncertain.get("sequence"));
         var duplicate = ChatEvents.mapAgentEvent(Map.of("type","result","subtype","input_already_accepted","is_error",false), state);
         assertEquals(false, duplicate.get("isError"));
         assertTrue(duplicate.get("text").toString().contains("Nothing ran again"));

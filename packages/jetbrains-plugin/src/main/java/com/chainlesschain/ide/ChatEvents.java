@@ -570,6 +570,12 @@ public final class ChatEvents {
                     && "ERR_SEARCH_INCOMPLETE".equals(result.get("code"))
                     && Boolean.TRUE.equals(result.get("truncated"));
             boolean isError = !benign && (isTrue(evt.get("is_error")) || pollFailed || partialSearch);
+            if (!isError && !benign && (!Boolean.FALSE.equals(evt.get("is_error")) || "unknown".equals(result.get("status")) || Boolean.TRUE.equals(result.get("outcomeUnknown"))))
+                m.put("outcomeUnknown", true);
+            if (evt.get("event_id") instanceof String eid && eid.matches("[A-Za-z0-9._:-]{1,96}") && evt.get("seq") instanceof Number seq && isCount(seq) && seq.longValue() > 0) {
+                m.put("eventId", eid);
+                m.put("sequence", seq.longValue());
+            }
             if (partialSearch) {
                 if (errText.isEmpty()) errText = "Search incomplete.";
                 if (result.get("matches") instanceof List<?> matches)

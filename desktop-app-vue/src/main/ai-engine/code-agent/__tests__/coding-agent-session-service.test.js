@@ -326,6 +326,24 @@ class MockBridge extends EventEmitter {
 }
 
 describe("CodingAgentSessionService", () => {
+  it("preserves the tool event identity and never marks an uncertain result completed", () => {
+    const wire = {
+      type: "tool_result",
+      tool: "write_file",
+      event_id: "evt-77",
+      seq: 77,
+      is_error: false,
+      result: { status: "unknown" },
+    };
+    expect(service._normalizeMessage(wire, "s")).toMatchObject({
+      type: "tool.call.unknown",
+      eventId: "evt-77",
+      sequence: 77,
+    });
+    expect(service._normalizeMessage({ ...wire, result: {} }, "s").type).toBe(
+      "tool.call.completed",
+    );
+  });
   let bridge;
   let mainWindow;
   let service;

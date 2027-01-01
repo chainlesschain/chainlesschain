@@ -366,6 +366,19 @@ function mapAgentEvent(evt, state) {
           : "";
       return {
         kind: "tool_done",
+        ...(!isError &&
+        !benign &&
+        (evt.is_error !== false ||
+          evt.result?.status === "unknown" ||
+          evt.result?.outcomeUnknown === true)
+          ? { outcomeUnknown: true }
+          : {}),
+        ...(typeof evt.event_id === "string" &&
+        /^[A-Za-z0-9._:-]{1,96}$/.test(evt.event_id) &&
+        Number.isSafeInteger(evt.seq) &&
+        evt.seq > 0
+          ? { eventId: evt.event_id, sequence: evt.seq }
+          : {}),
         tool: evt.tool || "?",
         isError,
         ...(isError && error ? { error: error.slice(0, 1200) } : {}),

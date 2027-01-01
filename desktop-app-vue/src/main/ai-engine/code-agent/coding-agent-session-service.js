@@ -2081,6 +2081,12 @@ class CodingAgentSessionService extends EventEmitter {
           sessionId: resolvedSessionId,
           requestId: message.id,
           sequence: Number.isInteger(message.seq) ? message.seq : undefined,
+          ...(typeof message.event_id === "string" &&
+          /^[A-Za-z0-9._:-]{1,96}$/.test(message.event_id) &&
+          Number.isSafeInteger(message.seq) &&
+          message.seq > 0
+            ? { eventId: message.event_id }
+            : {}),
           meta: {
             agentStreamType: message.type,
             ...(typeof message.agent_task_id === "string" &&

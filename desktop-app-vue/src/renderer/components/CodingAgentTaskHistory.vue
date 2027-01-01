@@ -55,6 +55,7 @@ const labels = new Map(
     "tool.call.started": "工具已开始",
     "tool.call.completed": "工具已完成",
     "tool.call.failed": "工具失败",
+    "tool.call.unknown": "工具结果未知，请先核对原会话",
     "tool.call.skipped": "工具已跳过",
     "approval.requested": "等待审批",
     "approval.granted": "已批准",

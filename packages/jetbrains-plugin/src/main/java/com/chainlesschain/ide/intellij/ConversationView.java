@@ -2556,7 +2556,9 @@ final class ConversationView {
         } else if ("tool_done".equals(kind)) {
             boolean toolError = Boolean.TRUE.equals(ui.get("isError"));
             String toolLabel = String.valueOf(ui.get("tool"));
-            if (!toolError && java.util.Set.of("write_file","edit_file","edit_file_hashed","apply_patch").contains(toolLabel))
+            boolean unknown = Boolean.TRUE.equals(ui.get("outcomeUnknown"));
+            if (ui.get("eventId") instanceof String eid) appendThinking("#" + ui.get("sequence") + " · " + eid + "\n");
+            if (!toolError && !unknown && java.util.Set.of("write_file","edit_file","edit_file_hashed","apply_patch").contains(toolLabel))
                 expireDraftCheck();
             if (toolError) {
                 String code = (String) ui.getOrDefault("errorCode", "");
@@ -2569,7 +2571,9 @@ final class ConversationView {
                 }
                 transcript.announce("Tool error", detail,
                         "tool-error:" + transcript.currentTurnNumber() + ":" + toolLabel);
-            } else {
+            } else if (unknown) {
+                append(toolLabel + " · outcome unknown. Check the original session before retrying.\n");
+            } else if (!ui.containsKey("note")) {
                 append("✓ " + toolLabel + "\n");
             }
             Object note = ui.get("note");

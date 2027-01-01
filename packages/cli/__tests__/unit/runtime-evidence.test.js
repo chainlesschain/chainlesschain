@@ -162,3 +162,53 @@ describe("runtime evidence", () => {
     },
   );
 });
+
+it("stamps tool outcomes independently from the tool call and respects negotiation", async () => {
+  const { createStreamCoalescer } =
+    await import("../../src/runtime/headless-stream.js");
+  const lines = [],
+    fieldGate = {};
+  const stream = createStreamCoalescer({
+    traceId: "trace",
+    writeOut: (text) => lines.push(JSON.parse(text)),
+    fieldGate,
+  });
+  const tool = {
+    type: "tool_result",
+    id: "tu-7",
+    tool: "write_file",
+    is_error: false,
+    result: { status: "unknown" },
+  };
+  stream.emit(tool);
+  stream.emit(tool);
+  expect(lines[0]).toMatchObject({
+    seq: 1,
+    id: "tu-7",
+    event_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+  });
+  expect(lines[1].event_id).not.toBe(lines[0].event_id);
+  fieldGate.seq = false;
+  stream.emit(tool);
+  expect(lines[2]).not.toHaveProperty("event_id");
+});
+
+it("retains explicitly unknown and legacy tool outcomes in read-only recovery", () => {
+  const store = new MemoryRolloutStore();
+  const threadId = "tool-status";
+  store.start({ threadId });
+  for (const payload of [
+    { isError: false, result: { status: "unknown" } },
+    { isError: false, outcomeUnknown: true },
+    {},
+    { isError: false },
+    { isError: true },
+  ]) {
+    store.append({ threadId, eventType: "tool.result", payload });
+  }
+  expect(
+    readRuntimePage(store, threadId)
+      .events.slice(1)
+      .map((row) => row.outcome),
+  ).toEqual(["unknown", "unknown", "unknown", "completed", "failed"]);
+});

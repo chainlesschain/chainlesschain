@@ -47,6 +47,7 @@ const CODING_AGENT_EVENT_TYPES = Object.freeze({
   TOOL_CALL_PROGRESS: "tool.call.progress",
   TOOL_CALL_COMPLETED: "tool.call.completed",
   TOOL_CALL_FAILED: "tool.call.failed",
+  TOOL_CALL_UNKNOWN: "tool.call.unknown",
   TOOL_CALL_SKIPPED: "tool.call.skipped",
 
   // Approval
@@ -272,7 +273,9 @@ function projectAgentStreamMessage(message) {
       type =
         message.is_error === true
           ? CODING_AGENT_EVENT_TYPES.TOOL_CALL_FAILED
-          : CODING_AGENT_EVENT_TYPES.TOOL_CALL_COMPLETED;
+          : message.is_error !== false || message.result?.status === "unknown" || message.result?.outcomeUnknown === true
+            ? CODING_AGENT_EVENT_TYPES.TOOL_CALL_UNKNOWN
+            : CODING_AGENT_EVENT_TYPES.TOOL_CALL_COMPLETED;
       payload.toolName = message.tool;
       break;
     case "approval_request":

@@ -392,7 +392,11 @@ export function createStreamCoalescer({
     if (traceId && gateOn("trace_id")) line = { ...line, trace_id: traceId };
     if (agentTaskId && gateOn("trace_id"))
       line = { ...line, agent_task_id: agentTaskId };
-    if (stampSeq && gateOn("seq")) line = { ...line, seq: ++seq };
+    if (stampSeq && gateOn("seq")) {
+      line = { ...line, seq: ++seq };
+      if (line.type === "tool_result" && traceId && gateOn("trace_id"))
+        line.event_id = randomUUID();
+    }
     writeOut(JSON.stringify(line) + "\n");
   };
   const startTimer =
