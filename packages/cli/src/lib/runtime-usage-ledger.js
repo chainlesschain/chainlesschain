@@ -1,3 +1,4 @@
+import { safeContextEvidence } from "./context-evidence.js";
 import { projectUsagePricingContext } from "./usage-pricing-context.js";
 import { projectProviderFailure } from "./transport-error-details.js";
 
@@ -191,6 +192,9 @@ export function projectRuntimeUsageBoundary(event = {}, outcome) {
   };
   const attribution = projectAttribution(event.attribution);
   if (attribution) projected.attribution = attribution;
+  const evidence =
+    outcome === "started" && safeContextEvidence(event.contextEvidence);
+  if (evidence) projected.contextEvidence = evidence;
   if (outcome === "unknown") {
     projected.code = UNKNOWN_CODES.has(event.code)
       ? event.code

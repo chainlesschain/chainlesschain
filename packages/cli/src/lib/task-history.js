@@ -119,7 +119,11 @@ function describe(type, d) {
 
 // readVerifiedProjection verifies the entire chain, retaining only this bounded page.
 // Forward order keeps page boundaries stable when events are appended.
-export function createTaskHistoryPage(page, cwd = process.cwd()) {
+export function createTaskHistoryPage(
+  page,
+  cwd = process.cwd(),
+  includeIdentity = false,
+) {
   if (!Number.isSafeInteger(page) || page < 1 || page > 999999)
     throw Error("Invalid task history page");
   const size = 20,
@@ -144,6 +148,16 @@ export function createTaskHistoryPage(page, cwd = process.cwd()) {
       total++;
       if (total > start && items.length < size)
         items.push({
+          ...(includeIdentity
+            ? {
+                sequence: position,
+                eventId:
+                  typeof event.hash === "string" &&
+                  /^(?:sha256:)?[a-f0-9]{64}$/.test(event.hash)
+                    ? event.hash
+                    : null,
+              }
+            : {}),
           position,
           detail,
           at:

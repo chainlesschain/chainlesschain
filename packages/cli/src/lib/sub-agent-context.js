@@ -292,6 +292,7 @@ export class SubAgentContext {
 
     // Track tool usage and token consumption
     this._toolsUsed = [];
+    this._reportedChanges = new Set();
     this._tokenCount = 0;
     this._iterationCount = 0;
 
@@ -449,6 +450,16 @@ export class SubAgentContext {
     }
 
     this._running = true;
+    const limits = [
+      this._profile?.maxRuntimeMs,
+      this.subAgentContract?.budget?.timeMs,
+    ].filter((n) => Number.isSafeInteger(n) && n > 0 && n <= 2147483647);
+    const timeout = limits.length
+      ? setTimeout(
+          () => this.abort("runtime-budget-exceeded"),
+          Math.min(...limits),
+        )
+      : null;
     const releaseTransports = [];
     try {
       for (const client of new Set([this._mcpHostClient, this._mcpClient])) {
@@ -480,6 +491,7 @@ export class SubAgentContext {
 
       return await this._runCore(userPrompt, loopOptions);
     } finally {
+      if (timeout) clearTimeout(timeout);
       this._running = false;
       this._deactivateAbortLinks();
       this._releaseSessionBudget();
@@ -1150,6 +1162,27 @@ export class SubAgentContext {
             error.workflowChildEffectId = nestedEffectSettlement.childEffectId;
             throw error;
           }
+          if (
+            !event.error &&
+            event.result?.success === true &&
+            [
+              "write_file",
+              "edit_file",
+              "edit_file_hashed",
+              "delete_file",
+              "move_file",
+            ].includes(event.tool)
+          ) {
+            for (const key of ["path", "from", "to"]) {
+              const file = event.result[key];
+              if (
+                typeof file === "string" &&
+                file.length <= 4096 &&
+                this._reportedChanges.size < 1000
+              )
+                this._reportedChanges.add(file);
+            }
+          }
           // Store large tool results as artifacts
           const resultStr = JSON.stringify(event.result);
           // Estimate token count from tool result (~4 chars per token)
@@ -1389,6 +1422,10 @@ export class SubAgentContext {
         };
       }
     }
+  }
+
+  reportedChanges() {
+    return [...this._reportedChanges];
   }
 
   /**

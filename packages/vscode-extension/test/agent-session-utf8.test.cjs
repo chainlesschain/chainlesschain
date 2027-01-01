@@ -9,11 +9,28 @@ const { AgentChatSession } = require("../src/chat/agent-session");
 test("task history stays local and duplicate or uncertain input never looks like an answer", () => {
   const { routeSlashCommand } = require("../src/chat/slash-commands");
   const { createTurnState, mapAgentEvent } = require("../src/chat/chat-events");
+  assert.deepEqual(routeSlashCommand("/agent-center", "2"), {
+    kind: "message",
+    message: { type: "agent-center", page: "2" },
+  });
   assert.deepEqual(routeSlashCommand("/task-history", "2"), {
     kind: "message",
     message: { type: "task-history", page: "2" },
   });
   const state = createTurnState();
+  const init = mapAgentEvent(
+    {
+      type: "system",
+      subtype: "init",
+      runtime_capabilities: {
+        schema: "chainlesschain.runtime-capabilities/v1",
+        schema_version: 1,
+        disabled_features: ["mcp:disabled-by-configuration", "private path"],
+      },
+    },
+    state,
+  );
+  assert.equal(init.runtimeStatus, "Disabled: mcp:disabled-by-configuration");
   const duplicate = mapAgentEvent(
     { type: "result", subtype: "input_already_accepted", is_error: false },
     state,

@@ -103,10 +103,12 @@ const _builtinProfiles = {
 };
 
 const _registry = new Map(Object.entries(_builtinProfiles));
+// Rebuild file entries on each lookup so a deleted profile or another project cannot leak authority.
+let fileProfiles = new Map();
 
 export function getSubAgentProfile(name) {
   if (!name) return null;
-  const entry = _registry.get(name);
+  const entry = fileProfiles.get(name) ?? _registry.get(name);
   if (!entry) return null;
   return normalizeAgentProfile({
     ...entry,
@@ -117,7 +119,9 @@ export function getSubAgentProfile(name) {
 }
 
 export function listSubAgentProfiles() {
-  return Array.from(_registry.values()).map((p) => normalizeAgentProfile(p));
+  return Array.from(new Map([..._registry, ...fileProfiles]).values()).map(
+    (p) => normalizeAgentProfile(p),
+  );
 }
 
 /**
@@ -211,6 +215,7 @@ export function loadSubAgentProfiles({
   fsImpl = fs,
 } = {}) {
   const loaded = [];
+  const scoped = new Map();
   const roots = [homeDir, cwd].filter(
     (root, index, all) => root && all.indexOf(root) === index,
   );
@@ -222,11 +227,25 @@ export function loadSubAgentProfiles({
         const raw = yaml.load(fsImpl.readFileSync(file, "utf8"));
         const entries = Array.isArray(raw) ? raw : [raw];
         for (const entry of entries) {
-          const profile = normalizeAgentProfile(entry, {
-            source: file,
-          });
+          if (!entry || typeof entry !== "object" || Array.isArray(entry))
+            continue;
+          if (
+            ["toolAllowlist", "allowedTools", "allowedMcpServers"].some(
+              (key) =>
+                entry[key] != null &&
+                (!Array.isArray(entry[key]) ||
+                  entry[key].some((v) => typeof v !== "string" || !v.trim())),
+            )
+          )
+            continue;
+          const profile = normalizeAgentProfile(
+            { ...entry, source: file },
+            {
+              source: file,
+            },
+          );
           if (!profile || typeof profile.systemPrompt !== "string") continue;
-          _registry.set(profile.name, profile);
+          scoped.set(profile.name, profile);
           loaded.push({ name: profile.name, source: file });
         }
       } catch {
@@ -235,6 +254,7 @@ export function loadSubAgentProfiles({
       }
     }
   }
+  fileProfiles = scoped;
   return loaded;
 }
 
@@ -267,10 +287,11 @@ export function registerSubAgentProfile(profile) {
 }
 
 export function unregisterSubAgentProfile(name) {
-  return _registry.delete(name);
+  return fileProfiles.delete(name) || _registry.delete(name);
 }
 
 export function resetToBuiltins() {
+  fileProfiles.clear();
   _registry.clear();
   for (const [k, v] of Object.entries(_builtinProfiles)) {
     _registry.set(k, v);

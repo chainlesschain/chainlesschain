@@ -3,7 +3,8 @@ import Foundation
 
 public let ccAgentProtocolVersion = 1
 public let ccAgentProtocolMinimumVersion = 1
-public let ccAgentProtocolSchemaDigest = "sha256:56a8b09e6297211a1e4dd13b3a216e5cd0ed351cd7f7af88280984be4ceb2ae4"
+public let ccRuntimeSchemaDigest = "sha256:18353a66e20ea17424f698c3116a2fac2e0402663372b0303d4c59be4cf17254"
+public let ccAgentProtocolSchemaDigest = "sha256:6404900816305ca95ffbdeed4f40ccd025abcee48e9df009304459c15ee0b928"
 public indirect enum JSONValue: Codable, Sendable {
     case null
     case bool(Bool)
@@ -3634,6 +3635,85 @@ public struct AgentMemoryCorrectedStreamEvent: Codable, Sendable {
         self.previous_record_digest = previous_record_digest
         self.seq = seq
         self.trace_id = trace_id
+    }
+}
+
+public struct RuntimeCapabilitiesV1: Codable, Sendable {
+    public let schema: String
+    public let schema_version: Int
+    public let manifest_digest: String
+    public let features: [String]
+    public let mcp: JSONValue?
+    public let sandbox_engines: [String]?
+    public let protocol_version: Int?
+    public let runtime_version: String?
+    public let host: String?
+    public let provider: String?
+    public let model: String?
+    public let reasoning_effort: String?
+    public let permission_mode: String?
+    public let sandbox_profile: JSONValue?
+    public let tools: [String]?
+    public let mcp_servers: [String]?
+    public let hooks: [String]?
+    public let compaction: JSONValue?
+    public let memory: JSONValue?
+    public let subagents: JSONValue?
+    public let checkpoints: JSONValue?
+    public let task_progress: JSONValue?
+    public let max_concurrency: Int?
+    public let disabled_features: [String]?
+
+    public init(
+        schema: String,
+        schema_version: Int,
+        manifest_digest: String,
+        features: [String],
+        mcp: JSONValue? = nil,
+        sandbox_engines: [String]? = nil,
+        protocol_version: Int? = nil,
+        runtime_version: String? = nil,
+        host: String? = nil,
+        provider: String? = nil,
+        model: String? = nil,
+        reasoning_effort: String? = nil,
+        permission_mode: String? = nil,
+        sandbox_profile: JSONValue? = nil,
+        tools: [String]? = nil,
+        mcp_servers: [String]? = nil,
+        hooks: [String]? = nil,
+        compaction: JSONValue? = nil,
+        memory: JSONValue? = nil,
+        subagents: JSONValue? = nil,
+        checkpoints: JSONValue? = nil,
+        task_progress: JSONValue? = nil,
+        max_concurrency: Int? = nil,
+        disabled_features: [String]? = nil
+    ) {
+        self.schema = schema
+        self.schema_version = schema_version
+        self.manifest_digest = manifest_digest
+        self.features = features
+        self.mcp = mcp
+        self.sandbox_engines = sandbox_engines
+        self.protocol_version = protocol_version
+        self.runtime_version = runtime_version
+        self.host = host
+        self.provider = provider
+        self.model = model
+        self.reasoning_effort = reasoning_effort
+        self.permission_mode = permission_mode
+        self.sandbox_profile = sandbox_profile
+        self.tools = tools
+        self.mcp_servers = mcp_servers
+        self.hooks = hooks
+        self.compaction = compaction
+        self.memory = memory
+        self.subagents = subagents
+        self.checkpoints = checkpoints
+        self.task_progress = task_progress
+        self.max_concurrency = max_concurrency
+        self.disabled_features = disabled_features
     }
 }
 

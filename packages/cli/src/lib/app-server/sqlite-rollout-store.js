@@ -241,6 +241,14 @@ export class SqliteRolloutStore {
     );
   }
 
+  readSnapshot(threadId, { afterSeq = 0, limit = 100 } = {}) {
+    const records = this._read(threadId);
+    return {
+      thread: projectThread(records),
+      rows: clone(records.slice(afterSeq, afterSeq + Math.min(1001, limit))),
+    };
+  }
+
   resume(threadId) {
     return projectThread(this._read(threadId));
   }

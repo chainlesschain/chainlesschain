@@ -342,6 +342,7 @@ import {
   settleManagedToolCheckpoint,
 } from "../lib/managed-tool-checkpoint.js";
 import { sessionBudgetAdmissionError } from "../lib/session-budget-production-root.js";
+import { contextEvidence } from "../lib/context-evidence.js";
 import { projectRuntimeTokenUsage } from "../lib/runtime-usage-ledger.js";
 import {
   createMcpCallLedger,
@@ -11702,10 +11703,20 @@ async function _executeSpawnSubAgent(args, ctx) {
           profile.permissionMode && profile.permissionMode !== "default"
             ? profile.permissionMode
             : null,
+        effort: profile.effort ?? mdContract?.effort ?? null,
         mcpServers: profile.allowedMcpServers,
         maxChildren: profile.maxChildren,
         budget: profile.budget,
       };
+      if (profile.worktreePolicy === "required") subIsolation = "worktree";
+      if (
+        Number.isSafeInteger(profile.maxIterations) &&
+        profile.maxIterations > 0
+      )
+        subMaxTurns = Math.min(
+          subMaxTurns ?? profile.maxIterations,
+          profile.maxIterations,
+        );
     } catch (err) {
       return {
         error: `spawn_sub_agent: requested profile resolution failed closed (${err.message}).`,
@@ -11748,6 +11759,7 @@ async function _executeSpawnSubAgent(args, ctx) {
     if (requestedContextMode != null) {
       authorityArgs.context = requestedContextMode;
     }
+    if (profile) assertValidSubagentContract(mdContract);
     assertValidSubagentContract(authorityArgs);
     const spawnContract = normalizeSubagentContract(authorityArgs);
     explicitContextMode = spawnContract.context ?? mdContract?.context ?? null;
@@ -12394,6 +12406,42 @@ async function _executeSpawnSubAgent(args, ctx) {
     }
   };
 
+  const launchReceipt = {
+    schema: "agent.launch.v1",
+    profile: profile?.name ?? null,
+    permissionMode: effectiveContract?.permissionMode ?? null,
+    parentGate: Boolean(ctx.approvalGate),
+    tools: allowedTools ?? null,
+    budget: effectiveContract?.budget ?? null,
+    maxIterations: subCtx.maxIterations ?? null,
+    profileMaxRuntimeMs: profile?.maxRuntimeMs ?? null,
+    worktreeRequested:
+      subIsolation === "worktree" || subCtx._useWorktree === true,
+  };
+  function reportResult(result, failure) {
+    const binding = subCtx.recoveryBinding(result);
+    const problem =
+      failure ||
+      result?.budgetReason ||
+      result?.completionReason ||
+      (result?.isolationError ? "worktree-isolation-failed" : null);
+    return {
+      schema: "agent.result.v1",
+      summary: result?.summary ?? null,
+      evidence: {
+        toolUseIds: binding?.toolUseIds ?? [],
+        checkpointIds: binding?.checkpointIds ?? [],
+      },
+      changedFiles: subCtx.reportedChanges?.() ?? [],
+      changeCoverage: "reported-file-tools-only",
+      unresolved: problem
+        ? [String(problem)]
+        : !result || result.incomplete || subCtx.status === "failed"
+          ? ["incomplete"]
+          : [],
+    };
+  }
+
   // Resolve the registry ONCE before the try so the failure path can also move
   // the sub-agent out of `_active` (the success path does this via complete()).
   const { SubAgentRegistry } =
@@ -12434,6 +12482,7 @@ async function _executeSpawnSubAgent(args, ctx) {
     }
     emit("sub-agent.started", {
       task: subCtx.task,
+      launchReceipt,
       background: true,
       allowedTools: allowedTools ?? null,
       maxIterations: subCtx.maxIterations,
@@ -12471,6 +12520,10 @@ async function _executeSpawnSubAgent(args, ctx) {
         },
       )
       .then((outcome) => {
+        const report = reportResult(outcome.result, outcome.error);
+        if (report.unresolved.length && !outcome.error)
+          outcome.error = report.unresolved[0];
+        if (outcome.result) outcome.result = { ...outcome.result, report };
         entry.settled = true;
         entry.outcome = outcome;
         if (registry) {
@@ -12481,7 +12534,8 @@ async function _executeSpawnSubAgent(args, ctx) {
           }
         }
         emit(outcome.error ? "sub-agent.failed" : "sub-agent.completed", {
-          status: subCtx.status,
+          status: outcome.error ? "failed" : subCtx.status,
+          report,
           background: true,
           ...(outcome.error
             ? { error: outcome.error }
@@ -12505,6 +12559,7 @@ async function _executeSpawnSubAgent(args, ctx) {
       role: subCtx.role,
       parentSessionId,
       childBinding: subCtx.recoveryBinding(),
+      launchReceipt,
       note: "Sub-agent is running in the background. Its result will be delivered to you automatically in a later turn — continue with other work; the run will not finish before the result arrives.",
     };
   }
@@ -12521,6 +12576,7 @@ async function _executeSpawnSubAgent(args, ctx) {
 
     emit("sub-agent.started", {
       task: subCtx.task,
+      launchReceipt,
       allowedTools: allowedTools ?? null,
       maxIterations: subCtx.maxIterations,
       createdAt: subCtx.createdAt,
@@ -12537,8 +12593,26 @@ async function _executeSpawnSubAgent(args, ctx) {
       }
     }
 
+    const report = reportResult(result);
+    if (report.unresolved.length && !result?.budgetReason) {
+      emit("sub-agent.failed", {
+        status: "failed",
+        report,
+        error: report.unresolved[0],
+        completedAt: subCtx.completedAt,
+      });
+      return {
+        error: report.unresolved[0],
+        report,
+        subAgentId: subCtx.id,
+        role: subCtx.role,
+        parentSessionId,
+        childBinding: subCtx.recoveryBinding(result),
+      };
+    }
     if (result?.budgetReason) {
       emit("sub-agent.failed", {
+        report,
         status: subCtx.status,
         error: result.summary,
         budgetReason: result.budgetReason,
@@ -12547,6 +12621,7 @@ async function _executeSpawnSubAgent(args, ctx) {
       return {
         error: result.summary,
         code: "ERR_SESSION_RESOURCE_BUDGET",
+        report,
         budgetReason: result.budgetReason,
         subAgentId: subCtx.id,
         role: subCtx.role,
@@ -12556,6 +12631,7 @@ async function _executeSpawnSubAgent(args, ctx) {
     }
 
     emit("sub-agent.completed", {
+      report,
       status: subCtx.status,
       summary: result.summary,
       toolsUsed: result.toolsUsed,
@@ -12571,6 +12647,8 @@ async function _executeSpawnSubAgent(args, ctx) {
       role: subCtx.role,
       parentSessionId,
       childBinding: subCtx.recoveryBinding(result),
+      launchReceipt,
+      report,
       summary: result.summary,
       toolsUsed: result.toolsUsed,
       iterationCount: result.iterationCount,
@@ -17750,6 +17828,7 @@ export async function* agentLoop(messages, options) {
           role: entry.role,
           error: entry.outcome?.error || null,
           summary: entry.outcome?.result?.summary || null,
+          report: entry.outcome?.result?.report ?? null,
           childBinding: entry.recoveryBinding?.() || null,
         };
       }
@@ -18440,6 +18519,7 @@ export async function* agentLoop(messages, options) {
     const modelUsageCall = {
       type: "model-usage-started",
       callId: _newModelUsageCallId("model"),
+      contextEvidence: contextEvidence(callMessages),
       provider: options.provider || "ollama",
       model: options.model || "unknown",
       source: "model",
@@ -19020,6 +19100,7 @@ export async function* agentLoop(messages, options) {
             role: entry.role,
             error: entry.outcome?.error || null,
             summary: entry.outcome?.result?.summary || null,
+            report: entry.outcome?.result?.report ?? null,
             childBinding: entry.recoveryBinding?.() || null,
           };
         }

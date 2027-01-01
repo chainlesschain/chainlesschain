@@ -363,6 +363,10 @@ describe("spawn_sub_agent background mode", () => {
     const toolResult = events.find((e) => e.type === "tool-result");
     expect(toolResult.result.background).toBe(true);
     expect(toolResult.result.status).toBe("running");
+    expect(toolResult.result.launchReceipt).toMatchObject({
+      schema: "agent.launch.v1",
+      worktreeRequested: false,
+    });
     expect(toolResult.result.subAgentId).toBe("sub-mock-1");
 
     // The loop refused to end at call 2: waited, injected, re-prompted.
@@ -372,6 +376,10 @@ describe("spawn_sub_agent background mode", () => {
     const bg = events.find((e) => e.type === "background-sub-agent-result");
     expect(bg.summary).toBe(RESULT.summary);
     expect(bg.error).toBeNull();
+    expect(bg.report).toMatchObject({
+      schema: "agent.result.v1",
+      unresolved: [],
+    });
 
     // The injected user message carries the result into the model's context.
     const injected = messages.find(
@@ -665,6 +673,10 @@ describe("spawn_sub_agent background mode", () => {
       const toolResult = events.find((e) => e.type === "tool-result");
       expect(toolResult.result.background).toBe(true);
       expect(toolResult.result.status).toBe("running");
+      expect(toolResult.result.launchReceipt).toMatchObject({
+        schema: "agent.launch.v1",
+        worktreeRequested: false,
+      });
       expect(
         events.some((e) => e.type === "waiting-background-sub-agents"),
       ).toBe(true);

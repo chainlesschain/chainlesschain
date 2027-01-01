@@ -9,7 +9,44 @@ import { taskStatusDetails } from "../../src/lib/mcp-task-summary.js";
 import { evaluatePathAccess } from "../../src/lib/sandbox-fs-policy.js";
 import shell from "../../src/runtime/coding-agent-shell-policy.cjs";
 
+import {
+  createAgentCenterPage,
+  formatAgentCenter,
+} from "../../src/lib/agent-center.js";
 describe("read-only recovery", () => {
+  it("verifies scope before joining hook results and preserves unknown outcomes", () => {
+    let called = 0;
+    const page = createAgentCenterPage("s", 1, () => {
+      called++;
+      throw new Error("tampered");
+    });
+    expect(() => page.finish()).toThrow();
+    expect(called).toBe(0);
+    page.accept({
+      type: "session_start",
+      data: {
+        sessionExecutionScope: captureSessionExecutionScope({
+          cwd: process.cwd(),
+        }),
+        model: "local",
+        profile: "private path/secret",
+      },
+    });
+    page.accept({
+      type: "tool_call",
+      hash: "b".repeat(64),
+      data: { content: "secret" },
+    });
+    const result = page.finish();
+    expect(called).toBe(1);
+    expect(result.tasks.items[0]).toMatchObject({
+      sequence: 2,
+      eventId: "b".repeat(64),
+      detail: "tool.unknown",
+    });
+    expect(formatAgentCenter(result)).toContain("Recorded hooks: unknown");
+    expect(JSON.stringify(result)).not.toContain("secret");
+  });
   it("reports actual outcomes separately from receipt-only responses", () => {
     const result = (subtype, is_error) =>
       taskNotice({ type: "result", subtype, is_error });

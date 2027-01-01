@@ -915,7 +915,7 @@
     },
     {
       "name": "hook",
-      "aliases": [],
+      "aliases": ["hooks"],
       "module": "./commands/hook.js",
       "register": "registerHookCommand",
       "summary": "Lifecycle hook management",

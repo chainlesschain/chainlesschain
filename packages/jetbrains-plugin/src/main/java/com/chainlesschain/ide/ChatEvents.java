@@ -497,6 +497,18 @@ public final class ChatEvents {
                     }
                     if (!tasks.isEmpty()) m.put("savedTasks", "Saved MCP tasks (last 25, local only)" + tasks);
                 }
+                if (evt.get("runtime_capabilities") instanceof Map<?, ?> manifest) {
+                    if (!"chainlesschain.runtime-capabilities/v1".equals(manifest.get("schema"))
+                            || !(manifest.get("schema_version") instanceof Number version) || version.doubleValue() != 1) {
+                        m.put("runtimeStatus", "Runtime capabilities: unsupported manifest");
+                    } else if (manifest.get("disabled_features") instanceof java.util.List<?> disabled) {
+                        var reasons = new java.util.StringJoiner(", ");
+                        for (Object item : disabled.subList(0, Math.min(disabled.size(), 20))) {
+                            if (item instanceof String reason && reason.matches("[a-zA-Z0-9_.:-]{1,120}")) reasons.add(reason);
+                        }
+                        if (reasons.length() > 0) m.put("runtimeStatus", "Disabled: " + reasons);
+                    }
+                }
                 if (evt.get("thinking_plan") instanceof Map<?, ?> plan
                         && plan.get("requested") instanceof String requested
                         && Set.of("on", "think", "hard", "ultra").contains(requested)

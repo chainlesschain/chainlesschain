@@ -592,6 +592,14 @@ export class JsonlRolloutStore {
     );
   }
 
+  readSnapshot(threadId, { afterSeq = 0, limit = 100 } = {}) {
+    const records = this._readUnsafe(threadId);
+    return {
+      thread: projectThread(records),
+      rows: clone(records.slice(afterSeq, afterSeq + Math.min(1001, limit))),
+    };
+  }
+
   resume(threadId) {
     return projectThread(this._readUnsafe(threadId));
   }
@@ -804,8 +812,21 @@ export class MemoryRolloutStore {
     );
   }
 
+  readSnapshot(threadId, { afterSeq = 0, limit = 100 } = {}) {
+    const records = this.records.get(identifier(threadId, "threadId"));
+    if (!records)
+      throw storeError(
+        "CC_ROLLOUT_THREAD_NOT_FOUND",
+        "thread does not exist: " + threadId,
+      );
+    return {
+      thread: projectThread(records),
+      rows: clone(records.slice(afterSeq, afterSeq + boundedLimit(limit, 100))),
+    };
+  }
+
   resume(threadId) {
-    return projectThread(this.read(threadId));
+    return this.readSnapshot(threadId, { limit: 1 }).thread;
   }
 
   list({ includeArchived = false, limit = 100 } = {}) {

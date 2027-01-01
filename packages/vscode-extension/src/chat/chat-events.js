@@ -261,6 +261,7 @@ function mapAgentEvent(evt, state) {
         return {
           kind: "init",
           ...savedTaskStatus(evt),
+          ...runtimeStatus(evt.runtime_capabilities),
           ...(["on", "think", "hard", "ultra"].includes(
             evt.thinking_plan?.requested,
           ) &&
@@ -796,4 +797,20 @@ function readNote(result) {
     result.nextRead.offset > 0
     ? "More available from line " + result.nextRead.offset + "."
     : null;
+}
+
+function runtimeStatus(value) {
+  if (value == null) return {};
+  if (
+    value.schema !== "chainlesschain.runtime-capabilities/v1" ||
+    value.schema_version !== 1
+  )
+    return { runtimeStatus: "Runtime capabilities: unsupported manifest" };
+  if (!Array.isArray(value.disabled_features)) return {};
+  const reasons = value.disabled_features
+    .slice(0, 20)
+    .filter((s) => typeof s === "string" && /^[a-zA-Z0-9_.:-]{1,120}$/.test(s));
+  return reasons.length
+    ? { runtimeStatus: "Disabled: " + reasons.join(", ") }
+    : {};
 }

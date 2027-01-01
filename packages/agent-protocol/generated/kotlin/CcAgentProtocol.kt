@@ -3,7 +3,8 @@ package com.chainlesschain.agent.protocol.generated
 
 const val CC_AGENT_PROTOCOL_VERSION: Int = 1
 const val CC_AGENT_PROTOCOL_MIN_VERSION: Int = 1
-const val CC_AGENT_PROTOCOL_SCHEMA_DIGEST: String = "sha256:56a8b09e6297211a1e4dd13b3a216e5cd0ed351cd7f7af88280984be4ceb2ae4"
+const val CC_RUNTIME_SCHEMA_DIGEST: String = "sha256:18353a66e20ea17424f698c3116a2fac2e0402663372b0303d4c59be4cf17254"
+const val CC_AGENT_PROTOCOL_SCHEMA_DIGEST: String = "sha256:6404900816305ca95ffbdeed4f40ccd025abcee48e9df009304459c15ee0b928"
 typealias JSONValue = Any?
 
 enum class AgentStreamEventType(val wireValue: String) {
@@ -1354,6 +1355,33 @@ data class AgentMemoryCorrectedStreamEvent(
     val seq: Long? = null,
     val trace_id: String? = null
 ) : AgentStreamEventPayload
+
+data class RuntimeCapabilitiesV1(
+    val schema: String,
+    val schema_version: Long,
+    val manifest_digest: String,
+    val features: List<String>,
+    val mcp: JSONValue? = null,
+    val sandbox_engines: List<String>? = null,
+    val protocol_version: Long? = null,
+    val runtime_version: String? = null,
+    val host: String? = null,
+    val provider: String? = null,
+    val model: String? = null,
+    val reasoning_effort: String? = null,
+    val permission_mode: String? = null,
+    val sandbox_profile: JSONValue? = null,
+    val tools: List<String>? = null,
+    val mcp_servers: List<String>? = null,
+    val hooks: List<String>? = null,
+    val compaction: JSONValue? = null,
+    val memory: JSONValue? = null,
+    val subagents: JSONValue? = null,
+    val checkpoints: JSONValue? = null,
+    val task_progress: JSONValue? = null,
+    val max_concurrency: Long? = null,
+    val disabled_features: List<String>? = null
+)
 
 // Legacy constructor remains lifecycle-only; corrections use MemoryCorrectionRequest.
 typealias MemoryLifecycleDecisionRequest = MemoryDecisionRequest

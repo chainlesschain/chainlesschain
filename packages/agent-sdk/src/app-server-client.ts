@@ -333,6 +333,18 @@ export class AppServerClient extends EventEmitter {
   private async answerServerRequest(request: ServerRequest): Promise<void> {
     const child = this.child;
     let result: JsonValue;
+    // Preserve the kernel binding across the async UI callback, even if the UI mutates its input.
+    const approvalParams =
+      request.method === "approval/decide"
+        ? (request.params as {
+            approvalBindingVersion?: number;
+            request?: { binding?: JsonValue };
+          })
+        : null;
+    const bound = approvalParams?.approvalBindingVersion === 1;
+    const binding = bound
+      ? structuredClone(approvalParams?.request?.binding ?? null)
+      : null;
     try {
       if (this.options.onServerRequest) {
         result = await this.options.onServerRequest(request);
@@ -352,6 +364,7 @@ export class AppServerClient extends EventEmitter {
         };
         result = decline;
       }
+      if (bound) result = { decision: result, binding };
       await this.write({ jsonrpc: "2.0", id: request.id, result }, child);
     } catch (error) {
       await this.write(

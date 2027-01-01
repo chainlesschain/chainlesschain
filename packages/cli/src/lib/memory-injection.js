@@ -19,6 +19,41 @@ import { getMemoryStore } from "./session-core-singletons.js";
 const DEFAULT_LIMIT = 8;
 const DEFAULT_CONTENT_CHARS = 280;
 
+// Never inject an expired or explicitly disputed record, even if a custom
+// store ranks it first. Legacy records with no lifecycle remain readable.
+export function eligibleForInjection(memory, now = Date.now()) {
+  if (!memory || typeof memory.content !== "string" || !memory.content.trim())
+    return false;
+  for (const record of [memory, memory.metadata]) {
+    if (!record) continue;
+    if (
+      record.supersededBy ||
+      record.conflicted === true ||
+      record.revoked === true ||
+      [
+        "expired",
+        "revoked",
+        "deleted",
+        "superseded",
+        "conflict",
+        "conflicted",
+      ].includes(record.status)
+    )
+      return false;
+    for (const value of [record.expiresAt, record.expires_at]) {
+      if (value == null) continue;
+      const expires =
+        typeof value === "number"
+          ? value
+          : typeof value === "string"
+            ? Date.parse(value)
+            : NaN;
+      if (!Number.isFinite(expires) || expires <= now) return false;
+    }
+  }
+  return true;
+}
+
 export function recallStartupMemories({
   agentId = null,
   query = "",
@@ -50,7 +85,7 @@ export function recallStartupMemories({
   const merged = [];
   for (const pool of pools) {
     for (const m of pool) {
-      if (!m || !m.id || seen.has(m.id)) continue;
+      if (!eligibleForInjection(m) || !m.id || seen.has(m.id)) continue;
       seen.add(m.id);
       merged.push(m);
     }
@@ -72,6 +107,7 @@ export function formatMemoriesAsSystemPrompt(memories, { headline } = {}) {
     headline || "Relevant memory from prior sessions (recall — do not echo):";
   const lines = [title];
   for (const m of memories) {
+    if (!eligibleForInjection(m)) continue;
     const scope = m.scope || "global";
     const scopeTag = m.scopeId
       ? `${scope}:${String(m.scopeId).slice(0, 12)}`
@@ -80,7 +116,7 @@ export function formatMemoriesAsSystemPrompt(memories, { headline } = {}) {
     const body = String(m.content || "").slice(0, DEFAULT_CONTENT_CHARS);
     lines.push(`- (${scopeTag}) ${cat}${body}`);
   }
-  return lines.join("\n");
+  return lines.length > 1 ? lines.join("\n") : null;
 }
 
 export function buildMemoryInjection(options = {}) {

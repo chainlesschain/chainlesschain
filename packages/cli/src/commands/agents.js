@@ -23,6 +23,40 @@ export function registerAgentsCommand(program) {
     .description("User-defined subagents (.claude/agents/*.md)");
 
   cmd
+    .command("profiles [name]")
+    .description(
+      "Inspect resolved user and project sub-agent profiles without starting an agent",
+    )
+    .option("--json", "Print normalized configuration and source files")
+    .action(async (name, options) => {
+      const { loadSubAgentProfiles, listSubAgentProfiles } =
+        await import("../lib/sub-agent-profiles.js");
+      const files = loadSubAgentProfiles();
+      const profiles = listSubAgentProfiles()
+        .filter((p) => !name || p.name === name)
+        .map((p) => ({
+          ...p,
+          sources: files.filter((f) => f.name === p.name).map((f) => f.source),
+        }));
+      if (!profiles.length) {
+        logger.error("Unknown agent profile");
+        process.exitCode = 1;
+        return;
+      }
+      if (options.json) console.log(JSON.stringify(profiles, null, 2));
+      else
+        for (const p of profiles)
+          console.log(
+            JSON.stringify([
+              p.name,
+              p.source,
+              p.permissionMode,
+              p.allowedTools,
+            ]),
+          );
+    });
+
+  cmd
     .command("background")
     .alias("bg")
     .description("List background agent sessions")

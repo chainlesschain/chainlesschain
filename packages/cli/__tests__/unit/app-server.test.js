@@ -683,89 +683,147 @@ describe("CC App Server", () => {
     expect(kernel.close).toHaveBeenCalledOnce();
   });
 
-  it("round-trips a structured approval decision", async () => {
-    const messages = [];
-    let server;
-    const kernel = {
-      cwd: process.cwd(),
-      async startTurn({ emit, requestApproval }) {
-        const event = {
-          type: "approval_request",
-          id: "approval-1",
-          tool: "run_shell",
-          command: "npm test",
-          risk: "high",
-          rule: "shell-confirm",
-          reason: "command execution",
-          requested_permissions: [
-            { capability: "tool:run_shell", scope: "npm test" },
-          ],
-        };
-        await emit(event);
-        const decisionPromise = requestApproval(event);
-        await waitFor(() =>
-          messages.some((message) => message.method === "approval/decide"),
-        );
-        const prompt = messages.find(
-          (message) => message.method === "approval/decide",
-        );
-        await server.receive({
-          jsonrpc: "2.0",
-          id: prompt.id,
-          result: { kind: "acceptOnce" },
-        });
-        const decision = await decisionPromise;
-        expect(decision).toEqual({ kind: "acceptOnce" });
-        await emit({
-          type: "approval_resolved",
-          id: "approval-1",
-          approved: true,
-          via: "user",
-        });
-        return {
-          type: "result",
-          subtype: "success",
-          is_error: false,
-          result: "approved",
-        };
-      },
-      close: vi.fn(),
-    };
-    server = new CcAppServer({
-      store: new MemoryRolloutStore(),
-      kernel,
-      send: async (message) => messages.push(message),
-    });
-    await server.receive(initialize());
-    await server.receive(
-      request(2, "thread/start", { threadId: "thread-approval" }),
-    );
-    await server.receive(
-      request(3, "turn/start", {
+  it.each([false, true])(
+    "round-trips a structured approval decision, bound %s",
+    async (bound) => {
+      const messages = [];
+      let server;
+      const kernel = {
+        cwd: process.cwd(),
+        async startTurn({ emit, requestApproval }) {
+          const event = {
+            type: "approval_request",
+            id: "approval-1",
+            tool: "run_shell",
+            command: "npm test",
+            risk: "high",
+            rule: "shell-confirm",
+            reason: "command execution",
+            requested_permissions: [
+              { capability: "tool:run_shell", scope: "npm test" },
+            ],
+          };
+          await emit(event);
+          const decisionPromise = requestApproval(event);
+          await waitFor(() =>
+            messages.some((message) => message.method === "approval/decide"),
+          );
+          const prompt = messages.find(
+            (message) => message.method === "approval/decide",
+          );
+          await server.receive({
+            jsonrpc: "2.0",
+            id: prompt.id,
+            result: bound
+              ? {
+                  decision: { kind: "acceptOnce" },
+                  binding: prompt.params.request.binding,
+                }
+              : { kind: "acceptOnce" },
+          });
+          const decision = await decisionPromise;
+          expect(decision).toEqual({ kind: "acceptOnce" });
+          await emit({
+            type: "approval_resolved",
+            id: "approval-1",
+            approved: true,
+            via: "user",
+          });
+          return {
+            type: "result",
+            subtype: "success",
+            is_error: false,
+            result: "approved",
+          };
+        },
+        close: vi.fn(),
+      };
+      server = new CcAppServer({
+        store: new MemoryRolloutStore(),
+        kernel,
+        send: async (message) => messages.push(message),
+      });
+      const init = initialize();
+      if (bound) init.params.features.push("bound_approvals_v1");
+      await server.receive(init);
+      await server.receive(
+        request(2, "thread/start", { threadId: "thread-approval" }),
+      );
+      await server.receive(
+        request(3, "turn/start", {
+          threadId: "thread-approval",
+          input: "run tests",
+        }),
+      );
+      await waitFor(() =>
+        messages.some((message) => message.method === "turn/completed"),
+      );
+      expect(
+        messages.find((message) => message.method === "approval/requested")
+          .params.request,
+      ).toMatchObject({
+        id: "approval-1",
+        requestedPermissions: [
+          { capability: "tool:run_shell", scope: "npm test" },
+        ],
+        binding: {
+          operationDigest: expect.stringMatching(/^sha256:/),
+          policyDigest: expect.stringMatching(/^sha256:/),
+          nonce: "approval-1",
+        },
+      });
+      expect(
+        messages.find((message) => message.method === "approval/resolved")
+          .params,
+      ).toMatchObject({ approved: true, via: "user" });
+      const page = server._threadResume({
         threadId: "thread-approval",
-        input: "run tests",
-      }),
-    );
-    await waitFor(() =>
-      messages.some((message) => message.method === "turn/completed"),
-    );
-    expect(
-      messages.find((message) => message.method === "approval/requested").params
-        .request,
-    ).toMatchObject({
-      id: "approval-1",
-      requestedPermissions: [
-        { capability: "tool:run_shell", scope: "npm test" },
-      ],
-      binding: {
-        operationDigest: expect.stringMatching(/^sha256:/),
-        policyDigest: expect.stringMatching(/^sha256:/),
-        nonce: "approval-1",
-      },
+        projection: "runtime.v1",
+      });
+      const approvals = page.events.filter(
+        (e) => e.approvalId === "approval-1",
+      );
+      expect(approvals).toHaveLength(2);
+      expect(approvals[0].bindingHash).toMatch(/^[0-9a-f]{64}$/);
+      expect(approvals[1].bindingHash).toBe(approvals[0].bindingHash);
+      await server.close();
+    },
+  );
+
+  it("rejects stale approval nonces and discards events after interruption", async () => {
+    const store = new MemoryRolloutStore();
+    const server = new CcAppServer({
+      store,
+      kernel: { cwd: process.cwd(), close: vi.fn() },
+      send: async () => {},
     });
-    expect(
-      messages.find((message) => message.method === "approval/resolved").params,
-    ).toMatchObject({ approved: true, via: "user" });
+    await server.receive(
+      initialize(1, [
+        "thread_turn_item",
+        "structured_approval",
+        "bound_approvals_v1",
+      ]),
+    );
+    store.start({ threadId: "test-binding" });
+    const turn = {
+      id: "t",
+      threadId: "test-binding",
+      status: "waiting_approval",
+    };
+    server._requestClient = async (method, { request }) => ({
+      binding: { ...request.binding, nonce: "changed" },
+      decision: { kind: "acceptOnce" },
+    });
+    await expect(
+      server._requestApproval(turn, { id: "original", tool: "read_file" }),
+    ).rejects.toThrow(/mismatched approval binding/);
+    turn.interruptRequested = true;
+    await server._emitKernelEvent(turn, {
+      type: "tool_result",
+      id: "late",
+      result: "late",
+    });
+    expect(store.read(turn.threadId)).toHaveLength(1);
     await server.close();
   });
 

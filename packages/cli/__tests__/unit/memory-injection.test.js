@@ -113,3 +113,30 @@ describe("memory-injection.buildMemoryInjection", () => {
     expect(msg.content).toContain("Likes Vite");
   });
 });
+
+it("rejects expired, stale and conflicted memories at recall and formatting", async () => {
+  const { buildMemoryInjection, formatMemoriesAsSystemPrompt } =
+    await import("../../src/lib/memory-injection.js");
+  const stale = [
+    { expiresAt: Date.now() - 1 },
+    { expires_at: "2000-01-01T00:00:00Z" },
+    { expiresAt: "unknown" },
+    { status: "conflicted" },
+    { supersededBy: "fresh" },
+  ].map((metadata, id) => ({ id: "old" + id, content: "stale", metadata }));
+  const memoryStore = {
+    recall: () => [
+      ...stale,
+      {
+        id: "fresh",
+        content: "current",
+        metadata: { expiresAt: Date.now() + 60000 },
+      },
+    ],
+  };
+  expect(formatMemoriesAsSystemPrompt(stale)).toBeNull();
+  const block = buildMemoryInjection({ memoryStore });
+  expect(block.count).toBe(1);
+  expect(block.content).toContain("current");
+  expect(block.content).not.toContain("stale");
+});

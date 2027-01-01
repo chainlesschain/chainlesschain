@@ -105,6 +105,13 @@
       message: { type: "mcp-tasks" },
     },
     {
+      name: "/agent-center",
+      description: "local session, context, Hooks and tasks (/agent-center 2)",
+      route: "message",
+      message: { type: "agent-center" },
+      argField: "page",
+    },
+    {
       name: "/task-history",
       description: "verified local task observations (/task-history 2)",
       route: "message",

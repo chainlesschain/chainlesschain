@@ -1,5 +1,5 @@
 # Generated from src/command-manifest.json; do not edit.
-# manifest-sha256: 1b2261ae858003c325fd5132e27ce3eb38c1066f559e9f7ebb23afdf26b44ebf
+# manifest-sha256: a5273136df0f92c0ab87c774a66690b1bb41a2665c5ed71a56ac5612dab4d4b7
 using namespace System.Management.Automation
 
 $ChainlessChainCommands = @(
@@ -81,6 +81,7 @@ $ChainlessChainCommands = @(
   'hardening'
   'hmemory'
   'hook'
+  'hooks'
   'hub'
   'ide'
   'import'

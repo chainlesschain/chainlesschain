@@ -39,7 +39,11 @@ import {
 } from "./hooks-v2-workspace-context.js";
 import canonicalHookContract from "./hook-runtime-contract.js";
 import { assessHookTrust, computeHookDefinitionDigest } from "./hook-trust.js";
-import { getDefaultHookAuditStore } from "./hook-audit-store.js";
+import {
+  getDefaultHookAuditStore,
+  hookInputSnapshot,
+  hookChangeEvidence,
+} from "./hook-audit-store.js";
 
 const { globToRegExp } = permissionRules;
 const { buildManagedHookEnvironment } = hookEnvironment;
@@ -729,6 +733,10 @@ class HooksV2Runtime extends EventEmitter {
       { forceObserveOnly = false, dispatcher = null } = {},
     ) => {
       const execId = crypto.randomUUID();
+      const sessionId = context.session_id ?? context.sessionId;
+      const before = sessionId
+        ? hookInputSnapshot(context.tool_input ?? context)
+        : null;
       const start = Date.now();
       const authorityRoot =
         this.workspaceRoot || currentHostHooksV2WorkspaceRoot();
@@ -819,6 +827,7 @@ class HooksV2Runtime extends EventEmitter {
         record.durationMs = Date.now() - start;
         record.status = "error";
         record.error = err.message;
+        record.exitCode = err.exitCode;
         record.errorCode = err.code || null;
         record.nonBlockingError = hook.failureMode === "ignore";
         record.decision =
@@ -835,6 +844,26 @@ class HooksV2Runtime extends EventEmitter {
         this._appendAudit(
           {
             phase: "hook-result",
+            ...(before
+              ? {
+                  sessionId,
+                  ...hookChangeEvidence(
+                    before,
+                    hookInputSnapshot(
+                      record.result?.hookSpecificOutput?.updatedInput ??
+                        record.result?.updatedInput ??
+                        context.tool_input ??
+                        context,
+                    ),
+                  ),
+                  exitCode: record.result?.exitCode ?? record.exitCode,
+                  timeout: [
+                    "CC_HOOK_BUDGET_EXCEEDED",
+                    "ETIMEDOUT",
+                    "CC_HOOK_TIMEOUT",
+                  ].includes(record.errorCode),
+                }
+              : {}),
             event: eventName,
             eventId,
             executionId: execId,
@@ -1184,7 +1213,10 @@ class HooksV2Runtime extends EventEmitter {
           } else {
             settle(
               reject,
-              new Error(`Hook command failed with exit ${code}: ${stderr}`),
+              Object.assign(
+                new Error(`Hook command failed with exit ${code}: ${stderr}`),
+                { exitCode: code },
+              ),
             );
           }
         });

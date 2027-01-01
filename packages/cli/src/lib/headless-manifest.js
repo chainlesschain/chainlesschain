@@ -167,3 +167,51 @@ export function buildAgentCapabilities({ evolutionEvidence = {} } = {}) {
     evolution_status: buildEvolutionStatus({ evidence: evolutionEvidence }),
   };
 }
+
+// Describe the initial configuration only. A tool name here is not a grant.
+export function describeSessionCapabilities({
+  provider,
+  model,
+  options = {},
+  enabledToolNames,
+  settingsHooks,
+}) {
+  const { version, runtime_capabilities: base } = buildAgentCapabilities();
+  const tools = Array.isArray(enabledToolNames)
+    ? [...new Set(enabledToolNames)].sort()
+    : null;
+  const disabled = [];
+  const mcp = Boolean(options.mcpConfig) || options.useRegisteredMcp !== false;
+  if (!mcp) disabled.push("mcp:disabled-by-configuration");
+  const recall = process.env.CC_MEMORY_INJECT !== "0";
+  if (!recall) disabled.push("memory-recall:disabled-by-configuration");
+  const subagents = tools?.includes("spawn_sub_agent") ?? null;
+  if (subagents === false) disabled.push("subagents:tool-unavailable");
+  return {
+    ...base,
+    host: "cli",
+    ...(version ? { runtime_version: version } : {}),
+    provider: provider || null,
+    model: model || null,
+    permission_mode: options.permissionMode || "default",
+    reasoning_effort: null,
+    sandbox_profile:
+      typeof options.sandbox === "string" ? options.sandbox : null,
+    ...(tools ? { tools } : {}),
+    ...(!mcp ? { mcp_servers: [] } : {}),
+    ...(settingsHooks
+      ? {
+          hooks: Object.keys(settingsHooks)
+            .filter((k) => /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(k))
+            .sort(),
+        }
+      : {}),
+    compaction: null,
+    memory: { recallConfigured: recall },
+    subagents,
+    checkpoints: base.features.includes("checkpoint"),
+    task_progress: null,
+    max_concurrency: null,
+    disabled_features: disabled,
+  };
+}

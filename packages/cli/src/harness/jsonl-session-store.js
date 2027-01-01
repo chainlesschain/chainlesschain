@@ -2847,6 +2847,12 @@ export function startSession(sessionId, meta = {}) {
     title: meta.title || "Untitled",
     provider: meta.provider || "",
     model: meta.model || "",
+    ...(typeof meta.permissionMode === "string"
+      ? { permissionMode: meta.permissionMode }
+      : {}),
+    ...(typeof meta.sandboxProfile === "string"
+      ? { sandboxProfile: meta.sandboxProfile }
+      : {}),
     ...(meta.observabilityScope != null
       ? {
           observabilityScope: normalizeObservabilityScope(

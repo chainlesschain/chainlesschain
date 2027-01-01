@@ -38,3 +38,27 @@ it("paginates only local observations and collapses repeated progress", async ()
   await view.setProps({ sessionId: "other" });
   expect(view.find("details").exists()).toBe(false);
 });
+
+it("shows a stable event identity and metadata only for the selected session", async () => {
+  const view = mount(TaskHistory, {
+    props: {
+      sessionId: "s",
+      session: { sessionId: "other", model: "secret" },
+      events: [
+        {
+          type: "approval.requested",
+          sessionId: "s",
+          sequence: 9,
+          eventId: "sha256:abc",
+          payload: { prompt: "secret" },
+        },
+      ],
+    },
+  });
+  expect(view.text()).not.toContain("secret");
+  expect(view.text()).toContain("#9");
+  expect(view.text()).toContain("sha256:abc");
+  await view.setProps({ session: { sessionId: "s", model: "demo" } });
+  expect(view.text()).toContain("demo");
+  expect(view.text()).toContain("工作树隔离 未知");
+});

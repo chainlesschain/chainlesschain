@@ -508,6 +508,10 @@
             />
           </div>
           <CodingAgentTaskHistory
+            :session="codingAgentStore.currentSession"
+            :active-agents="
+              codingAgentStore.currentSessionSubAgents.active.length
+            "
             :session-id="codingAgentStore.currentSessionId"
             :events="codingAgentStore.sessionEvents"
           />

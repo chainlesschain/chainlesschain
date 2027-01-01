@@ -3551,7 +3551,9 @@ class ChatViewProvider {
         ? this.opts.getBridgeEnv()
         : {};
     if (
-      (kind === "requests" || kind === "task-history") &&
+      (kind === "requests" ||
+        kind === "task-history" ||
+        kind === "agent-center") &&
       !/^[1-9]\d{0,5}$/.test(page || "1")
     ) {
       this._postFrom(
@@ -3561,7 +3563,10 @@ class ChatViewProvider {
       );
       return;
     }
-    const statusQuery = kind === "task-history" || kind === "mcp-tasks";
+    const statusQuery =
+      kind === "task-history" ||
+      kind === "agent-center" ||
+      kind === "mcp-tasks";
     const lastSync = () => {
       const stamp = conv._statusSync?.[kind];
       return statusQuery
@@ -3572,11 +3577,17 @@ class ChatViewProvider {
     const args =
       kind === "mcp-tasks"
         ? ["mcp", "tasks", "list", "--session", id, "--summary"]
-        : kind === "requests" || kind === "task-history"
+        : kind === "requests" ||
+            kind === "task-history" ||
+            kind === "agent-center"
           ? [
               "context",
               id,
-              kind === "requests" ? "--request-page" : "--task-page",
+              kind === "requests"
+                ? "--request-page"
+                : kind === "agent-center"
+                  ? "--agent-center"
+                  : "--task-page",
               String(page || 1),
             ]
           : introspect.buildIntrospectArgs(
@@ -5113,6 +5124,7 @@ class ChatViewProvider {
     } else if (
       m.type === "cost" ||
       m.type === "context" ||
+      m.type === "agent-center" ||
       m.type === "task-history" ||
       m.type === "mcp-tasks" ||
       m.type === "requests"

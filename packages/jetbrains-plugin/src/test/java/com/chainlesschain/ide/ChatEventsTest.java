@@ -17,8 +17,11 @@ import org.junit.jupiter.api.Test;
 class ChatEventsTest {
     @Test
     void taskHistoryAndReceiptOutcomes() {
+        assertEquals(SlashCommands.Route.LOCAL, SlashCommands.find("/agent-center").route);
         assertEquals(SlashCommands.Route.LOCAL, SlashCommands.find("/task-history").route);
         var state = new ChatEvents.TurnState();
+        var init = ChatEvents.mapAgentEvent(Map.of("type","system","subtype","init","runtime_capabilities", Map.of("schema","chainlesschain.runtime-capabilities/v1","schema_version",1,"disabled_features",java.util.List.of("mcp:disabled-by-configuration","private path"))), state);
+        assertEquals("Disabled: mcp:disabled-by-configuration", init.get("runtimeStatus"));
         var duplicate = ChatEvents.mapAgentEvent(Map.of("type","result","subtype","input_already_accepted","is_error",false), state);
         assertEquals(false, duplicate.get("isError"));
         assertTrue(duplicate.get("text").toString().contains("Nothing ran again"));

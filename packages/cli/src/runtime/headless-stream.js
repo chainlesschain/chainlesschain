@@ -143,13 +143,13 @@ import {
   computeToolsHash,
   buildLoadedSources,
   buildAgentCapabilities,
+  describeSessionCapabilities,
 } from "../lib/headless-manifest.js";
 import {
   negotiateProtocol,
   buildServerOffer,
   applyNegotiationToGate,
 } from "../lib/capability-negotiation.js";
-import { buildRuntimeCapabilityManifest } from "../lib/capability-manifest.js";
 import { IterationBudget } from "../lib/iteration-budget.js";
 import { CostBudget } from "../lib/cost-budget.js";
 import {
@@ -3490,6 +3490,9 @@ async function runAgentHeadlessStreamInWorkspace(
             title: "stream session",
             provider,
             model,
+            permissionMode: normalizePermissionMode(options.permissionMode),
+            sandboxProfile:
+              typeof options.sandbox === "string" ? options.sandbox : null,
             observabilityScope: options.observabilityScope,
             ...(options.sessionBudgetRoot?.enabled === true
               ? { sessionBudgetRoot: options.sessionBudgetRoot }
@@ -3664,7 +3667,13 @@ async function runAgentHeadlessStreamInWorkspace(
     // promptly), so `mcp` in loaded_sources reflects the run's MCP intent
     // (config file / registry auto-connect enabled), not connection outcome.
     protocol_version: STREAM_PROTOCOL_VERSION,
-    runtime_capabilities: buildRuntimeCapabilityManifest(),
+    runtime_capabilities: describeSessionCapabilities({
+      provider,
+      model,
+      options,
+      enabledToolNames,
+      settingsHooks,
+    }),
     session_id: sessionId,
     session_persistence: persist,
     ...(options.thinking

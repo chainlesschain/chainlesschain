@@ -34,11 +34,62 @@ function digestToken(value) {
     : sha256("chainlesschain.hook-audit-token.v1", text);
 }
 
+export function hookInputSnapshot(input) {
+  const hash = (value) => sha256("hook-input.v1", stableStringify(value));
+  try {
+    const fields = new Map(
+      Object.entries(input ?? {}).map(([key, value]) => [key, hash(value)]),
+    );
+    return { hash: hash(input), fields };
+  } catch {
+    return { hash: null, fields: new Map() };
+  }
+}
+
+export function hookChangeEvidence(before, after) {
+  const keys = new Set([...before.fields.keys(), ...after.fields.keys()]);
+  const changedFields = [...keys]
+    .filter((k) => before.fields.get(k) !== after.fields.get(k))
+    .map((k) =>
+      [
+        "command",
+        "path",
+        "file_path",
+        "url",
+        "content",
+        "args",
+        "tool_input",
+        "tool_name",
+        "input",
+        "prompt",
+        "model",
+        "permissionMode",
+      ].includes(k)
+        ? k
+        : "[other]",
+    );
+  return {
+    inputHash: before.hash,
+    outputHash: after.hash,
+    changedFields: [...new Set(changedFields)].sort(),
+  };
+}
+
 function normalizeRecord(record = {}) {
   const normalized = {
     schema: HOOK_AUDIT_RECORD_SCHEMA,
     timestamp: safeToken(record.timestamp || new Date().toISOString(), 64),
     phase: safeToken(record.phase, 32),
+    ...(record.sessionId && record.phase === "hook-result"
+      ? {
+          sessionDigest: sha256("hook-session.v1", record.sessionId),
+          inputHash: digestToken(record.inputHash),
+          outputHash: digestToken(record.outputHash),
+          changedFields: record.changedFields ?? [],
+          exitCode: Number.isInteger(record.exitCode) ? record.exitCode : null,
+          timeout: record.timeout === true,
+        }
+      : {}),
     event: safeToken(record.event, 96),
     eventId: digestToken(record.eventId),
     executionId: digestToken(record.executionId),
@@ -197,10 +248,69 @@ export class HookAuditStore {
     return store.records.slice(-Math.max(0, Number(limit) || 0));
   }
 
-  verify() {
+  trace(sessionId, { page = 1, eventId } = {}) {
+    if (
+      typeof sessionId !== "string" ||
+      !sessionId.trim() ||
+      !Number.isSafeInteger(page) ||
+      page < 1 ||
+      page > 999999
+    )
+      throw new Error("Invalid trace session or page");
+    if (
+      eventId !== undefined &&
+      (typeof eventId !== "string" || !eventId.trim())
+    )
+      throw new Error("Invalid event");
     const store = validateStore(
       readSecurityStore(this.filePath, "Hook runtime audit"),
     );
+    if (!this.#verifySnapshot(store).ok)
+      throw new Error("Hook audit integrity check failed");
+    const sessionDigest = sha256("hook-session.v1", sessionId);
+    const id = digestToken(eventId);
+    const rows = store.records
+      .map((e) => e.record)
+      .filter(
+        (r) =>
+          r.phase === "hook-result" &&
+          r.sessionDigest === sessionDigest &&
+          (!id || r.eventId === id),
+      );
+    if (id && !rows.length)
+      throw new Error("No recorded event for this session");
+    const items = rows.slice((page - 1) * 20, page * 20).map((r) => ({
+      eventId: r.eventId,
+      hookId: r.hookId,
+      hookVersion: r.hookDigest,
+      event: r.event,
+      inputHash: r.inputHash,
+      outputHash: r.outputHash,
+      changedFields: r.changedFields,
+      status: r.timeout ? "timeout" : (r.status ?? "unknown"),
+      decision: r.decision,
+      durationMs: r.durationMs,
+      exitCode: r.exitCode,
+      timeout: r.timeout,
+    }));
+    return {
+      schema: "hook.trace.v1",
+      dryRun: true,
+      executed: false,
+      page,
+      total: rows.length,
+      nextPage: rows.length > page * 20 ? page + 1 : null,
+      items,
+    };
+  }
+
+  verify() {
+    return this.#verifySnapshot(
+      validateStore(readSecurityStore(this.filePath, "Hook runtime audit")),
+    );
+  }
+
+  #verifySnapshot(store) {
     let prev = store.anchorHash || null;
     for (let index = 0; index < store.records.length; index += 1) {
       const entry = store.records[index];

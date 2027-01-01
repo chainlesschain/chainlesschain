@@ -1,3 +1,4 @@
+import { readRuntimePage } from "./runtime-page.js";
 import { createHash, randomUUID } from "node:crypto";
 import { BoundedAsyncQueue, QueueOverloadedError } from "./bounded-queue.js";
 import { CliAgentKernelAdapter } from "./cli-agent-kernel-adapter.js";
@@ -478,7 +479,10 @@ export class CcAppServer {
         `Unknown App Server method: ${method}`,
       );
     }
-    const key = message.params?.idempotencyKey;
+    const projectionRead =
+      (method === "thread/read" || method === "thread/resume") &&
+      message.params?.projection === "runtime.v1";
+    const key = projectionRead ? undefined : message.params?.idempotencyKey;
     const cacheKey =
       typeof key !== "string" || !key
         ? null
@@ -516,6 +520,9 @@ export class CcAppServer {
           typeof this.kernel.steerTurn === "function",
       ),
     );
+    this.boundApprovals =
+      params.features?.includes("bound_approvals_v1") === true &&
+      this.negotiated.features.includes("bound_approvals_v1");
     this.client = Object.freeze({ ...params.client });
     this.initialized = true;
     return rpcResult(message.id, {
@@ -1003,14 +1010,7 @@ export class CcAppServer {
   }
 
   _threadResume(rawParams) {
-    const params = requireObject(rawParams);
-    const threadId = requiredString(params.threadId, "threadId");
-    const thread = this.store.resume(threadId);
-    const events = this.store.read(threadId, {
-      afterSeq: params.afterEventSeq || 0,
-      limit: params.limit || 10_000,
-    });
-    return { thread, events };
+    return this._threadRead(rawParams);
   }
 
   async _threadFork(rawParams) {
@@ -1035,6 +1035,9 @@ export class CcAppServer {
   _threadRead(rawParams) {
     const params = requireObject(rawParams);
     const threadId = requiredString(params.threadId, "threadId");
+    if (params.projection === "runtime.v1") {
+      return readRuntimePage(this.store, threadId, params);
+    }
     return {
       thread: this.store.resume(threadId),
       events: this.store.read(threadId, {
@@ -1232,7 +1235,8 @@ export class CcAppServer {
   }
 
   async _emitKernelEvent(turn, event) {
-    if (TERMINAL_TURN_STATUSES.has(turn.status)) return;
+    if (turn.interruptRequested || TERMINAL_TURN_STATUSES.has(turn.status))
+      return;
     const traceId = safeId(event?.trace_id, null);
     if (
       event?.type === "stream_event" &&
@@ -1319,6 +1323,7 @@ export class CcAppServer {
       turn.status = "waiting_approval";
       turn.revision += 1;
       const request = this._approvalRequest(turn, event);
+      (turn.approvalRequests ??= new Map()).set(request.id, request);
       await this._notify(
         "approval/requested",
         { request },
@@ -1334,6 +1339,9 @@ export class CcAppServer {
       return;
     }
     if (event?.type === "approval_resolved") {
+      const id = safeId(event.id, `${turn.id}:approval`);
+      const binding = turn.approvalRequests?.get(id)?.binding;
+      turn.approvalRequests?.delete(id);
       turn.status = "running";
       turn.revision += 1;
       await this._notify(
@@ -1342,6 +1350,7 @@ export class CcAppServer {
           threadId: turn.threadId,
           turnId: turn.id,
           approvalId: safeId(event.id, `${turn.id}:approval`),
+          ...(binding ? { binding } : {}),
           approved: event.approved === true,
           via: event.via || "unknown",
         },
@@ -1360,9 +1369,11 @@ export class CcAppServer {
       const blocking = event.blocking !== false && event.mode !== "deferred";
       if (blocking) turn.status = "waiting_input";
       turn.revision += 1;
+      const request = this._questionRequest(turn, event);
+      (turn.questionBindings ??= new Map()).set(request.id, request.binding);
       await this._notify(
         "question/requested",
-        { request: this._questionRequest(turn, event) },
+        { request },
         {
           threadId: turn.threadId,
           turnId: turn.id,
@@ -1379,12 +1390,16 @@ export class CcAppServer {
         turn.status = "running";
       }
       turn.revision += 1;
+      const id = safeId(event.id, `${turn.id}:question`);
+      const binding = turn.questionBindings?.get(id);
+      turn.questionBindings?.delete(id);
       await this._notify(
         "question/resolved",
         {
           threadId: turn.threadId,
           turnId: turn.id,
-          questionId: safeId(event.id, `${turn.id}:question`),
+          questionId: id,
+          ...(binding ? { binding } : {}),
           mode: event.mode === "deferred" ? "deferred" : "blocking",
           via: event.via || "unknown",
         },
@@ -1457,8 +1472,39 @@ export class CcAppServer {
   }
 
   async _requestApproval(turn, event) {
-    const request = this._approvalRequest(turn, event);
-    const result = await this._requestClient("approval/decide", { request });
+    const current = this._approvalRequest(turn, event);
+    const request = turn.approvalRequests?.get(current.id) ?? current;
+    if (
+      turn.interruptRequested ||
+      TERMINAL_TURN_STATUSES.has(turn.status) ||
+      digest({
+        ...current,
+        binding: { ...current.binding, expiresAt: request.binding.expiresAt },
+      }) !== digest(request)
+    ) {
+      throw new JsonRpcError(
+        JSON_RPC_ERROR.CONFLICT,
+        "approval no longer matches the active operation",
+      );
+    }
+    const response = await this._requestClient("approval/decide", {
+      request,
+      ...(this.boundApprovals ? { approvalBindingVersion: 1 } : {}),
+    });
+    if (
+      turn.interruptRequested ||
+      TERMINAL_TURN_STATUSES.has(turn.status) ||
+      Date.parse(request.binding.expiresAt) <= this.now() ||
+      (this.boundApprovals &&
+        (!response?.binding ||
+          digest(response.binding) !== digest(request.binding)))
+    ) {
+      throw new JsonRpcError(
+        JSON_RPC_ERROR.CONFLICT,
+        "stale or mismatched approval binding",
+      );
+    }
+    const result = this.boundApprovals ? response.decision : response;
     const validation = validateApprovalDecision(result);
     if (!validation.ok) {
       throw new JsonRpcError(
@@ -1514,6 +1560,8 @@ export class CcAppServer {
       "question answer",
     );
     if (
+      turn.interruptRequested ||
+      TERMINAL_TURN_STATUSES.has(turn.status) ||
       result.questionId !== request.id ||
       !request.binding ||
       !sameInteractionBinding(request.binding, result.binding)

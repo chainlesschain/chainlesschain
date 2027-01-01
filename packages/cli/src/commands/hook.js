@@ -72,7 +72,24 @@ function authorityForFile(file) {
 }
 
 export function registerHookCommand(program) {
-  const hook = program.command("hook").description("Lifecycle hook management");
+  const hook = program
+    .command("hook")
+    .alias("hooks")
+    .description("Lifecycle hook management");
+
+  function printTrace(session, options) {
+    const report = getDefaultHookAuditStore().trace(session, {
+      page: Number(options.requestPage ?? 1),
+      eventId: options.event,
+    });
+    console.log(JSON.stringify(report, null, options.json ? 0 : 2));
+  }
+  hook
+    .command("trace <sessionId>")
+    .description("Inspect verified Hook execution summaries for one session")
+    .option("--request-page <page>", "Page of 20 hook results")
+    .option("--json", "Output as JSON")
+    .action(printTrace);
 
   // hook list
   hook
@@ -434,6 +451,12 @@ export function registerHookCommand(program) {
     .description(
       "Replay a recorded hook delivery (needs CC_HOOK_EVENT_LOG); dry-run by default, --run executes observe-only hooks",
     )
+    .option(
+      "--event <id>",
+      "Select an audit event within the supplied session (read-only)",
+    )
+    .option("--request-page <page>", "Page of session audit results")
+    .option("--dry-run", "Inspect without executing any hooks")
     .option("--run", "Execute the replayed hooks (observe-only events only)")
     .option(
       "--sandbox",
@@ -443,6 +466,23 @@ export function registerHookCommand(program) {
     .option("--json", "Output as JSON")
     .action(async (eventId, options) => {
       try {
+        if (
+          options.run &&
+          (options.dryRun ||
+            options.event !== undefined ||
+            options.requestPage !== undefined ||
+            program.args[0] === "hooks")
+        )
+          throw new Error("Session replay is read-only");
+        if (options.event !== undefined) {
+          if (options.file || options.sandbox)
+            throw new Error(
+              "Session replay only accepts the verified audit store",
+            );
+          return printTrace(eventId, options);
+        }
+        if (options.requestPage !== undefined)
+          throw new Error("--request-page requires --event");
         const { findHookEvent } = await import("../lib/hook-event-log.cjs");
         const { planHookReplay } = await import("../lib/hook-event-bus.cjs");
         const envelope = findHookEvent(eventId, { filePath: options.file });

@@ -1032,6 +1032,11 @@ final class ConversationView {
             case "/mcp-tasks":
                 runIntrospect("mcp-tasks");
                 return;
+            case "/agent-center":
+                String centerPage = rawArgs.isBlank() ? "1" : rawArgs.trim();
+                if (!centerPage.matches("[1-9][0-9]{0,5}")) append("Use /agent-center 1 to 999999.\n");
+                else runIntrospect("agent-center", centerPage);
+                return;
             case "/task-history":
                 String historyPage = rawArgs.isBlank() ? "1" : rawArgs.trim();
                 if (!historyPage.matches("[1-9][0-9]{0,5}")) append("Use /task-history 1 to 999999.\n");
@@ -1447,7 +1452,7 @@ final class ConversationView {
         ApplicationManager.getApplication().executeOnPooledThread(() -> {
             List<String> args = kind.equals("mcp-tasks") ? List.of("mcp", "tasks", "list", "--session", sid, "--summary")
                     : page == null ? IntrospectArgs.build(kind, sid, llm[1], llm[0], true)
-                    : List.of("context", sid, kind.equals("task-history") ? "--task-page" : "--request-page", page);
+                    : List.of("context", sid, kind.equals("agent-center") ? "--agent-center" : kind.equals("task-history") ? "--task-page" : "--request-page", page);
             String out = AgentChatSession.runCapture(args, cwd, 8000);
             SwingUtilities.invokeLater(() -> {
                 if (disposed || sessionGeneration != generation || !sid.equals(conv.sessionId)) return;
@@ -1455,7 +1460,7 @@ final class ConversationView {
                     statusSync.clear();
                     statusSession = sid;
                 }
-                boolean status = kind.equals("task-history") || kind.equals("mcp-tasks");
+                boolean status = kind.equals("agent-center") || kind.equals("task-history") || kind.equals("mcp-tasks");
                 if (out == null || out.trim().isEmpty()) {
                     Instant last = statusSync.get(kind);
                     append("ℹ /" + kind + " unavailable" + (status
@@ -2535,6 +2540,7 @@ final class ConversationView {
         if ("init".equals(kind)) {
             append("── " + ui.get("model") + " · " + ui.get("provider") + " ──\n");
             if (ui.get("savedTasks") instanceof String tasks) append(tasks + "\n");
+            if (ui.get("runtimeStatus") instanceof String runtimeStatus) append(runtimeStatus + "\n");
             if (ui.get("thinkingPlan") instanceof String plan) append(plan + "\n");
             transcript.announce("Status", "connected", "status:connected");
         } else if ("pre".equals(kind)) {

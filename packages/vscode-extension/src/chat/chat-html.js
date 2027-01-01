@@ -1722,6 +1722,7 @@ function buildChatHtml({ cspSource, nonce, l10n, hostDomToken = null }) {
         expireDraftSummary();
         updateStatus(m.model ? (m.provider + " · " + m.model) : "connected");
         if (m.savedTasks) add("info", m.savedTasks);
+        if (m.runtimeStatus) add("info", m.runtimeStatus);
         if (m.thinkingPlan) add("info", m.thinkingPlan);
         break;
       case "sendRejected": {

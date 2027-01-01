@@ -1,3 +1,4 @@
+import { safeContextEvidence } from "./context-evidence.js";
 // A projection of the existing ledger. Never emit raw IDs, paths, transcript
 // data, exception text or approximate missing provider counters as zero.
 const count = (value) =>
@@ -21,6 +22,8 @@ export function requestUsage(events) {
       cacheReadTokens: null,
       cacheWriteTokens: null,
     };
+    const evidence = safeContextEvidence(data.contextEvidence);
+    if (evidence) row.contextEvidence = evidence;
     requests.push(row);
     if (data.callId) {
       byCall.set(data.callId, byCall.has(data.callId) ? null : row.ordinal);

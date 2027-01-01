@@ -1,9 +1,25 @@
 <template>
   <details v-if="rows.length" class="task-history">
-    <summary>任务历史 · 本地只读 · 最近事件 {{ rows.at(-1).time }}</summary>
+    <summary>
+      Agent Center · 任务历史 · 本地只读 · 最近事件 {{ rows.at(-1).time }}
+    </summary>
+    <p v-if="session && session.sessionId === sessionId">
+      会话 {{ session.status || "未知" }} · 模型
+      {{ session.provider || "未知" }} / {{ session.model || "未知" }} · 子
+      Agent {{ activeAgents ?? "未知" }} · 工作树隔离
+      {{
+        session.worktreeIsolation === true
+          ? "开启"
+          : session.worktreeIsolation === false
+            ? "关闭"
+            : "未知"
+      }}
+    </p>
     <ol :start="offset + 1">
       <li v-for="row in rows.slice(offset, offset + size)" :key="row.key">
         <time>{{ row.time }}</time> {{ row.label }}
+        <code v-if="row.sequence !== null">#{{ row.sequence }}</code>
+        <small v-if="row.id">{{ row.id }}</small>
       </li>
     </ol>
     <button type="button" :disabled="!offset" @click="offset -= size">
@@ -29,6 +45,8 @@ import { computed, ref, watch } from "vue";
 const props = defineProps({
   events: { type: Array, required: true },
   sessionId: String,
+  session: Object,
+  activeAgents: Number,
 });
 const size = 20;
 const offset = ref(0);
@@ -118,6 +136,15 @@ const rows = computed(() => {
     const date = new Date(event.timestamp);
     const row = {
       key: event.eventId || list.length,
+      sequence:
+        Number.isSafeInteger(event.sequence) && event.sequence >= 0
+          ? event.sequence
+          : null,
+      id:
+        typeof event.eventId === "string" &&
+        /^[A-Za-z0-9._:-]{1,96}$/.test(event.eventId)
+          ? event.eventId
+          : null,
       time: Number.isFinite(date.valueOf())
         ? date.toLocaleString()
         : "时间未知",

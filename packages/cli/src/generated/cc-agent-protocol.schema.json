@@ -9,6 +9,7 @@
     "features": [
       "thread_turn_item",
       "structured_approval",
+      "bound_approvals_v1",
       "typed_graph",
       "causal_messages",
       "durable_human_task",

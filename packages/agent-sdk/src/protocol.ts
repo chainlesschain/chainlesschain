@@ -85,15 +85,7 @@ export interface StreamEventMeta {
  * `cc agent --capabilities`. It describes the binary surface. It does not
  * grant the client authority, and per-run policy is still reported separately.
  */
-export interface RuntimeCapabilityManifest {
-  schema: "chainlesschain.runtime-capabilities/v1";
-  schema_version: 1;
-  manifest_digest: string;
-  protocol_version?: number;
-  features: string[];
-  mcp?: Record<string, boolean>;
-  sandbox_engines?: string[];
-}
+export type RuntimeCapabilityManifest = import("./generated/app-protocol.js").RuntimeCapabilitiesV1;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Agent output events (CLI → client), one JSON object per NDJSON line

@@ -84,6 +84,10 @@ export function registerContextCommand(program) {
       "Show ten request records without transcript content",
     )
     .option(
+      "--agent-center <page>",
+      "Verified session, context, Hooks and tasks (read only)",
+    )
+    .option(
       "--task-page <page>",
       "Verified local task history (20 observations per page)",
     )
@@ -110,9 +114,12 @@ export function registerContextCommand(program) {
         return;
       }
 
-      if (options.taskPage !== undefined) {
+      const center = options.agentCenter !== undefined;
+      if (center || options.taskPage !== undefined) {
+        const page = center ? options.agentCenter : options.taskPage;
         if (
-          !/^[1-9]\d{0,5}$/.test(options.taskPage) ||
+          !/^[1-9]\d{0,5}$/.test(page) ||
+          (center && options.taskPage !== undefined) ||
           options.requestPage !== undefined
         ) {
           logger.error("Choose one task page from 1 to 999999");
@@ -122,6 +129,19 @@ export function registerContextCommand(program) {
         try {
           const { readVerifiedProjection } =
             await import("../harness/jsonl-session-store.js");
+          if (center) {
+            const { createAgentCenterPage, formatAgentCenter } =
+              await import("../lib/agent-center.js");
+            const centerReport = readVerifiedProjection(sessionId, () =>
+              createAgentCenterPage(sessionId, Number(page)),
+            );
+            console.log(
+              options.json
+                ? JSON.stringify(centerReport)
+                : formatAgentCenter(centerReport),
+            );
+            return;
+          }
           const report = readVerifiedProjection(sessionId, () =>
             createTaskHistoryPage(Number(options.taskPage)),
           );

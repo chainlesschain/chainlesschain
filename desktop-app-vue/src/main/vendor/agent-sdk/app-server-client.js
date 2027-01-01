@@ -270,6 +270,14 @@ class AppServerClient extends node_events_1.EventEmitter {
     async answerServerRequest(request) {
         const child = this.child;
         let result;
+        // Preserve the kernel binding across the async UI callback, even if the UI mutates its input.
+        const approvalParams = request.method === "approval/decide"
+            ? request.params
+            : null;
+        const bound = approvalParams?.approvalBindingVersion === 1;
+        const binding = bound
+            ? structuredClone(approvalParams?.request?.binding ?? null)
+            : null;
         try {
             if (this.options.onServerRequest) {
                 result = await this.options.onServerRequest(request);
@@ -289,6 +297,8 @@ class AppServerClient extends node_events_1.EventEmitter {
                 };
                 result = decline;
             }
+            if (bound)
+                result = { decision: result, binding };
             await this.write({ jsonrpc: "2.0", id: request.id, result }, child);
         }
         catch (error) {
