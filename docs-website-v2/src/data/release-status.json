@@ -33,7 +33,7 @@
   "sourceJetBrainsVersion": "0.4.254",
   "vsCodeReleaseCommit": "41b2776b4053d32442d70c2a7b6106e4d40a11f0",
   "lastFullyGatedVsCodeVersion": "0.37.238",
-  "lastFullyGatedJetBrainsVersion": "0.4.252",
+  "lastFullyGatedJetBrainsVersion": "0.4.254",
   "sessionCoreVersion": "0.3.27",
   "contextMemoryKernelVersion": "0.1.12",
   "personalDataHubVersion": "0.4.66",
@@ -57,8 +57,8 @@
     "0.166.134",
     "0.166.137"
   ],
-  "jetBrainsCandidateStatus": "JetBrains 0.4.254 is undergoing host tests.",
-  "jetBrainsCandidateStatusZh": "JetBrains 0.4.254 正在进行宿主测试。",
+  "jetBrainsCandidateStatus": "JetBrains 0.4.254 awaits Marketplace review.",
+  "jetBrainsCandidateStatusZh": "JetBrains 0.4.254 已上传，等待商店审核。",
   "sourceSessionCoreVersion": "0.3.27",
   "sourcePersonalDataHubVersion": "0.4.66",
   "productVersion": "v5.0.3.148",
@@ -112,7 +112,7 @@
     "evidence": "https://github.com/longfa/chainlesschain/blob/1cb770ce3ca8cd880875dc5db57c8530e066eeb1/docs/research/cli/evidence/verify01-errata22-preflight-review.md"
   },
   "taskEvidence": "https://github.com/chainlesschain/chainlesschain/blob/df9295e33ad04aec0aa74cab4dd242766d5556a4/docs/research/cli/verify01-36-plus-9-task-list.md",
-  "sourceSnapshotStatus": "CLI 0.166.203, Open VSX 0.37.238 and JetBrains 0.4.252 are publicly available. JetBrains 0.4.254 is undergoing host tests.",
+  "sourceSnapshotStatus": "CLI 0.166.203, Open VSX 0.37.238 and JetBrains 0.4.252 are publicly available. JetBrains 0.4.254 awaits Marketplace review.",
   "currentReleaseModelTaskRetest": "NO_NEW_VERIFY01_CAMPAIGN",
   "verify01PaidRetest": {
     "cliVersion": "0.166.182",
@@ -975,7 +975,7 @@
     }
   },
   "jetBrainsPublicRecommendedCliVersion": "0.166.202",
-  "jetBrainsCandidatePublicationStatus": "host-testing",
+  "jetBrainsCandidatePublicationStatus": "pending-review",
   "release167Channels": {
     "cli": {
       "version": "0.166.167",
@@ -1091,15 +1091,19 @@
       "sourceSha": "e41a912409d5662937fcc3565eb1b175437ee2f0",
       "publicationRun": 53107472354,
       "status": "blocked-publisher-agreement",
-      "publicVersion": "0.37.238"
+      "publicVersion": "0.37.238",
+      "artifactUrl": "https://github.com/chainlesschain/chainlesschain/actions/runs/53107472354/artifacts/18387918653",
+      "vsixSha256": "7c4f6fc1eb3e2fe179e333df383fc4d751b20bd4eb161b4c0fd8adc7f558660e"
     },
     "jetbrains": {
       "version": "0.4.254",
       "sourceSha": "e41a912409d5662937fcc3565eb1b175437ee2f0",
       "publicationRun": 53107472458,
-      "status": "host-testing",
+      "status": "pending-review",
       "publicVersion": "0.4.252",
-      "publicUpdateId": 1244545
+      "publicUpdateId": 1244545,
+      "artifactUrl": "https://github.com/chainlesschain/chainlesschain/actions/runs/53107472458/artifacts/18390906509",
+      "zipSha256": "b2d6b10c0f96abcaa7c69521d1d6ec8418391fade8b380e7efbfc554ee6d8913"
     }
   }
 }

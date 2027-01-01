@@ -114,7 +114,7 @@ sudo apt install ./chainlesschain-desktop-vue_5.0.3-alpha.148_amd64.deb
 | VS Code 兼容编辑器 | Open VSX **0.37.238** | [Open VSX](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.238) |
 | JetBrains          | **0.4.252**           | [JetBrains](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1244545)  |
 
-Open VSX 0.37.238 推荐 CLI **0.166.202**。VS Code 0.37.240 尚未上架。商店公开版 JetBrains 0.4.252 推荐 CLI **0.166.202**。JetBrains 0.4.254 正在进行宿主测试。升级后重启编辑器并运行 `cc doctor`。[升级指南](./cli-update-2027-01-01-203)
+Open VSX 0.37.238 推荐 CLI **0.166.202**。VS Code 0.37.240 尚未上架。商店公开版 JetBrains 0.4.252 推荐 CLI **0.166.202**。JetBrains 0.4.254 已上传，等待商店审核。升级后重启编辑器并运行 `cc doctor`。[升级指南](./cli-update-2027-01-01-203)
 
 ## 移动端安装
 

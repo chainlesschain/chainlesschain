@@ -2,7 +2,7 @@
 
 <!-- current-public-release -->
 
-[CLI 0.166.203](https://www.npmjs.com/package/chainlesschain/v/0.166.203) 已发布。[Open VSX 0.37.238](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.238) 推荐 CLI **0.166.202**。VS Code 0.37.240 已通过宿主测试，尚未上架。商店公开版 [JetBrains 0.4.252](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1244545) 推荐 CLI **0.166.202**。JetBrains 0.4.254 正在进行宿主测试。Microsoft Marketplace 本次未发布。 [升级指南](./cli-update-2027-01-01-203)
+[CLI 0.166.203](https://www.npmjs.com/package/chainlesschain/v/0.166.203) 已发布。[Open VSX 0.37.238](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.238) 推荐 CLI **0.166.202**。VS Code 0.37.240 已通过宿主测试，尚未上架。商店公开版 [JetBrains 0.4.252](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1244545) 推荐 CLI **0.166.202**。JetBrains 0.4.254 已上传，等待商店审核。Microsoft Marketplace 本次未发布。 [升级指南](./cli-update-2027-01-01-203)
 
 在同一对话里连续发送两条消息，插件会向 CLI 传递相同的任务标识。排查工具调用时，先按对话筛选记录，再按每次运行的追踪标识查看顺序。新建对话会更换任务标识。
 

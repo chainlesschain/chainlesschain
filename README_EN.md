@@ -2,7 +2,7 @@
 
 ## CLI 0.166.203 and IDE availability (2027-01-01)
 
-[CLI 0.166.203](https://www.npmjs.com/package/chainlesschain/v/0.166.203) is available. [Open VSX 0.37.238](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.238) recommends CLI **0.166.202**. VS Code 0.37.240 passed host tests and is awaiting publication. The public [JetBrains 0.4.252](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1244545) recommends CLI **0.166.202**. JetBrains 0.4.254 is undergoing host tests. Microsoft Marketplace remains deferred.
+[CLI 0.166.203](https://www.npmjs.com/package/chainlesschain/v/0.166.203) is available. [Open VSX 0.37.238](https://open-vsx.org/extension/chainlesschain/chainlesschain-ide/0.37.238) recommends CLI **0.166.202**. VS Code 0.37.240 passed host tests and is awaiting publication. The public [JetBrains 0.4.252](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1244545) recommends CLI **0.166.202**. JetBrains 0.4.254 awaits Marketplace review. Microsoft Marketplace remains deferred.
 
 With Node.js 22.12.0+ and npm 10+, run `npm i -g chainlesschain@0.166.203 --registry https://registry.npmjs.org`, then `cc --version` and `cc doctor`. Use `cc agent --capabilities` to inspect runtime features. Agent SDK 0.2.22 and Agent Protocol 0.1.16 describe the new manifest. Named sub-agent profiles can be stored in `.chainlesschain/agents/`.
 

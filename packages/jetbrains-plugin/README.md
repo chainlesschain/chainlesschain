@@ -6,7 +6,7 @@ Plugin **0.4.254** recommends `chainlesschain@0.166.203`. Install with `npm i -g
 
 ## Marketplace availability
 
-[JetBrains 0.4.252](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1244545) is available on Marketplace and recommends CLI **0.166.202**. JetBrains 0.4.254 is undergoing host tests. [0.4.254 release run](https://github.com/chainlesschain/chainlesschain/actions/runs/53107472458)
+[JetBrains 0.4.252](https://plugins.jetbrains.com/plugin/download?rel=true&updateId=1244545) is available on Marketplace and recommends CLI **0.166.202**. JetBrains 0.4.254 awaits Marketplace review. [0.4.254 release run](https://github.com/chainlesschain/chainlesschain/actions/runs/53107472458)
 
 ### Previous releases
 
